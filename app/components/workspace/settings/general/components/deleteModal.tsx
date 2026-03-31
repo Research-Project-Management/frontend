@@ -1,14 +1,14 @@
-import { AlertCircle, X } from "lucide-react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogOverlay,
   DialogTitle,
 } from "@/components/ui/dialog";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { cn } from "@/lib/utils";
 
 interface DeleteModalProps {
   isOpen: boolean;
@@ -33,73 +33,82 @@ export default function DeleteModal({
 }: DeleteModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogPrimitive.Portal>
-        {/* Overlay: bg-black/20 + blur 0.5 */}
-        <DialogPrimitive.Overlay
-          className={cn(
-            "fixed inset-0 z-50 bg-black/20 backdrop-blur-[0.5px]",
-            "data-[state=open]:animate-in data-[state=open]:fade-in-0",
-            "data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
-            "data-[state=open]:duration-200 data-[state=closed]:duration-150"
-          )}
-        />
+      <DialogOverlay
+        className="absolute inset-0 z-50
+          bg-black/15 backdrop-blur-[0.5px]
+          data-[state=open]:animate-in data-[state=open]:fade-in-0
+          data-[state=closed]:animate-out data-[state=closed]:fade-out-0
+          data-[state=open]:duration-200 data-[state=closed]:duration-150
+        "
+      />
 
-        {/* Content */}
-        <DialogPrimitive.Content
-          className={cn(
-            "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-xl",
-            "-translate-x-1/2 -translate-y-1/2",
-            "rounded-lg border bg-background p-6 shadow-lg",
-            "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-bottom-2",
-            "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:slide-out-to-bottom-2",
-            "data-[state=open]:duration-200 data-[state=closed]:duration-150",
-            "focus:outline-none"
-          )}
-        >
-          {/* Close X */}
-          <DialogPrimitive.Close
-            className={cn(
-              "absolute text-gray-500 right-4 top-4 rounded-sm opacity-70 transition-opacity",
-              "focus:outline-none",
-              "disabled:pointer-events-none"
-            )}
-          >
-            <X className="h-4 w-4" />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-
-          <div className="flex gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100">
-              <AlertCircle className="h-5 w-5 text-blue-600" />
+      <DialogContent
+        className="
+          max-w-[560px] p-0 overflow-hidden
+          data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95
+          data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95
+          data-[state=open]:duration-200 data-[state=closed]:duration-200
+        "
+      >
+        <div className="p-6">
+          <DialogHeader className="flex flex-row items-start gap-4 space-y-0">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50">
+              <WarningIcon className="h-5 w-5 text-red-600" />
             </div>
 
-            <div className="flex w-full flex-col gap-4">
-              <DialogHeader>
-                <DialogTitle className="text-xl">{title}</DialogTitle>
-                <DialogDescription className="mt-2 text-base">
-                  {description}
-                </DialogDescription>
-              </DialogHeader>
-
-              <DialogFooter className="mt-2 gap-2.5">
-                <Button variant="outline" onClick={onClose}>
-                  {cancelText}
-                </Button>
-
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    onConfirm();
-                  }}
-                  disabled={loading}
-                >
-                  {loading ? "Deleting..." : confirmText}
-                </Button>
-              </DialogFooter>
+            <div className="min-w-0">
+              <DialogTitle className="text-base font-semibold">
+                {title}
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                {description}
+              </DialogDescription>
             </div>
-          </div>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
+          </DialogHeader>
+        </div>
+
+        <div className="px-6 py-4 bg-gray-50/30">
+          <DialogFooter className="flex w-full flex-row items-center justify-end gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={loading}
+            >
+              {cancelText}
+            </Button>
+
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onConfirm}
+              disabled={loading}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {loading ? "Deleting..." : confirmText}
+            </Button>
+          </DialogFooter>
+        </div>
+      </DialogContent>
     </Dialog>
+  );
+}
+
+function WarningIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </svg>
   );
 }

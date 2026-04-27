@@ -65,7 +65,7 @@ export default function StickyLayout() {
 
   const { data: notes = [], isLoading } = useStickies(
     workspaceId || "",
-    selectedTags,
+    selectedTags
   );
   const { data: tags = [] } = useTags(workspaceId || "");
   const createSticky = useCreateSticky();
@@ -103,6 +103,7 @@ export default function StickyLayout() {
       color: getNextColor(notes),
       title: "",
       position: { x: 0, y: 0 },
+      category: 'sticky'
     });
   };
 

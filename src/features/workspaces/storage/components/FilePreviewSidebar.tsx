@@ -9,16 +9,15 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { fetchFileArrayBufferService } from "@/features/workspaces/storage/services/storage.services";
+import { fetchFileArrayBufferService } from "@/features/workspaces/storage/services/file-fetch.services";
 import { Button } from "@/shared/components/ui";
 import { Input } from "@/shared/components/ui";
 import type { StorageItem } from '@/features/workspaces/storage/types/storage.types';
-import { getFileType, getFileIcon, getFileColor, formatFileSize, formatDate } from '@/features/workspaces/projects/project-id/storage/pages/SharedComponents';
+import { getFileType, getFileIcon, getFileColor, formatFileSize, formatDate } from './storage-views';
 import { useBlobUrl, downloadFileAsBlob, resolveFileUrl } from '@/features/workspaces/storage/hooks/use-blob-url';
-import {
-  searchCrossref, lookupDoi, useUpdateFileMetadata,
-  type CrossrefWork,
-} from "@/features/workspaces/storage/services/storage.services";
+import { searchCrossref, lookupDoi, type CrossrefWork } from "@/features/workspaces/storage/services/crossref.services";
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { updateFileMetadata } from '@/features/workspaces/storage/services/file.services';;
 import { type PdfMetadata, extractDoiFromText, parseXmpMetadata, mergeCrossrefMetadata, parsePdfDate } from '@/features/editor';
 import AddToLibraryPopover from "./AddToLibraryPopover";
 
@@ -266,7 +265,16 @@ export default function FilePreviewSidebar({ item, workspaceId, onClose, onDownl
   const [searchLoading, setSearchLoading] = useState(false);
 
   // Save metadata
-  const saveMetadataMutation = useUpdateFileMetadata();
+  const queryClient = useQueryClient();
+  const saveMetadataMutation = useMutation({
+    mutationFn: (args: any) => updateFileMetadata(args.fileId, args.metaData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['files'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-home-files'] });
+      queryClient.invalidateQueries({ queryKey: ['my-files'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-my-files'] });
+    }
+  });
   const [saved, setSaved] = useState(false);
 
   // Abstract expand

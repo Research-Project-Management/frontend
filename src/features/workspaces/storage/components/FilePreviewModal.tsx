@@ -16,7 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import type { StorageItem } from '@/features/workspaces/storage/types/storage.types';
-import { getFileType, formatFileSize, formatDate } from '@/features/workspaces/projects/project-id/storage/pages/SharedComponents';
+import { getFileType, formatFileSize, formatDate } from './storage-views';
 import { useBlobUrl, downloadFileAsBlob, resolveFileUrl } from '@/features/workspaces/storage/hooks/use-blob-url';
 
 interface FilePreviewModalProps {

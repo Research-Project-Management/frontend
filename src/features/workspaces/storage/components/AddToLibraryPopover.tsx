@@ -10,7 +10,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/components/ui";
-import { useAddPaper, useCollections } from '@/features/workspaces';
+import { useAddPaper } from '@/features/workspaces/library/services/library.services';
+import { useCollections } from '@/features/workspaces/library/services/library.services';
 import type { StorageItem } from '@/features/workspaces/storage/types/storage.types';
 import type { PdfMetadata } from "@/features/editor/services/pdf";
 

@@ -12,8 +12,8 @@ import {
 import { Button } from "@/shared/components/ui";
 import { Input } from "@/shared/components/ui";
 import { Label } from "@/shared/components/ui";
-import { useRenameFile } from "@/features/workspaces/storage/services/storage.services";
-
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { renameFile } from '@/features/workspaces/storage/services/file.services';;
 type RenameDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,7 +28,16 @@ export default function RenameDialog({
   currentName,
 }: RenameDialogProps) {
   const [name, setName] = useState(currentName);
-  const renameMutation = useRenameFile();
+  const queryClient = useQueryClient();
+  const renameMutation = useMutation({
+    mutationFn: (args: any) => renameFile(args.fileId, args.name),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['files'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-home-files'] });
+      queryClient.invalidateQueries({ queryKey: ['my-files'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace-my-files'] });
+    }
+  });
 
   // Reset name when dialog opens/closes or currentName changes
   useEffect(() => {

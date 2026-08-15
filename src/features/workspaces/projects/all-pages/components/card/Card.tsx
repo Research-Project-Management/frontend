@@ -1,19 +1,27 @@
 import React from 'react';
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
+import type { Page } from '../../types/page.types';
+import { formatDate } from '@/shared/utils/format';
 
 interface CardProps {
-  page: any;
+  page: Page;
   workspaceId: string;
 }
 
 export function Card({ page, workspaceId }: CardProps) {
-  const projId = typeof page.projectId === 'object' ? page.projectId?._id : page.projectId;
-  const mainFileStr = page.mainFile ? (typeof page.mainFile === 'object' ? page.mainFile._id : page.mainFile) : null;
+  const projId = typeof page.projectId === 'object' && page.projectId !== null && '_id' in page.projectId
+    ? (page.projectId._id as string)
+    : (page.projectId as string);
+  const mainFileStr = page.mainFile
+    ? typeof page.mainFile === 'object' && page.mainFile !== null && '_id' in page.mainFile
+      ? (page.mainFile._id as string)
+      : (page.mainFile as string)
+    : null;
   const fileQuery = mainFileStr ? `?file=${mainFileStr}` : '';
-  
+
   return (
-    <Link 
+    <Link
       href={`/${workspaceId}/projects/${projId}/pages/${page._id}${fileQuery}`}
       className="group flex flex-col rounded-xl border border-border bg-card text-card-foreground hover:border-primary/50 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:border-primary transition-all overflow-hidden"
     >
@@ -29,8 +37,8 @@ export function Card({ page, workspaceId }: CardProps) {
           {page.title}
         </h3>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{new Date(page.updatedAt).toLocaleDateString()}</span>
-          <span className="truncate max-w-[100px] text-right">{page.author?.name}</span>
+          <span>{formatDate(page.updatedAt)}</span>
+          <span className="truncate max-w-[100px] text-right">{page.author?.name || '—'}</span>
         </div>
       </div>
     </Link>

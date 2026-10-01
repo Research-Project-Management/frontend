@@ -35,7 +35,8 @@ export function InlineTextarea({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.max(28, el.scrollHeight)}px`;
+    const borderOffset = el.offsetHeight - el.clientHeight;
+    el.style.height = `${Math.max(28, el.scrollHeight + borderOffset)}px`;
   }, []);
 
   useEffect(() => {

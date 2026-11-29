@@ -15,7 +15,7 @@ import {
 } from '@/features/editor/domain/document/session-fsm';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { docs as pagesDocs, updater as pagesUpdater } from '@/features/editor/sdk/pages/docs.client';
 import {
   clearYjsProviderPool,
   evictYjsProviderByDocId,
@@ -108,7 +108,7 @@ export class SessionCoordinator {
   }
 
   private get persistenceAdapter(): DocumentPersistencePort {
-    return this.customPersistenceAdapter ?? pagesService.docs;
+    return this.customPersistenceAdapter ?? pagesDocs;
   }
 
   private createPersistenceHost(): SessionPersistenceHost {
@@ -390,7 +390,7 @@ export class SessionCoordinator {
     if (!this.hasDirtyDocuments()) return;
     const flushRes = await this.flushAllPending().catch(() => null);
     if (spaceOrPageId && (!flushRes || flushRes.total > 0)) {
-      await pagesService.updater.flushProject(spaceOrPageId).catch(() => null);
+      await pagesUpdater.flushProject(spaceOrPageId).catch(() => null);
     }
   }
 

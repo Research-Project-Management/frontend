@@ -88,7 +88,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                 [
                   ['all', 'All'],
                   ['personal', 'Personal'],
-                  ...(g.isProjectSpace ? [['project', 'Project'] as const] : []),
+                  ...(!g.isPersonal ? [['project', 'Space'] as const] : []),
                 ] as ReadonlyArray<readonly [GalleryScopeFilter, string]>
               ).map(([key, label]) => (
                 <button
@@ -221,7 +221,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                           className="text-[10px] px-1.5 py-0 font-mono shrink-0 rounded-sm"
                         >
                           {tpl.scope === 'project'
-                            ? 'Project'
+                            ? 'Space'
                             : tpl.scope === 'personal'
                               ? 'Personal'
                               : tpl.compiler}
@@ -353,11 +353,11 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
               ))}
               <option value="other">Other</option>
             </select>
-            {g.isProjectSpace && (
+            {!g.isPersonal && (
               <div className="flex items-center rounded-md bg-muted p-0.5 border border-border text-11 h-8">
                 {(
                   [
-                    ['project', 'Project'],
+                    ['project', 'Space'],
                     ['personal', 'Personal'],
                   ] as const
                 ).map(([key, label]) => (

@@ -98,14 +98,16 @@ describe('AI Inline Ghost Diff & 1-Click Error Assist (Cursor / Overleaf Parity)
       expect(widgetEl?.textContent).toContain('AI Fix: Replace undefined macro');
       expect(widgetEl?.textContent).toContain('\\textbf{Defined Macro}');
 
-      // Button labels must display Tab and Esc shortcuts
+      // Button labels show clean text without inline shortcut commands, retaining shortcuts in titles
       const acceptBtn = widgetEl?.querySelector('.cm-diff-btn-accept');
       expect(acceptBtn).not.toBeNull();
-      expect(acceptBtn?.textContent).toContain('Tab');
+      expect(acceptBtn?.textContent).toContain('Accept');
+      expect(acceptBtn?.getAttribute('title')).toContain('Tab');
 
       const rejectBtn = widgetEl?.querySelector('.cm-diff-btn-reject');
       expect(rejectBtn).not.toBeNull();
-      expect(rejectBtn?.textContent).toContain('Esc');
+      expect(rejectBtn?.textContent).toContain('Reject');
+      expect(rejectBtn?.getAttribute('title')).toContain('Esc');
     });
 
     it('clears diff decoration and state when rejectDiffEffect is dispatched', () => {

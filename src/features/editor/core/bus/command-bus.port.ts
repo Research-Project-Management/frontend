@@ -118,7 +118,7 @@ export type EditorCommand =
   | { type: 'dialog:close'; dialog?: DialogName }
   | { type: 'synctex:forward'; line?: number; column?: number; filePath?: string; fileId?: string }
   | { type: 'synctex:backward'; page?: number; x?: number; y?: number }
-  | { type: 'synctex:map-updated'; map: import('@/features/editor/subsystems/compiler').SyncTeXMap | null }
+  | { type: 'synctex:map-updated'; map: import('@/features/editor/domain/types/compiler.types').SyncTeXMap | null }
   | { type: 'document:content-updated'; docId: string; content: string }
   | { type: 'document:persisted'; docId: string; rev?: number; version?: number; savedAt?: string }
   | { type: 'filetree:updated'; payload?: unknown }

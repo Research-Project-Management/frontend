@@ -19,14 +19,7 @@ import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import { downloadAuxFileUrl, downloadAllArtifactsZipUrl } from '@/features/editor/sdk/pages.service';
 import { aiCoordinator } from '@/features/editor/subsystems/ai';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
 import { usePageStore, workspaceCoordinator, editorCommandBus } from '@/features/editor/core';
-import { getEditorEngineForFile } from '@/features/editor/core/bus/engine-registry';
-import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import {
-  computePreambleInsertion,
-  isPreambleOnlySnippet,
-} from '@/features/editor/domain/latex/latex-preamble-patch';
 import { DEFAULT_MAIN_FILE } from '@/features/editor/domain/constants/editor.constants';
 
 export interface ProjectFileCandidate {
@@ -62,177 +55,15 @@ export function resolveProjectFileByLogPath<T extends ProjectFileCandidate>(
   );
 }
 
-interface QuickFixPatchResult {
-  updated: string;
-  fromOffset?: number;
-  toOffset?: number;
-  insertStr?: string;
-  changed: boolean;
-}
-
-function computeQuickFixPatch(
-  content: string,
-  entryLine: number | undefined,
-  quickFix: { description: string; replacementText: string },
-  isPreambleFix: boolean,
-): QuickFixPatchResult {
-  const replacement = quickFix.replacementText;
-  const trimmedFix = replacement.trim();
-  const descriptionLower = quickFix.description.toLowerCase();
-
-  if (isPreambleFix) {
-    const patch = computePreambleInsertion(content, replacement, { fallbackToTop: true });
-    if (!patch || !patch.changed) {
-      return { updated: content, changed: false };
-    }
-    return {
-      updated: patch.updated,
-      fromOffset: patch.from,
-      toOffset: patch.to,
-      insertStr: patch.insertText,
-      changed: true,
-    };
-  }
-
-  if (entryLine && entryLine >= 1) {
-    const lines = content.split('\n');
-    const targetIdx = Math.min(entryLine - 1, Math.max(0, lines.length - 1));
-    const isInsertion =
-      trimmedFix.startsWith('\\end{') ||
-      descriptionLower.includes('insert') ||
-      descriptionLower.includes('add ') ||
-      descriptionLower.includes('append');
-    let lineStartOffset = 0;
-    for (let i = 0; i < targetIdx; i++) {
-      lineStartOffset += lines[i].length + 1;
-    }
-    const lineEndOffset = lineStartOffset + lines[targetIdx].length;
-    if (isInsertion) {
-      lines[targetIdx] = `${lines[targetIdx]}\n${replacement}`;
-      return {
-        updated: lines.join('\n'),
-        fromOffset: lineEndOffset,
-        toOffset: lineEndOffset,
-        insertStr: `\n${replacement}`,
-        changed: true,
-      };
-    }
-    lines[targetIdx] = replacement;
-    return {
-      updated: lines.join('\n'),
-      fromOffset: lineStartOffset,
-      toOffset: lineEndOffset,
-      insertStr: replacement,
-      changed: true,
-    };
-  }
-
-  return { updated: content, changed: false };
-}
-
-export function copySnippetToClipboard(snippet?: string): void {
-  if (!snippet) return;
-  navigator.clipboard.writeText(snippet);
-  toast.success('Copied', { id: 'copy-snippet' });
-}
-
 export interface UseLogViewerActionsOptions {
   engine?: (Pick<IEditorEngine, 'jumpToLine'> & Partial<Pick<IEditorEngine, 'getContent' | 'setContent' | 'insertText'>>) | null;
   projectId?: string;
-  onCompile?: () => void;
 }
 
 export function useLogViewerActions({
   engine,
   projectId,
-  onCompile,
 }: UseLogViewerActionsOptions = {}) {
-
-  const applyQuickFix = useCallback(
-    (
-      entry: LogEntry,
-      quickFix: { description: string; replacementText: string },
-    ) => {
-      const pageStore = usePageStore.getState();
-      const configuredMainFile = pageStore.mainFilePath || DEFAULT_MAIN_FILE;
-      const activeFileId = pageStore.activeFilePage?.id || pageStore.currentPage?.id;
-      const replacement = quickFix.replacementText;
-      const trimmedFix = replacement.trim();
-      const descriptionLower = quickFix.description.toLowerCase();
-      const isPreambleFix =
-        isPreambleOnlySnippet(replacement) ||
-        trimmedFix.startsWith('\\usepackage') ||
-        descriptionLower.includes('preamble');
-
-      const projectFiles = (workspaceCoordinator.getProjectFiles() || []) as ProjectFileCandidate[];
-      const targetPath = isPreambleFix ? configuredMainFile : entry.file || configuredMainFile;
-      const targetNode = resolveProjectFileByLogPath(targetPath, configuredMainFile, projectFiles);
-
-      let targetEngine = engine ?? null;
-      const switchesToOtherFile = Boolean(targetNode && targetNode.id !== activeFileId);
-
-      if (targetNode && switchesToOtherFile) {
-        navigationCoordinator.openDocument({
-          fileId: targetNode.id,
-          title: targetNode.title || targetNode.name || targetPath,
-        });
-        targetEngine = getEditorEngineForFile(targetNode.id);
-      }
-
-      if (!targetEngine) {
-        if (targetNode && replacement) {
-          const cached = lruDocumentCache.getContent(targetNode.id);
-          if (typeof cached === 'string') {
-            const patch = computeQuickFixPatch(cached, entry.line, quickFix, isPreambleFix);
-            if (patch.changed) {
-              lruDocumentCache.updateContent(targetNode.id, patch.updated, true);
-            }
-            toast.success(`Applied fix: ${quickFix.description}`, { id: 'log-quick-fix' });
-            onCompile?.();
-            return;
-          }
-        }
-        toast.error('Editor is not ready', { id: 'log-quick-fix' });
-        return;
-      }
-
-      if (!isPreambleFix && entry.line) {
-        targetEngine.jumpToLine(entry.line, 'error');
-      }
-
-      if (replacement) {
-        if (typeof targetEngine.getContent === 'function' && typeof targetEngine.setContent === 'function') {
-          const content = targetEngine.getContent();
-          const patch = computeQuickFixPatch(content, entry.line, quickFix, isPreambleFix);
-
-          if (patch.changed) {
-            const editableEngine = targetEngine as Partial<Pick<IEditorEngine, 'replaceRange' | 'setContent'>>;
-            if (
-              typeof editableEngine.replaceRange === 'function' &&
-              patch.fromOffset !== undefined &&
-              patch.toOffset !== undefined &&
-              patch.insertStr !== undefined
-            ) {
-              editableEngine.replaceRange(patch.insertStr, patch.fromOffset, patch.toOffset);
-            } else if (typeof editableEngine.setContent === 'function') {
-              editableEngine.setContent(patch.updated);
-            } else {
-              editorCommandBus.dispatch({ type: 'editor:set-content', content: patch.updated });
-            }
-          } else if (!isPreambleFix && !entry.line && typeof targetEngine.insertText === 'function') {
-            targetEngine.insertText(replacement);
-          }
-        } else if (typeof targetEngine.insertText === 'function') {
-          targetEngine.insertText(replacement);
-        }
-      }
-
-      toast.success(`Applied fix: ${quickFix.description}`, { id: 'log-quick-fix' });
-      onCompile?.();
-    },
-    [engine, onCompile],
-  );
-
   const applyAiFix = useCallback(
     (
       entry: LogEntry,
@@ -254,7 +85,8 @@ export function useLogViewerActions({
       }
 
       if (targetFileId !== pageStore.activeFilePage?.id) {
-        navigationCoordinator.openDocument({
+        editorCommandBus.dispatch({
+          type: 'navigation:open-tab',
           fileId: targetFileId,
           title: targetFileName,
         });
@@ -263,11 +95,16 @@ export function useLogViewerActions({
       const startLine = fix.startLine || entry.line;
       const endLine = fix.endLine && startLine && fix.endLine >= startLine ? fix.endLine : startLine;
 
+      const cleanTitle = (fix.explanation || entry.message || 'Fix issue')
+        .replace(/^(ai\s*fix|latex\s*error|error):\s*/i, '')
+        .split(/[.\n]/)[0]
+        ?.trim() || 'Proposed fix';
+
       // Consistent Flow: Always propose interactive Diff for user review (Tab to Accept, Esc to Reject)
       const proposed = aiCoordinator.proposeDiff(targetFileId, fix.fixedSnippet, {
         line: startLine,
         endLine,
-        title: `AI Fix: ${fix.explanation || entry.message}`,
+        title: cleanTitle.length > 50 ? `${cleanTitle.slice(0, 47)}...` : cleanTitle,
       });
 
       if (proposed) {
@@ -317,7 +154,6 @@ export function useLogViewerActions({
   }, [projectId]);
 
   return {
-    applyQuickFix,
     applyAiFix,
     downloadFile,
     downloadAllArtifacts,

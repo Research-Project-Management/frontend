@@ -14,15 +14,16 @@ import {
   WidgetType,
 } from '@codemirror/view';
 import {
-  RangeSetBuilder,
   StateEffect,
   StateField,
   type EditorState,
   type Extension,
-  type Line,
-  type Text,
 } from '@codemirror/state';
 import { cleanInlineLatexText, findMatchingBrace } from './latex-visual-headings';
+import {
+  buildSortedDecorationSet,
+  findBeginDocumentLine,
+} from './latex-extension-utils';
 
 const togglePreambleEffect = StateEffect.define<boolean>();
 
@@ -206,19 +207,7 @@ class CollapsePreambleBarWidget extends WidgetType {
 const DECO_HIDDEN_LINE = Decoration.line({ class: 'cm-visual-hidden-line' });
 const DECO_HIDDEN_INLINE = Decoration.replace({});
 const STRUCTURAL_SINGLE_LINE_RE =
-  /^\s*(?:\\maketitle|\\tableofcontents|\\listoffigures|\\listoftables|\\newpage|\\clearpage|\\cleardoublepage|\\pagebreak|\\thispagestyle\{[^}]*\}|\\pagestyle\{[^}]*\}|\\end\{document\})\s*(?:%.*)?$/;
-const BEGIN_DOCUMENT_RE = /^[^%]*\\begin\{document\}/;
-
-export function findBeginDocumentLine(doc: Text): Line | null {
-  const maxScanLine = Math.min(doc.lines, 400);
-  for (let l = 1; l <= maxScanLine; l++) {
-    const line = doc.line(l);
-    if (BEGIN_DOCUMENT_RE.test(line.text)) {
-      return line;
-    }
-  }
-  return null;
-}
+  /^\s*(?:\\maketitle|\\end\{document\})\s*(?:%.*)?$/;
 
 function computeDocumentShellDecorations(state: EditorState): DecorationSet {
   const doc = state.doc;
@@ -300,28 +289,46 @@ function computeDocumentShellDecorations(state: EditorState): DecorationSet {
     });
   }
 
-  pending.sort((a, b) => {
-    if (a.from !== b.from) return a.from - b.from;
-    if (a.deco.startSide !== b.deco.startSide) return a.deco.startSide - b.deco.startSide;
-    return b.to - a.to;
-  });
-
-  const builder = new RangeSetBuilder<Decoration>();
-  for (const item of pending) {
-    builder.add(item.from, item.to, item.deco);
-  }
-  return builder.finish();
+  return buildSortedDecorationSet(pending);
 }
 
-export const documentShellField = StateField.define<DecorationSet>({
+const SHELL_DIRECTIVE_RE =
+  /\\(?:begin|end)\{document\}|\\(?:maketitle|title|author|date|documentclass)\b/;
+
+const documentShellField = StateField.define<DecorationSet>({
   create(state) {
     return computeDocumentShellDecorations(state);
   },
   update(decorations, tr) {
-    if (
-      tr.docChanged ||
-      tr.effects.some((e) => e.is(togglePreambleEffect))
-    ) {
+    if (tr.effects.some((e) => e.is(togglePreambleEffect))) {
+      return computeDocumentShellDecorations(tr.state);
+    }
+    if (tr.docChanged) {
+      const beginLine = findBeginDocumentLine(tr.startState.doc);
+      const preambleLimit = beginLine ? beginLine.to : 0;
+      let touchesShell = false;
+      tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+        if (touchesShell) return;
+        if (fromA <= preambleLimit || toA - fromA > 2000 || toB - fromB > 2000) {
+          touchesShell = true;
+          return;
+        }
+        if (toA > fromA && SHELL_DIRECTIVE_RE.test(tr.startState.doc.sliceString(fromA, toA))) {
+          touchesShell = true;
+          return;
+        }
+        const sLine = tr.state.doc.lineAt(fromB).number;
+        const eLine = tr.state.doc.lineAt(toB).number;
+        for (let l = sLine; l <= Math.min(eLine, sLine + 20); l++) {
+          if (SHELL_DIRECTIVE_RE.test(tr.state.doc.line(l).text)) {
+            touchesShell = true;
+            return;
+          }
+        }
+      });
+      if (!touchesShell) {
+        return decorations.map(tr.changes);
+      }
       return computeDocumentShellDecorations(tr.state);
     }
     return decorations;
@@ -329,7 +336,7 @@ export const documentShellField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-const visualDocumentShellTheme = EditorView.baseTheme({
+const visualDocumentShellTheme = EditorView.theme({
   '.cm-visual-preamble-shell': {
     paddingTop: '8px',
     marginBottom: '20px',
@@ -344,6 +351,7 @@ const visualDocumentShellTheme = EditorView.baseTheme({
     marginBottom: '20px',
     fontSize: '12.5px',
     fontWeight: '500',
+    lineHeight: '1.4',
     fontFamily: 'var(--font-sans)',
     color: 'var(--muted-foreground)',
     backgroundColor: 'var(--muted)',
@@ -367,22 +375,25 @@ const visualDocumentShellTheme = EditorView.baseTheme({
     textAlign: 'center',
     fontFamily: 'var(--font-serif), Georgia, Cambria, "Times New Roman", Times, serif',
   },
-  '.cm-visual-doc-title': {
+  '.cm-visual-doc-header .cm-visual-doc-title': {
     fontSize: '1.85rem',
     fontWeight: '400',
-    lineHeight: '1.3',
+    lineHeight: '1.35',
+    letterSpacing: '-0.01em',
     color: 'var(--foreground)',
+    overflowWrap: 'break-word',
   },
-  '.cm-visual-doc-author': {
+  '.cm-visual-doc-header .cm-visual-doc-author': {
     marginTop: '14px',
     fontSize: '0.98rem',
     lineHeight: '1.6',
     color: 'var(--foreground)',
     whiteSpace: 'pre-line',
   },
-  '.cm-visual-doc-meta': {
+  '.cm-visual-doc-header .cm-visual-doc-meta': {
     marginTop: '6px',
     fontSize: '0.92rem',
+    lineHeight: '1.5',
     color: 'var(--muted-foreground)',
   },
 });

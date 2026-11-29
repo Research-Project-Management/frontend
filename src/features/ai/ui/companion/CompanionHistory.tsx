@@ -2,8 +2,8 @@
 
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, FolderKanban, Globe, Search, SquarePen, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
+import { aiNotify } from '../../engine/notify';
 import { threadPool } from '../../engine/pool';
 import {
   useAiSessions,
@@ -70,12 +70,11 @@ export function CompanionHistory({
     if (activeChatId === id) {
       setActiveChatId(null);
     }
-    toast.success('Chat deleted');
+    aiNotify.chatDeleted();
   };
 
   const handleRename = async (id: string, title: string) => {
     await renameMutation.mutateAsync({ chatId: id, title });
-    toast.success('Chat renamed');
   };
 
   return (

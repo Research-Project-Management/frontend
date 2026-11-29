@@ -1,12 +1,23 @@
 ﻿/**
  * diagnostics-gutter.ts
  *
- * CodeMirror 6 Push-Based Compiler Diagnostics Bridge & Gutter Integration.
- * Decouples server/compiler diagnostics from @codemirror/lint Pull scheduling so
- * compile errors update via explicit StateEffect transactions, highlight exact
- * command tokens, remap smoothly via ChangeSet, and render stale indicators on edit.
+ * Unified CodeMirror 6 Diagnostics Gutter & Push Compiler Bridge powered by `@codemirror/lint`.
+ *
+ * Uses official `@codemirror/lint` primitives (`linter`, `lintGutter`, `forceLinting`, `Diagnostic`)
+ * so both real-time `LaTeX Linter` checks and push-based CLSI Compiler logs share:
+ * - A single auto-collapsing gutter column (`0px` width when clean).
+ * - Accessible shape-distinct SVG icons (`error` ×, `warning` ⚠, `info` i).
+ * - Built-in folded-range rollup (`widgetMarker` on collapsed `\section` / environments).
+ * - Instant interactive hover popovers (`.cm-tooltip-lint`) with `Open Log` actions.
  */
 
+import { foldedRanges } from '@codemirror/language';
+import {
+  forceLinting,
+  linter,
+  lintGutter,
+  type Diagnostic,
+} from '@codemirror/lint';
 import {
   RangeSetBuilder,
   StateEffect,
@@ -17,11 +28,14 @@ import {
 import {
   Decoration,
   EditorView,
-  GutterMarker,
-  gutter,
+  ViewPlugin,
   type DecorationSet,
+  type ViewUpdate,
 } from '@codemirror/view';
-import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import {
+  createFoldAwareMarkerFilter,
+  editorCommandBus,
+} from '@/features/editor/core';
 import type { EditorDiagnosticItem } from '@/features/editor/domain/types/diagnostics.types';
 import { diagnosticsCoordinator } from '../coordinator/diagnostics.coordinator';
 
@@ -55,15 +69,16 @@ function isCompilerDiagnosticItem(item: EditorDiagnosticItem): boolean {
   return !item.source || !LOCAL_LINTER_SOURCES.has(item.source);
 }
 
-function severityRank(severity: EditorDiagnosticItem['severity']): number {
-  if (severity === 'error') return 3;
-  if (severity === 'warning') return 2;
-  return 1;
+function cleanCompilerMessage(raw: string): string {
+  return raw
+    .replace(/^LaTeX\s+(?:Error|Warning):\s*/i, '')
+    .replace(/^(?:Error|Warning)\s+on\s+line\s+\d+:\s*/i, '')
+    .trim();
 }
 
 function resolveDiagnosticSpan(
   doc: Text,
-  item: EditorDiagnosticItem
+  item: EditorDiagnosticItem,
 ): { from: number; to: number } {
   const lineNum = Math.max(1, Math.min(item.line || 1, doc.lines));
   const line = doc.line(lineNum);
@@ -110,23 +125,18 @@ function buildDecorationsFromRanges(ranges: CompilerDiagnosticRange[]): Decorati
   const builder = new RangeSetBuilder<Decoration>();
 
   for (const entry of sorted) {
-    if (entry.to <= entry.from) {
+    if (entry.to <= entry.from || !entry.item.stale) {
       continue;
     }
-    const severityClass =
-      entry.item.severity === 'error'
-        ? 'cm-compiler-diag-error'
-        : entry.item.severity === 'warning'
-          ? 'cm-compiler-diag-warning'
-          : 'cm-compiler-diag-info';
-    const staleClass = entry.item.stale ? ' cm-compiler-diag-stale' : '';
-    const attrs: Record<string, string> = {
-      class: `${severityClass}${staleClass}`,
-    };
-    if (entry.item.stale) {
-      attrs.title = 'Line modified — recompile to verify';
-    }
-    builder.add(entry.from, entry.to, Decoration.mark({ attributes: attrs }));
+    builder.add(
+      entry.from,
+      entry.to,
+      Decoration.mark({
+        attributes: {
+          class: 'cm-compiler-diag-stale',
+        },
+      }),
+    );
   }
 
   return builder.finish();
@@ -134,7 +144,7 @@ function buildDecorationsFromRanges(ranges: CompilerDiagnosticRange[]): Decorati
 
 function buildCompilerDiagnosticsState(
   doc: Text,
-  rawItems: EditorDiagnosticItem[]
+  rawItems: EditorDiagnosticItem[],
 ): CompilerDiagnosticsState {
   const compilerItems = rawItems.filter(isCompilerDiagnosticItem);
   if (compilerItems.length === 0) {
@@ -186,7 +196,7 @@ export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsSta
             : mappedToRaw;
 
         const wasTouched = touchedRanges.some(
-          ({ fromB, toB }) => fromB <= line.to && toB >= line.from
+          ({ fromB, toB }) => fromB <= line.to && toB >= line.from,
         );
 
         const nextItem: EditorDiagnosticItem = {
@@ -215,167 +225,205 @@ export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsSta
   },
 });
 
-class CompilerGutterMarker extends GutterMarker {
-  constructor(
-    private readonly severity: EditorDiagnosticItem['severity'],
-    private readonly count: number,
-    private readonly stale: boolean,
-    private readonly summary: string
-  ) {
-    super();
-  }
+/**
+ * GoF Adapter Pattern: translates a Flux `CompilerDiagnosticRange` push item
+ * into `@codemirror/lint`'s `Diagnostic` pull contract + Command Bus `Action`.
+ */
+function adaptCompilerRangeToLintDiagnostic(entry: CompilerDiagnosticRange): Diagnostic {
+  const severity =
+    entry.item.severity === 'error'
+      ? 'error'
+      : entry.item.severity === 'warning'
+        ? 'warning'
+        : 'info';
 
-  override eq(other: CompilerGutterMarker): boolean {
-    return (
-      other instanceof CompilerGutterMarker &&
-      other.severity === this.severity &&
-      other.count === this.count &&
-      other.stale === this.stale &&
-      other.summary === this.summary
-    );
-  }
-
-  override toDOM(): HTMLElement {
-    const dot = document.createElement('span');
-    dot.className = `cm-compiler-gutter-marker cm-compiler-gutter-${this.severity}${this.stale ? ' cm-compiler-gutter-stale' : ''}`;
-    dot.textContent = this.count > 1 ? String(Math.min(this.count, 99)) : '';
-    dot.title = this.stale
-      ? `${this.summary} (Line modified — recompile to verify; click to open Logs)`
-      : `${this.summary} (Click to open Logs)`;
-    dot.setAttribute('aria-label', `${this.severity}: ${this.summary}`);
-    return dot;
-  }
+  return {
+    from: entry.from,
+    to: entry.to,
+    severity,
+    source: entry.item.stale ? 'LaTeX Log · modified' : 'LaTeX Log',
+    message: cleanCompilerMessage(entry.item.message) || entry.item.message,
+    markClass: entry.item.stale ? 'cm-compiler-diag-stale' : undefined,
+    actions: [
+      {
+        name: 'Open Log',
+        apply: () => {
+          editorCommandBus.dispatch({
+            type: 'compiler:open-logs',
+            file: entry.item.file,
+            line: entry.item.line,
+            severity: entry.item.severity,
+            message: entry.item.message,
+          });
+        },
+      },
+    ],
+  };
 }
 
-function getDiagnosticsForLine(
-  view: EditorView,
-  line: { from: number; to: number },
-): CompilerDiagnosticRange[] {
+function compilerLintSource(view: EditorView): readonly Diagnostic[] {
   const state = view.state.field(compilerDiagnosticsField, false);
   if (!state || state.items.length === 0) {
     return [];
   }
-
-  const lineNumber = view.state.doc.lineAt(line.from).number;
-  return state.items.filter((entry) => {
-    if (entry.to > entry.from) {
-      return entry.from <= line.to && entry.to >= line.from;
-    }
-    return entry.item.line === lineNumber;
-  });
+  return state.items.map(adaptCompilerRangeToLintDiagnostic);
 }
 
-const compilerGutterExtension = gutter({
-  class: 'cm-compiler-diag-gutter',
-  lineMarker(view, line) {
-    const matching = getDiagnosticsForLine(view, line);
-    if (matching.length === 0) {
-      return null;
-    }
+const foldAwareLintMarkerFilter = createFoldAwareMarkerFilter();
 
-    let topSeverity: EditorDiagnosticItem['severity'] = 'info';
-    let allStale = true;
-    for (const entry of matching) {
-      if (severityRank(entry.item.severity) > severityRank(topSeverity)) {
-        topSeverity = entry.item.severity;
-      }
-      if (!entry.item.stale) {
-        allStale = false;
-      }
-    }
-
-    const summary = matching.map((entry) => entry.item.message).slice(0, 2).join(' | ');
-    return new CompilerGutterMarker(topSeverity, matching.length, allStale, summary);
-  },
-  lineMarkerChange(update) {
-    if (
+const compilerLintBridge = linter(compilerLintSource, {
+  needsRefresh(update: ViewUpdate) {
+    return (
       update.state.field(compilerDiagnosticsField, false) !==
-      update.startState.field(compilerDiagnosticsField, false)
-    ) {
-      return true;
-    }
-    return update.transactions.some((tr) =>
-      tr.effects.some(
-        (e) => e.is(setCompilerDiagnosticsEffect) || e.is(clearCompilerDiagnosticsEffect)
-      )
+        update.startState.field(compilerDiagnosticsField, false) ||
+      foldedRanges(update.state) !== foldedRanges(update.startState)
     );
-  },
-  domEventHandlers: {
-    click(view, line) {
-      const matching = getDiagnosticsForLine(view, line);
-      if (matching.length === 0) {
-        return false;
-      }
-
-      let topEntry = matching[0];
-      for (const entry of matching) {
-        if (severityRank(entry.item.severity) > severityRank(topEntry.item.severity)) {
-          topEntry = entry;
-        }
-      }
-
-      editorCommandBus.dispatch({
-        type: 'compiler:open-logs',
-        file: topEntry.item.file,
-        line: topEntry.item.line,
-        severity: topEntry.item.severity,
-        message: topEntry.item.message,
-      });
-      return true;
-    },
   },
 });
 
-const compilerDiagnosticsTheme = EditorView.baseTheme({
-  '.cm-compiler-diag-error': {
-    textDecoration: 'underline wavy #ef4444',
-    textUnderlineOffset: '2px',
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+const immediateCompilerSyncPlugin = ViewPlugin.fromClass(
+  class {
+    constructor(view: EditorView) {
+      const initial = view.state.field(compilerDiagnosticsField, false);
+      if (initial && initial.items.length > 0) {
+        queueMicrotask(() => {
+          forceLinting(view);
+        });
+      }
+    }
+
+    update(update: ViewUpdate) {
+      const hasCompilerOrFoldChange =
+        foldedRanges(update.state) !== foldedRanges(update.startState) ||
+        update.transactions.some((tr) =>
+          tr.effects.some(
+            (e) =>
+              e.is(setCompilerDiagnosticsEffect) ||
+              e.is(clearCompilerDiagnosticsEffect),
+          ),
+        );
+      if (hasCompilerOrFoldChange) {
+        queueMicrotask(() => {
+          forceLinting(update.view);
+        });
+      }
+    }
   },
-  '.cm-compiler-diag-warning': {
-    textDecoration: 'underline wavy #f59e0b',
-    textUnderlineOffset: '2px',
-    backgroundColor: 'rgba(245, 158, 11, 0.06)',
+);
+
+const gutterDiagnosticClickHandler = EditorView.domEventHandlers({
+  click(event, view) {
+    const target = event.target as HTMLElement | null;
+    const markerEl = target?.closest?.('.cm-lint-marker');
+    if (!markerEl) return false;
+
+    const state = view.state.field(compilerDiagnosticsField, false);
+    if (!state || state.items.length === 0) return false;
+
+    const rect = markerEl.getBoundingClientRect();
+    const block = view.lineBlockAtHeight(rect.top + rect.height / 2 - view.documentTop);
+    const matching = state.items.filter(
+      (entry) => entry.from <= block.to && entry.to >= block.from,
+    );
+    if (matching.length === 0) return false;
+
+    const topEntry =
+      matching.find((m) => m.item.severity === 'error') ??
+      matching.find((m) => m.item.severity === 'warning') ??
+      matching[0];
+
+    editorCommandBus.dispatch({
+      type: 'compiler:open-logs',
+      file: topEntry.item.file,
+      line: topEntry.item.line,
+      severity: topEntry.item.severity,
+      message: topEntry.item.message,
+    });
+    return true;
   },
-  '.cm-compiler-diag-info': {
-    textDecoration: 'underline dotted #3b82f6',
-    textUnderlineOffset: '2px',
-  },
-  '.cm-compiler-diag-stale': {
-    textDecorationStyle: 'dashed',
-    opacity: '0.65',
-  },
-  '.cm-compiler-diag-gutter': {
+});
+
+const SVG_ERROR_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="%23CF222E"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="%23FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>')`;
+const SVG_WARNING_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M8 1.8L14.8 13.8H1.2L8 1.8Z" fill="%23D97706" stroke="%23D97706" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 6.2v3.6" stroke="%23FFFFFF" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.9" r="0.9" fill="%23FFFFFF"/></svg>')`;
+const SVG_INFO_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="%230969DA"/><path d="M8 7.2v4" stroke="%23FFFFFF" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.8" r="0.9" fill="%23FFFFFF"/></svg>')`;
+
+const unifiedLintGutterTheme = EditorView.theme({
+  '.cm-gutter.cm-gutter-lint': {
+    width: 'auto',
     minWidth: '0',
   },
-  '.cm-compiler-diag-gutter .cm-gutterElement': {
+  '.cm-gutter.cm-gutter-lint .cm-gutterElement': {
     padding: '0 3px 0 1px',
-  },
-  '.cm-compiler-gutter-marker': {
-    display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '9px',
-    height: '9px',
-    marginTop: 'calc((var(--cm-line-height, 1.54) * 1em - 9px) / 2)',
-    borderRadius: '9999px',
-    fontSize: '8px',
-    lineHeight: '1',
-    fontWeight: '700',
-    color: '#ffffff',
+  },
+  '.cm-lint-marker': {
+    width: '13px',
+    height: '13px',
+    marginTop: 'calc((var(--cm-line-height, 1.54) * 1em - 13px) / 2)',
+    cursor: 'pointer',
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'center',
+    backgroundSize: '13px 13px',
+  },
+  '.cm-lint-marker-error': {
+    content: 'none',
+    backgroundImage: SVG_ERROR_ICON,
+  },
+  '.cm-lint-marker-warning': {
+    content: 'none',
+    backgroundImage: SVG_WARNING_ICON,
+  },
+  '.cm-lint-marker-info': {
+    content: 'none',
+    backgroundImage: SVG_INFO_ICON,
+  },
+  '.cm-compiler-diag-stale': {
+    opacity: '0.55',
+  },
+  '.cm-tooltip.cm-tooltip-lint': {
+    backgroundColor: 'var(--popover)',
+    color: 'var(--popover-foreground)',
+    border: '1px solid var(--border)',
+    borderRadius: '6px',
+    boxShadow: 'var(--shadow-overlay)',
+    fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+    fontSize: '12px',
+    lineHeight: '1.45',
+    maxWidth: '380px',
+    overflow: 'hidden',
+  },
+  '.cm-diagnostic': {
+    padding: '6px 10px',
+    borderLeftWidth: '2px',
+  },
+  '.cm-diagnostic-error': {
+    borderLeftColor: 'var(--destructive)',
+  },
+  '.cm-diagnostic-warning': {
+    borderLeftColor: 'var(--warning)',
+  },
+  '.cm-diagnostic-info': {
+    borderLeftColor: 'var(--primary)',
+  },
+  '.cm-diagnosticAction': {
+    backgroundColor: 'var(--muted)',
+    color: 'var(--foreground)',
+    border: '1px solid var(--border)',
+    borderRadius: '4px',
+    padding: '1px 6px',
+    fontSize: '11px',
+    fontWeight: '500',
+    marginLeft: '8px',
     cursor: 'pointer',
   },
-  '.cm-compiler-gutter-error': {
-    backgroundColor: '#ef4444',
+  '.cm-diagnosticAction:hover': {
+    backgroundColor: 'var(--accent)',
   },
-  '.cm-compiler-gutter-warning': {
-    backgroundColor: '#f59e0b',
-  },
-  '.cm-compiler-gutter-info': {
-    backgroundColor: '#3b82f6',
-  },
-  '.cm-compiler-gutter-stale': {
-    opacity: '0.45',
+  '.cm-diagnosticSource': {
+    fontSize: '10.5px',
+    color: 'var(--muted-foreground)',
+    marginLeft: '6px',
   },
 });
 
@@ -392,9 +440,15 @@ export function createDiagnosticsGutter(options: DiagnosticsGutterOptions = {}):
 
   return [
     compilerDiagnosticsField.init((state) =>
-      buildCompilerDiagnosticsState(state.doc, getDiagnostics(filePath))
+      buildCompilerDiagnosticsState(state.doc, getDiagnostics(filePath)),
     ),
-    compilerGutterExtension,
-    compilerDiagnosticsTheme,
+    compilerLintBridge,
+    immediateCompilerSyncPlugin,
+    lintGutter({
+      hoverTime: 160,
+      markerFilter: foldAwareLintMarkerFilter,
+    }),
+    gutterDiagnosticClickHandler,
+    unifiedLintGutterTheme,
   ];
 }

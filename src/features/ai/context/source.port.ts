@@ -36,11 +36,6 @@ export interface UploadingFile {
   stage: 'uploading' | 'processing';
 }
 
-export interface SourceAdapter<TItem = unknown> {
-  readonly type: SourceType;
-  toSourceEntry(item: TItem): SourceEntry | null;
-}
-
 import { formatBytes as formatBytesGlobal } from '@/shared/utils/format';
 
 export const ACCEPTED_FILE_TYPES =

@@ -28,11 +28,9 @@ import type {
 import {
   proposeDiffEffect,
   clearDiffEffect,
-  acceptDiffEffect,
-  rejectDiffEffect,
-  diffProposalField,
+  executeAcceptDiff,
+  executeRejectDiff,
 } from '@/features/editor/core/engine/extensions/inline-diff';
-import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 
 export const programmaticSyncAnnotation = Annotation.define<boolean>();
 
@@ -58,10 +56,15 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
 
   /**
    * Called by the CodeMirror updateListener extension on every doc/selection change.
+   * Accepts an optional lazy `getContentSnapshot` provider so `doc.toString()` is materialized
+   * at most once across all update listeners, and skipped entirely when no contentListeners exist.
    */
-  public handleViewUpdate(update: { docChanged: boolean; selectionSet: boolean }) {
-    if (update.docChanged) {
-      const content = this.getContent();
+  public handleViewUpdate(
+    update: { docChanged: boolean; selectionSet: boolean },
+    getContentSnapshot?: () => string,
+  ) {
+    if (update.docChanged && this.contentListeners.size > 0) {
+      const content = getContentSnapshot ? getContentSnapshot() : this.getContent();
       for (const listener of this.contentListeners) {
         listener(content);
       }
@@ -127,6 +130,16 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
     this.view.focus();
   }
 
+  applyBatchChanges(changes: Array<{ from: number; to: number; insert: string }>): void {
+    if (this.view.state.readOnly || changes.length === 0) return;
+    this.view.dispatch({
+      changes: changes.map((c) => ({ from: c.from, to: c.to, insert: c.insert })),
+      effects: [clearDiffEffect.of()],
+      userEvent: 'ai.accept-all-diffs',
+    });
+    this.view.focus();
+  }
+
   getSelectionOffsets(): { from: number; to: number } | null {
     if (!this.view.state) return null;
     const { from, to } = this.view.state.selection.main;
@@ -153,45 +166,11 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
   }
 
   acceptDiff(diffId?: string): void {
-    if (this.view.state.readOnly) return;
-    const current = this.view.state.field(diffProposalField, false);
-    if (current?.proposal && (!diffId || current.proposal.id === diffId)) {
-      const docLen = this.view.state.doc.length;
-      const from = Math.max(0, Math.min(current.proposal.from, docLen));
-      const to = Math.max(from, Math.min(current.proposal.to, docLen));
-      const resolvedProposal: DiffProposal = { ...current.proposal, from, to };
-      this.view.dispatch({
-        changes: {
-          from,
-          to,
-          insert: resolvedProposal.replacementText,
-        },
-        effects: [acceptDiffEffect.of(resolvedProposal.id)],
-        userEvent: 'ai.accept-diff',
-      });
-      editorCommandBus.dispatch({
-        type: 'ai:diff-resolved',
-        action: 'accept',
-        proposalId: resolvedProposal.id,
-        proposal: resolvedProposal,
-      });
-      this.view.focus();
-    }
+    executeAcceptDiff(this.view, diffId);
   }
 
   rejectDiff(diffId?: string): void {
-    const current = this.view.state.field(diffProposalField, false);
-    const targetId = diffId || current?.proposal?.id || '';
-    this.view.dispatch({
-      effects: [rejectDiffEffect.of(targetId)],
-      userEvent: 'ai.reject-diff',
-    });
-    editorCommandBus.dispatch({
-      type: 'ai:diff-resolved',
-      action: 'reject',
-      proposalId: targetId,
-    });
-    this.view.focus();
+    executeRejectDiff(this.view, diffId);
   }
 
   wrapSelection(prefix: string, suffix: string, placeholder = ''): void {
@@ -505,7 +484,9 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
           if (this.view?.dom?.parentNode) {
             this.view.dispatch({ effects: [clearHighlightEffect.of()] });
           }
-        } catch {}
+        } catch (_err) {
+          // Ignore dispatch on a view destroyed during the highlight timeout window
+        }
       }, 2200);
     }
 

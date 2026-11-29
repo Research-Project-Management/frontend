@@ -25,7 +25,10 @@ import katex from 'katex';
 import 'katex/contrib/mhchem';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
 import { findMatchingBrace } from './latex-visual-headings';
-import { findBeginDocumentLine } from './latex-visual-document-shell';
+import {
+  findBeginDocumentLine,
+  isSafeIncrementalDocTransaction,
+} from './latex-extension-utils';
 
 // ── KaTeX Render Cache (LRU) ──────────────────────────────────────────────────
 
@@ -70,21 +73,23 @@ function renderKaTeXCached(formula: string, displayMode: boolean): string | null
 // ── KaTeX Math Widget ─────────────────────────────────────────────────────────
 
 class KaTeXWidget extends WidgetType {
+  public readonly rawLength: number;
+
   constructor(
     public readonly formula: string,
     public readonly displayMode: boolean,
-    public readonly from: number,
-    public readonly to: number,
+    private readonly fallbackFrom: number,
+    fallbackTo: number,
   ) {
     super();
+    this.rawLength = Math.max(0, fallbackTo - fallbackFrom);
   }
 
   override eq(other: KaTeXWidget): boolean {
     return (
       this.formula === other.formula &&
       this.displayMode === other.displayMode &&
-      this.from === other.from &&
-      this.to === other.to
+      this.rawLength === other.rawLength
     );
   }
 
@@ -110,11 +115,19 @@ class KaTeXWidget extends WidgetType {
     container.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const currentPos = view.posAtDOM(container);
+      let liveFrom = this.fallbackFrom;
+      let domPos = -1;
+      try {
+        domPos = view.posAtDOM(container);
+      } catch (_err) {
+        // Fallback to initial offset if DOM node is detaching
+      }
+      if (domPos >= 0) liveFrom = domPos;
       const docLen = view.state.doc.length;
+      const liveTo = Math.min(docLen, liveFrom + this.rawLength);
       const targetPos = Math.max(
         0,
-        Math.min(this.to, docLen, Math.max(this.from, currentPos + (this.displayMode ? 2 : 1))),
+        Math.min(liveTo, docLen, Math.max(liveFrom, liveFrom + (this.displayMode ? 2 : 1))),
       );
       view.dispatch({
         selection: { anchor: targetPos, head: targetPos },
@@ -245,7 +258,7 @@ function findMathSpans(text: string, offset: number): MathSpan[] {
 
 // ── Visual Math Theme ─────────────────────────────────────────────────────────
 
-const visualMathTheme = EditorView.baseTheme({
+const visualMathTheme = EditorView.theme({
   '.cm-visual-math-inline': {
     display: 'inline-block',
     padding: '0 3px',
@@ -284,82 +297,266 @@ const visualMathTheme = EditorView.baseTheme({
   },
 });
 
-// ── StateField (Required by CM6 for multi-line block replace decorations) ──
+// ── StateField (Incremental ChangeSet & O(log M) Selection-Delta State) ────
 
-const mathSpansCache = new WeakMap<EditorState['doc'], MathSpan[]>();
-
-function getCachedMathSpans(doc: EditorState['doc']): MathSpan[] {
-  const cached = mathSpansCache.get(doc);
-  if (cached) return cached;
-  const beginLine = findBeginDocumentLine(doc);
-  const startOffset = beginLine ? beginLine.to : 0;
-  const spans = findMathSpans(doc.sliceString(startOffset), startOffset);
-  spans.sort((a, b) => a.from - b.from);
-  mathSpansCache.set(doc, spans);
-  return spans;
+interface ActiveMathSpan extends MathSpan {
+  readonly multiline: boolean;
 }
 
-function computeMathDecorations(state: EditorState): DecorationSet {
+interface VisualMathState {
+  readonly decorations: DecorationSet;
+  readonly spans: readonly ActiveMathSpan[];
+  readonly preambleEndPos: number;
+  readonly revealedIndices: readonly number[];
+}
+
+const MATH_TRIGGER_RE =
+  /\$|\\\[|\\\]|\\(?:begin|end)\{|\\ce\{|\\begin\{document\}/;
+
+function createMathRangeDecoration(span: ActiveMathSpan) {
+  return Decoration.replace({
+    widget: new KaTeXWidget(span.formula, span.displayMode, span.from, span.to),
+    ...(span.multiline ? { block: true } : {}),
+  }).range(span.from, span.to);
+}
+
+/**
+ * Binary search O(log M + k) for non-overlapping sorted spans touching `[selFrom, selTo]`.
+ */
+function findTouchingSpanIndices(
+  spans: readonly ActiveMathSpan[],
+  selFrom: number,
+  selTo: number,
+): number[] {
+  if (spans.length === 0) return [];
+  let lo = 0;
+  let hi = spans.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (spans[mid]!.to < selFrom) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  const indices: number[] = [];
+  for (let i = lo; i < spans.length; i++) {
+    const span = spans[i]!;
+    if (span.from > selTo) break;
+    if (selFrom <= span.to && selTo >= span.from) {
+      indices.push(i);
+    }
+  }
+  return indices;
+}
+
+function sameNumberArray(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function applySelectionRevealDelta(
+  decorations: DecorationSet,
+  spans: readonly ActiveMathSpan[],
+  prevRevealed: readonly number[],
+  nextRevealed: readonly number[],
+): DecorationSet {
+  if (sameNumberArray(prevRevealed, nextRevealed)) {
+    return decorations;
+  }
+
+  const prevSet = new Set(prevRevealed);
+  const nextSet = new Set(nextRevealed);
+  const toAdd = [];
+  for (const idx of prevRevealed) {
+    if (!nextSet.has(idx) && spans[idx]) {
+      toAdd.push(createMathRangeDecoration(spans[idx]!));
+    }
+  }
+
+  const removeRanges: Array<{ from: number; to: number }> = [];
+  let minRemoveFrom = Infinity;
+  let maxRemoveTo = -1;
+  for (const idx of nextRevealed) {
+    if (!prevSet.has(idx) && spans[idx]) {
+      const s = spans[idx]!;
+      removeRanges.push({ from: s.from, to: s.to });
+      if (s.from < minRemoveFrom) minRemoveFrom = s.from;
+      if (s.to > maxRemoveTo) maxRemoveTo = s.to;
+    }
+  }
+
+  if (toAdd.length === 0 && removeRanges.length === 0) {
+    return decorations;
+  }
+
+  return decorations.update({
+    ...(toAdd.length > 0 ? { add: toAdd, sort: true } : {}),
+    ...(removeRanges.length > 0
+      ? {
+          filterFrom: minRemoveFrom,
+          filterTo: maxRemoveTo,
+          filter: (from, to) => !removeRanges.some((r) => r.from === from && r.to === to),
+        }
+      : {}),
+  });
+}
+
+function computeFullMathState(state: EditorState): VisualMathState {
   const builder = new RangeSetBuilder<Decoration>();
   const doc = state.doc;
   const selection = state.selection.main;
 
   if (doc.length === 0) {
-    return builder.finish();
+    return {
+      decorations: builder.finish(),
+      spans: [],
+      preambleEndPos: 0,
+      revealedIndices: [],
+    };
   }
 
-  const allSpans = getCachedMathSpans(doc);
+  const beginLine = findBeginDocumentLine(doc);
+  const preambleEndPos = beginLine ? beginLine.to : 0;
+  const rawSpans = findMathSpans(doc.sliceString(preambleEndPos), preambleEndPos);
+  rawSpans.sort((a, b) => a.from - b.from);
 
+  const activeSpans: ActiveMathSpan[] = [];
+  const revealedIndices: number[] = [];
   let lastTo = -1;
-  for (const span of allSpans) {
-    if (span.from < lastTo) {
+
+  for (const span of rawSpans) {
+    if (span.from < preambleEndPos || span.from < lastTo) {
       continue;
     }
-
-    // Do not replace with a broken/empty KaTeX widget (prevents red "undefined" boxes)
     if (!span.formula || renderKaTeXCached(span.formula, span.displayMode) === null) {
       continue;
     }
-
     lastTo = span.to;
 
-    // If the cursor or selection touches or intersects this math span, reveal raw LaTeX
+    const multiline = doc.lineAt(span.from).number !== doc.lineAt(span.to).number;
+    const entry: ActiveMathSpan = {
+      ...span,
+      multiline,
+    };
+    const spanIndex = activeSpans.length;
+    activeSpans.push(entry);
+
     const cursorInside = selection.from <= span.to && selection.to >= span.from;
     if (cursorInside) {
+      revealedIndices.push(spanIndex);
       continue;
     }
 
-    const spansMultipleLines =
-      doc.lineAt(span.from).number !== doc.lineAt(span.to).number;
-
     builder.add(
-      span.from,
-      span.to,
+      entry.from,
+      entry.to,
       Decoration.replace({
-        widget: new KaTeXWidget(span.formula, span.displayMode, span.from, span.to),
-        ...(spansMultipleLines ? { block: true } : {}),
+        widget: new KaTeXWidget(entry.formula, entry.displayMode, entry.from, entry.to),
+        ...(entry.multiline ? { block: true } : {}),
       }),
     );
   }
 
-  return builder.finish();
+  return {
+    decorations: builder.finish(),
+    spans: activeSpans,
+    preambleEndPos,
+    revealedIndices,
+  };
 }
 
-const visualMathField = StateField.define<DecorationSet>({
+function canMapMathIncrementally(
+  prev: VisualMathState,
+  tr: Parameters<Parameters<typeof StateField.define<VisualMathState>>[0]['update']>[1],
+): boolean {
+  return isSafeIncrementalDocTransaction(
+    tr,
+    MATH_TRIGGER_RE,
+    (fromA, toA) => findTouchingSpanIndices(prev.spans, fromA, toA).length > 0,
+  );
+}
+
+const visualMathField = StateField.define<VisualMathState>({
   create(state) {
-    return computeMathDecorations(state);
+    return computeFullMathState(state);
   },
-  update(decorations, tr) {
-    if (tr.docChanged || tr.selection) {
-      return computeMathDecorations(tr.state);
+  update(prev, tr) {
+    if (!tr.docChanged && !tr.selection) {
+      return prev;
     }
-    return decorations;
+
+    // Fast path 1: Pure cursor / selection movement (O(log M) binary search, 0 regexes)
+    if (!tr.docChanged) {
+      const sel = tr.state.selection.main;
+      const nextRevealed = findTouchingSpanIndices(prev.spans, sel.from, sel.to);
+      if (sameNumberArray(prev.revealedIndices, nextRevealed)) {
+        return prev;
+      }
+      return {
+        decorations: applySelectionRevealDelta(
+          prev.decorations,
+          prev.spans,
+          prev.revealedIndices,
+          nextRevealed,
+        ),
+        spans: prev.spans,
+        preambleEndPos: prev.preambleEndPos,
+        revealedIndices: nextRevealed,
+      };
+    }
+
+    // Fast path 2: Prose edit outside math spans & math delimiters (O(log N) ChangeSet mapping)
+    if (canMapMathIncrementally(prev, tr)) {
+      let minChangePos = Infinity;
+      tr.changes.iterChangedRanges((fromA) => {
+        if (fromA < minChangePos) minChangePos = fromA;
+      });
+
+      const shiftedSpans: ActiveMathSpan[] =
+        prev.spans.length === 0
+          ? []
+          : prev.spans.map((span) =>
+              span.to < minChangePos
+                ? span
+                : {
+                    ...span,
+                    from: tr.changes.mapPos(span.from),
+                    to: tr.changes.mapPos(span.to),
+                  },
+            );
+
+      const mappedDecorations = prev.decorations.map(tr.changes);
+      const sel = tr.state.selection.main;
+      const nextRevealed = findTouchingSpanIndices(shiftedSpans, sel.from, sel.to);
+      const finalDecorations = applySelectionRevealDelta(
+        mappedDecorations,
+        shiftedSpans,
+        prev.revealedIndices,
+        nextRevealed,
+      );
+
+      return {
+        decorations: finalDecorations,
+        spans: shiftedSpans,
+        preambleEndPos:
+          prev.preambleEndPos > 0 ? tr.changes.mapPos(prev.preambleEndPos, 1) : 0,
+        revealedIndices: nextRevealed,
+      };
+    }
+
+    return computeFullMathState(tr.state);
   },
-  provide: (f) => EditorView.decorations.from(f),
+  provide: (f) => EditorView.decorations.from(f, (s) => s.decorations),
 });
 
 export const latexVisualMath = (): Extension => [
   visualMathField,
-  EditorView.atomicRanges.of((view) => view.state.field(visualMathField, false) ?? Decoration.none),
+  EditorView.atomicRanges.of(
+    (view) => view.state.field(visualMathField, false)?.decorations ?? Decoration.none,
+  ),
   visualMathTheme,
 ];

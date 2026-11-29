@@ -177,20 +177,6 @@ export function runLocalLatexSyntaxLinter(
       continue;
     }
 
-    // Smart quotes warning
-    const smartQuoteMatch = codeOnly.match(/[â€œâ€â€˜â€™]/);
-    if (smartQuoteMatch && smartQuoteMatch.index !== undefined) {
-      const quoteFrom = lineStart + smartQuoteMatch.index;
-      diagnostics.push({
-        from: quoteFrom,
-        to: quoteFrom + 1,
-        severity: 'warning',
-        message: "Unicode smart quote detected. Use standard LaTeX `` or '' quotes.",
-        source: 'LaTeX Linter',
-        code: 'SMART_QUOTES',
-      });
-    }
-
     // Track \label declarations and check undefined \cite / \ref against known index
     for (const labelMatch of codeOnly.matchAll(/\\label\{([^}]+)\}/g)) {
       const label = labelMatch[1]?.trim();

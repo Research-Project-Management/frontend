@@ -7,6 +7,7 @@
 import { type Extension, type StateEffect, Compartment, EditorState, Facet, Prec } from '@codemirror/state';
 import {
   EditorView,
+  ViewPlugin,
   highlightActiveLineGutter,
   highlightActiveLine,
   rectangularSelection,
@@ -27,7 +28,6 @@ import {
 } from '@codemirror/language';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
-import { vim, Vim } from '@replit/codemirror-vim';
 import { latexLanguage, lineHighlightField, synctexHighlightTheme } from '@/features/editor/core/engine/extensions/latex-language';
 import { createLatexAutocompleteExtension } from '@/features/editor/core/engine/extensions/latex-autocomplete';
 import { createLatexSmartPasteExtension } from '@/features/editor/core/engine/extensions/latex-smart-paste';
@@ -45,38 +45,15 @@ import { getThemeExtension } from './editor-themes';
 import {
   editorBaseTheme,
   createTypographyExtension,
-  createFoldMarkerDOM,
   createFoldGutter,
   createConfiguredLineNumbers,
-  visualModeTheme,
   createVisualModeExtensions,
 } from './codemirror-base-theme';
-import {
-  wrapFormatting,
-  changeCase,
-  handleAutoCloseEnvironment,
-  handleAutoCloseMath,
-  handleBackspaceBetweenMath,
-  latexFormattingKeymap,
-} from './latex-formatting.commands';
+import { latexFormattingKeymap } from './latex-formatting.commands';
 
-export {
-  editorBaseTheme,
-  createTypographyExtension,
-  createFoldMarkerDOM,
-  createFoldGutter,
-  createConfiguredLineNumbers,
-  visualModeTheme,
-  createVisualModeExtensions,
-  wrapFormatting,
-  changeCase,
-  handleAutoCloseEnvironment,
-  handleAutoCloseMath,
-  handleBackspaceBetweenMath,
-  latexFormattingKeymap,
-};
+export { createVisualModeExtensions };
 
-export interface CodeMirrorPresetOptions {
+interface CodeMirrorPresetOptions {
   lineNumbers?: boolean;
   lineWrapping?: boolean;
   readOnly?: boolean;
@@ -104,15 +81,58 @@ export interface CodeMirrorPresetOptions {
   compartments?: EditorCompartmentMap;
 }
 
+type VimRuntimeModule = typeof import('@replit/codemirror-vim');
+
 declare global {
   interface Window {
-    CodeMirrorVim?: { Vim: typeof Vim };
+    CodeMirrorVim?: { Vim: VimRuntimeModule['Vim'] };
   }
 }
 
-// Expose Vim for custom vimrc / user keybindings (Overleaf parity)
-if (typeof window !== 'undefined') {
-  window.CodeMirrorVim = { Vim };
+let cachedVimModule: VimRuntimeModule | null = null;
+let inflightVimPromise: Promise<VimRuntimeModule | null> | null = null;
+
+function loadVimRuntime(): Promise<VimRuntimeModule | null> {
+  if (cachedVimModule) return Promise.resolve(cachedVimModule);
+  if (inflightVimPromise) return inflightVimPromise;
+  inflightVimPromise = import('@replit/codemirror-vim')
+    .then((mod) => {
+      cachedVimModule = mod;
+      if (typeof window !== 'undefined') {
+        window.CodeMirrorVim = { Vim: mod.Vim };
+      }
+      return mod;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inflightVimPromise = null;
+    });
+  return inflightVimPromise;
+}
+
+function buildVimKeybindingExtension(compartments: EditorCompartmentMap): Extension {
+  if (cachedVimModule) {
+    return cachedVimModule.vim();
+  }
+  return ViewPlugin.fromClass(
+    class {
+      private destroyed = false;
+      constructor(view: EditorView) {
+        void loadVimRuntime().then((mod) => {
+          if (this.destroyed || !mod || !view.dom?.isConnected) return;
+          queueMicrotask(() => {
+            if (this.destroyed || !view.dom?.isConnected) return;
+            view.dispatch({
+              effects: compartments.keybinding.reconfigure(mod.vim()),
+            });
+          });
+        });
+      }
+      destroy() {
+        this.destroyed = true;
+      }
+    },
+  );
 }
 
 /**
@@ -143,7 +163,7 @@ function createEditorCompartments() {
   };
 }
 
-export type EditorCompartmentMap = ReturnType<typeof createEditorCompartments>;
+type EditorCompartmentMap = ReturnType<typeof createEditorCompartments>;
 
 export const editorCompartments: EditorCompartmentMap = createEditorCompartments();
 
@@ -218,13 +238,13 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     compartments.readOnly.of(EditorState.readOnly.of(readOnly)),
     compartments.keybinding.of(
       keybinding === 'vim' || (vimMode && keybinding !== 'emacs')
-        ? vim()
+        ? buildVimKeybindingExtension(compartments)
         : keybinding === 'emacs'
           ? Prec.highest(keymap.of(emacsStyleKeymap))
           : [],
     ),
     compartments.lineNumbers.of(
-      showLineNumbers ? [createConfiguredLineNumbers(), createFoldGutter(), highlightActiveLineGutter()] : [],
+      showLineNumbers ? [createConfiguredLineNumbers(), highlightActiveLineGutter()] : [],
     ),
     compartments.lineWrapping.of(lineWrapping ? EditorView.lineWrapping : []),
     compartments.bracketMatching.of(
@@ -253,7 +273,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
       enableInlineDiff ? createInlineDiffExtension() : [],
     ),
     compartments.folding.of(
-      enableFolding ? createLatexFoldExtension() : [],
+      enableFolding ? [createFoldGutter(), createLatexFoldExtension()] : [],
     ),
     compartments.errorLens.of(
       enableErrorLens ? createLatexErrorLensExtension() : [],
@@ -289,7 +309,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
       ),
       compartments.lineNumbers.reconfigure(
         showLineNumbers
-          ? [createConfiguredLineNumbers(), createFoldGutter(), highlightActiveLineGutter()]
+          ? [createConfiguredLineNumbers(), highlightActiveLineGutter()]
           : [],
       ),
       EditorView.scrollIntoView(view.state.selection.main.head, { y: 'center' }),
@@ -331,154 +351,147 @@ export interface EditorRuntimeConfig {
   enableLinter?: boolean;
 }
 
-export function computeCompartmentReconfigEffects(
+interface CompartmentReconfigStrategy {
+  readonly key: keyof EditorCompartmentMap;
+  isDirty(prev: EditorRuntimeConfig, next: EditorRuntimeConfig): boolean;
+  build(next: EditorRuntimeConfig, compartments: EditorCompartmentMap): Extension;
+}
+
+/**
+ * GoF Strategy Registry Pattern: declarative table of dynamic compartment strategies.
+ * Adding or adjusting a compartment's dirty predicate and builder happens in one place
+ * instead of maintaining a sprawling procedural `if/else` cascade.
+ */
+const COMPARTMENT_RECONFIG_STRATEGIES: readonly CompartmentReconfigStrategy[] = [
+  {
+    key: 'readOnly',
+    isDirty: (prev, next) => prev.readOnly !== next.readOnly,
+    build: (next) => EditorState.readOnly.of(next.readOnly),
+  },
+  {
+    key: 'visualMode',
+    isDirty: (prev, next) => prev.visualMode !== next.visualMode,
+    build: (next) => (next.visualMode ? createVisualModeExtensions() : []),
+  },
+  {
+    key: 'lineNumbers',
+    isDirty: (prev, next) => prev.lineNumbers !== next.lineNumbers,
+    build: (next) =>
+      next.lineNumbers
+        ? [createConfiguredLineNumbers(), highlightActiveLineGutter()]
+        : [],
+  },
+  {
+    key: 'lineWrapping',
+    isDirty: (prev, next) => prev.lineWrapping !== next.lineWrapping,
+    build: (next) => (next.lineWrapping ? EditorView.lineWrapping : []),
+  },
+  {
+    key: 'keybinding',
+    isDirty: (prev, next) => prev.keybinding !== next.keybinding,
+    build: (next, compartments) =>
+      next.keybinding === 'vim'
+        ? buildVimKeybindingExtension(compartments)
+        : next.keybinding === 'emacs'
+          ? Prec.highest(keymap.of(emacsStyleKeymap))
+          : [],
+  },
+  {
+    key: 'spellCheck',
+    isDirty: (prev, next) =>
+      prev.spellCheck !== next.spellCheck ||
+      prev.spellCheckLanguage !== next.spellCheckLanguage ||
+      prev.projectId !== next.projectId,
+    build: (next) =>
+      next.spellCheck
+        ? createSpellingExtension({
+            projectId: next.projectId,
+            language: next.spellCheckLanguage,
+            enabled: true,
+          })
+        : [],
+  },
+  {
+    key: 'theme',
+    isDirty: (prev, next) => prev.editorTheme !== next.editorTheme,
+    build: (next) => getThemeExtension(next.editorTheme),
+  },
+  {
+    key: 'typography',
+    isDirty: (prev, next) =>
+      prev.fontSize !== next.fontSize ||
+      prev.fontFamily !== next.fontFamily ||
+      prev.lineHeight !== next.lineHeight,
+    build: (next) =>
+      createTypographyExtension(next.fontSize, next.fontFamily, next.lineHeight),
+  },
+  {
+    key: 'errorLens',
+    isDirty: (prev, next) => prev.errorLensEnabled !== next.errorLensEnabled,
+    build: (next) => (next.errorLensEnabled ? createLatexErrorLensExtension() : []),
+  },
+  {
+    key: 'bracketMatching',
+    isDirty: (prev, next) =>
+      (prev.autoCloseBrackets ?? true) !== (next.autoCloseBrackets ?? true),
+    build: (next) =>
+      (next.autoCloseBrackets ?? true)
+        ? [bracketMatching(), closeBrackets()]
+        : [bracketMatching()],
+  },
+  {
+    key: 'mathPreview',
+    isDirty: (prev, next) =>
+      (!prev.visualMode && (prev.enableMathPreview ?? true)) !==
+      (!next.visualMode && (next.enableMathPreview ?? true)),
+    build: (next) =>
+      !next.visualMode && (next.enableMathPreview ?? true)
+        ? latexMathHoverTooltip
+        : [],
+  },
+  {
+    key: 'autocomplete',
+    isDirty: (prev, next) =>
+      (prev.enableAutocomplete ?? true) !== (next.enableAutocomplete ?? true),
+    build: (next) =>
+      (next.enableAutocomplete ?? true) ? createLatexAutocompleteExtension() : [],
+  },
+  {
+    key: 'linter',
+    isDirty: (prev, next) =>
+      (prev.enableLinter ?? true) !== (next.enableLinter ?? true),
+    build: (next) => ((next.enableLinter ?? true) ? createLatexLinterExtension() : []),
+  },
+  {
+    key: 'smartPaste',
+    isDirty: (prev, next) =>
+      (prev.smartPaste ?? true) !== (next.smartPaste ?? true) ||
+      prev.spaceId !== next.spaceId ||
+      (next.smartPaste !== undefined && prev.projectId !== next.projectId),
+    build: (next) =>
+      (next.smartPaste ?? true)
+        ? createLatexSmartPasteExtension({
+            spaceId: next.spaceId,
+            projectId: next.projectId,
+            enableSmartPaste: true,
+          })
+        : [],
+  },
+];
+
+function computeCompartmentReconfigEffects(
   prev: EditorRuntimeConfig,
   next: EditorRuntimeConfig,
   compartments: EditorCompartmentMap = editorCompartments,
 ): StateEffect<unknown>[] {
   const effects: StateEffect<unknown>[] = [];
-
-  if (prev.readOnly !== next.readOnly) {
-    effects.push(
-      compartments.readOnly.reconfigure(EditorState.readOnly.of(next.readOnly)),
-    );
+  for (const strategy of COMPARTMENT_RECONFIG_STRATEGIES) {
+    if (strategy.isDirty(prev, next)) {
+      effects.push(
+        compartments[strategy.key].reconfigure(strategy.build(next, compartments)),
+      );
+    }
   }
-
-  const prevEffectiveLineNumbers = prev.lineNumbers;
-  const nextEffectiveLineNumbers = next.lineNumbers;
-
-  if (prev.visualMode !== next.visualMode) {
-    effects.push(
-      compartments.visualMode.reconfigure(
-        next.visualMode ? createVisualModeExtensions() : [],
-      ),
-    );
-  }
-
-  if (prevEffectiveLineNumbers !== nextEffectiveLineNumbers) {
-    effects.push(
-      compartments.lineNumbers.reconfigure(
-        nextEffectiveLineNumbers
-          ? [createConfiguredLineNumbers(), createFoldGutter(), highlightActiveLineGutter()]
-          : [],
-      ),
-    );
-  }
-
-  if (prev.lineWrapping !== next.lineWrapping) {
-    effects.push(
-      compartments.lineWrapping.reconfigure(
-        next.lineWrapping ? EditorView.lineWrapping : [],
-      ),
-    );
-  }
-
-  if (prev.keybinding !== next.keybinding) {
-    const ext =
-      next.keybinding === 'vim'
-        ? vim()
-        : next.keybinding === 'emacs'
-          ? Prec.highest(keymap.of(emacsStyleKeymap))
-          : [];
-    effects.push(compartments.keybinding.reconfigure(ext));
-  }
-
-  if (
-    prev.spellCheck !== next.spellCheck ||
-    prev.spellCheckLanguage !== next.spellCheckLanguage ||
-    prev.projectId !== next.projectId
-  ) {
-    effects.push(
-      compartments.spellCheck.reconfigure(
-        next.spellCheck
-          ? createSpellingExtension({
-              projectId: next.projectId,
-              language: next.spellCheckLanguage,
-              enabled: true,
-            })
-          : [],
-      ),
-    );
-  }
-
-  if (prev.editorTheme !== next.editorTheme) {
-    effects.push(compartments.theme.reconfigure(getThemeExtension(next.editorTheme)));
-  }
-
-  if (
-    prev.fontSize !== next.fontSize ||
-    prev.fontFamily !== next.fontFamily ||
-    prev.lineHeight !== next.lineHeight
-  ) {
-    effects.push(
-      compartments.typography.reconfigure(
-        createTypographyExtension(next.fontSize, next.fontFamily, next.lineHeight),
-      ),
-    );
-  }
-
-  if (prev.errorLensEnabled !== next.errorLensEnabled) {
-    effects.push(
-      compartments.errorLens.reconfigure(
-        next.errorLensEnabled ? createLatexErrorLensExtension() : [],
-      ),
-    );
-  }
-
-  if ((prev.autoCloseBrackets ?? true) !== (next.autoCloseBrackets ?? true)) {
-    effects.push(
-      compartments.bracketMatching.reconfigure(
-        next.autoCloseBrackets ?? true ? [bracketMatching(), closeBrackets()] : [bracketMatching()],
-      ),
-    );
-  }
-
-  const prevEffectiveMathPreview = !prev.visualMode && (prev.enableMathPreview ?? true);
-  const nextEffectiveMathPreview = !next.visualMode && (next.enableMathPreview ?? true);
-  if (prevEffectiveMathPreview !== nextEffectiveMathPreview) {
-    effects.push(
-      compartments.mathPreview.reconfigure(
-        nextEffectiveMathPreview ? latexMathHoverTooltip : [],
-      ),
-    );
-  }
-
-  if ((prev.enableAutocomplete ?? true) !== (next.enableAutocomplete ?? true)) {
-    effects.push(
-      compartments.autocomplete.reconfigure(
-        next.enableAutocomplete ?? true ? createLatexAutocompleteExtension() : [],
-      ),
-    );
-  }
-
-  if ((prev.enableLinter ?? true) !== (next.enableLinter ?? true)) {
-    effects.push(
-      compartments.linter.reconfigure(
-        next.enableLinter ?? true ? createLatexLinterExtension() : [],
-      ),
-    );
-  }
-
-  const prevSmartPaste = prev.smartPaste ?? true;
-  const nextSmartPaste = next.smartPaste ?? true;
-  if (
-    prevSmartPaste !== nextSmartPaste ||
-    prev.spaceId !== next.spaceId ||
-    (next.smartPaste !== undefined && prev.projectId !== next.projectId)
-  ) {
-    effects.push(
-      compartments.smartPaste.reconfigure(
-        nextSmartPaste
-          ? createLatexSmartPasteExtension({
-              spaceId: next.spaceId,
-              projectId: next.projectId,
-              enableSmartPaste: true,
-            })
-          : [],
-      ),
-    );
-  }
-
   return effects;
 }
 

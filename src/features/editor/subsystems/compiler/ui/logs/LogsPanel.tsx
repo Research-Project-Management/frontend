@@ -100,8 +100,7 @@ export function CompilerLogs({
     (effectiveOutcome &&
       effectiveOutcome !== 'success' &&
       (effectiveOutcome !== 'failure' || s.parsed.errors.length === 0)) ||
-      s.compileReport?.summary?.truncated ||
-      (s.compileReport?.summary?.suppressedCascadeCount ?? 0) > 0,
+      s.compileReport?.summary?.truncated,
   );
   const isTruncatedLog = Boolean(s.compileReport?.logMeta?.truncated);
 
@@ -186,7 +185,7 @@ export function CompilerLogs({
                     <div
                       key={row.rowKey}
                       data-index={virtualRow.index}
-                      ref={s.rowVirtualizer.measureElement}
+                      ref={(el) => s.rowVirtualizer.measureElement(el)}
                       style={{
                         position: 'absolute',
                         top: 0,
@@ -260,7 +259,7 @@ export function CompilerLogs({
                 />
                 <span>Raw logs</span>
                 {isTruncatedLog && (
-                  <span className="text-10 font-normal px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                  <span className="text-11 font-normal px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                     Truncated preview
                   </span>
                 )}

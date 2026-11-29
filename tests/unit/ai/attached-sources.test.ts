@@ -13,7 +13,7 @@ import {
   buildWebSearchSites,
 } from '@/features/ai/context/turn-payload';
 import {
-  librarySourceAdapter,
+  itemToSourceEntry,
   loadCollectionSources,
 } from '@/features/ai/context/library';
 import { FluxHttpTransport } from '@/features/ai/transport/flux';
@@ -75,9 +75,9 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
       title: 'DOI Metadata Paper',
     });
 
-    const indexedEntry = librarySourceAdapter.toSourceEntry(indexedItem)!;
-    const pdfEntry = librarySourceAdapter.toSourceEntry(pdfOnlyItem)!;
-    const metaEntry = librarySourceAdapter.toSourceEntry(metadataItem)!;
+    const indexedEntry = itemToSourceEntry(indexedItem)!;
+    const pdfEntry = itemToSourceEntry(pdfOnlyItem)!;
+    const metaEntry = itemToSourceEntry(metadataItem)!;
 
     expect(indexedEntry.id).toBe('item-indexed');
     expect(getLibraryReadiness(indexedEntry)).toBe('indexed');

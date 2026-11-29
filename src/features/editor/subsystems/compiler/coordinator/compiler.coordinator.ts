@@ -9,10 +9,11 @@
  * - Single source of truth for the active compilation lifecycle (IDLE -> COMPILING -> SYNCING -> SUCCESS / ERROR / ABORTED).
  */
 
+import { synctexMapRegistry } from '@/features/editor/core/store/synctex-map.registry';
 import { logger } from '@/shared/lib/logger';
 import { CompilePipeline, type CompilerDiagnostic, type CompilerPort } from './pipeline';
 import { DEFAULT_COMPILER_ENGINE } from '@/features/editor/domain/types/compiler.types';
-import { FlushBarrier } from './flush-barrier';
+import { executeFlushBarrier } from './flush-barrier';
 import {
   resolveForwardDetail,
   resolveForward,
@@ -56,7 +57,7 @@ import {
   VALID_COMPILE_STATUSES,
 } from '../model/compile-diagnostics.mapper';
 import {
-  SnapshotProvider,
+  createCompilationSnapshot,
   buildPageStoreFilePaths,
   normalizeEditorDiagnostics,
   updateDagNodesAndAliases,
@@ -64,7 +65,7 @@ import {
   type CreateSnapshotOptions,
 } from './snapshot';
 
-export { SnapshotProvider, buildPageStoreFilePaths, type CreateSnapshotOptions };
+export { createCompilationSnapshot, buildPageStoreFilePaths, type CreateSnapshotOptions };
 
 export interface CompileOptions {
   forceClean?: boolean;
@@ -98,11 +99,23 @@ export interface CompilerCoordinatorOptions {
   getTexLiveVersion?: () => string | undefined;
 }
 
+function revokeBlobUrlIfNeeded(url?: string | null): void {
+  if (url && url.startsWith('blob:') && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export class CompilerCoordinator {
   private activeRunId: number | null = null;
   private compileAbortController: AbortController | null = null;
   private pendingCompileOptions: CompileOptions | undefined = undefined;
-  private synctexMap: SyncTeXMap | null = null;
+  private get synctexMap(): SyncTeXMap | null {
+    return synctexMapRegistry.get();
+  }
+
+  private set synctexMap(map: SyncTeXMap | null) {
+    synctexMapRegistry.set(map);
+  }
   private initialized = false;
 
   /** Injected Compiler Engine (CompilePipeline by default) */
@@ -340,7 +353,7 @@ export class CompilerCoordinator {
       (effectiveActiveFileId ? lruDocumentCache.getContent(effectiveActiveFileId) : undefined) ||
       extractDocumentContentString(activeDoc?.content);
 
-    await FlushBarrier.execute(effectiveActiveFileId, currentVal);
+    await executeFlushBarrier(effectiveActiveFileId, currentVal);
 
     if (currentController.signal.aborted || this.activeRunId !== runId) {
       const stillActiveInFsm = useCompileStore.getState().compilerFsm.activeRunId === runId;
@@ -390,7 +403,7 @@ export class CompilerCoordinator {
       (!isBibFile ? activeDoc?.id : undefined) ||
       scope.projectId;
 
-    const snapshot = SnapshotProvider.createSnapshot({
+    const snapshot = createCompilationSnapshot({
       rootFileId: safeRootFileId,
       resolvedMainFile,
     });
@@ -432,6 +445,7 @@ export class CompilerCoordinator {
       });
 
       if (currentController.signal.aborted || this.activeRunId !== runId) {
+        revokeBlobUrlIfNeeded(res.pdfUrl);
         const stillActiveInFsm = useCompileStore.getState().compilerFsm.activeRunId === runId;
         compileStore.dispatchCompileEvent({
           type: 'RUN_ABORTED',
@@ -450,6 +464,9 @@ export class CompilerCoordinator {
       if (res.success) {
         compileStore.setPdfUrl(res.pdfUrl ?? null);
         this.synctexMap = res.synctexMap ?? null;
+        if (this.synctexMap) {
+          editorCommandBus.dispatch({ type: 'synctex:map-updated', map: this.synctexMap });
+        }
 
         const rawLog = res.logs ?? res.rawLog ?? '';
         const backendDiags = res.diagnostics || [];
@@ -542,6 +559,7 @@ export class CompilerCoordinator {
         rawLog.toLowerCase().includes('signal is aborted');
 
       if (isAborted) {
+        revokeBlobUrlIfNeeded(res.pdfUrl);
         const stillActiveInFsm = useCompileStore.getState().compilerFsm.activeRunId === runId;
         compileStore.dispatchCompileEvent({
           type: 'RUN_ABORTED',
@@ -560,6 +578,9 @@ export class CompilerCoordinator {
       if (res.pdfUrl) {
         compileStore.setPdfUrl(res.pdfUrl);
         this.synctexMap = res.synctexMap ?? null;
+        if (this.synctexMap) {
+          editorCommandBus.dispatch({ type: 'synctex:map-updated', map: this.synctexMap });
+        }
         if (res.synctexPromise) {
           res.synctexPromise
             .then((map: SyncTeXMap | null) => {

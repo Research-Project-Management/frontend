@@ -3,7 +3,6 @@
 import React, { useCallback, useState } from 'react';
 import {
   ChevronRight,
-  Bot,
   Loader2,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -117,31 +116,10 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
         <div className="flex-1 min-w-0 max-w-[72ch]">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
             <p className="text-foreground font-mono text-xs leading-snug break-words min-w-0 max-w-[70ch]">
-              {(entry.source === 'bibtex' || entry.source === 'biber') && (
-                <span
-                  data-testid="log-entry-source-badge"
-                  className="inline-flex items-center mr-1.5 px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground border border-border/60 text-10 font-mono font-medium align-middle"
-                >
-                  {entry.source === 'bibtex' ? 'BibTeX' : 'Biber'}
-                </span>
-              )}
               {entry.message}
             </p>
             <div className="flex items-center flex-wrap gap-1.5 shrink-0">
-              {entry.quickFix && onApplyQuickFix ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onApplyQuickFix(entry, entry.quickFix!);
-                  }}
-                  className="min-h-[26px] flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-md font-medium text-primary bg-primary/10 border border-primary/20 hover:bg-primary/20 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border transition-colors relative after:absolute after:-inset-1 after:content-['']"
-                  title={`Quick fix: ${entry.quickFix.description}`}
-                >
-                  <Bot className="size-3" />
-                  <span>Quick fix</span>
-                </button>
-              ) : type === 'error' && onSuggestFix ? (
+              {type === 'error' && onSuggestFix ? (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -157,7 +135,7 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
                   title="Ask AI Error Assist to explain and fix this LaTeX error"
                 >
                   {isFixLoading && (
-                    <Loader2 className="size-3 animate-spin motion-reduce:animate-none text-ai" />
+                    <Loader2 className="size-3 animate-spin text-ai" />
                   )}
                   <span>{fixResult ? 'Hide fix' : 'Fix with AI'}</span>
                 </button>

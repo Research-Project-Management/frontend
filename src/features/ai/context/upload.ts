@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { toast } from 'sonner';
+import { aiNotify } from '../engine/notify';
 import { uploadDocument } from '../transport/docs';
 import type { SourceEntry, UploadingFile } from './source.port';
 
@@ -56,16 +56,10 @@ export function useFileUpload(spaceId?: string | null) {
             });
           }
         } catch (err) {
-          toast.error(
-            `Failed to upload ${file.name}: ${err instanceof Error ? err.message : 'Upload error'}`,
-          );
+          aiNotify.uploadFailed(file.name, err);
         } finally {
           setUploadingFiles((prev) => prev.filter((item) => item.id !== tempId));
         }
-      }
-
-      if (uploaded.length > 0) {
-        toast.success(`Attached ${uploaded.length} file(s)`);
       }
 
       return uploaded;

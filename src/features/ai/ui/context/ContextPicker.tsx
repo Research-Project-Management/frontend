@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Check, Database } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -66,7 +65,6 @@ export function ContextPicker({
   const handleQuickAttach = useCallback(
     (entry: SourceEntry) => {
       onSelect([entry]);
-      toast.success(`Attached "${entry.name}"`);
       setPending(new Map());
       onOpenChange(false);
     },

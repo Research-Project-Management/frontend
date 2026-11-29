@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * DetachedPdfViewer.tsx
@@ -117,7 +117,9 @@ export function DetachedPdfViewer() {
     const handleBeforeUnload = () => {
       try {
         channel?.postMessage({ type: 'preview:window-closed', ...(targetId ? { targetId } : {}) });
-      } catch {}
+      } catch (_err) {
+        // Channel may already be closed while the window unloads
+      }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
 
@@ -126,8 +128,14 @@ export function DetachedPdfViewer() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       try {
         channel?.postMessage({ type: 'preview:window-closed', ...(targetId ? { targetId } : {}) });
+      } catch (_err) {
+        // Channel may already be closed during cleanup
+      }
+      try {
         channel?.close();
-      } catch {}
+      } catch (_err) {
+        // Channel may already be closed during cleanup
+      }
     };
   }, [targetId]);
 

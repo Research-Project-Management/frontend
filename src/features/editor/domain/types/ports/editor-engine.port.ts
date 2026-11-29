@@ -72,6 +72,9 @@ export interface IEditorEngine {
   /** Replaces text within an absolute range [from, to] */
   replaceRange?(text: string, from: number, to: number): void;
 
+  /** Applies multiple text replacements in a single transaction to prevent UI freeze and multiple reflows */
+  applyBatchChanges?(changes: Array<{ from: number; to: number; insert: string }>): void;
+
   /** Proposes an AI inline diff review widget instead of immediate direct replacement */
   proposeDiff?(proposal: DiffProposal): void;
 

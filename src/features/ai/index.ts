@@ -6,6 +6,7 @@ export type { EditorPatchItem } from './types/message';
 
 export { fluxTransport } from './transport/flux';
 
+export { aiNotify } from './engine/notify';
 export { threadPool } from './engine/pool';
 export { useAiCompanionStore, useAiUIStore } from './engine/shell';
 export { useAiThread } from './engine/use-thread';

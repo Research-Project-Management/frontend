@@ -20,20 +20,21 @@ import {
 } from '@/features/editor/core';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import type { EditorPatchItem } from '@/features/ai';
+import { aiNotify, type EditorPatchItem } from '@/features/ai';
 import type { DiffProposal, IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 import {
   computePreambleInsertion,
   isPreambleOnlySnippet,
 } from '@/features/editor/domain/latex/latex-preamble-patch';
-import { toast } from 'sonner';
 import {
+  parseUnifiedDiffSnippet,
   resolveAnchorInContent,
+  resolveSafeCursorInsertion,
   type ResolvedAnchorRange,
 } from '../model/patch-anchor.resolver';
 
 export type { ResolvedAnchorRange };
-export { resolveAnchorInContent };
+export { parseUnifiedDiffSnippet, resolveAnchorInContent, resolveSafeCursorInsertion };
 
 export class AiCoordinator {
   private initialized = false;
@@ -62,10 +63,7 @@ export class AiCoordinator {
       this.pendingPatchByFile.delete(fileId);
       const resolved = resolveAnchorInContent(docText, pendingPatch);
       if (!resolved) {
-        toast.error(
-          `Could not locate patch anchor in ${pendingPatch.filePath} — file may have changed.`,
-          { id: 'ai-diff-proposal' },
-        );
+        aiNotify.anchorChanged(pendingPatch.filePath);
         return null;
       }
       return {
@@ -118,7 +116,7 @@ export class AiCoordinator {
     const { targetFileId, engine, isActive } = this.resolveTargetFile(patch);
 
     if (engine?.isReadOnly?.()) {
-      toast.info('Editor is in read-only mode', { id: 'ai-diff-readonly' });
+      aiNotify.readOnly();
       return false;
     }
 
@@ -126,10 +124,17 @@ export class AiCoordinator {
       const content = engine.getContent();
       const resolved = resolveAnchorInContent(content, patch);
       if (!resolved) {
-        toast.error(
-          `Could not locate patch anchor in ${patch.filePath} — file may have changed.`,
-          { id: 'ai-diff-proposal' },
-        );
+        const replaceNeedle = patch.replaceText?.trim();
+        const searchNeedle = patch.searchText?.trim();
+        const looksAlreadyApplied =
+          Boolean(searchNeedle && !content.includes(searchNeedle)) &&
+          (!replaceNeedle || content.includes(replaceNeedle));
+        if (looksAlreadyApplied && typeof patch.fromLine === 'number') {
+          engine.jumpToLine?.(patch.fromLine);
+          engine.focus();
+          return true;
+        }
+        aiNotify.anchorChanged(patch.filePath);
         return false;
       }
 
@@ -146,9 +151,6 @@ export class AiCoordinator {
         createdAt: Date.now(),
       });
       engine.focus();
-      toast.info(`Review diff for ${patch.filePath} (Tab or ⌘⏎ to Accept, Esc to Reject)`, {
-        id: 'ai-diff-proposal',
-      });
       return true;
     }
 
@@ -160,15 +162,11 @@ export class AiCoordinator {
         fileId: targetFileId,
         filePath: patch.filePath,
       });
-      toast.info(`Opening ${patch.filePath} to review diff...`, {
-        id: 'ai-diff-proposal',
-      });
+      aiNotify.openingFile(patch.filePath);
       return true;
     }
 
-    toast.error(`Cannot review diff: target file "${patch.filePath}" is not open.`, {
-      id: 'ai-diff-proposal',
-    });
+    aiNotify.fileNotOpen(patch.filePath);
     return false;
   }
 
@@ -225,25 +223,53 @@ export class AiCoordinator {
 
       // Apply bottom-to-top so earlier offsets remain exact across hunks
       resolvedItems.sort((a, b) => b.resolved.from - a.resolved.from);
-      for (const { patch, resolved } of resolvedItems) {
-        const diffId = patch.id || `diff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        if (engine.proposeDiff && engine.acceptDiff) {
-          engine.proposeDiff({
-            id: diffId,
+      if (typeof engine.applyBatchChanges === 'function' && resolvedItems.length > 0) {
+        engine.applyBatchChanges(
+          resolvedItems.map(({ resolved }) => ({
             from: resolved.from,
             to: resolved.to,
-            originalText: resolved.originalText,
-            replacementText: resolved.replacementText,
-            title: patch.title,
-            createdAt: Date.now(),
+            insert: resolved.replacementText,
+          })),
+        );
+        for (const { patch, resolved } of resolvedItems) {
+          const diffId = patch.id || `diff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          editorCommandBus.dispatch({
+            type: 'ai:diff-resolved',
+            action: 'accept',
+            proposalId: diffId,
+            proposal: {
+              id: diffId,
+              from: resolved.from,
+              to: resolved.to,
+              originalText: resolved.originalText,
+              replacementText: resolved.replacementText,
+              title: patch.title,
+              createdAt: Date.now(),
+            },
           });
-          engine.acceptDiff(diffId);
           applied += 1;
-        } else if (engine.replaceRange) {
-          engine.replaceRange(resolved.replacementText, resolved.from, resolved.to);
-          applied += 1;
-        } else {
-          failed += 1;
+        }
+      } else {
+        for (const { patch, resolved } of resolvedItems) {
+          const diffId = patch.id || `diff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          if (engine.proposeDiff && engine.acceptDiff) {
+            engine.proposeDiff({
+              id: diffId,
+              from: resolved.from,
+              to: resolved.to,
+              originalText: resolved.originalText,
+              replacementText: resolved.replacementText,
+              title: patch.title,
+              createdAt: Date.now(),
+            });
+            engine.acceptDiff(diffId);
+            applied += 1;
+          } else if (engine.replaceRange) {
+            engine.replaceRange(resolved.replacementText, resolved.from, resolved.to);
+            applied += 1;
+          } else {
+            failed += 1;
+          }
         }
       }
       engine.focus();
@@ -284,7 +310,6 @@ export class AiCoordinator {
 
     editorCommandBus.subscribe('ai:diff-resolved', (cmd) => {
       if (cmd.action === 'accept') {
-        toast.success('Applied AI suggestion', { id: 'ai-diff-status' });
         editorCommandBus.dispatch({ type: 'compiler:trigger', draft: true });
       }
     });
@@ -307,7 +332,7 @@ export class AiCoordinator {
     const engine = exactEngine || (isTargetingActive ? getActiveEditorEngine() : null);
 
     if (engine?.isReadOnly?.()) {
-      toast.info('Editor is in read-only mode', { id: 'ai-diff-readonly' });
+      aiNotify.readOnly();
       return false;
     }
 
@@ -329,14 +354,46 @@ export class AiCoordinator {
       return false;
     };
 
+    // -1. Unified diff snippet (`- removed` / `+ added` lines from markdown): anchor cleanly or strip `+` markers
+    const unifiedDiff = parseUnifiedDiffSnippet(replacement);
+    let cleanReplacement = replacement;
+    if (unifiedDiff) {
+      if (unifiedDiff.searchText) {
+        const anchored = resolveAnchorInContent(content, {
+          kind: 'replace',
+          searchText: unifiedDiff.searchText,
+          replaceText: unifiedDiff.replaceText,
+          fromLine: options?.line,
+          toLine: options?.endLine,
+        });
+        if (anchored) {
+          const proposal: DiffProposal = {
+            id: `diff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            from: anchored.from,
+            to: anchored.to,
+            originalText: anchored.originalText,
+            replacementText: anchored.replacementText,
+            title: options?.title || 'Proposed Edit',
+            createdAt: Date.now(),
+          };
+          if (buildAndDispatchProposal(proposal)) {
+            return true;
+          }
+        } else if (!options?.line) {
+          aiNotify.anchorChanged(pageStore.activeFilePage?.title);
+          return false;
+        }
+      }
+      cleanReplacement = unifiedDiff.replaceText;
+      if (!cleanReplacement) return false;
+    }
+
     // 0. Preamble \usepackage{...} fix: insert cleanly after \documentclass and before \begin{document}
-    if (isPreambleOnlySnippet(replacement)) {
-      const preamblePatch = computePreambleInsertion(content, replacement);
+    if (isPreambleOnlySnippet(cleanReplacement)) {
+      const preamblePatch = computePreambleInsertion(content, cleanReplacement);
       if (preamblePatch) {
         if (!preamblePatch.changed) {
-          toast.info('Package(s) already present in preamble', {
-            id: 'ai-diff-proposal',
-          });
+          aiNotify.alreadyInPreamble();
           return true;
         }
         const defaultTitle =
@@ -353,9 +410,6 @@ export class AiCoordinator {
           createdAt: Date.now(),
         };
         if (buildAndDispatchProposal(proposal)) {
-          toast.info('Review preamble package diff in editor (Tab or ⌘⏎ to Accept, Esc to Reject)', {
-            id: 'ai-diff-proposal',
-          });
           return true;
         }
       }
@@ -385,17 +439,14 @@ export class AiCoordinator {
           from,
           to,
           originalText,
-          replacementText: replacement,
+          replacementText: cleanReplacement,
           title:
             options?.title ||
-            (startLine === endLine ? `AI Fix (Line ${startLine})` : `AI Fix (Lines ${startLine}-${endLine})`),
+            (startLine === endLine ? `Line ${startLine} Edit` : `Lines ${startLine}–${endLine} Edit`),
           createdAt: Date.now(),
         };
 
         if (buildAndDispatchProposal(proposal)) {
-          toast.info(`Review AI diff for line ${startLine} (Tab or ⌘⏎ to Accept, Esc to Reject)`, {
-            id: 'ai-diff-proposal',
-          });
           return true;
         }
       }
@@ -410,14 +461,14 @@ export class AiCoordinator {
           from: docEnd,
           to: docEnd,
           originalText: '',
-          replacementText: replacement,
-          title: options?.title || 'AI Fix',
+          replacementText: cleanReplacement,
+          title: options?.title || 'Proposed Edit',
           createdAt: Date.now(),
         };
         this.setPendingDiffForFile(fileId, proposal);
         return true;
       }
-      return this.applyDirect(fileId, options?.line, replacement);
+      return this.applyDirect(fileId, options?.line, cleanReplacement);
     }
 
     // 2. Selection-targeted diff
@@ -429,38 +480,35 @@ export class AiCoordinator {
         from: offsets.from,
         to: offsets.to,
         originalText,
-        replacementText: replacement,
-        title: options?.title || 'AI Proposed Selection Diff',
+        replacementText: cleanReplacement,
+        title: options?.title || 'Replace Selection',
         createdAt: Date.now(),
       };
 
       if (buildAndDispatchProposal(proposal)) {
-        toast.info('Review AI diff in editor (Tab or ⌘⏎ to Accept, Esc to Reject)', { id: 'ai-diff-proposal' });
         return true;
       }
     }
 
-    // 3. Cursor-position diff
+    // 3. Safe cursor-position diff (snaps to line boundary so LaTeX tokens never split mid-command)
     if (offsets) {
+      const safeInsert = resolveSafeCursorInsertion(content, offsets.from, cleanReplacement);
       const proposal: DiffProposal = {
         id: `diff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        from: offsets.from,
-        to: offsets.to,
-        originalText: '',
-        replacementText: replacement,
-        title: options?.title || 'AI Code Proposal',
+        from: safeInsert.from,
+        to: safeInsert.to,
+        originalText: content.slice(safeInsert.from, safeInsert.to),
+        replacementText: safeInsert.replacementText,
+        title: options?.title || 'Insert Snippet',
         createdAt: Date.now(),
       };
 
       if (buildAndDispatchProposal(proposal)) {
-        toast.info('Review AI insertion in editor (Tab or ⌘⏎ to Accept, Esc to Reject)', {
-          id: 'ai-diff-proposal',
-        });
         return true;
       }
     }
 
-    return this.applyDirect(fileId, options?.line, replacement);
+    return this.applyDirect(fileId, options?.line, cleanReplacement);
   }
 
   /**
@@ -484,7 +532,7 @@ export class AiCoordinator {
     if (engine) {
       engine.insertText(replacement);
       sessionCoordinator.notifyContentChange(fileId, engine.getContent());
-      toast.success('Applied AI suggestion', { id: 'ai-diff-status' });
+      aiNotify.codeApplied();
       return true;
     }
 
@@ -501,7 +549,7 @@ export class AiCoordinator {
         nextContent = model.content ? `${model.content}\n${replacement}` : replacement;
       }
       sessionCoordinator.notifyContentChange(fileId, nextContent);
-      toast.success('Applied AI suggestion', { id: 'ai-diff-status' });
+      aiNotify.codeApplied();
       return true;
     }
 

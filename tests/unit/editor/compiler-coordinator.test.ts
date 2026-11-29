@@ -12,7 +12,7 @@ import {
   CompilerCoordinator,
   compilerCoordinator,
   compilerSubsystem,
-  FlushBarrier,
+  executeFlushBarrier,
   useCompileStore,
   buildPageStoreFilePaths,
   type CompilerPort,
@@ -221,7 +221,7 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
         failed: 0,
         results: [],
       });
-      const barrierRes = await FlushBarrier.execute('root-fsm', 'Updated content via editor');
+      const barrierRes = await executeFlushBarrier('root-fsm', 'Updated content via editor');
       expect(flushAllSpy).toHaveBeenCalled();
       expect(barrierRes.activeFlushed).toBe(true);
     });
@@ -232,9 +232,9 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
         if (s.compileStatus !== prev.compileStatus) observedStatuses.push(s.compileStatus);
       });
 
-      vi.spyOn(FlushBarrier, 'execute').mockImplementation(async () => {
+      vi.spyOn(sessionCoordinator, 'flushAllPending').mockImplementation(async () => {
         await new Promise((r) => setTimeout(r, 5));
-        return { dirtyFileCount: 0, activeFlushed: false };
+        return { total: 0, succeeded: 0, failed: 0, results: [] };
       });
 
       compilerCoordinator.setCompilerEngine({
@@ -330,7 +330,12 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
         compile: compileMock,
         cancelInFlightCompile: vi.fn(),
       });
-      vi.spyOn(FlushBarrier, 'execute').mockResolvedValue({ dirtyFileCount: 0, activeFlushed: false });
+      vi.spyOn(sessionCoordinator, 'flushAllPending').mockResolvedValue({
+        total: 0,
+        succeeded: 0,
+        failed: 0,
+        results: [],
+      });
 
       editorCommandBus.dispatch({ type: 'compiler:trigger', reason: 'auto' });
       await vi.waitFor(() =>

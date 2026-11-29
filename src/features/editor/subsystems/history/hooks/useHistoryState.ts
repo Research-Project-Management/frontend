@@ -1,14 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { ProjectVersionListItem } from '@/features/editor/domain/types/history.types';
 
-export type HistoryMode = 'single' | 'compare';
 export type HistoryFilter = 'all' | 'labelled';
 
+export function getPreviousVersion(
+  versions: ProjectVersionListItem[],
+  version: number | null,
+): number | null {
+  if (version === null) return null;
+  const idx = versions.findIndex((v) => v.version === version);
+  if (idx >= 0 && idx < versions.length - 1) {
+    return versions[idx + 1].version;
+  }
+  return null;
+}
+
 export function useHistoryState(initialVersion?: number) {
-  const [mode, setMode] = useState<HistoryMode>('compare');
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [targetVersion, setTargetVersion] = useState<number | null>(initialVersion ?? null);
-  const [baseVersion, setBaseVersion] = useState<number | null>(null);
+  const [customBaseVersion, setCustomBaseVersion] = useState<number | null>(null);
   const [activeFile, setActiveFile] = useState<string | null>(null);
 
   const [confirmRestore, setConfirmRestore] = useState(false);
@@ -16,18 +26,16 @@ export function useHistoryState(initialVersion?: number) {
   const skipNextRestoreResetRef = useRef(false);
 
   const prevSelectionRef = useRef({
-    mode,
     file: activeFile,
-    base: baseVersion,
+    base: customBaseVersion,
     target: targetVersion,
   });
 
   useEffect(() => {
     const prev = prevSelectionRef.current;
     if (
-      prev.mode !== mode ||
       (prev.file && prev.file !== activeFile) ||
-      (prev.base !== null && prev.base !== baseVersion) ||
+      prev.base !== customBaseVersion ||
       (prev.target !== null && prev.target !== targetVersion)
     ) {
       setConfirmFileRestore(false);
@@ -40,46 +48,68 @@ export function useHistoryState(initialVersion?: number) {
       }
     }
     prevSelectionRef.current = {
-      mode,
       file: activeFile,
-      base: baseVersion,
+      base: customBaseVersion,
       target: targetVersion,
     };
-  }, [mode, activeFile, baseVersion, targetVersion]);
+  }, [activeFile, customBaseVersion, targetVersion]);
 
   const selectVersion = useCallback(
-    (version: number, versions: ProjectVersionListItem[]) => {
+    (version: number, shiftKey = false) => {
+      if (shiftKey && targetVersion !== null && version !== targetVersion) {
+        const older = Math.min(version, targetVersion);
+        const newer = Math.max(version, targetVersion);
+        setCustomBaseVersion(older);
+        setTargetVersion(newer);
+        return;
+      }
       setTargetVersion(version);
-      const idx = versions.findIndex((v) => v.version === version);
-      setBaseVersion(
-        idx >= 0 && idx < versions.length - 1
-          ? versions[idx + 1].version
-          : Math.max(1, version - 1),
-      );
+      setCustomBaseVersion(null);
     },
-    [],
+    [targetVersion],
   );
 
-  const requestRestoreVersion = useCallback(
+  const compareFromVersion = useCallback(
     (version: number, versions: ProjectVersionListItem[]) => {
+      if (targetVersion !== null && version !== targetVersion) {
+        const older = Math.min(version, targetVersion);
+        const newer = Math.max(version, targetVersion);
+        setCustomBaseVersion(older);
+        setTargetVersion(newer);
+        return;
+      }
+      const latest = versions[0]?.version ?? null;
+      if (latest !== null && latest !== version) {
+        setCustomBaseVersion(Math.min(version, latest));
+        setTargetVersion(Math.max(version, latest));
+      }
+    },
+    [targetVersion],
+  );
+
+  const clearCustomCompare = useCallback(() => {
+    setCustomBaseVersion(null);
+  }, []);
+
+  const requestRestoreVersion = useCallback(
+    (version: number) => {
       if (version !== targetVersion) {
         skipNextRestoreResetRef.current = true;
-        selectVersion(version, versions);
+        setTargetVersion(version);
+        setCustomBaseVersion(null);
       }
       setConfirmRestore(true);
     },
-    [targetVersion, selectVersion],
+    [targetVersion],
   );
 
   return {
-    mode,
-    setMode,
     filter,
     setFilter,
     targetVersion,
     setTargetVersion,
-    baseVersion,
-    setBaseVersion,
+    customBaseVersion,
+    clearCustomCompare,
     activeFile,
     setActiveFile,
     confirmRestore,
@@ -87,44 +117,30 @@ export function useHistoryState(initialVersion?: number) {
     confirmFileRestore,
     setConfirmFileRestore,
     selectVersion,
+    compareFromVersion,
     requestRestoreVersion,
   };
 }
 
 export function useHistoryAutoSelect(
   versions: ProjectVersionListItem[],
-  sidebarFiles: { path: string }[],
+  sidebarFiles: { path: string; isChanged?: boolean }[],
   state: ReturnType<typeof useHistoryState>,
 ) {
-  const {
-    targetVersion,
-    setTargetVersion,
-    baseVersion,
-    setBaseVersion,
-    activeFile,
-    setActiveFile,
-  } = state;
+  const { targetVersion, setTargetVersion, activeFile, setActiveFile } = state;
 
   useEffect(() => {
     if (versions.length === 0) return;
-    if (targetVersion === null) {
-      const latest = versions[0].version;
-      setTargetVersion(latest);
-      setBaseVersion(versions.length > 1 ? versions[1].version : Math.max(1, latest - 1));
-    } else if (baseVersion === null) {
-      const idx = versions.findIndex((v) => v.version === targetVersion);
-      setBaseVersion(
-        idx >= 0 && idx < versions.length - 1
-          ? versions[idx + 1].version
-          : Math.max(1, targetVersion - 1),
-      );
+    if (targetVersion === null || !versions.some((v) => v.version === targetVersion)) {
+      setTargetVersion(versions[0].version);
     }
-  }, [versions, targetVersion, baseVersion, setTargetVersion, setBaseVersion]);
+  }, [versions, targetVersion, setTargetVersion]);
 
   useEffect(() => {
     if (sidebarFiles.length === 0) return;
     if (!activeFile || !sidebarFiles.some((f) => f.path === activeFile)) {
-      setActiveFile(sidebarFiles[0].path);
+      const firstChanged = sidebarFiles.find((f) => f.isChanged);
+      setActiveFile((firstChanged ?? sidebarFiles[0]).path);
     }
   }, [sidebarFiles, activeFile, setActiveFile]);
 }

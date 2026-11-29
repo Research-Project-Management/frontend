@@ -31,6 +31,7 @@ export interface ProjectVersionListItem {
   sizeBytes?: number;
   isAutomatic: boolean;
   fileCount: number;
+  changedFiles?: string[];
   labels: VersionLabelItem[];
   createdAt: string;
 }

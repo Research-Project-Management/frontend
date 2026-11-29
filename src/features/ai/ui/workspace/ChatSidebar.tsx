@@ -3,7 +3,6 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, PanelLeft, Search, SquarePen, X } from 'lucide-react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import {
   Tooltip,
   TooltipContent,
@@ -11,6 +10,7 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { useActiveAiSpace } from '../../context/space';
+import { aiNotify } from '../../engine/notify';
 import { threadPool } from '../../engine/pool';
 import {
   useAiSessions,
@@ -65,13 +65,12 @@ export function ChatSidebar() {
 
   const handleRenameChat = async (targetChatId: string, title: string) => {
     await renameMutation.mutateAsync({ chatId: targetChatId, title });
-    toast.success('Chat renamed');
   };
 
   const handleDeleteChat = async (targetChatId: string) => {
     await deleteMutation.mutateAsync(targetChatId);
     threadPool.delete(targetChatId);
-    toast.success('Chat deleted');
+    aiNotify.chatDeleted();
     if (activeChatId === targetChatId) {
       router.push('/ai');
     }

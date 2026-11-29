@@ -186,19 +186,14 @@ export function useViewerSyncTeX({
 
       // 1. Primary Authority: Backend SyncTeX reverse resolution when page & coordinates are provided
       if ((pageId || projectId) && pageNum && x !== undefined && y !== undefined && (!targetPath || targetLine < 1)) {
-        try {
-          const remoteRes = await compilerCoordinator.resolveReverseRemote(
-            projectId || 'personal',
-            pageNum,
-            x,
-            y,
-            pageId || undefined,
-          );
-          if (remoteRes && remoteRes.line) {
-            targetPath = remoteRes.sourcePath;
-            targetLine = remoteRes.line;
-          }
-        } catch {}
+        // Remote SyncTeX lookup is best-effort; on failure fall back to the local SyncTeX map
+        const remoteRes = await compilerCoordinator
+          .resolveReverseRemote(projectId || 'personal', pageNum, x, y, pageId || undefined)
+          .catch(() => null);
+        if (remoteRes && remoteRes.line) {
+          targetPath = remoteRes.sourcePath;
+          targetLine = remoteRes.line;
+        }
       }
 
       // Resolve exact column & selection length on targetLine when a PDF word was double-clicked
@@ -394,23 +389,17 @@ export function useViewerSyncTeX({
   useEffect(() => {
     const handleReverse = async (customPage?: number, customX?: number, customY?: number) => {
       const p = customPage || pageNumber || useViewerStore.getState().pageNumber || 1;
-      const rootId = pageId || projectId;
       let resolved: { line: number; sourcePath: string | null } | null = null;
 
       // 1. Primary Authority: Backend Remote SyncTeX Reverse Resolution
       if ((pageId || projectId) && customX !== undefined && customY !== undefined) {
-        try {
-          const remoteRes = await compilerCoordinator.resolveReverseRemote(
-            projectId || 'personal',
-            p,
-            customX,
-            customY,
-            pageId || undefined,
-          );
-          if (remoteRes && remoteRes.line) {
-            resolved = remoteRes;
-          }
-        } catch {}
+        // Remote SyncTeX lookup is best-effort; on failure fall back to the local SyncTeX map
+        const remoteRes = await compilerCoordinator
+          .resolveReverseRemote(projectId || 'personal', p, customX, customY, pageId || undefined)
+          .catch(() => null);
+        if (remoteRes && remoteRes.line) {
+          resolved = remoteRes;
+        }
       }
 
       // 2. Fallback: Local SyncTeX Map Lookup

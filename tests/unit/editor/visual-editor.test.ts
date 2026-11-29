@@ -13,6 +13,8 @@ import {
 } from '@/features/editor/core/engine/extensions/latex-visual-headings';
 import { latexVisualMath } from '@/features/editor/core/engine/extensions/latex-visual-math';
 import { latexVisualCitations } from '@/features/editor/core/engine/extensions/latex-visual-citations';
+import { latexVisualFloats } from '@/features/editor/core/engine/extensions/latex-visual-floats';
+import { CodeMirrorEngineAdapter } from '@/features/editor/core/engine/adapters/codemirror.adapter';
 
 describe('CodeMirror 6 Visual Mode, Balanced-Brace Parser & Mode Toggle', () => {
   let container: HTMLDivElement;
@@ -116,6 +118,66 @@ describe('CodeMirror 6 Visual Mode, Balanced-Brace Parser & Mode Toggle', () => 
       });
 
       expect(view.state.doc.toString()).toBe(doc);
+      view.destroy();
+    });
+
+    it('preserves mounted KaTeX and Table widget DOM nodes across prose edits above them and skips doc.toString when no contentListeners exist', () => {
+      const doc = [
+        '\\documentclass{article}',
+        '\\begin{document}',
+        'Intro paragraph.',
+        'Inline math $a^2 + b^2 = c^2$ here.',
+        '\\begin{tabular}{ll}',
+        'Name & Score \\\\',
+        'Alice & 100 \\\\',
+        '\\end{tabular}',
+        '\\end{document}',
+      ].join('\n');
+
+      const view = new EditorView({
+        state: EditorState.create({
+          doc,
+          extensions: [latexVisualMath(), latexVisualFloats()],
+        }),
+        parent: container,
+      });
+
+      const mathDomBefore = container.querySelector('.cm-visual-math-inline');
+      const tableDomBefore = container.querySelector('.cm-visual-table-card');
+      expect(mathDomBefore).not.toBeNull();
+      expect(tableDomBefore).not.toBeNull();
+
+      // 1. Pure cursor movement in prose does not rebuild math or table DOM nodes
+      const introLine = view.state.doc.line(3);
+      view.dispatch({ selection: { anchor: introLine.from + 5 } });
+      expect(container.querySelector('.cm-visual-math-inline')).toBe(mathDomBefore);
+      expect(container.querySelector('.cm-visual-table-card')).toBe(tableDomBefore);
+
+      // 2. Typing prose above math & table shifts offsets incrementally WITHOUT tearing down widget DOM
+      view.dispatch({
+        changes: { from: introLine.to, to: introLine.to, insert: ' Extra words.' },
+      });
+      expect(container.querySelector('.cm-visual-math-inline')).toBe(mathDomBefore);
+      expect(container.querySelector('.cm-visual-table-card')).toBe(tableDomBefore);
+
+      // 3. Moving cursor inside math reveals raw LaTeX, and moving back out restores KaTeX widget
+      const mathPos = view.state.doc.toString().indexOf('$a^2');
+      view.dispatch({ selection: { anchor: mathPos + 2 } });
+      expect(container.querySelector('.cm-visual-math-inline')).toBeNull();
+      view.dispatch({ selection: { anchor: introLine.from } });
+      expect(container.querySelector('.cm-visual-math-inline')).not.toBeNull();
+
+      // 4. CodeMirrorEngineAdapter skips getContent() / doc.toString() when contentListeners.size === 0
+      const adapter = new CodeMirrorEngineAdapter(view);
+      const getContentSpy = vi.spyOn(adapter, 'getContent');
+      adapter.handleViewUpdate({ docChanged: true, selectionSet: false });
+      expect(getContentSpy).not.toHaveBeenCalled();
+
+      const unsub = adapter.onContentChange(() => {});
+      adapter.handleViewUpdate({ docChanged: true, selectionSet: false }, () => 'shared-snapshot');
+      expect(getContentSpy).not.toHaveBeenCalled();
+      unsub();
+
       view.destroy();
     });
   });

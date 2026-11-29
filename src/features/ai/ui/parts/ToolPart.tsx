@@ -3,8 +3,11 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Code2,
+  Copy,
   Loader2,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -18,6 +21,7 @@ export type TracePartData =
 const CONTEXT_KEYS = [
   'title',
   'file_path',
+  'path',
   'query',
   'identifier',
   'name',
@@ -31,7 +35,7 @@ function formatToolContext(input?: Record<string, unknown>): string | null {
     const val = input[key];
     if (typeof val === 'string' && val.trim()) {
       const clean = val.trim();
-      return clean.length <= 48 ? clean : `${clean.slice(0, 47)}…`;
+      return clean.length <= 80 ? clean : `${clean.slice(0, 79)}…`;
     }
   }
   return null;
@@ -39,74 +43,132 @@ function formatToolContext(input?: Record<string, unknown>): string | null {
 
 export function ToolPart({ part }: { part: ToolPartData }) {
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const meta = getToolMeta(part.toolName);
   const Icon = meta.icon;
   const contextLabel = formatToolContext(part.input);
   const hasInspectorData = Boolean(part.input || part.output);
 
+  const handleCopy = () => {
+    const payload = {
+      tool: part.toolName,
+      status: part.status,
+      input: part.input,
+      output: part.output,
+      error: part.error,
+    };
+    navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
   return (
-    <div className="py-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Icon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="text-xs text-foreground/90 truncate">
+    <div className="py-0.5">
+      <div className="flex items-center justify-between gap-2 min-h-6">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          {part.status === 'calling' && (
+            <Loader2
+              className="size-3.5 text-ai animate-spin shrink-0"
+              aria-label="Executing"
+            />
+          )}
+          {part.status === 'done' && (
+            <CheckCircle2
+              className="size-3.5 text-success/80 shrink-0"
+              aria-label="Completed"
+            />
+          )}
+          {part.status === 'error' && (
+            <AlertCircle
+              className="size-3.5 text-destructive shrink-0"
+              aria-label="Failed"
+            />
+          )}
+
+          <Icon
+            className="size-3.5 text-muted-foreground shrink-0"
+            aria-hidden="true"
+          />
+
+          <span className="text-xs font-medium text-foreground/90 shrink-0">
             {meta.label}
           </span>
+
           {contextLabel && (
-            <span className="text-xs text-muted-foreground truncate">
+            <span
+              className="text-xs text-muted-foreground truncate min-w-0 flex-1"
+              title={contextLabel}
+            >
               · {contextLabel}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {part.status === 'calling' && (
-            <Loader2 className="size-3 text-ai animate-spin shrink-0" />
-          )}
-          {part.status === 'done' && (
-            <CheckCircle2 className="size-3 text-success/80 shrink-0" />
-          )}
-          {part.status === 'error' && (
-            <AlertCircle className="size-3 text-destructive shrink-0" />
-          )}
-
-          {hasInspectorData && (
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="text-11 text-muted-foreground hover:text-foreground px-1 py-0.5 rounded hover:bg-muted/60 transition-colors cursor-pointer"
-            >
-              {open ? 'Hide' : 'Details'}
-            </button>
-          )}
-        </div>
+        {hasInspectorData && (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className={cn(
+              'text-11 px-1.5 py-0.5 rounded transition-colors inline-flex items-center gap-1 cursor-pointer shrink-0 font-medium',
+              open
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground/70 hover:text-foreground hover:bg-muted/50',
+            )}
+            title={open ? 'Hide details' : 'Inspect tool input and output'}
+          >
+            <Code2 className="size-3" />
+            <span>{open ? 'Hide' : 'Details'}</span>
+          </button>
+        )}
       </div>
 
       {part.error && (
-        <p className="mt-1 ml-5 text-xs text-destructive/90 bg-destructive/5 rounded px-2 py-1 break-words">
+        <div className="mt-1 ml-5 text-xs text-destructive/90 bg-destructive/10 border border-destructive/20 rounded px-2.5 py-1.5 break-words">
           {part.error}
-        </p>
+        </div>
       )}
 
       {open && hasInspectorData && (
-        <div className="mt-1.5 ml-5 rounded-sm bg-muted/50 p-2 text-xs font-mono space-y-1">
+        <div className="mt-1.5 ml-5 rounded-md border border-border/60 bg-muted/20 p-2.5 text-11 font-mono space-y-2 max-h-60 overflow-y-auto">
+          <div className="flex items-center justify-between pb-1 border-b border-border/40 text-muted-foreground font-sans text-11">
+            <span className="font-medium text-foreground/80">
+              Call: {part.toolName}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="size-3 text-success" />
+                  <span className="text-success">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3" />
+                  <span>Copy JSON</span>
+                </>
+              )}
+            </button>
+          </div>
           {part.input && (
-            <div>
-              <p className="text-xs text-muted-foreground font-sans font-semibold">
+            <div className="space-y-1">
+              <p className="text-11 text-muted-foreground font-sans font-medium">
                 Input:
               </p>
-              <pre className="text-foreground/80 whitespace-pre-wrap">
+              <pre className="text-foreground/90 whitespace-pre-wrap break-all bg-card/60 p-2 rounded border border-border/40 text-11">
                 {JSON.stringify(part.input, null, 2)}
               </pre>
             </div>
           )}
           {part.output && (
-            <div>
-              <p className="text-xs text-muted-foreground font-sans font-semibold">
+            <div className="space-y-1">
+              <p className="text-11 text-muted-foreground font-sans font-medium">
                 Output:
               </p>
-              <pre className="text-foreground/80 whitespace-pre-wrap">
+              <pre className="text-foreground/90 whitespace-pre-wrap break-all bg-card/60 p-2 rounded border border-border/40 text-11">
                 {JSON.stringify(part.output, null, 2)}
               </pre>
             </div>
@@ -172,6 +234,15 @@ export function ToolTraceGroup({
     );
   }
 
+  // When there is exactly 1 tool item, render directly to avoid redundant nesting
+  if (toolItems.length === 1) {
+    return (
+      <div className="my-1">
+        <ToolPart part={toolItems[0]} />
+      </div>
+    );
+  }
+
   const collapsed =
     toggleState.forDefault === defaultExpanded
       ? toggleState.collapsed
@@ -180,7 +251,6 @@ export function ToolTraceGroup({
   const runningContext = runningTool
     ? formatToolContext(runningTool.input)
     : null;
-  const stepNoun = toolItems.length === 1 ? 'step' : 'steps';
 
   return (
     <div className="my-1.5">
@@ -192,26 +262,26 @@ export function ToolTraceGroup({
             collapsed: !collapsed,
           })
         }
-        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
+        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary rounded py-0.5"
       >
         {runningTool ? (
-          <Loader2 className="size-3 text-ai animate-spin shrink-0" />
+          <Loader2 className="size-3.5 text-ai animate-spin shrink-0" />
         ) : hasErrors ? (
-          <AlertCircle className="size-3 text-destructive shrink-0" />
+          <AlertCircle className="size-3.5 text-destructive shrink-0" />
         ) : (
-          <CheckCircle2 className="size-3 text-success/80 shrink-0" />
+          <CheckCircle2 className="size-3.5 text-success/80 shrink-0" />
         )}
 
-        <span className="truncate">
+        <span className="font-medium text-foreground/90 truncate">
           {runningTool ? (
             <>
               {getToolMeta(runningTool.toolName).label}
               {runningContext ? ` · ${runningContext}` : '…'}
             </>
           ) : hasErrors ? (
-            `${toolItems.length} ${stepNoun} · failed`
+            `${toolItems.length} steps · failed`
           ) : (
-            `${toolItems.length} ${stepNoun}`
+            `${toolItems.length} steps completed`
           )}
         </span>
 
@@ -224,7 +294,7 @@ export function ToolTraceGroup({
       </button>
 
       {!collapsed && (
-        <div className="ml-1.5 mt-1 pl-3 border-l border-border/50 space-y-1">
+        <div className="ml-2 mt-1 pl-2.5 border-l border-border/60 space-y-1">
           {toolItems.map((item, idx) => (
             <ToolPart key={item.toolCallId || idx} part={item} />
           ))}

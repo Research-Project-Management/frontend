@@ -44,7 +44,6 @@ import type { CompilerLogFocusTarget } from '@/features/editor/domain/types/comp
 
 import { PdfToolbar } from './PdfToolbar';
 import { PdfFindBar } from './PdfFindBar';
-import { CompilationErrorBanner } from '../ErrorBanner';
 import PdfSurface, { type PdfSurfaceHandle } from './PdfSurface';
 import { CompilerLogs, parseLatexLog } from '../logs/LogsPanel';
 
@@ -412,15 +411,6 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
           {/* PDF Viewer Surface (Overleaf 1:1 Parity) */}
           <div ref={pdfContainerRef} className="flex-1 min-h-0 relative flex flex-col">
-            <CompilationErrorBanner
-              errorCount={filteredDiagnostics.errors.length}
-              outcome={compileOutcome}
-              errorMessage={compileReport?.errorMessage}
-              onJumpToFirstError={handleJumpToFirstError}
-              onOpenLogs={() => setShowLogsOverlay(true)}
-              onRetry={handleCompile}
-              onCompileAnyway={handleCompile}
-            />
             <PdfFindBar
               isOpen={isSearchOpen}
               query={searchQuery}

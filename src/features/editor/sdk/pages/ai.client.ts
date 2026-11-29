@@ -127,6 +127,7 @@ async function executeSyncLatexPrompt(params: {
   const res = await apiPost<SyncChatResponseDto>('/api/ai/editor-chat/sync', {
     spaceId,
     ...(pageId ? { pageId } : {}),
+    ephemeral: true,
     intentHint: 'direct',
     messages: [
       {
@@ -161,13 +162,146 @@ async function executeSyncLatexPrompt(params: {
   return stripLatexCodeFences(rawContent);
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseJsonRecordFromAiResponse(raw: string): Record<string, unknown> | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const fencedJson = trimmed.match(/```(?:json)?\s*\r?\n?([\s\S]*?)```/i);
+  const candidate = fencedJson && fencedJson[1] !== undefined ? fencedJson[1].trim() : trimmed;
+
+  const firstBrace = candidate.indexOf('{');
+  const lastBrace = candidate.lastIndexOf('}');
+  const jsonSlice =
+    firstBrace !== -1 && lastBrace > firstBrace
+      ? candidate.slice(firstBrace, lastBrace + 1)
+      : candidate;
+
+  try {
+    const parsed: unknown = JSON.parse(jsonSlice);
+    return isPlainRecord(parsed) ? parsed : null;
+  } catch (_parseErr) {
+    // Non-JSON LLM reply; caller falls back to deterministic local fix
+    return null;
+  }
+}
+
 /**
- * Suggest a fix for a LaTeX compilation error using client-side heuristics.
+ * Suggest a fix for a LaTeX compilation error via `/api/ai/editor-chat/sync`,
+ * short-circuiting on high-confidence deterministic rules and falling back cleanly offline.
  */
 export async function suggestLatexFix(
   params: AiErrorFixParams,
 ): Promise<AiErrorFixResult> {
-  return fixLatexError(params);
+  const fallback = fixLatexError(params);
+  if (fallback.confidence === 'high' && fallback.fixedSnippet.trim().length > 0) {
+    return fallback;
+  }
+
+  const lineNum = params.errorLine && params.errorLine > 0 ? params.errorLine : 1;
+  const { spaceId, pageId } = resolveAiContextIds({
+    spaceId: params.spaceId,
+    pageId: params.pageId,
+  });
+
+  const codeSnippet = (
+    params.surroundingCode ||
+    (params.fullCode ? params.fullCode.slice(0, 3000) : '')
+  ).trim();
+
+  const promptLines = [
+    `Error message: ${params.errorMessage}`,
+    params.errorFile ? `File: ${params.errorFile}` : '',
+    `Error line: ${lineNum}`,
+    params.detail ? `Compiler detail: ${params.detail}` : '',
+    fallback.originalSnippet ? `Target line (${lineNum}): ${fallback.originalSnippet}` : '',
+    codeSnippet ? `Surrounding LaTeX context:\n${codeSnippet}` : '',
+  ].filter(Boolean);
+
+  try {
+    const res = await apiPost<SyncChatResponseDto>(
+      '/api/ai/editor-chat/sync',
+      {
+        spaceId,
+        ...(pageId ? { pageId } : {}),
+        ephemeral: true,
+        intentHint: 'direct',
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are an expert LaTeX compiler diagnostics assistant. Return ONLY a concise valid JSON object with keys {"explanation":"one-sentence root cause and fix","originalSnippet":"exact broken line text","fixedSnippet":"compilable replacement for the error line","confidence":"high"|"medium"|"low"} and no surrounding markdown prose.',
+          },
+          {
+            role: 'user',
+            content: promptLines.join('\n'),
+          },
+        ],
+      },
+      {
+        timeout: 15_000,
+        silent: true,
+      },
+    );
+
+    const parsed = parseJsonRecordFromAiResponse(res?.content || '');
+    if (!parsed) {
+      return fallback;
+    }
+
+    const explanation =
+      typeof parsed.explanation === 'string' && parsed.explanation.trim()
+        ? parsed.explanation.trim()
+        : fallback.explanation;
+    const originalSnippet =
+      typeof parsed.originalSnippet === 'string'
+        ? parsed.originalSnippet
+        : fallback.originalSnippet;
+    const fixedSnippet =
+      typeof parsed.fixedSnippet === 'string'
+        ? stripLatexCodeFences(parsed.fixedSnippet)
+        : fallback.fixedSnippet;
+
+    if (!explanation && !fixedSnippet) {
+      return fallback;
+    }
+
+    const startLine =
+      typeof parsed.startLine === 'number' &&
+      Number.isInteger(parsed.startLine) &&
+      parsed.startLine > 0
+        ? parsed.startLine
+        : lineNum;
+    const endLine =
+      typeof parsed.endLine === 'number' &&
+      Number.isInteger(parsed.endLine) &&
+      parsed.endLine >= startLine
+        ? parsed.endLine
+        : startLine;
+    const confidence: AiErrorFixResult['confidence'] =
+      parsed.confidence === 'high' ||
+      parsed.confidence === 'medium' ||
+      parsed.confidence === 'low'
+        ? parsed.confidence
+        : fixedSnippet
+          ? 'medium'
+          : 'low';
+
+    return {
+      explanation,
+      originalSnippet,
+      fixedSnippet,
+      startLine,
+      endLine,
+      confidence,
+    };
+  } catch (_err) {
+    // Offline, timeout, or upstream error — fall back cleanly to local deterministic fix
+    return fallback;
+  }
 }
 
 /**

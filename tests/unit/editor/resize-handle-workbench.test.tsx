@@ -7,6 +7,11 @@ import { useWorkspaceStore } from '@/features/editor/core';
 describe('WorkbenchShell ResizeHandle interactions & logic', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      writable: true,
+      value: 640,
+    });
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
       cb(0);
       return 1;

@@ -28,23 +28,28 @@ export function usePdfCompiler({
   const compileStatus = useCompileStore((s) => s.compileStatus);
   const compileLog = useCompileStore((s) => s.compileLog);
   const pdfUrl = useCompileStore((s) => s.pdfUrl);
-  const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
 
   const synctexMapRef = useRef<SyncTeXMap | null>(compilerCoordinator.getSynctexMap());
   const [synctexMap, setSynctexMap] = useState<SyncTeXMap | null>(() => compilerCoordinator.getSynctexMap());
 
-  // Sync coordinator synctex maps into refs and reactive state for viewer compatibility
+  // Sync coordinator synctex maps into refs and reactive state via command bus events
   useEffect(() => {
-    const currentMap = compilerCoordinator.getSynctexMap();
-    synctexMapRef.current = currentMap;
-    setSynctexMap(currentMap);
+    const syncLatestMap = (nextMap: SyncTeXMap | null) => {
+      synctexMapRef.current = nextMap;
+      setSynctexMap((prev) => (prev === nextMap ? prev : nextMap));
+    };
 
-    const unsub = editorCommandBus.subscribe('synctex:map-updated', (cmd) => {
-      synctexMapRef.current = cmd.map;
-      setSynctexMap(cmd.map);
+    const unsubMap = editorCommandBus.subscribe('synctex:map-updated', (cmd) => {
+      syncLatestMap(cmd.map);
     });
-    return unsub;
-  }, [lastCompiledAt]);
+    const unsubFinished = editorCommandBus.subscribe('compiler:finished', () => {
+      syncLatestMap(compilerCoordinator.getSynctexMap());
+    });
+    return () => {
+      unsubMap();
+      unsubFinished();
+    };
+  }, []);
 
   const handleCompile = useCallback(
     async (options?: { forceClean?: boolean }) => {

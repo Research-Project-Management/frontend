@@ -2,16 +2,14 @@
 
 import React, { memo, useMemo } from 'react';
 import {
-  ArrowDownToLine,
   Check,
   Copy,
   GitCompare,
   Loader2,
-  Replace,
 } from 'lucide-react';
 import type { Components } from 'react-markdown';
 import { cn } from '@/shared/lib/utils';
-import { renderMarkdown } from '@/shared/components/markdown/render-markdown';
+import { renderMarkdown, renderDiffContent } from '@/shared/components/markdown/render-markdown';
 import { getFileCategoryMeta } from '../../context/source.port';
 import { parseThinkBlocks } from '../../engine/history';
 import type {
@@ -89,23 +87,47 @@ function groupPartsChronologically(
 ): RenderSegment[] {
   const segments: RenderSegment[] = [];
   let traceBuffer: TracePartData[] = [];
+  let deferredWidgets: MessagePart[] = [];
 
-  const flushTrace = () => {
+  const hasPatches = parts.some(
+    (p) =>
+      p.type === 'widgets' &&
+      p.widgets.some(
+        (w) => w.type === 'editor_patches' && (w.patches?.length ?? 0) > 0,
+      ),
+  );
+
+  const flushTraceAndWidgets = () => {
     if (traceBuffer.length > 0) {
       segments.push({ kind: 'trace', items: traceBuffer });
       traceBuffer = [];
+    }
+    if (deferredWidgets.length > 0) {
+      for (const w of deferredWidgets) {
+        segments.push({ kind: 'part', part: w });
+      }
+      deferredWidgets = [];
     }
   };
 
   for (const part of parts) {
     if (part.type === 'tool' || part.type === 'agent-handoff') {
+      if (
+        hasPatches &&
+        part.type === 'tool' &&
+        part.toolName === 'propose_edit'
+      ) {
+        continue;
+      }
       traceBuffer.push(part);
+    } else if (part.type === 'widgets' && traceBuffer.length > 0) {
+      deferredWidgets.push(part);
     } else {
-      flushTrace();
+      flushTraceAndWidgets();
       segments.push({ kind: 'part', part });
     }
   }
-  flushTrace();
+  flushTraceAndWidgets();
   return segments;
 }
 
@@ -117,6 +139,15 @@ export interface MessageCodeActions {
   onProposeDiff?: (code: string) => void;
   onReplaceSelection?: (code: string) => void;
 }
+
+const EDITOR_SNIPPET_LANGS = new Set([
+  'latex',
+  'tex',
+  'bibtex',
+  'bib',
+  'text',
+  'plaintext',
+]);
 
 function extractReactText(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') {
@@ -202,6 +233,18 @@ export const MessageParts = memo(function MessageParts({
     [messageSources],
   );
 
+  const hasStructuredPatches = useMemo(
+    () =>
+      effectiveParts.some(
+        (p) =>
+          p.type === 'widgets' &&
+          p.widgets.some(
+            (w) => w.type === 'editor_patches' && (w.patches?.length ?? 0) > 0,
+          ),
+      ),
+    [effectiveParts],
+  );
+
   const citationMarkdownComponents = useMemo<Partial<Components>>(() => {
     const components: Partial<Components> = {
       a({ href, children }) {
@@ -239,67 +282,70 @@ export const MessageParts = memo(function MessageParts({
           ? (firstElement.props as { className?: string; children?: React.ReactNode })
           : undefined;
         const match = /language-([\w-]+)/.exec(codeProps?.className || '');
-        const lang = match ? match[1] : 'latex';
+        const lang = (match ? match[1] : 'latex').toLowerCase();
         const codeString = extractReactText(codeProps?.children ?? children).replace(/\n$/, '');
+
+        if (lang === 'diff' || lang === 'patch') {
+          return (
+            <div className="my-2 overflow-hidden rounded-md border border-border bg-card text-foreground not-prose select-text">
+              {renderDiffContent(codeString)}
+            </div>
+          );
+        }
+
         const blockId = `${lang}-${codeString.slice(0, 16)}`;
         const isCopied = codeActions.copiedBlockId === blockId;
+        const canReviewInEditor =
+          !hasStructuredPatches &&
+          EDITOR_SNIPPET_LANGS.has(lang) &&
+          Boolean(codeActions.onProposeDiff || codeActions.onInsertAtCursor);
+        const reviewActionLabel = codeActions.hasSelection
+          ? 'Replace Selection'
+          : 'Review in Editor';
 
         return (
-          <div className="my-2 overflow-hidden rounded-md border border-border bg-background/90 text-foreground not-prose">
-            <div className="flex items-center justify-between border-b border-border/80 bg-muted/50 px-2.5 py-1 text-10">
-              <span className="font-mono text-muted-foreground">{lang}</span>
+          <div className="my-2 overflow-hidden rounded-md border border-border bg-card text-foreground not-prose select-text">
+            <div className="flex items-center justify-between border-b border-border bg-muted/40 px-2.5 py-1 text-11 select-none">
+              <span className="font-mono text-11 text-muted-foreground">{lang}</span>
               <div className="flex items-center gap-1">
                 {codeActions.onCopyCode && (
                   <button
                     type="button"
                     onClick={() => codeActions.onCopyCode?.(codeString, blockId)}
-                    className="flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                    title="Copy code"
+                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                    title={isCopied ? 'Copied snippet' : 'Copy snippet'}
+                    aria-label={isCopied ? 'Copied snippet' : 'Copy snippet'}
                   >
                     {isCopied ? (
-                      <Check className="size-3 text-success" />
+                      <Check className="size-3 text-success" aria-hidden="true" />
                     ) : (
-                      <Copy className="size-3" />
+                      <Copy className="size-3" aria-hidden="true" />
                     )}
-                    <span>{isCopied ? 'Copied' : 'Copy'}</span>
                   </button>
                 )}
-                {codeActions.onInsertAtCursor && (
+                {canReviewInEditor && (
                   <button
                     type="button"
-                    onClick={() => codeActions.onInsertAtCursor?.(codeString)}
-                    className="flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-ai hover:bg-ai-subtle transition-colors cursor-pointer font-medium"
-                    title="Insert code at cursor"
+                    onClick={() => {
+                      if (codeActions.onProposeDiff) {
+                        codeActions.onProposeDiff(codeString);
+                      } else {
+                        codeActions.onInsertAtCursor?.(codeString);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-11 font-medium text-ai bg-ai/10 hover:bg-ai/15 transition-colors cursor-pointer"
+                    title="Preview edit in CodeMirror (Tab to Accept, Esc to Reject)"
                   >
-                    <ArrowDownToLine className="size-3" />
-                    <span>Insert</span>
-                  </button>
-                )}
-                {codeActions.onProposeDiff && (
-                  <button
-                    type="button"
-                    onClick={() => codeActions.onProposeDiff?.(codeString)}
-                    className="flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-ai hover:bg-ai-subtle transition-colors cursor-pointer font-medium"
-                    title="Review diff interactively in editor"
-                  >
-                    <GitCompare className="size-3" />
-                    <span>Diff</span>
-                  </button>
-                )}
-                {codeActions.hasSelection && codeActions.onReplaceSelection && (
-                  <button
-                    type="button"
-                    onClick={() => codeActions.onReplaceSelection?.(codeString)}
-                    className="flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-warning hover:bg-warning/15 transition-colors cursor-pointer font-medium"
-                    title="Replace selection with this code"
-                  >
-                    <Replace className="size-3" />
-                    <span>Replace</span>
+                    <GitCompare className="size-3" aria-hidden="true" />
+                    <span>{reviewActionLabel}</span>
                   </button>
                 )}
               </div>
             </div>
-            <pre className="m-0 overflow-x-auto border-0 bg-transparent p-2.5 font-mono text-xs leading-relaxed text-foreground">
+            <pre
+              data-code-body=""
+              className="m-0 overflow-x-auto border-0 bg-transparent p-2.5 font-mono text-12 leading-relaxed text-foreground whitespace-pre-wrap break-words"
+            >
               <code>{codeString}</code>
             </pre>
           </div>
@@ -308,7 +354,7 @@ export const MessageParts = memo(function MessageParts({
     }
 
     return components;
-  }, [citationLookup, isStreaming, codeActions]);
+  }, [citationLookup, isStreaming, codeActions, hasStructuredPatches]);
 
   const segments = useMemo(
     () => groupPartsChronologically(effectiveParts),
@@ -335,7 +381,7 @@ export const MessageParts = memo(function MessageParts({
           <div
             className={cn(
               compact
-                ? 'max-w-[92%] rounded-md px-3 py-2 leading-relaxed bg-ai text-white font-normal'
+                ? 'max-w-[min(92%,65ch)] rounded-md border border-border/70 bg-muted px-3 py-2 font-normal text-foreground leading-relaxed'
                 : 'max-w-[min(85%,56ch)] bg-muted/85 text-foreground rounded-lg rounded-br-sm px-3.5 py-2.5',
             )}
           >
@@ -364,20 +410,12 @@ export const MessageParts = memo(function MessageParts({
           compact ? 'gap-1 text-13' : 'gap-1.5 text-14',
         )}
       >
-        <div
-          className={cn(
-            compact
-              ? 'relative max-w-[92%] rounded-md px-3 py-2 leading-relaxed bg-muted/50 text-foreground text-13'
-              : 'w-full text-14 leading-[1.625]',
-          )}
-        >
-          <div className="text-11 text-muted-foreground flex items-center gap-1.5">
-            <Loader2
-              className="size-3 animate-spin motion-reduce:animate-none text-ai shrink-0"
-              aria-hidden="true"
-            />
-            <span>Thinking...</span>
-          </div>
+        <div className="w-full text-11 text-muted-foreground flex items-center gap-1.5 py-1">
+          <Loader2
+            className="size-3 animate-spin motion-reduce:animate-none text-ai shrink-0"
+            aria-hidden="true"
+          />
+          <span>Thinking...</span>
         </div>
       </div>
     );
@@ -387,14 +425,14 @@ export const MessageParts = memo(function MessageParts({
     <div
       className={cn(
         'flex flex-col w-full items-start',
-        compact ? 'gap-1 text-13' : 'gap-1.5 text-14',
+        compact ? 'gap-1.5 text-13' : 'gap-2 text-14',
       )}
     >
       <div
         className={cn(
           compact
-            ? 'relative max-w-[92%] rounded-md px-3 py-2 leading-relaxed bg-muted/50 text-foreground text-13 space-y-1.5'
-            : 'w-full text-14 leading-[1.625] space-y-2',
+            ? 'relative w-full leading-relaxed text-foreground text-13 space-y-2'
+            : 'w-full text-14 leading-[1.625] space-y-2.5',
         )}
       >
         {segments.map((segment, idx) => {
@@ -427,8 +465,8 @@ export const MessageParts = memo(function MessageParts({
                   key={`text-${idx}`}
                   className={cn(
                     compact
-                      ? 'prose prose-sm dark:prose-invert max-w-none text-13 space-y-2 break-words [&>p]:leading-relaxed [&>ul]:pl-4 [&>ol]:pl-4 [&_code]:font-mono [&_code]:text-11 [&_pre]:p-2.5 [&_pre]:rounded-md [&_pre]:bg-background/80 [&_pre]:border [&_pre]:border-border'
-                      : 'space-y-2.5 break-words',
+                      ? 'prose prose-sm dark:prose-invert max-w-none text-13 space-y-2 break-words select-text [&>p]:leading-relaxed [&>ul]:pl-4 [&>ol]:pl-4 [&_code]:font-mono [&_code]:text-11 [&_pre:not([data-code-body])]:p-2.5 [&_pre:not([data-code-body])]:rounded-md [&_pre:not([data-code-body])]:bg-background/80 [&_pre:not([data-code-body])]:border [&_pre:not([data-code-body])]:border-border'
+                      : 'space-y-2.5 break-words select-text',
                   )}
                 >
                   {renderMarkdown(

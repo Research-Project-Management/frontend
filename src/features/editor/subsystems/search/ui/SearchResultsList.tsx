@@ -246,7 +246,7 @@ export function SearchResultsList({
                   <div
                     key={row.key}
                     data-index={virtualRow.index}
-                    ref={rowVirtualizer.measureElement}
+                    ref={(el) => rowVirtualizer.measureElement(el)}
                     className={
                       row.kind === 'file-header'
                         ? 'bg-muted border-b border-border/30'

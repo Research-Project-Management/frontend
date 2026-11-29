@@ -23,7 +23,7 @@ import { usePageStore, resolveEditorScopeFromState } from '@/features/editor/cor
 import { navigationCoordinator } from '../coordinator/navigation.coordinator';
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import type { PageFile } from '@/features/editor/domain/types/core.types';
-import { getFileIcon } from '@/features/editor/subsystems/explorer';
+import { getFileIcon } from '@/features/editor/core/surface/file-icon';
 
 export interface QuickOpenModalProps {
   open: boolean;

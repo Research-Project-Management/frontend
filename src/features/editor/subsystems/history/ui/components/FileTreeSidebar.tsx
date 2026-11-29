@@ -13,30 +13,27 @@ export interface FileTreeItem {
   status?: 'added' | 'modified' | 'deleted' | 'renamed' | 'unchanged';
   additions?: number;
   deletions?: number;
+  isChanged?: boolean;
 }
 
 export interface FileTreeSidebarProps {
-  mode: 'single' | 'compare';
   files: FileTreeItem[];
   activeFilePath: string | null;
   onSelectFile: (path: string) => void;
   isLoading?: boolean;
   error?: unknown;
   onRetry?: () => void;
-  versionLabel?: string;
 }
 
 const FILE_SKELETON_WIDTHS = ['w-28', 'w-36', 'w-24', 'w-32', 'w-20', 'w-28'];
 
 export function FileTreeSidebar({
-  mode,
   files,
   activeFilePath,
   onSelectFile,
   isLoading = false,
   error,
   onRetry,
-  versionLabel,
 }: FileTreeSidebarProps) {
   return (
     <aside
@@ -47,11 +44,6 @@ export function FileTreeSidebar({
         <span className="text-xs font-semibold text-foreground tracking-tight">
           Files
         </span>
-        {versionLabel && (
-          <span className="text-11 font-mono text-muted-foreground">
-            {versionLabel}
-          </span>
-        )}
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-1.5 space-y-0.5 sidebar-scrollbar">
@@ -63,7 +55,7 @@ export function FileTreeSidebar({
                   <Skeleton className="size-3.5 rounded-sm shrink-0" />
                   <Skeleton className={cn('h-3.5 rounded-sm', widthClass)} />
                 </div>
-                {mode === 'compare' && <Skeleton className="h-3 w-7 rounded-sm shrink-0" />}
+                <Skeleton className="h-3 w-7 rounded-sm shrink-0" />
               </div>
             ))}
           </div>
@@ -85,12 +77,8 @@ export function FileTreeSidebar({
           <PlaneEmptyState
             isCompact
             variant="document"
-            title={mode === 'compare' ? 'No changed files' : 'No files in snapshot'}
-            description={
-              mode === 'compare'
-                ? 'No files changed between these versions.'
-                : 'This snapshot does not contain any files.'
-            }
+            title="No files in version"
+            description="This version does not contain any files."
           />
         ) : (
           files.map((file) => {
@@ -125,14 +113,16 @@ export function FileTreeSidebar({
                       isDeleted && 'line-through decoration-destructive/60',
                     )}
                   >
-                    {file.path}
+                    {file.path.replace(/^\//, '')}
                   </span>
                 </div>
 
-                {mode === 'compare' && (
+                {file.isChanged && (
                   <div className="flex items-center gap-1 shrink-0 font-mono text-10">
                     {isDeleted ? (
                       <span className="text-destructive font-medium">del</span>
+                    ) : file.status === 'added' && !file.additions ? (
+                      <span className="text-success font-medium">new</span>
                     ) : (
                       <>
                         {typeof file.additions === 'number' && file.additions > 0 && (
@@ -140,6 +130,9 @@ export function FileTreeSidebar({
                         )}
                         {typeof file.deletions === 'number' && file.deletions > 0 && (
                           <span className="text-destructive">-{file.deletions}</span>
+                        )}
+                        {!file.additions && !file.deletions && (
+                          <span className="size-1.5 rounded-full bg-primary" title="Edited" />
                         )}
                       </>
                     )}

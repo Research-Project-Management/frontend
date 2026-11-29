@@ -1,7 +1,6 @@
 import React from 'react';
 import { FileText, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState, type PlaneErrorStateProps } from '@/shared/components/ui/PlaneErrorState';
@@ -137,12 +136,9 @@ export function SnapshotFileView({
       <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border text-xs shrink-0 select-none gap-2 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-2 min-w-0">
           <FileText className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-          <span className="font-mono font-semibold text-foreground truncate">{activeFile}</span>
-          {version != null && (
-            <Badge variant="outline" className="text-10 font-mono h-4 px-1.5">
-              v{version}
-            </Badge>
-          )}
+          <span className="font-mono font-semibold text-foreground truncate">
+            {activeFile.replace(/^\//, '')}
+          </span>
         </div>
 
         {version != null && canRestoreFile && (
@@ -167,7 +163,7 @@ export function SnapshotFileView({
               )}
               <span>
                 {confirmRestore
-                  ? `Confirm restore ${activeFile.split('/').pop() || 'file'} to v${version}`
+                  ? `Confirm restore ${activeFile.split('/').pop() || 'file'}`
                   : 'Restore this file'}
               </span>
             </Button>

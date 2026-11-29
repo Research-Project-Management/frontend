@@ -112,6 +112,96 @@ function formatLineInsertion(content: string, pos: number, lines: string[]): str
   return `${needsLeadingNewline ? '\n' : ''}${lines.join('\n')}\n`;
 }
 
+export interface UnifiedDiffSnippet {
+  searchText: string;
+  replaceText: string;
+}
+
+/**
+ * Parses a unified-diff block (`- removed` / `+ added` lines) emitted inside chat markdown
+ * so it can be anchored cleanly instead of inserting literal `-` / `+` markers into LaTeX.
+ */
+export function parseUnifiedDiffSnippet(raw: string): UnifiedDiffSnippet | null {
+  const normalized = normalizeEol(raw).trim();
+  if (!normalized) return null;
+
+  const lines = normalized.split('\n');
+  const searchLines: string[] = [];
+  const replaceLines: string[] = [];
+  let sawDiffMarker = false;
+
+  for (const line of lines) {
+    if (
+      line.startsWith('--- ') ||
+      line.startsWith('+++ ') ||
+      line.startsWith('@@ ')
+    ) {
+      continue;
+    }
+    if (line.startsWith('- ') || line === '-') {
+      sawDiffMarker = true;
+      searchLines.push(line.slice(line.startsWith('- ') ? 2 : 1));
+    } else if (line.startsWith('+ ') || line === '+') {
+      sawDiffMarker = true;
+      replaceLines.push(line.slice(line.startsWith('+ ') ? 2 : 1));
+    } else if (sawDiffMarker && line.startsWith(' ')) {
+      const ctx = line.slice(1);
+      searchLines.push(ctx);
+      replaceLines.push(ctx);
+    } else {
+      return null;
+    }
+  }
+
+  if (!sawDiffMarker) return null;
+  return {
+    searchText: searchLines.join('\n').trim(),
+    replaceText: replaceLines.join('\n').trim(),
+  };
+}
+
+/**
+ * Computes a safe insertion offset that never splits a LaTeX token or non-empty line mid-command
+ * (e.g., cursor parked inside `\use|package{graphicx}`).
+ */
+export function resolveSafeCursorInsertion(
+  content: string,
+  cursorOffset: number,
+  insertion: string,
+): { from: number; to: number; replacementText: string } {
+  const safePos = Math.max(0, Math.min(cursorOffset, content.length));
+  const lineStart = content.lastIndexOf('\n', Math.max(0, safePos - 1)) + 1;
+  const nextNewline = content.indexOf('\n', safePos);
+  const lineEnd = nextNewline === -1 ? content.length : nextNewline;
+  const currentLine = content.slice(lineStart, lineEnd);
+
+  // Empty/whitespace line: insert cleanly on this line
+  if (currentLine.trim().length === 0) {
+    return {
+      from: lineStart,
+      to: lineEnd,
+      replacementText: insertion,
+    };
+  }
+
+  // Multi-line block or cursor mid-line: snap to the end of the current line so commands never split
+  const isMidLine = safePos > lineStart && safePos < lineEnd;
+  if (insertion.includes('\n') || isMidLine) {
+    const cleanInsert = insertion.startsWith('\n') ? insertion : `\n${insertion}`;
+    return {
+      from: lineEnd,
+      to: lineEnd,
+      replacementText: cleanInsert,
+    };
+  }
+
+  return {
+    from: safePos,
+    to: safePos,
+    replacementText: insertion,
+  };
+}
+
 export function resolveAnchorInContent(
   content: string,
   patch: Pick<EditorPatchItem, 'kind' | 'searchText' | 'replaceText' | 'fromLine' | 'toLine'>,

@@ -76,9 +76,9 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
 
   const spaceId = opts.spaceId || storeSpaceId || PERSONAL_SPACE_PARAM;
   const validSpaceUuid = isUuid(spaceId) ? spaceId : undefined;
-  const isProjectSpace =
-    Boolean(validSpaceUuid) &&
-    (opts.spaceId ? opts.spaceId !== PERSONAL_SPACE_PARAM : storeSpaceKind === 'project');
+  const isPersonal =
+    !validSpaceUuid ||
+    (opts.spaceId ? opts.spaceId === PERSONAL_SPACE_PARAM : storeSpaceKind === 'personal');
   const canPublishPage = !isControlled && isUuid(pageId);
 
   const [category, setCategory] = useState<GalleryCategoryFilter>(
@@ -215,9 +215,9 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
   }, [pageId, publishScope, rawItems]);
 
   const openPublishBar = useCallback(() => {
-    const defaultScope: 'personal' | 'project' = isProjectSpace
-      ? 'project'
-      : 'personal';
+    const defaultScope: 'personal' | 'project' = isPersonal
+      ? 'personal'
+      : 'project';
     const existing = rawItems.find(
       (t) => t.sourcePageId === pageId && t.scope === defaultScope,
     );
@@ -228,7 +228,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
       existing?.category || (category !== 'all' ? category : 'other'),
     );
     setPublishOpen(true);
-  }, [activeTitle, category, isProjectSpace, pageId, rawItems]);
+  }, [activeTitle, category, isPersonal, pageId, rawItems]);
 
   const publishCurrentPage = useCallback(async () => {
     if (!isUuid(pageId) || !publishName.trim()) return;
@@ -282,7 +282,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
   return {
     open,
     setOpen,
-    isProjectSpace,
+    isPersonal,
     canPublishPage,
     category,
     setCategory,

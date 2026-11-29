@@ -52,6 +52,12 @@ export type {
 } from './bus/command-bus.port';
 export type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 
+export {
+  createFoldAwareMarkerFilter,
+  getGutterClassMarker,
+  projectLineThroughFolds,
+} from './engine/codemirror/gutter-primitives';
+
 // 2. Workbench Stores
 export {
   useWorkspaceStore,
@@ -123,13 +129,9 @@ export {
 
 export type { CompileError } from '@/features/editor/domain/types/compiler.types';
 
-// 3. Shell Presentation Layer
-export { default as WorkbenchLayout } from './shell/WorkbenchLayout';
-export { default as ActivityBar } from './shell/ActivityBar';
-export { default as Topbar } from './shell/Topbar';
-export { default as WorkbenchShell } from './shell/WorkbenchShell';
-export { default as SidebarPanelHeader } from './shell/SidebarPanelHeader';
-export { default as PrimarySidebar } from './shell/PrimarySidebar';
+// 3. Shell presentation components (WorkbenchLayout, PrimarySidebar, ...) are intentionally
+// NOT re-exported here: they import subsystem barrels, which would create import cycles.
+// Import them from '@/features/editor/core/shell/<Component>' instead.
 
 // 4. Core Engine Coordinators
 export {

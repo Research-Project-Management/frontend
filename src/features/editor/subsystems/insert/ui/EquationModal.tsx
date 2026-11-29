@@ -10,7 +10,7 @@
 import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { Check, Loader2, Upload, X } from 'lucide-react';
 import katex from 'katex';
-import { toast } from 'sonner';
+import { aiNotify } from '@/features/ai/engine/notify';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import {
@@ -68,9 +68,7 @@ export function EquationModal({
   const handleImagePick = (file: File | null | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file (PNG, JPG, WebP, etc.)', {
-        id: 'ai-equation-image',
-      });
+      aiNotify.invalidImage();
       return;
     }
     const previewUrl = URL.createObjectURL(file);
@@ -91,16 +89,12 @@ export function EquationModal({
         image: image?.file ?? null,
       });
       if (!equation) {
-        toast.error('Could not generate an equation. Try rephrasing.', {
-          id: 'ai-equation-gen',
-        });
+        aiNotify.error('No equation returned — try rephrasing', undefined, 'ai-equation-gen');
         return;
       }
       setLatex(equation);
     } catch (err: unknown) {
-      toast.error((err as Error)?.message || 'Failed to generate equation', {
-        id: 'ai-equation-gen',
-      });
+      aiNotify.error('Equation generation failed', err, 'ai-equation-gen');
     } finally {
       setIsGenerating(false);
     }

@@ -429,7 +429,7 @@ export function WordCountModal({
                 className="text-12 gap-1.5 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold transition-colors font-medium"
               >
                 <Files className="size-3.5 shrink-0" strokeWidth={1.5} />
-                <span>Project</span>
+                <span>All files</span>
               </TabsTrigger>
 
               <TabsTrigger

@@ -3,13 +3,12 @@
 import React from 'react';
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
+  ChevronRight,
   CircleDot,
   Clock3,
   ExternalLink,
-  FileCode2,
-  GitBranch,
+  FileText,
   GitCompare,
   ListTodo,
   UserRound,
@@ -51,19 +50,14 @@ function StatBadge({
 }) {
   const toneIndicator = {
     default: {
-      dotClass: 'bg-muted-foreground',
       iconClass: 'text-muted-foreground',
     },
-    good: { dotClass: 'bg-success', iconClass: 'text-success' },
-    warn: { dotClass: 'bg-warning', iconClass: 'text-warning' },
+    good: { iconClass: 'text-success' },
+    warn: { iconClass: 'text-warning' },
   }[tone];
 
   return (
     <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-sm border border-border bg-card text-11 font-medium text-foreground shrink-0">
-      <span
-        className={cn('size-1.5 rounded-full shrink-0', toneIndicator.dotClass)}
-        aria-hidden="true"
-      />
       <Icon
         className={cn('size-3 shrink-0', toneIndicator.iconClass)}
         aria-hidden="true"
@@ -223,208 +217,196 @@ function WorkItemOverviewCard({
   );
 }
 
-function PatchDiffPreview({
-  searchText,
-  replaceText,
-  kind,
-}: {
-  searchText: string;
-  replaceText: string;
-  kind?: EditorPatchItem['kind'];
-}) {
-  const removedLines =
-    kind === 'insert_preamble'
-      ? []
-      : searchText
-          ? searchText.split('\n')
-          : [];
-  const addedLines =
-    kind === 'insert_preamble'
-      ? replaceText
-          .split('\n')
-          .filter((ln) => ln.trim() !== '\\begin{document}')
-      : replaceText
-        ? replaceText.split('\n')
-        : [];
-
-  const maxLines = 8;
-  const shownRemoved = removedLines.slice(0, maxLines);
-  const shownAdded = addedLines.slice(0, maxLines);
-
-  if (shownRemoved.length === 0 && shownAdded.length === 0) return null;
-
-  return (
-    <div className="mt-1.5 rounded-sm border border-border/80 bg-background font-mono text-11 leading-snug overflow-x-auto">
-      {shownRemoved.map((line, i) => (
-        <div
-          key={`del-${i}`}
-          className="px-2 py-0.5 bg-destructive/8 text-destructive whitespace-pre"
-        >
-          {`- ${line}`}
-        </div>
-      ))}
-      {removedLines.length > maxLines && (
-        <div className="px-2 py-0.5 text-muted-foreground text-10">
-          {`... ${removedLines.length - maxLines} more removed line(s)`}
-        </div>
-      )}
-      {shownAdded.map((line, i) => (
-        <div
-          key={`add-${i}`}
-          className="px-2 py-0.5 bg-success/8 text-success whitespace-pre"
-        >
-          {`+ ${line}`}
-        </div>
-      ))}
-      {addedLines.length > maxLines && (
-        <div className="px-2 py-0.5 text-muted-foreground text-10">
-          {`... ${addedLines.length - maxLines} more added line(s)`}
-        </div>
-      )}
-    </div>
-  );
-}
+const NO_PATCHES: EditorPatchItem[] = [];
 
 function EditorPatchesCard({
   widget,
   onReviewEditorPatch,
-  onApplyAllEditorPatches,
 }: {
   widget: EditorPatchesWidget;
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
   onApplyAllEditorPatches?: (patches: EditorPatchItem[]) => void;
 }) {
-  const patches = widget.patches || [];
+  const [expanded, setExpanded] = React.useState(false);
+  const patches = widget.patches ?? NO_PATCHES;
+
+  const isMultiple = patches.length > 1;
+  const cleanTitle = (
+    widget.title || (isMultiple ? 'Proposed LaTeX Edits' : 'Proposed LaTeX Edit')
+  ).replace(/\s*\(\d+\)\s*$/, '');
+
+  const validProvenance = (widget.provenance || []).filter((item) => {
+    const safeUrl = item.url?.trim() || '';
+    return safeUrl.startsWith('https://') || safeUrl.startsWith('http://');
+  });
+
+  const stats = React.useMemo(() => {
+    let added = 0;
+    let removed = 0;
+    for (const p of patches) {
+      const addedLines = p.replaceText ? p.replaceText.split('\n').length : 0;
+      const removedLines = p.searchText ? p.searchText.split('\n').length : 0;
+      added += addedLines;
+      removed += removedLines;
+    }
+    return {
+      added: added || patches.length,
+      removed,
+    };
+  }, [patches]);
+
+  const uniqueFiles = React.useMemo(() => {
+    const map = new Map<
+      string,
+      { filePath: string; count: number; firstPatch: EditorPatchItem }
+    >();
+    for (const p of patches) {
+      const existing = map.get(p.filePath);
+      if (!existing) {
+        map.set(p.filePath, {
+          filePath: p.filePath,
+          count: 1,
+          firstPatch: p,
+        });
+      } else {
+        existing.count += 1;
+      }
+    }
+    return Array.from(map.values());
+  }, [patches]);
+
   if (patches.length === 0) return null;
 
+  const summaryLabel =
+    uniqueFiles.length === 1
+      ? uniqueFiles[0].filePath
+      : `${uniqueFiles.length} files changed`;
+
   return (
-    <div className="rounded-md border border-border bg-card overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <FileCode2 className="size-3.5 text-ai shrink-0" aria-hidden="true" />
-          <h4 className="text-12 font-semibold text-foreground truncate">
-            {widget.title}
-          </h4>
-          <span className="inline-flex items-center justify-center rounded-full bg-muted px-1.5 py-px text-10 font-mono tabular-nums text-muted-foreground">
-            {patches.length}
+    <div className="rounded-lg border border-border/80 bg-background overflow-hidden text-xs my-2 shadow-2xs">
+      {/* Golden Standard Summary Row */}
+      <div className="flex items-center justify-between gap-3 px-3 py-2 select-none">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="flex items-center gap-2 min-w-0 flex-1 hover:opacity-85 transition-opacity cursor-pointer text-left"
+          aria-expanded={expanded}
+          title={expanded ? 'Collapse files' : 'Expand files'}
+        >
+          <span className="sr-only">{cleanTitle}</span>
+          <span className="text-12 font-medium text-foreground truncate">
+            {summaryLabel}
           </span>
+
+          <div className="flex items-center gap-1 font-mono text-11 tabular-nums shrink-0">
+            <span className="text-success font-medium">+{stats.added}</span>
+            <span className="text-destructive font-medium">-{stats.removed}</span>
+          </div>
+
+          <ChevronRight
+            className={cn(
+              'size-3.5 text-muted-foreground/70 transition-transform shrink-0',
+              expanded && 'rotate-90',
+            )}
+            aria-hidden="true"
+          />
+
           {widget.streaming && (
-            <span className="inline-flex items-center rounded-sm bg-ai/10 px-1.5 py-px text-10 font-medium text-ai shrink-0">
+            <span className="ml-1 inline-flex items-center rounded-sm bg-ai/10 px-1.5 py-px text-10 font-medium text-ai shrink-0">
               Live preview
             </span>
           )}
-        </div>
-        {patches.length > 1 && onApplyAllEditorPatches && (
+        </button>
+
+        {onReviewEditorPatch && (
           <button
             type="button"
-            onClick={() => onApplyAllEditorPatches(patches)}
-            className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+            onClick={() => onReviewEditorPatch(uniqueFiles[0]?.firstPatch || patches[0])}
+            className="inline-flex items-center gap-1.5 rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shadow-2xs shrink-0"
+            title="Review changes in Code Editor"
           >
-            <Check className="size-3 text-success" aria-hidden="true" />
-            <span>Apply All</span>
+            <FileText className="size-3 text-muted-foreground" aria-hidden="true" />
+            <span>Review</span>
           </button>
         )}
       </div>
 
-      {widget.provenance && widget.provenance.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5">
-          <span className="text-10 font-medium text-muted-foreground">
-            Source:
-          </span>
-          {widget.provenance.map((item, idx) => {
-            const safeUrl =
-              item.url.startsWith('https://') || item.url.startsWith('http://')
-                ? item.url
-                : undefined;
-            if (!safeUrl) return null;
+      {validProvenance.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-muted/20 px-3 py-1 text-10 text-muted-foreground">
+          <span className="font-medium">Source:</span>
+          {validProvenance.map((item, idx) => (
+            <a
+              key={`${item.repo}-${item.commitSha}-${idx}`}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`${item.repo}/${item.path} @ ${item.commitSha}`}
+              className="inline-flex items-center gap-1 font-mono hover:text-foreground transition-colors"
+            >
+              <span>{`${item.repo}@${item.commitSha.slice(0, 7)}`}</span>
+              <ExternalLink className="size-2.5 shrink-0" aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      )}
+
+      {/* Disclosed File Rows */}
+      {expanded && (
+        <div className="border-t border-border/60 divide-y divide-border/60 bg-muted/10">
+          {patches.map((patch, idx) => {
+            const lineRef =
+              typeof patch.fromLine === 'number'
+                ? typeof patch.toLine === 'number' && patch.toLine > patch.fromLine
+                  ? `L${patch.fromLine}-${patch.toLine}`
+                  : `L${patch.fromLine}`
+                : null;
+
             return (
-              <a
-                key={`${item.repo}-${item.commitSha}-${idx}`}
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`${item.repo}/${item.path} @ ${item.commitSha}`}
-                className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-10 text-foreground hover:bg-muted transition-colors"
-              >
-                <GitBranch
-                  className="size-3 text-muted-foreground shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{`${item.repo}@${item.commitSha.slice(0, 7)}`}</span>
-                <ExternalLink
-                  className="size-2.5 text-muted-foreground shrink-0"
-                  aria-hidden="true"
-                />
-              </a>
+              <div key={patch.id || idx} className="p-2.5 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <FileText className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <span
+                      className="font-mono text-11 font-medium text-foreground/90 shrink-0"
+                      title={patch.filePath}
+                    >
+                      {patch.filePath}
+                    </span>
+                    {lineRef && (
+                      <span className="font-mono text-10 text-muted-foreground shrink-0 tabular-nums">
+                        {lineRef}
+                      </span>
+                    )}
+                    <span className="text-muted-foreground/30 shrink-0">·</span>
+                    <span className="text-11 text-muted-foreground truncate" title={patch.title}>
+                      {patch.title}
+                    </span>
+                  </div>
+
+                  {onReviewEditorPatch && (
+                    <button
+                      type="button"
+                      onClick={() => onReviewEditorPatch(patch)}
+                      className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                      title="Review diff in Code Editor"
+                    >
+                      <GitCompare className="size-3 text-muted-foreground" aria-hidden="true" />
+                      <span>Review Diff</span>
+                    </button>
+                  )}
+                </div>
+
+                {patch.warnings && patch.warnings.length > 0 && (
+                  <div className="flex items-start gap-1 text-11 text-warning bg-warning/5 rounded px-2 py-0.5">
+                    <AlertTriangle className="size-3 mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>{patch.warnings.join(' ')}</span>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
       )}
-
-      <div className="divide-y divide-border">
-        {patches.map((patch, idx) => {
-          const lineLabel =
-            typeof patch.fromLine === 'number'
-              ? typeof patch.toLine === 'number' && patch.toLine > patch.fromLine
-                ? `L${patch.fromLine}-${patch.toLine}`
-                : `L${patch.fromLine}`
-              : null;
-
-          return (
-            <div key={patch.id || idx} className="p-2.5 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span
-                    className="font-mono text-11 font-medium text-foreground truncate"
-                    title={patch.filePath}
-                  >
-                    {patch.filePath}
-                  </span>
-                  {lineLabel && (
-                    <span className="rounded-sm bg-muted px-1.5 py-px font-mono text-10 tabular-nums text-muted-foreground shrink-0">
-                      {lineLabel}
-                    </span>
-                  )}
-                </div>
-
-                {onReviewEditorPatch && (
-                  <button
-                    type="button"
-                    onClick={() => onReviewEditorPatch(patch)}
-                    className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-11 font-medium text-ai bg-ai/10 hover:bg-ai/15 transition-colors cursor-pointer shrink-0"
-                    title="Inspect hunk interactively in CodeMirror"
-                  >
-                    <GitCompare className="size-3" aria-hidden="true" />
-                    <span>Review Diff</span>
-                  </button>
-                )}
-              </div>
-
-              <p className="text-12 font-medium text-foreground">
-                {patch.title}
-              </p>
-              {patch.rationale && (
-                <p className="text-11 text-muted-foreground leading-snug">
-                  {patch.rationale}
-                </p>
-              )}
-
-              {patch.warnings && patch.warnings.length > 0 && (
-                <div className="flex items-start gap-1.5 rounded-sm bg-warning/10 px-2 py-1 text-11 text-warning">
-                  <AlertTriangle className="size-3 mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{patch.warnings.join(' ')}</span>
-                </div>
-              )}
-
-              <PatchDiffPreview
-                searchText={patch.searchText}
-                replaceText={patch.replaceText}
-                kind={patch.kind}
-              />
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }

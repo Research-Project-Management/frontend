@@ -1,15 +1,4 @@
-﻿/**
- * navigation.coordinator.ts
- *
- * Unified Document Navigation & Focus Coordinator (Coordinators Layer).
- * Location: `features/editor/subsystems/navigation/coordinator/navigation.coordinator.ts`
- *
- * Single Source of Truth for:
- * - Switching active documents and tab management (0ms instant hydration).
- * - Bi-directional SyncTeX navigation to source code lines.
- * - Diagnostic jump (Next Error / Previous Error).
- * - CodeMirror focus and selection restoration.
- */
+﻿/** Unified document navigation, tab management, SyncTeX jump, and diagnostic focus coordinator. */
 
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import {

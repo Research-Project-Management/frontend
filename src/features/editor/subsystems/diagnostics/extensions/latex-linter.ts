@@ -178,7 +178,6 @@ export function createLatexLinterExtension(filePath?: string): Extension {
     createLatexLinterPlugin(filePath),
     linter(createLatexLinterSource(filePath), {
       delay: 300,
-      tooltipFilter: () => [],
     }),
   ];
 }

@@ -432,7 +432,7 @@ export function FileTreeContainer({
                     key={item.node.id}
                     data-index={virtualRow.index}
                     data-tree-flat-index={virtualRow.index}
-                    ref={rowVirtualizer.measureElement}
+                    ref={(el) => rowVirtualizer.measureElement(el)}
                     onFocusCapture={() => setFocusedIndex(virtualRow.index)}
                     style={{
                       position: 'absolute',

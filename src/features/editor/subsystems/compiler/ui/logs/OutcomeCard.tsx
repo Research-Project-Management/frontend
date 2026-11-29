@@ -54,9 +54,8 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
     return null;
   }
 
-  // When outcome is clean success and no diagnostics were capped/suppressed, omit card
-  const hasSummaryNotice =
-    Boolean(summary?.truncated) || (summary?.suppressedCascadeCount ?? 0) > 0;
+  // When outcome is clean success and no diagnostics were capped, omit card
+  const hasSummaryNotice = Boolean(summary?.truncated);
 
   if (outcome === 'success' && errorCount === 0 && !hasSummaryNotice) {
     return null;
@@ -253,19 +252,11 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
         </ul>
       )}
 
-      {hasSummaryNotice && (
+      {hasSummaryNotice && summary?.truncated && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-11 opacity-85 border-t border-current/15 pt-1.5">
-          {(summary?.suppressedCascadeCount ?? 0) > 0 && (
-            <span>
-              {summary?.suppressedCascadeCount} cascading follow-up diagnostic
-              {summary?.suppressedCascadeCount === 1 ? '' : 's'} suppressed.
-            </span>
-          )}
-          {summary?.truncated && summary && (
-            <span>
-              Diagnostics list capped ({summary.totalErrors} errors, {summary.totalWarnings} warnings, {summary.totalBadboxes} bad boxes detected before cap).
-            </span>
-          )}
+          <span>
+            Diagnostics list capped ({summary.totalErrors} errors, {summary.totalWarnings} warnings, {summary.totalBadboxes} bad boxes detected before cap).
+          </span>
         </div>
       )}
     </div>

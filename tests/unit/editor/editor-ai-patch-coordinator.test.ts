@@ -13,7 +13,9 @@ import { CodeMirrorEngineAdapter } from '@/features/editor/core/engine/adapters/
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 import {
   aiCoordinator,
+  parseUnifiedDiffSnippet,
   resolveAnchorInContent,
+  resolveSafeCursorInsertion,
 } from '@/features/editor/subsystems/ai';
 
 describe('resolveAnchorInContent & AiCoordinator anchor-verified patching', () => {
@@ -218,5 +220,49 @@ describe('resolveAnchorInContent & AiCoordinator anchor-verified patching', () =
     expect(adapter.getContent()).toBe(
       ['L1', 'Line 2 bbb', 'Line 3 ccc', 'Line 4 MUCH LONGER CONTENT'].join('\n'),
     );
+  });
+
+  it('parses unified diff snippets and never splits LaTeX commands mid-token at cursor', () => {
+    const doc = [
+      '\\documentclass{article}',
+      '\\usepackage{amsmath}',
+      '\\usepackage{graphicx}\\textbf{}',
+      '\\begin{document}',
+      'Deep learning operators solve PDEs orders of magnitude faster than classical solvers.',
+      '\\end{document}',
+    ].join('\n');
+    usePageStore.getState().setActiveDocId('doc-safe');
+    const { view } = mountWithAdapter('doc-safe', doc);
+
+    // Park cursor mid-command inside `\use|package{graphicx}\textbf{}`
+    const line3 = view.state.doc.line(3);
+    view.dispatch({ selection: { anchor: line3.from + 4 } });
+
+    // 1. Unified `- / +` diff snippet anchors on the target sentence instead of inserting `- / +` at cursor
+    const rawDiff = [
+      '- Deep learning operators solve PDEs orders of magnitude faster than classical solvers.',
+      '+ Bên cạnh đó, việc áp dụng công nghệ mới nâng cao độ chính xác.',
+    ].join('\n');
+    expect(parseUnifiedDiffSnippet(rawDiff)).toEqual({
+      searchText:
+        'Deep learning operators solve PDEs orders of magnitude faster than classical solvers.',
+      replaceText: 'Bên cạnh đó, việc áp dụng công nghệ mới nâng cao độ chính xác.',
+    });
+
+    const diffOk = aiCoordinator.proposeDiff('doc-safe', rawDiff);
+    expect(diffOk).toBe(true);
+    const anchoredProposal = view.state.field(diffProposalField, false)?.proposal;
+    expect(anchoredProposal?.originalText).toBe(
+      'Deep learning operators solve PDEs orders of magnitude faster than classical solvers.',
+    );
+    expect(anchoredProposal?.replacementText).toBe(
+      'Bên cạnh đó, việc áp dụng công nghệ mới nâng cao độ chính xác.',
+    );
+
+    // 2. Arbitrary snippet insertion with cursor mid-token snaps cleanly to end of line 3
+    const safeSnap = resolveSafeCursorInsertion(doc, line3.from + 4, '\\section{Method}');
+    expect(safeSnap.from).toBe(line3.to);
+    expect(safeSnap.to).toBe(line3.to);
+    expect(safeSnap.replacementText).toBe('\n\\section{Method}');
   });
 });

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * diagnostic-stepper.ts
  *
  * File-path resolution for SyncTeX/diagnostic jumps and F8 / Shift+F8 diagnostic
@@ -13,7 +13,7 @@ import {
 } from '@/features/editor/core/store/workspace.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { documentFacade } from '@/features/editor/core/coordinator/document.facade';
-import { useCompileStore } from '@/features/editor/subsystems/compiler';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';

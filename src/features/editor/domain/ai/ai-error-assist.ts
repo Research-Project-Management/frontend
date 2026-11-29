@@ -34,7 +34,11 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
   const { errorMessage, errorLine = 1, detail = '', surroundingCode = '' } = params;
   const lineNum = errorLine || 1;
   const lines = surroundingCode ? surroundingCode.split('\n') : [];
-  const currentLineText = lines.length > 0 ? lines[Math.min(lines.length - 1, 2)] : '';
+  const targetLineIndex =
+    lines.length > 0
+      ? Math.min(lines.length - 1, Math.max(0, lineNum - Math.max(1, lineNum - 3)))
+      : 0;
+  const currentLineText = lines.length > 0 ? lines[targetLineIndex] : '';
 
   const envMismatch = errorMessage.match(/\\begin\{([^}]+)\} ended by \\end\{([^}]+)\}/i);
   if (envMismatch) {
@@ -109,6 +113,54 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
       fixedSnippet: '\\item',
       startLine: lineNum,
       endLine: lineNum,
+      confidence: 'high',
+    };
+  }
+
+  if (/missing \\begin\{document\}/i.test(errorMessage)) {
+    const usepkgMatch = currentLineText.match(/^(\s*\\usepackage(?:\[[^\]]*\])?\{[^}]+\})(.+)$/);
+    if (usepkgMatch) {
+      return {
+        explanation: "Text or formatting command appeared on a '\\usepackage' line in the preamble. Remove the stray content after '\\usepackage{...}'.",
+        originalSnippet: currentLineText,
+        fixedSnippet: usepkgMatch[1],
+        startLine: lineNum,
+        endLine: lineNum,
+        confidence: 'high',
+      };
+    }
+    if (/^\s*\\(?:documentclass|usepackage|title|author|date|newcommand|renewcommand|pagestyle)\b/.test(currentLineText)) {
+      return {
+        explanation: "A preamble command triggered 'Missing \\begin{document}' due to stray text or syntax error on this line. Keep all '\\usepackage' declarations before '\\begin{document}'.",
+        originalSnippet: currentLineText,
+        fixedSnippet: '',
+        startLine: lineNum,
+        endLine: lineNum,
+        confidence: 'medium',
+      };
+    }
+    return {
+      explanation: "Content appeared before '\\begin{document}'. Ensure all body text starts after '\\begin{document}'.",
+      originalSnippet: currentLineText,
+      fixedSnippet: currentLineText
+        ? `\\begin{document}\n${currentLineText}`
+        : '\\begin{document}',
+      startLine: lineNum,
+      endLine: lineNum,
+      confidence: 'high',
+    };
+  }
+
+  if (
+    /unicode character .* not set up for use with latex/i.test(errorMessage) ||
+    /command \\dj unavailable in encoding ot1/i.test(errorMessage)
+  ) {
+    return {
+      explanation: 'pdfLaTeX requires UTF-8 and T5 font encoding to render Vietnamese/Unicode characters. Add these packages to your preamble (or switch to XeLaTeX).',
+      originalSnippet: currentLineText,
+      fixedSnippet: '\\usepackage[utf8]{inputenc}\n\\usepackage[T5]{fontenc}\n\\usepackage[vietnamese]{babel}',
+      startLine: 2,
+      endLine: 2,
       confidence: 'high',
     };
   }

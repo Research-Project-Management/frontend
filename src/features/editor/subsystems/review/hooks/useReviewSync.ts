@@ -295,7 +295,7 @@ export function useReviewSync(
           if (!patched) {
             void contextClient.invalidateQueries({ queryKey: ['page-comments', docId] });
           }
-          void contextClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+          void contextClient.invalidateQueries({ queryKey: ['review-overview'] });
         } else if (
           event.startsWith('suggestion:') ||
           event.startsWith('suggestions:') ||
@@ -306,10 +306,10 @@ export function useReviewSync(
             void contextClient.invalidateQueries({ queryKey: ['page-suggestions', docId] });
             void contextClient.invalidateQueries({ queryKey: ['pages', 'detail', docId] });
           }
-          void contextClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+          void contextClient.invalidateQueries({ queryKey: ['review-overview'] });
         } else if (event === 'review:status-changed') {
           void contextClient.invalidateQueries({ queryKey: ['manuscript-review-status'] });
-          void contextClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+          void contextClient.invalidateQueries({ queryKey: ['review-overview'] });
         }
       },
     );

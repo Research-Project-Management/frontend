@@ -1,4 +1,4 @@
-﻿/**
+/**
  * compile-pipeline.ts
  *
  * Domain pipeline for client-side compilation orchestration:
@@ -20,7 +20,7 @@ import {
   type ForwardSyncResult,
 } from '@/features/editor/sdk/pages.service';
 import { parseCompileErrors, type ParsedCompileError } from '@/features/editor/domain/latex/latex-structure';
-import { sessionCoordinator } from '@/features/editor/core';
+import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { logger } from '@/shared/lib/utils';
 import { DEFAULT_COMPILER_ENGINE } from '@/features/editor/domain/types/compiler.types';
@@ -59,13 +59,31 @@ async function generateThumbnail(pdfBlob: Blob): Promise<string | null> {
   } catch {
     return null;
   } finally {
-    try {
-      page?.cleanup();
-      await pdf?.cleanup();
-      await pdf?.destroy();
-      await loadingOp?.destroy();
-    } catch {
-      // Ignore worker destruction errors during shutdown
+    if (page) {
+      try {
+        page.cleanup();
+      } catch (_err) {
+        // Ignore page cleanup error during worker shutdown
+      }
+    }
+    if (pdf) {
+      try {
+        await pdf.cleanup();
+      } catch (_err) {
+        // Ignore document cleanup error during worker shutdown
+      }
+      try {
+        await pdf.destroy();
+      } catch (_err) {
+        // Ignore document destroy error during worker shutdown
+      }
+    }
+    if (loadingOp) {
+      try {
+        await loadingOp.destroy();
+      } catch (_err) {
+        // Ignore loading task destroy error during worker shutdown
+      }
     }
     if (canvas) {
       canvas.width = 0;
@@ -394,6 +412,23 @@ export const CompilePipeline = {
         typeof pagesService.compiler.fetchArtifactBlob === 'function'
       ) {
         resolvedPdf = await pagesService.compiler.fetchArtifactBlob(artifactUrl, currentSignal);
+      }
+
+      if (currentSignal.aborted) {
+        if (resolvedPdf?.url?.startsWith('blob:') && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(resolvedPdf.url);
+        }
+        logger.debug('[CompilePipeline] Compile request aborted during artifact fetch.');
+        return {
+          status: 'aborted',
+          success: false,
+          aborted: true,
+          error: 'Compilation superseded',
+          logs: '',
+          errors: [],
+          flushedFileIds: [],
+          flushErrors: [],
+        };
       }
 
       const isBuildSuccess = data?.success !== false;

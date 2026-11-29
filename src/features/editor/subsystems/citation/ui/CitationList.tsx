@@ -264,7 +264,7 @@ export function CitationPickerListPane({
                 <div
                   key={entry.key}
                   data-index={virtualRow.index}
-                  ref={cardsVirtualizer.measureElement}
+                  ref={(el) => cardsVirtualizer.measureElement(el)}
                   style={{
                     position: 'absolute',
                     top: 0,

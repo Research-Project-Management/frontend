@@ -11,7 +11,9 @@
 export {
   aiCoordinator,
   AiCoordinator,
+  parseUnifiedDiffSnippet,
   resolveAnchorInContent,
+  resolveSafeCursorInsertion,
   type ResolvedAnchorRange,
 } from './coordinator/ai.coordinator';
 export {

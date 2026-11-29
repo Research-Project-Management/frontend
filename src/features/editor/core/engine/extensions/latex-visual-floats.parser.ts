@@ -5,7 +5,7 @@
  */
 
 import type { Text } from '@codemirror/state';
-import { findBeginDocumentLine } from './latex-visual-document-shell';
+import { findBeginDocumentLine } from './latex-extension-utils';
 import { cleanInlineLatexText, findMatchingBrace } from './latex-visual-headings';
 
 const END_DOC_RE = /^\s*\\end\{document\}\s*(?:%.*)?$/;
@@ -73,8 +73,19 @@ export function parseFigureMetadata(rawBlock: string): FigureMetadata {
   return { images, caption, label };
 }
 
-export function findFloatBlocks(doc: Text): FloatBlockMatch[] {
+const floatBlocksCache = new WeakMap<Text, readonly FloatBlockMatch[]>();
+
+export function cacheFloatBlocksForDoc(
+  doc: Text,
+  blocks: readonly FloatBlockMatch[],
+): void {
+  floatBlocksCache.set(doc, blocks);
+}
+
+export function findFloatBlocks(doc: Text): readonly FloatBlockMatch[] {
   if (doc.length === 0) return [];
+  const cached = floatBlocksCache.get(doc);
+  if (cached) return cached;
 
   const beginDocLine = findBeginDocumentLine(doc);
   const bodyStartLine = beginDocLine ? beginDocLine.number + 1 : 1;
@@ -143,5 +154,6 @@ export function findFloatBlocks(doc: Text): FloatBlockMatch[] {
     }
   }
 
+  floatBlocksCache.set(doc, blocks);
   return blocks;
 }

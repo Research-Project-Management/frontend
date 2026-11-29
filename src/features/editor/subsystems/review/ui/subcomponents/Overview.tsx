@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * Overview.tsx
@@ -177,7 +177,7 @@ export function OverviewView({
   const isPageScope = Boolean(rootPageId);
 
   const { data: overviewData, isLoading: isOverviewLoading } = useQuery({
-    queryKey: ['project-review-overview', overviewTargetId, isPageScope ? 'page' : 'project'],
+    queryKey: ['review-overview', overviewTargetId, isPageScope ? 'page' : 'project'],
     queryFn: () =>
       pagesService.review.getProjectOverview(overviewTargetId, {
         isPageScope,

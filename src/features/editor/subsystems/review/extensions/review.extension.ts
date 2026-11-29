@@ -2,13 +2,18 @@ import { RangeSetBuilder, StateField, type Extension } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
-  GutterMarker,
+  type GutterMarker,
   gutter,
+  gutterLineClass,
   hoverTooltip,
   type DecorationSet,
   type Tooltip,
 } from '@codemirror/view';
-import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import {
+  editorCommandBus,
+  getGutterClassMarker,
+  projectLineThroughFolds,
+} from '@/features/editor/core';
 import type { PageSuggestion, TrackChangesViewMode } from '@/features/editor/domain/types/suggestion.types';
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import { reviewModeFilter } from './filter';
@@ -235,6 +240,91 @@ function buildDecorations(state: EditorView['state']): DecorationSet {
   return builder.finish();
 }
 
+const trackInsertGutterMarker = getGutterClassMarker('cm-track-gutter-insert');
+const trackDeleteGutterMarker = getGutterClassMarker('cm-track-gutter-delete');
+const trackModifyGutterMarker = getGutterClassMarker('cm-track-gutter-modify');
+
+/**
+ * GoF Factory Method Pattern: selects the concrete leaf or composite `GutterMarker`
+ * (`CommentGutterMarker` | `SuggestionGutterMarker` | `CombinedReviewGutterMarker`) for a line.
+ */
+function createReviewLineMarker(
+  lineNum: number,
+  lineComments: readonly PageComment[],
+  lineSuggestions: readonly PageSuggestion[],
+): GutterMarker | null {
+  if (lineComments.length > 0 && lineSuggestions.length > 0) {
+    return new CombinedReviewGutterMarker(
+      lineComments.length,
+      lineSuggestions.length,
+      lineComments[0].id,
+      lineSuggestions[0].id,
+      lineNum,
+    );
+  }
+  if (lineComments.length > 0) {
+    return new CommentGutterMarker(lineComments.length, lineComments[0].id, lineNum);
+  }
+  if (lineSuggestions.length > 0) {
+    const hasInsert = lineSuggestions.some((s) => s.type === 'insert' || s.type === 'replace');
+    const hasDelete = lineSuggestions.some((s) => s.type === 'delete' || s.type === 'replace');
+    return new SuggestionGutterMarker(
+      lineSuggestions.length,
+      lineSuggestions[0].id,
+      lineNum,
+      hasInsert,
+      hasDelete,
+    );
+  }
+  return null;
+}
+
+const trackChangesGutterLineHighlight = gutterLineClass.compute(
+  [reviewStateField],
+  (state) => {
+    const config = state.field(reviewStateField);
+    if (config.viewMode === 'clean' || config.viewMode === 'hide') {
+      return new RangeSetBuilder<GutterMarker>().finish();
+    }
+    const doc = state.doc;
+    const byLine = new Map<number, { ins: boolean; del: boolean }>();
+
+    for (const s of config.suggestions) {
+      if (s.status !== 'pending') continue;
+      const { from, to } = resolveSuggestionRange(doc, s, config.yDoc);
+      const startLine = projectLineThroughFolds(
+        state,
+        doc.lineAt(Math.min(from, doc.length)).number,
+      );
+      const endLine = projectLineThroughFolds(
+        state,
+        doc.lineAt(Math.min(Math.max(from, to), doc.length)).number,
+      );
+      for (let ln = startLine; ln <= endLine; ln++) {
+        const prev = byLine.get(ln) ?? { ins: false, del: false };
+        if (s.type === 'insert' || s.type === 'replace') prev.ins = true;
+        if (s.type === 'delete' || s.type === 'replace') prev.del = true;
+        byLine.set(ln, prev);
+      }
+    }
+
+    const builder = new RangeSetBuilder<GutterMarker>();
+    const sortedLines = Array.from(byLine.keys()).sort((a, b) => a - b);
+    for (const ln of sortedLines) {
+      const flags = byLine.get(ln)!;
+      const pos = doc.line(ln).from;
+      const marker =
+        flags.ins && flags.del
+          ? trackModifyGutterMarker
+          : flags.ins
+            ? trackInsertGutterMarker
+            : trackDeleteGutterMarker;
+      builder.add(pos, pos, marker);
+    }
+    return builder.finish();
+  },
+);
+
 export const reviewGutter = gutter({
   class: 'cm-review-gutter',
   markers: (view: EditorView) => {
@@ -247,9 +337,10 @@ export const reviewGutter = gutter({
       if (c.status === 'open') {
         const resolved = resolveCommentRange(doc, c, config.yDoc);
         if (resolved) {
-          const list = commentsByLine.get(resolved.line) || [];
+          const visibleLine = projectLineThroughFolds(view.state, resolved.line);
+          const list = commentsByLine.get(visibleLine) || [];
           list.push(c);
-          commentsByLine.set(resolved.line, list);
+          commentsByLine.set(visibleLine, list);
         }
       }
     }
@@ -263,7 +354,7 @@ export const reviewGutter = gutter({
           lineNum = doc.lineAt(Math.min(fromIndex, doc.length)).number;
         }
         if (lineNum) {
-          const safeLine = Math.max(1, Math.min(lineNum, doc.lines));
+          const safeLine = projectLineThroughFolds(view.state, lineNum);
           const list = suggestionsByLine.get(safeLine) || [];
           list.push(s);
           suggestionsByLine.set(safeLine, list);
@@ -276,48 +367,19 @@ export const reviewGutter = gutter({
     ).sort((a, b) => a - b);
 
     for (const lineNum of sortedLines) {
-      const linePos = doc.line(lineNum).from;
-      const lineComments = commentsByLine.get(lineNum) || [];
-      const lineSuggestions = suggestionsByLine.get(lineNum) || [];
-
-      if (lineComments.length > 0 && lineSuggestions.length > 0) {
-        builder.add(
-          linePos,
-          linePos,
-          new CombinedReviewGutterMarker(
-            lineComments.length,
-            lineSuggestions.length,
-            lineComments[0].id,
-            lineSuggestions[0].id,
-            lineNum,
-          ),
-        );
-      } else if (lineComments.length > 0) {
-        builder.add(
-          linePos,
-          linePos,
-          new CommentGutterMarker(lineComments.length, lineComments[0].id, lineNum),
-        );
-      } else if (lineSuggestions.length > 0) {
-        const hasInsert = lineSuggestions.some((s) => s.type === 'insert' || s.type === 'replace');
-        const hasDelete = lineSuggestions.some((s) => s.type === 'delete' || s.type === 'replace');
-        builder.add(
-          linePos,
-          linePos,
-          new SuggestionGutterMarker(
-            lineSuggestions.length,
-            lineSuggestions[0].id,
-            lineNum,
-            hasInsert,
-            hasDelete,
-          ),
-        );
+      const marker = createReviewLineMarker(
+        lineNum,
+        commentsByLine.get(lineNum) || [],
+        suggestionsByLine.get(lineNum) || [],
+      );
+      if (marker) {
+        const linePos = doc.line(lineNum).from;
+        builder.add(linePos, linePos, marker);
       }
     }
 
     return builder.finish();
   },
-  initialSpacer: () => new CommentGutterMarker(1, '', 1),
 });
 
 export function getSuggestionTooltip(view: EditorView, pos: number): Tooltip | null {
@@ -380,6 +442,8 @@ export function createReviewExtension(options: ReviewExtensionOptions = {}): Ext
     })),
     reviewModeFilter,
     reviewDecorationsField,
+    trackChangesGutterLineHighlight,
+    reviewGutter,
     reviewHoverTooltip,
     commentHighlightClickHandler,
     reviewTheme,

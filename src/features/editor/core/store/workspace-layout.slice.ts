@@ -88,7 +88,11 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
 
     setSidebarLeftWidth: (width) =>
       set((state) => {
-        const clamped = Math.max(180, Math.min(width, 480));
+        const maxAllowed =
+          typeof window !== 'undefined'
+            ? Math.max(480, Math.round(window.innerWidth * 0.75))
+            : 960;
+        const clamped = Math.max(180, Math.min(width, maxAllowed));
         return (state.sidebarLeftWidth === clamped
           ? state
           : { sidebarLeftWidth: clamped }) as Partial<TState>;

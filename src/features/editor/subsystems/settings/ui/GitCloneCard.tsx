@@ -37,12 +37,7 @@ export function GitCloneCard(props: GitCloneCardProps) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <GitBranch className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="text-13 font-medium text-foreground">
-            Git Clone (Smart HTTP)
-          </span>
-          <span className="text-11 font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-            {g.branch}
-          </span>
+          <span className="text-13 font-medium text-foreground">Git</span>
         </div>
         {!g.canPush && (
           <span className="text-11 text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
@@ -57,36 +52,26 @@ export function GitCloneCard(props: GitCloneCardProps) {
         </code>
         <Button
           variant="ghost"
-          size="sm"
+          size="icon"
           onClick={g.copyUrl}
           disabled={g.loading}
-          className="h-6 px-2 text-11 cursor-pointer shrink-0"
+          aria-label={g.copiedUrl ? 'Copied' : 'Copy clone command'}
+          title={g.copiedUrl ? 'Copied' : 'Copy'}
+          className="size-6 cursor-pointer shrink-0"
         >
           {g.copiedUrl ? (
-            <Check className="size-3" />
+            <Check className="size-3.5" />
           ) : (
-            <Copy className="size-3" />
+            <Copy className="size-3.5" />
           )}
-          <span className="ml-1">{g.copiedUrl ? 'Copied' : 'Copy'}</span>
         </Button>
       </div>
-
-      <p className="text-11 text-muted-foreground leading-relaxed">
-        When prompted by Git, enter username{' '}
-        <code className="font-mono text-foreground bg-muted px-1 py-0.5 rounded">
-          {g.username}
-        </code>{' '}
-        and use a Personal Access Token below as your password.
-      </p>
 
       <div className="pt-2.5 border-t border-border/40 space-y-2">
         <div className="flex items-center gap-1.5">
           <KeyRound className="size-3 text-muted-foreground shrink-0" />
           <span className="text-xs font-medium text-foreground">
-            Personal access tokens
-          </span>
-          <span className="text-11 text-muted-foreground">
-            ({g.tokens.length}/{g.maxTokens})
+            Access tokens
           </span>
         </div>
 
@@ -102,8 +87,8 @@ export function GitCloneCard(props: GitCloneCardProps) {
                 void g.createToken();
               }
             }}
-            placeholder="Token label (e.g. Laptop CLI)"
-            aria-label="Git token label"
+            placeholder="Token name"
+            aria-label="Token name"
             className="flex-1 h-7 rounded-md border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-border select-text"
           />
           <Button
@@ -113,7 +98,7 @@ export function GitCloneCard(props: GitCloneCardProps) {
             disabled={g.creating || g.atLimit}
             className="h-7 px-2.5 text-xs cursor-pointer shrink-0"
           >
-            {g.creating ? 'Generating…' : 'Generate token'}
+            {g.creating ? 'Creating…' : 'Create'}
           </Button>
         </div>
 
@@ -121,20 +106,21 @@ export function GitCloneCard(props: GitCloneCardProps) {
           <div className="rounded-md border border-border bg-muted/60 px-2.5 py-2 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-11 font-medium text-foreground">
-                Copy your new token now — it will not be shown again:
+                Save this token
               </span>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 onClick={g.copyToken}
-                className="h-6 px-2 text-11 cursor-pointer shrink-0"
+                aria-label={g.copiedToken ? 'Copied' : 'Copy token'}
+                title={g.copiedToken ? 'Copied' : 'Copy'}
+                className="size-6 cursor-pointer shrink-0"
               >
                 {g.copiedToken ? (
-                  <Check className="size-3" />
+                  <Check className="size-3.5" />
                 ) : (
-                  <Copy className="size-3" />
+                  <Copy className="size-3.5" />
                 )}
-                <span className="ml-1">{g.copiedToken ? 'Copied' : 'Copy'}</span>
               </Button>
             </div>
             <code className="block font-mono text-11 text-foreground break-all select-all">
@@ -157,13 +143,16 @@ export function GitCloneCard(props: GitCloneCardProps) {
                     <div className="truncate font-mono text-foreground">
                       {tok.label}{' '}
                       <span className="text-muted-foreground">
-                        ({tok.prefix}…)
+                        {tok.prefix}…
                       </span>
                     </div>
-                    <div className="text-[10px] text-muted-foreground truncate">
-                      {used ? `Last used ${used}` : 'Never used'}
-                      {exp ? ` · Expires ${exp}` : ''}
-                    </div>
+                    {(used || exp) && (
+                      <div className="text-[10px] text-muted-foreground truncate">
+                        {[used, exp ? `Expires ${exp}` : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"

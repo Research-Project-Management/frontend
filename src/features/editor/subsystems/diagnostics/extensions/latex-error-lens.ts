@@ -61,8 +61,7 @@ export class ErrorLensWidget extends WidgetType {
     return true;
   }
 
-  toDOM(view?: EditorView): HTMLElement {
-    void view;
+  toDOM(_view?: EditorView): HTMLElement {
     const wrap = document.createElement('span');
     const severity = this.diagnostic.severity || 'error';
     const isStale = Boolean(this.diagnostic.stale);

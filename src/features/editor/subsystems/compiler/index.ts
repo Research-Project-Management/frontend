@@ -14,7 +14,7 @@
 export {
   compilerCoordinator,
   CompilerCoordinator,
-  SnapshotProvider,
+  createCompilationSnapshot,
   buildPageStoreFilePaths,
 } from './coordinator/compiler.coordinator';
 export {
@@ -57,8 +57,6 @@ export {
 } from './synctex/outline';
 export {
   createPdfBlobAndUrl,
-  extractDoiFromText,
-  parsePdfDate,
 } from './synctex/resolver';
 
 // 3. Log Parsing & Diagnostic Filtering
@@ -83,10 +81,8 @@ export {
   type SynctexHighlightState,
 } from './ui/pdf/PdfSurface';
 export { default as CompilerLogs } from './ui/logs/LogsPanel';
-export { CompileOutcomeCard } from './ui/logs/OutcomeCard';
 export { CompileButton } from './ui/CompileButton';
-export { default as CompilationErrorBanner } from './ui/ErrorBanner';
-export { WordCountModal, default as WordCountDialog } from './ui/WordCountModal';
+export { WordCountModal } from './ui/WordCountModal';
 export {
   resolveProjectFileByLogPath,
 } from './hooks/useLogActions';
@@ -99,13 +95,14 @@ export { useSynchronizedScroll } from './hooks/useSyncScroll';
 
 // 5. Pre-Compile Flush Barrier
 export {
-  FlushBarrier,
+  executeFlushBarrier,
+  type FlushBarrierResult,
 } from './coordinator/flush-barrier';
 
 // 6. Subsystem Deep Interface Port & Implementation (The Seam)
 import {
   compilerCoordinator,
-  SnapshotProvider,
+  createCompilationSnapshot,
 } from './coordinator/compiler.coordinator';
 import { useCompileStore } from './store/compiler.store';
 import { editorCommandBus, resolveEditorScope } from '@/features/editor/core';
@@ -195,7 +192,7 @@ export const compilerSubsystem: CompilerSubsystemPort = {
     return null;
   },
   getSnapshot(): ProjectCompilationSnapshot {
-    return SnapshotProvider.createSnapshot();
+    return createCompilationSnapshot();
   },
 };
 

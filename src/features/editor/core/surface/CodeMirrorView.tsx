@@ -94,6 +94,10 @@ export interface CodeMirrorViewProps {
   onCursorChange?: (line: number, column: number) => void;
 }
 
+const STRUCTURAL_DIRECTIVE_LINE_REGEX =
+  /\\(?:documentclass|input|include|subfile|import|bibliography|addbibresource)\b/;
+const LARGE_DOC_COALESCE_THRESHOLD_CHARS = 32_768;
+
 export function CodeMirrorView({
   fileId,
   filePath,
@@ -179,11 +183,32 @@ export function CodeMirrorView({
     [],
   );
 
+  const pendingContentSyncRef = useRef<{
+    rafId: number;
+    flush: () => void;
+  } | null>(null);
+
+  const flushPendingContentSync = useCallback(() => {
+    const pending = pendingContentSyncRef.current;
+    if (!pending) return;
+    cancelAnimationFrame(pending.rafId);
+    pendingContentSyncRef.current = null;
+    pending.flush();
+  }, []);
+
   // Stable view update listener delegating dynamically via refs
   const viewUpdateListener = useMemo(() => {
     return EditorView.updateListener.of((update) => {
+      let materializedContent: string | undefined;
+      const getSharedContent = (): string => {
+        if (materializedContent === undefined) {
+          materializedContent = update.state.doc.toString();
+        }
+        return materializedContent;
+      };
+
       if (adapterRef.current) {
-        adapterRef.current.handleViewUpdate(update);
+        adapterRef.current.handleViewUpdate(update, getSharedContent);
       }
 
       if (update.docChanged) {
@@ -192,53 +217,76 @@ export function CodeMirrorView({
         );
         const origin: 'local' | 'remote' = isRemote ? 'remote' : 'local';
 
+        // Inspect only touched lines in startState/state (O(changed lines)) instead of scanning full doc
         let hasStructuralChange = false;
-        update.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+        update.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
           if (hasStructuralChange) return;
-          if (inserted.length > 0) {
-            const slice = inserted.sliceString(0, Math.min(inserted.length, 500));
-            if (
-              /\\(?:documentclass|input|include|subfile|import|bibliography|addbibresource)\b/.test(
-                slice,
-              ) ||
-              slice.includes('{') ||
-              slice.includes('}')
-            ) {
+          const prevStartLine = update.startState.doc.lineAt(fromA).number;
+          const prevEndLine = update.startState.doc.lineAt(toA).number;
+          for (let l = prevStartLine; l <= Math.min(prevEndLine, prevStartLine + 40); l++) {
+            if (STRUCTURAL_DIRECTIVE_LINE_REGEX.test(update.startState.doc.line(l).text)) {
               hasStructuralChange = true;
               return;
             }
           }
-          if (toA > fromA) {
-            const deletedSlice = update.startState.doc.sliceString(
-              fromA,
-              Math.min(toA, fromA + 500),
-            );
-            if (
-              deletedSlice.includes('\\') ||
-              deletedSlice.includes('{') ||
-              deletedSlice.includes('}')
-            ) {
+          const nextStartLine = update.state.doc.lineAt(fromB).number;
+          const nextEndLine = update.state.doc.lineAt(toB).number;
+          for (let l = nextStartLine; l <= Math.min(nextEndLine, nextStartLine + 40); l++) {
+            if (STRUCTURAL_DIRECTIVE_LINE_REGEX.test(update.state.doc.line(l).text)) {
               hasStructuralChange = true;
+              return;
             }
           }
         });
 
-        const nextContent = update.state.doc.toString();
         const activeId = currentFileIdRef.current;
         if (origin === 'local' && activeId) {
           useWorkspaceStore.getState().pinTabForFile(activeId);
         }
-        const isOnline = getIsOnline();
-        sessionCoordinator.notifyContentChange(activeId, nextContent, {
-          isRealtimeActive: shouldUseRealtimePersistence({
-            hasYText: Boolean(yTextRef.current),
-            isOnline,
-            isProviderConnected: isRealtimeConnectedRef.current,
-          }),
-          hasStructuralChange,
-          origin,
-        });
-        onChangeRef.current?.(nextContent);
+
+        const shouldCoalesceLargeDoc =
+          process.env.NODE_ENV !== 'test' &&
+          typeof requestAnimationFrame === 'function' &&
+          update.state.doc.length > LARGE_DOC_COALESCE_THRESHOLD_CHARS &&
+          materializedContent === undefined;
+
+        const commitContentNotification = (targetDoc: typeof update.state.doc, structural: boolean) => {
+          const nextContent =
+            materializedContent !== undefined && targetDoc === update.state.doc
+              ? materializedContent
+              : targetDoc.toString();
+          const isOnline = getIsOnline();
+          sessionCoordinator.notifyContentChange(activeId, nextContent, {
+            isRealtimeActive: shouldUseRealtimePersistence({
+              hasYText: Boolean(yTextRef.current),
+              isOnline,
+              isProviderConnected: isRealtimeConnectedRef.current,
+            }),
+            hasStructuralChange: structural,
+            origin,
+          });
+          onChangeRef.current?.(nextContent);
+        };
+
+        if (shouldCoalesceLargeDoc) {
+          const prevPending = pendingContentSyncRef.current;
+          if (prevPending) {
+            cancelAnimationFrame(prevPending.rafId);
+          }
+          const latestDoc = update.state.doc;
+          const flush = () => {
+            pendingContentSyncRef.current = null;
+            commitContentNotification(latestDoc, hasStructuralChange);
+          };
+          const rafId = requestAnimationFrame(flush);
+          pendingContentSyncRef.current = { rafId, flush };
+        } else {
+          if (pendingContentSyncRef.current) {
+            cancelAnimationFrame(pendingContentSyncRef.current.rafId);
+            pendingContentSyncRef.current = null;
+          }
+          commitContentNotification(update.state.doc, hasStructuralChange);
+        }
       }
 
       if (update.selectionSet || update.geometryChanged) {
@@ -442,7 +490,7 @@ export function CodeMirrorView({
       navigationCoordinator.registerEditorView(fileId, filePath);
     }
 
-    return attachCodeMirrorBusListeners({
+    const teardownBus = attachCodeMirrorBusListeners({
       view,
       engineAdapter,
       viewRef,
@@ -455,6 +503,10 @@ export function CodeMirrorView({
       setActiveEditorView,
       handleFocus,
     });
+    return () => {
+      flushPendingContentSync();
+      teardownBus();
+    };
     // Safe Intentional Exception: Persistent CodeMirror DOM container lifecycle.
     // Mounts exactly once. Subsequent document swaps and reactive updates are handled
     // by zero-remount view.setState and reactive effect listeners below without tearing down DOM.
@@ -485,7 +537,8 @@ export function CodeMirrorView({
       return;
     }
 
-    // 1. Flush previous document content & viewState to LRU Cache
+    // 1. Flush any pending rAF content notification + previous document state to LRU Cache
+    flushPendingContentSync();
     flushViewState(view, prevFileId);
     reviewCoordinator.unbindEditorView(view, prevFileId);
     if (adapterRef.current) {

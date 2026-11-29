@@ -8,7 +8,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Loader2, Upload, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { aiNotify } from '@/features/ai/engine/notify';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { Button } from '@/shared/components/ui/button';
@@ -53,9 +53,7 @@ export function TableAiTab({
   const handleImagePick = (file: File | null | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file (PNG, JPG, WebP, etc.)', {
-        id: 'ai-table-image',
-      });
+      aiNotify.invalidImage();
       return;
     }
     const previewUrl = URL.createObjectURL(file);
@@ -77,15 +75,13 @@ export function TableAiTab({
       });
       const imported = onApplyRaw(output) || onFallbackImport(output);
       if (imported) {
-        toast.success('Generated table with AI', { id: 'ai-table-gen' });
+        aiNotify.tableGenerated();
         setPrompt('');
         clearImage();
         onSuccess();
       }
     } catch (err: unknown) {
-      toast.error((err as Error)?.message || 'Failed to generate table with AI', {
-        id: 'ai-table-gen',
-      });
+      aiNotify.error('Table generation failed', err, 'ai-table-gen');
     } finally {
       setIsGenerating(false);
     }

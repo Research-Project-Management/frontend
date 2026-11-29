@@ -150,15 +150,31 @@ function CompanionDrawerInner() {
   }, [isPaperReader, openReaderPapers, readerPaper?.id, thread.messages.length]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el || thread.messages.length === 0) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 160;
-    if (nearBottom || !thread.isStreaming) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
-    }
+    if (scrollRafRef.current !== null) return;
+
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const container = scrollContainerRef.current;
+      if (!container) return;
+      const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight <= 160;
+      if (nearBottom || !thread.isStreaming) {
+        container.scrollTop = container.scrollHeight;
+      }
+    });
   }, [thread.messages, thread.isStreaming]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
 
   const handleSend = useCallback(
     async (
@@ -746,11 +762,25 @@ function CompanionDrawerInner() {
   );
 }
 
+function isDedicatedAiOrEditorRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname === '/ai' || pathname.startsWith('/ai/') || pathname === '/chat') {
+    return true;
+  }
+  if (/^\/pages\/[^/]+(\/|$)/.test(pathname)) {
+    return true;
+  }
+  if (/^\/projects\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname)) {
+    return true;
+  }
+  return false;
+}
+
 export function CompanionDrawer() {
   const isOpen = useAiCompanionStore((s) => s.isOpen);
   const pathname = usePathname();
 
-  if (!isOpen || pathname?.startsWith('/ai')) return null;
+  if (!isOpen || isDedicatedAiOrEditorRoute(pathname)) return null;
   return <CompanionDrawerInner />;
 }
 

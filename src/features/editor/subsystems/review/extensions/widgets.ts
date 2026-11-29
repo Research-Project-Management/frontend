@@ -311,8 +311,21 @@ export const reviewTheme = EditorView.baseTheme({
     cursor: 'pointer',
   },
   '.cm-review-gutter': {
-    width: '22px',
+    width: 'auto',
+    minWidth: '0',
     userSelect: 'none',
+  },
+  '.cm-review-gutter .cm-gutterElement': {
+    padding: '0 3px 0 1px',
+  },
+  '.cm-lineNumbers .cm-gutterElement.cm-track-gutter-insert': {
+    boxShadow: 'inset -2px 0 0 var(--success)',
+  },
+  '.cm-lineNumbers .cm-gutterElement.cm-track-gutter-delete': {
+    boxShadow: 'inset -2px 0 0 var(--destructive)',
+  },
+  '.cm-lineNumbers .cm-gutterElement.cm-track-gutter-modify': {
+    boxShadow: 'inset -2px 0 0 var(--primary)',
   },
   '.cm-review-gutter-marker': {
     display: 'flex',
@@ -320,6 +333,7 @@ export const reviewTheme = EditorView.baseTheme({
     justifyContent: 'center',
     cursor: 'pointer',
     position: 'relative',
+    width: '16px',
     height: '100%',
   },
   '.cm-review-gutter-count': {

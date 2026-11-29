@@ -37,13 +37,14 @@ export function extractPageDimensionsPt(page: {
   let heightPt = 0;
 
   if (typeof page.getViewport === 'function') {
+    let vp: { width?: number; height?: number } | undefined;
     try {
-      const vp = page.getViewport({ scale: 1 });
-      if (vp?.width && vp.width > 0) widthPt = vp.width;
-      if (vp?.height && vp.height > 0) heightPt = vp.height;
-    } catch {
-      // fallback to view or originalWidth/Height
+      vp = page.getViewport({ scale: 1 });
+    } catch (_err) {
+      // Fallback to view box or original dimensions when viewport resolution fails
     }
+    if (vp?.width && vp.width > 0) widthPt = vp.width;
+    if (vp?.height && vp.height > 0) heightPt = vp.height;
   }
 
   if ((!widthPt || !heightPt) && Array.isArray(page.view) && page.view.length >= 4) {
@@ -79,92 +80,114 @@ export interface PdfDoubleClickWordInfo {
  * over the PDF.js text layer so reverse SyncTeX can highlight the word on the PDF
  * and place the code editor cursor at the exact matching word/character.
  */
+function measureTextNodeSlice(node: Node, start: number, end: number): DOMRect {
+  const wordRange = document.createRange();
+  wordRange.setStart(node, start);
+  wordRange.setEnd(node, end);
+  return wordRange.getBoundingClientRect();
+}
+
 export function extractClickedWordAndRect(
   clientX: number,
   clientY: number,
   pageRect: DOMRect,
 ): PdfDoubleClickWordInfo {
   if (typeof document === 'undefined') return {};
-  try {
-    let textNode: Node | null = null;
-    let offset = 0;
 
-    const docWithCaret = document as Document & {
-      caretRangeFromPoint?: (x: number, y: number) => Range | null;
-      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-    };
+  let textNode: Node | null = null;
+  let offset = 0;
 
-    if (typeof docWithCaret.caretRangeFromPoint === 'function') {
-      const range = docWithCaret.caretRangeFromPoint(clientX, clientY);
-      if (range && range.startContainer.nodeType === Node.TEXT_NODE) {
-        textNode = range.startContainer;
-        offset = range.startOffset;
-      }
-    } else if (typeof docWithCaret.caretPositionFromPoint === 'function') {
-      const pos = docWithCaret.caretPositionFromPoint(clientX, clientY);
-      if (pos && pos.offsetNode.nodeType === Node.TEXT_NODE) {
-        textNode = pos.offsetNode;
-        offset = pos.offset;
-      }
+  const docWithCaret = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+
+  if (typeof docWithCaret.caretRangeFromPoint === 'function') {
+    let range: Range | null = null;
+    try {
+      range = docWithCaret.caretRangeFromPoint(clientX, clientY);
+    } catch (_err) {
+      // Ignore DOM caret lookup error on non-text regions
     }
-
-    if (textNode && textNode.textContent) {
-      const content = textNode.textContent;
-      const clampedOffset = Math.max(0, Math.min(offset, content.length));
-      const isWordChar = (ch: string) => /[\p{L}\p{N}_'-]/u.test(ch);
-
-      let start = clampedOffset;
-      let end = clampedOffset;
-
-      if (start > 0 && (start === content.length || !isWordChar(content[start])) && isWordChar(content[start - 1])) {
-        start--;
-        end = start;
-      }
-
-      while (start > 0 && isWordChar(content[start - 1])) start--;
-      while (end < content.length && isWordChar(content[end])) end++;
-
-      const word = content.slice(start, end).trim();
-      if (word.length > 0) {
-        const wordRange = document.createRange();
-        wordRange.setStart(textNode, start);
-        wordRange.setEnd(textNode, end);
-        const wordRect = wordRange.getBoundingClientRect();
-        if (wordRect.width > 0 && wordRect.height > 0) {
-          return {
-            text: word,
-            rect: {
-              x: wordRect.left - pageRect.left,
-              y: wordRect.top - pageRect.top,
-              w: wordRect.width,
-              h: wordRect.height,
-            },
-          };
-        }
-        return { text: word };
-      }
+    if (range && range.startContainer.nodeType === Node.TEXT_NODE) {
+      textNode = range.startContainer;
+      offset = range.startOffset;
     }
-
-    const sel = window.getSelection();
-    const selectedText = sel?.toString().trim();
-    if (selectedText && sel && sel.rangeCount > 0) {
-      const selRect = sel.getRangeAt(0).getBoundingClientRect();
-      return {
-        text: selectedText.split(/\s+/)[0],
-        rect:
-          selRect.width > 0 && selRect.height > 0
-            ? {
-                x: selRect.left - pageRect.left,
-                y: selRect.top - pageRect.top,
-                w: selRect.width,
-                h: selRect.height,
-              }
-            : undefined,
-      };
+  } else if (typeof docWithCaret.caretPositionFromPoint === 'function') {
+    let pos: { offsetNode: Node; offset: number } | null = null;
+    try {
+      pos = docWithCaret.caretPositionFromPoint(clientX, clientY);
+    } catch (_err) {
+      // Ignore DOM caret lookup error on non-text regions
     }
-  } catch (_err) {
-    // Ignore DOM caret errors on non-text regions
+    if (pos && pos.offsetNode.nodeType === Node.TEXT_NODE) {
+      textNode = pos.offsetNode;
+      offset = pos.offset;
+    }
   }
+
+  if (textNode && textNode.textContent) {
+    const content = textNode.textContent;
+    const clampedOffset = Math.max(0, Math.min(offset, content.length));
+    const isWordChar = (ch: string) => /[\p{L}\p{N}_'-]/u.test(ch);
+
+    let start = clampedOffset;
+    let end = clampedOffset;
+
+    if (start > 0 && (start === content.length || !isWordChar(content[start])) && isWordChar(content[start - 1])) {
+      start--;
+      end = start;
+    }
+
+    while (start > 0 && isWordChar(content[start - 1])) start--;
+    while (end < content.length && isWordChar(content[end])) end++;
+
+    const word = content.slice(start, end).trim();
+    if (word.length > 0) {
+      let wordRect: DOMRect | null = null;
+      try {
+        wordRect = measureTextNodeSlice(textNode, start, end);
+      } catch (_err) {
+        // Ignore DOM range measurement failure on detached text nodes
+      }
+      if (wordRect && wordRect.width > 0 && wordRect.height > 0) {
+        return {
+          text: word,
+          rect: {
+            x: wordRect.left - pageRect.left,
+            y: wordRect.top - pageRect.top,
+            w: wordRect.width,
+            h: wordRect.height,
+          },
+        };
+      }
+      return { text: word };
+    }
+  }
+
+  const sel = typeof window !== 'undefined' ? window.getSelection() : null;
+  const selectedText = sel?.toString().trim();
+  if (selectedText && sel && sel.rangeCount > 0) {
+    let selRect: DOMRect | null = null;
+    try {
+      selRect = sel.getRangeAt(0).getBoundingClientRect();
+    } catch (_err) {
+      // Ignore selection range lookup failure
+    }
+    return {
+      text: selectedText.split(/\s+/)[0],
+      rect:
+        selRect && selRect.width > 0 && selRect.height > 0
+          ? {
+              x: selRect.left - pageRect.left,
+              y: selRect.top - pageRect.top,
+              w: selRect.width,
+              h: selRect.height,
+            }
+          : undefined,
+    };
+  }
+
   return {};
 }
 
@@ -188,7 +211,6 @@ export interface OptimizedPDFPageProps {
     wordInfo?: PdfDoubleClickWordInfo,
   ) => void;
   clickIndicator?: SynctexHighlightState | null;
-  invertColors?: boolean;
   isSpreadView?: boolean;
   onRenderTextLayer?: () => void;
 }
@@ -305,8 +327,8 @@ export const OptimizedPDFPage = React.memo(function OptimizedPDFPage({
       className={cn(
         'relative flex items-center justify-center cursor-text shrink-0',
         isVisible
-          ? 'bg-background dark:bg-card border border-border shadow-xs'
-          : 'bg-background/50 border border-border/60 after:content-[attr(data-page-label)] after:text-xs after:font-mono after:font-medium after:text-muted-foreground/30 after:select-none after:pointer-events-none',
+          ? 'bg-canvas border border-border'
+          : 'bg-canvas/60 border border-border/60 after:content-[attr(data-page-label)] after:text-xs after:font-mono after:font-medium after:text-muted-foreground/30 after:select-none after:pointer-events-none',
         isSpreadView && 'my-0',
       )}
       style={{
@@ -321,7 +343,7 @@ export const OptimizedPDFPage = React.memo(function OptimizedPDFPage({
           pageNumber={pageNum}
           width={autoFit ? pageWidth : undefined}
           scale={autoFit ? undefined : scale}
-          canvasBackground="#ffffff"
+          canvasBackground="#FCFCFB"
           renderTextLayer
           renderAnnotationLayer
           customTextRenderer={normalizePdfTextItem}
@@ -329,7 +351,7 @@ export const OptimizedPDFPage = React.memo(function OptimizedPDFPage({
           onRenderTextLayerSuccess={onRenderTextLayer}
           devicePixelRatio={getCappedDevicePixelRatio(2)}
           loading={
-            <div className="absolute inset-0 flex items-center justify-center bg-canvas dark:bg-card">
+            <div className="absolute inset-0 flex items-center justify-center bg-canvas">
               <Loader2 className="size-5 animate-spin motion-reduce:animate-none text-muted-foreground/30 shrink-0" />
             </div>
           }

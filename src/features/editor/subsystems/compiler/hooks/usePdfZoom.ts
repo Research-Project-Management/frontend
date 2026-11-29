@@ -21,13 +21,14 @@ export interface UsePdfZoomOptions {
   pdfSpreadView?: boolean;
   pdfUrl?: string | null;
   pageDimensions?: PdfPageDimensions;
+  isActive?: boolean;
 }
 
 export function usePdfZoom({
   containerRef,
   pdfSpreadView = false,
-  pdfUrl,
   pageDimensions,
+  isActive = true,
 }: UsePdfZoomOptions) {
   const scale = useViewerStore((s: DocumentViewerState) => s.scale);
   const setScale = useViewerStore((s: DocumentViewerState) => s.setScale);
@@ -43,26 +44,36 @@ export function usePdfZoom({
   // ResizeObserver on the container to dynamically compute available width & height
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || !isActive) return;
 
     let rafId: number | null = null;
+    const applyDimensions = (rawW: number, rawH: number) => {
+      const w = Math.round(rawW);
+      const h = Math.round(rawH);
+      if (w > 0) {
+        setContainerWidth((prevWidth) => (Math.abs(prevWidth - w) < 4 ? prevWidth : w));
+      }
+      if (h > 0) {
+        setContainerHeight((prevHeight) => (Math.abs(prevHeight - h) < 4 ? prevHeight : h));
+      }
+    };
+
     const observer = new ResizeObserver((entries) => {
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
+        rafId = null;
         for (const entry of entries) {
-          const w = Math.round(entry.contentRect.width);
-          const h = Math.round(entry.contentRect.height);
-          if (w > 0) {
-            setContainerWidth((prevWidth) => (Math.abs(prevWidth - w) < 4 ? prevWidth : w));
-          }
-          if (h > 0) {
-            setContainerHeight((prevHeight) => (Math.abs(prevHeight - h) < 4 ? prevHeight : h));
-          }
+          applyDimensions(entry.contentRect.width, entry.contentRect.height);
         }
       });
     });
 
     observer.observe(el);
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      const rect = el.getBoundingClientRect();
+      applyDimensions(rect.width, rect.height);
+    });
 
     // Ctrl + Mouse Wheel / Pinch-to-zoom support (Overleaf Parity)
     const handleWheel = (e: WheelEvent) => {
@@ -77,7 +88,7 @@ export function usePdfZoom({
     };
 
     // Overleaf Parity: Keyboard shortcuts (Ctrl+0 fit width, Ctrl+9 fit height, Ctrl +/- zoom)
-    let isHovered = false;
+    let isHovered = el.matches(':hover');
     const onMouseEnter = () => {
       isHovered = true;
     };
@@ -114,12 +125,13 @@ export function usePdfZoom({
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
       observer.unobserve(el);
+      observer.disconnect();
       el.removeEventListener('wheel', handleWheel);
       el.removeEventListener('mouseenter', onMouseEnter);
       el.removeEventListener('mouseleave', onMouseLeave);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [containerRef, pdfUrl, zoomIn, zoomOut, setFitMode, setAutoFit]);
+  }, [containerRef, isActive, zoomIn, zoomOut, setFitMode, setAutoFit]);
 
   const widthPt =
     pageDimensions?.widthPt && pageDimensions.widthPt > 0

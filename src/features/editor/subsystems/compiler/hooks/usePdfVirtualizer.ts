@@ -29,6 +29,7 @@ export interface UsePdfViewportVirtualizerOptions {
   perPageDimensions: Record<number, PdfPageDimensions>;
   effectiveDefaultDimensions: PdfPageDimensions;
   onScroll?: (info: { page: number; y: number; fraction: number }) => void;
+  onPageNumberChange?: (page: number) => void;
   onNumPagesChange?: (num: number) => void;
   onDocumentLoadSuccess?: (pdf: { numPages: number }) => void;
   onPageDimensionsResolved: (pageNum: number, dims: PdfPageDimensions) => void;
@@ -45,6 +46,7 @@ export function usePdfViewportVirtualizer({
   perPageDimensions,
   effectiveDefaultDimensions,
   onScroll,
+  onPageNumberChange,
   onNumPagesChange,
   onDocumentLoadSuccess: parentOnLoadSuccess,
   onPageDimensionsResolved,
@@ -56,18 +58,39 @@ export function usePdfViewportVirtualizer({
   const [visiblePages, setVisiblePages] = useState<Set<number>>(() => new Set([1, 2]));
   const [pinnedPage, setPinnedPage] = useState<number | null>(null);
   const pinnedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [docLoadError, setDocLoadError] = useState<Error | null>(null);
+  const [loadErrorState, setLoadErrorState] = useState<{ url: string | null; error: Error } | null>(null);
+  const docLoadError = loadErrorState && loadErrorState.url === pdfUrl ? loadErrorState.error : null;
 
   const scrollRafRef = useRef<number | null>(null);
+  const restoreRaf1Ref = useRef<number | null>(null);
+  const restoreRaf2Ref = useRef<number | null>(null);
+  const restoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastScrollTopRef = useRef<number>(0);
   const isRestoringScrollRef = useRef<boolean>(false);
+  const prevPdfUrlRef = useRef<string | null>(pdfUrl);
+
+  const clearRestoreSchedule = useCallback(() => {
+    if (restoreRaf1Ref.current !== null) {
+      cancelAnimationFrame(restoreRaf1Ref.current);
+      restoreRaf1Ref.current = null;
+    }
+    if (restoreRaf2Ref.current !== null) {
+      cancelAnimationFrame(restoreRaf2Ref.current);
+      restoreRaf2Ref.current = null;
+    }
+    if (restoreTimerRef.current !== null) {
+      clearTimeout(restoreTimerRef.current);
+      restoreTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
       if (pinnedTimerRef.current) clearTimeout(pinnedTimerRef.current);
       if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
+      clearRestoreSchedule();
     };
-  }, []);
+  }, [clearRestoreSchedule]);
 
   const pinTargetPage = useCallback((targetPage: number) => {
     if (!Number.isFinite(targetPage) || targetPage < 1) return;
@@ -148,12 +171,14 @@ export function usePdfViewportVirtualizer({
       obs.disconnect();
       observerRef.current = null;
     };
-  }, [numPages, scrollMode, isSpreadView, pdfUrl]);
+  }, [numPages, scrollMode]);
 
   useEffect(() => {
-    setDocLoadError(null);
-    if (lastScrollTopRef.current > 0) {
-      isRestoringScrollRef.current = true;
+    if (prevPdfUrlRef.current !== pdfUrl) {
+      prevPdfUrlRef.current = pdfUrl;
+      if (lastScrollTopRef.current > 0) {
+        isRestoringScrollRef.current = true;
+      }
     }
   }, [pdfUrl]);
 
@@ -178,7 +203,7 @@ export function usePdfViewportVirtualizer({
     ) {
       lastScrollTopRef.current = scrollContainerRef.current.scrollTop;
     }
-    if (!onScroll) return;
+    if (!onScroll && !onPageNumberChange) return;
     if (scrollRafRef.current !== null) return;
 
     scrollRafRef.current = requestAnimationFrame(() => {
@@ -213,13 +238,16 @@ export function usePdfViewportVirtualizer({
         const elTop = el.offsetTop;
         const elHeight = el.offsetHeight;
         if (scrollFocus >= elTop && scrollFocus <= elTop + elHeight) {
-          const relativeY = scrollFocus - elTop;
-          const pageDims = perPageDimensions[p] || effectiveDefaultDimensions;
-          const widthPt = pageDims.widthPt > 0 ? pageDims.widthPt : DEFAULT_PDF_PAGE_WIDTH_PT;
-          const effectiveScale = el.offsetWidth > 0 ? el.offsetWidth / widthPt : (scale > 0 ? scale : 1);
-          const ptY = relativeY / effectiveScale;
-          const fraction = elHeight > 0 ? relativeY / elHeight : 0;
-          onScroll({ page: p, y: ptY, fraction });
+          onPageNumberChange?.(p);
+          if (onScroll) {
+            const relativeY = scrollFocus - elTop;
+            const pageDims = perPageDimensions[p] || effectiveDefaultDimensions;
+            const widthPt = pageDims.widthPt > 0 ? pageDims.widthPt : DEFAULT_PDF_PAGE_WIDTH_PT;
+            const effectiveScale = el.offsetWidth > 0 ? el.offsetWidth / widthPt : (scale > 0 ? scale : 1);
+            const ptY = relativeY / effectiveScale;
+            const fraction = elHeight > 0 ? relativeY / elHeight : 0;
+            onScroll({ page: p, y: ptY, fraction });
+          }
           return true;
         }
         return false;
@@ -233,7 +261,7 @@ export function usePdfViewportVirtualizer({
         }
       }
     });
-  }, [onScroll, numPages, scale, perPageDimensions, effectiveDefaultDimensions]);
+  }, [onScroll, onPageNumberChange, numPages, scale, perPageDimensions, effectiveDefaultDimensions]);
 
   const handleDocumentLoadSuccess = useCallback(
     (pdf: {
@@ -258,10 +286,11 @@ export function usePdfViewportVirtualizer({
           .catch(() => {});
       }
       queueMicrotask(() => {
-        setDocLoadError(null);
+        setLoadErrorState(null);
         onNumPagesChange?.(pdf.numPages);
         parentOnLoadSuccess?.(pdf);
 
+        clearRestoreSchedule();
         if (savedTop > 0) {
           const restoreScroll = () => {
             if (scrollContainerRef.current && scrollContainerRef.current.scrollHeight > savedTop) {
@@ -270,11 +299,16 @@ export function usePdfViewportVirtualizer({
               isRestoringScrollRef.current = false;
             }
           };
-          requestAnimationFrame(() => {
+          restoreRaf1Ref.current = requestAnimationFrame(() => {
+            restoreRaf1Ref.current = null;
             restoreScroll();
-            requestAnimationFrame(restoreScroll);
+            restoreRaf2Ref.current = requestAnimationFrame(() => {
+              restoreRaf2Ref.current = null;
+              restoreScroll();
+            });
           });
-          setTimeout(() => {
+          restoreTimerRef.current = setTimeout(() => {
+            restoreTimerRef.current = null;
             restoreScroll();
             isRestoringScrollRef.current = false;
           }, 120);
@@ -283,23 +317,28 @@ export function usePdfViewportVirtualizer({
         }
       });
     },
-    [onNumPagesChange, parentOnLoadSuccess, onPageDimensionsResolved],
+    [onNumPagesChange, parentOnLoadSuccess, onPageDimensionsResolved, clearRestoreSchedule],
   );
 
-  const handleDocumentLoadError = useCallback((error: unknown) => {
-    logger.warn('[Surface] Document load error', { error });
-    queueMicrotask(() => {
-      setDocLoadError(
-        error instanceof Error
-          ? error
-          : new Error(
-              typeof error === 'object' && error !== null && 'message' in error
-                ? String((error as { message: unknown }).message)
-                : 'The compiled PDF document could not be decoded by the viewer engine.',
-            ),
-      );
-    });
-  }, []);
+  const handleDocumentLoadError = useCallback(
+    (error: unknown) => {
+      logger.warn('[Surface] Document load error', { error });
+      queueMicrotask(() => {
+        setLoadErrorState({
+          url: pdfUrl,
+          error:
+            error instanceof Error
+              ? error
+              : new Error(
+                  typeof error === 'object' && error !== null && 'message' in error
+                    ? String((error as { message: unknown }).message)
+                    : 'The compiled PDF document could not be decoded by the viewer engine.',
+                ),
+        });
+      });
+    },
+    [pdfUrl],
+  );
 
   const [containerWidthState, setContainerWidthState] = useState<number>(0);
 
@@ -328,8 +367,7 @@ export function usePdfViewportVirtualizer({
     };
   }, []);
 
-  const currentContainerWidth =
-    containerWidthState || containerWidth || scrollContainerRef.current?.clientWidth || 600;
+  const currentContainerWidth = containerWidthState || containerWidth || 600;
 
   const inWindowPages = useMemo<Set<number>>(() => {
     const windowSet = new Set<number>();

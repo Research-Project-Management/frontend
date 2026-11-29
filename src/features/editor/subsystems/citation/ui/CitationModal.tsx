@@ -7,7 +7,7 @@
  * Selects references or collections from Library and writes them to the configured `.bib` file.
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import {
   Dialog,
   DialogContent,
@@ -18,10 +18,7 @@ import { Button } from '@/shared/components/ui/button';
 import { X } from 'lucide-react';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import { CitationRetractionAlertDialog } from './RetractionDialog';
-import {
-  useCitationPickerState,
-  type CitationStyle,
-} from '../hooks/useCitationModal';
+import { useCitationPickerState } from '../hooks/useCitationModal';
 import { CitationPickerListPane } from './CitationList';
 import { CitationSidebar } from './CitationSidebar';
 import { CitationDetailPane } from './CitationDetail';
@@ -31,7 +28,6 @@ export interface CitationModalProps {
   onOpenChange: (open: boolean) => void;
   items?: BibEntry[];
   onSelectCitation?: (snippet: string, citeKey: string, entry?: BibEntry) => void;
-  defaultStyle?: CitationStyle;
   projectId?: string;
   initialQuery?: string;
   initialKey?: string;
@@ -44,7 +40,6 @@ export function CitationModal({
   onOpenChange,
   items: propsItems,
   onSelectCitation,
-  defaultStyle = 'latex-cite',
   projectId: propsProjectId,
   initialQuery = '',
   initialKey = '',
@@ -56,15 +51,12 @@ export function CitationModal({
     onOpenChange,
     items: propsItems,
     onSelectCitation,
-    defaultStyle,
     projectId: propsProjectId,
     initialQuery,
     initialKey,
     citedKeys: propsCitedKeys,
     targetBibFile,
   });
-
-  const handleNoopSelectItem = useCallback(() => {}, []);
 
   const selectionCount = state.selectedEntries.length;
   const isAddDisabled =
@@ -129,7 +121,7 @@ export function CitationModal({
               isLargeCardsList={state.isLargeCardsList}
               cardsVirtualizer={state.cardsVirtualizer}
               onSelectCard={state.handleSelectCard}
-              onSelectItem={handleNoopSelectItem}
+              onSelectItem={state.handleSelectItem}
             />
           </div>
 
@@ -174,7 +166,10 @@ export function CitationModal({
               state.insertCitation(entry);
             } else {
               void state.commitAddEntriesToBib(
-                state.selectedEntries.length > 0 ? state.selectedEntries : [entry],
+                state.selectedKeys.size > 0 &&
+                  state.selectedKeys.has(entry.key.toLowerCase())
+                  ? state.selectedEntries
+                  : [entry],
               );
             }
           }}
@@ -183,5 +178,3 @@ export function CitationModal({
     </Dialog>
   );
 }
-
-export default CitationModal;

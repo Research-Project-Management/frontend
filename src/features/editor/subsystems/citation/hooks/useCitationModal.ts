@@ -71,7 +71,6 @@ export interface UseCitationPickerStateOptions {
   onOpenChange: (open: boolean) => void;
   items?: BibEntry[];
   onSelectCitation?: (snippet: string, citeKey: string, entry?: BibEntry) => void;
-  defaultStyle?: CitationStyle;
   projectId?: string;
   initialQuery?: string;
   initialKey?: string;
@@ -92,7 +91,6 @@ export function useCitationPickerState({
   onOpenChange,
   items: propsItems,
   onSelectCitation,
-  defaultStyle = 'latex-cite',
   projectId: propsProjectId,
   initialQuery = '',
   initialKey = '',
@@ -121,7 +119,6 @@ export function useCitationPickerState({
     ],
   );
 
-  const [selectedStyle, setSelectedStyle] = useState<CitationStyle>(defaultStyle);
   const [search, setSearch] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
@@ -176,42 +173,44 @@ export function useCitationPickerState({
   }, [propsItems, libraryItems]);
 
   useEffect(() => {
-    if (open) {
-      setSearch(initialQuery || '');
-      setSelectedKey(initialKey || null);
-      setSelectedKeys(new Set());
-      setSelectedNav('library');
-      setServerItems([]);
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 60);
-    }
+    if (!open) return undefined;
+    setSearch(initialQuery || '');
+    setSelectedKey(initialKey || null);
+    setSelectedKeys(new Set());
+    setSelectedNav('library');
+    setServerItems([]);
+    const focusTimer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 60);
+    return () => clearTimeout(focusTimer);
   }, [open, initialQuery, initialKey]);
 
   useEffect(() => {
     if (!effectiveProjectId || !open || search.trim().length < 2) {
       setServerItems([]);
-      return;
+      return undefined;
     }
 
     let active = true;
     const timer = setTimeout(async () => {
       setIsSearchingServer(true);
+      let res: Awaited<ReturnType<typeof pagesService.citations.list>> | null = null;
       try {
-        const res = await pagesService.citations.list(
+        res = await pagesService.citations.list(
           effectiveProjectId,
           search.trim(),
           25,
           rootId || undefined,
         );
-        if (active && Array.isArray(res?.items)) {
+      } catch (_err) {
+        // Non-blocking fallback to local bib entries when server search fails
+      }
+      if (active) {
+        if (Array.isArray(res?.items)) {
           const mapped = mapServerBibDtos(res.items);
           setServerItems((prev) => mergeUniqueBibEntries(mapped, prev));
         }
-      } catch {
-        // Non-blocking fallback to local bib entries
-      } finally {
-        if (active) setIsSearchingServer(false);
+        setIsSearchingServer(false);
       }
     }, 300);
 
@@ -420,7 +419,7 @@ export function useCitationPickerState({
             id: `sync-bib-${entry.key}`,
           });
         }
-      } catch {
+      } catch (_upsertErr) {
         if (existingBibFile && bibCode) {
           const cached = lruDocumentCache.get(existingBibFile.id);
           const existingText =
@@ -442,17 +441,23 @@ export function useCitationPickerState({
             );
           }
         } else if (!existingBibFile && bibCode) {
-          const created = await workspaceCoordinator.createFile({
-            name: preferredBib,
-            content: `${bibCode}\n`,
-            openAfterCreate: false,
-          });
-          if (created?.id) {
-            latexSymbolsIndex.indexFile(created.id, preferredBib, `${bibCode}\n`);
+          try {
+            const created = await workspaceCoordinator.createFile({
+              name: preferredBib,
+              content: `${bibCode}\n`,
+              openAfterCreate: false,
+            });
+            if (created?.id) {
+              latexSymbolsIndex.indexFile(created.id, preferredBib, `${bibCode}\n`);
+            }
+            toast.success(`Synced @${entry.key} to ${preferredBib}`, {
+              id: `sync-bib-${entry.key}`,
+            });
+          } catch (createErr: unknown) {
+            toast.error(
+              createErr instanceof Error ? createErr.message : `Failed to create ${preferredBib}`,
+            );
           }
-          toast.success(`Synced @${entry.key} to ${preferredBib}`, {
-            id: `sync-bib-${entry.key}`,
-          });
         }
       }
     },
@@ -486,7 +491,7 @@ export function useCitationPickerState({
       if (list.length === 0) return;
 
       const keysString = list.map((e) => e.key).join(', ');
-      const snippet = formatCitationSnippet(keysString, selectedStyle);
+      const snippet = formatCitationSnippet(keysString);
 
       if (onSelectCitation) {
         onSelectCitation(snippet, list[0].key, list[0]);
@@ -509,108 +514,8 @@ export function useCitationPickerState({
 
       onOpenChange(false);
     },
-    [selectedStyle, onSelectCitation, onOpenChange, ensureBibtexInProject],
+    [onSelectCitation, onOpenChange, ensureBibtexInProject],
   );
-
-  const handleSelectItem = useCallback(
-    (entry: BibEntry) => {
-      const info = retractedMap.get(entry.key);
-      if (info) {
-        setPendingRetracted({ entry, info });
-        return;
-      }
-      insertCitation(entry);
-    },
-    [retractedMap, insertCitation],
-  );
-
-  const handleSelectCard = useCallback(
-    (entry: BibEntry, e?: React.MouseEvent) => {
-      if (e && (e.metaKey || e.ctrlKey)) {
-        toggleSelectKey(entry.key);
-        return;
-      }
-      setSelectedKey(entry.key);
-    },
-    [toggleSelectKey],
-  );
-
-  const isLargeCardsList = filteredItems.length >= 25;
-  const cardsVirtualizer = useVirtualizer({
-    count: filteredItems.length,
-    getScrollElement: () => listRef.current,
-    estimateSize: () => 85,
-    overscan: 5,
-    enabled: isLargeCardsList,
-  });
-
-  const scrollToIndex = (index: number) => {
-    if (!listRef.current) return;
-    const el = listRef.current.querySelector(`[data-index="${index}"]`) as HTMLElement | null;
-    if (el) {
-      el.scrollIntoView({ block: 'nearest' });
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const currIndex = filteredItems.findIndex(
-        (it) => it.key.toLowerCase() === selectedKey?.toLowerCase(),
-      );
-      const nextIndex = Math.min(currIndex + 1, Math.max(filteredItems.length - 1, 0));
-      if (filteredItems[nextIndex]) {
-        setSelectedKey(filteredItems[nextIndex].key);
-        scrollToIndex(nextIndex);
-      }
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const currIndex = filteredItems.findIndex(
-        (it) => it.key.toLowerCase() === selectedKey?.toLowerCase(),
-      );
-      const prevIndex = Math.max(currIndex - 1, 0);
-      if (filteredItems[prevIndex]) {
-        setSelectedKey(filteredItems[prevIndex].key);
-        scrollToIndex(prevIndex);
-      }
-    } else if (e.key === 'Enter') {
-      if (selectedEntry) {
-        e.preventDefault();
-        handleSelectItem(selectedEntry);
-      }
-    }
-  };
-
-  const handleResolveIdentifier = useCallback(async () => {
-    const trimmed = search.trim();
-    if (!effectiveProjectId || !trimmed || isResolving) return;
-    const preferredBib = resolvePreferredBibFile(targetBibFile);
-
-    setIsResolving(true);
-    try {
-      const res = await pagesService.citations.resolve(
-        effectiveProjectId,
-        trimmed,
-        preferredBib,
-        rootId || undefined,
-      );
-      const mapped = reconcileServerBibMutation(res, preferredBib);
-      const newEntry = mapped[0];
-      if (newEntry?.key) {
-        toast.success(`Resolved BibTeX for ${newEntry.key}`);
-        setServerItems((prev) => mergeUniqueBibEntries([newEntry], prev));
-        setSelectedKey(newEntry.key);
-      } else {
-        toast.error('Identifier could not be resolved');
-      }
-    } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to resolve academic identifier',
-      );
-    } finally {
-      setIsResolving(false);
-    }
-  }, [effectiveProjectId, isResolving, reconcileServerBibMutation, rootId, search, targetBibFile]);
 
   const selectedEntries = useMemo<BibEntry[]>(() => {
     if (selectedKeys.size > 0) {
@@ -670,6 +575,128 @@ export function useCitationPickerState({
     void commitAddEntriesToBib(selectedEntries);
   }, [commitAddEntriesToBib, effectiveProjectId, isAddingToBib, retractedMap, selectedEntries]);
 
+  const handleSelectItem = useCallback(
+    (entry: BibEntry) => {
+      setSelectedKey(entry.key);
+      const info = retractedMap.get(entry.key);
+      if (info) {
+        setPendingRetracted({ entry, info });
+        return;
+      }
+      if (onSelectCitation) {
+        insertCitation(entry);
+        return;
+      }
+      const entriesToAdd =
+        selectedKeys.size > 0 && selectedKeys.has(entry.key.toLowerCase())
+          ? selectedEntries
+          : [entry];
+      const retractedInSelection = entriesToAdd.find((e) => retractedMap.has(e.key));
+      if (retractedInSelection) {
+        setPendingRetracted({
+          entry: retractedInSelection,
+          info: retractedMap.get(retractedInSelection.key)!,
+        });
+        return;
+      }
+      void commitAddEntriesToBib(entriesToAdd);
+    },
+    [commitAddEntriesToBib, insertCitation, onSelectCitation, retractedMap, selectedEntries, selectedKeys],
+  );
+
+  const handleSelectCard = useCallback(
+    (entry: BibEntry, e?: React.MouseEvent) => {
+      if (e && (e.metaKey || e.ctrlKey)) {
+        toggleSelectKey(entry.key);
+        return;
+      }
+      setSelectedKey(entry.key);
+    },
+    [toggleSelectKey],
+  );
+
+  const isLargeCardsList = filteredItems.length >= 25;
+  const cardsVirtualizer = useVirtualizer({
+    count: filteredItems.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 85,
+    overscan: 5,
+    enabled: isLargeCardsList,
+  });
+
+  const scrollToIndex = (index: number) => {
+    if (!listRef.current) return;
+    const el = listRef.current.querySelector(`[data-index="${index}"]`) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const currIndex = filteredItems.findIndex(
+        (it) => it.key.toLowerCase() === selectedKey?.toLowerCase(),
+      );
+      const nextIndex = Math.min(currIndex + 1, Math.max(filteredItems.length - 1, 0));
+      if (filteredItems[nextIndex]) {
+        setSelectedKey(filteredItems[nextIndex].key);
+        scrollToIndex(nextIndex);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const currIndex = filteredItems.findIndex(
+        (it) => it.key.toLowerCase() === selectedKey?.toLowerCase(),
+      );
+      const prevIndex = Math.max(currIndex - 1, 0);
+      if (filteredItems[prevIndex]) {
+        setSelectedKey(filteredItems[prevIndex].key);
+        scrollToIndex(prevIndex);
+      }
+    } else if (e.key === 'Enter') {
+      if (onSelectCitation) {
+        if (selectedEntry) {
+          e.preventDefault();
+          handleSelectItem(selectedEntry);
+        }
+      } else if (selectedEntries.length > 0) {
+        e.preventDefault();
+        handleAddToBib();
+      }
+    }
+  };
+
+  const handleResolveIdentifier = useCallback(async () => {
+    const trimmed = search.trim();
+    if (!effectiveProjectId || !trimmed || isResolving) return;
+    const preferredBib = resolvePreferredBibFile(targetBibFile);
+
+    setIsResolving(true);
+    try {
+      const res = await pagesService.citations.resolve(
+        effectiveProjectId,
+        trimmed,
+        preferredBib,
+        rootId || undefined,
+      );
+      const mapped = reconcileServerBibMutation(res, preferredBib);
+      const newEntry = mapped[0];
+      if (newEntry?.key) {
+        toast.success(`Resolved BibTeX for ${newEntry.key}`);
+        setServerItems((prev) => mergeUniqueBibEntries([newEntry], prev));
+        setSelectedKey(newEntry.key);
+      } else {
+        toast.error('Identifier could not be resolved');
+      }
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to resolve academic identifier',
+      );
+    } finally {
+      setIsResolving(false);
+    }
+  }, [effectiveProjectId, isResolving, reconcileServerBibMutation, rootId, search, targetBibFile]);
+
   const handleSyncCollection = useCallback(
     async (collectionId: string) => {
       if (!collectionId || !effectiveProjectId || isSyncingCollection) return;
@@ -710,8 +737,6 @@ export function useCitationPickerState({
   return {
     effectiveProjectId,
     rootId,
-    selectedStyle,
-    setSelectedStyle,
     search,
     setSearch,
     selectedKey,

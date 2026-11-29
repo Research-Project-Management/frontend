@@ -55,7 +55,7 @@ export function createLatexSmartPasteExtension(options: LatexSmartPasteOptions =
 
   return EditorView.domEventHandlers({
     paste(event, view) {
-      if (!enableSmartPaste || !event.clipboardData) {
+      if (view.state.readOnly || !enableSmartPaste || !event.clipboardData) {
         return false;
       }
 

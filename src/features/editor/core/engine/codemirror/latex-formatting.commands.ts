@@ -33,6 +33,7 @@ import { useSettingsStore } from '@/features/editor/core/store/settings.store';
  * If selection is empty: inserts command with empty braces and places cursor inside.
  */
 export function wrapFormatting(view: EditorView, prefix: string, suffix: string): boolean {
+  if (view.state.readOnly) return false;
   const { from, to } = view.state.selection.main;
   const selected = view.state.sliceDoc(from, to);
   const replacement = `${prefix}${selected}${suffix}`;
@@ -50,6 +51,7 @@ export function wrapFormatting(view: EditorView, prefix: string, suffix: string)
  * Converts selected text to uppercase or lowercase across all selection ranges.
  */
 export function changeCase(view: EditorView, toUpper: boolean): boolean {
+  if (view.state.readOnly) return false;
   const { state } = view;
   const tr = state.changeByRange((range) => {
     if (range.empty) return { range };
@@ -71,6 +73,7 @@ export function changeCase(view: EditorView, toUpper: boolean): boolean {
  * the indented body and matching `\end{equation}`.
  */
 export function handleAutoCloseEnvironment(view: EditorView): boolean {
+  if (view.state.readOnly) return false;
   const { head } = view.state.selection.main;
   const line = view.state.doc.lineAt(head);
   const textBefore = line.text.slice(0, head - line.from);
@@ -94,14 +97,15 @@ export function handleAutoCloseEnvironment(view: EditorView): boolean {
 }
 
 /**
- * Automatically handles LaTeX inline math ($...$) typing (Overleaf parity).
+ * Automatically handles LaTeX inline & display math ($...$ and $$...$$) typing (Overleaf parity).
  * - If text is selected: wraps selection in $...$
  * - If cursor is immediately after an unescaped '\': lets normal '$' insert for literal '\$'
- * - If cursor is immediately before a '$': skips past it without inserting duplicate
+ * - If cursor is between '$|$' (not already '$$'): expands to '$$|$$' display math
+ * - If cursor is immediately before a '$' (e.g. '$x+1|$'): skips past closing '$'
  * - Otherwise: inserts '$$' and places cursor between them
  */
 export function handleAutoCloseMath(view: EditorView): boolean {
-  if (!useSettingsStore.getState().autoCloseBrackets) {
+  if (view.state.readOnly || !useSettingsStore.getState().autoCloseBrackets) {
     return false;
   }
   const { from, to } = view.state.selection.main;
@@ -128,10 +132,20 @@ export function handleAutoCloseMath(view: EditorView): boolean {
     }
   }
 
-  // Check character immediately following cursor
+  const prevChar = from > 0 ? view.state.sliceDoc(from - 1, from) : '';
+  const prevPrevChar = from > 1 ? view.state.sliceDoc(from - 2, from - 1) : '';
   const nextChar = view.state.sliceDoc(from, from + 1);
   if (nextChar === '$') {
-    // Skip over the existing closing '$'
+    if (prevChar === '$' && prevPrevChar !== '$' && prevPrevChar !== '\\') {
+      // Expand '$|$' -> '$$|$$' display math
+      view.dispatch({
+        changes: { from, to, insert: '$$' },
+        selection: { anchor: from + 1 },
+        userEvent: 'input.complete.math',
+      });
+      return true;
+    }
+    // Skip over the existing closing '$' when prevChar !== '$' (or already inside '$$|$$')
     view.dispatch({
       selection: { anchor: from + 1 },
       userEvent: 'select',
@@ -153,7 +167,7 @@ export function handleAutoCloseMath(view: EditorView): boolean {
  * Deletes both '$' characters simultaneously.
  */
 export function handleBackspaceBetweenMath(view: EditorView): boolean {
-  if (!useSettingsStore.getState().autoCloseBrackets) {
+  if (view.state.readOnly || !useSettingsStore.getState().autoCloseBrackets) {
     return false;
   }
   const { from, to } = view.state.selection.main;

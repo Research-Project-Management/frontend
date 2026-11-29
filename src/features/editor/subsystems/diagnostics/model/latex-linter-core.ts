@@ -29,25 +29,6 @@ export interface LinterOptions {
   retractedCitationsMap?: Map<string, RetractedItemInfo>;
 }
 
-const cacheResetCallbacks = new Set<() => void>();
-
-export function registerLatexLinterCacheReset(callback: () => void): () => void {
-  cacheResetCallbacks.add(callback);
-  return () => {
-    cacheResetCallbacks.delete(callback);
-  };
-}
-
-export function clearLatexLinterCache(): void {
-  for (const cb of cacheResetCallbacks) {
-    try {
-      cb();
-    } catch {
-      // Ignore callback error
-    }
-  }
-}
-
 /**
  * Scans cited keys against `retractedCitationsMap` to surface academic retraction alerts.
  */

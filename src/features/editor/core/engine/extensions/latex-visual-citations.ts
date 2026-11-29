@@ -41,7 +41,14 @@ function focusChipOffset(view: EditorView, chip: HTMLElement, offsetInRaw: numbe
 // ── Badge Widgets ─────────────────────────────────────────────────────────────
 
 let activeCitationPopover: HTMLElement | null = null;
+let activeCitationPopoverCleanup: (() => void) | null = null;
+
 function closeActiveCitationPopover(): void {
+  const dispose = activeCitationPopoverCleanup;
+  activeCitationPopoverCleanup = null;
+  if (dispose) {
+    dispose();
+  }
   if (activeCitationPopover) {
     activeCitationPopover.remove();
     activeCitationPopover = null;
@@ -85,18 +92,19 @@ class CitationBadgeWidget extends WidgetType {
       e.preventDefault();
       e.stopPropagation();
       closeActiveCitationPopover();
+      if (view.state.readOnly) return;
 
       const parsed = parseCiteCommand(this.rawText, this.keys);
       const rect = chip.getBoundingClientRect();
       const pop = document.createElement('div');
       pop.className =
-        'fixed z-50 w-72 rounded-lg border border-border bg-popover p-3 text-xs text-popover-foreground shadow-lg space-y-2';
+        'fixed z-50 w-72 rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-overlay space-y-2';
       pop.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 300))}px`;
       pop.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 230)}px`;
 
       pop.innerHTML = `
         <div class="flex items-center justify-between">
-          <span class="font-semibold text-foreground">Edit Citation (${parsed.command})</span>
+          <span data-field="header-title" class="font-semibold text-foreground"></span>
           <button type="button" data-action="raw" class="text-[11px] text-muted-foreground hover:text-foreground underline cursor-pointer">Raw LaTeX</button>
         </div>
         <label class="block space-y-1">
@@ -117,10 +125,15 @@ class CitationBadgeWidget extends WidgetType {
           <button type="button" data-action="library" class="h-7 px-2 rounded border border-border hover:bg-muted text-xs text-foreground cursor-pointer">Browse Library</button>
           <div class="flex items-center gap-1.5">
             <button type="button" data-action="cancel" class="h-7 px-2 rounded hover:bg-muted text-xs text-muted-foreground cursor-pointer">Cancel</button>
-            <button type="button" data-action="apply" class="h-7 px-2.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium cursor-pointer">Apply</button>
+            <button type="button" data-action="apply" class="h-7 px-2.5 rounded bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-medium cursor-pointer">Apply</button>
           </div>
         </div>
       `;
+
+      const headerTitle = pop.querySelector<HTMLSpanElement>('span[data-field="header-title"]');
+      if (headerTitle) {
+        headerTitle.textContent = `Edit Citation (${parsed.command})`;
+      }
 
       const keysInput = pop.querySelector<HTMLInputElement>('input[data-field="keys"]')!;
       const preInput = pop.querySelector<HTMLInputElement>('input[data-field="prenote"]')!;
@@ -131,24 +144,27 @@ class CitationBadgeWidget extends WidgetType {
 
       const onOutsideMouseDown = (ev: MouseEvent) => {
         if (!pop.contains(ev.target as Node) && ev.target !== chip) {
-          cleanup();
+          closeActiveCitationPopover();
         }
       };
       const onKeyDown = (ev: KeyboardEvent) => {
         if (ev.key === 'Escape') {
-          cleanup();
+          closeActiveCitationPopover();
         } else if (ev.key === 'Enter' && pop.contains(ev.target as Node)) {
           ev.preventDefault();
           applyEdit();
         }
       };
-      const cleanup = () => {
+      const removeListeners = () => {
         document.removeEventListener('mousedown', onOutsideMouseDown, true);
         document.removeEventListener('keydown', onKeyDown, true);
-        closeActiveCitationPopover();
       };
 
       const applyEdit = () => {
+        if (view.state.readOnly) {
+          closeActiveCitationPopover();
+          return;
+        }
         const currentPos = view.posAtDOM(chip);
         const nextKeys = keysInput.value.split(',').map((k) => k.trim()).filter(Boolean);
         if (nextKeys.length > 0 && currentPos >= 0) {
@@ -162,24 +178,27 @@ class CitationBadgeWidget extends WidgetType {
             changes: { from: currentPos, to: currentPos + this.rawText.length, insert: replacement },
           });
         }
-        cleanup();
+        closeActiveCitationPopover();
         view.focus();
       };
 
       pop.querySelector('[data-action="apply"]')?.addEventListener('click', applyEdit);
-      pop.querySelector('[data-action="cancel"]')?.addEventListener('click', cleanup);
+      pop.querySelector('[data-action="cancel"]')?.addEventListener('click', closeActiveCitationPopover);
       pop.querySelector('[data-action="library"]')?.addEventListener('click', () => {
-        cleanup();
-        editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'citation-picker' });
+        closeActiveCitationPopover();
+        if (!view.state.readOnly) {
+          editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'citation-picker' });
+        }
       });
       pop.querySelector('[data-action="raw"]')?.addEventListener('click', () => {
         const bracePos = this.rawText.indexOf('{');
-        cleanup();
+        closeActiveCitationPopover();
         focusChipOffset(view, chip, bracePos !== -1 ? bracePos + 1 : 0);
       });
 
       document.body.appendChild(pop);
       activeCitationPopover = pop;
+      activeCitationPopoverCleanup = removeListeners;
       document.addEventListener('mousedown', onOutsideMouseDown, true);
       document.addEventListener('keydown', onKeyDown, true);
       keysInput.focus();
@@ -459,6 +478,7 @@ function computeVisualCitationDecorations(view: EditorView): DecorationSet {
 
 const visualCitationsPlugin = createViewportDecorationPlugin(
   computeVisualCitationDecorations,
+  closeActiveCitationPopover,
 );
 
 /**
@@ -467,7 +487,7 @@ const visualCitationsPlugin = createViewportDecorationPlugin(
  * Emails (e.g. `user@domain.com`), escaped `\@`, and `%` comment lines pass through untouched.
  */
 const visualCitationAtTrigger = EditorView.inputHandler.of((view, from, to, text) => {
-  if (text !== '@' || from !== to) return false;
+  if (view.state.readOnly || text !== '@' || from !== to) return false;
   const line = view.state.doc.lineAt(from);
   const beforeCursor = line.text.slice(0, from - line.from);
   // Ignore inside a % comment

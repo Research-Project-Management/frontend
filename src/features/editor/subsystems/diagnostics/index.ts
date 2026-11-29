@@ -25,7 +25,6 @@ export {
 // 2. Syntax Linter & Parser Engines
 export {
   runLatexLinter,
-  clearLatexLinterCache,
   type LinterDiagnostic,
   type LinterOptions,
   type RetractedItemInfo,

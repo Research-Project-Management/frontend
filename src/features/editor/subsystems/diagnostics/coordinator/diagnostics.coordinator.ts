@@ -79,13 +79,8 @@ export class DiagnosticsCoordinator {
     }
   }
 
-  public setFilterOptions(
-    options: WarningFilterOptions & { enableLinter?: boolean; enableSpellcheck?: boolean },
-  ): void {
-    const prev = this.filterOptions as WarningFilterOptions & {
-      enableLinter?: boolean;
-      enableSpellcheck?: boolean;
-    };
+  public setFilterOptions(options: WarningFilterOptions): void {
+    const prev = this.filterOptions;
     const prevPatterns = prev.customPatterns ?? [];
     const nextPatterns = options.customPatterns ?? [];
     const samePatterns =
@@ -96,11 +91,8 @@ export class DiagnosticsCoordinator {
       prev.suppressFontWarnings === options.suppressFontWarnings &&
       prev.suppressPackageWarnings === options.suppressPackageWarnings &&
       samePatterns;
-    const sameLinterAndSpellcheck =
-      (options.enableLinter === undefined || options.enableLinter === prev.enableLinter) &&
-      (options.enableSpellcheck === undefined || options.enableSpellcheck === prev.enableSpellcheck);
 
-    if (sameWarningFilters && sameLinterAndSpellcheck) {
+    if (sameWarningFilters) {
       return;
     }
 

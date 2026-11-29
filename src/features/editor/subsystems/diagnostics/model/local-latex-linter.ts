@@ -48,6 +48,13 @@ function maskVerbInLine(line: string): string {
   return line.replace(/\\verb\*?([^a-zA-Z\s])([\s\S]*?)\1/g, (m) => ' '.repeat(m.length));
 }
 
+function maskInlineVerbatimInLine(line: string): string {
+  return line.replace(
+    /\\begin\{([a-zA-Z0-9*]+)\}[\s\S]*?\\end\{\1\}/g,
+    (m, envName: string) => (VERBATIM_ENVS.has(envName) ? ' '.repeat(m.length) : m),
+  );
+}
+
 export function hasHardSyntaxErrors(
   diagnostics: ReadonlyArray<{ severity?: string; code?: string; source?: string }>,
 ): boolean {
@@ -171,20 +178,20 @@ export function runLocalLatexSyntaxLinter(
       continue;
     }
 
-    // Track single-line vs multi-line verbatim
-    const singleVerbatim = codeOnly.match(/\\begin\{([a-zA-Z0-9*]+)\}[\s\S]*?\\end\{\1\}/);
-    if (singleVerbatim?.[1] && VERBATIM_ENVS.has(singleVerbatim[1])) {
+    // Mask single-line verbatim environments with equal-length spaces so surrounding tokens on the line are still linted with exact offsets
+    const codeLine = maskInlineVerbatimInLine(codeOnly);
+    if (!codeLine.trim()) {
       continue;
     }
 
     // Track \label declarations and check undefined \cite / \ref against known index
-    for (const labelMatch of codeOnly.matchAll(/\\label\{([^}]+)\}/g)) {
+    for (const labelMatch of codeLine.matchAll(/\\label\{([^}]+)\}/g)) {
       const label = labelMatch[1]?.trim();
       if (label) seenLabels.add(label);
     }
 
     if (knownBibSet) {
-      for (const citeMatch of codeOnly.matchAll(
+      for (const citeMatch of codeLine.matchAll(
         /\\(?:auto|paren|text|foot|no|new|short)?cite(?:p|t|alt|alp|author|year|date|num|a)?\*?(?:\[[^\]]*\])*\{([^}]*)\}/g,
       )) {
         const rawKeys = citeMatch[1] ?? '';
@@ -211,7 +218,7 @@ export function runLocalLatexSyntaxLinter(
     }
 
     if (knownLabelSet) {
-      for (const refMatch of codeOnly.matchAll(
+      for (const refMatch of codeLine.matchAll(
         /\\(?:eq|page|auto|name|v)?[cC]?ref\*?\{([^}]+)\}/g,
       )) {
         const rawLabels = refMatch[1] ?? '';
@@ -239,9 +246,9 @@ export function runLocalLatexSyntaxLinter(
 
     // Character-level scan for braces, environments, and math delimiters
     let i = 0;
-    while (i < codeOnly.length) {
-      const char = codeOnly[i];
-      const next = codeOnly[i + 1] ?? '';
+    while (i < codeLine.length) {
+      const char = codeLine[i];
+      const next = codeLine[i + 1] ?? '';
 
       if (char === '\\') {
         if (next === '(') {
@@ -269,7 +276,7 @@ export function runLocalLatexSyntaxLinter(
           continue;
         }
 
-        const slice = codeOnly.slice(i);
+        const slice = codeLine.slice(i);
         const beginMatch = slice.match(/^\\begin\{([^}]+)\}/);
         if (beginMatch?.[1]) {
           const envName = beginMatch[1].trim();
@@ -338,7 +345,7 @@ export function runLocalLatexSyntaxLinter(
           i += 2;
         } else {
           i++;
-          while (i < codeOnly.length && /[a-zA-Z@*]/.test(codeOnly[i])) i++;
+          while (i < codeLine.length && /[a-zA-Z@*]/.test(codeLine[i])) i++;
         }
         continue;
       }

@@ -44,13 +44,14 @@ function sanitizeTableCell(text: string): string {
   if (trimmed.startsWith('$') && trimmed.endsWith('$')) {
     return trimmed;
   }
-  return trimmed
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([%$#&_{}])/g, (match, char, offset, str) => {
-      // Don't escape if preceded by backslash
-      if (offset > 0 && str[offset - 1] === '\\') return match;
-      return `\\${char}`;
-    });
+  return trimmed.replace(
+    /\\([%$#&_{}])|([\\&%$#_{}])/g,
+    (match, alreadyEscaped: string | undefined, rawChar: string | undefined) => {
+      if (alreadyEscaped) return match;
+      if (rawChar === '\\') return '\\textbackslash{}';
+      return `\\${rawChar}`;
+    },
+  );
 }
 
 function unescapeTableCell(text: string): string {

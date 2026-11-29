@@ -25,6 +25,7 @@ import { type Extension } from '@codemirror/state';
 import {
   buildSortedDecorationSet,
   findBeginDocumentLine,
+  stripUnescapedLatexComment,
 } from './latex-extension-utils';
 
 // ── Types & Matches ──────────────────────────────────────────────────────────
@@ -336,8 +337,8 @@ class VisualHeadingsPlugin {
         if (seenLines.has(l)) continue;
         seenLines.add(l);
         const line = doc.line(l);
-        const lineText = line.text;
-        // Fast-path guard: skip regex engines on lines with no LaTeX commands
+        const lineText = stripUnescapedLatexComment(line.text);
+        // Fast-path guard: skip regex engines on lines with no active LaTeX commands
         if (lineText.indexOf('\\') === -1) continue;
 
         // 1. Scan for Headings with balanced braces

@@ -9,7 +9,7 @@
  */
 
 import React, { useMemo, useState, useCallback } from 'react';
-import { ChevronDown, ChevronRight, Plus, Search, Trash2, Sparkles } from 'lucide-react';
+import { AlignLeft, ChevronDown, ChevronRight, Plus, Search, Trash2 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import {
   parseBibDocument,
@@ -139,6 +139,7 @@ export function BibVisualEditor({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Filter bibliography entries"
               placeholder="Filter by key, author, title..."
               className="w-full h-7 pl-8 pr-2.5 rounded-md border border-border bg-canvas text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
             />
@@ -154,7 +155,7 @@ export function BibVisualEditor({
                 className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border bg-canvas hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer"
                 title="Normalize BibTeX formatting"
               >
-                <Sparkles className="size-3.5" />
+                <AlignLeft className="size-3.5 text-muted-foreground" />
                 <span>Format</span>
               </button>
               <button
@@ -201,7 +202,7 @@ export function BibVisualEditor({
             return (
               <div
                 key={entry.id}
-                className="rounded-lg border border-border bg-surface overflow-hidden shadow-xs"
+                className="rounded-md border border-border bg-surface overflow-hidden"
               >
                 {/* Card Summary Header */}
                 <div
@@ -452,5 +453,3 @@ export function BibVisualEditor({
     </div>
   );
 }
-
-export default BibVisualEditor;

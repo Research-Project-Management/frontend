@@ -14,9 +14,6 @@
   "src/features/ai/transport/sse.ts": {
     "23f044f0d81a4892": 1
   },
-  "src/features/editor/core/bus/command-bus.ts": {
-    "c705644f8d033ff2": 1
-  },
   "src/features/library/core/coordinator/feeds.coordinator.ts": {
     "01a7966309eb18c3": 1
   },
@@ -64,9 +61,6 @@
   "src/features/library/ui/reader/viewer/PdfViewer.tsx": {
     "8386fa187109c33e": 1,
     "a2db66a9997b370b": 1
-  },
-  "src/features/pages/services/page.service.ts": {
-    "55156029573e83fa": 1
   },
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "9f109e356a18915b": 1

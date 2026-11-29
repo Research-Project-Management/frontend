@@ -107,7 +107,10 @@ export function CitationSidebar({
             className="w-full h-7 px-2 flex items-center justify-center gap-1.5 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
-              className={cn('size-3 shrink-0', isSyncingCollection && 'animate-spin')}
+              className={cn(
+                'size-3 shrink-0',
+                isSyncingCollection && 'animate-spin motion-reduce:animate-none',
+              )}
             />
             <span>{isSyncingCollection ? 'Syncing...' : 'Sync collection'}</span>
           </button>

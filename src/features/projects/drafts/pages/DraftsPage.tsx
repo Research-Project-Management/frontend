@@ -57,7 +57,7 @@ export default function DraftsPage() {
 
   // Queries & Mutations: Fetch all personal drafts of user (cross-space userId)
   const { data, isLoading, isError, error } = useDrafts();
-  const rawDrafts = data?.drafts || [];
+  const rawDrafts = React.useMemo(() => data?.drafts ?? [], [data?.drafts]);
   const drafts = React.useMemo(() => {
     if (activeSpace.type === 'project' && activeProjectId) {
       return rawDrafts.filter((d) => !d.projectId || d.projectId === activeProjectId);

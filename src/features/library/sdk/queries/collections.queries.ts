@@ -82,15 +82,13 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
     typeof spaceIdOrOptions === 'object' ? spaceIdOrOptions?.enabled : undefined;
 
   const queryClient = useQueryClient();
-  const cacheKey = collectionKeys.all(spaceId);
-
   const collectionsQuery = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: collectionKeys.all(spaceId),
+    queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<Collection[] | { collections: Collection[] }>(
-        queryClient,
+        client,
         spaceId,
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return CollectionsService.getAll(spaceId);
@@ -320,16 +318,14 @@ export function useCollectionsQuery(
   spaceId?: string,
   options?: { enabled?: boolean },
 ) {
-  const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const cacheKey = libraryKeys.collections(targetScope);
   return useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: libraryKeys.collections(targetScope),
+    queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<Collection[] | { collections: Collection[] }>(
-        queryClient,
+        client,
         targetScope,
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return CollectionsService.getAll(targetScope);

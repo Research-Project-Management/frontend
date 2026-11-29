@@ -18,14 +18,13 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
   const queryClient = useQueryClient();
   const effectiveScope = normalizeSpaceId(spaceId);
 
-  const cacheKey = tagKeys.list(effectiveScope);
   const tagsQuery = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: tagKeys.list(effectiveScope),
+    queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<Awaited<ReturnType<typeof TagsService.list>>>(
-        queryClient,
+        client,
         effectiveScope,
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return TagsService.list(effectiveScope);

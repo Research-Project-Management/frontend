@@ -812,7 +812,7 @@ export const Column = React.memo(function Column({
                 return (
                   <div
                     key={card.id}
-                    ref={cardVirtualizer.measureElement}
+                    ref={(el) => cardVirtualizer.measureElement(el)}
                     data-index={virtualRow.index}
                     style={{
                       position: 'absolute',

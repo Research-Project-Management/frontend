@@ -40,7 +40,7 @@ export function resolveColumnId(column?: Pick<Column, "id"> | null): string {
 }
 
 export function resolveColumnColor(
-  columnId?: string | Partial<Column> | Partial<State> | null,
+  columnId?: string | Partial<Column> | null,
   accentColor?: string
 ): string {
   if (!columnId) return accentColor || "#6B7280";
@@ -932,7 +932,7 @@ export function getItemBucketKey(item: Item, groupBy?: string): string {
 }
 
 /**
- * Unified comparator for sorting work items across Topbar, TableView, and ListView (OCP / DRY).
+ * Unified comparator for sorting work items across Topbar, TableView, and ListView.
  */
 export function compareItems(
   first: Item,

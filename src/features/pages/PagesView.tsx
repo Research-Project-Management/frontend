@@ -296,7 +296,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       >
         <div className="h-full w-60 bg-background lg:bg-transparent">
           <PagesSidebar
-            spaceType={isProjectMode ? 'project' : 'personal'}
+            isPersonal={!isProjectMode}
             activeFilter={activeFilter}
             onSelectFilter={setActiveFilter}
             labels={availableLabels}
@@ -371,7 +371,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 >
                   <span
                     className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: label.color || '#0969DA' }}
+                    style={{ backgroundColor: label.color || 'var(--primary)' }}
                   />
                   <span className="truncate max-w-40 font-medium">{label.name}</span>
                   <button

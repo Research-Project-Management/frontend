@@ -1237,7 +1237,7 @@ export interface CalendarViewProps {
 export type AttachCenterData = {
   pages?: AttachPageItem[];
   papers?: AttachPaperItem[];
-  files?: (Attachment | AttachFileItem)[];
+  files?: Attachment[];
   links?: AttachLinkItem[];
 };
 
@@ -1838,12 +1838,5 @@ export type ActivitiesProps = {
 
 export type ActivityTab = 'all' | 'activity' | 'comments' | 'history';
 
-export {
-  TABLE_STORAGE_KEY,
-  TABLE_WIDTHS_STORAGE_KEY,
-  TABLE_PROPERTIES,
-  DEFAULT_VISIBLE_PROPERTIES,
-  DEFAULT_COLUMN_WIDTHS,
-} from '../utils/work-item.utils';
 
 

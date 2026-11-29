@@ -141,19 +141,24 @@ export function formatFileSize(bytes?: number): string {
   return formatBytes(bytes);
 }
 
+const IMAGE_EXTS = new Set(['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP', 'SVG']);
+const VIDEO_EXTS = new Set(['MP4', 'MOV', 'AVI', 'MKV']);
+const AUDIO_EXTS = new Set(['MP3', 'WAV', 'OGG']);
+const ARCHIVE_EXTS = new Set(['ZIP', 'RAR', 'TAR', 'GZ', '7Z']);
+
 export function formatMimeType(item: StorageItem): string {
   if (item.isFolder) return 'Folder';
-  const ext = item.filename?.split('.').pop()?.toUpperCase();
+  const ext = typeof item.filename === 'string' ? item.filename.split('.').pop()?.toUpperCase() : undefined;
   if (ext) {
     if (ext === 'PDF') return 'PDF Document';
     if (ext === 'DOCX' || ext === 'DOC') return 'Word Document';
     if (ext === 'XLSX' || ext === 'XLS') return 'Excel Spreadsheet';
     if (ext === 'CSV' || ext === 'TSV' || ext === 'ODS') return 'Spreadsheet';
     if (ext === 'PPTX' || ext === 'PPT') return 'PowerPoint Presentation';
-    if (['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP', 'SVG'].includes(ext)) return `${ext} Image`;
-    if (['MP4', 'MOV', 'AVI', 'MKV'].includes(ext)) return `${ext} Video`;
-    if (['MP3', 'WAV', 'OGG'].includes(ext)) return `${ext} Audio`;
-    if (['ZIP', 'RAR', 'TAR', 'GZ', '7Z'].includes(ext)) return `${ext} Archive`;
+    if (IMAGE_EXTS.has(ext)) return `${ext} Image`;
+    if (VIDEO_EXTS.has(ext)) return `${ext} Video`;
+    if (AUDIO_EXTS.has(ext)) return `${ext} Audio`;
+    if (ARCHIVE_EXTS.has(ext)) return `${ext} Archive`;
     return `${ext} File`;
   }
   return item.mimeType || 'Unknown';

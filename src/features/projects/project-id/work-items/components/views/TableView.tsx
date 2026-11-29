@@ -41,15 +41,8 @@ export * from './table/GroupRowList';
 export * from './table/InlineAddRow';
 export * from './table/HorizontalScrollbar';
 
-import {
-  type TablePropertyKey,
-  type DisplayPropertyKey,
-  type TableSortField,
-  type TableSortOrder,
-  DEFAULT_VISIBLE_PROPERTIES,
-  DEFAULT_COLUMN_WIDTHS,
-  type TableViewProps,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+import { type TablePropertyKey, type DisplayPropertyKey, type TableSortField, type TableSortOrder, type TableViewProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import { DEFAULT_VISIBLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/work-item.utils';
 import { HeaderRow, GroupHeader } from './table/HeaderRow';
 import { GroupRowList } from './table/GroupRowList';
 import { InlineAddRow } from './table/InlineAddRow';

@@ -371,7 +371,7 @@ export const getTimeAgo = (dateStr?: string | null): string => {
   }
 };
 
-export function getAttachmentTypeLabel(attachment: Attachment | AttachFileItem): string {
+export function getAttachmentTypeLabel(attachment: Attachment): string {
   const name = attachment.name?.trim() || '';
   const extension = name.includes('.') ? name.split('.').pop()?.toUpperCase() : '';
   const mimeType = attachment.type?.split('/')[0] || '';

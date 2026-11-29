@@ -209,7 +209,7 @@ export function ThumbnailsView({
           <div
             key={virtualRow.key}
             data-index={virtualRow.index}
-            ref={thumbVirtualizer.measureElement}
+            ref={(el) => thumbVirtualizer.measureElement(el)}
             className="absolute top-0 left-0 w-full grid grid-cols-2 gap-2 pb-2"
             style={{
               transform: `translateY(${virtualRow.start}px)`,

@@ -140,20 +140,24 @@ export function useLibraryBootstrapQuery(
   }
 
   return useQuery({
-    queryKey: effectiveBootstrapKey,
+    queryKey: libraryKeys.bootstrap(targetScope, {
+      includeItems: seedIncludeItems,
+    }),
     enabled: isEnabled,
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    queryFn: ({ signal }) =>
-      registerBootstrapPromise(
-        queryClient,
+    meta: { seedParams },
+    queryFn: ({ client, signal, meta }) => {
+      const initialSeedParams = meta?.seedParams as ItemQueryParams | undefined;
+      return registerBootstrapPromise(
+        client,
         targetScope,
         (async () => {
           const res = await ItemsService.getBootstrap(
             targetScope,
             {
-              ...(seedIncludeItems ? seedParams : {}),
+              ...(seedIncludeItems ? initialSeedParams : {}),
               includeItems: seedIncludeItems,
             },
             { signal },
@@ -161,27 +165,27 @@ export function useLibraryBootstrapQuery(
           if (!res || typeof res !== 'object') return res;
 
           if (res.counts) {
-            queryClient.setQueryData(itemKeys.counts(targetScope), res.counts);
+            client.setQueryData(itemKeys.counts(targetScope), res.counts);
           }
           if (Array.isArray(res.collections)) {
-            queryClient.setQueryData(collectionKeys.all(targetScope), res.collections);
+            client.setQueryData(collectionKeys.all(targetScope), res.collections);
           }
           if (Array.isArray(res.savedSearches)) {
-            queryClient.setQueryData(savedSearchKeys.all(targetScope), res.savedSearches);
+            client.setQueryData(savedSearchKeys.all(targetScope), res.savedSearches);
           }
           if (Array.isArray(res.tags)) {
-            queryClient.setQueryData(tagKeys.list(targetScope), res.tags);
+            client.setQueryData(tagKeys.list(targetScope), res.tags);
           }
           if (res.itemTypes && typeof res.itemTypes === 'object') {
             hydrateBibliographicSchema(res.itemTypes);
-            queryClient.setQueryData(itemKeys.types(targetScope), res.itemTypes);
+            client.setQueryData(itemKeys.types(targetScope), res.itemTypes);
             if (targetScope !== 'user') {
-              queryClient.setQueryData(itemKeys.types('user'), res.itemTypes);
+              client.setQueryData(itemKeys.types('user'), res.itemTypes);
             }
           }
           if (res.syncVersion && typeof res.syncVersion === 'object') {
             const incomingVersion = String(res.syncVersion.version ?? '0');
-            const existingSync = queryClient.getQueryData<{ version?: string }>(
+            const existingSync = client.getQueryData<{ version?: string }>(
               libraryKeys.syncVersion(targetScope),
             );
             const existingVersion = String(existingSync?.version ?? '0');
@@ -192,7 +196,7 @@ export function useLibraryBootstrapQuery(
                 /^\d+$/.test(incomingVersion) &&
                 BigInt(incomingVersion) >= BigInt(existingVersion));
             if (shouldAdvance) {
-              queryClient.setQueryData(libraryKeys.syncVersion(targetScope), {
+              client.setQueryData(libraryKeys.syncVersion(targetScope), {
                 version: incomingVersion,
                 spaceId: targetScope,
                 syncedCount: 0,
@@ -202,36 +206,37 @@ export function useLibraryBootstrapQuery(
           if (targetScope === 'user' && Array.isArray(res.feedSubscriptions)) {
             const mappedFeeds = mapServerFeedSubscriptions(res.feedSubscriptions);
             notifyServerFeedsHydrated(mappedFeeds);
-            queryClient.setQueryData(feedKeys.subscriptions(), mappedFeeds);
+            client.setQueryData(feedKeys.subscriptions(), mappedFeeds);
           }
           if (seedIncludeItems && Array.isArray(res.items)) {
             const items: Item[] = res.items;
-            const meta = (res.meta || res.pagination || null) as CursorPaginationMeta | null;
-            const total = meta?.totalCount ?? items.length;
-            const hasNextPage = Boolean(meta?.hasNextPage);
-            const nextCursor = meta?.nextCursor || meta?.cursor || null;
-            queryClient.setQueryData<LibraryItemsQueryResult>(
-              libraryKeys.items(targetScope, seedParams),
+            const metaPayload = (res.meta || res.pagination || null) as CursorPaginationMeta | null;
+            const total = metaPayload?.totalCount ?? items.length;
+            const hasNextPage = Boolean(metaPayload?.hasNextPage);
+            const nextCursor = metaPayload?.nextCursor || metaPayload?.cursor || null;
+            client.setQueryData<LibraryItemsQueryResult>(
+              libraryKeys.items(targetScope, initialSeedParams),
               {
                 items,
                 total,
-                meta,
+                meta: metaPayload,
                 hasNextPage,
                 nextCursor,
               },
             );
-            if (seedParams?.view === 'trash' && !seedParams?.search) {
-              queryClient.setQueryData(itemKeys.trash(targetScope), {
+            if (initialSeedParams?.view === 'trash' && !initialSeedParams?.search) {
+              client.setQueryData(itemKeys.trash(targetScope), {
                 items,
-                meta,
-                pagination: meta,
+                meta: metaPayload,
+                pagination: metaPayload,
               });
             }
           }
 
           return res;
         })(),
-      ),
+      );
+    },
   });
 }
 
@@ -239,22 +244,20 @@ export function useLibraryCountsQuery(
   spaceId?: string,
   options?: { enabled?: boolean },
 ) {
-  const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const cacheKey = itemKeys.counts(targetScope);
   return useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: itemKeys.counts(targetScope),
+    queryFn: async ({ client, queryKey }) => {
       const seeded =
         (await waitForBootstrapCache<Awaited<ReturnType<typeof ItemsService.getCounts>>>(
-          queryClient,
+          client,
           targetScope,
-          cacheKey,
+          queryKey,
         )) ??
         (await waitForBootstrapCache<Awaited<ReturnType<typeof ItemsService.getCounts>>>(
-          queryClient,
+          client,
           getReaderBootstrapScope(targetScope),
-          cacheKey,
+          queryKey,
         ));
       if (seeded !== undefined) return seeded;
       return ItemsService.getCounts(targetScope);
@@ -299,26 +302,25 @@ export function useViewItems(
     (typeof searchOrOptions === 'object' ? searchOrOptions?.enabled : options?.enabled) ?? true;
   const limit =
     typeof searchOrOptions === 'object' ? searchOrOptions?.limit : options?.limit;
-  const extraKeyMeta =
-    collectionId || checkInProjectId || limit !== undefined
-      ? {
-          ...(collectionId ? { collectionId } : {}),
-          ...(checkInProjectId ? { checkInProjectId } : {}),
-          ...(limit !== undefined ? { limit } : {}),
-        }
-      : undefined;
-  const trimmedSearch = search?.trim() || undefined;
-  const shouldUseDedicatedSearchEngine =
-    Boolean(trimmedSearch) &&
-    !checkInProjectId &&
-    view !== 'trash' &&
-    view !== 'recent';
-
   return useQuery({
-    queryKey: extraKeyMeta
-      ? [...itemKeys.byView(targetScope, view, search), extraKeyMeta]
-      : itemKeys.byView(targetScope, view, search),
+    queryKey:
+      collectionId || checkInProjectId || limit !== undefined
+        ? [
+            ...itemKeys.byView(targetScope, view, search),
+            {
+              ...(collectionId ? { collectionId } : {}),
+              ...(checkInProjectId ? { checkInProjectId } : {}),
+              ...(limit !== undefined ? { limit } : {}),
+            },
+          ]
+        : itemKeys.byView(targetScope, view, search),
     queryFn: async ({ signal }) => {
+      const trimmedSearch = search?.trim() || undefined;
+      const shouldUseDedicatedSearchEngine =
+        Boolean(trimmedSearch) &&
+        !checkInProjectId &&
+        view !== 'trash' &&
+        view !== 'recent';
       if (shouldUseDedicatedSearchEngine && trimmedSearch) {
         const mappedView =
           view === 'publications' ? 'my-publications' : view;
@@ -451,13 +453,10 @@ export function useItemTypes(
   const enabled =
     typeof spaceIdOrOptions === 'object' ? (spaceIdOrOptions?.enabled ?? true) : true;
 
-  const queryClient = useQueryClient();
-  const cacheKey = itemKeys.types(sid);
-
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
-      const seeded = await waitForBootstrapCache<ItemTypesResponse>(queryClient, sid, cacheKey);
+    queryKey: itemKeys.types(sid),
+    queryFn: async ({ client, queryKey }) => {
+      const seeded = await waitForBootstrapCache<ItemTypesResponse>(client, sid, queryKey);
       if (seeded !== undefined) return seeded;
       const res = await ItemsService.getItemTypes(sid);
       if (res) {
@@ -549,15 +548,14 @@ export function useLibraryItemsQuery(
 ) {
   const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const cacheKey = libraryKeys.items(targetScope, params);
   return useQuery({
-    queryKey: cacheKey,
+    queryKey: libraryKeys.items(targetScope, params),
     enabled: options?.enabled ?? true,
-    queryFn: async ({ signal }): Promise<LibraryItemsQueryResult> => {
+    queryFn: async ({ client, queryKey, signal }): Promise<LibraryItemsQueryResult> => {
       const seeded = await waitForBootstrapCache<LibraryItemsQueryResult>(
-        queryClient,
+        client,
         targetScope,
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
 
@@ -607,7 +605,7 @@ export function useLibraryItemsQuery(
           const nextCursor = searchRes?.nextCursor || meta?.cursor || null;
 
           if (searchRes?.facets) {
-            queryClient.setQueryData(
+            client.setQueryData(
               libraryKeys.searchFacets(targetScope, {
                 q: trimmedSearch,
                 collectionId: params?.collectionId || '',
@@ -637,7 +635,7 @@ export function useLibraryItemsQuery(
 
       let resolvedTotal = meta?.totalCount;
       if (typeof resolvedTotal !== 'number' && (params?.page ?? 1) > 1) {
-        const page1Cache = queryClient.getQueryData<LibraryItemsQueryResult>(
+        const page1Cache = client.getQueryData<LibraryItemsQueryResult>(
           libraryKeys.items(targetScope, { ...params, page: 1 }),
         );
         if (typeof page1Cache?.total === 'number' && page1Cache.total > 0) {
@@ -675,18 +673,20 @@ export function usePrefetchNextLibraryItemsPage(options: {
     const nextParams = { ...queryParams, page: activePage + 1 };
     void queryClient.prefetchQuery({
       queryKey: libraryKeys.items(targetScope, nextParams),
-      queryFn: async ({ signal }) => {
+      meta: { baseTotalCount },
+      queryFn: async ({ signal, meta: queryMeta }) => {
+        const fallbackTotalCount = queryMeta?.baseTotalCount as number | undefined;
         const res = await ItemsService.getAll(targetScope, nextParams, { signal });
         const nextItems: Item[] = res?.items || [];
         const meta = (res?.meta || null) as CursorPaginationMeta | null;
         const hasNextPage = Boolean(meta?.hasNextPage);
-        const currentPage = activePage + 1;
+        const currentPage = nextParams.page ?? 1;
         const currentLimit = nextParams.limit ?? 200;
         const minKnownCount = hasNextPage
           ? currentPage * currentLimit + 1
           : (currentPage - 1) * currentLimit + nextItems.length;
         const total = Math.max(
-          meta?.totalCount ?? baseTotalCount ?? res?.total ?? nextItems.length,
+          meta?.totalCount ?? fallbackTotalCount ?? res?.total ?? nextItems.length,
           minKnownCount,
         );
         return {

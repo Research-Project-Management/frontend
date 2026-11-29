@@ -137,7 +137,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                   className={cn(
                     'size-7 relative flex items-center justify-center rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-[\'\']',
                     showLog
-                      ? 'bg-primary/10 text-primary font-medium'
+                      ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted',
                   )}
                 >
@@ -145,14 +145,14 @@ export const PdfToolbar = React.memo(function PdfToolbar({
                   {errorCount > 0 ? (
                     <span
                       data-testid="compiler-error-badge"
-                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-semibold bg-destructive text-destructive-foreground leading-none animate-in zoom-in-50 duration-100"
+                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-semibold bg-destructive text-destructive-foreground leading-none"
                     >
                       {errorCount > 99 ? '99+' : errorCount}
                     </span>
                   ) : warningCount > 0 ? (
                     <span
                       data-testid="compiler-warning-badge"
-                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-semibold bg-warning text-warning-foreground leading-none animate-in zoom-in-50 duration-100"
+                      className="absolute -top-0.5 -right-0.5 flex min-w-3.5 h-3.5 px-1 items-center justify-center rounded-full text-10 font-mono font-semibold bg-warning text-warning-foreground leading-none"
                     >
                       {warningCount > 99 ? '99+' : warningCount}
                     </span>

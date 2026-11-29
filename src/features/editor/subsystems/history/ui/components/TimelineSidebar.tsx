@@ -35,7 +35,8 @@ function formatVersionTime(dateStr?: string | null): string {
       hour: '2-digit',
       minute: '2-digit',
     }).format(d);
-  } catch {
+  } catch (_err) {
+    // Fallback when Intl formatting fails on invalid date input
     return 'Recently';
   }
 }

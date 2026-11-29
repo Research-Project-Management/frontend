@@ -31,6 +31,7 @@ export const NOOP_EDITOR_ENGINE: IEditorEngine = Object.freeze({
   getVisibleLine: () => 1,
   getScrollContainer: () => null,
   getLineCount: () => 0,
+  getLineText: () => '',
   undo: () => undefined,
   redo: () => undefined,
   focus: () => undefined,
@@ -66,8 +67,8 @@ class EditorEngineRegistry {
     for (const listener of this.engineChangeListeners) {
       try {
         listener();
-      } catch {
-        // Ignore listener error
+      } catch (_err) {
+        // Isolate subscriber callback errors so remaining engine listeners still execute
       }
     }
   }

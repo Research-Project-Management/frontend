@@ -156,7 +156,11 @@ export function TableAiTab({
               e.preventDefault();
               setIsDragOver(true);
             }}
-            onDragLeave={() => setIsDragOver(false)}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsDragOver(false);
+              }
+            }}
             onDrop={(e) => {
               e.preventDefault();
               setIsDragOver(false);

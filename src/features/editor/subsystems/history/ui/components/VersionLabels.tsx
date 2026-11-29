@@ -59,6 +59,7 @@ export function VersionLabels({
                 }}
                 className="hover:text-destructive transition-colors ml-0.5 cursor-pointer"
                 title="Remove label"
+                aria-label={`Remove label ${lbl.label}`}
               >
                 <X className="size-2.5" />
               </button>
@@ -88,18 +89,22 @@ export function VersionLabels({
             }}
           />
           <Button
+            type="button"
             size="sm"
             className="h-6 px-2 text-10"
             disabled={!labelText.trim() || isSubmitting}
             onClick={handleSubmit}
+            aria-label="Save label"
           >
             <Check className="size-3" />
           </Button>
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="h-6 px-1.5 text-10"
             onClick={handleCancel}
+            aria-label="Cancel adding label"
           >
             <X className="size-3" />
           </Button>

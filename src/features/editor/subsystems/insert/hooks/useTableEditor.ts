@@ -175,12 +175,11 @@ export function useTableEditor({
   const addRow = useCallback(
     (afterIndex?: number) => {
       const insertIdx = afterIndex !== undefined ? afterIndex + 1 : rows;
+      setRows((prevRows) => prevRows + 1);
       setCells((prev) => {
         const newRow = Array(cols).fill('');
         const targetIdx = afterIndex !== undefined ? afterIndex + 1 : prev.length;
-        const next = [...prev.slice(0, targetIdx), newRow, ...prev.slice(targetIdx)];
-        setRows(next.length);
-        return next;
+        return [...prev.slice(0, targetIdx), newRow, ...prev.slice(targetIdx)];
       });
       setMerges((prev) =>
         prev.map((m) => (m.row >= insertIdx ? { ...m, row: m.row + 1 } : m)),
@@ -189,19 +188,22 @@ export function useTableEditor({
     [cols, rows],
   );
 
-  const removeRow = useCallback((index: number) => {
-    setCells((prev) => {
-      if (prev.length <= 1) return prev;
-      const next = prev.filter((_, i) => i !== index);
-      setRows(next.length);
-      return next;
-    });
-    setMerges((prev) =>
-      prev
-        .filter((m) => m.row !== index)
-        .map((m) => (m.row > index ? { ...m, row: m.row - 1 } : m)),
-    );
-  }, []);
+  const removeRow = useCallback(
+    (index: number) => {
+      if (rows <= 1) return;
+      setRows((prevRows) => Math.max(1, prevRows - 1));
+      setCells((prev) => {
+        if (prev.length <= 1) return prev;
+        return prev.filter((_, i) => i !== index);
+      });
+      setMerges((prev) =>
+        prev
+          .filter((m) => m.row !== index)
+          .map((m) => (m.row > index ? { ...m, row: m.row - 1 } : m)),
+      );
+    },
+    [rows],
+  );
 
   const addColumn = useCallback(
     (afterIndex?: number) => {
@@ -295,17 +297,16 @@ export function useTableEditor({
     );
   }, []);
 
-  const toggleBorder = useCallback((key: keyof TableBorderConfig) => {
-    setBorders((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      if (next.outer && next.innerHorizontal && next.innerVertical) {
-        setStyle('bordered');
-      } else {
-        setStyle('minimal');
-      }
-      return next;
-    });
-  }, []);
+  const toggleBorder = useCallback(
+    (key: keyof TableBorderConfig) => {
+      const next = { ...borders, [key]: !borders[key] };
+      setBorders(next);
+      setStyle(
+        next.outer && next.innerHorizontal && next.innerVertical ? 'bordered' : 'minimal',
+      );
+    },
+    [borders],
+  );
 
   const applyBooktabs = useCallback(() => {
     setStyle('booktabs');
@@ -359,23 +360,27 @@ export function useTableEditor({
     [hasHeader],
   );
 
-  const importFromText = useCallback((): boolean => {
-    if (!importText.trim()) return false;
-    const imported = importRaw(importText, true);
-    if (!imported) {
-      toast.error('Could not parse table data', { id: 'import-table' });
-      return false;
-    }
-    if (imported.kind === 'latex') {
-      toast.success('Imported LaTeX table into visual editor', { id: 'import-table' });
-    } else {
-      toast.success(`Imported ${imported.rows} rows and ${imported.cols} columns`, {
-        id: 'import-table',
-      });
-    }
-    setImportText('');
-    return true;
-  }, [importText, importRaw]);
+  const importFromText = useCallback(
+    (overrideText?: string): boolean => {
+      const sourceText = overrideText !== undefined ? overrideText : importText;
+      if (!sourceText.trim()) return false;
+      const imported = importRaw(sourceText, true);
+      if (!imported) {
+        toast.error('Could not parse table data', { id: 'import-table' });
+        return false;
+      }
+      if (imported.kind === 'latex') {
+        toast.success('Imported LaTeX table into visual editor', { id: 'import-table' });
+      } else {
+        toast.success(`Imported ${imported.rows} rows and ${imported.cols} columns`, {
+          id: 'import-table',
+        });
+      }
+      setImportText('');
+      return true;
+    },
+    [importText, importRaw],
+  );
 
   const latex = useMemo(
     () =>

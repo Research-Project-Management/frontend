@@ -38,16 +38,13 @@ export function DetachedPdfPlaceholder() {
       className="h-full w-full flex flex-col items-center justify-center p-6 bg-canvas text-foreground select-none overflow-y-auto"
     >
       <div className="w-full max-w-sm flex flex-col items-center text-center p-6 rounded-md border border-border bg-card shadow-none space-y-4">
-        {/* Icon & Popout Badge */}
-        <div className="relative">
-          <div className="size-12 rounded-md bg-primary/10 text-primary flex items-center justify-center shadow-none">
-            <ExternalLink className="size-6 stroke-[1.8]" />
-          </div>
-          <span className="absolute -bottom-1 -right-1 size-3 rounded-full bg-success ring-2 ring-card" />
+        {/* Monochrome Chrome Icon */}
+        <div className="size-10 rounded-md bg-muted text-foreground flex items-center justify-center">
+          <ExternalLink className="size-5 stroke-[1.75]" aria-hidden="true" />
         </div>
 
         {/* Headings */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <h3 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
             PDF is open in a separate window
           </h3>
@@ -57,22 +54,22 @@ export function DetachedPdfPlaceholder() {
         </div>
 
         {/* Sync / Compilation Status Indicator */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted/60 border border-border/40 text-11 font-medium">
+        <div className="flex items-center gap-1.5 text-12 font-medium">
           {compileStatus === 'compiling' ||
           compileStatus === 'flushing' ||
           compileStatus === 'syncing' ? (
             <>
-              <Loader2 className="size-3.5 text-warning animate-spin motion-reduce:animate-none" />
+              <Loader2 className="size-3.5 text-warning animate-spin motion-reduce:animate-none shrink-0" />
               <span className="text-muted-foreground">Compiling document…</span>
             </>
           ) : compileStatus === 'error' ? (
             <>
-              <AlertCircle className="size-3.5 text-destructive" />
+              <AlertCircle className="size-3.5 text-destructive shrink-0" />
               <span className="text-destructive font-medium">Compilation error</span>
             </>
           ) : (
             <>
-              <CheckCircle2 className="size-3.5 text-success" />
+              <CheckCircle2 className="size-3.5 text-success shrink-0" />
               <span className="text-muted-foreground">
                 Synchronized {formattedTime ? `(${formattedTime})` : ''}
               </span>
@@ -108,13 +105,13 @@ export function DetachedPdfPlaceholder() {
         </div>
 
         {/* SyncTeX Tips */}
-        <div className="pt-2 border-t border-border/60 text-11 text-muted-foreground/80 space-y-1 text-left w-full">
+        <div className="pt-3 border-t border-border/60 text-11 text-muted-foreground space-y-1 text-left w-full">
           <div className="flex items-start gap-1.5">
-            <span className="text-primary font-semibold">•</span>
+            <span className="text-muted-foreground font-semibold">•</span>
             <span>Click inside the detached PDF to jump to corresponding code lines.</span>
           </div>
           <div className="flex items-start gap-1.5">
-            <span className="text-primary font-semibold">•</span>
+            <span className="text-muted-foreground font-semibold">•</span>
             <span>Closing the separate tab or clicking Re-attach restores preview here.</span>
           </div>
         </div>

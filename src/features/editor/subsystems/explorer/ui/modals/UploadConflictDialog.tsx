@@ -80,16 +80,11 @@ export function UploadConflictDialog({
             return (
               <div key={i} className="flex flex-col gap-1 px-1 py-1.5 rounded-sm">
                 <div className="flex items-center gap-2">
-                  <Icon
-                    className={cn(
-                      'size-3.5 shrink-0',
-                      isDuplicate ? 'text-warning' : isZip ? 'text-primary' : 'text-muted-foreground',
-                    )}
-                  />
+                  <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   <div className="flex-1 min-w-0">
                     {folderPath && (
                       <div className="flex items-center gap-1 min-w-0">
-                        <Folder className="size-3 text-warning shrink-0" />
+                        <Folder className="size-3 text-muted-foreground shrink-0" />
                         <span className="text-xs text-muted-foreground truncate">
                           {folderPath}
                         </span>

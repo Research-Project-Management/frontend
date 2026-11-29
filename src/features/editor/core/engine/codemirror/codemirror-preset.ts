@@ -264,7 +264,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
       enableLinter ? createLatexLinterExtension() : [],
     ),
     compartments.mathPreview.of(
-      enableMathPreview ? latexMathHoverTooltip : [],
+      !enableVisualMode && enableMathPreview ? latexMathHoverTooltip : [],
     ),
     compartments.citationHover.of(
       enableCitationHover ? latexCitationHoverTooltip : [],

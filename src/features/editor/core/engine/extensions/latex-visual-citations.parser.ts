@@ -97,6 +97,20 @@ const HREF_PREFIX_REGEX = /\\href\*?(?:\[[^\]]*\])?\{/g;
 const URL_PREFIX_REGEX = /\\url\*?\{/g;
 const FOOTNOTE_PREFIX_REGEX = /\\footnote(?:\[[^\]]*\])?\{/g;
 
+function isInsideLatexLineComment(text: string, index: number): boolean {
+  const lineStart = index > 0 ? text.lastIndexOf('\n', index - 1) + 1 : 0;
+  for (let i = lineStart; i < index; i++) {
+    if (text[i] === '%') {
+      let backslashes = 0;
+      for (let j = i - 1; j >= lineStart && text[j] === '\\'; j--) {
+        backslashes++;
+      }
+      if (backslashes % 2 === 0) return true;
+    }
+  }
+  return false;
+}
+
 export function scanVisualCitationBadges(
   text: string,
   lineFrom: number,
@@ -110,6 +124,7 @@ export function scanVisualCitationBadges(
   CITE_REGEX.lastIndex = 0;
   let citeMatch: RegExpExecArray | null;
   while ((citeMatch = CITE_REGEX.exec(text)) !== null) {
+    if (isInsideLatexLineComment(text, citeMatch.index)) continue;
     const matchFrom = lineFrom + citeMatch.index;
     const matchTo = matchFrom + citeMatch[0].length;
     if (overlapsSelection(matchFrom, matchTo)) continue;
@@ -125,6 +140,7 @@ export function scanVisualCitationBadges(
   REF_REGEX.lastIndex = 0;
   let refMatch: RegExpExecArray | null;
   while ((refMatch = REF_REGEX.exec(text)) !== null) {
+    if (isInsideLatexLineComment(text, refMatch.index)) continue;
     const matchFrom = lineFrom + refMatch.index;
     const matchTo = matchFrom + refMatch[0].length;
     if (overlapsSelection(matchFrom, matchTo)) continue;
@@ -138,6 +154,7 @@ export function scanVisualCitationBadges(
   HREF_PREFIX_REGEX.lastIndex = 0;
   let hrefMatch: RegExpExecArray | null;
   while ((hrefMatch = HREF_PREFIX_REGEX.exec(text)) !== null) {
+    if (isInsideLatexLineComment(text, hrefMatch.index)) continue;
     const openUrlBrace = hrefMatch.index + hrefMatch[0].length - 1;
     const closeUrlBrace = findMatchingBrace(text, openUrlBrace);
     if (closeUrlBrace === null) continue;
@@ -169,6 +186,7 @@ export function scanVisualCitationBadges(
   URL_PREFIX_REGEX.lastIndex = 0;
   let urlMatch: RegExpExecArray | null;
   while ((urlMatch = URL_PREFIX_REGEX.exec(text)) !== null) {
+    if (isInsideLatexLineComment(text, urlMatch.index)) continue;
     const openBrace = urlMatch.index + urlMatch[0].length - 1;
     const closeBrace = findMatchingBrace(text, openBrace);
     if (closeBrace === null) continue;
@@ -189,6 +207,7 @@ export function scanVisualCitationBadges(
   FOOTNOTE_PREFIX_REGEX.lastIndex = 0;
   let fnMatch: RegExpExecArray | null;
   while ((fnMatch = FOOTNOTE_PREFIX_REGEX.exec(text)) !== null) {
+    if (isInsideLatexLineComment(text, fnMatch.index)) continue;
     const openBrace = fnMatch.index + fnMatch[0].length - 1;
     const closeBrace = findMatchingBrace(text, openBrace);
     if (closeBrace === null) continue;

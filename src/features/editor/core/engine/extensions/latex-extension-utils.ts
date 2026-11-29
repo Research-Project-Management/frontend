@@ -87,6 +87,7 @@ export function buildSortedDecorationSet(
  */
 export function createViewportDecorationPlugin(
   computeDecorations: (view: EditorView) => DecorationSet,
+  onDestroy?: () => void,
 ) {
   return ViewPlugin.fromClass(
     class {
@@ -104,6 +105,10 @@ export function createViewportDecorationPlugin(
         ) {
           this.decorations = computeDecorations(update.view);
         }
+      }
+
+      destroy(): void {
+        onDestroy?.();
       }
     },
     {

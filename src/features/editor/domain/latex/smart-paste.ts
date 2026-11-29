@@ -8,16 +8,26 @@
  *    -> Extracted as File object for asset upload and inserted as `\begin{figure}`
  */
 
+const LATEX_SPECIAL_ESCAPE_MAP: Readonly<Record<string, string>> = {
+  '\\': '\\textbackslash{}',
+  '&': '\\&',
+  '%': '\\%',
+  '$': '\\$',
+  '#': '\\#',
+  '_': '\\_',
+  '{': '\\{',
+  '}': '\\}',
+  '~': '\\textasciitilde{}',
+  '^': '\\textasciicircum{}',
+};
+
 /**
- * Escapes characters that have special meaning in LaTeX text mode.
+ * Escapes characters that have special meaning in LaTeX text mode in a single pass
+ * so `\textbackslash{}` braces are never double-escaped.
  */
 export function escapeLatex(text: string): string {
   if (!text) return '';
-  return text
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([&%$#_{}])/g, '\\$1')
-    .replace(/~/g, '\\textasciitilde{}')
-    .replace(/\^/g, '\\textasciicircum{}');
+  return text.replace(/[\\&%$#_{}~^]/g, (ch) => LATEX_SPECIAL_ESCAPE_MAP[ch] ?? ch);
 }
 
 /**

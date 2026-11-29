@@ -14,11 +14,11 @@ import { linter, type Diagnostic } from '@codemirror/lint';
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
 import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-graph';
+import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
-import { usePageStore } from '@/features/editor/core';
+import { getAllRegisteredEngines, usePageStore } from '@/features/editor/core';
 import { diagnosticsCoordinator } from '../coordinator/diagnostics.coordinator';
 import {
-  registerLatexLinterCacheReset,
   type LinterDiagnostic,
   type LinterOptions,
 } from '../model/latex-linter-core';
@@ -42,32 +42,74 @@ function hashLinterInput(text: string, options: LinterOptions = {}): string {
       : options.retractedCitationsMap
         ? Object.keys(options.retractedCitationsMap).length
         : 0;
-  return `${cacheEpoch}|${options.projectId ?? ''}|${options.docId ?? ''}|${options.filePath ?? 'main.tex'}|${text.length}:${h >>> 0}|${bibSig}|${labelSig}|${retractedSize}`;
+  return `${options.projectId ?? ''}|${options.docId ?? ''}|${options.filePath ?? 'main.tex'}|${text.length}:${h >>> 0}|${bibSig}|${labelSig}|${retractedSize}`;
 }
 
 interface ViewLinterCacheEntry {
   inputHash: string;
   diagnostics: Diagnostic[];
-  epoch: number;
 }
 
-let cacheEpoch = 0;
 const viewLinterCache = new WeakMap<EditorView, ViewLinterCacheEntry>();
+const viewBoundFileKeyCache = new WeakMap<EditorView, string>();
 
-registerLatexLinterCacheReset(() => {
-  cacheEpoch++;
-});
+function resolveFileKeyForView(view: EditorView, explicitFilePath?: string): string {
+  const trimmedExplicit = explicitFilePath?.trim();
+  if (trimmedExplicit) {
+    return trimmedExplicit;
+  }
+
+  const registeredEngines = getAllRegisteredEngines();
+  for (const [fileId, engine] of registeredEngines.entries()) {
+    if (engine.getView?.() === view) {
+      const modelPath = lruDocumentCache.getModel(fileId)?.filePath?.trim();
+      if (modelPath) {
+        viewBoundFileKeyCache.set(view, modelPath);
+        return modelPath;
+      }
+      const pageState = usePageStore.getState();
+      if (pageState.activeFilePage?.id === fileId) {
+        const activeKey =
+          pageState.activeFilePage.path || pageState.activeFilePage.title || fileId;
+        viewBoundFileKeyCache.set(view, activeKey);
+        return activeKey;
+      }
+      if (pageState.currentPage?.id === fileId) {
+        const rootKey = pageState.currentPage.title || fileId;
+        viewBoundFileKeyCache.set(view, rootKey);
+        return rootKey;
+      }
+      viewBoundFileKeyCache.set(view, fileId);
+      return fileId;
+    }
+  }
+
+  const cachedKey = viewBoundFileKeyCache.get(view);
+  if (cachedKey) {
+    return cachedKey;
+  }
+
+  const activeDoc = usePageStore.getState().getActiveDocument();
+  const fallbackKey = activeDoc?.path || activeDoc?.title || activeDoc?.id || '';
+  if (fallbackKey) {
+    viewBoundFileKeyCache.set(view, fallbackKey);
+  }
+  return fallbackKey;
+}
 
 function createLatexLinterPlugin(boundFilePath?: string) {
   return ViewPlugin.fromClass(
     class {
+      constructor(view: EditorView) {
+        resolveFileKeyForView(view, boundFilePath);
+      }
+
       update(update: ViewUpdate) {
         if (!update.docChanged) {
           return;
         }
 
-        const activeDoc = boundFilePath ? null : usePageStore.getState().getActiveDocument();
-        const fileKey = boundFilePath || activeDoc?.path || activeDoc?.title || activeDoc?.id;
+        const fileKey = resolveFileKeyForView(update.view, boundFilePath);
         if (!fileKey) {
           return;
         }
@@ -94,13 +136,10 @@ function createLatexLinterSource(
 ): (view: EditorView) => LinterDiagnostic[] {
   let instanceLastInputHash: string | null = null;
   let instanceLastDiagnostics: LinterDiagnostic[] = [];
-  let instanceEpoch = cacheEpoch;
 
   return (view: EditorView): LinterDiagnostic[] => {
     const text = view.state.doc.toString();
-    const pageState = usePageStore.getState();
-    const activeDoc = pageState.getActiveDocument();
-    const fileKey = boundFilePath || activeDoc?.path || activeDoc?.title || activeDoc?.id || 'main.tex';
+    const fileKey = resolveFileKeyForView(view, boundFilePath) || 'main.tex';
 
     const knownCitations = latexSymbolsIndex.getCitations();
     const knownBibKeys = knownCitations.length > 0 ? knownCitations.map((c: { key: string }) => c.key) : [];
@@ -115,12 +154,11 @@ function createLatexLinterSource(
     });
 
     const cachedForView = viewLinterCache.get(view);
-    if (cachedForView && cachedForView.epoch === cacheEpoch && cachedForView.inputHash === inputHash) {
+    if (cachedForView && cachedForView.inputHash === inputHash) {
       return cachedForView.diagnostics as LinterDiagnostic[];
     }
     if (
       !cachedForView &&
-      instanceEpoch === cacheEpoch &&
       instanceLastInputHash !== null &&
       inputHash === instanceLastInputHash
     ) {
@@ -136,11 +174,9 @@ function createLatexLinterSource(
 
     instanceLastInputHash = inputHash;
     instanceLastDiagnostics = results;
-    instanceEpoch = cacheEpoch;
     viewLinterCache.set(view, {
       inputHash,
       diagnostics: results,
-      epoch: cacheEpoch,
     });
 
     // Sync linter results into diagnosticsCoordinator so Gutter, Lens, and Coordinator Guards have unified state

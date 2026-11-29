@@ -20,7 +20,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { cn } from '@/shared/lib/utils';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import { CitationPickerCard } from './CitationCard';
@@ -85,6 +84,7 @@ export function CitationPickerListPane({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             onKeyDown={onKeyDown}
+            aria-label="Search references"
             placeholder="Search references..."
             className="pl-8 pr-7 h-8 text-xs bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-border focus:outline-none shadow-none rounded-md"
           />

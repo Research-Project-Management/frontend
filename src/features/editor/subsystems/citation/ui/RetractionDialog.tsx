@@ -14,6 +14,7 @@ import {
 } from '@/shared/components/ui/alert-dialog';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import type { RetractedItemInfo } from '../model/retraction';
+import { isSafeHttpUrl } from '../model/formatter';
 
 interface PendingRetractedCitation {
   entry: BibEntry;
@@ -61,17 +62,18 @@ export function CitationRetractionAlertDialog({
             Do you still want to add it?
           </AlertDialogDescription>
 
-          {pendingRetracted?.info.noticeUrl && (
-            <a
-              href={pendingRetracted.info.noticeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              <span>View retraction notice</span>
-              <ExternalLink className="size-3 shrink-0" />
-            </a>
-          )}
+          {pendingRetracted?.info.noticeUrl &&
+            isSafeHttpUrl(pendingRetracted.info.noticeUrl) && (
+              <a
+                href={pendingRetracted.info.noticeUrl.trim()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                <span>View retraction notice</span>
+                <ExternalLink className="size-3 shrink-0" />
+              </a>
+            )}
         </div>
 
         <AlertDialogFooter className="px-5 py-3 border-t border-border flex flex-row items-center justify-end gap-2 bg-background">

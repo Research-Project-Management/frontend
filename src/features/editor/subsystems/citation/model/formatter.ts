@@ -171,48 +171,60 @@ export function formatCitationSnippet(
   return formatter(citationKey);
 }
 
-interface ContributorNameInput {
-  literal?: string | null;
-  lastName?: string | null;
-  firstName?: string | null;
-  fullName?: string | null;
-  name?: string | null;
-}
+const SAFE_HTTP_URL_REGEX = /^https?:\/\//i;
+const LEADING_DOI_PREFIX_REGEX = /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i;
 
-function extractFamilyPartFromTokens(text: string): string {
-  const parts = text.split(WHITESPACE_SPLIT_REGEX);
-  if (parts.length === 1) return parts[0];
-  return VIETNAMESE_DIACRITIC_REGEX.test(text) ? parts[0] : parts[parts.length - 1];
+/**
+ * Validates that an external URL uses safe http(s) protocol (prevents javascript:/data: XSS).
+ */
+export function isSafeHttpUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  if (!SAFE_HTTP_URL_REGEX.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch (_err) {
+    // Reject malformed URLs
+    return false;
+  }
 }
 
 /**
- * Extracts author's family/surname with support for Vietnamese and East Asian naming order.
+ * Strips leading `https://(dx.)doi.org/` or `doi:` prefixes and builds a safe `https://doi.org/...`
+ * URL while preserving `/` path separators instead of encoding them into `%2F`.
  */
-function getAuthorFamilyName(c: ContributorNameInput | null | undefined): string {
-  if (!c) return 'Unknown';
-  if (c.literal) return c.literal;
-  const rawLast = (c.lastName || '').trim();
-  const rawFirst = (c.firstName || '').trim();
-  const rawFull = (c.fullName || c.name || '').trim();
-
-  if (rawFull) {
-    return extractFamilyPartFromTokens(rawFull);
+export function buildSafeDoiLink(rawDoi?: string | null): {
+  cleanDoi: string;
+  href: string | null;
+} {
+  if (!rawDoi || typeof rawDoi !== 'string') {
+    return { cleanDoi: '', href: null };
   }
-
-  if (rawLast) {
-    if (rawLast.includes(' ')) {
-      return extractFamilyPartFromTokens(rawLast);
-    }
-    if (rawFirst && VIETNAMESE_DIACRITIC_REGEX.test(rawFirst)) {
-      const firstParts = rawFirst.split(WHITESPACE_SPLIT_REGEX);
-      if (firstParts.length >= 1) {
-        return firstParts[0]; // Self-healing for inverted forms
+  const cleanDoi = rawDoi.trim().replace(LEADING_DOI_PREFIX_REGEX, '').trim();
+  if (!cleanDoi || /[\s<>"'`]/.test(cleanDoi)) {
+    return { cleanDoi, href: null };
+  }
+  const segments = cleanDoi.split('/').filter(Boolean);
+  if (segments.length === 0) {
+    return { cleanDoi, href: null };
+  }
+  const encodedPath = segments
+    .map((segment) => {
+      let decoded = segment;
+      try {
+        decoded = decodeURIComponent(segment);
+      } catch (_err) {
+        // Keep raw segment if percent-decoding fails
       }
-    }
-    return rawLast;
-  }
-
-  return rawFirst || 'Unknown';
+      return encodeURIComponent(decoded);
+    })
+    .join('/');
+  const href = `https://doi.org/${encodedPath}`;
+  return {
+    cleanDoi,
+    href: isSafeHttpUrl(href) ? href : null,
+  };
 }
 
 /**
@@ -399,23 +411,6 @@ export function formatBibEntryAuthorSummary(
     return `${parsed[0]} et al.`;
   }
   return 'Unknown author';
-}
-
-/**
- * Returns a human-readable summary string for an Item (e.g. for completion details).
- */
-export function formatItemAuthorSummary(item: Item): string {
-  if (!Array.isArray(item.contributors) || item.contributors.length === 0) {
-    return 'Unknown author';
-  }
-  const firstLastName = getAuthorFamilyName(item.contributors[0]);
-  if (item.contributors.length === 1) {
-    return firstLastName;
-  }
-  if (item.contributors.length === 2) {
-    return `${firstLastName} & ${getAuthorFamilyName(item.contributors[1])}`;
-  }
-  return `${firstLastName} et al.`;
 }
 
 /**

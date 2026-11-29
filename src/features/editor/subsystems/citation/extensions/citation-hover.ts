@@ -21,6 +21,8 @@ import {
   PANDOC_BRACKET_REGEX,
   isVietnameseAuthorName,
   formatInTextCitationPreview,
+  buildSafeDoiLink,
+  isSafeHttpUrl,
 } from '../model/formatter';
 import { formatRetractionReason } from '@/features/library/domain/system-views.policy';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
@@ -35,7 +37,6 @@ const PANDOC_AT_KEY_REGEX = /@([a-zA-Z0-9_:-]+)/g;
 export function citationHoverSource(
   view: EditorView,
   pos: number,
-  side: -1 | 1 = 1
 ): Tooltip | null {
   const line = view.state.doc.lineAt(pos);
   const lineText = line.text;
@@ -173,7 +174,8 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
   leftPills.appendChild(typeBadge);
 
   const keyPill = document.createElement('span');
-  keyPill.className = 'font-mono text-11 font-medium text-foreground bg-muted/60 px-1.5 py-0.5 rounded-sm';
+  keyPill.className =
+    'font-mono text-11 font-medium text-foreground bg-muted/60 border border-border/60 px-1.5 py-0.5 rounded-sm';
   keyPill.textContent = `@${entry.key || citeKey}`;
   leftPills.appendChild(keyPill);
 
@@ -194,8 +196,9 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
   } else if (entry.sourceFile) {
     const bibBtn = document.createElement('button');
     bibBtn.type = 'button';
-    bibBtn.className = 'font-mono text-10 text-primary hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0';
-    bibBtn.innerHTML = `<span>${escapeHtml(entry.sourceFile)}</span>`;
+    bibBtn.className =
+      'font-mono text-10 text-foreground hover:underline flex items-center gap-1 cursor-pointer bg-muted/60 border border-border/60 px-1.5 py-0.5 rounded-sm';
+    bibBtn.textContent = entry.sourceFile;
     bibBtn.title = `Open ${entry.sourceFile} (jump to definition)`;
     bibBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -230,9 +233,9 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
     alertBody.textContent = reasonDesc;
     alertBox.appendChild(alertBody);
 
-    if (entry.retractionNoticeUrl) {
+    if (entry.retractionNoticeUrl && isSafeHttpUrl(entry.retractionNoticeUrl)) {
       const noticeLink = document.createElement('a');
-      noticeLink.href = entry.retractionNoticeUrl;
+      noticeLink.href = entry.retractionNoticeUrl.trim();
       noticeLink.target = '_blank';
       noticeLink.rel = 'noopener noreferrer';
       noticeLink.className =
@@ -281,15 +284,25 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
   }
 
   if (entry.doi) {
-    const doiLink = document.createElement('a');
-    const cleanDoi = entry.doi.replace(/^https?:\/\/doi\.org\//i, '');
-    doiLink.href = `https://doi.org/${cleanDoi}`;
-    doiLink.target = '_blank';
-    doiLink.rel = 'noopener noreferrer';
-    doiLink.className =
-      'inline-flex items-center gap-1 text-primary hover:underline bg-primary/10 px-1.5 py-0.5 rounded-sm transition-colors';
-    doiLink.textContent = cleanDoi;
-    metaRow.appendChild(doiLink);
+    const { cleanDoi, href } = buildSafeDoiLink(entry.doi);
+    if (cleanDoi) {
+      const doiClasses =
+        'inline-flex items-center gap-1 font-mono text-11 text-foreground bg-muted/60 border border-border/60 px-1.5 py-0.5 rounded-sm transition-colors';
+      if (href) {
+        const doiLink = document.createElement('a');
+        doiLink.href = href;
+        doiLink.target = '_blank';
+        doiLink.rel = 'noopener noreferrer';
+        doiLink.className = `${doiClasses} hover:underline`;
+        doiLink.textContent = cleanDoi;
+        metaRow.appendChild(doiLink);
+      } else {
+        const doiSpan = document.createElement('span');
+        doiSpan.className = doiClasses;
+        doiSpan.textContent = cleanDoi;
+        metaRow.appendChild(doiSpan);
+      }
+    }
   }
 
   if (metaRow.children.length > 0) {

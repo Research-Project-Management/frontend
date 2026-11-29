@@ -4,7 +4,11 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
-import { formatCitationTypeBadge } from '../model/formatter';
+import {
+  formatCitationTypeBadge,
+  buildSafeDoiLink,
+  isSafeHttpUrl,
+} from '../model/formatter';
 
 export interface CitationDetailPaneProps {
   entry: BibEntry | null;
@@ -61,39 +65,51 @@ export function CitationDetailPane({ entry }: CitationDetailPaneProps) {
 
           <div className="grid grid-cols-[72px_1fr] gap-2 items-baseline">
             <dt className="text-muted-foreground">Cite key</dt>
-            <dd className="font-mono text-foreground select-text break-all">
-              {entry.key}
+            <dd className="min-w-0">
+              <span className="inline-block rounded-sm border border-border/60 bg-muted/60 px-1.5 py-0.5 font-mono text-11 text-foreground select-text break-all">
+                {entry.key}
+              </span>
             </dd>
           </div>
 
-          {entry.doi && (
-            <div className="grid grid-cols-[72px_1fr] gap-2 items-baseline">
-              <dt className="text-muted-foreground">DOI</dt>
-              <dd className="min-w-0">
-                <a
-                  href={`https://doi.org/${encodeURIComponent(entry.doi)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-primary hover:underline break-all"
-                >
-                  <span>{entry.doi}</span>
-                  <ExternalLink className="size-3 shrink-0" />
-                </a>
-              </dd>
-            </div>
-          )}
+          {entry.doi && (() => {
+            const { cleanDoi, href } = buildSafeDoiLink(entry.doi);
+            if (!cleanDoi) return null;
+            return (
+              <div className="grid grid-cols-[72px_1fr] gap-2 items-baseline">
+                <dt className="text-muted-foreground">DOI</dt>
+                <dd className="min-w-0">
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm border border-border/60 bg-muted/60 px-1.5 py-0.5 font-mono text-11 text-foreground hover:underline break-all"
+                    >
+                      <span>{cleanDoi}</span>
+                      <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+                    </a>
+                  ) : (
+                    <span className="inline-block rounded-sm border border-border/60 bg-muted/60 px-1.5 py-0.5 font-mono text-11 text-foreground break-all">
+                      {cleanDoi}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            );
+          })()}
 
-          {!entry.doi && entry.url && (
+          {!entry.doi && entry.url && isSafeHttpUrl(entry.url) && (
             <div className="grid grid-cols-[72px_1fr] gap-2 items-baseline">
               <dt className="text-muted-foreground">Link</dt>
               <dd className="min-w-0">
                 <a
-                  href={entry.url}
+                  href={entry.url.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline break-all"
                 >
-                  <span className="truncate max-w-[290px]">{entry.url}</span>
+                  <span className="truncate max-w-[290px]">{entry.url.trim()}</span>
                   <ExternalLink className="size-3 shrink-0" />
                 </a>
               </dd>

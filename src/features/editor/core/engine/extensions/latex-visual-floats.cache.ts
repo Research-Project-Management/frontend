@@ -15,6 +15,18 @@ const PREVIEWABLE_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'sv
 const MAX_CACHED_IMAGE_BLOBS = memoryGovernor.getBudget().maxVisualFigureBlobs;
 const figureBlobUrlCache = new Map<string, string>();
 const pendingBlobRequests = new Map<string, Promise<string | null>>();
+let figureBlobCacheEpoch = 0;
+
+function safeRevokeObjectUrl(blobUrl: string): void {
+  if (!blobUrl || typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function') {
+    return;
+  }
+  try {
+    URL.revokeObjectURL(blobUrl);
+  } catch (_err) {
+    // Ignore revocation errors on already-revoked or synthetic test URLs
+  }
+}
 
 export function getVisualFigureBlobCacheSize(): number {
   return figureBlobUrlCache.size;
@@ -29,15 +41,10 @@ export function getCachedFigureBlobUrl(resolvedUrl: string): string | undefined 
  * so switching projects or logging out reclaims native browser blob memory immediately.
  */
 export function clearVisualFigureBlobCache(): void {
+  figureBlobCacheEpoch += 1;
   pendingBlobRequests.clear();
   for (const blobUrl of figureBlobUrlCache.values()) {
-    if (blobUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-      try {
-        URL.revokeObjectURL(blobUrl);
-      } catch {
-        // Ignore revocation errors
-      }
-    }
+    safeRevokeObjectUrl(blobUrl);
   }
   figureBlobUrlCache.clear();
 }
@@ -128,7 +135,7 @@ export function resolveProjectImageAssetUrl(latexPath: string): string | null {
       bestItem.pageId || pageState.rootPageId || pageState.parentPageId || undefined;
     const streamUrl = filestore.getStreamUrl(projectOrSpaceId, fileId, pageId);
     return resolveFileUrl(streamUrl) || null;
-  } catch {
+  } catch (_err) {
     return null;
   }
 }
@@ -140,31 +147,39 @@ export async function loadAuthorizedImageBlobUrl(resolvedUrl: string): Promise<s
   const inflight = pendingBlobRequests.get(resolvedUrl);
   if (inflight) return inflight;
 
+  const requestEpoch = figureBlobCacheEpoch;
   const promise = (async (): Promise<string | null> => {
     try {
       if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
         return null;
       }
       const res = await fetchAuthorized(resolvedUrl);
-      if (!res.ok) return null;
+      if (!res.ok || requestEpoch !== figureBlobCacheEpoch) return null;
       const blob = await res.blob();
+      if (requestEpoch !== figureBlobCacheEpoch) return null;
       const blobUrl = URL.createObjectURL(blob);
+      if (requestEpoch !== figureBlobCacheEpoch) {
+        safeRevokeObjectUrl(blobUrl);
+        return null;
+      }
       if (figureBlobUrlCache.size >= MAX_CACHED_IMAGE_BLOBS) {
         const oldestKey = figureBlobUrlCache.keys().next().value;
         if (oldestKey) {
           const oldestUrl = figureBlobUrlCache.get(oldestKey);
           figureBlobUrlCache.delete(oldestKey);
-          if (oldestUrl && typeof URL.revokeObjectURL === 'function') {
-            URL.revokeObjectURL(oldestUrl);
+          if (oldestUrl) {
+            safeRevokeObjectUrl(oldestUrl);
           }
         }
       }
       figureBlobUrlCache.set(resolvedUrl, blobUrl);
       return blobUrl;
-    } catch {
+    } catch (_err) {
       return null;
     } finally {
-      pendingBlobRequests.delete(resolvedUrl);
+      if (pendingBlobRequests.get(resolvedUrl) === promise) {
+        pendingBlobRequests.delete(resolvedUrl);
+      }
     }
   })();
 

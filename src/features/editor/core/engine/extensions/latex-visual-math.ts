@@ -65,7 +65,7 @@ function renderKaTeXCached(formula: string, displayMode: boolean): string | null
     }
     katexHtmlCache.set(key, html);
     return html;
-  } catch {
+  } catch (_err) {
     return null;
   }
 }
@@ -152,11 +152,40 @@ interface MathSpan {
 const DISPLAY_DOLLAR_REGEX = /(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$/g;
 const BRACKET_MATH_REGEX = /(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g;
 const ENV_MATH_REGEX = /\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}([\s\S]*?)\\end\{\1\}/g;
-const INLINE_DOLLAR_REGEX = /(?<!\\|\$)\$(?!\$)([^\$\n]+?)(?<!\\|\$)\$(?!\$)/g;
+const INLINE_DOLLAR_REGEX = /(?<!\\|\$)\$(?!\$)([^$\n]+?)(?<!\\|\$)\$(?!\$)/g;
 const CE_PREFIX_REGEX = /\\ce\{/g;
 
-function findMathSpans(text: string, offset: number): MathSpan[] {
+/**
+ * Replaces unescaped `% ...` LaTeX line comments with equal-length spaces so
+ * regex offsets remain 1:1 with the source slice while commented-out math is skipped.
+ */
+function maskLatexCommentsPreservingOffsets(text: string): string {
+  if (text.indexOf('%') === -1) return text;
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '%') {
+      let backslashes = 0;
+      for (let j = i - 1; j >= 0 && text[j] === '\\'; j--) {
+        backslashes++;
+      }
+      if (backslashes % 2 === 0) {
+        const lineEnd = text.indexOf('\n', i);
+        const end = lineEnd === -1 ? text.length : lineEnd;
+        out += ' '.repeat(end - i);
+        i = end;
+        continue;
+      }
+    }
+    out += text[i];
+    i++;
+  }
+  return out;
+}
+
+function findMathSpans(rawText: string, offset: number): MathSpan[] {
   const spans: MathSpan[] = [];
+  const text = maskLatexCommentsPreservingOffsets(rawText);
   const hasDollar = text.indexOf('$') !== -1;
   const hasBackslash = text.indexOf('\\') !== -1;
 

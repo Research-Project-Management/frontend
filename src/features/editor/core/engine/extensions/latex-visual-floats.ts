@@ -396,7 +396,7 @@ class FigureCardWidget extends WidgetType {
               const rawSlice = view.state.doc.sliceString(from, to);
               const updatedSlice = rawSlice.replace(
                 /(\\caption(?:\[[^\]]*\])?\{)[^{}]*(\})/,
-                `$1${nextCap}$2`,
+                (_, prefix: string, suffix: string) => `${prefix}${nextCap}${suffix}`,
               );
               if (updatedSlice !== rawSlice) {
                 view.dispatch({

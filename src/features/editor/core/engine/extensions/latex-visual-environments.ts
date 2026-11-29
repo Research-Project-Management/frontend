@@ -145,7 +145,7 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
       const beginMatch = BEGIN_ENV_RE.exec(text);
       if (beginMatch) {
         stack.push({ kind: beginMatch[1] as EnvKind, counter: 0 });
-        if (isVisible) {
+        if (isVisible && !isCursorOnLine) {
           pending.push({ from: line.from, to: line.from, deco: DECO_HIDDEN_LINE });
           if (line.to > line.from) {
             pending.push({ from: line.from, to: line.to, deco: DECO_HIDDEN_INLINE_SAFE });
@@ -163,7 +163,7 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
             break;
           }
         }
-        if (isVisible) {
+        if (isVisible && !isCursorOnLine) {
           pending.push({ from: line.from, to: line.from, deco: DECO_HIDDEN_LINE });
           if (line.to > line.from) {
             pending.push({ from: line.from, to: line.to, deco: DECO_HIDDEN_INLINE_SAFE });

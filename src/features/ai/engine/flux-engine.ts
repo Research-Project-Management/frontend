@@ -90,10 +90,7 @@ function buildEditorPatchesWidget(
 ): EditorPatchesWidget {
   return {
     type: 'editor_patches',
-    title:
-      patches.length === 1
-        ? 'Proposed LaTeX Edit'
-        : `Proposed LaTeX Edits (${patches.length})`,
+    title: patches.length === 1 ? 'Proposed LaTeX Edit' : 'Proposed LaTeX Edits',
     patches: [...patches],
     ...(streaming ? { streaming: true } : {}),
   };

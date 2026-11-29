@@ -31,13 +31,7 @@ import {
   LATEX_DOCUMENTCLASSES,
   LATEX_COMMANDS,
 } from './latex-autocomplete.data';
-
-export {
-  LATEX_ENVIRONMENTS,
-  LATEX_PACKAGES,
-  LATEX_DOCUMENTCLASSES,
-  LATEX_COMMANDS,
-};
+import { stripUnescapedLatexComment } from './latex-extension-utils';
 
 // ── 5. Helper Functions ──────────────────────────────────────────────────────
 
@@ -68,7 +62,6 @@ const LATEX_COMMANDS_NO_SLASH: readonly Completion[] = LATEX_COMMANDS.map((c) =>
   label: c.label.replace(/^\\/, ''),
 }));
 
-const COMMENT_STRIP_REGEX = /(^|[^\\])%.*$/gm;
 const ENV_PAIR_REGEX = /\\(begin|end)\{([a-zA-Z*0-9_]+)\}/g;
 const END_MATCH_REGEX = /\\end\{[a-zA-Z*0-9_]*/;
 const BEGIN_MATCH_REGEX = /\\begin\{[a-zA-Z*0-9_]*/;
@@ -134,28 +127,39 @@ function getProjectImageFiles(query: string): string[] {
 }
 
 /**
- * Scans backward from the cursor to find the stack of open, unclosed environments.
- * Used for smart \end{...} auto-completion with the exact matching tag.
+ * Scans lines up to `pos` in the CodeMirror `Text` tree without allocating a flattened
+ * 20KB string or running a multiline comment-stripping `.replace()`.
  */
-function findUnclosedEnvironments(docText: string): string[] {
-  // Strip comments (% ...) to prevent matching commented-out environments
-  const clean = docText.replace(COMMENT_STRIP_REGEX, '$1');
+function findUnclosedEnvironmentsInDoc(
+  doc: CompletionContext['state']['doc'],
+  pos: number,
+  maxCharsBack = 20_000,
+): string[] {
+  const endLine = doc.lineAt(Math.max(0, Math.min(pos, doc.length)));
+  const minPos = Math.max(0, pos - maxCharsBack);
+  const startLineNum = doc.lineAt(minPos).number;
 
-  ENV_PAIR_REGEX.lastIndex = 0;
   const stack: string[] = [];
-  let match: RegExpExecArray | null;
+  for (let l = startLineNum; l <= endLine.number; l++) {
+    const lineObj = l === endLine.number ? endLine : doc.line(l);
+    const rawSlice = l === endLine.number ? lineObj.text.slice(0, pos - lineObj.from) : lineObj.text;
+    if (rawSlice.indexOf('\\') === -1) continue;
 
-  while ((match = ENV_PAIR_REGEX.exec(clean)) !== null) {
-    const kind = match[1];
-    const env = match[2];
-    if (kind === 'begin') {
-      stack.push(env);
-    } else if (kind === 'end') {
-      const idx = stack.lastIndexOf(env);
-      if (idx !== -1) {
-        stack.splice(idx, 1);
-      } else if (stack.length > 0) {
-        stack.pop();
+    const clean = stripUnescapedLatexComment(rawSlice);
+    ENV_PAIR_REGEX.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = ENV_PAIR_REGEX.exec(clean)) !== null) {
+      const kind = match[1];
+      const env = match[2];
+      if (kind === 'begin') {
+        stack.push(env);
+      } else if (kind === 'end') {
+        const idx = stack.lastIndexOf(env);
+        if (idx !== -1) {
+          stack.splice(idx, 1);
+        } else if (stack.length > 0) {
+          stack.pop();
+        }
       }
     }
   }
@@ -173,9 +177,7 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     const hasClosingBrace = context.state.sliceDoc(context.pos, context.pos + 1) === '}';
     const to = hasClosingBrace ? context.pos + 1 : context.pos;
 
-    const precedingLimit = Math.max(0, context.pos - 20000);
-    const precedingText = context.state.doc.sliceString(precedingLimit, context.pos);
-    const unclosedStack = findUnclosedEnvironments(precedingText);
+    const unclosedStack = findUnclosedEnvironmentsInDoc(context.state.doc, context.pos);
 
     const latestUnclosed = unclosedStack.length > 0 ? unclosedStack[unclosedStack.length - 1] : null;
     const unclosedSet = new Set(unclosedStack);

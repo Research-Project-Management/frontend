@@ -12,12 +12,14 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
-  ViewPlugin,
-  type ViewUpdate,
   WidgetType,
 } from '@codemirror/view';
-import { RangeSetBuilder, type Extension } from '@codemirror/state';
-import { findBeginDocumentLine } from './latex-visual-document-shell';
+import { type Extension } from '@codemirror/state';
+import {
+  buildSortedDecorationSet,
+  createViewportDecorationPlugin,
+  findBeginDocumentLine,
+} from './latex-extension-utils';
 
 class ListMarkerWidget extends WidgetType {
   constructor(
@@ -101,24 +103,7 @@ interface EnvStackFrame {
   counter: number;
 }
 
-class VisualEnvironmentsPlugin {
-  decorations: DecorationSet;
-
-  constructor(view: EditorView) {
-    this.decorations = this.computeDecorations(view);
-  }
-
-  update(update: ViewUpdate): void {
-    if (
-      update.docChanged ||
-      update.viewportChanged ||
-      update.selectionSet
-    ) {
-      this.decorations = this.computeDecorations(update.view);
-    }
-  }
-
-  private computeDecorations(view: EditorView): DecorationSet {
+function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
     const doc = view.state.doc;
     if (doc.length === 0) return Decoration.none;
 
@@ -291,45 +276,34 @@ class VisualEnvironmentsPlugin {
       }
     }
 
-    pending.sort((a, b) => {
-      if (a.from !== b.from) return a.from - b.from;
-      if (a.deco.startSide !== b.deco.startSide) return a.deco.startSide - b.deco.startSide;
-      return b.to - a.to;
-    });
-
-    const builder = new RangeSetBuilder<Decoration>();
-    for (const item of pending) {
-      builder.add(item.from, item.to, item.deco);
-    }
-    return builder.finish();
-  }
+  return buildSortedDecorationSet(pending);
 }
 
 const DECO_HIDDEN_INLINE_SAFE = DECO_SYNTAX_HIDE;
 
-const visualEnvironmentsTheme = EditorView.baseTheme({
+const visualEnvironmentsTheme = EditorView.theme({
   '.cm-visual-comment-text': {
     color: 'color-mix(in srgb, var(--success) 55%, var(--muted-foreground))',
   },
-  '.cm-visual-quote-line': {
+  '.cm-line.cm-visual-quote-line': {
     borderLeft: '1px solid var(--border)',
-    paddingLeft: '16px !important',
+    paddingLeft: '16px',
     marginLeft: '4px',
     color: 'var(--muted-foreground)',
     fontStyle: 'italic',
     backgroundColor: 'color-mix(in oklch, var(--muted) 40%, transparent)',
   },
-  '.cm-visual-list-line': {
-    paddingLeft: '24px !important',
+  '.cm-line.cm-visual-list-line': {
+    paddingLeft: '24px',
   },
-  '.cm-visual-list-d2': {
-    paddingLeft: '42px !important',
+  '.cm-line.cm-visual-list-d2': {
+    paddingLeft: '42px',
   },
-  '.cm-visual-list-d3': {
-    paddingLeft: '60px !important',
+  '.cm-line.cm-visual-list-d3': {
+    paddingLeft: '60px',
   },
-  '.cm-visual-list-d4': {
-    paddingLeft: '78px !important',
+  '.cm-line.cm-visual-list-d4': {
+    paddingLeft: '78px',
   },
   '.cm-visual-list-bullet': {
     display: 'inline-block',
@@ -347,9 +321,9 @@ const visualEnvironmentsTheme = EditorView.baseTheme({
   },
 });
 
-const visualEnvironmentsPlugin = ViewPlugin.fromClass(VisualEnvironmentsPlugin, {
-  decorations: (v) => v.decorations,
-});
+const visualEnvironmentsPlugin = createViewportDecorationPlugin(
+  computeVisualEnvironmentDecorations,
+);
 
 export const latexVisualEnvironments = (): Extension => [
   visualEnvironmentsPlugin,

@@ -21,7 +21,11 @@ import {
   type ViewUpdate,
   WidgetType,
 } from '@codemirror/view';
-import { RangeSetBuilder, type Extension } from '@codemirror/state';
+import { type Extension } from '@codemirror/state';
+import {
+  buildSortedDecorationSet,
+  findBeginDocumentLine,
+} from './latex-extension-utils';
 
 // ── Types & Matches ──────────────────────────────────────────────────────────
 
@@ -93,7 +97,7 @@ export function cleanInlineLatexText(raw: string): string {
     .trim();
 }
 
-const HEADING_PREFIX_REGEX = /\\(title|chapter|section|subsection|subsubsection|paragraph)\*?\{/g;
+const HEADING_PREFIX_REGEX = /\\(chapter|section|subsection|subsubsection|paragraph)\*?\{/g;
 const INLINE_CMD_PREFIX_REGEX = /\\(textbf|textit|emph|underline|texttt|textsc)\{/g;
 const INLINE_LABEL_REGEX = /\\label\{([^{}]*)\}/g;
 const INLINE_INPUT_REGEX = /\\(?:input|include)\{([^{}]*)\}/g;
@@ -181,7 +185,7 @@ const INLINE_DECO_BY_CMD: Record<string, Decoration> = {
 
 // ── Visual Decorations Theme ──────────────────────────────────────────────────
 
-const visualHeadingsTheme = EditorView.baseTheme({
+const visualHeadingsTheme = EditorView.theme({
   // Line classes: gentle line height and vertical breathing room without altering font metrics
   '.cm-visual-line-chapter, .cm-visual-chapter': {
     lineHeight: '1.3',
@@ -304,12 +308,11 @@ class VisualHeadingsPlugin {
   }
 
   private computeDecorations(view: EditorView): DecorationSet {
-    const builder = new RangeSetBuilder<Decoration>();
     const doc = view.state.doc;
 
     // Fast return if document is empty
     if (doc.length === 0) {
-      return builder.finish();
+      return Decoration.none;
     }
 
     // Collect all decorations in sorted order
@@ -321,11 +324,15 @@ class VisualHeadingsPlugin {
     const pending: PendingDecoration[] = [];
     const seenLines = new Set<number>();
 
+    // Never apply visual heading/inline decorations inside the LaTeX preamble (0 .. \begin{document})
+    const preambleEndLine = findBeginDocumentLine(doc)?.number ?? 0;
+
     for (const { from, to } of view.visibleRanges) {
       const startLine = doc.lineAt(from);
       const endLine = doc.lineAt(to);
 
       for (let l = startLine.number; l <= endLine.number; l++) {
+        if (l <= preambleEndLine) continue;
         if (seenLines.has(l)) continue;
         seenLines.add(l);
         const line = doc.line(l);
@@ -479,21 +486,7 @@ class VisualHeadingsPlugin {
       }
     }
 
-    // Sort pending decorations:
-    // 1. start position ascending (from)
-    // 2. outer/longer ranges before inner ranges (b.to - a.to)
-    pending.sort((a, b) => {
-      if (a.from !== b.from) return a.from - b.from;
-      if (a.deco.startSide !== b.deco.startSide) return a.deco.startSide - b.deco.startSide;
-      if (a.to !== b.to) return b.to - a.to;
-      return 0;
-    });
-
-    for (const item of pending) {
-      builder.add(item.from, item.to, item.deco);
-    }
-
-    return builder.finish();
+    return buildSortedDecorationSet(pending);
   }
 }
 

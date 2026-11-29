@@ -138,11 +138,16 @@ export function findErrorAt(view: EditorView, pos: number): SpellErrorRange | nu
   return found;
 }
 
-export const spellingTheme = EditorView.baseTheme({
+export const spellingTheme = EditorView.theme({
   '.cm-spell-error': {
-    textDecoration: 'underline wavy #ef4444',
+    textDecorationLine: 'underline',
+    textDecorationStyle: 'wavy',
+    textDecorationColor: 'var(--destructive, #ef4444)',
     textDecorationThickness: '1.5px',
     textUnderlineOffset: '2.5px',
     cursor: 'text',
+  },
+  '.cm-spell-error::selection': {
+    textDecorationColor: 'var(--destructive, #ef4444)',
   },
 });

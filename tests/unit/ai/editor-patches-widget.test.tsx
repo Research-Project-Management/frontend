@@ -102,7 +102,12 @@ describe('SSE meta widget decoding & EditorPatchesCard', () => {
       />,
     );
 
-    expect(screen.getByText('Proposed LaTeX Edits (2)')).toBeInTheDocument();
+    expect(screen.getByText('Proposed LaTeX Edits')).toBeInTheDocument();
+    expect(screen.getByText('2 files changed')).toBeInTheDocument();
+
+    // Expand the summary row to reveal individual file diffs
+    fireEvent.click(screen.getByRole('button', { name: /2 files changed/i }));
+
     expect(screen.getByText('main.tex')).toBeInTheDocument();
     expect(screen.getByText('sections/method.tex')).toBeInTheDocument();
     expect(screen.getByText('L10-12')).toBeInTheDocument();
@@ -115,9 +120,9 @@ describe('SSE meta widget decoding & EditorPatchesCard', () => {
     fireEvent.click(reviewButtons[1]);
     expect(onReview).toHaveBeenCalledWith(patches[1]);
 
-    const applyAllBtn = screen.getByRole('button', { name: /Apply All/i });
-    fireEvent.click(applyAllBtn);
-    expect(onApplyAll).toHaveBeenCalledWith(patches);
+    const mainReviewBtn = screen.getByRole('button', { name: /^Review$/i });
+    fireEvent.click(mainReviewBtn);
+    expect(onReview).toHaveBeenCalledWith(patches[0]);
   });
 
   it('decodes editor-patch-preview frames and toggles Live preview badge by streaming state', () => {

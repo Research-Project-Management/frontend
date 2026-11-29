@@ -82,6 +82,10 @@ export const commentKeys = {
     ['page-comments', docId, 'resolved', 'infinite', limit] as const,
 };
 
+function isListCommentQuery(queryKey: readonly unknown[]): boolean {
+  return queryKey[3] !== 'infinite';
+}
+
 const STALE_TIME = 30_000;
 const GC_TIME = 5 * 60_000;
 
@@ -161,7 +165,12 @@ export const useCreateComment = (customClient?: QueryClient) => {
       },
       onMutate: async ({ pageId, content, line, lineEnd }) => {
         await queryClient.cancelQueries({ queryKey: ['page-comments', pageId] });
-        const previousData = queryClient.getQueriesData<PageComment[]>({ queryKey: ['page-comments', pageId] });
+        const listFilter = {
+          queryKey: ['page-comments', pageId],
+          predicate: (query: { queryKey: readonly unknown[] }) =>
+            isListCommentQuery(query.queryKey) && query.queryKey[2] !== 'resolved',
+        };
+        const previousData = queryClient.getQueriesData<PageComment[]>(listFilter);
 
         const cachedUser = getCachedUser();
         const optimisticComment: PageComment = {
@@ -182,7 +191,7 @@ export const useCreateComment = (customClient?: QueryClient) => {
         };
 
         queryClient.setQueriesData<PageComment[]>(
-          { queryKey: ['page-comments', pageId] },
+          listFilter,
           (old) => {
             if (!old) return [optimisticComment];
             if (!Array.isArray(old)) return old;
@@ -203,9 +212,9 @@ export const useCreateComment = (customClient?: QueryClient) => {
       onSettled: (_data, _err, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
         if (variables.projectId) {
-          queryClient.invalidateQueries({ queryKey: ['project-review-overview', variables.projectId] });
+          queryClient.invalidateQueries({ queryKey: ['review-overview', variables.projectId] });
         } else {
-          queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+          queryClient.invalidateQueries({ queryKey: ['review-overview'] });
         }
       },
     },
@@ -236,12 +245,16 @@ export const useUpdateComment = (customClient?: QueryClient) => {
       },
       onMutate: async ({ pageId, commentId, content, status }) => {
         await queryClient.cancelQueries({ queryKey: ['page-comments', pageId] });
-        const previousData = queryClient.getQueriesData<PageComment[]>({ queryKey: ['page-comments', pageId] });
+        const listFilter = {
+          queryKey: ['page-comments', pageId],
+          predicate: (query: { queryKey: readonly unknown[] }) => isListCommentQuery(query.queryKey),
+        };
+        const previousData = queryClient.getQueriesData<PageComment[]>(listFilter);
 
         queryClient.setQueriesData<PageComment[]>(
-          { queryKey: ['page-comments', pageId] },
+          listFilter,
           (old) =>
-            old
+            Array.isArray(old)
               ? old.map((c) =>
                   c.id === commentId
                     ? {
@@ -268,9 +281,9 @@ export const useUpdateComment = (customClient?: QueryClient) => {
       onSettled: (_data, _err, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
         if (variables.projectId) {
-          queryClient.invalidateQueries({ queryKey: ['project-review-overview', variables.projectId] });
+          queryClient.invalidateQueries({ queryKey: ['review-overview', variables.projectId] });
         } else {
-          queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+          queryClient.invalidateQueries({ queryKey: ['review-overview'] });
         }
       },
     },
@@ -294,11 +307,15 @@ export const useDeleteComment = (customClient?: QueryClient) => {
       },
       onMutate: async ({ pageId, commentId }) => {
         await queryClient.cancelQueries({ queryKey: ['page-comments', pageId] });
-        const previousData = queryClient.getQueriesData<PageComment[]>({ queryKey: ['page-comments', pageId] });
+        const listFilter = {
+          queryKey: ['page-comments', pageId],
+          predicate: (query: { queryKey: readonly unknown[] }) => isListCommentQuery(query.queryKey),
+        };
+        const previousData = queryClient.getQueriesData<PageComment[]>(listFilter);
 
         queryClient.setQueriesData<PageComment[]>(
-          { queryKey: ['page-comments', pageId] },
-          (old) => (old ? old.filter((c) => c.id !== commentId) : old),
+          listFilter,
+          (old) => (Array.isArray(old) ? old.filter((c) => c.id !== commentId) : old),
         );
 
         return { previousData, pageId };
@@ -313,7 +330,7 @@ export const useDeleteComment = (customClient?: QueryClient) => {
       },
       onSettled: (_data, _err, vars) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -338,7 +355,7 @@ export const useAddReply = (customClient?: QueryClient) => {
       },
       onSuccess: (_, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
       onError: (err: Error | unknown, variables) => {
         toast.error((err as Error)?.message || 'Failed to add reply', { id: `reply-${variables.commentId}` });
@@ -366,12 +383,16 @@ export const useResolveComment = (customClient?: QueryClient) => {
       },
       onMutate: async ({ pageId, commentId, resolved }) => {
         await queryClient.cancelQueries({ queryKey: ['page-comments', pageId] });
-        const previousData = queryClient.getQueriesData<PageComment[]>({ queryKey: ['page-comments', pageId] });
+        const listFilter = {
+          queryKey: ['page-comments', pageId],
+          predicate: (query: { queryKey: readonly unknown[] }) => isListCommentQuery(query.queryKey),
+        };
+        const previousData = queryClient.getQueriesData<PageComment[]>(listFilter);
 
         queryClient.setQueriesData<PageComment[]>(
-          { queryKey: ['page-comments', pageId] },
+          listFilter,
           (old) =>
-            old
+            Array.isArray(old)
               ? old.map((c) =>
                   c.id === commentId ? { ...c, status: (resolved ? 'resolved' : 'open') as CommentStatus } : c,
                 )
@@ -390,7 +411,7 @@ export const useResolveComment = (customClient?: QueryClient) => {
       },
       onSettled: (_data, _err, vars) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -415,7 +436,7 @@ export const useDeleteReply = (customClient?: QueryClient) => {
       },
       onSuccess: (_, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
       onError: (err: Error | unknown, variables) => {
         toast.error((err as Error)?.message || 'Failed to delete reply', { id: `reply-${variables.replyId}` });
@@ -445,7 +466,7 @@ export const useUpdateReply = (customClient?: QueryClient) => {
       },
       onSuccess: (_, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['project-review-overview'] });
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
       onError: (err: Error | unknown, variables) => {
         toast.error((err as Error)?.message || 'Failed to update reply', { id: `reply-${variables.replyId}` });

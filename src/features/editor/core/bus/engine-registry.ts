@@ -18,6 +18,7 @@ export const NOOP_EDITOR_ENGINE: IEditorEngine = Object.freeze({
   getSelectedText: () => '',
   insertText: () => undefined,
   replaceRange: () => undefined,
+  applyBatchChanges: () => undefined,
   proposeDiff: () => undefined,
   clearDiff: () => undefined,
   acceptDiff: () => undefined,

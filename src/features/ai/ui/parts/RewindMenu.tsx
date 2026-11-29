@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { History, Loader2, RotateCcw } from 'lucide-react';
-import { toast } from 'sonner';
+import { aiNotify } from '../../engine/notify';
 import { fluxTransport } from '../../engine/queries';
 
 export interface RewindCheckpointItem {
@@ -81,7 +81,7 @@ export function RewindMenu({
         ckpt.checkpoint_id,
         spaceId,
       );
-      toast.success(`Rewound conversation to ${res.message_count} message(s)`);
+      aiNotify.rewound();
       setOpen(false);
       onRewound?.(res.message_count);
     } catch (err) {

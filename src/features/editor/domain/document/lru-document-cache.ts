@@ -559,9 +559,7 @@ export class LRUDocumentCache {
     if (model) {
       this.totalBytes = Math.max(0, this.totalBytes - measureUtf8Bytes(model.content));
       for (const listener of this.evictionListeners) {
-        try {
-          listener(fileId, model);
-        } catch {}
+        safeInvoke(() => listener(fileId, model));
       }
       model.yText = null;
       this.notify(fileId, undefined);
@@ -571,28 +569,30 @@ export class LRUDocumentCache {
   private notify(fileId?: string, model?: DocumentModelState): void {
     this.version++;
     for (const listener of this.listeners) {
-      try {
-        listener(fileId, model);
-      } catch {}
+      safeInvoke(() => listener(fileId, model));
     }
     if (fileId !== undefined) {
       const targetListeners = this.fileListeners.get(fileId);
       if (targetListeners) {
         for (const listener of targetListeners) {
-          try {
-            listener();
-          } catch {}
+          safeInvoke(() => listener());
         }
       }
     } else {
       for (const set of this.fileListeners.values()) {
         for (const listener of set) {
-          try {
-            listener();
-          } catch {}
+          safeInvoke(() => listener());
         }
       }
     }
+  }
+}
+
+function safeInvoke(fn: () => void): void {
+  try {
+    fn();
+  } catch (_err) {
+    // Listener failures are isolated: they must not break cache bookkeeping
   }
 }
 

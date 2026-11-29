@@ -39,12 +39,15 @@ import {
   resolveProjectImageAssetUrl,
 } from './latex-visual-floats.cache';
 import {
+  cacheFloatBlocksForDoc,
   findFloatBlocks,
   parseFigureMetadata,
   stripLatexLineComments,
   type FigureMetadata,
+  type FloatBlockMatch,
 } from './latex-visual-floats.parser';
 import { cleanInlineLatexText } from './latex-visual-headings';
+import { isSafeIncrementalDocTransaction } from './latex-extension-utils';
 
 export {
   clearVisualFigureBlobCache,
@@ -91,6 +94,43 @@ function focusRawLatex(view: EditorView, pos: number): void {
   view.focus();
 }
 
+function createEditableFloatCaption(
+  captionText: string,
+  readOnly: boolean,
+  onCommit: (nextCaption: string) => void,
+): HTMLDivElement {
+  const captionEl = document.createElement('div');
+  captionEl.className = 'cm-visual-float-caption';
+  captionEl.textContent = captionText;
+  if (!readOnly) {
+    captionEl.contentEditable = 'true';
+    captionEl.spellcheck = false;
+    captionEl.title = 'Click to edit caption inline';
+    const stopEvt = (e: Event) => e.stopPropagation();
+    captionEl.addEventListener('mousedown', stopEvt);
+    captionEl.addEventListener('click', stopEvt);
+    captionEl.addEventListener('dblclick', stopEvt);
+    captionEl.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        captionEl.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        captionEl.textContent = captionText;
+        captionEl.blur();
+      }
+    });
+    captionEl.addEventListener('blur', () => {
+      const nextCap = (captionEl.textContent ?? '').trim();
+      if (nextCap && nextCap !== captionText) {
+        onCommit(nextCap);
+      }
+    });
+  }
+  return captionEl;
+}
+
 function createImageSvgIcon(): SVGSVGElement {
   const svgNs = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNs, 'svg');
@@ -124,13 +164,35 @@ function createImageSvgIcon(): SVGSVGElement {
 
 interface FloatCardShellOptions {
   readonly view: EditorView;
-  readonly blockFrom: number;
+  readonly resolveRange: () => { from: number; to: number };
   readonly kindClass: string;
   readonly metaText?: string;
   readonly label?: string;
   readonly wizardButtonLabel?: string;
   readonly wizardButtonTitle?: string;
   readonly onWizardClick?: () => void;
+}
+
+function resolveLiveFloatRange(
+  view: EditorView,
+  cardEl: HTMLElement | null,
+  fallbackFrom: number,
+  blockLength: number,
+): { from: number; to: number } {
+  let from = fallbackFrom;
+  if (cardEl && cardEl.isConnected) {
+    let livePos = -1;
+    try {
+      livePos = view.posAtDOM(cardEl);
+    } catch (_err) {
+      // Fallback to initial offset when DOM node is detached
+    }
+    if (livePos >= 0) from = livePos;
+  }
+  const docLen = view.state.doc.length;
+  const safeFrom = Math.max(0, Math.min(from, docLen));
+  const safeTo = Math.max(safeFrom, Math.min(safeFrom + blockLength, docLen));
+  return { from: safeFrom, to: safeTo };
 }
 
 function selectBlockAndOpenDialog(
@@ -166,7 +228,7 @@ function createFloatCardShell(opts: FloatCardShellOptions): {
   card.addEventListener('dblclick', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    focusRawLatex(opts.view, opts.blockFrom);
+    focusRawLatex(opts.view, opts.resolveRange().from);
   });
 
   const actions = document.createElement('div');
@@ -194,7 +256,7 @@ function createFloatCardShell(opts: FloatCardShellOptions): {
   editBtn.addEventListener('mousedown', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    focusRawLatex(opts.view, opts.blockFrom);
+    focusRawLatex(opts.view, opts.resolveRange().from);
   });
   actions.appendChild(editBtn);
 
@@ -207,29 +269,34 @@ function createFloatCardShell(opts: FloatCardShellOptions): {
 
 class FigureCardWidget extends WidgetType {
   private readonly rawKey: string;
+  private readonly blockLength: number;
 
   constructor(
-    readonly blockFrom: number,
-    readonly blockTo: number,
+    private readonly fallbackFrom: number,
+    fallbackTo: number,
     readonly meta: FigureMetadata,
   ) {
     super();
+    this.blockLength = Math.max(0, fallbackTo - fallbackFrom);
     this.rawKey = JSON.stringify(meta);
   }
 
   override eq(other: WidgetType): boolean {
     return (
       other instanceof FigureCardWidget &&
-      other.blockFrom === this.blockFrom &&
-      other.blockTo === this.blockTo &&
+      other.blockLength === this.blockLength &&
       other.rawKey === this.rawKey
     );
   }
 
   toDOM(view: EditorView): HTMLElement {
+    let cardRef: HTMLElement | null = null;
+    const resolveRange = () =>
+      resolveLiveFloatRange(view, cardRef, this.fallbackFrom, this.blockLength);
+
     const { card, body } = createFloatCardShell({
       view,
-      blockFrom: this.blockFrom,
+      resolveRange,
       kindClass: 'cm-visual-figure-card',
       metaText:
         this.meta.images.length > 1
@@ -239,9 +306,11 @@ class FigureCardWidget extends WidgetType {
       wizardButtonLabel: 'Edit Figure',
       wizardButtonTitle: 'Open Figure Wizard to replace or adjust figure',
       onWizardClick: () => {
-        selectBlockAndOpenDialog(view, this.blockFrom, this.blockTo, 'figure-wizard');
+        const range = resolveRange();
+        selectBlockAndOpenDialog(view, range.from, range.to, 'figure-wizard');
       },
     });
+    cardRef = card;
 
     const preview = document.createElement('div');
     preview.className = 'cm-visual-figure-preview';
@@ -317,52 +386,27 @@ class FigureCardWidget extends WidgetType {
     body.appendChild(preview);
 
     if (this.meta.caption) {
-      const captionEl = document.createElement('div');
-      captionEl.className = 'cm-visual-float-caption';
-      captionEl.textContent = this.meta.caption;
-      if (!view.state.readOnly) {
-        captionEl.contentEditable = 'true';
-        captionEl.spellcheck = false;
-        captionEl.title = 'Click to edit caption inline';
-        const stopEvt = (e: Event) => e.stopPropagation();
-        captionEl.addEventListener('mousedown', stopEvt);
-        captionEl.addEventListener('click', stopEvt);
-        captionEl.addEventListener('dblclick', stopEvt);
-        captionEl.addEventListener('keydown', (e) => {
-          e.stopPropagation();
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            captionEl.blur();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            captionEl.textContent = this.meta.caption ?? '';
-            captionEl.blur();
-          }
-        });
-        captionEl.addEventListener('blur', () => {
-          const nextCap = (captionEl.textContent ?? '').trim();
-          if (nextCap && nextCap !== this.meta.caption) {
-            const docLen = view.state.doc.length;
-            if (this.blockFrom >= 0 && this.blockTo <= docLen) {
-              const rawSlice = view.state.doc.sliceString(this.blockFrom, this.blockTo);
+      body.appendChild(
+        createEditableFloatCaption(
+          this.meta.caption,
+          view.state.readOnly,
+          (nextCap) => {
+            const { from, to } = resolveRange();
+            if (from <= to) {
+              const rawSlice = view.state.doc.sliceString(from, to);
               const updatedSlice = rawSlice.replace(
                 /(\\caption(?:\[[^\]]*\])?\{)[^{}]*(\})/,
                 `$1${nextCap}$2`,
               );
               if (updatedSlice !== rawSlice) {
                 view.dispatch({
-                  changes: {
-                    from: this.blockFrom,
-                    to: this.blockTo,
-                    insert: updatedSlice,
-                  },
+                  changes: { from, to, insert: updatedSlice },
                 });
               }
             }
-          }
-        });
-      }
-      body.appendChild(captionEl);
+          },
+        ),
+      );
     }
 
     return card;
@@ -385,37 +429,45 @@ function getTotalGridRows(grid: TableGrid): number {
 
 class TableCardWidget extends WidgetType {
   private readonly rawKey: string;
+  private readonly blockLength: number;
 
   constructor(
-    readonly blockFrom: number,
-    readonly blockTo: number,
+    private readonly fallbackFrom: number,
+    fallbackTo: number,
     readonly rawBlock: string,
     readonly grid: TableGrid,
   ) {
     super();
+    this.blockLength = Math.max(0, fallbackTo - fallbackFrom);
     this.rawKey = JSON.stringify(grid);
   }
 
   override eq(other: WidgetType): boolean {
     return (
       other instanceof TableCardWidget &&
-      other.blockFrom === this.blockFrom &&
-      other.blockTo === this.blockTo &&
+      other.blockLength === this.blockLength &&
       other.rawKey === this.rawKey
     );
   }
 
-  private commitGrid(view: EditorView, nextGrid: TableGrid): void {
+  private commitGrid(
+    view: EditorView,
+    cardEl: HTMLElement | null,
+    nextGrid: TableGrid,
+  ): void {
     if (view.state.readOnly) return;
-    const docLen = view.state.doc.length;
-    if (this.blockFrom < 0 || this.blockTo > docLen || this.blockFrom > this.blockTo) {
-      return;
-    }
+    const { from, to } = resolveLiveFloatRange(
+      view,
+      cardEl,
+      this.fallbackFrom,
+      this.blockLength,
+    );
+    if (from > to) return;
     const nextLatex = generateLatexTable(nextGrid).trimEnd();
     view.dispatch({
       changes: {
-        from: this.blockFrom,
-        to: this.blockTo,
+        from,
+        to,
         insert: nextLatex,
       },
     });
@@ -481,53 +533,34 @@ class TableCardWidget extends WidgetType {
       ? cleanInlineLatexText(this.grid.caption)
       : '';
 
+    let cardRef: HTMLElement | null = null;
+    const resolveRange = () =>
+      resolveLiveFloatRange(view, cardRef, this.fallbackFrom, this.blockLength);
+
     const { card, body } = createFloatCardShell({
       view,
-      blockFrom: this.blockFrom,
+      resolveRange,
       kindClass: 'cm-visual-table-card',
       metaText: `${totalRows} × ${this.grid.cols}`,
       label: this.grid.label || undefined,
       wizardButtonLabel: 'Edit Table',
       wizardButtonTitle: 'Open interactive Table Wizard for this table',
       onWizardClick: () => {
-        selectBlockAndOpenDialog(view, this.blockFrom, this.blockTo, 'table-wizard', {
+        const range = resolveRange();
+        selectBlockAndOpenDialog(view, range.from, range.to, 'table-wizard', {
           initialTab: 'table',
           initialLatex: this.rawBlock,
         });
       },
     });
+    cardRef = card;
 
     if (captionText) {
-      const captionEl = document.createElement('div');
-      captionEl.className = 'cm-visual-float-caption';
-      captionEl.textContent = captionText;
-      if (!view.state.readOnly) {
-        captionEl.contentEditable = 'true';
-        captionEl.spellcheck = false;
-        captionEl.title = 'Click to edit caption inline';
-        const stopEvt = (e: Event) => e.stopPropagation();
-        captionEl.addEventListener('mousedown', stopEvt);
-        captionEl.addEventListener('click', stopEvt);
-        captionEl.addEventListener('dblclick', stopEvt);
-        captionEl.addEventListener('keydown', (e) => {
-          e.stopPropagation();
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            captionEl.blur();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            captionEl.textContent = captionText;
-            captionEl.blur();
-          }
-        });
-        captionEl.addEventListener('blur', () => {
-          const nextCap = (captionEl.textContent ?? '').trim();
-          if (nextCap && nextCap !== captionText) {
-            this.commitGrid(view, { ...this.grid, caption: nextCap });
-          }
-        });
-      }
-      body.appendChild(captionEl);
+      body.appendChild(
+        createEditableFloatCaption(captionText, view.state.readOnly, (nextCap) => {
+          this.commitGrid(view, card, { ...this.grid, caption: nextCap });
+        }),
+      );
     }
 
     if (!view.state.readOnly) {
@@ -542,7 +575,7 @@ class TableCardWidget extends WidgetType {
           e.preventDefault();
           e.stopPropagation();
           const emptyRow = Array.from({ length: this.grid.cols }, () => '');
-          this.commitGrid(view, {
+          this.commitGrid(view, card, {
             ...this.grid,
             rows: this.grid.rows + 1,
             data: [...this.grid.data, emptyRow],
@@ -557,7 +590,7 @@ class TableCardWidget extends WidgetType {
         addColBtn.addEventListener('mousedown', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          this.commitGrid(view, {
+          this.commitGrid(view, card, {
             ...this.grid,
             cols: this.grid.cols + 1,
             alignments: [...this.grid.alignments, 'c'],
@@ -585,7 +618,7 @@ class TableCardWidget extends WidgetType {
         this.setupEditableCell(th, view, this.grid.headers[c] ?? '', (nextVal) => {
           const nextHeaders = [...this.grid.headers];
           nextHeaders[c] = nextVal;
-          this.commitGrid(view, {
+          this.commitGrid(view, card, {
             ...this.grid,
             headers: nextHeaders,
           });
@@ -610,7 +643,7 @@ class TableCardWidget extends WidgetType {
                 )
               : [...rowArr],
           );
-          this.commitGrid(view, {
+          this.commitGrid(view, card, {
             ...this.grid,
             data: nextData,
           });
@@ -632,13 +665,25 @@ class TableCardWidget extends WidgetType {
   }
 }
 
-function computeFloatDecorations(state: EditorState): DecorationSet {
+interface VisualFloatsState {
+  readonly decorations: DecorationSet;
+  readonly blocks: readonly FloatBlockMatch[];
+}
+
+const FLOAT_BOUNDARY_RE =
+  /\\(?:begin|end)\{(?:figure\*?|table\*?|tabular\*?|document)\}/;
+
+function computeFullFloatsState(state: EditorState): VisualFloatsState {
   const doc = state.doc;
-  if (doc.length === 0) return Decoration.none;
+  if (doc.length === 0) {
+    return { decorations: Decoration.none, blocks: [] };
+  }
 
   const revealedPos = state.field(revealedFloatPosField, false) ?? null;
   const blocks = findFloatBlocks(doc);
-  if (blocks.length === 0) return Decoration.none;
+  if (blocks.length === 0) {
+    return { decorations: Decoration.none, blocks: [] };
+  }
 
   const builder = new RangeSetBuilder<Decoration>();
   for (const block of blocks) {
@@ -685,29 +730,68 @@ function computeFloatDecorations(state: EditorState): DecorationSet {
     );
   }
 
-  return builder.finish();
+  return {
+    decorations: builder.finish(),
+    blocks,
+  };
 }
 
-export const visualFloatsField = StateField.define<DecorationSet>({
+function canMapFloatsIncrementally(
+  blocks: readonly FloatBlockMatch[],
+  tr: Parameters<Parameters<typeof StateField.define<VisualFloatsState>>[0]['update']>[1],
+): boolean {
+  return isSafeIncrementalDocTransaction(
+    tr,
+    FLOAT_BOUNDARY_RE,
+    (fromA, toA) => blocks.some((b) => fromA <= b.to && toA >= b.from),
+  );
+}
+
+const visualFloatsField = StateField.define<VisualFloatsState>({
   create(state) {
-    return computeFloatDecorations(state);
+    return computeFullFloatsState(state);
   },
-  update(decorations, tr) {
+  update(prev, tr) {
     const prevRevealed = tr.startState.field(revealedFloatPosField, false) ?? null;
     const nextRevealed = tr.state.field(revealedFloatPosField, false) ?? null;
-    if (
-      tr.docChanged ||
-      prevRevealed !== nextRevealed ||
-      tr.effects.some((e) => e.is(revealFloatEffect))
-    ) {
-      return computeFloatDecorations(tr.state);
+    const hasRevealEffect = tr.effects.some((e) => e.is(revealFloatEffect));
+
+    if (!tr.docChanged && prevRevealed === nextRevealed && !hasRevealEffect) {
+      return prev;
     }
-    return decorations;
+
+    if (tr.docChanged && prevRevealed === nextRevealed && !hasRevealEffect) {
+      if (canMapFloatsIncrementally(prev.blocks, tr)) {
+        let minChangePos = Infinity;
+        tr.changes.iterChangedRanges((fromA) => {
+          if (fromA < minChangePos) minChangePos = fromA;
+        });
+        const nextBlocks: FloatBlockMatch[] =
+          prev.blocks.length === 0
+            ? []
+            : prev.blocks.map((b) =>
+                b.to < minChangePos
+                  ? b
+                  : {
+                      ...b,
+                      from: tr.changes.mapPos(b.from),
+                      to: tr.changes.mapPos(b.to),
+                    },
+              );
+        cacheFloatBlocksForDoc(tr.state.doc, nextBlocks);
+        return {
+          decorations: prev.decorations.map(tr.changes),
+          blocks: nextBlocks,
+        };
+      }
+    }
+
+    return computeFullFloatsState(tr.state);
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => EditorView.decorations.from(field, (s) => s.decorations),
 });
 
-const visualFloatsTheme = EditorView.baseTheme({
+const visualFloatsTheme = EditorView.theme({
   '.cm-visual-float-card': {
     position: 'relative',
     margin: '16px 0',

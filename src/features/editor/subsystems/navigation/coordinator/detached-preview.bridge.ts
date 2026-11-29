@@ -17,11 +17,9 @@ import {
   getActiveEditorEngine,
 } from '@/features/editor/core/bus/command-bus';
 import { getSyncTexChannelName } from '@/features/editor/domain/constants/editor.constants';
-import {
-  compilerCoordinator,
-  useCompileStore,
-  type SyncTeXMap,
-} from '@/features/editor/subsystems/compiler';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
+import { synctexMapRegistry } from '@/features/editor/core/store/synctex-map.registry';
+import type { SyncTeXMap } from '@/features/editor/domain/types/compiler.types';
 
 export interface DetachedPreviewNavigationCallbacks {
   onJumpToCode: (payload: {
@@ -128,7 +126,7 @@ export class DetachedPreviewBridge {
 
   private postCompilerSyncState(synctexOverride?: SyncTeXMap | null, coerceIdleToDone = false): void {
     const compileState = useCompileStore.getState();
-    const synctexMap = synctexOverride ?? compilerCoordinator.getSynctexMap();
+    const synctexMap = synctexOverride ?? synctexMapRegistry.get();
     const compileStatus =
       coerceIdleToDone && compileState.compileStatus === 'idle'
         ? 'done'
@@ -166,7 +164,7 @@ export class DetachedPreviewBridge {
         }
       } else if (type === 'preview:ready') {
         const compileState = useCompileStore.getState();
-        const synctexMap = compilerCoordinator.getSynctexMap();
+        const synctexMap = synctexMapRegistry.get();
         if (compileState.pdfUrl || synctexMap) {
           this.postCompilerSyncState(synctexMap, false);
         }

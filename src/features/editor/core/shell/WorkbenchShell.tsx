@@ -107,7 +107,11 @@ export function WorkbenchShell({
       } else if (e.key === 'End') {
         e.preventDefault();
         setSidebarLeftOpen(true);
-        setSidebarLeftWidth(480);
+        const maxAllowed =
+          typeof window !== 'undefined'
+            ? Math.max(480, Math.round(window.innerWidth * 0.75))
+            : 960;
+        setSidebarLeftWidth(maxAllowed);
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         toggleSidebarLeft();
@@ -192,7 +196,11 @@ export function WorkbenchShell({
               label={sidebarLeftOpen ? 'Resize or collapse left sidebar' : 'Expand left sidebar'}
               valueNow={sidebarLeftOpen ? Math.round(sidebarLeftWidth) : 0}
               valueMin={180}
-              valueMax={480}
+              valueMax={
+                typeof window !== 'undefined'
+                  ? Math.max(480, Math.round(window.innerWidth * 0.75))
+                  : 960
+              }
               showCollapseButton
               isCollapsed={!sidebarLeftOpen}
               onToggleCollapse={toggleSidebarLeft}

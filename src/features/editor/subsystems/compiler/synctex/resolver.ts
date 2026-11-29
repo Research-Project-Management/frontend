@@ -89,23 +89,3 @@ export function createPdfBlobAndUrl(input: string | null | undefined): PdfBlobRe
     return null;
   }
 }
-
-export function extractDoiFromText(text?: string | null): string | null {
-  if (!text) return null;
-  const match = text.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
-  if (!match) return null;
-  let doi = match[1];
-  // Clean trailing punctuation
-  doi = doi.replace(/[.,;:)\]]+$/, '');
-  return doi;
-}
-
-export function parsePdfDate(dateStr?: string | null): string | undefined {
-  if (!dateStr) return undefined;
-  // Format: D:YYYYMMDDHHmmSS... -> YYYY-MM-DD
-  const match = dateStr.match(/^D:(\d{4})(\d{2})(\d{2})/);
-  if (match) {
-    return `${match[1]}-${match[2]}-${match[3]}`;
-  }
-  return undefined;
-}

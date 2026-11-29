@@ -1,4 +1,4 @@
-﻿/**
+/**
  * compiler.types.ts
  *
  * Types and validation schemas for LaTeX compilation, diagnostics, and word count.
@@ -195,3 +195,25 @@ export interface CompilerLogsProps {
   onFocusTargetHandled?: () => void;
 }
 
+// ── SyncTeX coordinate types (pure; shared by core command bus and compiler subsystem) ──
+export interface SyncTeXNode {
+  line: number;
+  tag: number;
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  page?: number;
+}
+
+export interface SyncTeXMap {
+  lineToPage: Map<number, number>;
+  tagLineToPage: Map<string, number>;
+  pageToLines: Map<number, number[]>;
+  sortedLines: number[];
+  pageToNodes: Map<number, SyncTeXNode[]>;
+  tagLineToNode: Map<string, SyncTeXNode & { page: number }>;
+  tagToPath: Map<number, string>;
+  pathToTag: Map<string, number>;
+  tagToSortedLines: Map<number, number[]>;
+}

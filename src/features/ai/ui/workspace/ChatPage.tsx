@@ -15,7 +15,6 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { loadCollectionSources } from '../../context/library';
@@ -23,6 +22,7 @@ import type { ContextTab } from '../../context/source.port';
 import { useActiveAiSpace } from '../../context/space';
 import { buildTurnPayload } from '../../context/turn-payload';
 import { useTurnContext } from '../../context/use-context';
+import { aiNotify } from '../../engine/notify';
 import { useAiThread } from '../../engine/use-thread';
 import type { HitlDecision } from '../../types/message';
 import { Composer } from '../composer/Composer';
@@ -115,11 +115,10 @@ export function ChatPage() {
       .then((entries) => {
         if (entries.length > 0) {
           turnCtx.addSources(entries);
-          toast.success(`Added ${entries.length} paper(s) to chat sources`);
         }
       })
-      .catch(() => {
-        toast.error('Failed to load collection for AI chat');
+      .catch((err) => {
+        aiNotify.error('Could not load collection', err, 'ai-collection-preload');
       });
   }, [collectionId, effectiveSpaceId, turnCtx]);
 

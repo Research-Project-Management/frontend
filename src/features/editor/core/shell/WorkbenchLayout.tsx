@@ -278,7 +278,18 @@ export function WorkbenchLayout() {
       useWorkspaceStore.getState().selectActivityTab('ai');
     });
 
-    const unsubHistory = editorCommandBus.subscribe('history:open', () => {
+    return () => {
+      disposeKeybindings();
+      unsubCmd();
+      unsubClose();
+      unsubSidebarToggle();
+      unsubSidebarOpen();
+      unsubAiToggle();
+    };
+  }, []);
+
+  useEffect(() => {
+    return editorCommandBus.subscribe('history:open', () => {
       const targetPageId = rootPageId || currentPageId;
       if (!targetPageId) return;
       const isPersonal = !routeProjectId || routeProjectId === 'personal';
@@ -287,17 +298,7 @@ export function WorkbenchLayout() {
         : `/projects/${routeProjectId}/pages/${targetPageId}/history`;
       router.push(url);
     });
-
-    return () => {
-      disposeKeybindings();
-      unsubCmd();
-      unsubClose();
-      unsubSidebarToggle();
-      unsubSidebarOpen();
-      unsubAiToggle();
-      unsubHistory();
-    };
-  }, []);
+  }, [currentPageId, rootPageId, routeProjectId, router]);
 
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
   const isEditorOnly = layout === 'editor-only';

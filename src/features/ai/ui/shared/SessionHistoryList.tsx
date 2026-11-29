@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,8 +59,8 @@ export function SessionHistoryList({
     setEditingId(null);
     try {
       await onRename(chatId, trimmed);
-    } catch {
-      toast.error('Failed to rename chat');
+    } catch (_err) {
+      // Error feedback is already emitted by useRenameAiSession onError
     } finally {
       savingRef.current = false;
     }
@@ -70,8 +69,8 @@ export function SessionHistoryList({
   const handleDelete = async (chatId: string) => {
     try {
       await onDelete(chatId);
-    } catch {
-      toast.error('Failed to delete chat');
+    } catch (_err) {
+      // Error feedback is already emitted by useDeleteAiSession onError
     }
   };
 

@@ -74,8 +74,8 @@ export function useReviewState() {
 
   const rootPageId = editorScope.rootPageId || undefined;
   const pageId = storeActivePageId || editorScope.activeFileId || rootPageId;
-  const projectId = editorScope.projectId;
-  const isProjectSpace = editorScope.spaceKind === 'project' && Boolean(projectId);
+  const spaceId =
+    editorScope.spaceKind === 'project' && editorScope.projectId ? editorScope.projectId : null;
 
   const { user } = useAuth();
   const { selectFile } = useActiveDocument();
@@ -93,12 +93,12 @@ export function useReviewState() {
   const clearPendingComment = useDocumentCollaborationStore((s) => s.clearPendingComment);
   const activeDraftComment = useDocumentCollaborationStore((s) => s.activeDraftComment);
 
-  const { data: projectMembersData } = useQuery({
-    queryKey: ['project-members', projectId],
+  const { data: spaceMembersData } = useQuery({
+    queryKey: ['space-members', spaceId],
     queryFn: async () => {
-      if (!isProjectSpace) return [];
+      if (!spaceId) return [];
       try {
-        const res = (await ProjectService.getMembers(projectId)) as {
+        const res = (await ProjectService.getMembers(spaceId)) as {
           members?: ProjectMemberItem[];
           data?: { members?: ProjectMemberItem[] };
         } | null;
@@ -109,15 +109,15 @@ export function useReviewState() {
     },
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
-    enabled: isProjectSpace,
+    enabled: Boolean(spaceId),
   });
 
   const mentionMembers = useMemo<MentionMember[]>(() => {
     const list: MentionMember[] = [];
     const seen = new Set<string>();
 
-    if (Array.isArray(projectMembersData)) {
-      for (const m of projectMembersData as ProjectMemberItem[]) {
+    if (Array.isArray(spaceMembersData)) {
+      for (const m of spaceMembersData as ProjectMemberItem[]) {
         const id = m.userId || m.id || m.user?.id;
         const name = m.user?.name || m.name || m.user?.email?.split('@')[0] || 'Collaborator';
         if (id && !seen.has(id)) {
@@ -145,7 +145,7 @@ export function useReviewState() {
     }
 
     return list;
-  }, [projectMembersData, user]);
+  }, [spaceMembersData, user]);
 
   const membersMap = useMemo(() => {
     const map = new Map<string, MentionMember>();
@@ -217,8 +217,7 @@ export function useReviewState() {
   }, [pageId]);
 
   const suggestions = useMemo(() => {
-    void localRev;
-    const localList = reviewCoordinator.getLocalSuggestions(pageId);
+    const localList = localRev >= 0 ? reviewCoordinator.getLocalSuggestions(pageId) : [];
     if (localList.length === 0) return serverSuggestions;
     const map = new Map(serverSuggestions.map((s) => [s.id, s]));
     for (const ls of localList) {
@@ -332,7 +331,7 @@ export function useReviewState() {
 
   return {
     pageId,
-    projectId,
+    projectId: editorScope.projectId,
     currentFileName: activeFileTitle || currentPageTitle || 'document.tex',
     user,
     scope,

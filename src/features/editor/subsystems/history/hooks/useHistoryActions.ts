@@ -15,16 +15,15 @@ import type {
   ProjectDiffResponse,
   ProjectSnapshotDetail,
 } from '@/features/editor/domain/types/history.types';
-import type { HistoryMode } from './useHistoryState';
+import { getPreviousVersion } from './useHistoryState';
 
 interface UseHistoryActionsOptions {
   open: boolean;
   spaceId: string;
   pageId: string;
   projectTitle: string;
-  mode: HistoryMode;
   targetVersion: number | null;
-  baseVersion: number | null;
+  customBaseVersion: number | null;
   activeFile: string | null;
   onRestoredProject: () => void;
   onRestoredFile: () => void;
@@ -35,9 +34,8 @@ export function useHistoryActions({
   spaceId,
   pageId,
   projectTitle,
-  mode,
   targetVersion,
-  baseVersion,
+  customBaseVersion,
   activeFile,
   onRestoredProject,
   onRestoredFile,
@@ -64,7 +62,8 @@ export function useHistoryActions({
     refetch: refetchVersions,
   } = useQuery({
     queryKey: historyKeys.versions(spaceId, pageId || undefined),
-    queryFn: () => pagesService.history.getProjectVersions(spaceId, scope),
+    queryFn: () =>
+      pagesService.history.getProjectVersions(spaceId, pageId ? { pageId } : undefined),
     enabled: !!spaceId && open,
     staleTime: 30_000,
     gcTime: 5 * 60_000,
@@ -87,12 +86,16 @@ export function useHistoryActions({
     };
   }, [open, spaceId, scope, refetchVersions]);
 
+  const effectiveBaseVersion = useMemo(
+    () => customBaseVersion ?? getPreviousVersion(versions, targetVersion),
+    [customBaseVersion, versions, targetVersion],
+  );
+
   const canCompare =
-    mode === 'compare' &&
     !!spaceId &&
-    baseVersion !== null &&
+    effectiveBaseVersion !== null &&
     targetVersion !== null &&
-    baseVersion !== targetVersion;
+    effectiveBaseVersion !== targetVersion;
 
   const {
     data: diffData,
@@ -100,9 +103,14 @@ export function useHistoryActions({
     error: diffError,
     refetch: refetchDiff,
   } = useQuery<ProjectDiffResponse | null>({
-    queryKey: ['project-history-diff', spaceId, pageId, baseVersion, targetVersion],
+    queryKey: ['project-history-diff', spaceId, pageId, effectiveBaseVersion, targetVersion],
     queryFn: () =>
-      pagesService.history.compareProjectVersions(spaceId, baseVersion!, targetVersion!, scope),
+      pagesService.history.compareProjectVersions(
+        spaceId,
+        effectiveBaseVersion!,
+        targetVersion!,
+        pageId ? { pageId } : undefined,
+      ),
     enabled: canCompare && open,
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
@@ -116,7 +124,13 @@ export function useHistoryActions({
   } = useQuery<ProjectSnapshotDetail | null>({
     queryKey: ['project-snapshot', spaceId, pageId, targetVersion],
     queryFn: () =>
-      targetVersion ? pagesService.history.getProjectSnapshot(spaceId, targetVersion, scope) : null,
+      targetVersion
+        ? pagesService.history.getProjectSnapshot(
+            spaceId,
+            targetVersion,
+            pageId ? { pageId } : undefined,
+          )
+        : null,
     enabled: !!spaceId && targetVersion !== null && open,
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
@@ -171,7 +185,7 @@ export function useHistoryActions({
 
   const restoreFile = useMutation({
     mutationFn: async (versionOverride?: number) => {
-      const version = versionOverride ?? (mode === 'single' ? targetVersion : baseVersion);
+      const version = versionOverride ?? targetVersion;
       if (!spaceId || !version || !activeFile) {
         throw new Error('Missing project, version or file information');
       }
@@ -251,6 +265,7 @@ export function useHistoryActions({
     isLoadingVersions,
     versionsError,
     refetchVersions,
+    effectiveBaseVersion,
     diffData,
     isLoadingDiff,
     diffError,

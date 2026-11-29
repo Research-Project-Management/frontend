@@ -80,9 +80,9 @@ export const docs = {
     await apiDelete(`${PAGES_API_BASE}/docs/${docId}`);
   },
 
-  restore: async (docId: string): Promise<Page> => {
+  restore: async <TPage = Page>(docId: string): Promise<TPage> => {
     if (!docId) throw new Error('docId is required');
-    const res = await apiPost<{ page: Page }>(`${PAGES_API_BASE}/docs/${docId}/restore`, {});
+    const res = await apiPost<{ page: TPage }>(`${PAGES_API_BASE}/docs/${docId}/restore`, {});
     return res.page;
   },
 

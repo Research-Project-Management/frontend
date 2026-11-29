@@ -73,7 +73,7 @@ export const fixMojibake = (str?: string | null): string => {
   if (!str || typeof str !== 'string') return '';
   if (!/[\u00C0-\u00FF][\u0080-\u00FF]/.test(str)) return str;
   try {
-    const bytes = new Uint8Array([...str].map((c) => c.charCodeAt(0) & 0xff));
+    const bytes = Uint8Array.from(str, (c) => c.charCodeAt(0) & 0xff);
     const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return decoded;
   } catch {

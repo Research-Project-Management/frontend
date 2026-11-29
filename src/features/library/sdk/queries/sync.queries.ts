@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { SyncService } from '../clients/search-state.client';
 import {
   mapBackendItem,
@@ -300,38 +300,16 @@ const DELTA_ENTITY_HANDLERS: Record<
  * the remote version advances, pulls incremental changes via `SyncService.getChanges`
  * to patch updated/created items and remove deleted items in the TanStack Query cache.
  */
-export function useLibraryDeltaSync(
-  spaceId?: string,
-  options?: { enabled?: boolean; refetchInterval?: number | false },
+interface DeltaSyncCursorRefs {
+  lastScopeRef: MutableRefObject<string>;
+  lastSyncSeqRef: MutableRefObject<string | null>;
+}
+
+async function executeLibraryDeltaSync(
+  queryClient: QueryClient,
+  effectiveScope: string,
+  { lastScopeRef, lastSyncSeqRef }: DeltaSyncCursorRefs,
 ) {
-  const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
-  const lastSyncSeqRef = useRef<string | null>(null);
-  const lastScopeRef = useRef<string>(effectiveScope);
-
-  useEffect(() => {
-    if (lastScopeRef.current !== effectiveScope) {
-      lastScopeRef.current = effectiveScope;
-      lastSyncSeqRef.current = null;
-    }
-  }, [effectiveScope]);
-
-  const baseInterval = options?.refetchInterval;
-  const resolvedRefetchInterval =
-    baseInterval === false
-      ? false
-      : typeof baseInterval === 'number'
-        ? baseInterval
-        : () => Math.floor(30_000 * (0.85 + Math.random() * 0.3));
-
-  return useQuery({
-    queryKey: libraryKeys.syncVersion(effectiveScope),
-    enabled: options?.enabled ?? true,
-    refetchOnWindowFocus: true,
-    refetchIntervalInBackground: false,
-    refetchInterval: resolvedRefetchInterval,
-    staleTime: 10_000,
-    queryFn: async () => {
       if (lastScopeRef.current !== effectiveScope) {
         lastScopeRef.current = effectiveScope;
         lastSyncSeqRef.current = null;
@@ -722,6 +700,44 @@ export function useLibraryDeltaSync(
         spaceId: effectiveScope,
         syncedCount: batchCtx.patchedCount + batchCtx.deletedItemIds.length,
       };
-    },
+}
+
+export function useLibraryDeltaSync(
+  spaceId?: string,
+  options?: { enabled?: boolean; refetchInterval?: number | false },
+) {
+  const effectiveScope = normalizeSpaceId(spaceId);
+  const lastSyncSeqRef = useRef<string | null>(null);
+  const lastScopeRef = useRef<string>(effectiveScope);
+
+  useEffect(() => {
+    if (lastScopeRef.current !== effectiveScope) {
+      lastScopeRef.current = effectiveScope;
+      lastSyncSeqRef.current = null;
+    }
+  }, [effectiveScope]);
+
+  const baseInterval = options?.refetchInterval;
+  const resolvedRefetchInterval =
+    baseInterval === false
+      ? false
+      : typeof baseInterval === 'number'
+        ? baseInterval
+        : () => Math.floor(30_000 * (0.85 + Math.random() * 0.3));
+
+  return useQuery({
+    queryKey: libraryKeys.syncVersion(effectiveScope),
+    enabled: options?.enabled ?? true,
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: resolvedRefetchInterval,
+    staleTime: 10_000,
+    meta: { syncRefs: { lastScopeRef, lastSyncSeqRef } satisfies DeltaSyncCursorRefs },
+    queryFn: ({ client, meta }) =>
+      executeLibraryDeltaSync(
+        client,
+        effectiveScope,
+        meta!.syncRefs as DeltaSyncCursorRefs,
+      ),
   });
 }

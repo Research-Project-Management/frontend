@@ -616,7 +616,7 @@ export function LibraryContent({
         }),
       );
     },
-    [collectionId, collections, detachMutation, assignMutation],
+    [collectionId, collections, detachMutation, assignMutation, executeCommand],
   );
 
   const { setSorting } = nav;

@@ -39,8 +39,8 @@ export interface PagesSidebarLabel {
 }
 
 export interface PagesSidebarProps {
-  /** 'personal' (userId space) vs 'project' (projectId space) */
-  spaceType?: 'personal' | 'project';
+  /** Personal space (userId) vs shared space (spaceId) */
+  isPersonal?: boolean;
   activeFilter: PagesFilterTab;
   onSelectFilter: (filter: PagesFilterTab) => void;
   labels?: PagesSidebarLabel[];
@@ -64,7 +64,7 @@ const LABEL_COLOR_PRESETS = [
 ];
 
 export function PagesSidebar({
-  spaceType = 'project',
+  isPersonal = false,
   activeFilter,
   onSelectFilter,
   labels = [],
@@ -80,7 +80,7 @@ export function PagesSidebar({
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(LABEL_COLOR_PRESETS[0]);
 
-  const isPersonalSpace = spaceType === 'personal';
+  const isPersonalSpace = isPersonal;
   const allPagesLabel = isPersonalSpace ? 'My pages' : 'All pages';
 
   const handleCreateNewTag = async (e: React.FormEvent) => {

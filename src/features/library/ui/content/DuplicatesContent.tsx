@@ -443,7 +443,7 @@ export function DuplicatesContent({
     } finally {
       setIsBatchProcessing(false);
     }
-  }, [selectedGroupKeys, canEdit, isBatchProcessing, onMergeGroup, activeGroupByKey, handleOpenMerge, mergeMutation, batchMergeMutation]);
+  }, [selectedGroupKeys, canEdit, isBatchProcessing, onMergeGroup, activeGroupByKey, handleOpenMerge, mergeMutation, executeCommand, restoreMutation, updateItemMutation]);
 
   React.useEffect(() => {
     if (!onSelectedGroupChange) return;

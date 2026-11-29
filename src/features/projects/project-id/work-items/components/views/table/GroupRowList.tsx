@@ -73,7 +73,7 @@ export function GroupRowList({
             <div
               key={item.id}
               data-index={virtualRow.index}
-              ref={virtualizer.measureElement}
+              ref={(el) => virtualizer.measureElement(el)}
               style={{
                 position: 'absolute',
                 top: 0,

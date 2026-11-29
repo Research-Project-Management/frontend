@@ -198,7 +198,7 @@ export async function prefetchReaderBootstrap(
   await queryClient.prefetchQuery({
     queryKey: bootstrapKey,
     staleTime: 1000 * 60 * 5,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       if (typeof ItemsService.getReaderBootstrap !== 'function') return null;
       try {
         const res = await ItemsService.getReaderBootstrap(
@@ -207,7 +207,7 @@ export async function prefetchReaderBootstrap(
           attachmentId,
           { signal },
         );
-        return hydrateReaderBootstrapPayload(queryClient, targetScope, itemId, res);
+        return hydrateReaderBootstrapPayload(client, targetScope, itemId, res);
       } catch {
         return null;
       }
@@ -223,12 +223,11 @@ export function useReaderBootstrap(
 ) {
   const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const readerGateScope = getReaderBootstrapScope(targetScope);
   const bootstrapKey = readerQueryKeys.bootstrap(targetScope, itemId, attachmentId);
   const isEnabled = Boolean(itemId) && (options?.enabled ?? true);
 
   if (isEnabled && queryClient.getQueryData(bootstrapKey) === undefined) {
-    prepareBootstrapScope(queryClient, readerGateScope);
+    prepareBootstrapScope(queryClient, getReaderBootstrapScope(targetScope));
   }
 
   return useQuery({
@@ -237,10 +236,10 @@ export function useReaderBootstrap(
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
-    queryFn: ({ signal }) =>
+    queryFn: ({ client, signal }) =>
       registerBootstrapPromise(
-        queryClient,
-        readerGateScope,
+        client,
+        getReaderBootstrapScope(targetScope),
         (async () => {
           if (!itemId || typeof ItemsService.getReaderBootstrap !== 'function') {
             return null;
@@ -252,7 +251,7 @@ export function useReaderBootstrap(
               attachmentId,
               { signal },
             );
-            return hydrateReaderBootstrapPayload(queryClient, targetScope, itemId, res);
+            return hydrateReaderBootstrapPayload(client, targetScope, itemId, res);
           } catch {
             // Graceful fallback: individual hooks (useReaderItem, useAnnotations, etc.) will fetch independently
             return null;
@@ -263,17 +262,15 @@ export function useReaderBootstrap(
 }
 
 export function useReaderItem(spaceId?: string, itemId?: string) {
-  const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const cacheKey = readerQueryKeys.item(targetScope, itemId);
   return useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: readerQueryKeys.item(targetScope, itemId),
+    queryFn: async ({ client, queryKey }) => {
       if (!itemId) return null;
       const seeded = await waitForBootstrapCache<ReaderDocument | null>(
-        queryClient,
+        client,
         getReaderBootstrapScope(targetScope),
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return (await ItemsService.getById(targetScope, itemId)) as ReaderDocument;
@@ -285,16 +282,14 @@ export function useReaderItem(spaceId?: string, itemId?: string) {
 }
 
 export function useReaderFulltext(spaceId?: string, itemId?: string) {
-  const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const cacheKey = readerQueryKeys.fulltext(targetScope, itemId);
   return useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: readerQueryKeys.fulltext(targetScope, itemId),
+    queryFn: async ({ client, queryKey }) => {
       if (!itemId) return null;
       const seeded = await waitForBootstrapCache<
         Awaited<ReturnType<typeof ItemsService.getFulltext>>
-      >(queryClient, getReaderBootstrapScope(targetScope), cacheKey);
+      >(client, getReaderBootstrapScope(targetScope), queryKey);
       if (seeded !== undefined) return seeded;
       return ItemsService.getFulltext(targetScope, itemId);
     },
@@ -316,13 +311,13 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
   }, [queryClient]);
 
   const query = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
+    queryFn: async ({ client, queryKey }) => {
       if (!attachmentId) return [];
       const seeded = await waitForBootstrapCache<ReaderAnnotation[]>(
-        queryClient,
+        client,
         getReaderBootstrapScope(targetScope),
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return AnnotationsService.getByAttachment(targetScope, attachmentId);

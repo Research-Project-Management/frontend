@@ -41,11 +41,8 @@ import type {
   ProjectMember,
   Priority,
 } from '@/features/projects/project-id/work-items/types/work-item.types';
-import {
-  type TablePropertyKey,
-  TABLE_PROPERTIES,
-  DEFAULT_COLUMN_WIDTHS,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+import { type TablePropertyKey } from '@/features/projects/project-id/work-items/types/work-item.types';
+import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/work-item.utils';
 
 export interface RowItemProps {
   item: Item;

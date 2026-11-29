@@ -413,7 +413,7 @@ export const ListView = React.memo(function ListView({
                     return (
                       <div
                         key={item.id}
-                        ref={flatVirtualizer.measureElement}
+                        ref={(el) => flatVirtualizer.measureElement(el)}
                         data-index={virtualRow.index}
                         style={{
                           position: 'absolute',

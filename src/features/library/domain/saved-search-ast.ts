@@ -102,7 +102,7 @@ function serializeConditionValueToRowString(val: unknown): string {
     const start = rec.min ?? rec.from ?? rec.start;
     const end = rec.max ?? rec.to ?? rec.end;
     if (start !== undefined || end !== undefined) {
-      return `${start ?? ''}, ${end ?? ''}`.trim();
+      return `${String(start ?? '')}, ${String(end ?? '')}`.trim();
     }
     return '';
   }
@@ -492,7 +492,7 @@ export const ALL_SCHEMA_FIELD_ITEMS: {
   return items.sort((a, b) => a.label.localeCompare(b.label));
 })();
 
-export function getFieldConfig(field: SavedSearchField | string): SavedSearchFieldConfig {
+export function getFieldConfig(field: SavedSearchField | (string & {})): SavedSearchFieldConfig {
   const f = field as SavedSearchField;
 
   if (f === 'anyField') {
@@ -704,7 +704,7 @@ export function parseDurationParts(val: string): { count: string; unit: string }
 }
 
 export function formatConditionValue(
-  field: SavedSearchField | string,
+  field: SavedSearchField | (string & {}),
   val: unknown,
 ): string | number | boolean {
   if (val === null || val === undefined) return '';

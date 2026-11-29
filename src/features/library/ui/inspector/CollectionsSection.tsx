@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Library,
   Folder,
-  FolderKanban,
   X,
   Plus,
   Search,
@@ -480,17 +479,10 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
       <div className="flex items-center justify-between gap-1.5 h-7 px-1.5 text-12 rounded-md hover:bg-muted transition-colors group">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <div className="size-4 shrink-0 flex items-center justify-center">
-            {isProject ? (
-              <FolderKanban
-                className="size-3.5 text-foreground shrink-0"
-                strokeWidth={1.5}
-              />
-            ) : (
-              <Library
-                className="size-3.5 text-foreground shrink-0"
-                strokeWidth={1.5}
-              />
-            )}
+            <Library
+              className="size-3.5 text-foreground shrink-0"
+              strokeWidth={1.5}
+            />
           </div>
           <Tooltip>
             <TooltipTrigger asChild>

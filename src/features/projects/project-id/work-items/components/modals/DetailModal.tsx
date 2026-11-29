@@ -607,7 +607,7 @@ export function DetailModal({
       autosaveSignatureRef.current = nextSnap;
       safeSave(nextPayload);
     },
-    [attachments, currentPayload, safeSave],
+    [currentPayload, safeSave],
   );
 
   const {

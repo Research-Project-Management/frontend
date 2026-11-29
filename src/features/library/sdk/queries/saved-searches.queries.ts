@@ -29,15 +29,13 @@ export function useSavedSearches(
 ) {
   const queryClient = useQueryClient();
   const effectiveScope = normalizeSpaceId(spaceId);
-  const cacheKey = savedSearchKeys.all(effectiveScope);
-
   const savedSearchesQuery = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: savedSearchKeys.all(effectiveScope),
+    queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<Awaited<ReturnType<typeof SavedSearchesService.getAll>>>(
-        queryClient,
+        client,
         effectiveScope,
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return SavedSearchesService.getAll(effectiveScope);

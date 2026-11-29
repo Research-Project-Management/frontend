@@ -815,7 +815,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       handleNavigateToAnnotation,
       setPendingNoteText,
       handleRetryPdf,
-      navigate: router.push,
+      navigate: (href: string) => router.push(href),
       goBack,
       closeReader,
       setIsSidebarOpen,
@@ -841,7 +841,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
     }),
     [
       handleAddToNote, handleAnnotate, handleNavigateToPage, handleNavigateToAnnotation,
-      handleRetryPdf, router.push, goBack, closeReader, setSelectedAnnotationIds,
+      handleRetryPdf, router, goBack, closeReader, setSelectedAnnotationIds,
       handleToggleSelectAnnotation, handleBatchChangeColor, handleBatchDelete,
       handleBatchAddToNote, handleUndoAnnotation, handleRedoAnnotation,
       recordCreateAnnotation, recordUpdateAnnotation, recordSingleDeleteAnnotation,

@@ -31,9 +31,7 @@ export interface UseAuthReturn {
 }
 
 /**
- * Lightweight, High-Performance Session Hook.
- * Adheres to SRP & ISP: Only subscribes to the user session query.
- * Perfect for the 60+ UI components that only read session state.
+ * Lightweight session hook that subscribes only to the active user session query.
  *
  * @example
  * ```tsx

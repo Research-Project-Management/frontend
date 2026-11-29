@@ -157,7 +157,7 @@ export function SnapshotFileView({
               }}
             >
               {isRestoring ? (
-                <Loader2 className="size-3 animate-spin" />
+                <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
               ) : (
                 <RotateCcw className="size-3" />
               )}

@@ -93,7 +93,7 @@ export const CompileButton = React.memo(function CompileButton({
           aria-label="Compiling document"
           className="flex items-center justify-center gap-1.5 h-7 px-2.5 text-12 font-medium bg-primary/85 text-primary-foreground cursor-wait outline-none select-none whitespace-nowrap"
         >
-          <Loader2 className="size-3.5 animate-spin shrink-0" />
+          <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none shrink-0" />
           <span>Compiling...</span>
         </button>
       ) : (
@@ -137,9 +137,9 @@ export const CompileButton = React.memo(function CompileButton({
             <>
               <DropdownMenuItem
                 onClick={handleStopCompilation}
-                className="flex items-center gap-2 px-2.5 py-1.5 text-destructive font-medium hover:bg-destructive/10 rounded-sm cursor-pointer"
+                className="flex items-center gap-2 px-2.5 py-1.5 text-foreground font-medium hover:bg-muted rounded-sm cursor-pointer"
               >
-                <Square className="size-3 fill-current shrink-0" />
+                <Square className="size-3 fill-current shrink-0 text-foreground" />
                 <span>Stop compilation</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -157,14 +157,14 @@ export const CompileButton = React.memo(function CompileButton({
                 className="flex items-center justify-between px-2.5 py-1.5 rounded-sm hover:bg-muted cursor-pointer"
               >
                 <span>On</span>
-                {autoCompile && <Check className="size-3.5 text-foreground" />}
+                {autoCompile && <Check className="size-3.5 text-primary" />}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setAutoCompile(false)}
                 className="flex items-center justify-between px-2.5 py-1.5 rounded-sm hover:bg-muted cursor-pointer"
               >
                 <span>Off</span>
-                {!autoCompile && <Check className="size-3.5 text-foreground" />}
+                {!autoCompile && <Check className="size-3.5 text-primary" />}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -178,14 +178,14 @@ export const CompileButton = React.memo(function CompileButton({
                 className="flex items-center justify-between px-2.5 py-1.5 rounded-sm hover:bg-muted cursor-pointer"
               >
                 <span>Normal</span>
-                {compileMode === 'full' && <Check className="size-3.5 text-foreground" />}
+                {compileMode === 'full' && <Check className="size-3.5 text-primary" />}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setCompileMode('draft')}
                 className="flex items-center justify-between px-2.5 py-1.5 rounded-sm hover:bg-muted cursor-pointer"
               >
                 <span>Fast (draft)</span>
-                {compileMode === 'draft' && <Check className="size-3.5 text-foreground" />}
+                {compileMode === 'draft' && <Check className="size-3.5 text-primary" />}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -196,7 +196,7 @@ export const CompileButton = React.memo(function CompileButton({
                 className="flex items-center justify-between px-2.5 py-1.5 rounded-sm hover:bg-muted cursor-pointer"
               >
                 <span>Stop on first error</span>
-                {stopOnFirstError && <Check className="size-3.5 text-foreground" />}
+                {stopOnFirstError && <Check className="size-3.5 text-primary" />}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -206,7 +206,7 @@ export const CompileButton = React.memo(function CompileButton({
           {/* Group 4: Advanced Clear Cache Actions */}
           <DropdownMenuItem
             onClick={handleClearCacheAndCompile}
-            className="flex items-center px-2.5 py-1.5 text-destructive hover:bg-destructive/10 rounded-sm cursor-pointer"
+            className="flex items-center px-2.5 py-1.5 text-foreground hover:bg-muted rounded-sm cursor-pointer"
           >
             <span>Recompile from scratch</span>
           </DropdownMenuItem>

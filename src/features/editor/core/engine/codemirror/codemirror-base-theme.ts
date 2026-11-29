@@ -292,14 +292,14 @@ export const visualModeTheme = EditorView.theme({
     color: 'var(--muted-foreground)',
     borderRight: '1px solid var(--border)',
   },
-  '.cm-activeLineGutter': {
+  '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
     backgroundColor: 'transparent',
     color: 'var(--foreground)',
   },
   '.cm-fold-marker': {
     marginTop: 'calc((1.68em - 14px) / 2)',
   },
-  '.cm-activeLine': {
+  '&.cm-editor .cm-activeLine, .cm-activeLine': {
     backgroundColor: 'transparent',
   },
   '.cm-content': {
@@ -321,6 +321,7 @@ export const visualModeTheme = EditorView.theme({
 
 export function createVisualModeExtensions(): Extension[] {
   return [
+    EditorView.editorAttributes.of({ class: 'cm-visual-mode-root' }),
     visualModeTheme,
     [
       latexVisualDocumentShell(),

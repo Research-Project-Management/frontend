@@ -71,7 +71,7 @@ export function useHistoryActions({
 
   // Flush pending local & live Yjs edits into history when opening History view
   useEffect(() => {
-    if (!open || !spaceId) return;
+    if (!open || !spaceId) return undefined;
     let cancelled = false;
     void (async () => {
       await sessionCoordinator.syncBeforeServerRead(spaceId).catch(() => null);
@@ -279,5 +279,6 @@ export function useHistoryActions({
     restoreProject,
     restoreFile,
     downloadZip,
+    isDownloadingZip,
   };
 }

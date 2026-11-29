@@ -114,6 +114,9 @@ export interface IEditorEngine {
   /** Retrieves the total number of lines in the document */
   getLineCount?(): number;
 
+  /** Retrieves the text of a 1-indexed document line in O(1) without materializing the full buffer */
+  getLineText?(line: number): string;
+
   /** Triggers editor undo operation */
   undo(): void;
 

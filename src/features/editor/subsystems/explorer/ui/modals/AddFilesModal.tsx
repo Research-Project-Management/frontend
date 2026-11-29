@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   X,
   FileText,
@@ -38,7 +38,7 @@ const TABS: AddFilesTabItem[] = [
   { id: 'library', label: 'From library', icon: BookOpen },
 ];
 
-export default function AddFilesModal({
+export function AddFilesModal({
   open,
   onOpenChange,
   defaultTab = 'new-file',
@@ -58,12 +58,14 @@ export default function AddFilesModal({
   );
 
   const [activeTab, setActiveTab] = useState<AddFilesTab>(defaultTab);
-
-  useEffect(() => {
+  const [prevSyncKey, setPrevSyncKey] = useState(`${open}:${defaultTab}`);
+  const syncKey = `${open}:${defaultTab}`;
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (open) {
       setActiveTab(defaultTab);
     }
-  }, [open, defaultTab]);
+  }
 
   const { createFile } = usePageActions();
 

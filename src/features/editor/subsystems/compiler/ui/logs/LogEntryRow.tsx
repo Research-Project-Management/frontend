@@ -2,7 +2,10 @@
 
 import React, { useCallback, useState } from 'react';
 import {
+  AlertCircle,
+  AlertTriangle,
   ChevronRight,
+  Info,
   Loader2,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -22,7 +25,6 @@ export interface CompilerLogEntryRowProps {
   isFixProposed?: boolean;
   isFixApplied?: boolean;
   onApplyFix?: (entry: LogEntry, fix: AiErrorFixResult, categoryIndex?: number) => void;
-  onApplyQuickFix?: (entry: LogEntry, fix: { description: string; replacementText: string }) => void;
 }
 
 export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
@@ -37,7 +39,6 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
   isFixProposed,
   isFixApplied,
   onApplyFix,
-  onApplyQuickFix,
 }: CompilerLogEntryRowProps) {
   const isClickable = Boolean(entry.line);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -113,6 +114,22 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
             )}
           />
         </button>
+        {type === 'error' ? (
+          <AlertCircle
+            className="size-3.5 mt-1 shrink-0 text-destructive"
+            aria-label="Error"
+          />
+        ) : type === 'warning' ? (
+          <AlertTriangle
+            className="size-3.5 mt-1 shrink-0 text-warning"
+            aria-label="Warning"
+          />
+        ) : (
+          <Info
+            className="size-3.5 mt-1 shrink-0 text-muted-foreground"
+            aria-label="Info"
+          />
+        )}
         <div className="flex-1 min-w-0 max-w-[72ch]">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
             <p className="text-foreground font-mono text-xs leading-snug break-words min-w-0 max-w-[70ch]">
@@ -135,7 +152,7 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
                   title="Ask AI Error Assist to explain and fix this LaTeX error"
                 >
                   {isFixLoading && (
-                    <Loader2 className="size-3 animate-spin text-ai" />
+                    <Loader2 className="size-3 animate-spin motion-reduce:animate-none text-ai" />
                   )}
                   <span>{fixResult ? 'Hide fix' : 'Fix with AI'}</span>
                 </button>

@@ -48,22 +48,43 @@ export function EquationModal({
   const [isGenerating, setIsGenerating] = useState(false);
   const [image, setImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setPrompt('');
+      setLatex('');
+      setIsDragOver(false);
+      setImage(null);
+    }
+  }
 
   const clearImage = useCallback(() => {
-    setImage((prev) => {
-      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return null;
-    });
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setImage(null);
   }, []);
 
   useEffect(() => {
+    if (!open && previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  }, [open]);
+
+  useEffect(() => {
     return () => {
-      if (image?.previewUrl) {
-        URL.revokeObjectURL(image.previewUrl);
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
       }
     };
-  }, [image]);
+  }, []);
 
   const handleImagePick = (file: File | null | undefined) => {
     if (!file) return;
@@ -71,11 +92,12 @@ export function EquationModal({
       aiNotify.invalidImage();
       return;
     }
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
     const previewUrl = URL.createObjectURL(file);
-    setImage((prev) => {
-      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return { file, previewUrl };
-    });
+    previewUrlRef.current = previewUrl;
+    setImage({ file, previewUrl });
   };
 
   const handleGenerate = useCallback(async () => {
@@ -107,19 +129,33 @@ export function EquationModal({
         displayMode: true,
         throwOnError: false,
       });
-    } catch {
+    } catch (_err) {
+      // Return empty preview for incomplete LaTeX expressions
       return '';
     }
   }, [latex]);
 
+  const handleDialogOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
+        setPrompt('');
+        setLatex('');
+        setIsDragOver(false);
+        clearImage();
+      }
+      onOpenChange(nextOpen);
+    },
+    [clearImage, onOpenChange],
+  );
+
   const handleInsert = () => {
     if (!latex.trim()) return;
     onInsert(`${latex.trim()}\n`);
-    onOpenChange(false);
+    handleDialogOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="w-[95vw] sm:max-w-xl max-h-[90vh] flex flex-col p-5 gap-3 text-xs bg-background border border-border shadow-raised-200 rounded-md">
         <DialogHeader className="pb-1">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
@@ -186,7 +222,11 @@ export function EquationModal({
                 e.preventDefault();
                 setIsDragOver(true);
               }}
-              onDragLeave={() => setIsDragOver(false)}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setIsDragOver(false);
+                }
+              }}
               onDrop={(e) => {
                 e.preventDefault();
                 setIsDragOver(false);
@@ -195,7 +235,7 @@ export function EquationModal({
               className={cn(
                 'w-full flex items-center justify-center gap-2 p-3 rounded-md border border-dashed transition-colors cursor-pointer text-xs text-muted-foreground',
                 isDragOver
-                  ? 'border-primary bg-primary/5 text-foreground'
+                  ? 'border-ai bg-ai/10 text-foreground'
                   : 'border-border bg-muted/15 hover:bg-muted/30 hover:text-foreground',
               )}
             >
@@ -241,7 +281,7 @@ export function EquationModal({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleDialogOpenChange(false)}
               className="h-8 text-xs cursor-pointer"
             >
               Cancel
@@ -262,5 +302,3 @@ export function EquationModal({
     </Dialog>
   );
 }
-
-export default EquationModal;

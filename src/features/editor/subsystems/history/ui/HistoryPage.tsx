@@ -206,7 +206,27 @@ export function HistoryPage({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleBackToEditor();
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+      if (
+        document.querySelector(
+          '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-slot="popover-content"][data-state="open"], [data-slot="dropdown-menu-content"][data-state="open"], [data-radix-popper-content-wrapper] [data-state="open"]',
+        )
+      ) {
+        return;
+      }
+      handleBackToEditor();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -253,10 +273,15 @@ export function HistoryPage({
             <Button
               variant="ghost"
               size="sm"
+              disabled={actions.isDownloadingZip}
               className="h-7 px-2.5 text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
               onClick={() => void actions.downloadZip(state.targetVersion!)}
             >
-              <Download className="size-3.5" />
+              {actions.isDownloadingZip ? (
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Download className="size-3.5" />
+              )}
               <span className="hidden sm:inline">Download</span>
             </Button>
             {canRestoreFullVersion && (
@@ -293,7 +318,7 @@ export function HistoryPage({
               onClick={() => actions.restoreProject.mutate(state.targetVersion!)}
             >
               {actions.restoreProject.isPending ? (
-                <Loader2 className="size-3 animate-spin" />
+                <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
               ) : (
                 <RotateCcw className="size-3" />
               )}
@@ -381,5 +406,3 @@ export function HistoryPage({
     </div>
   );
 }
-
-export default HistoryPage;

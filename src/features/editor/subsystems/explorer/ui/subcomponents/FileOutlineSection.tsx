@@ -56,7 +56,7 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
 
   // Subscribe to real-time keystrokes and cursor updates from the active editor engine only when open
   useEffect(() => {
-    if (!engine || !isOutlineOpen) return;
+    if (!engine || !isOutlineOpen) return undefined;
 
     const initialPos = engine.getCursorPosition();
     if (initialPos) {
@@ -94,9 +94,19 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
     };
   }, [engine, isOutlineOpen, docContent]);
 
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+    };
+  }, []);
+
   const startResizeOutline = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
+      resizeCleanupRef.current?.();
+
       const startY = e.clientY;
       const startH = outlineHeight;
 
@@ -106,13 +116,19 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
         setOutlineHeight(newH);
       };
 
-      const onMouseUp = () => {
+      const cleanup = () => {
         document.removeEventListener('mousemove', onMouseMove);
         document.removeEventListener('mouseup', onMouseUp);
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
+        resizeCleanupRef.current = null;
       };
 
+      const onMouseUp = () => {
+        cleanup();
+      };
+
+      resizeCleanupRef.current = cleanup;
       document.addEventListener('mousemove', onMouseMove);
       document.addEventListener('mouseup', onMouseUp);
       document.body.style.cursor = 'row-resize';
@@ -225,7 +241,7 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
 
   // Scroll active item into view
   useEffect(() => {
-    if (activeSectionIndex < 0 || !isOutlineOpen) return;
+    if (activeSectionIndex < 0 || !isOutlineOpen) return undefined;
     let cancelled = false;
     if (isVirtualized) {
       queueMicrotask(() => {
@@ -238,8 +254,9 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
       };
     }
     if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      activeItemRef.current.scrollIntoView({ block: 'nearest' });
     }
+    return undefined;
   }, [activeSectionIndex, isOutlineOpen, isVirtualized, rowVirtualizer]);
 
   const handleOutlineClick = useCallback(

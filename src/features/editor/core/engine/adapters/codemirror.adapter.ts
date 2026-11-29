@@ -43,6 +43,7 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
   private contentListeners = new Set<(content: string) => void>();
   private cursorListeners = new Set<(line: number, col: number) => void>();
   private cursorRafId: number | null = null;
+  private pendingCursorDocChange = false;
   private lastCursorLine = -1;
   private lastCursorCol = -1;
 
@@ -71,11 +72,19 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
     }
 
     if ((update.selectionSet || update.docChanged) && this.cursorListeners.size > 0) {
+      if (update.docChanged) {
+        this.pendingCursorDocChange = true;
+      }
       if (this.cursorRafId === null) {
         this.cursorRafId = requestAnimationFrame(() => {
           this.cursorRafId = null;
+          const hadDocChange = this.pendingCursorDocChange;
+          this.pendingCursorDocChange = false;
           const pos = this.getCursorPosition();
-          if (pos && (pos.line !== this.lastCursorLine || pos.column !== this.lastCursorCol)) {
+          if (
+            pos &&
+            (hadDocChange || pos.line !== this.lastCursorLine || pos.column !== this.lastCursorCol)
+          ) {
             this.lastCursorLine = pos.line;
             this.lastCursorCol = pos.column;
             for (const listener of this.cursorListeners) {
@@ -520,6 +529,18 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
     return this.view.scrollDOM || null;
   }
 
+  getLineCount(): number {
+    return this.view.state?.doc.lines ?? 0;
+  }
+
+  getLineText(line: number): string {
+    if (!this.view.state) return '';
+    const totalLines = this.view.state.doc.lines;
+    if (totalLines === 0) return '';
+    const targetLine = Math.max(1, Math.min(line, totalLines));
+    return this.view.state.doc.line(targetLine).text;
+  }
+
   undo(): void {
     undo(this.view);
   }
@@ -631,7 +652,7 @@ export class CodeMirrorEngineAdapter implements IEditorEngine {
         item = cursor.next();
       }
       return { current: current || (total > 0 ? 1 : 0), total };
-    } catch {
+    } catch (_err) {
       return { current: 0, total: 0 };
     }
   }

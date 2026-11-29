@@ -194,11 +194,20 @@ export function FigureModal({
     onOpenChange(false);
   }, [imagePath, latex, onInsert, onOpenChange]);
 
+  const hasAutoSelectedRef = useRef(false);
+
   useEffect(() => {
-    if (images.length > 0 && !values.selectedFilename) {
-      handleSelect(resolveRelativePath(images[0], folderMap));
+    if (!open) {
+      hasAutoSelectedRef.current = false;
+      return;
     }
-  }, [images, folderMap, values.selectedFilename, handleSelect]);
+    if (!hasAutoSelectedRef.current && images.length > 0) {
+      hasAutoSelectedRef.current = true;
+      if (!form.getValues('selectedFilename').trim()) {
+        handleSelect(resolveRelativePath(images[0], folderMap));
+      }
+    }
+  }, [open, images, folderMap, form, handleSelect]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -221,23 +230,24 @@ export function FigureModal({
       const targetFolder = targetParentId ? folderMap.get(targetParentId) : undefined;
       const prefix = targetFolder ? resolveRelativePath(targetFolder, folderMap) : '';
 
-      try {
-        for (const file of validImages) {
+      for (const file of validImages) {
+        try {
           await uploadFile.mutateAsync({
             file,
             pageId: canonicalPageId,
             projectId: canonicalSpaceId || undefined,
             parentId: targetParentId,
           });
+        } catch (_err) {
+          // Upload failure toast is already surfaced by uploadFile
+          return;
         }
-        const selectedPath = prefix
-          ? `${prefix}/${validImages[0].name}`
-          : validImages[0].name;
-        handleSelect(selectedPath);
-        toast.success(`Uploaded ${selectedPath}`, { id: 'figure-upload' });
-      } catch {
-        // Handled by uploadFile
       }
+      const selectedPath = prefix
+        ? `${prefix}/${validImages[0].name}`
+        : validImages[0].name;
+      handleSelect(selectedPath);
+      toast.success(`Uploaded ${selectedPath}`, { id: 'figure-upload' });
     },
     [canonicalPageId, canonicalSpaceId, folderId, folderMap, uploadFile, handleSelect],
   );
@@ -310,7 +320,11 @@ export function FigureModal({
               e.preventDefault();
               setIsDragging(true);
             }}
-            onDragLeave={() => setIsDragging(false)}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsDragging(false);
+              }
+            }}
             onDrop={handleDrop}
             className={cn(
               'space-y-2.5 rounded-md transition-colors',
@@ -343,7 +357,7 @@ export function FigureModal({
                 className="gap-1.5 h-7 text-xs cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground"
               >
                 {uploadFile.isPending ? (
-                  <Loader2 className="size-3 animate-spin text-primary motion-reduce:animate-none" />
+                  <Loader2 className="size-3 animate-spin text-muted-foreground motion-reduce:animate-none" />
                 ) : (
                   <Upload className="size-3" />
                 )}
@@ -353,7 +367,7 @@ export function FigureModal({
 
             {isLoading ? (
               <div className="h-28 rounded-md border border-border bg-muted/20 flex items-center justify-center">
-                <Loader2 className="size-5 animate-spin text-primary motion-reduce:animate-none" />
+                <Loader2 className="size-5 animate-spin text-muted-foreground motion-reduce:animate-none" />
               </div>
             ) : images.length === 0 ? (
               <div
@@ -366,7 +380,7 @@ export function FigureModal({
                 <FileImage
                   className={cn(
                     'size-7',
-                    isDragging ? 'text-primary' : 'text-muted-foreground/50',
+                    isDragging ? 'text-foreground' : 'text-muted-foreground/50',
                   )}
                 />
                 <p className="text-xs font-medium text-foreground">
@@ -542,5 +556,3 @@ export function FigureModal({
     </Dialog>
   );
 }
-
-export default FigureModal;

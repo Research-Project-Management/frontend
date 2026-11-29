@@ -73,10 +73,11 @@ export const PdfFindBar = React.memo(function PdfFindBar({
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => {
+      const timerId = setTimeout(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
       }, 50);
+      return () => clearTimeout(timerId);
     }
   }, [isOpen]);
 
@@ -111,7 +112,7 @@ export const PdfFindBar = React.memo(function PdfFindBar({
     <div
       role="search"
       aria-label="Find in PDF"
-      className="absolute top-2 right-2 sm:right-4 z-40 max-w-[calc(100%-1rem)] flex items-center gap-1.5 px-2.5 py-1.5 bg-popover/95 backdrop-blur-sm text-popover-foreground border border-border shadow-overlay rounded-md text-xs animate-in fade-in slide-in-from-top-2 duration-150 select-none overflow-x-auto scrollbar-none"
+      className="absolute top-2 right-2 sm:right-4 z-40 max-w-[calc(100%-1rem)] flex items-center gap-1.5 px-2.5 py-1.5 bg-popover text-popover-foreground border border-border shadow-overlay rounded-md text-xs select-none overflow-x-auto scrollbar-none"
     >
       <Search className="size-3.5 text-muted-foreground shrink-0" />
 
@@ -140,8 +141,8 @@ export const PdfFindBar = React.memo(function PdfFindBar({
               className={cn(
                 'size-5.5 p-0 rounded-sm cursor-pointer transition-colors relative after:absolute after:-inset-1.5 after:content-[\'\']',
                 caseSensitive
-                  ? 'bg-primary/20 text-primary hover:bg-primary/30 font-semibold'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-muted text-foreground hover:bg-muted font-medium'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               <CaseSensitive className="size-3.5" />
@@ -164,8 +165,8 @@ export const PdfFindBar = React.memo(function PdfFindBar({
               className={cn(
                 'size-5.5 p-0 rounded-sm cursor-pointer transition-colors relative after:absolute after:-inset-1.5 after:content-[\'\']',
                 wholeWord
-                  ? 'bg-primary/20 text-primary hover:bg-primary/30 font-semibold'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-muted text-foreground hover:bg-muted font-medium'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               <WholeWord className="size-3.5" />
@@ -188,8 +189,8 @@ export const PdfFindBar = React.memo(function PdfFindBar({
               className={cn(
                 'size-5.5 p-0 rounded-sm cursor-pointer transition-colors relative after:absolute after:-inset-1.5 after:content-[\'\']',
                 useRegex
-                  ? 'bg-primary/20 text-primary hover:bg-primary/30 font-semibold'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-muted text-foreground hover:bg-muted font-medium'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               <Regex className="size-3.5" />

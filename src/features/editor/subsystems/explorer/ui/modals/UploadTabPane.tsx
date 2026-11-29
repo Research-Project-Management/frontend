@@ -87,7 +87,9 @@ export function UploadTabPane({
           }}
           onDragLeave={(e) => {
             e.preventDefault();
-            setIsDraggingOver(false);
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsDraggingOver(false);
+            }
           }}
           onDrop={handleModalDrop}
           className={cn(

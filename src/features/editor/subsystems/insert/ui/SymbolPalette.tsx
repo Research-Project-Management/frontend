@@ -199,5 +199,3 @@ export function SymbolPalette({ open, onClose, onInsert }: SymbolPaletteProps) {
     </section>
   );
 }
-
-export default SymbolPalette;

@@ -346,7 +346,7 @@
   --state-unstarted: #94A3B8;
   --state-started: #D97706;
   --state-completed: #1A7F37;
-  --state-cancelled: #EF4444;
+  --state-cancelled: #9CA3AF;
 
   /* Semantic Feedback */
   --success: #1A7F37;
@@ -505,7 +505,7 @@
   --state-unstarted: #94A3B8;
   --state-started: #FBBF24;
   --state-completed: #3FB950;
-  --state-cancelled: #F85149;
+  --state-cancelled: #6B7280;
 
   /* Semantic Feedback */
   --success: #3FB950;
@@ -1027,7 +1027,8 @@
 
 .flux-active-line-flash {
   animation: flux-flash-active-line 2s var(--ease-out-expo) forwards;
-  box-shadow: inset 4px 0 0 0 var(--primary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .react-pdf__Page {

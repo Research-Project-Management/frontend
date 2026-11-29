@@ -71,7 +71,7 @@ export function AddFilesSidebar({
             <Icon
               className={cn(
                 'size-4 shrink-0',
-                isActive ? 'text-primary' : 'text-muted-foreground',
+                isActive ? 'text-foreground' : 'text-muted-foreground',
               )}
               strokeWidth={1.5}
               aria-hidden="true"

@@ -43,20 +43,27 @@ export function isFolderOpen(
 }
 
 function loadExpandedFolders(key: string): Set<string> {
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return new Set(parsed);
-        }
-      }
-    } catch {
-      // Ignore storage access or malformed JSON errors
-    }
+  if (typeof window === 'undefined') {
+    return new Set<string>();
   }
-  return new Set<string>();
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch (_err) {
+    // Ignore storage access errors in restricted browsing contexts
+    return new Set<string>();
+  }
+  if (!raw) {
+    return new Set<string>();
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (_err) {
+    // Ignore malformed JSON persisted in localStorage
+    return new Set<string>();
+  }
+  return Array.isArray(parsed) ? new Set(parsed) : new Set<string>();
 }
 
 export function useFileTree({
@@ -92,7 +99,7 @@ export function useFileTree({
     }
     try {
       localStorage.setItem(storageKey, JSON.stringify(Array.from(expandedFolders)));
-    } catch {
+    } catch (_err) {
       // Ignore storage quota or privacy-mode errors
     }
   }, [storageKey, expandedFolders]);
@@ -111,7 +118,7 @@ export function useFileTree({
       if (payload?.action !== 'rename' && payload?.action !== 'move') return;
 
       let rawOld = payload.oldName || '';
-      let rawNew = payload.newName || payload.node?.path || payload.node?.name || '';
+      const rawNew = payload.newName || payload.node?.path || payload.node?.name || '';
       if (!rawOld && payload.node?.id) {
         const matched = projectFiles?.find(
           (pf) => pf.id === payload.node?.id || pf.docId === payload.node?.id,

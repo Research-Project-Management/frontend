@@ -47,7 +47,14 @@ export function CompilerLogsFilterTabs({
         )}
       >
         <span>All logs</span>
-        <span className="px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium bg-muted text-muted-foreground">
+        <span
+          className={cn(
+            'px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium',
+            activeTab === 'all'
+              ? 'bg-background text-foreground'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
           {totalLogsCount}
         </span>
       </button>
@@ -65,7 +72,14 @@ export function CompilerLogsFilterTabs({
         )}
       >
         <span>Errors</span>
-        <span className="px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium bg-muted text-muted-foreground">
+        <span
+          className={cn(
+            'px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium',
+            activeTab === 'errors'
+              ? 'bg-background text-foreground'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
           {errorsCount}
         </span>
       </button>
@@ -83,7 +97,14 @@ export function CompilerLogsFilterTabs({
         )}
       >
         <span>Warnings</span>
-        <span className="px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium bg-muted text-muted-foreground">
+        <span
+          className={cn(
+            'px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium',
+            activeTab === 'warnings'
+              ? 'bg-background text-foreground'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
           {warningsCount}
         </span>
       </button>
@@ -101,7 +122,14 @@ export function CompilerLogsFilterTabs({
         )}
       >
         <span>Info</span>
-        <span className="px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium bg-muted text-muted-foreground">
+        <span
+          className={cn(
+            'px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium',
+            activeTab === 'info'
+              ? 'bg-background text-foreground'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
           {badBoxesCount}
         </span>
       </button>
@@ -116,7 +144,7 @@ export function CompilerLogsFilterTabs({
               'px-2 py-0.5 rounded text-11 font-medium transition-colors cursor-pointer border flex items-center gap-1.5 relative after:absolute after:-inset-1.5 after:content-[\'\']',
               filterSuppressed
                 ? 'bg-muted/70 text-muted-foreground border-border hover:bg-muted'
-                : 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/20'
+                : 'bg-muted text-foreground border-border hover:bg-muted/80'
             )}
           >
             <span>{filterSuppressed ? `Suppressed (${suppressedCount})` : 'Showing all'}</span>

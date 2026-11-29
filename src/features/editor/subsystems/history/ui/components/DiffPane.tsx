@@ -64,7 +64,10 @@ export function DiffPane({
   const activeFileDiff = useMemo(() => {
     if (!diffData?.files || diffData.files.length === 0) return null;
     if (activeFilePath) {
-      const match = diffData.files.find((f) => f.path === activeFilePath);
+      const normalizedActive = activeFilePath.replace(/^\/+/, '');
+      const match = diffData.files.find(
+        (f) => f.path.replace(/^\/+/, '') === normalizedActive,
+      );
       if (match) return match;
     }
     return diffData.files[0] || null;
@@ -182,7 +185,7 @@ export function DiffPane({
                   }}
                 >
                   {isRestoringSingleFile ? (
-                    <Loader2 className="size-3 animate-spin" />
+                    <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
                   ) : (
                     <RotateCcw className="size-3" />
                   )}

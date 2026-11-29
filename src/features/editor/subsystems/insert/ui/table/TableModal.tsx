@@ -582,7 +582,7 @@ export function TableModal({
             onApplyRaw={(output) => Boolean(importRaw(output))}
             onFallbackImport={(output) => {
               setImportText(output);
-              return Boolean(importFromText());
+              return Boolean(importFromText(output));
             }}
             onSuccess={() => setTab('table')}
           />
@@ -613,5 +613,3 @@ export function TableModal({
     </Dialog>
   );
 }
-
-export default TableModal;

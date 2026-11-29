@@ -98,7 +98,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   className={cn(
                     'px-2 py-0.5 rounded-sm transition-colors cursor-pointer',
                     g.scope === key
-                      ? 'bg-background text-foreground font-medium shadow-xs'
+                      ? 'bg-background text-foreground font-medium'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -142,7 +142,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   className={cn(
                     'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left cursor-pointer transition-colors',
                     active
-                      ? 'bg-background text-foreground font-medium shadow-xs border border-border/60'
+                      ? 'bg-background text-foreground font-medium border border-border/60'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent',
                   )}
                 >
@@ -263,7 +263,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                           className={cn(
                             'px-2 py-0.5 rounded-sm text-11 font-mono transition-colors cursor-pointer shrink-0 border',
                             g.activeFile?.path === f.path
-                              ? 'bg-background text-foreground font-medium border-border shadow-xs'
+                              ? 'bg-background text-foreground font-medium border-border'
                               : 'bg-transparent text-muted-foreground hover:text-foreground border-transparent',
                           )}
                         >
@@ -368,7 +368,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                     className={cn(
                       'px-2 h-full rounded-sm transition-colors cursor-pointer',
                       g.publishScope === key
-                        ? 'bg-background text-foreground font-medium shadow-xs'
+                        ? 'bg-background text-foreground font-medium'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -437,7 +437,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
               className="h-8 gap-1.5 px-3.5 text-12 font-medium cursor-pointer"
             >
               {g.busy ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
               ) : (
                 <FileCheck className="size-3.5" />
               )}

@@ -49,7 +49,6 @@ export function CompilerLogs({
     parsedLog: externalParsedLog,
     onJumpToError,
     onClearCacheAndCompile,
-    onCompile,
     focusTarget,
     onFocusTargetHandled,
   });
@@ -76,7 +75,6 @@ export function CompilerLogs({
           isFixProposed={aiState?.proposed}
           isFixApplied={aiState?.applied}
           onApplyFix={s.handleApplyFixRow}
-          onApplyQuickFix={s.handleApplyQuickFix}
         />
       );
     }
@@ -89,7 +87,6 @@ export function CompilerLogs({
         categoryIndex={categoryIndex}
         entry={entry}
         onClick={s.handleEntryClick}
-        onApplyQuickFix={s.handleApplyQuickFix}
       />
     );
   };
@@ -150,7 +147,7 @@ export function CompilerLogs({
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col bg-background font-mono select-text">
+        <div className="flex-1 min-h-0 flex flex-col bg-background font-sans select-text">
           {effectiveOutcome && (
             <div className="shrink-0 px-3 pt-2.5">
               <CompileOutcomeCard
@@ -255,7 +252,7 @@ export function CompilerLogs({
                 className="flex items-center gap-2 text-left font-medium text-xs text-foreground cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border flex-1 min-w-0"
               >
                 <ChevronRight
-                  className={cn('size-3.5 text-muted-foreground transition-transform duration-150 shrink-0', s.isRawLogsOpen && 'rotate-90')}
+                  className={cn('size-3.5 text-foreground transition-transform duration-150 shrink-0', s.isRawLogsOpen && 'rotate-90')}
                 />
                 <span>Raw logs</span>
                 {isTruncatedLog && (
@@ -269,9 +266,9 @@ export function CompilerLogs({
                 <button
                   type="button"
                   onClick={s.handleDownloadFullRawLog}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border text-11 font-medium text-primary hover:bg-muted transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                 >
-                  <Download className="size-3" />
+                  <Download className="size-3 text-foreground" />
                   <span>Download full output.log</span>
                 </button>
               )}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, Search } from 'lucide-react';
@@ -46,8 +46,10 @@ export function LibraryTabPane({
   setSearchParams,
   onClose,
 }: LibraryTabPaneProps) {
+  const mainBibFile = useSettingsStore((s) => s.mainBibFile);
   const [librarySearch, setLibrarySearch] = useState('');
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+  const [hasInitializedSelection, setHasInitializedSelection] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => new Set());
   const [isExportingBib, setIsExportingBib] = useState(false);
 
   const {
@@ -56,7 +58,7 @@ export function LibraryTabPane({
     formState: { errors: libraryBibtexErrors },
   } = useForm<LibraryBibtexModalFormValues>({
     resolver: zodResolver(libraryBibtexModalSchema),
-    defaultValues: { fileName: useSettingsStore.getState().mainBibFile || DEFAULT_BIB_FILE },
+    defaultValues: { fileName: mainBibFile || DEFAULT_BIB_FILE },
   });
 
   const libraryScope = usePageStore((s) =>
@@ -69,15 +71,15 @@ export function LibraryTabPane({
   );
   const libraryItems: Item[] = useMemo(() => libraryData?.items ?? [], [libraryData]);
 
-  // Default select all when library items are loaded for the first time
-  useEffect(() => {
-    if (libraryItems.length > 0) {
-      setSelectedItemIds((prev) => (prev.size === 0 ? new Set(libraryItems.map((i) => i.id)) : prev));
-    }
-  }, [libraryItems]);
+  // Default select all once when library items load for the first time
+  if (!hasInitializedSelection && libraryItems.length > 0) {
+    setHasInitializedSelection(true);
+    setSelectedItemIds(new Set(libraryItems.map((i) => i.id)));
+  }
 
   const handleToggleSelectAll = () => {
-    if (selectedItemIds.size === libraryItems.length) {
+    setHasInitializedSelection(true);
+    if (libraryItems.length > 0 && selectedItemIds.size === libraryItems.length) {
       setSelectedItemIds(new Set());
     } else {
       setSelectedItemIds(new Set(libraryItems.map((i) => i.id)));
@@ -85,6 +87,7 @@ export function LibraryTabPane({
   };
 
   const handleToggleItem = (id: string) => {
+    setHasInitializedSelection(true);
     setSelectedItemIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -95,7 +98,7 @@ export function LibraryTabPane({
 
   const handleExportFromLibrary = async (data: LibraryBibtexModalFormValues) => {
     if (!parentPageId || selectedItemIds.size === 0) return;
-    const targetName = data.fileName.trim() || useSettingsStore.getState().mainBibFile || DEFAULT_BIB_FILE;
+    const targetName = data.fileName.trim() || mainBibFile || DEFAULT_BIB_FILE;
     const chosenItems = libraryItems.filter((i) => selectedItemIds.has(i.id));
 
     setIsExportingBib(true);
@@ -117,7 +120,7 @@ export function LibraryTabPane({
       setSearchParams({ file: createdId });
       onClose();
       setIsExportingBib(false);
-    } catch {
+    } catch (_err) {
       const bibEntries = chosenItems
         .map((item) => formatItemToBibtex(item))
         .join('\n\n');
@@ -249,6 +252,9 @@ export function LibraryTabPane({
                     <Checkbox
                       checked={isSelected}
                       onCheckedChange={() => handleToggleItem(item.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      aria-label={`Select ${item.title || 'Untitled Reference'}`}
                       className="mt-0.5"
                     />
                     <div className="min-w-0 flex-1">

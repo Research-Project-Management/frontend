@@ -30,11 +30,15 @@ import { InlineInput } from './subcomponents/FileTreePrimitives';
 import { useFilesTabController } from '../hooks/useFilesTabController';
 
 const AddFilesModal = dynamic(
-  () => import('./modals/AddFilesModal'),
+  () => import('./modals/AddFilesModal').then((m) => m.AddFilesModal),
   { ssr: false },
 );
 
-const FilesTab = React.memo(function FilesTab(_props: { onClose?: () => void }) {
+export interface FilesTabProps {
+  onClose?: () => void;
+}
+
+export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
   const c = useFilesTabController();
 
   const renderTreeNode = useCallback(
@@ -314,5 +318,3 @@ const FilesTab = React.memo(function FilesTab(_props: { onClose?: () => void }) 
     </>
   );
 });
-
-export default FilesTab;

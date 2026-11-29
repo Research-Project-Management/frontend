@@ -9,12 +9,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { getSession } from '../transport/sessions';
 import type { TurnContext, TurnMode } from '../types/context';
 import type { HitlDecision } from '../types/message';
 import type { ThreadEngine, ThreadEngineCallbacks } from './engine.port';
 import { mapStoredMessagesToFlux } from './history';
+import { aiNotify } from './notify';
 import { threadPool } from './pool';
 import { invalidateAiSessions } from './queries';
 
@@ -159,7 +159,7 @@ export function useAiThread({
         if (latestRef.current.onSessionNotFound) {
           latestRef.current.onSessionNotFound();
         } else {
-          toast.error('Failed to load chat history');
+          aiNotify.error('Could not load chat', undefined, 'ai-load-chat');
         }
       });
 

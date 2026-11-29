@@ -5,9 +5,13 @@
  * and visual mode extension bundle for CodeMirror 6.
  */
 
-import { type Extension, EditorSelection } from '@codemirror/state';
+import { type Extension } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
 import { foldGutter } from '@codemirror/language';
+import {
+  cloneFoldMarkerDOM,
+  handleLineNumberMouseDown,
+} from './gutter-primitives';
 import { latexVisualHeadings } from '@/features/editor/core/engine/extensions/latex-visual-headings';
 import { latexVisualMath } from '@/features/editor/core/engine/extensions/latex-visual-math';
 import { latexVisualCitations } from '@/features/editor/core/engine/extensions/latex-visual-citations';
@@ -82,16 +86,8 @@ export const editorBaseTheme = EditorView.theme({
   '.cm-lineNumbers .cm-gutterElement': {
     justifyContent: 'flex-end',
     padding: '0 4px 0 8px',
-    minWidth: '40px',
+    minWidth: '38px',
     fontVariantNumeric: 'tabular-nums',
-    cursor: 'pointer',
-  },
-  '.cm-gutterElement.cm-foldGutter': {
-    justifyContent: 'center',
-    padding: '0',
-    width: '14px',
-    minWidth: '14px',
-    marginRight: '0px',
     cursor: 'pointer',
   },
   '.cm-fold-marker': {
@@ -263,54 +259,21 @@ export function createTypographyExtension(
   });
 }
 
-/**
- * Creates SVG vector fold marker DOM for CodeMirror 6 foldGutter.
- * Replaces crude text "v" / ">" with crisp, perfectly aligned vector chevrons (Overleaf / VS Code standard).
- */
-export function createFoldMarkerDOM(open: boolean): HTMLElement {
-  if (typeof document === 'undefined') {
-    throw new Error('createFoldMarkerDOM requires a browser DOM environment');
-  }
-  const marker = document.createElement('span');
-  marker.className = `cm-fold-marker ${open ? 'cm-fold-open' : 'cm-fold-closed'}`;
-  marker.setAttribute('aria-label', open ? 'Fold line' : 'Unfold line');
-  marker.title = open ? 'Fold line' : 'Unfold line';
-  marker.innerHTML = open
-    ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cm-fold-chevron"><polyline points="6 9 12 15 18 9"></polyline></svg>'
-    : '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="cm-fold-chevron"><polyline points="9 18 15 12 9 6"></polyline></svg>';
-  return marker;
-}
-
 export function createFoldGutter(): Extension {
   return foldGutter({
-    markerDOM: (open) => createFoldMarkerDOM(open),
+    markerDOM: (open) => cloneFoldMarkerDOM(open),
   });
 }
 
 /**
- * Creates configured lineNumbers extension with standard editor event handling:
- * - Left click selects the entire line.
- * - Shift+Left click extends the active selection range to the target line.
+ * Creates configured lineNumbers extension delegating pointer lifecycle
+ * to `handleLineNumberMouseDown` (GoF State Pattern: Click, Shift+Click & Drag-Select).
  */
 export function createConfiguredLineNumbers(): Extension {
   return lineNumbers({
     domEventHandlers: {
       mousedown(view, line, event) {
-        const mouseEvent = event as MouseEvent;
-        if (mouseEvent.button !== 0) return false;
-        const docLength = view.state.doc.length;
-        const targetTo = Math.min(line.to + 1, docLength);
-        if (mouseEvent.shiftKey) {
-          const anchor = view.state.selection.main.anchor;
-          view.dispatch({
-            selection: EditorSelection.range(anchor, targetTo),
-          });
-        } else {
-          view.dispatch({
-            selection: EditorSelection.range(line.from, targetTo),
-          });
-        }
-        return true;
+        return handleLineNumberMouseDown(view, line.from, event);
       },
     },
   });
@@ -325,22 +288,22 @@ export const visualModeTheme = EditorView.theme({
     backgroundColor: 'var(--canvas)',
   },
   '.cm-gutters': {
-    backgroundColor: 'var(--panel) !important',
-    color: 'var(--muted-foreground) !important',
-    borderRight: '1px solid var(--border) !important',
+    backgroundColor: 'var(--panel)',
+    color: 'var(--muted-foreground)',
+    borderRight: '1px solid var(--border)',
   },
   '.cm-activeLineGutter': {
-    backgroundColor: 'transparent !important',
-    color: 'var(--foreground) !important',
+    backgroundColor: 'transparent',
+    color: 'var(--foreground)',
   },
   '.cm-fold-marker': {
     marginTop: 'calc((1.68em - 14px) / 2)',
   },
   '.cm-activeLine': {
-    backgroundColor: 'transparent !important',
+    backgroundColor: 'transparent',
   },
   '.cm-content': {
-    fontFamily: 'var(--font-serif), Georgia, Cambria, "Times New Roman", Times, serif !important',
+    fontFamily: 'var(--font-serif), Georgia, Cambria, "Times New Roman", Times, serif',
     fontSize: '15px',
     fontWeight: '400',
     lineHeight: '1.68',
@@ -349,10 +312,10 @@ export const visualModeTheme = EditorView.theme({
     maxWidth: '740px',
     minHeight: '100%',
     margin: '0 auto',
-    padding: '0 36px 64px 36px !important',
+    padding: '0 36px 64px 36px',
   },
   '.cm-line': {
-    fontFamily: 'var(--font-serif), Georgia, Cambria, "Times New Roman", Times, serif !important',
+    fontFamily: 'var(--font-serif), Georgia, Cambria, "Times New Roman", Times, serif',
   },
 });
 

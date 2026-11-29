@@ -224,9 +224,10 @@ class EditorCommandBusImpl implements IEditorCommandBus {
     type: K,
     executor: (command: Extract<EditorCommand, { type: K }>) => Promise<R> | R,
   ): () => void {
-    this.executors.set(type, executor as (command: EditorCommand) => Promise<unknown> | unknown);
+    const stored = executor as (command: EditorCommand) => Promise<unknown> | unknown;
+    this.executors.set(type, stored);
     return () => {
-      if (this.executors.get(type) === (executor as unknown)) {
+      if (this.executors.get(type) === stored) {
         this.executors.delete(type);
       }
     };
@@ -253,7 +254,7 @@ class EditorCommandBusImpl implements IEditorCommandBus {
       for (const entry of bufferedQueue) {
         if (now <= entry.expiresAt) {
           try {
-            void handler(entry.command as Extract<EditorCommand, { type: K }>);
+            handler(entry.command as Extract<EditorCommand, { type: K }>);
           } catch (err) {
             this.errorReporter(err, entry.command);
           }

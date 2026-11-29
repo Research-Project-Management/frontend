@@ -23,7 +23,7 @@ export interface DiffPaneProps {
   activeFilePath: string | null;
   selectedBaseVersion: number | null;
   selectedTargetVersion: number | null;
-  onRestoreSingleFile: () => void;
+  onRestoreSingleFile: (version?: number) => void;
   isRestoringSingleFile?: boolean;
   confirmingFileRestore: boolean;
   setConfirmingFileRestore: (confirming: boolean) => void;
@@ -121,7 +121,7 @@ export function DiffPane({
           title="No differences detected"
           description={
             selectedTargetVersion != null && selectedBaseVersion != null
-              ? `The files in Version ${selectedTargetVersion} are identical to Version ${selectedBaseVersion}.`
+              ? 'The selected versions have identical files.'
               : 'Select two versions to compare changes.'
           }
         />
@@ -141,7 +141,7 @@ export function DiffPane({
                 "font-mono font-semibold text-xs",
                 activeFileDiff.status === 'deleted' ? "text-destructive line-through" : "text-foreground"
               )}>
-                {activeFileDiff.path}
+                {activeFileDiff.path.replace(/^\//, '')}
               </span>
               <Badge variant="outline" className="text-10 font-mono h-4 px-1.5 gap-1">
                 <span className="text-success">+{activeFileDiff.additions}</span>
@@ -159,7 +159,10 @@ export function DiffPane({
               )}
             </div>
 
-            {selectedBaseVersion && canRestoreFile && (
+            {canRestoreFile &&
+              (activeFileDiff.status === 'deleted'
+                ? selectedBaseVersion != null
+                : selectedTargetVersion != null) && (
               <div className="flex items-center gap-1 shrink-0">
                 <Button
                   variant={confirmingFileRestore || activeFileDiff.status === 'deleted' ? 'destructive' : 'secondary'}
@@ -168,7 +171,11 @@ export function DiffPane({
                   disabled={isRestoringSingleFile}
                   onClick={() => {
                     if (confirmingFileRestore) {
-                      onRestoreSingleFile();
+                      const restoreVersion =
+                        activeFileDiff.status === 'deleted'
+                          ? selectedBaseVersion ?? undefined
+                          : selectedTargetVersion ?? undefined;
+                      onRestoreSingleFile(restoreVersion);
                     } else {
                       setConfirmingFileRestore(true);
                     }
@@ -181,10 +188,10 @@ export function DiffPane({
                   )}
                   <span>
                     {confirmingFileRestore
-                      ? `Confirm restore ${activeFileDiff.path.split('/').pop() || 'file'} to v${selectedBaseVersion}`
+                      ? `Confirm restore ${activeFileDiff.path.split('/').pop() || 'file'}`
                       : activeFileDiff.status === 'deleted'
-                      ? `Restore deleted file (v${selectedBaseVersion})`
-                      : `Restore v${selectedBaseVersion}`}
+                        ? 'Restore deleted file'
+                        : 'Restore this file'}
                   </span>
                 </Button>
 
@@ -210,7 +217,7 @@ export function DiffPane({
               Deleted File
             </span>
             <span className="truncate">
-              <span className="font-mono font-semibold">{activeFileDiff.path}</span> was deleted in Version {selectedTargetVersion}.
+              <span className="font-mono font-semibold">{activeFileDiff.path.replace(/^\//, '')}</span> was deleted in this version.
             </span>
           </div>
         )}

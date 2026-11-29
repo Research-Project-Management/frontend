@@ -13,8 +13,6 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
-  ViewPlugin,
-  type ViewUpdate,
   WidgetType,
 } from '@codemirror/view';
 import { RangeSetBuilder, type Extension } from '@codemirror/state';
@@ -25,6 +23,10 @@ import {
   formatVisualCitationLabel,
   scanVisualCitationBadges,
 } from './latex-visual-citations.parser';
+import {
+  createViewportDecorationPlugin,
+  findBeginDocumentLine,
+} from './latex-extension-utils';
 
 function focusChipOffset(view: EditorView, chip: HTMLElement, offsetInRaw: number): void {
   const currentPos = view.posAtDOM(chip);
@@ -315,12 +317,11 @@ class FootnoteBadgeWidget extends WidgetType {
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
 
-const visualCitationsTheme = EditorView.baseTheme({
-  '.cm-visual-citation-chip': {
+const visualCitationsTheme = EditorView.theme({
+  '.cm-visual-citation-chip, .cm-visual-ref-chip': {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '3px',
-    padding: '1px 6px',
     margin: '0 2px',
     borderRadius: '4px',
     fontSize: '0.85em',
@@ -339,34 +340,13 @@ const visualCitationsTheme = EditorView.baseTheme({
       outlineOffset: '1px',
     },
   },
-  '.cm-visual-citation-label': {
-    fontWeight: '500',
-    fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace',
+  '.cm-visual-citation-chip': {
+    padding: '1px 6px',
   },
   '.cm-visual-ref-chip': {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
     padding: '1px 5px',
-    margin: '0 2px',
-    borderRadius: '4px',
-    fontSize: '0.85em',
-    lineHeight: '1.4',
-    cursor: 'pointer',
-    backgroundColor: 'var(--muted)',
-    color: 'var(--foreground)',
-    border: '1px solid var(--border)',
-    verticalAlign: 'baseline',
-    '&:hover': {
-      backgroundColor: 'var(--accent)',
-      borderColor: 'var(--primary)',
-    },
-    '&:focus-visible': {
-      outline: '1.5px solid var(--primary)',
-      outlineOffset: '1px',
-    },
   },
-  '.cm-visual-ref-label': {
+  '.cm-visual-citation-label, .cm-visual-ref-label': {
     fontWeight: '500',
     fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace',
   },
@@ -404,46 +384,34 @@ const visualCitationsTheme = EditorView.baseTheme({
 
 // ── ViewPlugin ───────────────────────────────────────────────────────────────
 
-class VisualCitationsPlugin {
-  decorations: DecorationSet;
+function computeVisualCitationDecorations(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const state = view.state;
+  const doc = state.doc;
+  const selection = state.selection.main;
 
-  constructor(view: EditorView) {
-    this.decorations = this.computeDecorations(view);
+  if (doc.length === 0) {
+    return builder.finish();
   }
 
-  update(update: ViewUpdate): void {
-    if (
-      update.docChanged ||
-      update.viewportChanged ||
-      update.selectionSet
-    ) {
-      this.decorations = this.computeDecorations(update.view);
-    }
+  interface PendingBadge {
+    readonly from: number;
+    readonly to: number;
+    readonly widget: WidgetType;
   }
+  const badges: PendingBadge[] = [];
 
-  private computeDecorations(view: EditorView): DecorationSet {
-    const builder = new RangeSetBuilder<Decoration>();
-    const state = view.state;
-    const doc = state.doc;
-    const selection = state.selection.main;
-
-    if (doc.length === 0) {
-      return builder.finish();
-    }
-
-    interface PendingBadge {
-      readonly from: number;
-      readonly to: number;
-      readonly widget: WidgetType;
-    }
-    const badges: PendingBadge[] = [];
+  // Never replace citations/links inside the LaTeX preamble (0 .. \begin{document})
+  const preambleEndPos = findBeginDocumentLine(doc)?.to ?? 0;
 
     for (const { from, to } of view.visibleRanges) {
       const lineFrom = doc.lineAt(from).from;
       const lineTo = doc.lineAt(to).to;
-      const text = doc.sliceString(lineFrom, lineTo);
+      if (lineTo <= preambleEndPos) continue;
+      const scanStart = Math.max(lineFrom, preambleEndPos);
+      const text = doc.sliceString(scanStart, lineTo);
 
-      for (const item of scanVisualCitationBadges(text, lineFrom, selection)) {
+      for (const item of scanVisualCitationBadges(text, scanStart, selection)) {
         if (item.kind === 'cite') {
           badges.push({
             from: item.from,
@@ -486,13 +454,12 @@ class VisualCitationsPlugin {
       );
     }
 
-    return builder.finish();
-  }
+  return builder.finish();
 }
 
-const visualCitationsPlugin = ViewPlugin.fromClass(VisualCitationsPlugin, {
-  decorations: (v) => v.decorations,
-});
+const visualCitationsPlugin = createViewportDecorationPlugin(
+  computeVisualCitationDecorations,
+);
 
 /**
  * Overleaf Visual Editor parity: typing `@` at the start of a line or after whitespace/opening

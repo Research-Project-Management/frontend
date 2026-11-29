@@ -17,7 +17,6 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +41,7 @@ import {
   type UploadingFile,
 } from '../../context/source.port';
 import type { QuotedPassageData } from '../../engine/shell';
+import { aiNotify } from '../../engine/notify';
 import { AttachmentBar } from './AttachmentBar';
 import { ModelSelector } from './ModelSelector';
 
@@ -164,11 +164,7 @@ export function Composer({
 
   const notifyIfUploading = () => {
     const isProcessing = uploadingFiles.some((f) => f.stage === 'processing');
-    toast.info(
-      isProcessing
-        ? 'Documents are being processed. Please wait a moment...'
-        : 'Documents are currently uploading. Please wait for completion...',
-    );
+    aiNotify.uploadsPending(isProcessing);
   };
 
   const handleSubmit = () => {
@@ -762,7 +758,7 @@ export function Composer({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => toast.info('Voice input coming soon')}
+                    onClick={() => aiNotify.voiceUnavailable()}
                     disabled={isStreaming}
                     className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none"
                     aria-label="Voice input"

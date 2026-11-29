@@ -24,8 +24,8 @@ export function ThinkingPart({
   return (
     <div
       className={cn(
-        'rounded-md border border-border bg-panel/35 overflow-hidden',
-        compact ? 'mb-2 text-11' : 'mb-2.5 text-xs',
+        'select-text transition-colors',
+        compact ? 'my-1.5' : 'my-2',
       )}
     >
       <button
@@ -35,51 +35,40 @@ export function ThinkingPart({
         aria-controls={!collapsed ? contentId : undefined}
         aria-label={active ? 'AI is thinking' : 'Toggle thought process'}
         className={cn(
-          'w-full flex items-center text-left hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai select-none',
-          !collapsed && 'border-b border-border/60',
-          compact ? 'gap-1.5 px-2.5 py-1.5' : 'gap-2 px-3 py-2',
+          'inline-flex items-center gap-1.5 text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai select-none rounded py-0.5 px-1 -ml-1 group',
+          compact ? 'text-11' : 'text-xs',
         )}
       >
         <Brain
           className={cn(
-            'shrink-0 text-ai',
+            'shrink-0 text-muted-foreground group-hover:text-foreground transition-colors',
             compact ? 'size-3' : 'size-3.5',
-            active && 'animate-pulse motion-reduce:animate-none',
+            active && 'animate-pulse text-ai motion-reduce:animate-none',
           )}
           aria-hidden="true"
         />
-        <span
-          className={cn(
-            'font-medium text-muted-foreground flex-1',
-            compact ? 'text-11' : 'text-xs',
-          )}
-        >
+        <span className="font-medium">
           {active ? 'Thinking...' : 'Thought process'}
         </span>
         <ChevronDown
           className={cn(
-            'text-muted-foreground/60 transition-transform motion-reduce:transition-none shrink-0',
+            'text-muted-foreground/60 group-hover:text-muted-foreground transition-transform motion-reduce:transition-none shrink-0',
             compact ? 'size-3' : 'size-3.5',
             collapsed && '-rotate-90',
           )}
           aria-hidden="true"
         />
       </button>
+
       {!collapsed && (
         <div
           id={contentId}
           className={cn(
-            compact ? 'px-3 pb-2 pt-1.5' : 'px-3.5 pb-2.5 pt-2',
+            'ml-1.5 mt-1 pl-3 border-l-2 border-border/70 text-muted-foreground/80 leading-relaxed font-sans whitespace-pre-wrap',
+            compact ? 'text-11' : 'text-xs',
           )}
         >
-          <p
-            className={cn(
-              'leading-relaxed text-muted-foreground/80 whitespace-pre-wrap font-mono',
-              compact ? 'text-11' : 'text-xs',
-            )}
-          >
-            {content}
-          </p>
+          {content}
         </div>
       )}
     </div>

@@ -3,7 +3,7 @@
  *
  * CodeMirror 6 live spell-check extension composition root.
  * Accepts optional injected seams (`checkWords`, `learnWord`, `getProjectId`, `cache`)
- * for clean DIP & headless testing, defaulting to production SDK/store adapters.
+ * for headless testing, defaulting to production SDK/store adapters.
  */
 
 import type { Extension } from '@codemirror/state';

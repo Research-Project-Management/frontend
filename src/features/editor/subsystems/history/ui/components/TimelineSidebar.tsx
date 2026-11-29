@@ -3,10 +3,11 @@
 import React, { useState } from 'react';
 import {
   Tag,
-  User,
   MoreVertical,
   Download,
   RotateCcw,
+  GitCompare,
+  X,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -39,18 +40,26 @@ function formatVersionTime(dateStr?: string | null): string {
   }
 }
 
+function formatEditedFiles(changedFiles?: string[]): string | null {
+  if (!changedFiles || changedFiles.length === 0) return null;
+  const cleaned = changedFiles.map((p) => p.replace(/^\//, ''));
+  if (cleaned.length === 1) return `Edited ${cleaned[0]}`;
+  if (cleaned.length === 2) return `Edited ${cleaned[0]}, ${cleaned[1]}`;
+  return `Edited ${cleaned[0]} +${cleaned.length - 1} more`;
+}
+
 export interface TimelineSidebarProps {
   versions: ProjectVersionListItem[];
   isLoadingVersions: boolean;
   error?: unknown;
   onRetry?: () => void;
-  historyMode: 'single' | 'compare';
   filter: 'all' | 'labelled';
   setFilter: (filter: 'all' | 'labelled') => void;
   selectedTargetVersion: number | null;
-  selectedBaseVersion: number | null;
-  onSelectVersion: (version: number) => void;
-  onSelectBaseVersion?: (version: number) => void;
+  customBaseVersion: number | null;
+  onSelectVersion: (version: number, shiftKey?: boolean) => void;
+  onCompareFromVersion?: (version: number) => void;
+  onClearCustomCompare?: () => void;
   onAddLabel: (version: number, label: string) => void;
   onDeleteLabel: (labelId: string) => void;
   onDownloadVersion?: (version: number) => void;
@@ -66,13 +75,13 @@ export function TimelineSidebar({
   isLoadingVersions,
   error,
   onRetry,
-  historyMode,
   filter,
   setFilter,
   selectedTargetVersion,
-  selectedBaseVersion,
+  customBaseVersion,
   onSelectVersion,
-  onSelectBaseVersion,
+  onCompareFromVersion,
+  onClearCustomCompare,
   onAddLabel,
   onDeleteLabel,
   onDownloadVersion,
@@ -91,9 +100,18 @@ export function TimelineSidebar({
     return versions;
   }, [versions, filter]);
 
+  const customBaseItem = React.useMemo(
+    () => (customBaseVersion != null ? versions.find((v) => v.version === customBaseVersion) : null),
+    [versions, customBaseVersion],
+  );
+  const targetItem = React.useMemo(
+    () => (selectedTargetVersion != null ? versions.find((v) => v.version === selectedTargetVersion) : null),
+    [versions, selectedTargetVersion],
+  );
+
   return (
     <aside className="w-full md:w-80 lg:w-88 border-t md:border-t-0 md:border-l border-border max-h-60 md:max-h-none flex flex-col bg-surface shrink-0 overflow-hidden">
-      {/* Top Filter: Full-width Segmented Control */}
+      {/* Top Filter: All history / Labels */}
       <div className="px-3 py-2 border-b border-border shrink-0 bg-background">
         <div
           role="tablist"
@@ -131,6 +149,29 @@ export function TimelineSidebar({
         </div>
       </div>
 
+      {/* Custom Range Indicator (only shown when user Shift+clicks or picks "Compare from here") */}
+      {customBaseVersion != null && customBaseItem && targetItem && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-primary/10 border-b border-primary/20 text-11 text-foreground shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <GitCompare className="size-3 text-primary shrink-0" />
+            <span className="truncate">
+              {formatVersionTime(customBaseItem.createdAt)} → {formatVersionTime(targetItem.createdAt)}
+            </span>
+          </div>
+          {onClearCustomCompare && (
+            <button
+              type="button"
+              onClick={onClearCustomCompare}
+              aria-label="Clear custom comparison"
+              title="Reset comparison"
+              className="size-5 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+            >
+              <X className="size-3" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Versions List */}
       <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-2 space-y-1.5 sidebar-scrollbar">
         {isLoadingVersions ? (
@@ -141,14 +182,12 @@ export function TimelineSidebar({
                 className="p-2.5 rounded-md border border-border/70 bg-card space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Skeleton className="h-3.5 w-24 rounded-sm" />
-                    <Skeleton className="h-3.5 w-8 rounded-sm" />
-                  </div>
+                  <Skeleton className="h-3.5 w-28 rounded-sm" />
                   <Skeleton className="size-4 rounded-sm shrink-0" />
                 </div>
+                <Skeleton className="h-3 w-36 rounded-sm" />
                 <div className="flex items-center gap-1.5">
-                  <Skeleton className="size-3 rounded-full shrink-0" />
+                  <Skeleton className="size-2.5 rounded-full shrink-0" />
                   <Skeleton className="h-3 w-20 rounded-sm" />
                 </div>
               </div>
@@ -182,40 +221,43 @@ export function TimelineSidebar({
         ) : (
           filteredVersions.map((v) => {
             const isTarget = selectedTargetVersion === v.version;
-            const isBase = historyMode === 'compare' && selectedBaseVersion === v.version;
+            const isCustomBase = customBaseVersion === v.version;
+            const isInCustomRange =
+              customBaseVersion != null &&
+              selectedTargetVersion != null &&
+              v.version > customBaseVersion &&
+              v.version < selectedTargetVersion;
             const isAddingLabel = labelingVersion === v.version;
             const authorLabel = v.author?.name || v.createdBy?.name || null;
+            const editedSummary = formatEditedFiles(v.changedFiles);
 
             return (
               <div
                 key={v.id || v.version}
-                onClick={() => onSelectVersion(v.version)}
+                onClick={(e) => onSelectVersion(v.version, e.shiftKey)}
                 className={cn(
                   'group relative flex flex-col p-2.5 rounded-md border transition-colors cursor-pointer text-left',
                   isTarget
                     ? 'bg-primary/10 border-primary/40'
-                    : isBase
-                      ? 'bg-muted/70 border-muted-foreground/30'
-                      : 'bg-card hover:bg-muted/40 border-border/70'
+                    : isCustomBase
+                      ? 'bg-primary/5 border-primary/30'
+                      : isInCustomRange
+                        ? 'bg-muted/50 border-primary/20'
+                        : 'bg-card hover:bg-muted/40 border-border/70',
                 )}
               >
-                {/* Top Row: Time, Version Tag, Actions Menu */}
+                {/* Top Row: Timestamp & Actions Menu */}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-medium text-foreground truncate">
-                      {formatVersionTime(v.createdAt)}
-                    </span>
-                    <span className="text-11 font-mono text-muted-foreground shrink-0">
-                      v{v.version}
-                    </span>
-                  </div>
+                  <span className="text-xs font-medium text-foreground truncate">
+                    {formatVersionTime(v.createdAt)}
+                  </span>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
                         onClick={(e) => e.stopPropagation()}
-                        aria-label={`Actions for v${v.version}`}
+                        aria-label="Version actions"
                         className="size-6 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                       >
                         <MoreVertical className="size-3.5" />
@@ -236,6 +278,18 @@ export function TimelineSidebar({
                         >
                           <Tag className="size-3.5 text-muted-foreground" />
                           <span>Label this version</span>
+                        </DropdownMenuItem>
+                      )}
+                      {onCompareFromVersion && versions.length > 1 && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCompareFromVersion(v.version);
+                          }}
+                          className="gap-2 cursor-pointer"
+                        >
+                          <GitCompare className="size-3.5 text-muted-foreground" />
+                          <span>Compare with selected</span>
                         </DropdownMenuItem>
                       )}
                       {onDownloadVersion && (
@@ -264,7 +318,7 @@ export function TimelineSidebar({
                             className="gap-2 cursor-pointer"
                           >
                             <RotateCcw className="size-3.5 text-muted-foreground" />
-                            <span>Restore project to this version</span>
+                            <span>Restore to this version</span>
                           </DropdownMenuItem>
                         </>
                       )}
@@ -272,10 +326,17 @@ export function TimelineSidebar({
                   </DropdownMenu>
                 </div>
 
+                {/* Edited Files Summary */}
+                {editedSummary && (
+                  <p className="mt-0.5 text-11 text-muted-foreground truncate">
+                    {editedSummary}
+                  </p>
+                )}
+
                 {/* Author */}
                 {authorLabel && (
-                  <div className="flex items-center gap-1 mt-1 text-11 text-muted-foreground">
-                    <User className="size-3 shrink-0 opacity-70" />
+                  <div className="flex items-center gap-1.5 mt-1 text-11 text-muted-foreground">
+                    <span className="size-2 rounded-full bg-primary/70 shrink-0" />
                     <span className="truncate">{authorLabel}</span>
                   </div>
                 )}
@@ -290,27 +351,6 @@ export function TimelineSidebar({
                   onDelete={onDeleteLabel}
                   onCancelAdd={() => setLabelingVersion(null)}
                 />
-
-                {!isAddingLabel &&
-                  historyMode === 'compare' &&
-                  onSelectBaseVersion && (
-                    <div className="flex items-center justify-end mt-1.5 pt-1 border-t border-border/40 text-11 text-muted-foreground">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectBaseVersion(v.version);
-                        }}
-                        className={cn(
-                          'hover:text-primary transition-colors cursor-pointer',
-                          isBase ? 'text-primary font-semibold' : 'hover:underline'
-                        )}
-                        title={`Compare from v${v.version}`}
-                      >
-                        {isBase ? '● Comparing from' : 'Compare from here'}
-                      </button>
-                    </div>
-                  )}
               </div>
             );
           })

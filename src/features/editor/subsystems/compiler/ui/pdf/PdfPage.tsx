@@ -162,7 +162,7 @@ export function extractClickedWordAndRect(
             : undefined,
       };
     }
-  } catch {
+  } catch (_err) {
     // Ignore DOM caret errors on non-text regions
   }
   return {};

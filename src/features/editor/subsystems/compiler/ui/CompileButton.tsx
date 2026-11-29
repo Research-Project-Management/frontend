@@ -83,20 +83,18 @@ export const CompileButton = React.memo(function CompileButton({
   }, [onStopCompilation]);
 
   return (
-    <div className="inline-flex items-center rounded-md select-none">
-      {/* ── Left: Main Action Button (Recompile / 1-Click Stop while running) ── */}
+    <div className="inline-flex items-center h-7 rounded-md overflow-hidden select-none shrink-0">
+      {/* ── Left: Main Action Button (stable width, zero hover flicker) ── */}
       {isRunning ? (
         <button
           type="button"
-          onClick={handleStopCompilation}
-          aria-label="Stop compilation"
-          title="Click to stop compilation"
-          className="flex items-center gap-1.5 h-7 px-2.5 rounded-l-md text-xs font-semibold transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring select-none bg-primary text-primary-foreground hover:bg-destructive hover:text-destructive-foreground cursor-pointer group"
+          disabled
+          aria-busy="true"
+          aria-label="Compiling document"
+          className="flex items-center justify-center gap-1.5 h-7 px-2.5 text-12 font-medium bg-primary/85 text-primary-foreground cursor-wait outline-none select-none whitespace-nowrap"
         >
-          <Loader2 className="size-3.5 animate-spin shrink-0 group-hover:hidden" />
-          <Square className="size-3 fill-current shrink-0 hidden group-hover:inline-block" />
-          <span className="group-hover:hidden">Compiling...</span>
-          <span className="hidden group-hover:inline">Stop</span>
+          <Loader2 className="size-3.5 animate-spin shrink-0" />
+          <span>Compiling...</span>
         </button>
       ) : (
         <button
@@ -108,24 +106,26 @@ export const CompileButton = React.memo(function CompileButton({
               ? 'Recompile in Fast (draft) mode (Ctrl+Enter)'
               : 'Recompile (Ctrl+Enter)'
           }
-          className="flex items-center gap-1.5 h-7 px-2.5 rounded-l-md text-xs font-semibold transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring select-none bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+          className="flex items-center justify-center h-7 px-2.5 text-12 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring select-none bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer whitespace-nowrap"
         >
           <span>{compileMode === 'draft' ? 'Recompile (Draft)' : 'Recompile'}</span>
         </button>
       )}
 
-      {/* ── Right: Options Dropdown Trigger ── */}
+      {/* ── Right: Options Dropdown Trigger (no overlapping hit-box, matching tone) ── */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label="Compilation Options"
             className={cn(
-              'flex items-center justify-center size-7 border-l border-primary-foreground/20 rounded-r-md bg-primary text-primary-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer relative after:absolute after:-inset-1.5 after:content-[\'\']',
-              isRunning ? 'opacity-90 hover:opacity-100' : 'hover:bg-primary/90'
+              'flex items-center justify-center w-6 h-7 border-l border-primary-foreground/20 text-primary-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer shrink-0',
+              isRunning
+                ? 'bg-primary/85 hover:bg-primary'
+                : 'bg-primary hover:bg-primary/90',
             )}
           >
-            <ChevronDown className="size-3.5 shrink-0 opacity-80" />
+            <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.75} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -133,6 +133,19 @@ export const CompileButton = React.memo(function CompileButton({
           sideOffset={4}
           className="w-56 p-1 text-xs bg-popover text-popover-foreground border border-border shadow-md rounded-md z-50 select-none"
         >
+          {isRunning && (
+            <>
+              <DropdownMenuItem
+                onClick={handleStopCompilation}
+                className="flex items-center gap-2 px-2.5 py-1.5 text-destructive font-medium hover:bg-destructive/10 rounded-sm cursor-pointer"
+              >
+                <Square className="size-3 fill-current shrink-0" />
+                <span>Stop compilation</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
+
           {showCompileModeControls && (
             <>
               {/* Group 1: Auto Compile */}
@@ -193,20 +206,10 @@ export const CompileButton = React.memo(function CompileButton({
           {/* Group 4: Advanced Clear Cache Actions */}
           <DropdownMenuItem
             onClick={handleClearCacheAndCompile}
-            className="flex items-center px-2 py-1.5 text-destructive hover:bg-destructive/10 rounded-sm cursor-pointer"
+            className="flex items-center px-2.5 py-1.5 text-destructive hover:bg-destructive/10 rounded-sm cursor-pointer"
           >
             <span>Recompile from scratch</span>
           </DropdownMenuItem>
-
-          {/* Stop compilation if running */}
-          {isRunning && (
-            <DropdownMenuItem
-              onClick={handleStopCompilation}
-              className="flex items-center px-2 py-1.5 text-destructive font-medium hover:bg-destructive/10 rounded-sm cursor-pointer"
-            >
-              <span>Stop compilation</span>
-            </DropdownMenuItem>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

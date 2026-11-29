@@ -1,4 +1,4 @@
-﻿/**
+/**
  * synctex.ts
  *
  * SyncTeX Coordinate Types & Thin Client Contract.
@@ -14,27 +14,10 @@ export interface PdfPageDimensions {
   heightPt: number;
 }
 
-export interface SyncTeXNode {
-  line: number;
-  tag: number;
-  x: number;
-  y: number;
-  w?: number;
-  h?: number;
-  page?: number;
-}
+import type { SyncTeXMap, SyncTeXNode } from '@/features/editor/domain/types/compiler.types';
 
-export interface SyncTeXMap {
-  lineToPage: Map<number, number>;
-  tagLineToPage: Map<string, number>;
-  pageToLines: Map<number, number[]>;
-  sortedLines: number[];
-  pageToNodes: Map<number, SyncTeXNode[]>;
-  tagLineToNode: Map<string, SyncTeXNode & { page: number }>;
-  tagToPath: Map<number, string>;
-  pathToTag: Map<string, number>;
-  tagToSortedLines: Map<number, number[]>;
-}
+export type { SyncTeXMap, SyncTeXNode };
+
 
 export interface SyncTeXReverseResult {
   line: number;

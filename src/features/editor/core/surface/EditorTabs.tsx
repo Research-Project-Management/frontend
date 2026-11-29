@@ -337,7 +337,7 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
       });
     }
     return result;
-  }, [rawTabs, rootPageId, availableFiles, configuredMain]);
+  }, [rawTabs, rootPageId, availableFiles, configuredMain, activeFileId]);
 
   const displayLabels = useMemo(() => computeEditorTabDisplayLabels(tabs), [tabs]);
 

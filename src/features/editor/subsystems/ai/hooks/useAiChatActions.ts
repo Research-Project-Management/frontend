@@ -17,8 +17,7 @@
  */
 
 import { useCallback } from 'react';
-import { toast } from 'sonner';
-import type { EditorPatchItem } from '@/features/ai';
+import { aiNotify, type EditorPatchItem } from '@/features/ai';
 import {
   editorCommandBus,
   getActiveEditorEngine,
@@ -43,14 +42,14 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
     (text: string) => {
       const targetEngine = engine ?? getActiveEditorEngine();
       if (targetEngine?.isReadOnly?.()) {
-        toast.info('Editor is in read-only mode', { id: 'ai-insert-readonly' });
+        aiNotify.readOnly();
         return;
       }
       if (isPreambleOnlySnippet(text) && typeof targetEngine?.getContent === 'function') {
         const patch = computePreambleInsertion(targetEngine.getContent(), text);
         if (patch) {
           if (!patch.changed) {
-            toast.info('Package(s) already present in preamble', { id: 'ai-insert-code' });
+            aiNotify.alreadyInPreamble();
             return;
           }
           if (typeof targetEngine.replaceRange === 'function') {
@@ -61,13 +60,13 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
             editorCommandBus.dispatch({ type: 'editor:set-content', content: patch.updated });
           }
           editorCommandBus.dispatch({ type: 'editor:focus' });
-          toast.success('Added package(s) to preamble', { id: 'ai-insert-code' });
+          aiNotify.preambleUpdated();
           return;
         }
       }
       editorCommandBus.dispatch({ type: 'editor:insert-text', text });
       editorCommandBus.dispatch({ type: 'editor:focus' });
-      toast.success('Inserted code into document', { id: 'ai-insert-code' });
+      aiNotify.codeApplied();
     },
     [engine],
   );
@@ -81,21 +80,19 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
           : engine;
 
       if (!targetEngine) {
-        toast.error(
+        aiNotify.editorNotReady(
           selectionFileId && selectionFileId !== activeId
-            ? 'Switch back to the file where the selection originated to replace it'
-            : 'Editor not ready',
-          { id: 'ai-insert-code' },
+            ? 'Switch back to original file first'
+            : undefined,
         );
         return;
       }
       if (targetEngine.isReadOnly?.()) {
-        toast.info('Editor is in read-only mode', { id: 'ai-insert-readonly' });
+        aiNotify.readOnly();
         return;
       }
       targetEngine.insertText(text);
       targetEngine.focus();
-      toast.success('Replaced selection with AI code', { id: 'ai-insert-code' });
     },
     [engine, selectionFileId],
   );
@@ -111,11 +108,11 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
       const targetEngine = selectionFileId ? getEditorEngineForFile(selectionFileId) || engine : engine;
 
       if (!targetEngine) {
-        toast.error('Editor not ready', { id: 'ai-insert-code' });
+        aiNotify.editorNotReady();
         return;
       }
       if (targetEngine.isReadOnly?.()) {
-        toast.info('Editor is in read-only mode', { id: 'ai-insert-readonly' });
+        aiNotify.readOnly();
         return;
       }
       aiCoordinator.proposeDiff(targetFileId, code, { title });
@@ -130,36 +127,17 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
 
   const applyAllEditorPatches = useCallback((patches: EditorPatchItem[]) => {
     const result = aiCoordinator.applyAllPatches(patches);
-    if (result.applied > 0 && result.failed === 0) {
-      toast.success(`Applied ${result.applied} verified patch(es)`, {
-        id: 'ai-diff-status',
-      });
-    } else if (result.applied > 0) {
-      toast.info(
-        `Applied ${result.applied} patch(es); ${result.failed} skipped for manual review`,
-        { id: 'ai-diff-status' },
-      );
-    } else if (result.failed > 0) {
-      toast.error('Could not apply patches directly; click Review Diff per hunk.', {
-        id: 'ai-diff-status',
-      });
-    }
+    aiNotify.patchesApplied(result.applied, result.failed);
   }, []);
 
   const copyCode = useCallback(async (code: string, onSuccess?: () => void) => {
     try {
       await navigator.clipboard.writeText(code);
       onSuccess?.();
-      toast.success('Copied', { id: 'copy-code' });
     } catch {
-      toast.error('Failed to copy', { id: 'copy-code' });
+      aiNotify.copyFailed();
     }
   }, []);
-
-  const notifyChatError = useCallback(
-    (errMessage?: string) => toast.error(errMessage || 'Failed to send message to AI', { id: 'ai-chat-error' }),
-    [],
-  );
 
   return {
     insertAtCursor,
@@ -168,6 +146,5 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
     reviewEditorPatch,
     applyAllEditorPatches,
     copyCode,
-    notifyChatError,
   };
 }

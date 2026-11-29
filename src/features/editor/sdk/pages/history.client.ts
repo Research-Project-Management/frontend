@@ -19,8 +19,6 @@ export const historyKeys = {
     pageId
       ? (['history', 'space', spaceId, 'page', pageId, 'versions'] as const)
       : (['history', 'space', spaceId, 'versions'] as const),
-  snapshot: (spaceId: string, version: number) =>
-    ['history', 'snapshot', spaceId, version] as const,
 };
 
 function buildHistoryUrl(spaceId: string, suffix: string, pageId?: string): string {
@@ -36,14 +34,10 @@ export const history = {
     spaceId: string,
     options?: { pageId?: string },
   ): Promise<ProjectVersionListItem[]> => {
-    try {
-      const res = await apiGet<ProjectVersionListItem[]>(
-        buildHistoryUrl(spaceId, '/versions', options?.pageId),
-      );
-      return Array.isArray(res) ? res : [];
-    } catch {
-      return [];
-    }
+    const res = await apiGet<ProjectVersionListItem[]>(
+      buildHistoryUrl(spaceId, '/versions', options?.pageId),
+    );
+    return Array.isArray(res) ? res : [];
   },
 
   getProjectSnapshot: async (
@@ -51,13 +45,9 @@ export const history = {
     version: number,
     options?: { pageId?: string },
   ): Promise<ProjectSnapshotDetail | null> => {
-    try {
-      return await apiGet<ProjectSnapshotDetail>(
-        buildHistoryUrl(spaceId, `/versions/${version}`, options?.pageId),
-      );
-    } catch {
-      return null;
-    }
+    return apiGet<ProjectSnapshotDetail>(
+      buildHistoryUrl(spaceId, `/versions/${version}`, options?.pageId),
+    );
   },
 
   compareProjectVersions: async (
@@ -66,28 +56,12 @@ export const history = {
     targetVersion: number,
     options?: { pageId?: string },
   ): Promise<ProjectDiffResponse | null> => {
-    try {
-      return await apiGet<ProjectDiffResponse>(
-        buildHistoryUrl(
-          spaceId,
-          `/diff?baseVersion=${baseVersion}&targetVersion=${targetVersion}`,
-          options?.pageId,
-        ),
-      );
-    } catch {
-      return null;
-    }
-  },
-
-  createProjectSnapshot: async (
-    spaceId: string,
-    dto: { summary?: string; label?: string; isAutomatic?: boolean; pageId?: string },
-    options?: { pageId?: string },
-  ): Promise<ProjectSnapshotDetail> => {
-    const cleanPageId = options?.pageId?.trim() || dto.pageId?.trim();
-    return apiPost<ProjectSnapshotDetail>(
-      buildHistoryUrl(spaceId, '/snapshots', cleanPageId),
-      { ...dto, ...(cleanPageId ? { pageId: cleanPageId } : {}) },
+    return apiGet<ProjectDiffResponse>(
+      buildHistoryUrl(
+        spaceId,
+        `/diff?baseVersion=${baseVersion}&targetVersion=${targetVersion}`,
+        options?.pageId,
+      ),
     );
   },
 
@@ -167,39 +141,6 @@ export const history = {
       throw new Error(`Export Version ZIP failed: ${res.statusText}`);
     }
     return res.blob();
-  },
-
-  listLabels: async (
-    spaceId: string,
-    options?: { pageId?: string },
-  ): Promise<VersionLabelItem[]> => {
-    try {
-      const res = await apiGet<VersionLabelItem[]>(
-        buildHistoryUrl(spaceId, '/labels', options?.pageId),
-      );
-      return Array.isArray(res) ? res : [];
-    } catch {
-      return [];
-    }
-  },
-
-  getBlob: async (
-    spaceId: string,
-    contentHash: string,
-  ): Promise<{
-    contentHash: string;
-    content: string | null;
-    sizeBytes: number;
-    inStorage: boolean;
-    storageKey: string | null;
-  } | null> => {
-    try {
-      return await apiGet(
-        buildHistoryUrl(spaceId, `/blobs/${encodeURIComponent(contentHash)}`),
-      );
-    } catch {
-      return null;
-    }
   },
 
   flushHistory: async (

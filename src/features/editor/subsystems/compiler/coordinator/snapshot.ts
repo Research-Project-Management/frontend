@@ -93,80 +93,80 @@ export function buildPageStoreFilePaths(pageStore: {
   return map;
 }
 
-export class SnapshotProvider {
-  public static createSnapshot(options: CreateSnapshotOptions = {}): ProjectCompilationSnapshot {
-    const pageStore = usePageStore.getState();
-    const compileStore = useCompileStore.getState();
+export function createCompilationSnapshot(
+  options: CreateSnapshotOptions = {},
+): ProjectCompilationSnapshot {
+  const pageStore = usePageStore.getState();
+  const compileStore = useCompileStore.getState();
 
-    const activeDoc = pageStore.getActiveDocument();
-    const targetFileId = activeDoc?.id || options.rootFileId;
-    const targetEngine = targetFileId ? getEditorEngineForFile?.(targetFileId) : null;
-    const registeredCount = getAllRegisteredEngines?.()?.size ?? 0;
-    const fallbackActiveContent =
-      registeredCount === 0 && targetFileId === activeDoc?.id ? getActiveEditorContent() : null;
-    const activeContent =
-      options.activeContentOverride ||
-      targetEngine?.getContent?.() ||
-      fallbackActiveContent ||
-      (targetFileId ? lruDocumentCache.getContent(targetFileId) : undefined) ||
-      extractDocumentContentString(activeDoc?.content);
+  const activeDoc = pageStore.getActiveDocument();
+  const targetFileId = activeDoc?.id || options.rootFileId;
+  const targetEngine = targetFileId ? getEditorEngineForFile?.(targetFileId) : null;
+  const registeredCount = getAllRegisteredEngines?.()?.size ?? 0;
+  const fallbackActiveContent =
+    registeredCount === 0 && targetFileId === activeDoc?.id ? getActiveEditorContent() : null;
+  const activeContent =
+    options.activeContentOverride ||
+    targetEngine?.getContent?.() ||
+    fallbackActiveContent ||
+    (targetFileId ? lruDocumentCache.getContent(targetFileId) : undefined) ||
+    extractDocumentContentString(activeDoc?.content);
 
-    const wsFiles = workspaceCoordinator.getProjectFiles();
-    const baseFiles =
-      options.projectFiles ||
-      (wsFiles && wsFiles.length > 0 ? wsFiles : documentFacade.getOverlayFiles()) ||
-      [];
-    const lruModels = lruDocumentCache.getAllModels();
-    const dirtyFiles = compileStore.getDirtyFiles();
-    const filePathsById = buildPageStoreFilePaths(pageStore);
+  const wsFiles = workspaceCoordinator.getProjectFiles();
+  const baseFiles =
+    options.projectFiles ||
+    (wsFiles && wsFiles.length > 0 ? wsFiles : documentFacade.getOverlayFiles()) ||
+    [];
+  const lruModels = lruDocumentCache.getAllModels();
+  const dirtyFiles = compileStore.getDirtyFiles();
+  const filePathsById = buildPageStoreFilePaths(pageStore);
 
-    const liveEngineBuffers: Array<{ fileId: string; filePath: string; content: string }> = [];
-    const registeredEngines = getAllRegisteredEngines?.();
-    if (registeredEngines && registeredEngines.size > 0) {
-      for (const [fId, eng] of registeredEngines.entries()) {
-        if (!fId) continue;
-        const liveContent = eng?.getContent?.();
-        if (typeof liveContent === 'string') {
-          const model = lruDocumentCache.getModel(fId);
-          const wsFile = baseFiles.find((f) => f.id === fId);
-          // Avoid clobbering non-empty persisted content with a transient empty buffer
-          // during zero-remount tab swaps when the file is not locally dirty.
-          const hasNonEmptyFallback = Boolean(
-            (model?.content && model.content.length > 0) ||
-              (wsFile?.content && extractDocumentContentString(wsFile.content).length > 0),
-          );
-          if (liveContent.length === 0 && !lruDocumentCache.isDirty(fId) && hasNonEmptyFallback) {
-            continue;
-          }
-          const fPath =
-            model?.filePath ||
-            wsFile?.path ||
-            wsFile?.title ||
-            filePathsById[fId] ||
-            (fId === activeDoc?.id ? activeDoc?.path || activeDoc?.title : undefined) ||
-            fId;
-          liveEngineBuffers.push({
-            fileId: fId,
-            filePath: fPath,
-            content: liveContent,
-          });
+  const liveEngineBuffers: Array<{ fileId: string; filePath: string; content: string }> = [];
+  const registeredEngines = getAllRegisteredEngines?.();
+  if (registeredEngines && registeredEngines.size > 0) {
+    for (const [fId, eng] of registeredEngines.entries()) {
+      if (!fId) continue;
+      const liveContent = eng?.getContent?.();
+      if (typeof liveContent === 'string') {
+        const model = lruDocumentCache.getModel(fId);
+        const wsFile = baseFiles.find((f) => f.id === fId);
+        // Avoid clobbering non-empty persisted content with a transient empty buffer
+        // during zero-remount tab swaps when the file is not locally dirty.
+        const hasNonEmptyFallback = Boolean(
+          (model?.content && model.content.length > 0) ||
+            (wsFile?.content && extractDocumentContentString(wsFile.content).length > 0),
+        );
+        if (liveContent.length === 0 && !lruDocumentCache.isDirty(fId) && hasNonEmptyFallback) {
+          continue;
         }
+        const fPath =
+          model?.filePath ||
+          wsFile?.path ||
+          wsFile?.title ||
+          filePathsById[fId] ||
+          (fId === activeDoc?.id ? activeDoc?.path || activeDoc?.title : undefined) ||
+          fId;
+        liveEngineBuffers.push({
+          fileId: fId,
+          filePath: fPath,
+          content: liveContent,
+        });
       }
     }
-
-    return assembleCompilationSnapshot({
-      baseFiles,
-      lruModels,
-      dirtyFiles,
-      liveEngineBuffers,
-      currentPage: pageStore.currentPage,
-      activeDoc,
-      activeContent,
-      rootFileId: options.rootFileId,
-      resolvedMainFile: options.resolvedMainFile,
-      filePathsById,
-    });
   }
+
+  return assembleCompilationSnapshot({
+    baseFiles,
+    lruModels,
+    dirtyFiles,
+    liveEngineBuffers,
+    currentPage: pageStore.currentPage,
+    activeDoc,
+    activeContent,
+    rootFileId: options.rootFileId,
+    resolvedMainFile: options.resolvedMainFile,
+    filePathsById,
+  });
 }
 
 export function updateDagNodesAndAliases(params: {

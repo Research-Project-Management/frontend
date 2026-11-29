@@ -13,7 +13,6 @@ import type { Item } from '@/features/library/types/core.types';
 import { normalizeSpaceId } from '../transport/flux';
 import type {
   LibraryReadiness,
-  SourceAdapter,
   SourceEntry,
 } from './source.port';
 
@@ -196,25 +195,22 @@ export function extractLibraryFileInfo(item: Item): LibraryFileInfo {
   };
 }
 
-export const librarySourceAdapter: SourceAdapter<Item> = {
-  type: 'library',
-  toSourceEntry(item) {
-    if (!item?.id) return null;
-    const info = extractLibraryFileInfo(item);
-    return {
-      id: item.id,
-      name: item.title || 'Untitled Document',
-      size: info.fileSize,
-      enabled: true,
-      sourceType: 'library',
-      itemId: item.id,
-      fileId: info.fileId,
-      ragDocId: info.ragDocId,
-      hasPdf: info.hasPdf,
-      indexed: info.isIndexed,
-    };
-  },
-};
+export function itemToSourceEntry(item: Item): SourceEntry | null {
+  if (!item?.id) return null;
+  const info = extractLibraryFileInfo(item);
+  return {
+    id: item.id,
+    name: item.title || 'Untitled Document',
+    size: info.fileSize,
+    enabled: true,
+    sourceType: 'library',
+    itemId: item.id,
+    fileId: info.fileId,
+    ragDocId: info.ragDocId,
+    hasPdf: info.hasPdf,
+    indexed: info.isIndexed,
+  };
+}
 
 function mapCollectionTree(nodes: TreeNode[]): LibraryCollectionNode[] {
   return nodes.map((node) => ({
@@ -278,7 +274,7 @@ export function useLibraryContextItems({
     let indexedCount = 0;
 
     for (const item of raw) {
-      const entry = librarySourceAdapter.toSourceEntry(item);
+      const entry = itemToSourceEntry(item);
       if (!entry) continue;
 
       const authors = extractItemAuthors(item);
@@ -376,7 +372,7 @@ export async function loadCollectionSources(
 
   const entries: SourceEntry[] = [];
   for (const paper of papers) {
-    const entry = librarySourceAdapter.toSourceEntry(paper);
+    const entry = itemToSourceEntry(paper);
     if (!entry) continue;
     entries.push(entry);
     if (entries.length >= maxItems) break;

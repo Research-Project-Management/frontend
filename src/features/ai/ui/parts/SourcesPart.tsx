@@ -44,8 +44,14 @@ export function SourcesPart({ sources }: { sources: SourceItem[] }) {
 
   if (webSources.length === 0 && groupedRag.length === 0) return null;
 
+  const totalCount = webSources.length + groupedRag.length;
+
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
+    <div className="mt-2.5 pt-2 border-t border-border/40 select-none">
+      <div className="flex items-center gap-1.5 text-11 text-muted-foreground mb-1.5 font-medium">
+        <span>Sources ({totalCount})</span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
         {webSources.map((s, i) => (
           <a
             key={s.id || s.url || i}
@@ -132,6 +138,7 @@ export function SourcesPart({ sources }: { sources: SourceItem[] }) {
             </span>
           );
         })}
+      </div>
     </div>
   );
 }

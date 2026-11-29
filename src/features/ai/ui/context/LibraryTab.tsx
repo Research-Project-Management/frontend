@@ -11,7 +11,6 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
@@ -24,6 +23,7 @@ import {
   type LibraryPaperFilter,
 } from '../../context/library';
 import type { LibraryReadiness, SourceEntry } from '../../context/source.port';
+import { aiNotify } from '../../engine/notify';
 
 export interface LibraryTabProps {
   spaceId?: string | null;
@@ -48,7 +48,7 @@ const READINESS_META: Record<
     label: 'PDF',
     title: 'PDF attached; will be auto-indexed on demand when asked',
     className:
-      'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20',
+      'bg-primary/10 text-primary border-primary/20',
   },
   metadata: {
     label: 'Metadata',
@@ -94,15 +94,13 @@ export function LibraryTab({
         maxItems: 20,
       });
       if (entries.length === 0) {
-        toast.info(`No papers in "${node.name}"`);
+        aiNotify.emptyCollection(node.name);
         return;
       }
       onAttachMany(entries);
-      toast.success(
-        `Selected ${entries.length} paper${entries.length === 1 ? '' : 's'} from "${node.name}"`,
-      );
-    } catch {
-      toast.error(`Failed to load papers from "${node.name}"`);
+      aiNotify.collectionSelected(entries.length);
+    } catch (err) {
+      aiNotify.error(`Could not load "${node.name}"`, err, 'ai-collection');
     } finally {
       setAttachingColId(null);
     }

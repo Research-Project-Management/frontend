@@ -63,7 +63,12 @@ class InlineDiffWidget extends WidgetType {
 
   toDOM(view: EditorView): HTMLElement {
     const wrap = document.createElement('div');
-    wrap.className = 'cm-inline-diff-widget';
+    const hasReplacement = Boolean(
+      this.proposal.replacementText && this.proposal.replacementText.length > 0,
+    );
+    wrap.className = hasReplacement
+      ? 'cm-inline-diff-widget'
+      : 'cm-inline-diff-widget cm-inline-diff-widget--pill';
 
     // 1. Header Toolbar
     const header = document.createElement('div');
@@ -72,36 +77,10 @@ class InlineDiffWidget extends WidgetType {
     const titleBox = document.createElement('div');
     titleBox.className = 'cm-inline-diff-title';
 
-    const svgNs = 'http://www.w3.org/2000/svg';
-    const iconSvg = document.createElementNS(svgNs, 'svg');
-    iconSvg.setAttribute('class', 'cm-inline-diff-icon');
-    iconSvg.setAttribute('width', '14');
-    iconSvg.setAttribute('height', '14');
-    iconSvg.setAttribute('viewBox', '0 0 24 24');
-    iconSvg.setAttribute('fill', 'none');
-    iconSvg.setAttribute('stroke', 'currentColor');
-    iconSvg.setAttribute('stroke-width', '2');
-    iconSvg.setAttribute('stroke-linecap', 'round');
-    iconSvg.setAttribute('stroke-linejoin', 'round');
-    const pathAttrs = [
-      { tag: 'path', d: 'M12 8V4H8' },
-      { tag: 'rect', width: '16', height: '12', x: '4', y: '8', rx: '2' },
-      { tag: 'path', d: 'M2 14h2' },
-      { tag: 'path', d: 'M20 14h2' },
-      { tag: 'path', d: 'M15 13v2' },
-      { tag: 'path', d: 'M9 13v2' },
-    ];
-    for (const attrs of pathAttrs) {
-      const node = document.createElementNS(svgNs, attrs.tag);
-      for (const [k, v] of Object.entries(attrs)) {
-        if (k !== 'tag') node.setAttribute(k, v);
-      }
-      iconSvg.appendChild(node);
-    }
-
     const titleSpan = document.createElement('span');
-    titleSpan.textContent = this.proposal.title || 'AI Suggested Edit';
-    titleBox.appendChild(iconSvg);
+    titleSpan.className = 'cm-inline-diff-label';
+    titleSpan.textContent = this.proposal.title || 'Proposed Edit';
+    titleSpan.title = this.proposal.title || 'Proposed Edit';
     titleBox.appendChild(titleSpan);
 
     const actions = document.createElement('div');
@@ -112,13 +91,7 @@ class InlineDiffWidget extends WidgetType {
     acceptBtn.type = 'button';
     acceptBtn.className = 'cm-diff-btn cm-diff-btn-accept';
     acceptBtn.title = 'Accept suggestion (Tab or ⌘⏎)';
-    const acceptLabel = document.createElement('span');
-    acceptLabel.textContent = 'Accept';
-    const acceptKbd = document.createElement('kbd');
-    acceptKbd.textContent = 'Tab';
-    acceptBtn.appendChild(acceptLabel);
-    acceptBtn.appendChild(document.createTextNode(' '));
-    acceptBtn.appendChild(acceptKbd);
+    acceptBtn.textContent = 'Accept';
     acceptBtn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -130,13 +103,7 @@ class InlineDiffWidget extends WidgetType {
     rejectBtn.type = 'button';
     rejectBtn.className = 'cm-diff-btn cm-diff-btn-reject';
     rejectBtn.title = 'Reject suggestion (Esc)';
-    const rejectLabel = document.createElement('span');
-    rejectLabel.textContent = 'Reject';
-    const rejectKbd = document.createElement('kbd');
-    rejectKbd.textContent = 'Esc';
-    rejectBtn.appendChild(rejectLabel);
-    rejectBtn.appendChild(document.createTextNode(' '));
-    rejectBtn.appendChild(rejectKbd);
+    rejectBtn.textContent = 'Reject';
     rejectBtn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -147,19 +114,20 @@ class InlineDiffWidget extends WidgetType {
     actions.appendChild(rejectBtn);
     header.appendChild(titleBox);
     header.appendChild(actions);
-
-    // 2. Diff Body (Green Insertion Preview)
-    const body = document.createElement('div');
-    body.className = 'cm-inline-diff-body';
-
-    const codePre = document.createElement('pre');
-    codePre.className = 'cm-inline-diff-code';
-    codePre.textContent = this.proposal.replacementText;
-
-    body.appendChild(codePre);
-
     wrap.appendChild(header);
-    wrap.appendChild(body);
+
+    // 2. Diff Body (Green Insertion Preview) - ONLY when there is replacement text
+    if (hasReplacement) {
+      const body = document.createElement('div');
+      body.className = 'cm-inline-diff-body';
+
+      const codePre = document.createElement('pre');
+      codePre.className = 'cm-inline-diff-code';
+      codePre.textContent = this.proposal.replacementText;
+
+      body.appendChild(codePre);
+      wrap.appendChild(body);
+    }
 
     return wrap;
   }
@@ -167,7 +135,7 @@ class InlineDiffWidget extends WidgetType {
 
 // ─── EXECUTION HELPERS ────────────────────────────────────────────────────────
 
-function executeAcceptDiff(view: EditorView, proposalOrId?: DiffProposal | string): boolean {
+export function executeAcceptDiff(view: EditorView, proposalOrId?: DiffProposal | string): boolean {
   if (view.state.readOnly) {
     return false;
   }
@@ -210,16 +178,18 @@ function executeAcceptDiff(view: EditorView, proposalOrId?: DiffProposal | strin
   return true;
 }
 
-function executeRejectDiff(view: EditorView, proposalId: string) {
+export function executeRejectDiff(view: EditorView, proposalId?: string) {
+  const currentId =
+    proposalId || view.state.field(diffProposalField, false)?.proposal?.id || '';
   view.dispatch({
-    effects: [rejectDiffEffect.of(proposalId)],
+    effects: [rejectDiffEffect.of(currentId)],
     userEvent: 'ai.reject-diff',
   });
 
   editorCommandBus.dispatch({
     type: 'ai:diff-resolved',
     action: 'reject',
-    proposalId,
+    proposalId: currentId,
   });
 
   view.focus();
@@ -335,111 +305,132 @@ const inlineDiffKeymap = keymap.of([
 
 const inlineDiffTheme = EditorView.baseTheme({
   '.cm-diff-removed-range': {
-    backgroundColor: 'hsl(var(--destructive) / 0.15)',
-    color: 'var(--destructive)',
+    backgroundColor: 'color-mix(in srgb, var(--destructive) 10%, transparent)',
+    color: 'color-mix(in srgb, var(--destructive) 90%, var(--foreground))',
     textDecoration: 'line-through',
-    textDecorationColor: 'var(--destructive)',
+    textDecorationColor: 'color-mix(in srgb, var(--destructive) 40%, transparent)',
+    textDecorationThickness: '1px',
+    borderRadius: '2px',
+    padding: '0 2px',
   },
 
   '.cm-inline-diff-widget': {
-    margin: '6px 0',
+    margin: '4px 0 6px 0',
     borderRadius: '6px',
-    border: '1px solid hsl(var(--ai) / 0.35)',
-    backgroundColor: 'var(--card, #18181b)',
-    boxShadow: 'var(--shadow-overlay)',
+    border: '1px solid var(--border)',
+    backgroundColor: 'var(--card)',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03)',
     overflow: 'hidden',
     fontSize: '12px',
     fontFamily: 'var(--font-mono, ui-monospace, monospace)',
-    animation: 'cmDiffFadeIn 0.15s ease-out',
+    width: '100%',
+    maxWidth: '100%',
   },
 
-  '@keyframes cmDiffFadeIn': {
-    '0%': { opacity: '0', transform: 'translateY(-2px)' },
-    '100%': { opacity: '1', transform: 'translateY(0)' },
+  '.cm-inline-diff-widget.cm-inline-diff-widget--pill': {
+    width: 'fit-content',
+    maxWidth: 'calc(100% - 16px)',
+    border: '1px solid var(--border)',
+    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)',
   },
 
   '.cm-inline-diff-header': {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '6px 10px',
-    backgroundColor: 'hsl(var(--ai) / 0.08)',
-    borderBottom: '1px solid hsl(var(--ai) / 0.2)',
+    gap: '12px',
+    padding: '4px 8px',
+    backgroundColor: 'var(--card)',
+    fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+  },
+
+  '.cm-inline-diff-widget:not(.cm-inline-diff-widget--pill) .cm-inline-diff-header': {
+    borderBottom: '1px solid var(--border)',
+    backgroundColor: 'color-mix(in srgb, var(--muted) 40%, var(--card))',
   },
 
   '.cm-inline-diff-title': {
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
-    fontWeight: '600',
-    color: 'var(--ai)',
+    minWidth: '0',
+    flex: '1',
+  },
+
+  '.cm-inline-diff-label': {
+    maxWidth: '460px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    color: 'var(--foreground)',
+    fontWeight: '500',
     fontSize: '11px',
-    letterSpacing: '0.02em',
+    letterSpacing: '-0.01em',
   },
 
   '.cm-inline-diff-icon': {
     color: 'var(--ai)',
+    flexShrink: '0',
   },
 
   '.cm-inline-diff-actions': {
     display: 'flex',
     alignItems: 'center',
-    gap: '6px',
+    gap: '5px',
+    flexShrink: '0',
   },
 
   '.cm-diff-btn': {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '4px',
-    padding: '2px 8px',
+    gap: '5px',
+    height: '22px',
+    padding: '0 8px',
     borderRadius: '4px',
     fontSize: '11px',
     fontWeight: '500',
+    fontFamily: 'var(--font-sans, system-ui, sans-serif)',
     cursor: 'pointer',
-    border: '1px solid transparent',
-  },
-
-  '.cm-diff-btn kbd': {
-    fontSize: '9px',
-    padding: '1px 3px',
-    borderRadius: '3px',
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    fontFamily: 'inherit',
+    border: '1px solid var(--border)',
+    backgroundColor: 'transparent',
+    transition: 'all 0.15s ease',
+    lineHeight: '1',
+    userSelect: 'none',
   },
 
   '.cm-diff-btn-accept': {
-    backgroundColor: 'var(--success, #10b981)',
-    color: 'var(--success-foreground, #ffffff)',
-    borderColor: 'var(--success, #10b981)',
+    color: 'var(--foreground)',
+    borderColor: 'var(--border)',
   },
   '.cm-diff-btn-accept:hover': {
-    opacity: '0.9',
+    backgroundColor: 'var(--muted)',
+    borderColor: 'var(--foreground)',
   },
 
   '.cm-diff-btn-reject': {
-    backgroundColor: 'transparent',
     color: 'var(--muted-foreground)',
     borderColor: 'var(--border)',
   },
   '.cm-diff-btn-reject:hover': {
-    backgroundColor: 'hsl(var(--destructive) / 0.15)',
+    backgroundColor: 'color-mix(in srgb, var(--destructive) 8%, transparent)',
     color: 'var(--destructive)',
-    borderColor: 'hsl(var(--destructive) / 0.3)',
+    borderColor: 'color-mix(in srgb, var(--destructive) 30%, transparent)',
   },
 
   '.cm-inline-diff-body': {
-    padding: '8px 12px',
-    backgroundColor: 'hsl(var(--success) / 0.06)',
-    borderLeft: '1px solid var(--success, #10b981)',
+    padding: '6px 12px',
+    backgroundColor: 'color-mix(in srgb, var(--muted) 35%, transparent)',
+    borderLeft: '2px solid var(--border)',
   },
 
   '.cm-inline-diff-code': {
     margin: '0',
     whiteSpace: 'pre-wrap',
-    wordBreak: 'break-all',
-    color: 'var(--success)',
+    wordBreak: 'normal',
+    overflowWrap: 'anywhere',
+    color: 'var(--foreground)',
     fontSize: '12px',
-    lineHeight: '1.5',
+    lineHeight: '1.54',
   },
 });
 

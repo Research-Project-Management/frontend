@@ -78,7 +78,7 @@ export function buildCollaboratorCursorCss(): string {
       line-height: 1;
       padding: 2px 4px;
       border-radius: 3px;
-      color: #ffffff;
+      color: var(--primary-foreground, #ffffff);
       white-space: nowrap;
       user-select: none;
       pointer-events: none;

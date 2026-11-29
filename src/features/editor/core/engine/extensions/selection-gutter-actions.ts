@@ -11,14 +11,14 @@ import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 
-export interface SelectionGutterAiAction {
+interface SelectionGutterAiAction {
   id: 'polish' | 'rewrite' | 'concise' | 'grammar' | 'explain' | 'ask';
   label: string;
   description: string;
   prompt: string;
 }
 
-export const SELECTION_GUTTER_AI_ACTIONS: readonly SelectionGutterAiAction[] = [
+const SELECTION_GUTTER_AI_ACTIONS: readonly SelectionGutterAiAction[] = [
   {
     id: 'polish',
     label: 'Academic Polish',
@@ -95,18 +95,18 @@ function createAiLogoIcon(): HTMLImageElement {
   const img = document.createElement('img');
   img.src = '/Chat.svg';
   img.alt = '';
-  img.width = 16;
-  img.height = 16;
+  img.width = 15;
+  img.height = 15;
   img.setAttribute('aria-hidden', 'true');
   img.draggable = false;
-  img.style.width = '16px';
-  img.style.height = '16px';
+  img.style.width = '15px';
+  img.style.height = '15px';
   img.style.borderRadius = '9999px';
   img.style.display = 'block';
   return img;
 }
 
-const selectionGutterActionsTheme = EditorView.baseTheme({
+const selectionGutterActionsTheme = EditorView.theme({
   '.cm-selection-gutter-pill': {
     position: 'absolute',
     zIndex: '30',
@@ -115,13 +115,13 @@ const selectionGutterActionsTheme = EditorView.baseTheme({
     alignItems: 'center',
     width: 'auto',
     height: '30px',
-    padding: '2px',
+    padding: '3px',
     gap: '2px',
     borderRadius: '6px',
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',
     border: '1px solid var(--border)',
-    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.10)',
+    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.08)',
     userSelect: 'none',
     boxSizing: 'border-box',
   },
@@ -129,8 +129,8 @@ const selectionGutterActionsTheme = EditorView.baseTheme({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '26px',
-    height: '26px',
+    width: '24px',
+    height: '24px',
     padding: '0',
     border: 'none',
     borderRadius: '4px',
@@ -141,15 +141,15 @@ const selectionGutterActionsTheme = EditorView.baseTheme({
   '.cm-selection-gutter-btn-comment': {
     color: 'var(--muted-foreground)',
     '&:hover': {
-      backgroundColor: 'var(--accent)',
-      color: 'var(--accent-foreground)',
+      backgroundColor: 'var(--muted)',
+      color: 'var(--foreground)',
     },
   },
   '.cm-selection-gutter-btn-ai': {
-    color: 'var(--primary)',
+    color: 'var(--ai)',
     '&:hover, &[aria-expanded="true"]': {
-      backgroundColor: 'var(--accent)',
-      color: 'var(--primary)',
+      backgroundColor: 'color-mix(in srgb, var(--ai) 12%, transparent)',
+      color: 'var(--ai)',
     },
   },
   '.cm-selection-gutter-divider': {

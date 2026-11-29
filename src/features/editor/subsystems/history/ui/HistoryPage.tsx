@@ -3,16 +3,18 @@
 /**
  * HistoryPage.tsx
  *
- * Project History & Visual Diff Comparison Page (Overleaf 3-Column Parity).
+ * Overleaf-style 3-Column Version History:
+ * - Left: Full file tree of the selected version with inline diff indicators (+ / - / new / del).
+ * - Center: Auto-diff view for changed files; full read-only file content for unchanged files.
+ * - Right: Chronological timeline (All history / Labels) with Shift+click range comparison.
  */
 
 import React, { useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { RotateCcw, Loader2, ArrowLeft } from 'lucide-react';
+import { RotateCcw, Loader2, ArrowLeft, Download } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/button';
-import { Badge } from '@/shared/components/ui/badge';
 
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
@@ -23,9 +25,12 @@ import {
   usePageStore,
 } from '@/features/editor/core';
 
-import { useHistoryState, useHistoryAutoSelect } from '../hooks/useHistoryState';
+import {
+  useHistoryState,
+  useHistoryAutoSelect,
+} from '../hooks/useHistoryState';
 import { useHistoryActions } from '../hooks/useHistoryActions';
-import { FileTreeSidebar } from './components/FileTreeSidebar';
+import { FileTreeSidebar, type FileTreeItem } from './components/FileTreeSidebar';
 import { SnapshotFileView } from './components/SnapshotFileView';
 import { DiffPane } from './components/DiffPane';
 import { TimelineSidebar } from './components/TimelineSidebar';
@@ -34,6 +39,18 @@ export interface HistoryPageProps {
   projectId?: string;
   pageId?: string;
   initialVersion?: number;
+}
+
+function formatShortTime(dateStr?: string | null): string | null {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
 }
 
 export function HistoryPage({
@@ -114,9 +131,8 @@ export function HistoryPage({
     spaceId,
     pageId,
     projectTitle: effectiveTitle,
-    mode: state.mode,
     targetVersion: state.targetVersion,
-    baseVersion: state.baseVersion,
+    customBaseVersion: state.customBaseVersion,
     activeFile: state.activeFile,
     onRestoredProject: () => {
       state.setConfirmRestore(false);
@@ -127,21 +143,61 @@ export function HistoryPage({
     },
   });
 
-  const sidebarFiles = useMemo(() => {
-    if (state.mode === 'single') {
-      return Object.keys(actions.snapshot?.files ?? {})
-        .sort()
-        .map((path) => ({ path }));
+  const targetVersionMeta = useMemo(
+    () => actions.versions.find((v) => v.version === state.targetVersion) ?? null,
+    [actions.versions, state.targetVersion],
+  );
+  const baseVersionMeta = useMemo(
+    () => actions.versions.find((v) => v.version === actions.effectiveBaseVersion) ?? null,
+    [actions.versions, actions.effectiveBaseVersion],
+  );
+
+  // Unified full file tree: all files in snapshot merged with diff metadata (including deleted files)
+  const sidebarFiles = useMemo<FileTreeItem[]>(() => {
+    const diffByPath = new Map(
+      (actions.diffData?.files ?? []).map((f) => [f.path.replace(/^\//, ''), f]),
+    );
+    const seen = new Set<string>();
+    const items: FileTreeItem[] = [];
+
+    for (const rawPath of Object.keys(actions.snapshot?.files ?? {})) {
+      const normalized = rawPath.replace(/^\//, '');
+      seen.add(normalized);
+      const diff = diffByPath.get(normalized);
+      items.push({
+        path: rawPath,
+        status: diff?.status,
+        additions: diff?.additions,
+        deletions: diff?.deletions,
+        isChanged: Boolean(diff),
+      });
     }
-    return (actions.diffData?.files ?? []).map((f) => ({
-      path: f.path,
-      status: f.status,
-      additions: f.additions,
-      deletions: f.deletions,
-    }));
-  }, [state.mode, actions.snapshot, actions.diffData]);
+
+    for (const diff of actions.diffData?.files ?? []) {
+      const normalized = diff.path.replace(/^\//, '');
+      if (!seen.has(normalized)) {
+        seen.add(normalized);
+        items.push({
+          path: diff.path,
+          status: diff.status,
+          additions: diff.additions,
+          deletions: diff.deletions,
+          isChanged: true,
+        });
+      }
+    }
+
+    items.sort((a, b) => a.path.localeCompare(b.path));
+    return items;
+  }, [actions.snapshot, actions.diffData]);
 
   useHistoryAutoSelect(actions.versions, sidebarFiles, state);
+
+  const activeFileHasDiff = useMemo(() => {
+    if (!state.activeFile || !actions.diffData?.files?.length) return false;
+    const normalized = state.activeFile.replace(/^\//, '');
+    return actions.diffData.files.some((f) => f.path.replace(/^\//, '') === normalized);
+  }, [state.activeFile, actions.diffData]);
 
   useEffect(() => {
     const t = effectiveTitle.trim();
@@ -156,12 +212,12 @@ export function HistoryPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleBackToEditor]);
 
-  const versionBadge =
-    state.mode === 'single' && state.targetVersion != null
-      ? `v${state.targetVersion}`
-      : state.mode === 'compare' && state.targetVersion != null && state.baseVersion != null
-        ? `v${state.baseVersion} → v${state.targetVersion}`
-        : undefined;
+  const targetTimeLabel = formatShortTime(targetVersionMeta?.createdAt);
+  const baseTimeLabel = formatShortTime(baseVersionMeta?.createdAt);
+  const headerContextLabel =
+    state.customBaseVersion != null && baseTimeLabel && targetTimeLabel
+      ? `${baseTimeLabel} → ${targetTimeLabel}`
+      : targetTimeLabel;
 
   return (
     <div
@@ -171,26 +227,51 @@ export function HistoryPage({
     >
       {/* Top Header Bar */}
       <header className="flex items-center justify-between px-3 sm:px-4 h-11 border-b border-border bg-background shrink-0 select-none gap-3">
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleBackToEditor}
-            className="gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer -ml-1 h-8"
+            className="gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer -ml-1 h-8 shrink-0"
             title="Return to the manuscript editor"
           >
             <ArrowLeft className="size-4" />
             <span>Back to editor</span>
           </Button>
-          {versionBadge && (
+          {headerContextLabel && (
             <>
-              <div className="h-4 w-px bg-border/60" />
-              <Badge variant="outline" className="text-11 font-mono py-0 h-5">
-                {versionBadge}
-              </Badge>
+              <div className="h-4 w-px bg-border/60 shrink-0" />
+              <span className="text-xs font-medium text-muted-foreground truncate">
+                {headerContextLabel}
+              </span>
             </>
           )}
         </div>
+
+        {state.targetVersion != null && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2.5 text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              onClick={() => void actions.downloadZip(state.targetVersion!)}
+            >
+              <Download className="size-3.5" />
+              <span className="hidden sm:inline">Download</span>
+            </Button>
+            {canRestoreFullVersion && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer"
+                onClick={() => state.requestRestoreVersion(state.targetVersion!)}
+              >
+                <RotateCcw className="size-3.5" />
+                <span className="hidden sm:inline">Restore</span>
+              </Button>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Project Restore Confirmation Bar */}
@@ -200,7 +281,7 @@ export function HistoryPage({
             <RotateCcw className="size-3.5 text-destructive shrink-0" />
             <span>
               Restore project to{' '}
-              <span className="font-mono font-semibold">v{state.targetVersion}</span>?
+              <span className="font-semibold">{targetTimeLabel || 'this version'}</span>?
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -233,19 +314,30 @@ export function HistoryPage({
       {/* Main 3-Column Body */}
       <div className="flex flex-col md:flex-row flex-1 overflow-hidden min-h-0">
         <FileTreeSidebar
-          mode={state.mode}
           files={sidebarFiles}
           activeFilePath={state.activeFile}
           onSelectFile={state.setActiveFile}
-          isLoading={state.mode === 'single' ? actions.isLoadingSnapshot : actions.isLoadingDiff}
-          error={state.mode === 'single' ? actions.snapshotError : actions.diffError}
-          onRetry={() =>
-            void (state.mode === 'single' ? actions.refetchSnapshot() : actions.refetchDiff())
-          }
-          versionLabel={versionBadge?.replace(' → ', '→')}
+          isLoading={actions.isLoadingSnapshot && sidebarFiles.length === 0}
+          error={actions.snapshotError}
+          onRetry={() => void actions.refetchSnapshot()}
         />
 
-        {state.mode === 'single' || state.baseVersion === state.targetVersion ? (
+        {activeFileHasDiff ? (
+          <DiffPane
+            diffData={actions.diffData}
+            isLoadingDiff={actions.isLoadingDiff}
+            error={actions.diffError}
+            onRetry={() => void actions.refetchDiff()}
+            activeFilePath={state.activeFile}
+            selectedBaseVersion={actions.effectiveBaseVersion}
+            selectedTargetVersion={state.targetVersion}
+            onRestoreSingleFile={(v) => actions.restoreFile.mutate(v)}
+            isRestoringSingleFile={actions.restoreFile.isPending}
+            confirmingFileRestore={state.confirmFileRestore}
+            setConfirmingFileRestore={state.setConfirmFileRestore}
+            canRestoreFile={canEditHistory}
+          />
+        ) : (
           <SnapshotFileView
             snapshot={actions.snapshot}
             isLoading={actions.isLoadingSnapshot}
@@ -259,21 +351,6 @@ export function HistoryPage({
             onRestoreFile={(v) => actions.restoreFile.mutate(v)}
             canRestoreFile={canEditHistory}
           />
-        ) : (
-          <DiffPane
-            diffData={actions.diffData}
-            isLoadingDiff={actions.isLoadingDiff}
-            error={actions.diffError}
-            onRetry={() => void actions.refetchDiff()}
-            activeFilePath={state.activeFile}
-            selectedBaseVersion={state.baseVersion}
-            selectedTargetVersion={state.targetVersion}
-            onRestoreSingleFile={() => actions.restoreFile.mutate(undefined)}
-            isRestoringSingleFile={actions.restoreFile.isPending}
-            confirmingFileRestore={state.confirmFileRestore}
-            setConfirmingFileRestore={state.setConfirmFileRestore}
-            canRestoreFile={canEditHistory}
-          />
         )}
 
         <TimelineSidebar
@@ -281,19 +358,19 @@ export function HistoryPage({
           isLoadingVersions={actions.isLoadingVersions}
           error={actions.versionsError}
           onRetry={() => void actions.refetchVersions()}
-          historyMode={state.mode}
           filter={state.filter}
           setFilter={state.setFilter}
           selectedTargetVersion={state.targetVersion}
-          selectedBaseVersion={state.baseVersion}
-          onSelectVersion={(v) => state.selectVersion(v, actions.versions)}
-          onSelectBaseVersion={state.setBaseVersion}
+          customBaseVersion={state.customBaseVersion}
+          onSelectVersion={(v, shiftKey) => state.selectVersion(v, shiftKey)}
+          onCompareFromVersion={(v) => state.compareFromVersion(v, actions.versions)}
+          onClearCustomCompare={state.clearCustomCompare}
           onAddLabel={(version, label) => actions.addLabel.mutate({ version, label })}
           onDeleteLabel={(labelId) => actions.deleteLabel.mutate(labelId)}
           onDownloadVersion={(v) => void actions.downloadZip(v)}
           onRestoreVersion={(v) => {
             if (!canRestoreFullVersion) return;
-            state.requestRestoreVersion(v, actions.versions);
+            state.requestRestoreVersion(v);
           }}
           canRestoreVersion={canRestoreFullVersion}
           restoreDisabledReason={restoreDisabledReason}

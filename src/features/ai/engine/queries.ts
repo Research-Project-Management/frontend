@@ -7,7 +7,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { aiNotify } from './notify';
 import {
   fluxTransport,
   getStoredModelId,
@@ -89,7 +89,7 @@ export function useRenameAiSession(spaceId?: string | null) {
       void queryClient.invalidateQueries({ queryKey: [...aiKeys.all, 'sessions'] });
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Failed to rename chat');
+      aiNotify.error('Could not rename chat', err, 'ai-rename-chat');
     },
   });
 }
@@ -108,7 +108,7 @@ export function useDeleteAiSession(spaceId?: string | null) {
       void queryClient.invalidateQueries({ queryKey: [...aiKeys.all, 'sessions'] });
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete chat');
+      aiNotify.error('Could not delete chat', err, 'ai-delete-chat');
     },
   });
 }
@@ -157,9 +157,7 @@ export function useDeleteAiDocument(spaceId?: string | null) {
       });
     },
     onError: (err) => {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to delete document',
-      );
+      aiNotify.error('Could not delete document', err, 'ai-delete-doc');
     },
   });
 }

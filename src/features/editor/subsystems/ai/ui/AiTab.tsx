@@ -1,8 +1,8 @@
-﻿'use client';
+'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ChevronRight, History, SquarePen } from 'lucide-react';
+import { Check, ChevronRight, FileText, History, SquarePen, X } from 'lucide-react';
 import {
   CompanionHistory,
   CompanionMessages,
@@ -15,6 +15,7 @@ import {
   useTurnContext,
   type CompanionSuggestionItem,
   type ContextTab,
+  type EditorPatchItem,
   type MessageCodeActions,
   type SourceEntry,
   type SourceType,
@@ -31,7 +32,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { editorCommandBus, usePageStore } from '@/features/editor/core';
+import {
+  editorCommandBus,
+  getActiveEditorEngine,
+  usePageStore,
+} from '@/features/editor/core';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useAiChatActions } from '../hooks/useAiChatActions';
@@ -118,7 +123,9 @@ export default function AiTab() {
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const lastErrorRef = useRef<Error | null>(null);
+
+  const [appliedTurnKeys, setAppliedTurnKeys] = useState<Set<string>>(new Set());
+  const [dismissedTurnKeys, setDismissedTurnKeys] = useState<Set<string>>(new Set());
 
   const {
     insertAtCursor,
@@ -127,8 +134,111 @@ export default function AiTab() {
     reviewEditorPatch,
     applyAllEditorPatches,
     copyCode,
-    notifyChatError,
   } = useAiChatActions({ engine, selectionFileId });
+
+  const latestPatchesTurn = useMemo(() => {
+    for (let i = thread.messages.length - 1; i >= 0; i--) {
+      const msg = thread.messages[i];
+      if (msg.role !== 'assistant') continue;
+
+      for (const part of msg.parts || []) {
+        if (part.type === 'widgets') {
+          for (const w of part.widgets || []) {
+            if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
+              return {
+                turnKey: msg.id,
+                patches: w.patches,
+              };
+            }
+          }
+        }
+      }
+
+      for (const w of msg.widgets || []) {
+        if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
+          return {
+            turnKey: msg.id,
+            patches: w.patches,
+          };
+        }
+      }
+    }
+    return null;
+  }, [thread.messages]);
+
+  const isPendingReview = useMemo(() => {
+    if (
+      !latestPatchesTurn ||
+      appliedTurnKeys.has(latestPatchesTurn.turnKey) ||
+      dismissedTurnKeys.has(latestPatchesTurn.turnKey)
+    ) {
+      return false;
+    }
+    // If all patches' searchText are already absent from the active document, the edit is already applied
+    const activeEngine = engine ?? getActiveEditorEngine();
+    const content = activeEngine?.getContent?.();
+    if (typeof content === 'string' && content.length > 0) {
+      const anyUnapplied = latestPatchesTurn.patches.some((p) => {
+        const needle = p.searchText?.trim();
+        return !needle || content.includes(needle);
+      });
+      if (!anyUnapplied) return false;
+    }
+    return true;
+  }, [latestPatchesTurn, appliedTurnKeys, dismissedTurnKeys, engine]);
+
+  const uniqueFiles = useMemo(() => {
+    if (!latestPatchesTurn) return [];
+    const map = new Map<
+      string,
+      { filePath: string; count: number; firstPatch: EditorPatchItem }
+    >();
+    for (const patch of latestPatchesTurn.patches) {
+      const existing = map.get(patch.filePath);
+      if (!existing) {
+        map.set(patch.filePath, {
+          filePath: patch.filePath,
+          count: 1,
+          firstPatch: patch,
+        });
+      } else {
+        existing.count += 1;
+      }
+    }
+    return Array.from(map.values());
+  }, [latestPatchesTurn]);
+
+  const handleApplyAllFromBar = useCallback(() => {
+    if (!latestPatchesTurn) return;
+    applyAllEditorPatches(latestPatchesTurn.patches);
+    setAppliedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
+    editorCommandBus.dispatch({ type: 'ai:accept-diff' });
+    const targetEngine = engine ?? getActiveEditorEngine();
+    targetEngine?.clearDiff?.();
+  }, [latestPatchesTurn, applyAllEditorPatches, engine]);
+
+  const handleDismissBar = useCallback(() => {
+    if (!latestPatchesTurn) return;
+    setDismissedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
+    editorCommandBus.dispatch({ type: 'ai:reject-diff' });
+    const targetEngine = engine ?? getActiveEditorEngine();
+    targetEngine?.clearDiff?.();
+  }, [latestPatchesTurn, engine]);
+
+  useEffect(() => {
+    if (!latestPatchesTurn) return;
+    const turnKey = latestPatchesTurn.turnKey;
+    const unsubAccept = editorCommandBus.subscribe('ai:accept-diff', () => {
+      setAppliedTurnKeys((prev) => (prev.has(turnKey) ? prev : new Set(prev).add(turnKey)));
+    });
+    const unsubReject = editorCommandBus.subscribe('ai:reject-diff', () => {
+      setDismissedTurnKeys((prev) => (prev.has(turnKey) ? prev : new Set(prev).add(turnKey)));
+    });
+    return () => {
+      unsubAccept();
+      unsubReject();
+    };
+  }, [latestPatchesTurn]);
 
   useEffect(() => {
     return () => {
@@ -137,15 +247,6 @@ export default function AiTab() {
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (thread.error && thread.error !== lastErrorRef.current) {
-      lastErrorRef.current = thread.error;
-      notifyChatError(thread.error.message || 'Chat error');
-    } else if (!thread.error) {
-      lastErrorRef.current = null;
-    }
-  }, [thread.error, notifyChatError]);
 
   useEffect(() => {
     if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
@@ -200,8 +301,15 @@ export default function AiTab() {
         setSelectionContext(null);
         setSelectionFileId(null);
       }
+      if (latestPatchesTurn) {
+        if (cmd.action === 'accept') {
+          setAppliedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
+        } else {
+          setDismissedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
+        }
+      }
     });
-  }, []);
+  }, [latestPatchesTurn]);
 
   const handleSend = useCallback(
     async (
@@ -552,6 +660,61 @@ export default function AiTab() {
               onApplyAllEditorPatches={applyAllEditorPatches}
               codeActions={codeActions}
             />
+
+            {isPendingReview && latestPatchesTurn && (
+              <div
+                role="region"
+                aria-label="Pending file changes"
+                className="mx-3 mb-1 px-2.5 py-1.5 rounded-lg border border-border bg-card/80 backdrop-blur-xs flex items-center justify-between gap-2 text-xs select-none shadow-xs shrink-0"
+              >
+                <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+                  <span className="font-medium text-foreground/80 shrink-0 text-11">
+                    Changes:
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {uniqueFiles.map((file) => (
+                      <button
+                        key={file.filePath}
+                        type="button"
+                        onClick={() => reviewEditorPatch(file.firstPatch)}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background border border-border text-foreground hover:border-foreground/30 hover:bg-muted/60 transition-colors cursor-pointer font-mono text-11"
+                        title={`Review diff in ${file.filePath}`}
+                      >
+                        <FileText className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                        <span className="truncate max-w-[130px]">{file.filePath}</span>
+                        {file.count > 1 && (
+                          <span className="text-[10px] text-muted-foreground font-sans">
+                            ({file.count})
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDismissBar}
+                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    title="Dismiss changes"
+                    aria-label="Dismiss changes"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleApplyAllFromBar}
+                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    title="Apply all changes"
+                    aria-label="Apply all changes"
+                  >
+                    <Check className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             <Composer
               variant="companion"

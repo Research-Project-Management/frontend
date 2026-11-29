@@ -80,7 +80,7 @@ export function useSectionFiles(
         page: pageParam as number,
         limit: 40,
       };
-      switch (section) {
+      switch (canonicalSection) {
         case 'shared':
           return getSharedFiles(spaceId, pageOpts);
         case 'starred':

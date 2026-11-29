@@ -25,7 +25,6 @@ import {
   performRecursiveXyCut,
   type RawPdfTextContentItem,
 } from '@/features/editor/subsystems/compiler/synctex/xy-cut';
-import type { SyncTeXMap } from '@/features/editor/subsystems/compiler/synctex/synctex';
 
 export interface PdfSearchMatch {
   pageNum: number; // 1-based page number
@@ -46,8 +45,6 @@ export interface UsePdfSearchOptions {
   pdfDocRef: React.MutableRefObject<PdfDocumentProxyLike | null>;
   pdfContainerRef: React.MutableRefObject<HTMLDivElement | null>;
   onScrollToPage?: (pageNum: number) => void;
-  onJumpToSource?: (file: string | null, line: number) => void;
-  synctexMapRef?: React.MutableRefObject<SyncTeXMap | null>;
 }
 
 const pdfPageTextCache = new WeakMap<PdfDocumentProxyLike, Map<number, string>>();
@@ -363,10 +360,13 @@ export function usePdfSearch({
             .join(' ');
         }
         docPageCache!.set(p, pageStr);
-        try {
-          (page as { cleanup?: () => void })?.cleanup?.();
-        } catch {
-          // Ignore cleanup error
+        const cleanupFn = (page as { cleanup?: () => void })?.cleanup;
+        if (typeof cleanupFn === 'function') {
+          try {
+            cleanupFn.call(page);
+          } catch (_err) {
+            // Ignore PDF.js page cleanup error during search text extraction
+          }
         }
         return pageStr;
       };
@@ -449,19 +449,19 @@ export function usePdfSearch({
   // Helper to get selected text from editor or window selection
   const getSelectedText = useCallback((): string => {
     if (typeof window === 'undefined') return '';
+    let editorSel: string | undefined;
     try {
-      const engine = getActiveEditorEngine();
-      const editorSel = engine?.getSelectedText?.();
-      if (
-        editorSel &&
-        editorSel.trim() &&
-        editorSel.length < 100 &&
-        !editorSel.includes('\n')
-      ) {
-        return editorSel.trim();
-      }
-    } catch {
-      // ignore
+      editorSel = getActiveEditorEngine()?.getSelectedText?.();
+    } catch (_err) {
+      // Ignore selection read failure when active editor surface is unavailable
+    }
+    if (
+      editorSel &&
+      editorSel.trim() &&
+      editorSel.length < 100 &&
+      !editorSel.includes('\n')
+    ) {
+      return editorSel.trim();
     }
 
     const sel = window.getSelection()?.toString();
@@ -548,10 +548,10 @@ export function usePdfSearch({
   useEffect(() => {
     if (!isOpen) return;
     const timer = setTimeout(() => {
-      executeSearch(query);
+      void executeSearch(query);
     }, 180);
     return () => clearTimeout(timer);
-  }, [query, isOpen, caseSensitive, wholeWord, regex, executeSearch]);
+  }, [query, isOpen, executeSearch]);
 
   // Command bus subscriptions
   useEffect(() => {

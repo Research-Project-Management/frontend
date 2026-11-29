@@ -6,14 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { cn } from '@/shared/lib/utils';
-import {
-  type TablePropertyKey,
-  type TableSortField,
-  type TableSortOrder,
-  type ColumnPropertiesPopoverProps,
-  TABLE_PROPERTIES,
-  DEFAULT_COLUMN_WIDTHS,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+import { type TablePropertyKey, type TableSortField, type TableSortOrder, type ColumnPropertiesPopoverProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/work-item.utils';
 
 export type { ColumnPropertiesPopoverProps };
 

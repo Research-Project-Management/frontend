@@ -5,9 +5,8 @@
  * 1. Mediator Pattern (`ClientMemoryGovernor`): Centralizes lifecycle coordination across
  *    decoupled domain caches (Editor, PDF Reader, TanStack Query, Realtime Pools) without
  *    upward imports from `shared/` into `features/`.
- * 2. Strategy Pattern (`HardwareMemoryBudgetStrategy`): Selects adaptive memory capacities
- *    (`LowTierBudgetStrategy`, `StandardTierBudgetStrategy`, `HighTierBudgetStrategy`)
- *    from W3C `navigator.deviceMemory` and `navigator.hardwareConcurrency`.
+ * 2. Tiered Hardware Budgets (`resolveHardwareBudget`): Selects adaptive memory capacities
+ *    (`low`, `standard`, `high`) from W3C `navigator.deviceMemory` and `navigator.hardwareConcurrency`.
  * 3. Observer Pattern (`MemoryParticipant` subscriptions): Dispatches multi-stage reclamation
  *    signals (`route-handover`, `tab-hidden`, `pressure`, `logout`) to registered domain participants.
  * 4. Composite Pattern (`getAggregateSnapshot()`): Collects and rolls up heterogeneous memory
@@ -45,71 +44,40 @@ export interface HardwareMemoryBudget {
   readonly backgroundHibernationMs: number;
 }
 
-export interface IHardwareBudgetStrategy {
-  readonly tier: HardwareMemoryTier;
-  buildBudget(deviceMemoryGb: number, hardwareConcurrency: number): HardwareMemoryBudget;
-}
+type HardwareBudgetSpec = Omit<
+  HardwareMemoryBudget,
+  'tier' | 'deviceMemoryGb' | 'hardwareConcurrency'
+>;
 
-class LowTierBudgetStrategy implements IHardwareBudgetStrategy {
-  public readonly tier: HardwareMemoryTier = 'low';
-
-  public buildBudget(deviceMemoryGb: number, hardwareConcurrency: number): HardwareMemoryBudget {
-    return {
-      tier: 'low',
-      deviceMemoryGb,
-      hardwareConcurrency,
-      warmTabPoolCapacity: 3,
-      lruMaxFiles: 20,
-      lruMaxBytes: 8 * 1024 * 1024, // 8 MB
-      maxVisualFigureBlobs: 16,
-      maxKatexCacheEntries: 120,
-      maxReaderHoverGeometryPages: 8,
-      backgroundHibernationMs: 90 * 1000, // 1.5 minutes on low-RAM devices
-    };
-  }
-}
-
-class StandardTierBudgetStrategy implements IHardwareBudgetStrategy {
-  public readonly tier: HardwareMemoryTier = 'standard';
-
-  public buildBudget(deviceMemoryGb: number, hardwareConcurrency: number): HardwareMemoryBudget {
-    return {
-      tier: 'standard',
-      deviceMemoryGb,
-      hardwareConcurrency,
-      warmTabPoolCapacity: 5,
-      lruMaxFiles: 40,
-      lruMaxBytes: 16 * 1024 * 1024, // 16 MB
-      maxVisualFigureBlobs: 32,
-      maxKatexCacheEntries: 250,
-      maxReaderHoverGeometryPages: 16,
-      backgroundHibernationMs: 3 * 60 * 1000, // 3 minutes
-    };
-  }
-}
-
-class HighTierBudgetStrategy implements IHardwareBudgetStrategy {
-  public readonly tier: HardwareMemoryTier = 'high';
-
-  public buildBudget(deviceMemoryGb: number, hardwareConcurrency: number): HardwareMemoryBudget {
-    return {
-      tier: 'high',
-      deviceMemoryGb,
-      hardwareConcurrency,
-      warmTabPoolCapacity: 8,
-      lruMaxFiles: 64,
-      lruMaxBytes: 32 * 1024 * 1024, // 32 MB
-      maxVisualFigureBlobs: 48,
-      maxKatexCacheEntries: 400,
-      maxReaderHoverGeometryPages: 24,
-      backgroundHibernationMs: 5 * 60 * 1000, // 5 minutes
-    };
-  }
-}
-
-const LOW_STRATEGY = new LowTierBudgetStrategy();
-const STANDARD_STRATEGY = new StandardTierBudgetStrategy();
-const HIGH_STRATEGY = new HighTierBudgetStrategy();
+const TIER_BUDGET_SPECS: Readonly<Record<HardwareMemoryTier, HardwareBudgetSpec>> = {
+  low: {
+    warmTabPoolCapacity: 3,
+    lruMaxFiles: 20,
+    lruMaxBytes: 8 * 1024 * 1024, // 8 MB
+    maxVisualFigureBlobs: 16,
+    maxKatexCacheEntries: 120,
+    maxReaderHoverGeometryPages: 8,
+    backgroundHibernationMs: 90 * 1000, // 1.5 minutes on low-RAM devices
+  },
+  standard: {
+    warmTabPoolCapacity: 5,
+    lruMaxFiles: 40,
+    lruMaxBytes: 16 * 1024 * 1024, // 16 MB
+    maxVisualFigureBlobs: 32,
+    maxKatexCacheEntries: 250,
+    maxReaderHoverGeometryPages: 16,
+    backgroundHibernationMs: 3 * 60 * 1000, // 3 minutes
+  },
+  high: {
+    warmTabPoolCapacity: 8,
+    lruMaxFiles: 64,
+    lruMaxBytes: 32 * 1024 * 1024, // 32 MB
+    maxVisualFigureBlobs: 48,
+    maxKatexCacheEntries: 400,
+    maxReaderHoverGeometryPages: 24,
+    backgroundHibernationMs: 5 * 60 * 1000, // 5 minutes
+  },
+};
 
 export function resolveHardwareBudget(overrideDeviceMemoryGb?: number): HardwareMemoryBudget {
   const detectedRam =
@@ -130,14 +98,15 @@ export function resolveHardwareBudget(overrideDeviceMemoryGb?: number): Hardware
       ? navigator.hardwareConcurrency
       : 4;
 
-  let strategy: IHardwareBudgetStrategy = STANDARD_STRATEGY;
-  if (detectedRam <= 2) {
-    strategy = LOW_STRATEGY;
-  } else if (detectedRam >= 8) {
-    strategy = HIGH_STRATEGY;
-  }
+  const tier: HardwareMemoryTier =
+    detectedRam <= 2 ? 'low' : detectedRam >= 8 ? 'high' : 'standard';
 
-  return strategy.buildBudget(detectedRam, detectedCores);
+  return {
+    tier,
+    deviceMemoryGb: detectedRam,
+    hardwareConcurrency: detectedCores,
+    ...TIER_BUDGET_SPECS[tier],
+  };
 }
 
 // ─── 2. Participant & Reclamation Contracts (GoF Observer + Composite) ────────

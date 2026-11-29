@@ -131,11 +131,11 @@ export default function ScientificViewerModal({
   };
 
   // Download handler
-  const handleDownload = async () => {
+  const handleDownload = () => {
     if (!file?.url) return;
     const url = resolveFileUrl(file.url);
     if (url) {
-      await downloadFileUrl(url, file.filename);
+      downloadFileUrl(url, file.filename);
     }
   };
 

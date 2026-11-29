@@ -112,8 +112,8 @@ function extractCreatorObjectName(obj: Record<string, unknown>, fallback: unknow
   if (fullName) return fullName;
   if (obj.fullName) return String(obj.fullName);
   if (obj.name) return String(obj.name);
-  if (obj.lastName) return `${obj.lastName}${obj.firstName ? `, ${obj.firstName}` : ''}`;
-  if (obj.family) return `${obj.family}${obj.given ? `, ${obj.given}` : ''}`;
+  if (obj.lastName) return `${String(obj.lastName)}${obj.firstName ? `, ${String(obj.firstName)}` : ''}`;
+  if (obj.family) return `${String(obj.family)}${obj.given ? `, ${String(obj.given)}` : ''}`;
   return JSON.stringify(fallback);
 }
 

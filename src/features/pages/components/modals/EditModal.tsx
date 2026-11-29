@@ -233,18 +233,12 @@ export function EditModal({
                   size="sm"
                   className={cn(
                     'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
-                    (isLabelPopoverOpen || selectedLabelIds.length > 0) && 'bg-muted border-border',
-                    selectedLabelIds.length > 0 && 'font-medium'
+                    isLabelPopoverOpen && 'bg-muted border-border'
                   )}
-                  title={selectedLabelIds.length > 0 ? `Labels (${selectedLabelIds.length})` : 'Labels'}
+                  title="Labels"
                 >
                   <Tag className="size-3.5 text-muted-foreground shrink-0" />
                   <span>Labels</span>
-                  {selectedLabelIds.length > 0 && (
-                    <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-muted text-foreground text-11 font-mono font-medium px-1">
-                      {selectedLabelIds.length}
-                    </span>
-                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -314,35 +308,39 @@ export function EditModal({
                 </div>
               </PopoverContent>
             </Popover>
-
-            {/* Selected Label Chips inline */}
-            {selectedLabels.map((label) => {
-              const color = label.color || '#0969DA';
-              return (
-                <span
-                  key={label.id}
-                  className="inline-flex items-center gap-1.5 h-6 pl-2 pr-1 rounded-md text-12 font-medium border shrink-0 transition-colors"
-                  style={{
-                    backgroundColor: `${color}12`,
-                    borderColor: `${color}30`,
-                    color: color,
-                  }}
-                >
-                  <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                  <span className="truncate max-w-[140px]">{label.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleLabel(label.id)}
-                    className="size-3.5 rounded-sm flex items-center justify-center hover:bg-foreground/10 transition-colors cursor-pointer ml-0.5 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                    title={`Remove ${label.name}`}
-                    aria-label={`Remove ${label.name}`}
-                  >
-                    <X className="size-2.5" />
-                  </button>
-                </span>
-              );
-            })}
           </div>
+
+          {/* Selected Label Chips (below toolbar) */}
+          {selectedLabels.length > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {selectedLabels.map((label) => {
+                const color = label.color || '#0969DA';
+                return (
+                  <span
+                    key={label.id}
+                    className="inline-flex items-center gap-1.5 h-6 pl-2 pr-1 rounded-md text-12 font-medium border shrink-0 transition-colors"
+                    style={{
+                      backgroundColor: `${color}12`,
+                      borderColor: `${color}30`,
+                      color: color,
+                    }}
+                  >
+                    <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                    <span className="truncate max-w-[140px]">{label.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleLabel(label.id)}
+                      className="size-3.5 rounded-sm flex items-center justify-center hover:bg-foreground/10 transition-colors cursor-pointer ml-0.5 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                      title={`Remove ${label.name}`}
+                      aria-label={`Remove ${label.name}`}
+                    >
+                      <X className="size-2.5" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <DialogFooter className="mt-2 flex flex-row items-center justify-end gap-2.5 sm:gap-2.5">

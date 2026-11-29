@@ -345,7 +345,7 @@ type ItemFileSource = {
 };
 
 export function getItemFileUrl(
-  item?: ItemFileSource | null | undefined,
+  item?: ItemFileSource | null,
   spaceId?: string,
 ): string {
   if (!item) return '';
@@ -428,7 +428,7 @@ export function getItemFileUrl(
 }
 
 export function resolveAllItemAttachmentUrls(
-  item?: ItemFileSource | null | undefined,
+  item?: ItemFileSource | null,
   spaceId?: string,
 ): string[] {
   if (!item) return [];

@@ -36,6 +36,73 @@ function normalizeMarkdown(text: string): string {
   return result;
 }
 
+export function renderDiffContent(code: string): React.ReactNode {
+  const lines = code.replace(/\n$/, "").split("\n");
+  return (
+    <div
+      role="region"
+      aria-label="Code changes"
+      className="divide-y divide-border/30 font-mono text-12 leading-relaxed select-text"
+    >
+      {lines.map((line, idx) => {
+        const trimmed = line.trimStart();
+        const isFileHeader = trimmed.startsWith("---") || trimmed.startsWith("+++");
+        const isHunkHeader = trimmed.startsWith("@@");
+        const isAdded = !isFileHeader && (line.startsWith("+") || trimmed.startsWith("+"));
+        const isRemoved = !isFileHeader && (line.startsWith("-") || trimmed.startsWith("-"));
+
+        if (isHunkHeader || isFileHeader) {
+          return (
+            <div
+              key={idx}
+              className="bg-muted/50 px-3 py-1 text-11 font-medium text-muted-foreground select-none break-all"
+            >
+              {line}
+            </div>
+          );
+        }
+
+        const cleanBody = isAdded
+          ? trimmed.slice(1).replace(/^ /, "")
+          : isRemoved
+            ? trimmed.slice(1).replace(/^ /, "")
+            : line.startsWith(" ")
+              ? line.slice(1)
+              : line;
+
+        return (
+          <div
+            key={idx}
+            className={
+              isAdded
+                ? "flex items-start gap-2 bg-success/10 px-2.5 py-1 text-foreground"
+                : isRemoved
+                  ? "flex items-start gap-2 bg-destructive/10 px-2.5 py-1 text-foreground"
+                  : "flex items-start gap-2 bg-transparent px-2.5 py-1 text-foreground/85"
+            }
+          >
+            <span
+              aria-hidden="true"
+              className={
+                isAdded
+                  ? "w-3.5 shrink-0 select-none text-center font-semibold text-success"
+                  : isRemoved
+                    ? "w-3.5 shrink-0 select-none text-center font-semibold text-destructive"
+                    : "w-3.5 shrink-0 select-none text-center text-muted-foreground/60"
+              }
+            >
+              {isAdded ? "+" : isRemoved ? "−" : " "}
+            </span>
+            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
+              {cleanBody || " "}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const markdownComponents: Components = {
   p({ children }) {
     return <p className="max-w-[56ch] leading-relaxed text-foreground/90">{children}</p>;
@@ -88,33 +155,44 @@ const markdownComponents: Components = {
   },
   table({ children }) {
     return (
-      <div className="my-3 w-full overflow-x-auto">
-        <table className="w-auto max-w-full border-collapse text-13">{children}</table>
+      <div className="my-2.5 w-full overflow-x-auto rounded-lg border border-border bg-card/40 text-foreground not-prose shadow-2xs">
+        <table className="w-full min-w-full border-collapse text-12 text-left">{children}</table>
       </div>
     );
   },
   thead({ children }) {
-    return <thead className="border-b border-border">{children}</thead>;
+    return (
+      <thead className="border-b border-border bg-muted/60 text-11 font-semibold uppercase tracking-wider text-muted-foreground select-none">
+        {children}
+      </thead>
+    );
   },
   tbody({ children }) {
     return (
-      <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr:not(:last-child)>td]:border-border">
+      <tbody className="divide-y divide-border/60 bg-background/30">
         {children}
       </tbody>
     );
   },
   th({ children }) {
     return (
-      <th className="max-w-[42ch] break-words px-3 py-2 text-left text-xs font-semibold text-muted-foreground first:pl-0 last:pr-0">
+      <th className="px-3.5 py-2 text-left text-11 font-semibold text-foreground/90 whitespace-nowrap">
         {children}
       </th>
     );
   },
   td({ children }) {
     return (
-      <td className="max-w-[42ch] break-words px-3 py-2 align-top text-13 leading-relaxed text-foreground/85 first:pl-0 last:pr-0">
+      <td className="px-3.5 py-2 align-top text-12 leading-relaxed text-foreground/85">
         {children}
       </td>
+    );
+  },
+  tr({ children }) {
+    return (
+      <tr className="hover:bg-muted/20 transition-colors">
+        {children}
+      </tr>
     );
   },
   hr() {
@@ -128,6 +206,29 @@ const markdownComponents: Components = {
     );
   },
   pre({ children }) {
+    const childNodes = React.Children.toArray(children);
+    const firstElement = childNodes.find((child): child is React.ReactElement =>
+      React.isValidElement(child),
+    );
+    const codeProps = firstElement
+      ? (firstElement.props as { className?: string; children?: React.ReactNode })
+      : undefined;
+    const match = /language-([\w-]+)/.exec(codeProps?.className || "");
+    const lang = match ? match[1].toLowerCase() : "";
+    if (lang === "diff" || lang === "patch") {
+      const rawChildren = codeProps?.children ?? children;
+      const content =
+        typeof rawChildren === "string"
+          ? rawChildren
+          : Array.isArray(rawChildren)
+            ? rawChildren.map((c) => (typeof c === "string" ? c : "")).join("")
+            : String(rawChildren ?? "");
+      return (
+        <div className="my-2.5 overflow-hidden rounded-md border border-border bg-card text-foreground not-prose">
+          {renderDiffContent(content)}
+        </div>
+      );
+    }
     return (
       <pre className="my-3 overflow-x-auto rounded-md border border-border bg-panel/60 px-3.5 py-2.5 font-mono text-xs leading-relaxed">
         {children}

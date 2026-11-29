@@ -97,12 +97,11 @@ export function useDuplicateGroups(
   spaceId?: string,
   options?: { enabled?: boolean },
 ) {
-  const queryClient = useQueryClient();
   return useQuery({
     queryKey: curationKeys.duplicates(spaceId),
-    queryFn: () =>
+    queryFn: ({ client }) =>
       CurationService.getDuplicates(spaceId, {
-        cachedItemsById: getCachedItemsMapFromScope(queryClient, spaceId),
+        cachedItemsById: getCachedItemsMapFromScope(client, spaceId),
       }),
     enabled: options?.enabled ?? true,
     gcTime: 3 * 60 * 1000,
@@ -312,15 +311,13 @@ export function useFetchFeed() {
 // ── Feed Subscriptions Queries & Mutations (TanStack Query + Store Sync) ─────
 
 export function useFeedSubscriptionsQuery(options?: { enabled?: boolean }) {
-  const queryClient = useQueryClient();
-  const cacheKey = feedKeys.subscriptions();
   return useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: feedKeys.subscriptions(),
+    queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<SavedFeedSubscription[]>(
-        queryClient,
+        client,
         'user',
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       const res = await FeedsService.getSubscriptions();

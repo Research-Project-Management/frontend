@@ -620,13 +620,13 @@ export function invalidateLibraryCatalogDependencies(
     skipBroadcast = false,
   } = options;
 
-  const tasks: Array<Promise<unknown> | void> = [];
-  if (itemId) tasks.push(queryClient.invalidateQueries({ queryKey: itemKeys.byId(effectiveScope, itemId) }));
-  if (itemsList) tasks.push(queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) }));
-  if (counts && !collections) tasks.push(queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) }));
-  if (collections) tasks.push(invalidateCollections(queryClient, effectiveScope));
-  if (smartCollections) tasks.push(queryClient.invalidateQueries({ queryKey: savedSearchKeys.all(effectiveScope) }));
-  if (tags) tasks.push(queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) }));
+  const tasks: Array<Promise<unknown>> = [];
+  if (itemId) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.byId(effectiveScope, itemId) })));
+  if (itemsList) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) })));
+  if (counts && !collections) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) })));
+  if (collections) tasks.push(Promise.resolve(invalidateCollections(queryClient, effectiveScope)));
+  if (smartCollections) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: savedSearchKeys.all(effectiveScope) })));
+  if (tags) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) })));
 
   if (!skipBroadcast) {
     multiTabBus.publish({

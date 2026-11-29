@@ -438,7 +438,7 @@ export function FeedViewContent({
                 <div
                   key={entry.id}
                   data-index={virtualRow.index}
-                  ref={rowVirtualizer.measureElement}
+                  ref={(el) => rowVirtualizer.measureElement(el)}
                   style={{
                     position: 'absolute',
                     top: 0,

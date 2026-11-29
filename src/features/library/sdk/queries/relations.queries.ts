@@ -31,14 +31,13 @@ export function useRelations(
 
   const queryClient = useQueryClient();
   const effectiveItemId = itemId || '';
-  const cacheKey = relationKeys.all(spaceId, effectiveItemId);
 
   const relationsQuery = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: relationKeys.all(spaceId, effectiveItemId),
+    queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<
         Awaited<ReturnType<typeof RelationsService.getRelated>>
-      >(queryClient, getReaderBootstrapScope(spaceId), cacheKey);
+      >(client, getReaderBootstrapScope(spaceId), queryKey);
       if (seeded !== undefined) return seeded;
       return RelationsService.getRelated(spaceId || '', effectiveItemId);
     },

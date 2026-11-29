@@ -341,13 +341,17 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const [pdfOutline, setPdfOutline] = useState<PdfOutlineItem[]>([]);
   const [sharedPdfDocument, setSharedPdfDocument] = useState<unknown>(null);
 
+  const activeTabDefaultsRef = useRef(activeTab);
+  activeTabDefaultsRef.current = activeTab;
+
   useEffect(() => {
+    const initialTab = activeTabDefaultsRef.current;
     setPdfOutline([]);
     setSharedPdfDocument(null);
-    setFallbackViewMode(activeTab?.viewMode ?? "continuous");
-    setFallbackInteractionMode(activeTab?.interactionMode ?? "select");
-    setFallbackSplitMode(activeTab?.splitMode ?? "none");
-    setFallbackSecondaryPage(activeTab?.secondaryPage ?? 1);
+    setFallbackViewMode(initialTab?.viewMode ?? "continuous");
+    setFallbackInteractionMode(initialTab?.interactionMode ?? "select");
+    setFallbackSplitMode(initialTab?.splitMode ?? "none");
+    setFallbackSecondaryPage(initialTab?.secondaryPage ?? 1);
   }, [paper?.id, effectiveAttachmentId]);
 
   const handleToggleReadingMode = useCallback(() => setIsReadingMode((v) => !v), []);

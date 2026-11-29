@@ -52,7 +52,6 @@ export interface UseCompilerLogsStateOptions {
   parsedLog?: ParsedLog | null;
   onJumpToError?: (file: string, line: number) => void;
   onClearCacheAndCompile?: () => void;
-  onCompile?: () => void;
   focusTarget?: CompilerLogFocusTarget | null;
   onFocusTargetHandled?: () => void;
 }
@@ -70,7 +69,6 @@ export function useCompilerLogsState({
   parsedLog: externalParsedLog,
   onJumpToError,
   onClearCacheAndCompile,
-  onCompile,
   focusTarget,
   onFocusTargetHandled,
 }: UseCompilerLogsStateOptions) {
@@ -155,14 +153,12 @@ export function useCompilerLogsState({
   }, [onClearCacheAndCompile]);
 
   const {
-    applyQuickFix: handleApplyQuickFix,
     applyAiFix,
     downloadFile,
     downloadAllArtifacts,
   } = useLogViewerActions({
     engine,
     projectId: scratchTargetId ?? undefined,
-    onCompile,
   });
 
   const [auxFiles, setAuxFiles] = useState<AuxFileItem[]>([]);
@@ -423,6 +419,20 @@ export function useCompilerLogsState({
   }, [activeTab, parsed.errors, displayedWarnings, displayedBadBoxes]);
 
   const logsScrollRef = useRef<HTMLDivElement | null>(null);
+  const errorScrollRafRef = useRef<number | null>(null);
+  const focusScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (errorScrollRafRef.current !== null) {
+        cancelAnimationFrame(errorScrollRafRef.current);
+      }
+      if (focusScrollTimerRef.current !== null) {
+        clearTimeout(focusScrollTimerRef.current);
+      }
+    };
+  }, []);
+
   const isVirtualized = visibleRows.length >= COMPILER_LOGS_VIRTUAL_THRESHOLD;
   const rowVirtualizer = useVirtualizer({
     count: visibleRows.length,
@@ -442,7 +452,11 @@ export function useCompilerLogsState({
         rowVirtualizer.scrollToIndex(errorIdx, {
           align: block === 'center' ? 'center' : 'auto',
         });
-        requestAnimationFrame(() => {
+        if (errorScrollRafRef.current !== null) {
+          cancelAnimationFrame(errorScrollRafRef.current);
+        }
+        errorScrollRafRef.current = requestAnimationFrame(() => {
+          errorScrollRafRef.current = null;
           const el = document.getElementById(`log-entry-err-${errorIdx}`);
           el?.scrollIntoView?.({ behavior: 'smooth', block });
         });
@@ -576,7 +590,11 @@ export function useCompilerLogsState({
     }
 
     // Wait for the tab switch / virtualizer to commit rows before scrolling.
-    setTimeout(() => {
+    if (focusScrollTimerRef.current !== null) {
+      clearTimeout(focusScrollTimerRef.current);
+    }
+    focusScrollTimerRef.current = setTimeout(() => {
+      focusScrollTimerRef.current = null;
       const el = document.getElementById(match.domId);
       el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     }, 30);
@@ -620,7 +638,6 @@ export function useCompilerLogsState({
     outputFiles,
     getEntryKey,
     handleEntryClick,
-    handleApplyQuickFix,
     handleSuggestFixRow,
     handleApplyFixRow,
     handleNextError,

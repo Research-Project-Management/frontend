@@ -25,14 +25,12 @@ export function useTrash(
 ) {
   const queryClient = useQueryClient();
   const effectiveScope = normalizeSpaceId(spaceId);
-  const cacheKey = itemKeys.trash(effectiveScope);
-
   const trashQuery = useQuery({
-    queryKey: cacheKey,
-    queryFn: async ({ signal }) => {
+    queryKey: itemKeys.trash(effectiveScope),
+    queryFn: async ({ client, queryKey, signal }) => {
       const seeded = await waitForBootstrapCache<
         Awaited<ReturnType<typeof ItemsService.getAll>>
-      >(queryClient, effectiveScope, cacheKey);
+      >(client, effectiveScope, queryKey);
       if (seeded !== undefined) return seeded;
       return ItemsService.getAll(effectiveScope, { view: 'trash' }, { signal });
     },

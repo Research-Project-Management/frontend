@@ -1,4 +1,4 @@
-import { pagesService } from '@/features/editor';
+import { pagesService } from '@/features/editor/sdk/pages.service';
 import type {
   Page,
   PageStatus,
@@ -19,7 +19,7 @@ export const PageService = {
     pagesService.docs.getTrash<Page>(spaceId),
 
   restore: async (pageId: string) => {
-    const page = (await pagesService.docs.restore(pageId)) as unknown as Page;
+    const page = await pagesService.docs.restore<Page>(pageId);
     return { success: true, page };
   },
 

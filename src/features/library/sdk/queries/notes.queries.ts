@@ -24,15 +24,14 @@ export function useNotes(spaceId?: string, itemId?: string) {
   const queryClient = useQueryClient();
   const effectiveScope = normalizeSpaceId(spaceId);
 
-  const cacheKey = noteKeys.list(effectiveScope, itemId);
   const notesQuery = useQuery({
-    queryKey: cacheKey,
-    queryFn: async () => {
+    queryKey: noteKeys.list(effectiveScope, itemId),
+    queryFn: async ({ client, queryKey }) => {
       if (!itemId) return [];
       const seeded = await waitForBootstrapCache<Note[]>(
-        queryClient,
+        client,
         getReaderBootstrapScope(effectiveScope),
-        cacheKey,
+        queryKey,
       );
       if (seeded !== undefined) return seeded;
       return NotesService.list(effectiveScope, itemId);

@@ -19,6 +19,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ```sh
 pnpm run verify:quick
+# Or verify a single feature/subsystem (oxlint + AST gates + Vitest):
+pnpm run verify:module <feature> --fast  # run `pnpm run verify:module list` to see features
 ```
 
 Before opening a PR or after cross-feature refactors:

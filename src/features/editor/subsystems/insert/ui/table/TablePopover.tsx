@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { Table as TableIcon, Table2, Sparkles } from 'lucide-react';
+import { Table as TableIcon, Table2, Wand2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -104,8 +104,8 @@ export function TablePopover({ disabled = false, triggerClassName }: TablePopove
           style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}
           onMouseLeave={() => setHovered({ rows: 0, cols: 0 })}
         >
-          {Array.from({ length: GRID_SIZE }, (_, rIdx) =>
-            Array.from({ length: GRID_SIZE }, (_, cIdx) => {
+          {Array.from({ length: GRID_SIZE }, (_row, rIdx) =>
+            Array.from({ length: GRID_SIZE }, (_col, cIdx) => {
               const r = rIdx + 1;
               const c = cIdx + 1;
               const active = r <= hovered.rows && c <= hovered.cols;
@@ -144,7 +144,7 @@ export function TablePopover({ disabled = false, triggerClassName }: TablePopove
               onClick={() => openTableModal('ai')}
               className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
             >
-              <Sparkles className="size-3.5 text-muted-foreground shrink-0" />
+              <Wand2 className="size-3.5 text-ai shrink-0" />
               <span>Create with AI</span>
             </button>
           )}
@@ -153,5 +153,3 @@ export function TablePopover({ disabled = false, triggerClassName }: TablePopove
     </Popover>
   );
 }
-
-export default TablePopover;

@@ -31,10 +31,10 @@ export function CompilerLogsFooter({
         <button
           type="button"
           onClick={onClearCacheAndCompile}
-          className="h-7 px-2.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-destructive relative after:absolute after:-inset-1 after:content-['']"
+          className="h-7 px-2.5 rounded-md hover:bg-muted text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1 after:content-['']"
           title="Clear auxiliary and cached compilation files"
         >
-          <Trash2 className="size-3.5 shrink-0" />
+          <Trash2 className="size-3.5 shrink-0 text-foreground" />
           <span>Clear cached files</span>
         </button>
       </div>
@@ -49,7 +49,7 @@ export function CompilerLogsFooter({
             <span>Other logs and files</span>
             <ChevronUp
               className={cn(
-                'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                'size-3.5 shrink-0 text-foreground transition-transform duration-150',
                 isOtherFilesOpen && 'rotate-180'
               )}
             />

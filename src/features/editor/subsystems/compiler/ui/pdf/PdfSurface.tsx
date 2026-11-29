@@ -84,7 +84,6 @@ interface PdfSurfaceProps {
   scrollMode?: boolean;
   pageNumber?: number;
   numPages: number;
-  compileStatus: string;
   onPageNumberChange?: (page: number) => void;
   onNumPagesChange?: (num: number) => void;
   onDocumentLoadSuccess?: (pdf: { numPages: number }) => void;
@@ -97,7 +96,6 @@ interface PdfSurfaceProps {
     highlightType?: 'error' | 'synctex',
     clickedText?: string,
   ) => void;
-  onCompile?: () => void;
   invertColors?: boolean;
   isSpreadView?: boolean;
   onScroll?: (info: { page: number; y: number; fraction: number }) => void;
@@ -116,6 +114,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
     scrollMode = true,
     pageNumber,
     numPages,
+    onPageNumberChange,
     onNumPagesChange,
     onDocumentLoadSuccess: parentOnLoadSuccess,
     onJumpToSource,
@@ -207,6 +206,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
     perPageDimensions,
     effectiveDefaultDimensions,
     onScroll,
+    onPageNumberChange,
     onNumPagesChange,
     onDocumentLoadSuccess: parentOnLoadSuccess,
     onPageDimensionsResolved: handlePageDimensionsResolved,
@@ -219,10 +219,9 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
       y: number,
       w?: number,
       h?: number,
-      type: 'forward' | 'backward' = 'backward',
     ) => {
       if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
-      setClickIndicator({ page, x, y, w, h, id: Date.now(), type });
+      setClickIndicator({ page, x, y, w, h, id: Date.now(), type: 'forward' });
       clickTimerRef.current = setTimeout(() => {
         setClickIndicator(null);
       }, 1900);
@@ -254,7 +253,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
     },
     highlightTarget(page: number, x: number, y: number, w?: number, h?: number) {
       pinTargetPage(page);
-      triggerClickIndicator(page, x, y, w, h, 'forward');
+      triggerClickIndicator(page, x, y, w, h);
       const el = pageElemRefs.current[page];
       if (el) {
         const container = scrollContainerRef.current;
@@ -313,6 +312,33 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
   const singlePageDims = perPageDimensions[effectivePageNumber] || effectiveDefaultDimensions;
   const singlePageWidthPt = singlePageDims.widthPt > 0 ? singlePageDims.widthPt : DEFAULT_PDF_PAGE_WIDTH_PT;
 
+  const handleSinglePageReverseSync = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      const pageHeight = rect.height;
+      const clickFraction = pageHeight > 0 ? Math.max(0, Math.min(1, clickY / pageHeight)) : 0;
+      const effectiveScale = rect.width > 0 ? rect.width / singlePageWidthPt : (scale > 0 ? scale : 1);
+      const ptX = Math.round(clickX / effectiveScale);
+      const ptY = Math.round(clickY / effectiveScale);
+      const wordInfo = extractClickedWordAndRect(e.clientX, e.clientY, rect);
+      handleDoubleClickPage(effectivePageNumber, clickFraction, ptX, ptY, clickX, clickY, wordInfo);
+    },
+    [effectivePageNumber, singlePageWidthPt, scale, handleDoubleClickPage],
+  );
+
+  const handleSinglePageClickCapture = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSinglePageReverseSync(e);
+      }
+    },
+    [handleSinglePageReverseSync],
+  );
+
   return (
     <div
       ref={scrollContainerRef}
@@ -320,7 +346,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
       aria-label="PDF document preview"
       onScroll={handleContainerScroll}
       className={cn(
-        'flex-1 h-full min-h-0 overflow-y-auto pb-6 flex flex-col items-center justify-start select-text relative transition-colors duration-200 thin-scrollbar',
+        'flex-1 h-full min-h-0 overflow-y-auto pb-6 flex flex-col items-center justify-start select-text relative thin-scrollbar',
         autoFit ? 'overflow-x-hidden' : 'overflow-x-auto',
         invertColors ? 'dark bg-background text-foreground' : 'bg-canvas text-foreground',
       )}
@@ -338,7 +364,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
           onLoadError={handleDocumentLoadError}
           loading={
             <div className="flex items-center justify-center h-full">
-              <Loader2 className="size-8 animate-spin motion-reduce:animate-none text-primary shrink-0" />
+              <Loader2 className="size-8 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
             </div>
           }
           error={
@@ -352,7 +378,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
           {scrollMode ? (
             isSpreadView ? (
               <div
-                className="flex flex-col gap-[10px] py-[10px] transition-[filter] duration-200 items-center w-full"
+                className="flex flex-col gap-[10px] py-[10px] items-center w-full"
                 style={invertColors ? { filter: 'invert(0.9) hue-rotate(180deg) contrast(1.25)' } : undefined}
               >
                 {pagePairs.map((pair: number[], rowIdx: number) => (
@@ -383,7 +409,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
               </div>
             ) : (
               <div
-                className="flex flex-col gap-[10px] py-[10px] transition-[filter] duration-200 w-full items-center"
+                className="flex flex-col gap-[10px] py-[10px] w-full items-center"
                 style={invertColors ? { filter: 'invert(0.9) hue-rotate(180deg) contrast(1.25)' } : undefined}
               >
                 {Array.from({ length: numPages }, (_, i) => (
@@ -412,27 +438,16 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
               ref={(el) => {
                 pageElemRefs.current[effectivePageNumber] = el;
               }}
-              onDoubleClickCapture={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const clickX = e.clientX - rect.left;
-                const clickY = e.clientY - rect.top;
-                const pageHeight = rect.height;
-                const clickFraction = pageHeight > 0 ? Math.max(0, Math.min(1, clickY / pageHeight)) : 0;
-                const effectiveScale = rect.width > 0 ? rect.width / singlePageWidthPt : (scale > 0 ? scale : 1);
-                const ptX = Math.round(clickX / effectiveScale);
-                const ptY = Math.round(clickY / effectiveScale);
-                const wordInfo = extractClickedWordAndRect(e.clientX, e.clientY, rect);
-                handleDoubleClickPage(effectivePageNumber, clickFraction, ptX, ptY, clickX, clickY, wordInfo);
-              }}
-              className={cn(
-                'bg-canvas dark:bg-card relative flex items-center justify-center cursor-text transition-[filter] duration-200 shrink-0',
-              )}
+              onClickCapture={handleSinglePageClickCapture}
+              onDoubleClickCapture={handleSinglePageReverseSync}
+              className="bg-canvas border border-border relative flex items-center justify-center cursor-text shrink-0"
               style={invertColors ? { filter: 'invert(0.9) hue-rotate(180deg) contrast(1.25)' } : undefined}
             >
               <Page
                 pageNumber={effectivePageNumber}
                 width={autoFit ? currentContainerWidth : undefined}
                 scale={autoFit ? undefined : scale}
+                canvasBackground="#FCFCFB"
                 className=""
                 renderTextLayer
                 renderAnnotationLayer

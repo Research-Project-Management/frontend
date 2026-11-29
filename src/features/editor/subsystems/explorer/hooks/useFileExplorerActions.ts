@@ -72,7 +72,7 @@ export function useFileExplorerActions(options?: UseFileExplorerActionsOptions) 
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      } catch {
+      } catch (_err) {
         toast.error('Failed to download file', { id: `download-${file.id}` });
       }
     },

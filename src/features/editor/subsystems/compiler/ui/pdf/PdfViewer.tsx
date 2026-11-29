@@ -42,6 +42,9 @@ import {
 } from '../../synctex/synctex';
 import type { CompilerLogFocusTarget } from '@/features/editor/domain/types/compiler.types';
 
+import { cn } from '@/shared/lib/utils';
+import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+
 import { PdfToolbar } from './PdfToolbar';
 import { PdfFindBar } from './PdfFindBar';
 import PdfSurface, { type PdfSurfaceHandle } from './PdfSurface';
@@ -198,6 +201,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
     pdfSpreadView,
     pdfUrl,
     pageDimensions,
+    isActive: !showLogsOverlay,
   });
 
   // 3. Bidirectional SyncTeX Navigation Controller
@@ -237,9 +241,14 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
     });
     return () => {
       setActivePdfViewer(null);
+    };
+  }, [handleJumpToPage, showLogsOverlay, pdfViewer]);
+
+  useEffect(() => {
+    return () => {
       pdfDocRef.current = null;
     };
-  }, [handleJumpToPage]);
+  }, []);
 
   const handleSearchScrollToPage = useCallback((p: number) => {
     pdfSurfaceRef.current?.scrollToPage(p);
@@ -269,23 +278,6 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
     pdfContainerRef,
     onScrollToPage: handleSearchScrollToPage,
   });
-
-
-  const handleJumpToFirstError = useCallback(() => {
-    const firstErr = filteredDiagnostics.errors[0];
-    if (firstErr) {
-      handleJumpToSource(
-        firstErr.file || null,
-        firstErr.line ?? 1,
-        undefined,
-        undefined,
-        undefined,
-        'error',
-      );
-      return;
-    }
-    setShowLogsOverlay(true);
-  }, [filteredDiagnostics.errors, handleJumpToSource]);
 
   // Auto-open CompilerLogs when a build finishes with errors/failure/timeout/validation issues,
   // and return to PDF on a clean success build (without snapping back if user clicks "Back to PDF").
@@ -364,7 +356,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
   return (
     <div className="h-full w-full flex flex-col bg-canvas select-none relative min-h-0">
-      {showLogsOverlay ? (
+      {showLogsOverlay && (
         <div className="relative flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-background">
           <CompilerLogs
             log={compileLog || ''}
@@ -380,96 +372,101 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
             onFocusTargetHandled={handleFocusTargetHandled}
           />
         </div>
-      ) : (
-        <>
-          <PdfToolbar
-            onClearCacheAndCompile={handleClearCacheAndCompile}
-            onStopCompilation={handleStopCompilation}
-            onCompile={handleCompile}
-            scale={scale}
-            autoFit={autoFit}
-            fitMode={fitMode}
-            onToggleAutoFit={handleToggleAutoFit}
-            onSetFitMode={handleSetFitMode}
-            onZoomIn={handleZoomIn}
-            onZoomOut={handleZoomOut}
-            onSetScale={handleSetScale}
-            numPages={numPages}
-            onPrevPage={handlePrevPage}
-            onNextPage={handleNextPage}
-            pdfUrl={pdfUrl}
-            showLog={showLogsOverlay}
-            onToggleLog={handleToggleLog}
-            onDownload={handleDownload}
-            onJumpToPage={handleJumpToPage}
-            errorCount={filteredDiagnostics.errors.length}
-            warningCount={filteredDiagnostics.warnings.length}
-            isDetached={isDetached}
-          />
-
-          <a ref={downloadRef} className="hidden" aria-hidden="true" />
-
-          {/* PDF Viewer Surface (Overleaf 1:1 Parity) */}
-          <div ref={pdfContainerRef} className="flex-1 min-h-0 relative flex flex-col">
-            <PdfFindBar
-              isOpen={isSearchOpen}
-              query={searchQuery}
-              onQueryChange={setSearchQuery}
-              matchesCount={searchMatches.length}
-              currentMatchIndex={currentMatchIndex}
-              isSearching={isSearching}
-              caseSensitive={caseSensitive}
-              onToggleCaseSensitive={toggleCaseSensitive}
-              wholeWord={wholeWord}
-              onToggleWholeWord={toggleWholeWord}
-              useRegex={useRegex}
-              onToggleRegex={toggleRegex}
-              isRegexError={isRegexError}
-              onNext={nextMatch}
-              onPrev={prevMatch}
-              onClose={closeSearch}
-            />
-            {pdfViewer === 'browser' ? (
-              <div className="flex-1 w-full h-full bg-canvas flex flex-col items-center justify-center relative">
-                {pdfUrl ? (
-                  <iframe
-                    src={pdfUrl}
-                    className="w-full h-full border-0"
-                    title="Native Browser PDF Viewer"
-                  />
-                ) : (
-                  <div className="text-muted-foreground text-xs font-mono">
-                    No compiled PDF available yet.
-                  </div>
-                )}
-              </div>
-            ) : (
-              <PdfSurface
-                ref={pdfSurfaceRef}
-                pdfUrl={pdfUrl}
-                synctexMap={synctexMap ?? synctexMapRef.current}
-                scale={scale}
-                autoFit={autoFit}
-                containerWidth={containerWidth}
-                pageDimensions={pageDimensions}
-                onPageDimensionsChange={handlePageDimensionsChange}
-                scrollMode={true}
-                numPages={numPages}
-                compileStatus={compileStatus}
-                onPageNumberChange={setPageNumber}
-                onNumPagesChange={setNumPages}
-                onDocumentLoadSuccess={onDocumentLoadSuccess}
-                onJumpToSource={handleJumpToSource}
-                onCompile={handleCompile}
-                invertColors={invertColors}
-                isSpreadView={pdfSpreadView}
-                onScroll={handleViewerScroll}
-                onRenderTextLayer={applyDomHighlights}
-              />
-            )}
-          </div>
-        </>
       )}
+
+      <div
+        className={cn(
+          'flex-1 min-h-0 flex flex-col w-full h-full',
+          showLogsOverlay && 'hidden',
+        )}
+        aria-hidden={showLogsOverlay}
+      >
+        <PdfToolbar
+          onClearCacheAndCompile={handleClearCacheAndCompile}
+          onStopCompilation={handleStopCompilation}
+          onCompile={handleCompile}
+          scale={scale}
+          autoFit={autoFit}
+          fitMode={fitMode}
+          onToggleAutoFit={handleToggleAutoFit}
+          onSetFitMode={handleSetFitMode}
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
+          onSetScale={handleSetScale}
+          numPages={numPages}
+          onPrevPage={handlePrevPage}
+          onNextPage={handleNextPage}
+          pdfUrl={pdfUrl}
+          showLog={showLogsOverlay}
+          onToggleLog={handleToggleLog}
+          onDownload={handleDownload}
+          onJumpToPage={handleJumpToPage}
+          errorCount={filteredDiagnostics.errors.length}
+          warningCount={filteredDiagnostics.warnings.length}
+          isDetached={isDetached}
+        />
+
+        <a ref={downloadRef} className="hidden" aria-hidden="true" />
+
+        {/* PDF Viewer Surface (Overleaf 1:1 Parity) */}
+        <div ref={pdfContainerRef} className="flex-1 min-h-0 relative flex flex-col">
+          <PdfFindBar
+            isOpen={isSearchOpen}
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            matchesCount={searchMatches.length}
+            currentMatchIndex={currentMatchIndex}
+            isSearching={isSearching}
+            caseSensitive={caseSensitive}
+            onToggleCaseSensitive={toggleCaseSensitive}
+            wholeWord={wholeWord}
+            onToggleWholeWord={toggleWholeWord}
+            useRegex={useRegex}
+            onToggleRegex={toggleRegex}
+            isRegexError={isRegexError}
+            onNext={nextMatch}
+            onPrev={prevMatch}
+            onClose={closeSearch}
+          />
+          {pdfViewer === 'browser' ? (
+            <div className="flex-1 w-full h-full bg-canvas flex flex-col items-center justify-center relative font-sans">
+              {pdfUrl ? (
+                <object
+                  data={pdfUrl}
+                  type="application/pdf"
+                  aria-label="Native Browser PDF Viewer"
+                  className="w-full h-full border-0"
+                >
+                  <PlaneEmptyState variant="preview" />
+                </object>
+              ) : (
+                <PlaneEmptyState variant="preview" />
+              )}
+            </div>
+          ) : (
+            <PdfSurface
+              ref={pdfSurfaceRef}
+              pdfUrl={pdfUrl}
+              synctexMap={synctexMap}
+              scale={scale}
+              autoFit={autoFit}
+              containerWidth={containerWidth}
+              pageDimensions={pageDimensions}
+              onPageDimensionsChange={handlePageDimensionsChange}
+              scrollMode={true}
+              numPages={numPages}
+              onPageNumberChange={setPageNumber}
+              onNumPagesChange={setNumPages}
+              onDocumentLoadSuccess={onDocumentLoadSuccess}
+              onJumpToSource={handleJumpToSource}
+              invertColors={invertColors}
+              isSpreadView={pdfSpreadView}
+              onScroll={handleViewerScroll}
+              onRenderTextLayer={applyDomHighlights}
+            />
+          )}
+        </div>
+      </div>
     </div>
   );
 }

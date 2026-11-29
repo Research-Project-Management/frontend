@@ -49,7 +49,6 @@ export function useEditorToolbarActions(readOnly: boolean) {
 
   useEffect(() => {
     let unsubCursor: (() => void) | undefined;
-    let unsubContent: (() => void) | undefined;
 
     const syncStyleFromEngine = (
       engine: ReturnType<typeof getActiveEditorEngine>,
@@ -60,20 +59,18 @@ export function useEditorToolbarActions(readOnly: boolean) {
         return;
       }
       const line = lineOverride ?? engine.getCursorPosition()?.line ?? 1;
-      const lines = engine.getContent().split(/\r?\n/);
-      const lineText = lines[line - 1] ?? '';
+      const lineText = engine.getLineText
+        ? engine.getLineText(line)
+        : (engine.getContent().split(/\r?\n/)[line - 1] ?? '');
       setCurrentStyle(detectStyleLabelFromLine(lineText));
     };
 
     const bindEngine = (engine: ReturnType<typeof getActiveEditorEngine>) => {
       unsubCursor?.();
-      unsubContent?.();
       unsubCursor = undefined;
-      unsubContent = undefined;
       syncStyleFromEngine(engine);
       if (engine) {
         unsubCursor = engine.onCursorChange((line) => syncStyleFromEngine(engine, line));
-        unsubContent = engine.onContentChange(() => syncStyleFromEngine(engine));
       }
     };
 
@@ -85,7 +82,6 @@ export function useEditorToolbarActions(readOnly: boolean) {
     return () => {
       unsubEngine();
       unsubCursor?.();
-      unsubContent?.();
     };
   }, []);
 

@@ -41,7 +41,7 @@ export {
 } from './hooks/useStorage';
 
 // 3. UI Presentation Layer & Modals
-export { default as FilesTab } from './ui/FilesTab';
+export { FilesTab, type FilesTabProps } from './ui/FilesTab';
 export {
   TemplateGalleryModal,
   type TemplateGalleryModalProps,

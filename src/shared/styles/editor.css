@@ -114,15 +114,18 @@
 }
 
 .manuscript-editor-view .cm-editor .cm-activeLine {
-  background-color: var(--editor-active-line, #e2f2ff) !important;
   box-sizing: border-box !important;
   padding: 0 8px !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-activeLineGutter {
-  background-color: var(--editor-active-line-gutter, #D6EAFF) !important;
-  color: var(--editor-active-line-gutter-text, #005cc5) !important;
-  font-weight: 600 !important;
+:where(.manuscript-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLine {
+  background-color: var(--editor-active-line);
+}
+
+:where(.manuscript-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLineGutter {
+  background-color: var(--editor-active-line-gutter);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 /* Visual mode hidden lines & zero-height gutters */
@@ -170,13 +173,13 @@
    -------------------------------------------------------------------------- */
 @keyframes synctex-flash {
   0% {
-    background-color: color-mix(in srgb, var(--primary, #2563eb) 28%, transparent);
-    outline: 2px solid color-mix(in srgb, var(--primary, #2563eb) 65%, transparent);
+    background-color: color-mix(in srgb, var(--primary) 28%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--primary) 65%, transparent);
     outline-offset: 3px;
   }
   40% {
-    background-color: color-mix(in srgb, var(--primary, #2563eb) 18%, transparent);
-    outline: 2px solid color-mix(in srgb, var(--primary, #2563eb) 45%, transparent);
+    background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
     outline-offset: 2px;
   }
   100% {
@@ -193,8 +196,8 @@
 
 @keyframes synctex-error-flash {
   0% {
-    background-color: rgba(239, 68, 68, 0.35);
-    outline: 2px solid rgba(239, 68, 68, 0.7);
+    background-color: color-mix(in srgb, var(--destructive) 32%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--destructive) 70%, transparent);
     outline-offset: 3px;
   }
   100% {
@@ -236,13 +239,9 @@
   z-index: 30;
   pointer-events: none;
   border-radius: 2px;
-  background: rgba(59, 130, 246, 0.24);
+  background: color-mix(in srgb, var(--primary) 26%, transparent);
   animation: synctex-pdf-box-fade 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: opacity;
-}
-
-.dark .synctex-pdf-highlight-box {
-  background: rgba(96, 165, 250, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -362,18 +361,18 @@
 /* ── SyncTeX Reverse Jump & Diagnostic Error Line Pulse ── */
 @keyframes cm-synctex-pulse {
   0% {
-    background-color: hsl(var(--warning) / 0.40);
-    border-left: 1px solid hsl(var(--warning));
-    box-shadow: inset 0 0 0 1px hsl(var(--warning) / 0.25), 0 0 10px hsl(var(--warning) / 0.2);
+    background-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    border-left: 1px solid var(--warning);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 25%, transparent);
   }
   25% {
-    background-color: hsl(var(--warning) / 0.30);
-    border-left: 1px solid hsl(var(--warning));
-    box-shadow: inset 0 0 0 1px hsl(var(--warning) / 0.15);
+    background-color: color-mix(in srgb, var(--warning) 26%, transparent);
+    border-left: 1px solid var(--warning);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 16%, transparent);
   }
   65% {
-    background-color: hsl(var(--warning) / 0.15);
-    border-left: 1px solid hsl(var(--warning) / 0.8);
+    background-color: color-mix(in srgb, var(--warning) 14%, transparent);
+    border-left: 1px solid color-mix(in srgb, var(--warning) 80%, transparent);
     box-shadow: none;
   }
   100% {
@@ -385,17 +384,17 @@
 
 @keyframes cm-error-pulse {
   0% {
-    background-color: hsl(var(--destructive) / 0.30);
-    border-left: 1px solid hsl(var(--destructive));
-    box-shadow: inset 0 0 0 1px hsl(var(--destructive) / 0.2);
+    background-color: color-mix(in srgb, var(--destructive) 28%, transparent);
+    border-left: 1px solid var(--destructive);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--destructive) 20%, transparent);
   }
   40% {
-    background-color: hsl(var(--destructive) / 0.20);
-    border-left: 1px solid hsl(var(--destructive));
+    background-color: color-mix(in srgb, var(--destructive) 22%, transparent);
+    border-left: 1px solid var(--destructive);
   }
   100% {
-    background-color: hsl(var(--destructive) / 0.12);
-    border-left: 1px solid hsl(var(--destructive));
+    background-color: color-mix(in srgb, var(--destructive) 12%, transparent);
+    border-left: 1px solid var(--destructive);
   }
 }
 

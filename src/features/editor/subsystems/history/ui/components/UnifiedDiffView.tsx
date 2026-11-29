@@ -85,9 +85,9 @@ export const UnifiedDiffView = React.memo(function UnifiedDiffView({
                   key={lIdx}
                   className={cn(
                     'flex items-start px-2 py-0.5 leading-5 font-mono transition-colors',
-                    isAdded && 'bg-success/10 text-success border-l border-success',
-                    isDeleted && 'bg-destructive/10 text-destructive border-l border-destructive line-through opacity-85',
-                    !isAdded && !isDeleted && 'text-muted-foreground hover:bg-muted/30'
+                    isAdded && 'bg-success/10 text-foreground',
+                    isDeleted && 'bg-destructive/10 text-foreground',
+                    !isAdded && !isDeleted && 'text-muted-foreground hover:bg-muted/30',
                   )}
                 >
                   {/* Line Numbers */}
@@ -97,7 +97,13 @@ export const UnifiedDiffView = React.memo(function UnifiedDiffView({
                   </div>
 
                   {/* Prefix Sign */}
-                  <span className="w-4 select-none shrink-0 font-semibold">
+                  <span
+                    className={cn(
+                      'w-4 select-none shrink-0 font-semibold',
+                      isAdded && 'text-success',
+                      isDeleted && 'text-destructive',
+                    )}
+                  >
                     {isAdded ? '+' : isDeleted ? '-' : ' '}
                   </span>
 
@@ -108,8 +114,8 @@ export const UnifiedDiffView = React.memo(function UnifiedDiffView({
                         <span
                           key={wIdx}
                           className={cn(
-                            w.type === 'added' && 'bg-success/20 text-success font-semibold px-0.5 rounded-sm',
-                            w.type === 'deleted' && 'bg-destructive/20 text-destructive line-through px-0.5 rounded-sm',
+                            w.type === 'added' && 'bg-success/20 text-foreground font-medium px-0.5 rounded-sm',
+                            w.type === 'deleted' && 'bg-destructive/20 text-foreground px-0.5 rounded-sm',
                           )}
                         >
                           {w.text}

@@ -84,15 +84,19 @@ export default function Footer() {
           </nav>
 
           {/* Legal */}
-          <nav aria-label='Legal links'>
+          <div aria-label='Legal information'>
             <h3 className='text-sm font-semibold text-foreground mb-3'>
               Legal
             </h3>
             <ul className='space-y-1'>
-              <FooterLink href='/#privacy' label='Privacy Policy' />
-              <FooterLink href='/#terms' label='Terms of Service' />
+              <li className='py-2 sm:py-1'>
+                <span className='text-13 text-muted-foreground'>Privacy Policy</span>
+              </li>
+              <li className='py-2 sm:py-1'>
+                <span className='text-13 text-muted-foreground'>Terms of Service</span>
+              </li>
             </ul>
-          </nav>
+          </div>
         </div>
 
         {/* Bottom */}

@@ -3,6 +3,7 @@ import type { IllustrationProps } from './tokens';
 import {
   ArchiveIllustration,
   DraftsIllustration,
+  MilestonesIllustration,
   ProjectsIllustration,
   WorkItemsIllustration,
 } from './projects';
@@ -48,6 +49,7 @@ export type EmptyStateVariant =
   | 'projects'
   | 'drafts'
   | 'work-items'
+  | 'milestones'
   | 'stickies'
   | 'archive'
   | 'library'
@@ -127,6 +129,11 @@ export const EMPTY_STATE_REGISTRY: Record<EmptyStateVariant, EmptyStatePreset> =
     illustration: WorkItemsIllustration,
     title: 'No work items yet',
     description: 'Create a work item to track milestones, experiments, and writing tasks.',
+  },
+  milestones: {
+    illustration: MilestonesIllustration,
+    title: 'No milestones yet',
+    description: 'Group work items by research phase or submission deadline.',
   },
   stickies: {
     illustration: StickiesIllustration,

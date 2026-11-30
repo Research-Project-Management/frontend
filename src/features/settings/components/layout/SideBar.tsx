@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { User, SlidersHorizontal, KeyRound, Lock, Tag, Blocks } from 'lucide-react';
 import React from 'react';
 import Link from 'next/link';
-import { cn } from "@/shared/lib/utils";
+import { cn } from '@/shared/lib/utils';
 
 interface NavItem {
   label: string;
@@ -37,7 +37,7 @@ export function SideBar() {
         title={item.label}
         aria-current={isActive ? 'page' : undefined}
         className={cn(
-          'group/item relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 select-none max-md:shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden',
+          'group/item relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 select-none max-lg:shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-y-1.5 before:inset-x-0 lg:before:hidden',
           isActive
             ? 'bg-muted text-foreground font-medium'
             : 'text-foreground hover:bg-muted font-normal',
@@ -57,7 +57,7 @@ export function SideBar() {
   return (
     <aside
       aria-label="Settings navigation"
-      className="h-full w-60 shrink-0 border-r border-border bg-background md:bg-transparent flex flex-col select-none max-md:w-full max-md:h-auto max-md:border-r-0 max-md:border-b"
+      className="h-full w-60 shrink-0 border-r border-border bg-background lg:bg-transparent flex flex-col select-none max-lg:w-full max-lg:h-auto max-lg:border-r-0 max-lg:border-b"
     >
       {/* Topbar Header */}
       <div className="h-11 px-3.5 flex items-center shrink-0">
@@ -67,10 +67,9 @@ export function SideBar() {
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col p-2.5 overflow-hidden">
-        {/* Navigation Links */}
         <nav
           aria-label="Settings Navigation"
-          className="flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5 pr-1 max-md:flex-row max-md:overflow-x-auto max-md:py-1 max-md:px-1"
+          className="flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5 pr-1 max-lg:flex-row max-lg:gap-2 max-lg:overflow-x-auto max-lg:py-1.5 max-lg:px-1 scrollbar-none"
         >
           {navItems.map(renderItem)}
         </nav>

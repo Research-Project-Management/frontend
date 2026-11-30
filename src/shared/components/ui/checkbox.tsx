@@ -24,9 +24,9 @@ function Checkbox({
         className='flex size-full items-center justify-center text-current transition-none'
       >
         {props.checked === 'indeterminate' ? (
-          <MinusIcon className='size-2.5 shrink-0 stroke-[2.5]' />
+          <MinusIcon className='size-2.5 shrink-0 stroke-[2.5] text-current' />
         ) : (
-          <CheckIcon className='size-2.5 shrink-0 stroke-[2.5]' />
+          <CheckIcon className='size-2.5 shrink-0 stroke-[2.5] text-current' />
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

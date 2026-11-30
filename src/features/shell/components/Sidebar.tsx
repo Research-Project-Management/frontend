@@ -13,12 +13,6 @@ import { cn } from '@/shared/lib/utils';
 import { useAiCompanionStore } from '@/features/ai';
 import { useWorkspaceContextStore } from '../store/workspace-context.store';
 import { prefetchAppSection } from '@/features/shell/lib/navigation-prefetch';
-import dynamic from 'next/dynamic';
-
-const StickyDock = dynamic(() => import('./StickyDock'), {
-  ssr: false,
-  loading: () => <div className="size-8" />,
-});
 
 type NavItemId = 'projects' | 'ai' | 'library' | 'labs' | 'pages' | 'settings';
 
@@ -68,11 +62,6 @@ const SETTINGS_NAV_ITEM: ShellNavItem = {
   icon: Settings,
   getHref: (projectId) => (projectId ? `/projects/${projectId}/settings` : '/settings'),
 };
-
-const DESKTOP_NAV_ITEMS: ShellNavItem[] = [
-  ...CORE_PILLARS,
-  SETTINGS_NAV_ITEM,
-];
 
 const MOBILE_LEFT_ITEMS = [CORE_PILLARS[0], CORE_PILLARS[2]]; // Projects, Library
 const MOBILE_RIGHT_ITEMS = [CORE_PILLARS[3], CORE_PILLARS[4], SETTINGS_NAV_ITEM]; // Labs, Pages, Settings
@@ -161,7 +150,7 @@ export default function Sidebar() {
         onMouseEnter={handlePrefetch}
         onFocus={handlePrefetch}
         aria-current={isActive ? 'page' : undefined}
-        className="group relative flex flex-1 md:w-full cursor-pointer flex-col items-center justify-center gap-0.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 text-foreground shrink-0 py-0.5"
+        className="group relative flex flex-1 md:flex-none md:w-full cursor-pointer flex-col items-center justify-center gap-0.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 text-foreground shrink-0 py-0.5"
       >
         <div
           className={cn(
@@ -187,7 +176,7 @@ export default function Sidebar() {
   return (
     <nav
       aria-label="Main Navigation"
-      className="order-2 relative flex h-14 shrink-0 items-center justify-between bg-transparent px-2 py-1 md:order-1 md:h-full md:w-[68px] md:flex-col md:justify-between md:rounded-none md:border-t-0 md:border-r-0 md:bg-muted md:px-1 md:py-2 select-none z-30"
+      className="order-2 relative flex h-[calc(3.5rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-between bg-transparent px-2 pt-1 pb-[env(safe-area-inset-bottom)] md:order-1 md:h-full md:w-[68px] md:flex-col md:justify-start md:rounded-none md:border-t-0 md:border-r-0 md:bg-muted md:px-1 md:pt-2 md:pb-3 select-none z-30"
     >
       {/* ── Mobile Navigation Bar Background ── */}
       <div className="md:hidden absolute inset-0 pointer-events-none -z-10 bg-muted border-t border-border" />
@@ -204,8 +193,8 @@ export default function Sidebar() {
             aria-label="Ask AI Assistant"
             title="Ask AI Assistant"
             className={cn(
-              'relative flex size-10 shrink-0 -translate-y-4 items-center justify-center rounded-full bg-background border border-border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary select-none overflow-hidden z-20',
-              isOpen && 'ring-1 ring-primary'
+              'relative flex size-10 shrink-0 -translate-y-4 items-center justify-center rounded-full bg-background border border-border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ai select-none overflow-hidden z-20',
+              isOpen && 'ring-1 ring-ai'
             )}
           >
             <img
@@ -219,17 +208,14 @@ export default function Sidebar() {
         {MOBILE_RIGHT_ITEMS.map(renderNavLink)}
       </div>
 
-      {/* ── Desktop Layout (>= md): 5 Core Pillars at Top + Settings at Bottom ── */}
-      <div className="hidden md:flex flex-col items-center justify-start gap-3 w-full">
+      {/* ── Desktop Layout (>= md): 5 Core Pillars at Top + Settings Pinned at Bottom ── */}
+      <div className="hidden md:flex flex-col items-center justify-start gap-3 w-full shrink-0">
         {CORE_PILLARS.map(renderNavLink)}
       </div>
 
-      <div className="hidden md:flex flex-col items-center justify-end gap-2 w-full">
+      <div className="hidden md:flex flex-col items-center mt-auto w-full shrink-0">
         {renderNavLink(SETTINGS_NAV_ITEM)}
       </div>
-
-      {/* Floating Bottom-Right Speed-Dial (AI Assistant + Chat + Stickies) */}
-      <StickyDock mode="floating" />
     </nav>
   );
 }

@@ -56,7 +56,7 @@ export default function StickyPage() {
         addLabel={copy.addLabel}
       />
 
-      <PageContent maxWidth="full" noPadding className="p-5">
+      <PageContent maxWidth="full" noPadding className="@container p-4 sm:p-5">
         {state.status.isLoading ? (
           <WorkspaceCardGridSkeleton variant="stickies" count={10} />
         ) : state.items.length === 0 ? (
@@ -82,7 +82,7 @@ export default function StickyPage() {
                 items={state.items.map((sticky: Sticky) => sticky.id)}
                 strategy={rectSortingStrategy}
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 min-[1200px]:grid-cols-5 xl:grid-cols-5 gap-4 items-start">
+                <div className="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-4 @6xl:grid-cols-5 gap-4 items-start">
                   {state.items.map((sticky: Sticky) => (
                     <Sortable
                       key={sticky.id}

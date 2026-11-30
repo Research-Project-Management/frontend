@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   Home,
   UserStar,
   Compass,
+  Flag,
+  MessageSquare,
   PanelLeft,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -25,6 +27,7 @@ import {
   prefetchWorkspaceRoute,
   prefetchProjectSubmodule,
 } from '@/features/shell/lib/navigation-prefetch';
+import { ProjectChatSubNav } from './ProjectChatSubNav';
 
 type NavItem = {
   label: string;
@@ -55,8 +58,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
 
   const isProjectMode =
     isProjectRoute &&
-    activeSpace.type === 'project' &&
-    Boolean(activeSpace.projectId || params?.projectId);
+    Boolean(params?.projectId || (activeSpace.type === 'project' && activeSpace.projectId));
 
   const resolvedProjectId =
     params?.projectId ||
@@ -92,6 +94,18 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         icon: WorkItemsIcon,
         to: `/projects/${resolvedProjectId}/work-items`,
         moduleKey: 'work-items',
+      },
+      {
+        label: 'Milestones',
+        icon: Flag,
+        to: `/projects/${resolvedProjectId}/milestones`,
+        moduleKey: 'milestones',
+      },
+      {
+        label: 'Chat',
+        icon: MessageSquare,
+        to: `/projects/${resolvedProjectId}/messages`,
+        moduleKey: 'messages',
       },
     ];
   }, [resolvedProjectId]);
@@ -145,35 +159,39 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
               {projectModuleItems.map((item) => {
                 const active = isItemActive(item);
                 return (
-                  <Link
-                    href={item.to}
-                    key={item.label}
-                    onMouseEnter={() => {
-                      if (item.moduleKey && resolvedProjectId) {
-                        prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
-                      } else {
-                        prefetchWorkspaceRoute(queryClient, item.to);
-                      }
-                    }}
-                    onFocus={() => {
-                      if (item.moduleKey && resolvedProjectId) {
-                        prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
-                      } else {
-                        prefetchWorkspaceRoute(queryClient, item.to);
-                      }
-                    }}
-                    className={cn(
-                      'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none',
-                      active
-                        ? 'bg-muted text-foreground font-medium'
-                        : 'text-foreground hover:bg-muted font-normal'
+                  <React.Fragment key={item.label}>
+                    <Link
+                      href={item.to}
+                      onMouseEnter={() => {
+                        if (item.moduleKey && resolvedProjectId) {
+                          prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
+                        } else {
+                          prefetchWorkspaceRoute(queryClient, item.to);
+                        }
+                      }}
+                      onFocus={() => {
+                        if (item.moduleKey && resolvedProjectId) {
+                          prefetchProjectSubmodule(queryClient, resolvedProjectId, item.moduleKey);
+                        } else {
+                          prefetchWorkspaceRoute(queryClient, item.to);
+                        }
+                      }}
+                      className={cn(
+                        'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none',
+                        active
+                          ? 'bg-muted text-foreground font-medium'
+                          : 'text-foreground hover:bg-muted font-normal'
+                      )}
+                    >
+                      <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
+                      <span className="relative z-10 min-w-0 truncate tracking-tight">
+                        {item.label}
+                      </span>
+                    </Link>
+                    {item.moduleKey === 'messages' && active && resolvedProjectId && (
+                      <ProjectChatSubNav projectId={resolvedProjectId} />
                     )}
-                  >
-                    <item.icon className="relative z-10 size-4 shrink-0 text-foreground" />
-                    <span className="relative z-10 min-w-0 truncate tracking-tight">
-                      {item.label}
-                    </span>
-                  </Link>
+                  </React.Fragment>
                 );
               })}
             </nav>

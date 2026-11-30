@@ -4,16 +4,25 @@ import React, { memo, useState, useEffect, useRef, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus } from 'lucide-react';
+import { Plus, Tag, User } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Checkbox } from '@/shared/components/ui/checkbox';
+import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
-import { StatusIcon } from '@/shared/components/icons';
+import {
+  StatusIcon,
+  UrgentPriorityBoxIcon,
+  HighPriorityBoxIcon,
+  MediumPriorityBoxIcon,
+  LowPriorityBoxIcon,
+  NonePriorityBoxIcon,
+} from '@/shared/components/icons';
 import type {
   SubItem,
   SortableItemRowProps,
   GroupRowProps,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { EMPTY_ARRAY, MemberHelpers } from '@/features/projects/project-id/work-items/utils/item';
 import { ItemRow } from './ItemRow';
 import { ChildItemRow, ChildItemQuickAdd } from './ChildItemRow';
 
@@ -61,11 +70,14 @@ export const SortableItemRow = memo(function SortableItemRow({
   onUpdateChildItem,
   onDeleteChildItem,
   onAddChildItem,
+  sortableId,
+  groupKey,
   ...props
-}: SortableItemRowProps) {
+}: SortableItemRowProps & { sortableId?: string; groupKey?: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: props.item.id,
-    data: { item: props.item },
+    id: sortableId || props.item.id,
+    data: { item: props.item, groupKey },
+    disabled: props.isReadOnly,
   });
 
   const style: React.CSSProperties = {
@@ -83,12 +95,14 @@ export const SortableItemRow = memo(function SortableItemRow({
     return [];
   }, [props.item.subItems, props.item.childWorkItems]);
 
+  const showChildren = props.displayOptions?.showChildWorkItems !== false;
+
   return (
     <div ref={setNodeRef} style={style}>
       <div {...attributes} {...listeners}>
         <ItemRow {...props} isDragging={isDragging} />
       </div>
-      {props.isChildrenExpanded && (
+      {showChildren && props.isChildrenExpanded && (
         <div
           className="bg-muted/20 border-b border-border divide-y divide-border/40"
           onPointerDown={(e) => e.stopPropagation()}
@@ -138,6 +152,7 @@ export const GroupRow = ({
   onUpdateItem,
   displayOptions,
   members = EMPTY_ARRAY,
+  labelMap,
   currentUserId,
   selectedIds = EMPTY_ARRAY,
   onToggleSelect,
@@ -174,8 +189,65 @@ export const GroupRow = ({
   };
 
   const itemIds = useMemo(() => group.items.map((t) => t.id), [group.items]);
+  const sortableIds = useMemo(
+    () => group.items.map((t) => `${group.key}@@${t.id}`),
+    [group.items, group.key],
+  );
   const selectedIdsSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const groupItemIdsSet = useMemo(() => new Set(itemIds), [itemIds]);
+
+  const groupIcon = useMemo(() => {
+    const gb = displayOptions?.groupBy ?? 'state';
+    if (gb === 'priority') {
+      switch (group.key) {
+        case 'urgent':
+          return <UrgentPriorityBoxIcon className="size-3.5 shrink-0" />;
+        case 'high':
+          return <HighPriorityBoxIcon className="size-3.5 shrink-0" />;
+        case 'medium':
+          return <MediumPriorityBoxIcon className="size-3.5 shrink-0" />;
+        case 'low':
+          return <LowPriorityBoxIcon className="size-3.5 shrink-0" />;
+        default:
+          return <NonePriorityBoxIcon className="size-3.5 shrink-0" />;
+      }
+    }
+    if (gb === 'assignee' || gb === 'createdBy') {
+      if (group.key === '__unassigned__' || group.key === '__unknown_author__') {
+        return <User className="size-3.5 text-muted-foreground shrink-0" />;
+      }
+      const matched = members.find((m) => MemberHelpers.resolveUserId(m) === group.key);
+      const avatar = matched ? MemberHelpers.resolveAvatar(matched) : undefined;
+      return (
+        <Avatar className="size-4 shrink-0">
+          <AvatarImage src={avatar} />
+          <AvatarFallback className="text-9 font-medium bg-muted">
+            {(group.label || 'M').charAt(0).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+      );
+    }
+    if (gb === 'labels') {
+      if (group.key === '__no_label__') {
+        return <Tag className="size-3.5 text-muted-foreground shrink-0" />;
+      }
+      return (
+        <span
+          className="size-2.5 rounded-full shrink-0"
+          style={{ backgroundColor: group.color || '#0969DA' }}
+        />
+      );
+    }
+    return (
+      <StatusIcon
+        id={group.key}
+        title={group.label}
+        group={group.column?.group || group.column?.slug || group.label}
+        color={group.color}
+        className="size-3.5 shrink-0"
+      />
+    );
+  }, [displayOptions?.groupBy, group.key, group.label, group.color, group.column, members]);
 
   // Group Selection Checkbox Calculation
   const selectedInGroup = useMemo(() => {
@@ -233,13 +305,8 @@ export const GroupRow = ({
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
-          {/* State Status Icon */}
-          <StatusIcon
-            title={group.label}
-            group={group.column?.group || group.column?.slug || group.label}
-            color={group.color}
-            className="size-3.5 shrink-0"
-          />
+          {/* Group Icon (State, Priority, Assignee Avatar, or Label Dot) */}
+          {groupIcon}
 
           {/* Group Name */}
           <span className="text-13 font-semibold text-foreground tracking-tight truncate">
@@ -278,10 +345,12 @@ export const GroupRow = ({
       {isExpanded && (
         <div className="w-full">
           {group.items.length > 0 && (
-            <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
+            <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
               {group.items.map((item) => (
                 <SortableItemRow
-                  key={item.id}
+                  key={`${group.key}@@${item.id}`}
+                  sortableId={`${group.key}@@${item.id}`}
+                  groupKey={group.key}
                   item={item}
                   columns={columns}
                   projectStates={projectStates}
@@ -297,6 +366,7 @@ export const GroupRow = ({
                   onUpdateItem={onUpdateItem}
                   displayOptions={displayOptions}
                   members={members}
+                  labelMap={labelMap}
                   currentUserId={currentUserId}
                   isReadOnly={isReadOnly}
                   isChildrenExpanded={expandedChildParentIds?.has(item.id)}
@@ -321,7 +391,7 @@ export const GroupRow = ({
                         {projectPrefix}
                       </span>
                     )}
-                    <input
+                    <Input
                       ref={inputRef}
                       type="text"
                       value={quickTitle}
@@ -343,7 +413,7 @@ export const GroupRow = ({
                       }}
                       placeholder="New work item"
                       aria-label="New work item title"
-                      className="w-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal"
+                      className="h-7 w-full border-none bg-transparent px-1 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-0 font-normal"
                     />
                   </div>
                   <div className="pl-6 text-11 text-muted-foreground select-none">

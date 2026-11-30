@@ -7,6 +7,7 @@ import { ChatWindow } from './ChatWindow';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { useConversations } from '../hooks/use-chat-queries';
 import { useChatStore } from '../store/chat.store';
+import { useIsMobile } from '@/shared/hooks/use-media-query';
 
 const CreateChannelModal = dynamic(
   () => import('./CreateChannelModal').then((m) => m.CreateChannelModal),
@@ -37,6 +38,7 @@ function ChatModalsSlot() {
 
 export function ChatView() {
   const { data: conversationsData, isLoading, isError, error } = useConversations();
+  const isMobile = useIsMobile();
   const {
     isSidebarOpen,
     activeConversation,
@@ -103,8 +105,8 @@ export function ChatView() {
       }
     }
 
-    // Default fallback: select first conversation if none is active
-    if (!activeConversationId) {
+    // Default fallback on desktop/tablet: select first conversation if none is active
+    if (!activeConversationId && !isMobile) {
       const first =
         conversations.projectChannels[0] ||
         conversations.directs[0] ||
@@ -115,6 +117,7 @@ export function ChatView() {
     }
   }, [
     isLoading,
+    isMobile,
     conversations,
     activeConversationId,
     setActiveConversation,
@@ -134,11 +137,25 @@ export function ChatView() {
 
   return (
     <div className="size-full flex overflow-hidden" suppressHydrationWarning>
-      {/* Unified Messenger Sidebar */}
-      {isSidebarOpen && <ChatSidebar conversations={conversations} isLoading={isLoading} />}
+      {isMobile ? (
+        activeConversation ? (
+          <ChatWindow
+            conversation={activeConversation}
+            showSidebarToggle={false}
+            onMobileBack={() => setActiveConversation(null)}
+          />
+        ) : (
+          <ChatSidebar conversations={conversations} isLoading={isLoading} fullWidth />
+        )
+      ) : (
+        <>
+          {/* Unified Messenger Sidebar */}
+          {isSidebarOpen && <ChatSidebar conversations={conversations} isLoading={isLoading} />}
 
-      {/* Main Chat Workbench */}
-      <ChatWindow conversation={activeConversation} />
+          {/* Main Chat Workbench */}
+          <ChatWindow conversation={activeConversation} />
+        </>
+      )}
 
       {/* Dialogs */}
       <ChatModalsSlot />

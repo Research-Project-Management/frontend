@@ -27,6 +27,7 @@ import { TopbarSearch } from "./TopbarSearch";
 import { TopbarNewItemDropdown } from "./TopbarNewItemDropdown";
 import { TopbarNewFeedDropdown } from "./TopbarNewFeedDropdown";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
+import { useIsTablet } from "@/shared/hooks/use-media-query";
 import {
   useLibraryNavigation,
   useLibraryPermissions,
@@ -246,6 +247,7 @@ export function LibraryTopbar({
   const toggleSidebar = useLibraryUIStore((s) => s.toggleSidebar);
   const isInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
   const toggleInspector = useLibraryUIStore((s) => s.toggleInspector);
+  const isTablet = useIsTablet();
   const { spaceId: activeSpaceId, isProject, name: spaceName } = useActiveLibrarySpace();
   const handleToggleSidebar = onToggleSidebar || toggleSidebar;
   const { canEditItem } = useLibraryPermissions();
@@ -373,7 +375,7 @@ export function LibraryTopbar({
     >
       {/* Left Section: Breadcrumbs / Title */}
       <div className="flex items-center gap-2.5 min-w-0 shrink-0 mr-2">
-        {showSidebarToggle && !isSidebarOpen && (
+        {showSidebarToggle && (isTablet || !isSidebarOpen) && (
           <div className="flex items-center gap-1.5 -ml-1 mr-0.5">
             <Tooltip>
               <TooltipTrigger asChild>
@@ -383,7 +385,8 @@ export function LibraryTopbar({
                   size="icon"
                   onClick={handleToggleSidebar}
                   className="size-8 rounded-md text-foreground hover:bg-muted cursor-pointer transition-colors select-none shrink-0 relative before:absolute before:-inset-1.5 md:before:hidden"
-                  aria-label="Expand sidebar"
+                  aria-label={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+                  aria-expanded={isSidebarOpen}
                 >
                   <PanelLeft
                     className="size-4 text-foreground shrink-0"
@@ -392,7 +395,7 @@ export function LibraryTopbar({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="start" sideOffset={6}>
-                Expand sidebar
+                {isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
               </TooltipContent>
             </Tooltip>
             <div className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
@@ -602,8 +605,8 @@ export function LibraryTopbar({
           />
         ) : null}
 
-        {/* Inspector Toggle Button with preceding divider line (only visible when Inspector is collapsed; when open, InspectorTabs renders the top-right toggle) */}
-        {showInspectorToggle && !isInspectorOpen && (
+        {/* Inspector Toggle Button with preceding divider line (always visible on < 1024px; on desktop only visible when Inspector is collapsed) */}
+        {showInspectorToggle && (isTablet || !isInspectorOpen) && (
           <div className="flex items-center gap-1 ml-0.5 -mr-1 sm:-mr-2">
             <div className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
             <Tooltip>
@@ -614,7 +617,8 @@ export function LibraryTopbar({
                   size="icon"
                   onClick={onToggleInspector || toggleInspector}
                   className="size-8 rounded-md text-foreground hover:bg-muted cursor-pointer transition-colors select-none shrink-0"
-                  aria-label="Expand inspector"
+                  aria-label={isInspectorOpen ? "Collapse inspector" : "Expand inspector"}
+                  aria-expanded={isInspectorOpen}
                 >
                   <PanelRight
                     className="size-4 text-foreground shrink-0"
@@ -623,7 +627,7 @@ export function LibraryTopbar({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="end" sideOffset={6}>
-                Expand inspector
+                {isInspectorOpen ? "Collapse inspector" : "Expand inspector"}
               </TooltipContent>
             </Tooltip>
           </div>

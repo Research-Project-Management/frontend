@@ -19,6 +19,7 @@ import { useAiCompanionStore } from '@/features/ai';
 
 const StickyDock = dynamic(() => import('@/features/shell/components/StickyDock'), {
   ssr: false,
+  loading: () => null,
 });
 
 const CompanionDrawer = dynamic(
@@ -38,6 +39,7 @@ const PROJECT_WORKSPACE_PREFIXES = [
 function isProjectWorkspaceRoute(pathname: string): boolean {
   if (
     /^\/projects\/[^/]+\/pages(\/|$)/.test(pathname) ||
+    /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname) ||
     /^\/projects\/[^/]+\/settings(\/|$)/.test(pathname)
   ) {
     return false;
@@ -84,7 +86,7 @@ export default function AppLayout({
 
   if (isPaperReader) {
     return (
-      <div className='h-dvh w-full flex flex-row overflow-hidden bg-background relative' suppressHydrationWarning>
+      <div className='fixed inset-0 flex flex-row overflow-hidden bg-background' suppressHydrationWarning>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-foreground focus:border focus:border-border focus:shadow-md"
@@ -116,7 +118,7 @@ export default function AppLayout({
   }
 
   return (
-    <div className='h-dvh max-h-dvh flex flex-col bg-muted relative overflow-hidden' suppressHydrationWarning>
+    <div className='fixed inset-0 flex flex-col bg-muted overflow-hidden' suppressHydrationWarning>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-foreground focus:border focus:border-border focus:shadow-md"
@@ -162,6 +164,9 @@ export default function AppLayout({
           </ErrorBoundary>
         )}
       </div>
+      <ErrorBoundary fallback={null} featureName="Quick Tools Hub">
+        <StickyDock mode="floating" />
+      </ErrorBoundary>
       <ErrorBoundary fallback={null} featureName="Command Palette">
         <GlobalCommandPalette />
       </ErrorBoundary>

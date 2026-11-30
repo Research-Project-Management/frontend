@@ -1,26 +1,26 @@
-import type { Item } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
 import type {
   TimelineZoom,
   TimelineColumn,
   TimelineTier1Group,
   TimelineBarData,
   DependencyLine,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   getPixelForTimeBinarySearch,
   parseDateOnly,
   computeDurationDays,
   extractNormalizedEdges,
-} from './cpm-graph.utils';
-import { EMPTY_ARRAY } from './work-item.utils';
+} from './cpm';
+import { EMPTY_ARRAY } from './item';
 
 export { EMPTY_ARRAY, parseDateOnly };
 
-export const ROW_HEIGHT = 36;
-export const BAR_HEIGHT = 22;
-export const BAR_TOP = 7;
-export const GROUP_HEADER_HEIGHT = 36;
-export const HEADER_HEIGHT = 60;
+export const ROW_HEIGHT = 32;
+export const BAR_HEIGHT = 20;
+export const BAR_TOP = 6;
+export const GROUP_HEADER_HEIGHT = 32;
+export const HEADER_HEIGHT = 56;
 export const DEFAULT_SIDEBAR_WIDTH = 380;
 
 export const COLUMN_WIDTHS: Record<TimelineZoom, number> = {
@@ -175,16 +175,6 @@ export function buildTimelineData(
       const weekStart = new Date(startMonday.getTime());
       weekStart.setDate(weekStart.getDate() + w * 7);
       const weekNumber = getISOWeekNumber(weekStart);
-      const monthYearKey = `${MONTH_NAMES_SHORT[weekStart.getMonth()]} ${weekStart.getFullYear()}`;
-
-      tier1Groups.push({
-        id: `w-group-${w}-${weekNumber}`,
-        label: monthYearKey,
-        subLabel: `Week ${weekNumber}`,
-        startIndex: w * 7,
-        spanCount: 7,
-        width: 7 * colWidth,
-      });
 
       for (let d = 0; d < 7; d++) {
         const dayDate = new Date(weekStart.getTime());
@@ -192,6 +182,7 @@ export function buildTimelineData(
         const dateStr = formatToDateStr(dayDate);
         const isToday = dateStr === todayStr;
         const dayOfWeekIndex = dayDate.getDay();
+        const isMonday = dayOfWeekIndex === 1;
 
         if (isToday) {
           currentColumnIndex = columns.length;
@@ -203,12 +194,50 @@ export function buildTimelineData(
           endDate: new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999),
           isCurrent: isToday,
           isWeekend: dayOfWeekIndex === 0 || dayOfWeekIndex === 6,
+          isWeekStart: isMonday,
+          weekLabel: isMonday ? `W${weekNumber}` : undefined,
           primaryLabel: String(dayDate.getDate()),
           secondaryLabel: DAY_OF_WEEK_ABBR[dayOfWeekIndex],
           width: colWidth,
         });
       }
     }
+
+    let currentMonthKey = '';
+    let currentGroup: TimelineTier1Group | null = null;
+
+    columns.forEach((col, idx) => {
+      const d = col.startDate;
+      const monthKey = `${MONTH_NAMES_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+      const isThisMonthCurrent =
+        today.getMonth() === d.getMonth() && today.getFullYear() === d.getFullYear();
+      const firstWeekNum = getISOWeekNumber(d);
+      const lastWeekNum = getISOWeekNumber(d);
+
+      if (monthKey !== currentMonthKey) {
+        currentMonthKey = monthKey;
+        currentGroup = {
+          id: `w-month-${d.getFullYear()}-${d.getMonth()}-${idx}`,
+          label: monthKey,
+          subLabel: `W${firstWeekNum}`,
+          isCurrent: isThisMonthCurrent,
+          startIndex: idx,
+          spanCount: 1,
+          width: colWidth,
+        };
+        tier1Groups.push(currentGroup);
+      } else if (currentGroup) {
+        currentGroup.spanCount++;
+        currentGroup.width += colWidth;
+        if (isThisMonthCurrent) {
+          currentGroup.isCurrent = true;
+        }
+        const startCol = columns[currentGroup.startIndex];
+        const startWeek = startCol ? getISOWeekNumber(startCol.startDate) : firstWeekNum;
+        currentGroup.subLabel =
+          startWeek === lastWeekNum ? `W${startWeek}` : `W${startWeek}–W${lastWeekNum}`;
+      }
+    });
 
     return { columns, tier1Groups, currentColumnIndex };
   }
@@ -379,10 +408,65 @@ export function getPixelRange(
   dueEndOfDay.setHours(23, 59, 59, 999);
   const right = getPixelForTimeBinarySearch(dueEndOfDay.getTime(), columns, true);
 
-  const minWidth = Math.max(24, Math.min(columns[0]?.width || 36, 40));
-  const width = Math.max(minWidth, right - left);
-
+  const minWidthByZoom: Record<TimelineZoom, number> = { week: 24, month: 12, quarter: 8 };
+  const width = Math.max(minWidthByZoom[zoom] ?? 12, right - left);
   return { left, width };
+}
+
+export function getDateAtPixelX(x: number, columns: TimelineColumn[]): Date {
+  if (columns.length === 0) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  }
+  const clampedX = Math.max(0, x);
+  let accumulated = 0;
+  for (let i = 0; i < columns.length; i++) {
+    const col = columns[i];
+    if (clampedX < accumulated + col.width || i === columns.length - 1) {
+      const localX = Math.min(col.width - 0.001, Math.max(0, clampedX - accumulated));
+      const frac = col.width > 0 ? localX / col.width : 0;
+      const startDay = new Date(col.startDate.getFullYear(), col.startDate.getMonth(), col.startDate.getDate());
+      const endDay = new Date(col.endDate.getFullYear(), col.endDate.getMonth(), col.endDate.getDate());
+      const totalDaysInCol = Math.max(1, Math.round((endDay.getTime() - startDay.getTime()) / 86400000) + 1);
+      const dayOffset = Math.min(totalDaysInCol - 1, Math.floor(frac * totalDaysInCol));
+      const result = new Date(startDay.getTime());
+      result.setDate(result.getDate() + dayOffset);
+      return result;
+    }
+    accumulated += col.width;
+  }
+  const last = columns[columns.length - 1].endDate;
+  return new Date(last.getFullYear(), last.getMonth(), last.getDate());
+}
+
+export function formatCompactSchedule(
+  startDate?: string | null,
+  dueDate?: string | null
+): { dateLabel: string; durationShort: string } {
+  const start = parseDateOnly(startDate || dueDate);
+  const due = parseDateOnly(dueDate || startDate);
+  if (!start || !due) return { dateLabel: '', durationShort: '' };
+  const durationShort = `${computeDurationDays(startDate || dueDate, dueDate || startDate)}d`;
+  const startMonth = MONTH_NAMES_SHORT[start.getMonth()];
+  const dueMonth = MONTH_NAMES_SHORT[due.getMonth()];
+  if (start.getTime() === due.getTime()) {
+    return { dateLabel: `${startMonth} ${start.getDate()}`, durationShort };
+  }
+  if (start.getFullYear() === due.getFullYear() && start.getMonth() === due.getMonth()) {
+    return { dateLabel: `${startMonth} ${start.getDate()}–${due.getDate()}`, durationShort };
+  }
+  return { dateLabel: `${startMonth} ${start.getDate()}–${dueMonth} ${due.getDate()}`, durationShort };
+}
+
+export function isLightHexColor(hex?: string | null): boolean {
+  if (!hex || typeof hex !== 'string') return false;
+  const clean = hex.trim().replace(/^#/, '');
+  const full = clean.length === 3 ? clean.split('').map((ch) => ch + ch).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.68;
 }
 
 export function mapItemToBar(
@@ -451,27 +535,32 @@ export function computeDependencyLines(
     let toX: number;
     let violated: boolean;
 
-    const predStart = parseDateOnly(predItem.startDate);
-    const predDue = parseDateOnly(predItem.dueDate);
-    const succStart = parseDateOnly(succItem.startDate);
-    const succDue = parseDateOnly(succItem.dueDate);
+    const predStart = parseDateOnly(predItem.startDate || predItem.dueDate);
+    const predDue = parseDateOnly(predItem.dueDate || predItem.startDate);
+    const succStart = parseDateOnly(succItem.startDate || succItem.dueDate);
+    const succDue = parseDateOnly(succItem.dueDate || succItem.startDate);
+    const isActivePair = !predItem.completed && !succItem.completed;
 
     if (depType === 'FS') {
       fromX = predBar.pixelLeft + predBar.pixelWidth;
       toX = succBar.pixelLeft;
-      violated = violatedEdges ? violatedEdges.has(`${predId}->${succId}`) : !!(succStart && predDue && succStart < predDue);
+      const localViolated = Boolean(isActivePair && succStart && predDue && succStart < predDue);
+      violated = localViolated || Boolean(violatedEdges?.has(`${predId}->${succId}`));
     } else if (depType === 'SS') {
       fromX = predBar.pixelLeft;
       toX = succBar.pixelLeft;
-      violated = violatedEdges ? violatedEdges.has(`${predId}->${succId}`) : !!(succStart && predStart && succStart < predStart);
+      const localViolated = Boolean(isActivePair && succStart && predStart && succStart < predStart);
+      violated = localViolated || Boolean(violatedEdges?.has(`${predId}->${succId}`));
     } else if (depType === 'SF') {
       fromX = predBar.pixelLeft;
       toX = succBar.pixelLeft + succBar.pixelWidth;
-      violated = violatedEdges ? violatedEdges.has(`${predId}->${succId}`) : !!(succDue && predStart && succDue < predStart);
+      const localViolated = Boolean(isActivePair && succDue && predStart && succDue < predStart);
+      violated = localViolated || Boolean(violatedEdges?.has(`${predId}->${succId}`));
     } else {
       fromX = predBar.pixelLeft + predBar.pixelWidth;
       toX = succBar.pixelLeft + succBar.pixelWidth;
-      violated = violatedEdges ? violatedEdges.has(`${predId}->${succId}`) : !!(succDue && predDue && succDue < predDue);
+      const localViolated = Boolean(isActivePair && succDue && predDue && succDue < predDue);
+      violated = localViolated || Boolean(violatedEdges?.has(`${predId}->${succId}`));
     }
 
     const isCritical = criticalEdges?.has(`${predId}->${succId}`) ?? false;

@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
@@ -93,15 +94,16 @@ export default function VersionHistoryModal({
         changeComment: changeComment.trim() || undefined,
         onProgress: (p) => setUploadProgress(p),
       });
-
-      setSelectedFile(null);
-      setChangeComment('');
-      setIsUploadOpen(false);
-      setUploadProgress(0);
-      refetch();
-    } catch {
-      // Error handled by hook toast
+    } catch (_err) {
+      // Upload error toast is handled by useUploadNewVersion mutation
+      return;
     }
+
+    setSelectedFile(null);
+    setChangeComment('');
+    setIsUploadOpen(false);
+    setUploadProgress(0);
+    void refetch();
   };
 
   const handleDownloadVersion = async (versionNumber: number) => {
@@ -123,24 +125,25 @@ export default function VersionHistoryModal({
   const handleRevertConfirm = async (versionNumber: number) => {
     try {
       await revertVersion({ fileId, versionNumber });
-      setConfirmRevertVersion(null);
-      refetch();
-    } catch {
-      // Error handled by hook toast
+    } catch (_err) {
+      // Revert error toast is handled by useRevertFileVersion mutation
+      return;
     }
+    setConfirmRevertVersion(null);
+    void refetch();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border shadow-2xl rounded-2xl">
+      <DialogContent className="max-w-2xl max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border shadow-raised-200 rounded-md">
         {/* Modal Header */}
-        <DialogHeader className="px-6 py-4.5 pr-14 border-b border-border/70 bg-muted/20 shrink-0">
+        <DialogHeader className="px-4 sm:px-6 py-4 pr-14 border-b border-border/70 bg-muted/20 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <div className="size-10 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
               <History className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-base font-semibold tracking-tight text-foreground flex items-center gap-2">
+              <DialogTitle className="text-base font-semibold tracking-tight text-foreground flex flex-wrap items-center gap-2">
                 <span>Version history</span>
                 <Badge
                   variant="secondary"
@@ -149,6 +152,9 @@ export default function VersionHistoryModal({
                   Current v{currentVersionNumber}
                 </Badge>
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                View and manage revision history for {file.filename}
+              </DialogDescription>
               <p className="text-xs text-muted-foreground truncate mt-0.5" title={file.filename}>
                 {file.filename}
               </p>
@@ -157,19 +163,19 @@ export default function VersionHistoryModal({
         </DialogHeader>
 
         {/* Modal Content Scrollable Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
           {/* Upload New Version Section */}
           {!isUploadOpen ? (
             <button
               type="button"
               onClick={() => setIsUploadOpen(true)}
-              className="w-full flex items-center justify-between p-3.5 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] hover:bg-primary/[0.07] text-primary transition-all duration-150 group cursor-pointer select-none"
+              className="w-full flex items-center justify-between gap-3 p-3.5 rounded-md border border-dashed border-primary/40 bg-primary/[0.03] hover:bg-primary/[0.07] text-primary transition-all duration-150 group cursor-pointer select-none"
             >
-              <div className="flex items-center gap-3">
-                <div className="size-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="size-8 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-105 transition-transform shrink-0">
                   <Plus className="size-4.5" />
                 </div>
-                <div className="text-left">
+                <div className="text-left min-w-0">
                   <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
                     Upload new version (v{nextVersionNumber})
                   </p>
@@ -178,12 +184,12 @@ export default function VersionHistoryModal({
                   </p>
                 </div>
               </div>
-              <Badge variant="outline" className="text-11 border-primary/30 text-primary bg-primary/5">
+              <Badge variant="outline" className="text-11 border-primary/30 text-primary bg-primary/5 shrink-0">
                 Upload
               </Badge>
             </button>
           ) : (
-            <div className="p-4.5 rounded-2xl border border-primary/30 bg-primary/[0.04] space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="p-4 sm:p-4.5 rounded-md border border-primary/30 bg-primary/[0.04] space-y-3.5 animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                   <FileUp className="size-4" />
@@ -191,6 +197,7 @@ export default function VersionHistoryModal({
                 </div>
                 <button
                   type="button"
+                  aria-label="Close upload"
                   onClick={() => {
                     setSelectedFile(null);
                     setChangeComment('');
@@ -205,10 +212,18 @@ export default function VersionHistoryModal({
 
               {/* Dropzone Area */}
               <div
+                role="button"
+                tabIndex={0}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all duration-150 ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className={`border-2 border-dashed rounded-md p-5 text-center cursor-pointer transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   selectedFile
                     ? 'border-primary bg-primary/10'
                     : 'border-border/80 bg-background/80 hover:border-primary/50 hover:bg-primary/[0.02]'
@@ -245,15 +260,16 @@ export default function VersionHistoryModal({
 
               {/* Changelog / Comment Input */}
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-foreground">
+                <label htmlFor="version-changelog-input" className="block text-xs font-medium text-foreground">
                   Changelog notes (Optional):
                 </label>
                 <input
+                  id="version-changelog-input"
                   type="text"
                   placeholder="e.g. Added section 4 results, fixed dataset typos..."
                   value={changeComment}
                   onChange={(e) => setChangeComment(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-border bg-background focus:outline-none focus:ring-1.5 focus:ring-primary text-foreground placeholder:text-muted-foreground/60 transition-all"
+                  className="w-full text-xs px-3 py-2 rounded-md border border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary text-foreground placeholder:text-muted-foreground/60 transition-all"
                 />
               </div>
 
@@ -355,14 +371,14 @@ export default function VersionHistoryModal({
 
                       {/* Version Card */}
                       <div
-                        className={`p-4 rounded-xl border transition-all duration-150 ${
+                        className={`p-3.5 sm:p-4 rounded-md border transition-all duration-150 ${
                           isCurrent
                             ? 'border-primary/40 bg-primary/[0.02] ring-1 ring-primary/10'
                             : 'border-border/70 bg-card hover:border-border'
                         }`}
                       >
                         {/* Top Info & Actions Bar */}
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-semibold text-foreground">
                               Version {ver.versionNumber}
@@ -481,7 +497,7 @@ export default function VersionHistoryModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 border-t border-border/70 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-border/70 bg-muted/20 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground shrink-0">
           <div className="flex items-center gap-1.5 text-muted-foreground/80">
             <ShieldCheck className="size-4 text-primary/70 shrink-0" />
             <span>Immutable revision history and audit trail</span>

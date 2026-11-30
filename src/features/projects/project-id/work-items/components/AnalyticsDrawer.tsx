@@ -2,8 +2,7 @@
 
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Item, Column } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { workItemApi } from '@/features/projects/project-id/work-items/api/work-item.api';
+import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 
 import {
   Sheet,
@@ -14,13 +13,14 @@ import {
 } from '@/shared/components/ui/sheet';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Badge } from '@/shared/components/ui/badge';
+import { Progress } from '@/shared/components/ui/progress';
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@/shared/components/ui/avatar';
 import { BarChart3, Users, CheckCircle2 } from 'lucide-react';
-import type { AnalyticsDrawerProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { AnalyticsDrawerProps } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { AnalyticsDrawerProps };
 
@@ -129,16 +129,16 @@ export function AnalyticsDrawer({
                         {count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor:
+                    <Progress
+                      value={pct}
+                      className="h-1.5 bg-muted [&_[data-slot=progress-indicator]]:bg-[var(--state-bar-color)]"
+                      style={
+                        {
+                          '--state-bar-color':
                             col.color || col.accentColor || 'var(--foreground)',
-                        }}
-                      />
-                    </div>
+                        } as React.CSSProperties
+                      }
+                    />
                   </div>
                 );
               })}
@@ -161,12 +161,7 @@ export function AnalyticsDrawer({
                         <span className="capitalize">{prio}</span>
                         <span className="font-mono">{count} ({pct}%)</span>
                       </div>
-                      <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
+                      <Progress value={pct} className="h-1.5 bg-muted" />
                     </div>
                   );
                 })}
@@ -212,12 +207,7 @@ export function AnalyticsDrawer({
                           <span className="truncate text-foreground font-medium">{a.name}</span>
                           <span className="text-foreground/70 font-mono">{a.count} ({aPct}%)</span>
                         </div>
-                        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-primary rounded-full"
-                            style={{ width: `${aPct}%` }}
-                          />
-                        </div>
+                        <Progress value={aPct} className="h-1.5 bg-muted" />
                       </div>
                     </div>
                   );

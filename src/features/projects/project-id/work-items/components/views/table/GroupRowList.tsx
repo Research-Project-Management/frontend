@@ -2,8 +2,13 @@
 
 import React from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { Item, Column, ProjectMember } from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { TablePropertyKey } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type {
+  Item,
+  Column,
+  ProjectMember,
+  ItemCardLabel,
+  TablePropertyKey,
+} from '@/features/projects/project-id/work-items/types/item.types';
 import { RowItem } from './RowItem';
 
 export interface GroupRowListProps {
@@ -13,9 +18,11 @@ export interface GroupRowListProps {
     hasChildren: boolean;
     isChildrenExpanded: boolean;
   }>;
+  groupKey?: string;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   columns: Column[];
   projectStates?: Column[];
+  labelMap?: Map<string, ItemCardLabel>;
   visibleProperties: Record<TablePropertyKey, boolean>;
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
@@ -31,9 +38,11 @@ export interface GroupRowListProps {
 
 export function GroupRowList({
   rows,
+  groupKey,
   scrollRef,
   columns,
   projectStates,
+  labelMap,
   visibleProperties,
   selectedIds,
   onToggleSelect,
@@ -69,9 +78,10 @@ export function GroupRowList({
           const row = rows[virtualRow.index];
           if (!row) return null;
           const { item, isSubItem, hasChildren, isChildrenExpanded } = row;
+          const rowKey = groupKey ? `${groupKey}@@${item.id}` : item.id;
           return (
             <div
-              key={item.id}
+              key={rowKey}
               data-index={virtualRow.index}
               ref={(el) => virtualizer.measureElement(el)}
               style={{
@@ -86,6 +96,7 @@ export function GroupRowList({
                 item={item}
                 columns={columns}
                 projectStates={projectStates || columns}
+                labelMap={labelMap}
                 visibleProperties={visibleProperties}
                 isSelected={selectedIds.includes(item.id)}
                 onToggleSelect={onToggleSelect}
@@ -112,10 +123,11 @@ export function GroupRowList({
     <div className="flex flex-col">
       {rows.map(({ item, isSubItem, hasChildren, isChildrenExpanded }) => (
         <RowItem
-          key={item.id}
+          key={groupKey ? `${groupKey}@@${item.id}` : item.id}
           item={item}
           columns={columns}
           projectStates={projectStates || columns}
+          labelMap={labelMap}
           visibleProperties={visibleProperties}
           isSelected={selectedIds.includes(item.id)}
           onToggleSelect={onToggleSelect}

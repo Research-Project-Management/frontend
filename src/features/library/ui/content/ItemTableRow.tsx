@@ -289,7 +289,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                 aria-hidden="true"
                 className={cn(
                   'size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none',
-                  !isSelected && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100',
+                  !isSelected && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
                 )}
               />
             </div>

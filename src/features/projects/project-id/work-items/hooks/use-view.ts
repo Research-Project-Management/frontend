@@ -22,15 +22,19 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import type { Item, Column } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { Item, Column } from '@/features/projects/project-id/work-items/types/item.types';
 import type {
   ItemCardLabel,
   CardMetadataItem,
   UseKanbanOptions,
   UseCardOptions,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { resolveColumnId, getItemBucketKey } from '@/features/projects/project-id/work-items/utils/work-item.utils';
-import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import {
+  resolveColumnId,
+  getItemBucketKey,
+  getItemBucketKeys,
+  ItemHelpers,
+} from '@/features/projects/project-id/work-items/utils/item';
 
 export type {
   ItemCardLabel,
@@ -79,20 +83,34 @@ export function useKanban({
       if (columnId) map.set(columnId, []);
     }
     for (const item of items) {
-      const bucketKey = getItemBucketKey(item, groupBy);
-      if (bucketKey && map.has(bucketKey)) {
-        map.get(bucketKey)!.push(item);
-      } else if (item.columnId && map.has(item.columnId)) {
+      const bucketKeys = getItemBucketKeys(item, groupBy);
+      let placed = false;
+      for (const bucketKey of bucketKeys) {
+        if (bucketKey && map.has(bucketKey)) {
+          map.get(bucketKey)!.push(item);
+          placed = true;
+        }
+      }
+      if (!placed && item.columnId && map.has(item.columnId)) {
         map.get(item.columnId)!.push(item);
       }
     }
     return map;
   }, [items, columns, groupBy, propItemsByColumnId]);
 
+  const parseCompositeCardId = useCallback((rawId: string): { columnId?: string; itemId: string } => {
+    if (rawId.includes('@@')) {
+      const [colPart, itemPart] = rawId.split('@@');
+      return { columnId: colPart || undefined, itemId: itemPart || rawId };
+    }
+    return { itemId: rawId };
+  }, []);
+
   const activeItem = useMemo(() => {
     if (!activeId) return null;
-    return items.find((item) => item.id === activeId) ?? null;
-  }, [activeId, items]);
+    const { itemId } = parseCompositeCardId(activeId);
+    return items.find((item) => item.id === itemId) ?? null;
+  }, [activeId, items, parseCompositeCardId]);
 
   const dragStart = useCallback((event: DragStartEvent) => {
     setActiveId(String(event.active.id));
@@ -104,26 +122,42 @@ export function useKanban({
       setActiveId(null);
       if (!over || isReadOnly) return;
 
-      const activeItemId = String(active.id);
-      const overId = String(over.id);
+      const rawActiveId = String(active.id);
+      const rawOverId = String(over.id);
+      const parsedActive = parseCompositeCardId(rawActiveId);
+      const activeItemId = parsedActive.itemId;
+      const sourceColumnId =
+        parsedActive.columnId ||
+        (active.data.current as { columnId?: string } | undefined)?.columnId;
 
       let targetColumnId: string | null = null;
       let targetLaneId: string | null = null;
+      let overItemId = rawOverId;
       let isOverCard = false;
 
-      if (validColumnIds.has(overId)) {
-        targetColumnId = overId;
-      } else if (overId.includes(':::')) {
-        const parts = overId.split(':::');
+      if (validColumnIds.has(rawOverId)) {
+        targetColumnId = rawOverId;
+      } else if (rawOverId.includes(':::')) {
+        const parts = rawOverId.split(':::');
         targetLaneId = parts[0];
         targetColumnId = parts[1];
       } else {
-        const overItem = items.find((item) => item.id === overId);
+        const parsedOver = parseCompositeCardId(rawOverId);
+        overItemId = parsedOver.itemId;
+        const overItem = items.find((item) => item.id === overItemId);
         if (overItem) {
-          targetColumnId = getItemBucketKey(overItem, groupBy) || overItem.columnId || null;
+          targetColumnId =
+            parsedOver.columnId ||
+            (over.data.current as { columnId?: string } | undefined)?.columnId ||
+            getItemBucketKey(overItem, groupBy) ||
+            overItem.columnId ||
+            null;
           isOverCard = true;
           if (subGroupBy && subGroupBy !== 'none') {
-            targetLaneId = getItemBucketKey(overItem, subGroupBy) || null;
+            targetLaneId =
+              (over.data.current as { laneId?: string } | undefined)?.laneId ||
+              getItemBucketKey(overItem, subGroupBy) ||
+              null;
           }
         }
       }
@@ -132,26 +166,43 @@ export function useKanban({
 
       if (targetLaneId) {
         if (onMoveItem) {
-          onMoveItem(activeItemId, targetColumnId, { subGroupBy, laneId: targetLaneId });
+          onMoveItem(
+            activeItemId,
+            targetColumnId,
+            { subGroupBy, laneId: targetLaneId },
+            sourceColumnId,
+          );
         }
         return;
       }
 
       if (isOverCard && onReorderItem) {
-        if (activeItemId === overId) return;
+        if (activeItemId === overItemId && sourceColumnId === targetColumnId) return;
         const columnCards = itemsByColumn.get(targetColumnId) || [];
-        const overIndex = columnCards.findIndex((item) => item.id === overId);
+        const overIndex = columnCards.findIndex((item) => item.id === overItemId);
         if (overIndex !== -1) {
-          onReorderItem(activeItemId, targetColumnId, overIndex);
+          onReorderItem(activeItemId, targetColumnId, overIndex, sourceColumnId);
           return;
         }
       }
 
+      if (sourceColumnId && sourceColumnId === targetColumnId) return;
+
       if (onMoveItem) {
-        onMoveItem(activeItemId, targetColumnId);
+        onMoveItem(activeItemId, targetColumnId, undefined, sourceColumnId);
       }
     },
-    [validColumnIds, isReadOnly, items, itemsByColumn, onMoveItem, onReorderItem, subGroupBy, groupBy],
+    [
+      validColumnIds,
+      isReadOnly,
+      items,
+      itemsByColumn,
+      onMoveItem,
+      onReorderItem,
+      subGroupBy,
+      groupBy,
+      parseCompositeCardId,
+    ],
   );
 
   const dragCancel = useCallback(() => {
@@ -186,6 +237,7 @@ export function useKanban({
 
 export function useCard({
   card,
+  columns = [],
   labelMap,
   currentUserId,
   currentUserAvatar,
@@ -221,11 +273,13 @@ export function useCard({
     if (!rawDue && !rawStart) return { display: null, isOverdue: false };
 
     const due = rawDue ? new Date(rawDue) : null;
-    const isOverdue = due ? due.getTime() < Date.now() && card.columnId !== 'done' : false;
-    const display = due ? ItemHelpers.formatDate(due) : null;
+    const isOverdue = rawDue
+      ? ItemHelpers.isItemOverdue({ ...card, dueDate: rawDue }, columns)
+      : false;
+    const display = due ? ItemHelpers.formatDate(due) : rawStart ? ItemHelpers.formatDate(rawStart) : null;
 
     return { display, isOverdue };
-  }, [card]);
+  }, [card, columns]);
 
   const cardObj = card as Item & {
     commentCount?: number;
@@ -235,30 +289,17 @@ export function useCard({
     children?: unknown[];
   };
   const comments = cardObj.commentCount ?? cardObj.comments?.length ?? 0;
-  const attachments = cardObj.attachmentCount ?? (
-    Array.isArray(card.attachments)
-      ? card.attachments.length
-      : ((card.attachments?.files?.length ?? 0) +
-        ((card.attachments as { pages?: unknown[] })?.pages?.length ?? 0) +
-        ((card.attachments as { papers?: unknown[] })?.papers?.length ?? 0) +
-        ((card.attachments as { links?: unknown[] })?.links?.length ?? 0))
-  );
+  const attachments = cardObj.attachmentCount ?? ItemHelpers.countAttachments(card.attachments);
   const childWorkItems = card.childWorkItems ?? cardObj.subItems ?? cardObj.children ?? [];
   const childWorkItemTotal = childWorkItems.length;
   const childWorkItemDone = childWorkItems.filter((st: unknown) => {
     const s = st as { completed?: boolean; stateGroup?: string; state?: { group?: string }; columnId?: string };
-    return Boolean(s.completed || s.stateGroup === 'completed' || s.state?.group === 'completed' || s.columnId === 'done');
+    return ItemHelpers.isCompleted(s, columns);
   }).length;
 
   const labels = useMemo(() => {
-    const raw = card.labels || [];
-    return raw.map((lbl: unknown) => {
-      if (typeof lbl === 'string') {
-        return labelMap?.get(lbl) || { id: lbl, name: lbl };
-      }
-      return lbl as { id?: string; name?: string; color?: string };
-    });
-  }, [card.labels, labelMap]);
+    return ItemHelpers.resolveLabels(card, labelMap);
+  }, [card, labelMap]);
 
   const assignee = card.assignee as ({ id?: string; name?: string; avatar?: string; fullName?: string; avatarUrl?: string }) | undefined;
   const user = useMemo(() => {

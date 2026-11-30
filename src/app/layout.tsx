@@ -1,5 +1,5 @@
 import '@/shared/lib/dom-polyfill';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Toaster } from "@/shared/components/ui/sonner";
 import '@/shared/styles/globals.css';
@@ -58,6 +58,13 @@ export const metadata: Metadata = {
   icons: {
     icon: '/Flux.svg',
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({

@@ -23,8 +23,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { createPortal } from 'react-dom';
-import type { Item, SubItem } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import type { Item, SubItem } from '@/features/projects/project-id/work-items/types/item.types';
+import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/item';
 import {
   useCreateSubItem,
   useUpdateItem,
@@ -32,21 +32,22 @@ import {
 } from '@/features/projects/project-id/work-items/hooks/use-crud';
 
 // Subcomponents, types, and constants
-export * from '@/features/projects/project-id/work-items/types/work-item.types';
+export * from '@/features/projects/project-id/work-items/types/item.types';
 export * from './list/ChildItemRow';
 export * from './list/ItemRow';
 export * from './list/GroupRow';
 
 import { ItemRow } from './list/ItemRow';
 import { SortableItemRow, GroupRow } from './list/GroupRow';
-import type { ListViewProps } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import type { ListViewProps } from '@/features/projects/project-id/work-items/types/item.types';
+import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
 
 export const ListView = React.memo(function ListView({
   projectId,
   itemsByColumnId: propItemsByColumnId,
   columns,
   projectStates,
+  labelMap,
   currentUserId,
   onAddItem,
   onEditItem,
@@ -157,7 +158,7 @@ export const ListView = React.memo(function ListView({
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 },
+      activationConstraint: { distance: 6 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
@@ -187,8 +188,7 @@ export const ListView = React.memo(function ListView({
     });
 
     if (displayOptions?.showEmptyGroups === false && displayOptions?.groupBy !== 'none') {
-      const filtered = rawGroups.filter((g) => g.items.length > 0);
-      return filtered.length > 0 ? filtered : rawGroups;
+      return rawGroups.filter((g) => g.items.length > 0);
     }
     return rawGroups;
   }, [columns, itemsByColumnId, displayOptions?.showEmptyGroups, displayOptions?.groupBy]);
@@ -308,15 +308,27 @@ export const ListView = React.memo(function ListView({
     if (item) setActiveItem(item);
   };
 
+  const parseSortableRowId = (rawId: string): { groupKey?: string; itemId: string } => {
+    if (rawId.includes('@@')) {
+      const [gKey, iId] = rawId.split('@@');
+      return { groupKey: gKey || undefined, itemId: iId || rawId };
+    }
+    return { itemId: rawId };
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveItem(null);
-    if (!over || active.id === over.id) return;
+    if (!over || isReadOnly || active.id === over.id) return;
 
-    const activeId = String(active.id);
-    const overId = String(over.id);
+    const rawActiveId = String(active.id);
+    const rawOverId = String(over.id);
+    const parsedActive = parseSortableRowId(rawActiveId);
+    const activeId = parsedActive.itemId;
 
     if (isFlat) {
+      const parsedOver = parseSortableRowId(rawOverId);
+      const overId = parsedOver.itemId;
       const sourceIndex = flatItems.findIndex((t) => t.id === activeId);
       const targetIndex = flatItems.findIndex((t) => t.id === overId);
       if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return;
@@ -328,11 +340,13 @@ export const ListView = React.memo(function ListView({
     }
 
     // Grouped mode:
-    let sourceGroupKey = '';
-    for (const g of groups) {
-      if (g.items.some((item: Item) => item.id === activeId)) {
-        sourceGroupKey = g.key;
-        break;
+    let sourceGroupKey = parsedActive.groupKey || (active.data.current as { groupKey?: string } | undefined)?.groupKey || '';
+    if (!sourceGroupKey) {
+      for (const g of groups) {
+        if (g.items.some((item: Item) => item.id === activeId)) {
+          sourceGroupKey = g.key;
+          break;
+        }
       }
     }
     if (!sourceGroupKey) return;
@@ -341,18 +355,31 @@ export const ListView = React.memo(function ListView({
     let targetGroupKey = '';
     let targetIndex = 0;
 
-    const isOverGroup = groups.some((g) => g.key === overId);
+    const isOverGroup = groups.some((g) => g.key === rawOverId);
     if (isOverGroup) {
-      targetGroupKey = overId;
-      const targetGroup = groups.find((g) => g.key === overId);
+      targetGroupKey = rawOverId;
+      const targetGroup = groups.find((g) => g.key === rawOverId);
       targetIndex = targetGroup ? targetGroup.items.length : 0;
     } else {
-      for (const g of groups) {
-        const idx = g.items.findIndex((item: Item) => item.id === overId);
-        if (idx !== -1) {
-          targetGroupKey = g.key;
+      const parsedOver = parseSortableRowId(rawOverId);
+      const overItemId = parsedOver.itemId;
+      const preferredGroupKey = parsedOver.groupKey || (over.data.current as { groupKey?: string } | undefined)?.groupKey;
+      if (preferredGroupKey) {
+        const matchedGroup = groups.find((g) => g.key === preferredGroupKey);
+        const idx = matchedGroup ? matchedGroup.items.findIndex((item: Item) => item.id === overItemId) : -1;
+        if (matchedGroup && idx !== -1) {
+          targetGroupKey = matchedGroup.key;
           targetIndex = idx;
-          break;
+        }
+      }
+      if (!targetGroupKey) {
+        for (const g of groups) {
+          const idx = g.items.findIndex((item: Item) => item.id === overItemId);
+          if (idx !== -1) {
+            targetGroupKey = g.key;
+            targetIndex = idx;
+            break;
+          }
         }
       }
     }
@@ -366,13 +393,13 @@ export const ListView = React.memo(function ListView({
       const sourceIndex = group.items.findIndex((item: Item) => item.id === activeId);
       if (sourceIndex === -1 || sourceIndex === targetIndex) return;
 
-      onReorderItem?.(activeId, targetGroupKey, targetIndex);
+      onReorderItem?.(activeId, targetGroupKey, targetIndex, sourceGroupKey);
       return;
     }
 
     // Cross group move:
     if (onReorderItem) {
-      onReorderItem(activeId, targetGroupKey, targetIndex);
+      onReorderItem(activeId, targetGroupKey, targetIndex, sourceGroupKey);
     } else {
       onMoveItem(activeId, targetGroupKey);
     }
@@ -438,6 +465,7 @@ export const ListView = React.memo(function ListView({
                           onUpdateItem={onUpdateItem}
                           displayOptions={displayOptions}
                           members={members}
+                          labelMap={labelMap}
                           currentUserId={currentUserId}
                           isReadOnly={isReadOnly}
                           isChildrenExpanded={expandedChildParentIds?.has(item.id)}
@@ -468,6 +496,7 @@ export const ListView = React.memo(function ListView({
                     onUpdateItem={onUpdateItem}
                     displayOptions={displayOptions}
                     members={members}
+                    labelMap={labelMap}
                     currentUserId={currentUserId}
                     isReadOnly={isReadOnly}
                     isChildrenExpanded={expandedChildParentIds?.has(item.id)}
@@ -553,6 +582,7 @@ export const ListView = React.memo(function ListView({
               onUpdateItem={onUpdateItem}
               displayOptions={displayOptions}
               members={members}
+              labelMap={labelMap}
               currentUserId={currentUserId}
               selectedIds={selectedIds}
               onToggleSelect={onToggleSelect}
@@ -573,7 +603,7 @@ export const ListView = React.memo(function ListView({
         activeItem &&
         createPortal(
           <DragOverlay dropAnimation={{ duration: 150, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>
-            <div className="w-[calc(100vw-32px)] max-w-3xl bg-background text-foreground border border-border rounded-md overflow-hidden opacity-95 ring-1 ring-ring">
+            <div className="w-[calc(100vw-32px)] max-w-3xl bg-background text-foreground border border-border rounded-md overflow-hidden opacity-95 shadow-overlay">
               <ItemRow
                 item={activeItem}
                 columns={columns}
@@ -587,6 +617,7 @@ export const ListView = React.memo(function ListView({
                 onMoveItem={() => {}}
                 displayOptions={displayOptions}
                 members={members}
+                labelMap={labelMap}
                 isDragging={true}
               />
             </div>

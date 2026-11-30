@@ -204,7 +204,7 @@ const SortableTabItem = memo(function SortableTabItem({
                 "size-4 flex items-center justify-center rounded-sm hover:bg-muted text-foreground transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-2.5 md:before:hidden",
                 isActive
                   ? "opacity-70 hover:opacity-100"
-                  : "opacity-0 group-hover:opacity-100 max-md:opacity-100",
+                  : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
               )}
               aria-label={`Close tab ${tab.title}`}
             >

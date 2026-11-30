@@ -25,15 +25,15 @@ import {
   ItemHelpers,
   resolveStateId,
   buildGroupMoveUpdates,
-  getItemBucketKey,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+  getItemBucketKeys,
+} from '@/features/projects/project-id/work-items/utils/item';
 import { useTopbar } from '@/features/projects/project-id/work-items/hooks/use-topbar';
-import { useRealtimeItems } from '@/features/projects/project-id/work-items/realtime/useWorkItemsRealtime';
+import { useRealtimeItems } from '@/features/projects/project-id/work-items/hooks/use-realtime';
 import type {
   Item,
   ItemMutationInput,
   Priority,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import { Button } from '@/shared/components/ui/button';
 import {
   WorkspaceRowListSkeleton,
@@ -207,6 +207,8 @@ export function WorkItemPage({
     columns,
     members,
     labels,
+    labelMap,
+    viewMode,
     displayOptions,
   });
 
@@ -304,12 +306,18 @@ export function WorkItemPage({
 
     let targetPriority: Priority = 'none';
     let targetAssigneeId: string | null = null;
+    let targetLabels: string[] | undefined;
 
     if (effectiveGroupBy === 'priority') {
       targetPriority = (targetColumnId === 'none' ? 'none' : targetColumnId) as Priority;
       targetColumnId = defaultColumnId;
     } else if (effectiveGroupBy === 'assignee') {
       targetAssigneeId = targetColumnId === '__unassigned__' ? null : targetColumnId;
+      targetColumnId = defaultColumnId;
+    } else if (effectiveGroupBy === 'labels') {
+      targetLabels = targetColumnId === '__no_label__' ? [] : [targetColumnId];
+      targetColumnId = defaultColumnId;
+    } else if (effectiveGroupBy === 'createdBy') {
       targetColumnId = defaultColumnId;
     }
 
@@ -318,6 +326,8 @@ export function WorkItemPage({
         targetPriority = (swimlaneData.laneId === 'none' ? 'none' : swimlaneData.laneId) as Priority;
       } else if (swimlaneData.subGroupBy === 'assignee') {
         targetAssigneeId = swimlaneData.laneId === '__unassigned__' ? null : swimlaneData.laneId;
+      } else if (swimlaneData.subGroupBy === 'labels') {
+        targetLabels = swimlaneData.laneId === '__no_label__' ? [] : [swimlaneData.laneId];
       }
     }
 
@@ -331,6 +341,7 @@ export function WorkItemPage({
         dueDate,
         assigneeId: targetAssigneeId,
         priority: targetPriority,
+        ...(targetLabels !== undefined ? { labels: targetLabels } : {}),
       });
       return;
     }
@@ -343,6 +354,7 @@ export function WorkItemPage({
         dueDate,
         assigneeId: targetAssigneeId,
         priority: targetPriority,
+        ...(targetLabels !== undefined ? { labels: targetLabels } : {}),
       },
     });
   }, [columns, effectiveGroupBy, projectState.isSaving, projectActions, projectId]);
@@ -354,11 +366,19 @@ export function WorkItemPage({
   const handleMoveCard = useCallback((
     workItemId: string,
     newColumnId: string,
-    laneData?: { subGroupBy?: string; laneId?: string }
+    laneData?: { subGroupBy?: string; laneId?: string },
+    sourceColumnId?: string,
   ) => {
     if (!workItemId || !newColumnId) return;
 
-    const updates = buildGroupMoveUpdates(effectiveGroupBy, newColumnId, laneData);
+    const targetItem = displayItems.find((i) => i.id === workItemId);
+    const updates = buildGroupMoveUpdates(
+      effectiveGroupBy,
+      newColumnId,
+      laneData,
+      targetItem,
+      sourceColumnId,
+    );
     if (!updates) return;
 
     if (effectiveGroupBy !== 'state' || Object.keys(updates).length > 1) {
@@ -374,9 +394,14 @@ export function WorkItemPage({
         projectId,
       });
     }
-  }, [effectiveGroupBy, projectActions, projectId]);
+  }, [effectiveGroupBy, projectActions, projectId, displayItems]);
 
-  const handleReorderCard = useCallback((workItemId: string, newColumnId: string, rank: number) => {
+  const handleReorderCard = useCallback((
+    workItemId: string,
+    newColumnId: string,
+    rank: number,
+    sourceColumnId?: string,
+  ) => {
     if (!workItemId) return;
 
     const targetItem = displayItems.find((i) => i.id === workItemId);
@@ -394,8 +419,9 @@ export function WorkItemPage({
     }
 
     if (effectiveGroupBy !== 'state') {
-      const currentBucket = targetItem ? getItemBucketKey(targetItem, effectiveGroupBy) : '';
-      if (targetItem && currentBucket === newColumnId) {
+      const currentBuckets = targetItem ? getItemBucketKeys(targetItem, effectiveGroupBy, labelMap) : [];
+      const effectiveSource = sourceColumnId || currentBuckets[0] || '';
+      if (targetItem && effectiveSource === newColumnId) {
         // Same-group reorder: preserve rank ordering via reorder endpoint
         projectActions.reorder({
           id: workItemId,
@@ -406,7 +432,13 @@ export function WorkItemPage({
         return;
       }
 
-      const updates = buildGroupMoveUpdates(effectiveGroupBy, newColumnId);
+      const updates = buildGroupMoveUpdates(
+        effectiveGroupBy,
+        newColumnId,
+        undefined,
+        targetItem,
+        effectiveSource,
+      );
       if (updates) {
         projectActions.update({
           id: workItemId,
@@ -424,7 +456,7 @@ export function WorkItemPage({
       rank,
       projectId,
     });
-  }, [effectiveGroupBy, projectActions, projectId, displayItems]);
+  }, [effectiveGroupBy, projectActions, projectId, displayItems, labelMap]);
 
   const handleCreateItem = useCallback(async (formData: ItemMutationInput & { createMore?: boolean }) => {
     if (!formData.title?.trim()) return;
@@ -462,27 +494,36 @@ export function WorkItemPage({
     }
   }, [columns, projectId, projectActions, closeModal]);
 
-  const handleSaveCard = useCallback(async (formData: ItemMutationInput) => {
-    if (activeModal.type !== 'detail' || !activeModal.item.id) return;
+  const handleSaveCard = useCallback(async (formData: ItemMutationInput, explicitItemId?: string) => {
+    const resolvedId =
+      explicitItemId ||
+      (activeModal.type === 'detail' && activeModal.item.id ? activeModal.item.id : undefined);
+    if (!resolvedId) return;
     if (!formData.title?.trim()) return;
 
     const payload = {
       ...formData,
       title: formData.title.trim(),
       projectId,
-      id: activeModal.item.id,
+      id: resolvedId,
     };
 
     try {
       await projectActions.update(payload);
-    } catch {
+    } catch (_err) {
       // Error handled by mutation hook
     }
   }, [activeModal, projectId, projectActions]);
 
-  const handleDeleteCard = useCallback(() => {
-    if (activeModal.type === 'detail' && activeModal.item.id) {
-      setModal({ type: 'delete', item: activeModal.item });
+  const handleDeleteCard = useCallback((targetCard?: Item) => {
+    const itemToDelete =
+      targetCard?.id
+        ? targetCard
+        : activeModal.type === 'detail' && activeModal.item.id
+          ? activeModal.item
+          : undefined;
+    if (itemToDelete?.id) {
+      setModal({ type: 'delete', item: itemToDelete });
     }
   }, [activeModal]);
 
@@ -500,25 +541,29 @@ export function WorkItemPage({
 
   const handleJoinCard = useCallback((card: Item) => {
     if (!currentUser?.id) return;
-    const currentAssigneeId = ItemHelpers.resolveAssigneeId(card);
-    if (currentAssigneeId === currentUser.id) return;
+    const existingIds = ItemHelpers.resolveAssigneeIds(card);
+    if (existingIds.includes(currentUser.id)) return;
+    const nextIds = [...existingIds, currentUser.id];
 
     projectActions.update({
       id: card.id,
       projectId,
-      assigneeId: currentUser.id,
+      assigneeIds: nextIds,
+      assigneeId: nextIds[0] ?? currentUser.id,
     });
   }, [currentUser?.id, projectActions, projectId]);
 
   const handleLeaveCard = useCallback((card: Item) => {
     if (!currentUser?.id) return;
-    const currentAssigneeId = ItemHelpers.resolveAssigneeId(card);
-    if (currentAssigneeId !== currentUser.id) return;
+    const existingIds = ItemHelpers.resolveAssigneeIds(card);
+    if (!existingIds.includes(currentUser.id)) return;
+    const nextIds = existingIds.filter((id) => id !== currentUser.id);
 
     projectActions.update({
       id: card.id,
       projectId,
-      assigneeId: null,
+      assigneeIds: nextIds,
+      assigneeId: nextIds[0] ?? null,
     });
   }, [currentUser?.id, projectActions, projectId]);
 
@@ -641,10 +686,12 @@ export function WorkItemPage({
             viewMode={viewMode}
             isArchivedEmpty={isArchivedEmpty}
             isProjectEmpty={isProjectEmpty}
+            hasActiveFilters={totalActiveFilters > 0 || Boolean(filters?.search?.trim())}
+            onClearAllFilters={clearAllFilters}
             onDisableArchived={() => setShowArchived(false)}
             onCreateItemFromEmpty={() => {
-              const firstCol = columns[0];
-              handleOpenAddDialog(firstCol ? resolveStateId(firstCol) : '');
+              const defaultCol = columns.find((c) => c.isDefault) || columns[0];
+              handleOpenAddDialog(defaultCol ? resolveStateId(defaultCol) : '');
             }}
             isReadOnly={isReadOnly}
             projectId={projectId}
@@ -655,6 +702,7 @@ export function WorkItemPage({
             displayOptions={displayOptions}
             currentUserId={currentUser?.id}
             members={members}
+            labels={labels}
             labelMap={labelMap}
             selectedIds={selectedIds}
             onToggleSelect={handleToggleSelect}
@@ -671,6 +719,7 @@ export function WorkItemPage({
             onQuickUpdateItemFromCard={handleQuickUpdateItemFromCard}
             onAssignExistingItemsToDate={handleAssignExistingItemsToDate}
             updateDisplayProperty={updateDisplayProperty}
+            onDisplayOptionsChange={setDisplayOptions}
           />
         )}
       </div>
@@ -706,6 +755,7 @@ export function WorkItemPage({
       <Modals
         modal={activeModal}
         onCloseModal={closeModal}
+        onSelectItem={handleOpenEditDialog}
         columns={columns}
         members={members}
         project={project}

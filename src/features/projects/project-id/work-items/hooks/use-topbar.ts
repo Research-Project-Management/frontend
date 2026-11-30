@@ -10,16 +10,16 @@ import type {
   DueDateFilterOption,
   DisplayPropertyKey,
   Filters,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   DEFAULT_DISPLAY_OPTIONS,
   DEFAULT_FILTERS,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import type {
   ViewMode,
   AssigneeFilterOption,
   UseTopbarOptions,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import {
   ItemHelpers,
@@ -31,11 +31,11 @@ import {
   getInitialDisplayOptions,
   PRIORITY_WEIGHT,
   countActiveFilters,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/utils/item';
 import {
   filterItems,
   serializeFiltersToQuery,
-} from '@/features/projects/project-id/work-items/utils/filter-engine.utils';
+} from '@/features/projects/project-id/work-items/utils/filter';
 
 export type { ViewMode, AssigneeFilterOption, UseTopbarOptions };
 
@@ -115,6 +115,7 @@ export function useTopbar({
   const [displayOptions, setDisplayOptionsState] = useState<DisplayOptions>(() => ({
     ...DEFAULT_DISPLAY_OPTIONS,
     groupBy: 'state',
+    showChildWorkItems: false,
   }));
 
   const setDisplayOptions = useCallback((options: DisplayOptions) => {
@@ -132,12 +133,15 @@ export function useTopbar({
         ...prev.properties,
         [key]: value,
       };
-      if (key === 'subWorkItemCount') {
+      if (key === 'childWorkItemCount' || key === 'subWorkItemCount' || key === 'subItemCount') {
+        nextProps.childWorkItemCount = value;
         nextProps.subWorkItemCount = value;
+        nextProps.subItemCount = value;
       }
-      if (key === 'attachmentCount' || key === 'attach') {
+      if (key === 'attachmentCount' || key === 'attach' || key === 'attachment') {
         nextProps.attachmentCount = value;
         nextProps.attach = value;
+        nextProps.attachment = value;
       }
       if (key === 'link' || key === 'dependencies') {
         nextProps.link = value;
@@ -231,7 +235,7 @@ export function useTopbar({
 
     // Ordering (In-place sort on the newly allocated filtered array)
     result.sort((first, second) =>
-      compareItems(first, second, displayOptions.orderBy, displayOptions.orderDirection),
+      compareItems(first, second, displayOptions.orderBy, displayOptions.orderDirection, columns),
     );
 
     return result;

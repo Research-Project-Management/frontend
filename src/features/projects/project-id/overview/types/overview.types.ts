@@ -35,6 +35,7 @@ export interface ProjectMetadata {
   name: string;
   identifier: string;
   description: string | null;
+  institution?: string | null;
   avatar: string | null;
   coverImage: string | null;
   state: ProjectState | ProjectStateDetail | null;

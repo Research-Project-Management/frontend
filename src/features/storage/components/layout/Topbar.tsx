@@ -93,10 +93,10 @@ export default function Topbar({
       {/* Top Header Row (matching Your Work h-11 header) */}
       <header
         className={cn(
-          'flex items-center justify-between border-b border-border bg-background px-6 h-11 shrink-0 select-none relative',
+          'flex items-center justify-between border-b border-border bg-background px-4 sm:px-6 h-11 shrink-0 select-none relative',
           className,
         )}
-        style={{ paddingLeft: 'max(1.5rem, var(--header-offset, 0px))' }}
+        style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
       >
         {/* Left: Storage Title & Subfolder Breadcrumbs */}
         <div className="flex items-center gap-2 min-w-0 max-w-[50vw] sm:max-w-[55vw]">
@@ -176,6 +176,7 @@ export default function Topbar({
             />
             <Input
               ref={inputRef}
+              aria-label="Search files and folders"
               placeholder="Search files & folders..."
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
@@ -206,31 +207,35 @@ export default function Topbar({
             type="button"
             onClick={expandSearch}
             className={cn(
-              'flex md:hidden size-7.5 items-center justify-center rounded-md border border-border text-foreground hover:bg-muted transition-colors cursor-pointer',
+              'flex md:hidden size-7.5 items-center justify-center rounded-md border border-border text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               searchQuery ? 'border-primary bg-muted text-primary' : '',
             )}
-            aria-label="Search"
+            aria-label="Search files and folders"
           >
             <Search className="size-3.5 shrink-0" />
           </button>
 
           {/* Mobile Fullscreen Search Overlay */}
           {isSearchExpanded && (
-            <div className="absolute inset-x-2 inset-y-1.5 z-30 flex md:hidden items-center bg-background border border-border rounded-md px-2.5 shadow-md">
+            <div
+              className="absolute right-2 inset-y-1.5 z-30 flex md:hidden items-center bg-background border border-border rounded-md px-2.5 shadow-overlay"
+              style={{ left: 'max(0.5rem, var(--header-offset, 0px))' }}
+            >
               <Search className="size-4 text-muted-foreground shrink-0 mr-2" />
               <input
                 type="text"
+                aria-label="Search files and folders"
                 placeholder="Search files & folders..."
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="flex-1 bg-transparent border-none text-12 text-foreground placeholder:text-muted-foreground outline-none"
+                className="flex-1 min-w-0 bg-transparent border-none text-12 text-foreground placeholder:text-muted-foreground outline-none"
                 autoFocus
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="p-1 text-muted-foreground hover:text-foreground mr-1"
+                  className="p-1 text-muted-foreground hover:text-foreground mr-1 cursor-pointer"
                   aria-label="Clear query"
                 >
                   <Plus className="size-3.5 rotate-45 shrink-0" />
@@ -239,7 +244,7 @@ export default function Topbar({
               <button
                 type="button"
                 onClick={() => collapseSearch(searchQuery)}
-                className="text-12 text-primary font-medium px-1.5 py-1 rounded hover:bg-muted"
+                className="text-12 text-primary font-medium px-1.5 py-1 rounded-sm hover:bg-muted cursor-pointer shrink-0"
               >
                 Done
               </button>

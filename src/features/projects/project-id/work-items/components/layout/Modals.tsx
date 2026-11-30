@@ -2,25 +2,32 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/shared/components/ui/dialog';
-import { Button } from '@/shared/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import type {
   ModalState,
   ModalsProps,
   DeleteModalProps,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 
 const CreateModal = dynamic(
-  () => import('@/features/projects/project-id/work-items/components/modals/CreateModal').then((m) => m.CreateModal),
+  () =>
+    import('@/features/projects/project-id/work-items/components/modals/CreateModal').then(
+      (m) => m.CreateModal
+    ),
   { ssr: false }
 );
 const DetailModal = dynamic(
-  () => import('@/features/projects/project-id/work-items/components/modals/DetailModal').then((m) => m.DetailModal),
+  () =>
+    import('@/features/projects/project-id/work-items/components/modals/DetailModal').then(
+      (m) => m.DetailModal
+    ),
   { ssr: false }
 );
 const AnalyticsDrawer = dynamic(
-  () => import('@/features/projects/project-id/work-items/components/analytics/AnalyticsDrawer').then((m) => m.AnalyticsDrawer),
+  () =>
+    import(
+      '@/features/projects/project-id/work-items/components/AnalyticsDrawer'
+    ).then((m) => m.AnalyticsDrawer),
   { ssr: false }
 );
 
@@ -34,46 +41,25 @@ export function DeleteModal({
   isDeleting = false,
 }: DeleteModalProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full max-w-md p-6 gap-4 rounded-md border border-border bg-background shadow-raised-200">
-        <DialogHeader className="text-left space-y-1.5">
-          <DialogTitle className="text-16 font-semibold text-foreground">
-            Delete work item
-          </DialogTitle>
-          <DialogDescription className="text-13 text-foreground/70">
-            Are you sure you want to delete &quot;{item?.title || 'this work item'}&quot;? This action cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogFooter className="flex items-center justify-end gap-2 pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isDeleting}
-            className="h-8 px-3 text-13 font-medium rounded-md text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={onConfirm}
-            disabled={isDeleting}
-            className="h-8 px-3 text-13 font-medium rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring inline-flex items-center gap-1.5"
-          >
-            {isDeleting && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none shrink-0" />}
-            <span>{isDeleting ? 'Deleting...' : 'Delete work item'}</span>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDeleteDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Delete work item"
+      description="This work item will be permanently removed. This action cannot be undone."
+      itemName={item?.title || item?.identifier}
+      confirmLabel="Delete work item"
+      loadingLabel="Deleting..."
+      onConfirm={onConfirm}
+      isLoading={isDeleting}
+      variant="destructive"
+    />
   );
 }
 
 export function Modals({
   modal,
   onCloseModal,
+  onSelectItem,
   columns,
   members,
   project,
@@ -98,7 +84,6 @@ export function Modals({
 
   return (
     <>
-      {/* Analytics Drawer */}
       {isAnalyticsOpen && (
         <AnalyticsDrawer
           isOpen={isAnalyticsOpen}
@@ -111,7 +96,6 @@ export function Modals({
         />
       )}
 
-      {/* Work Item Create Dialog */}
       {modal.type === 'create' && (
         <CreateModal
           open={true}
@@ -126,7 +110,6 @@ export function Modals({
         />
       )}
 
-      {/* Work Item Detail Dialog */}
       {modal.type === 'detail' && (
         <DetailModal
           open={true}
@@ -137,13 +120,13 @@ export function Modals({
           members={members}
           availableItems={allItems}
           onSave={onSaveItem}
+          onSelectItem={onSelectItem}
           onDelete={onDeleteItem}
           onDuplicate={modal.item.id ? onDuplicateItem : undefined}
           isReadOnly={isReadOnly}
         />
       )}
 
-      {/* Work Item Delete Confirmation Modal */}
       {modal.type === 'delete' && (
         <DeleteModal
           open={true}

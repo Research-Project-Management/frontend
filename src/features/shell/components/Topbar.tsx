@@ -6,6 +6,7 @@ import { useAiCompanionStore } from '@/features/ai';
 import { usePathname } from 'next/navigation';
 import AccountDropdown from './AccountDropdown';
 import SpaceSwitcher from './SpaceSwitcher';
+import { StickyRailIcon, emitOpenStickiesModal } from './StickyDockParts';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
 
 export default function Topbar() {
@@ -33,12 +34,12 @@ export default function Topbar() {
       className='relative flex h-11 max-h-11 w-full shrink-0 items-center justify-between bg-muted px-2.5 sm:px-3 select-none gap-2'
     >
       {/* Left: Space Switcher (Personal Space vs Project Spaces) */}
-      <div className='flex items-center justify-start shrink-0 relative z-10'>
+      <div className='flex items-center justify-start min-w-0 max-w-[136px] sm:max-w-none shrink relative z-10'>
         <SpaceSwitcher />
       </div>
 
       {/* Center: Search box mathematically centered on desktop, fluid on mobile */}
-      <div className='flex-1 max-w-[200px] sm:max-w-[300px] md:max-w-[340px] lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:w-full lg:px-4 pointer-events-none'>
+      <div className='flex-1 min-w-[76px] max-w-[200px] sm:max-w-[300px] md:max-w-[340px] lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:w-full lg:px-4 pointer-events-none'>
         <button
           type='button'
           onClick={() => emitAppEvent(APP_EVENTS.OPEN_QUICK_SEARCH)}
@@ -52,8 +53,17 @@ export default function Topbar() {
         </button>
       </div>
 
-      {/* Right: User Avatar */}
-      <div className='flex items-center justify-end gap-1.5 shrink-0 relative z-10'>
+      {/* Right: Mobile Stickies Trigger + User Avatar */}
+      <div className='flex items-center justify-end gap-1 sm:gap-1.5 shrink-0 relative z-10'>
+        <button
+          type='button'
+          onClick={emitOpenStickiesModal}
+          aria-label='Your stickies'
+          title='Your stickies'
+          className='md:hidden relative flex items-center justify-center size-8 rounded-md text-foreground transition-colors hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden'
+        >
+          <StickyRailIcon className='size-4 shrink-0 text-foreground' />
+        </button>
         <AccountDropdown align='end' />
       </div>
     </nav>

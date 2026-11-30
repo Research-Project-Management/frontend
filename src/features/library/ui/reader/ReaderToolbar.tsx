@@ -208,7 +208,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       className="@container/toolbar relative h-10 shrink-0 border-b border-border bg-background px-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 select-none z-20 text-12 font-sans overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap"
     >
       {/* ── 1. LEFT CLUSTER (.start): Sidebar | Zoom | Back | Page Nav ── */}
-      <div className="flex items-center gap-1 justify-self-start shrink-0">
+      <div className="flex items-center gap-1.5 justify-self-start shrink-0">
         <ToolbarIconButton
           onClick={onToggleSidebar}
           ariaLabel={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
@@ -326,7 +326,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
                 e.currentTarget.blur();
               }
             }}
-            className="w-9 h-6 text-center text-11 font-mono rounded-md border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-9 max-md:w-10 h-6 text-center text-11 max-md:text-16 font-mono rounded-md border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             aria-label="Current page number"
           />
           <span className="text-muted-foreground text-11 font-mono">/</span>
@@ -337,7 +337,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       </div>
 
       {/* ── 2. CENTER CLUSTER (.center.tools): Annotation Tools + Color + Tool Lock ── */}
-      <div className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-md border border-border justify-self-center shrink-0">
+      <div className="flex items-center gap-1.5 bg-muted px-1.5 py-0.5 rounded-md border border-border justify-self-center shrink-0">
         <ToolbarIconButton
           onClick={() => {
             onSelectTool?.("select");
@@ -407,7 +407,7 @@ export const ReaderToolbar = memo(function ReaderToolbar({
       </div>
 
       {/* ── 3. RIGHT CLUSTER (.end): Appearance (Aa) | Find (Ctrl+F) | Inspector Toggle ── */}
-      <div className="flex items-center gap-1 justify-self-end shrink-0">
+      <div className="flex items-center gap-1.5 justify-self-end shrink-0">
         {splitMode !== "none" && onSelectSplitMode && (
           <ToolbarIconButton
             onClick={() => onSelectSplitMode("none")}

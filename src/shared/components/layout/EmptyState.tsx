@@ -63,8 +63,8 @@ export function EmptyState({
       className={cn(
         'flex flex-col items-center justify-center text-center',
         inline
-          ? 'p-8'
-          : 'rounded-md p-12',
+          ? 'p-6 sm:p-8'
+          : 'rounded-md border border-dashed border-border bg-card p-6 sm:p-12',
         className,
       )}
     >

@@ -538,6 +538,12 @@ export default function Viewer({
     fitMode: normalizedFitMode,
     viewMode,
   });
+  const renderedRowWidth =
+    viewMode === "spread" && numPages > 1
+      ? effectivePageWidth * 2 + 16
+      : effectivePageWidth;
+  const needsHorizontalScroll =
+    currentZoom > 1.0 || renderedRowWidth > containerWidth;
 
   useEffect(() => {
     if (isSuspended) return;
@@ -671,6 +677,7 @@ export default function Viewer({
         onScroll={handleScroll}
         onWheel={() => { programmaticScrollTargetRef.current = null; }}
         onTouchMove={() => { programmaticScrollTargetRef.current = null; }}
+        onTouchEnd={interaction.handleMouseUpCombined}
         onMouseUp={interaction.handleMouseUpCombined}
         onMouseDown={(e) => {
           programmaticScrollTargetRef.current = null;
@@ -688,8 +695,8 @@ export default function Viewer({
         }}
         className={cn(
           "flex-1 w-full relative bg-canvas pdf-custom-selection",
-          currentZoom > 1.0
-            ? "overflow-auto"
+          needsHorizontalScroll
+            ? "overflow-x-auto overflow-y-auto"
             : "overflow-y-auto overflow-x-hidden",
           interactionMode === "hand"
             ? "cursor-grab active:cursor-grabbing select-none"
@@ -724,9 +731,9 @@ export default function Viewer({
             )}
           </div>
         ) : sharedPdfDocProxy && isPdfDocumentValid(sharedPdfDocProxy) ? (
-          <div className="w-full min-w-full flex flex-col items-center">
+          <div className="w-max min-w-full flex flex-col items-center">
             {viewMode === "spread" ? (
-              <div className="w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
+              <div className="min-w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
                 {spreadPairs.map(([p1, p2]) => (
                   <div key={p1} className="flex flex-row justify-center items-start gap-4">
                     {renderPageCard(p1)}
@@ -735,11 +742,11 @@ export default function Viewer({
                 ))}
               </div>
             ) : viewMode === "single" ? (
-              <div className="w-full flex flex-col items-center min-h-full justify-center">
+              <div className="min-w-full flex flex-col items-center min-h-full justify-center">
                 {renderPageCard(Math.min(Math.max(1, visiblePage), numPages || 1))}
               </div>
             ) : (
-              <div className="w-full flex flex-col items-center gap-0 pb-8">
+              <div className="min-w-full flex flex-col items-center gap-0 pb-8">
                 {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => renderPageCard(pageNum))}
               </div>
             )}
@@ -754,13 +761,13 @@ export default function Viewer({
                 else scrollToPage(pageNumber);
               }
             }}
-            className="w-full min-w-full flex flex-col items-center"
+            className="w-max min-w-full flex flex-col items-center"
             onLoadSuccess={onDocumentLoadSuccess} onLoadError={onDocumentLoadError}
-            loading={<div className="w-full flex flex-col items-center pb-8"><DocumentPageSkeleton width={effectivePageWidth} /></div>}
+            loading={<div className="min-w-full flex flex-col items-center pb-8"><DocumentPageSkeleton width={effectivePageWidth} /></div>}
           >
             {pdfDocument && numPages > 0 ? (
               viewMode === "spread" ? (
-                <div className="w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
+                <div className="min-w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
                   {spreadPairs.map(([p1, p2]) => (
                     <div key={p1} className="flex flex-row justify-center items-start gap-4">
                       {renderPageCard(p1)}
@@ -769,11 +776,11 @@ export default function Viewer({
                   ))}
                 </div>
               ) : viewMode === "single" ? (
-                <div className="w-full flex flex-col items-center min-h-full justify-center">
+                <div className="min-w-full flex flex-col items-center min-h-full justify-center">
                   {renderPageCard(Math.min(Math.max(1, visiblePage), numPages || 1))}
                 </div>
               ) : (
-                <div className="w-full flex flex-col items-center gap-0 pb-8">
+                <div className="min-w-full flex flex-col items-center gap-0 pb-8">
                   {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => renderPageCard(pageNum))}
                 </div>
               )

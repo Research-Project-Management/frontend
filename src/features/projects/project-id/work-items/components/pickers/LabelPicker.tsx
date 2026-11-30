@@ -1,25 +1,71 @@
 'use client';
 
-import React, { useState, useMemo, type Dispatch, type SetStateAction } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { Tag, Search, Check } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/shared/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import { useLabelsQuery } from '@/features/projects/project-id/work-items/hooks/use-work-item';
-import type { Label } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type {
+  Label,
+  LabelPickerProps,
+} from '@/features/projects/project-id/work-items/types/item.types';
+
+export type { LabelPickerProps };
 
 export function LabelTagIcon({ className }: { className?: string }) {
   return <Tag className={cn('size-3.5 shrink-0 text-foreground', className)} />;
 }
 
-import type { LabelPickerProps } from '@/features/projects/project-id/work-items/types/work-item.types';
-
-export type { LabelPickerProps };
+export function LabelChip({
+  name,
+  color,
+  size = 'sm',
+  maxWidthClass = 'max-w-[130px]',
+  className,
+}: {
+  name: string;
+  color?: string | null;
+  size?: 'sm' | 'md';
+  maxWidthClass?: string;
+  className?: string;
+}) {
+  const resolvedColor = color || '#6E6E6E';
+  return (
+    <span
+      title={name}
+      style={{
+        backgroundColor: `color-mix(in srgb, ${resolvedColor} 14%, transparent)`,
+        borderColor: `color-mix(in srgb, ${resolvedColor} 26%, transparent)`,
+        color: `color-mix(in srgb, ${resolvedColor} 68%, var(--foreground))`,
+      }}
+      className={cn(
+        'inline-flex items-center rounded-sm border font-medium leading-none shrink-0 transition-colors',
+        size === 'md' ? 'h-6 px-2 text-11' : 'h-5 px-1.5 text-11',
+        maxWidthClass,
+        className
+      )}
+    >
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
 
 export function LabelPicker({
   labels = [],
   setLabels,
+  selectedLabelIds,
+  onToggleLabel,
   actionBtnClass,
   open,
   onOpenChange,
@@ -33,7 +79,13 @@ export function LabelPicker({
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = open !== undefined ? open : internalOpen;
   const setIsOpen = onOpenChange !== undefined ? onOpenChange : setInternalOpen;
-  const [labelSearch, setLabelSearch] = useState('');
+
+  const activeIds = useMemo<string[]>(() => {
+    if (Array.isArray(selectedLabelIds)) return selectedLabelIds;
+    return labels
+      .map((item) => (typeof item === 'string' ? item : item.id))
+      .filter(Boolean);
+  }, [selectedLabelIds, labels]);
 
   const { data: rawLabels } = useLabelsQuery(projectId, 'work_item', {
     enabled: Boolean(projectId) && isOpen,
@@ -46,13 +98,11 @@ export function LabelPicker({
     return [];
   }, [rawLabels]);
 
-  const filteredLabels = useMemo(() => {
-    const q = labelSearch.trim().toLowerCase();
-    if (!q) return labelList;
-    return labelList.filter((l) => (l.name || '').toLowerCase().includes(q));
-  }, [labelList, labelSearch]);
-
   const toggleLabel = (labelId: string) => {
+    if (onToggleLabel) {
+      onToggleLabel(labelId);
+      return;
+    }
     setLabels?.((prev) =>
       prev.includes(labelId) ? prev.filter((id) => id !== labelId) : [...prev, labelId]
     );
@@ -63,72 +113,69 @@ export function LabelPicker({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild disabled={isDisabled}>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            'h-7 px-2.5 text-xs font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
-            iconOnly && 'size-6 p-0 justify-center gap-0',
-            actionBtnClass,
-            isOpen && 'bg-muted border-border',
-            labels.length > 0 && 'font-medium'
-          )}
-          title={labels.length > 0 ? `Labels (${labels.length})` : 'Labels'}
-        >
-          {children ? children : <LabelTagIcon className="size-3.5 shrink-0" />}
-          {!iconOnly && <span>{labels.length > 0 ? `Labels (${labels.length})` : 'Labels'}</span>}
-        </Button>
+        {children ? (
+          children
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(
+              'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
+              iconOnly && 'size-6 p-0 has-[>svg]:px-0 justify-center gap-0',
+              actionBtnClass,
+              isOpen && 'bg-muted border-border',
+              activeIds.length > 0 && 'font-medium'
+            )}
+            title={activeIds.length > 0 ? `Labels (${activeIds.length})` : 'Labels'}
+          >
+            <LabelTagIcon className="size-3.5 shrink-0" />
+            {!iconOnly && (
+              <span>{activeIds.length > 0 ? `Labels (${activeIds.length})` : 'Labels'}</span>
+            )}
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent
         align="start"
         side="bottom"
         sideOffset={4}
-        className="w-56 p-1.5 rounded-md border border-border bg-popover shadow-overlay z-100 flex flex-col"
+        collisionPadding={12}
+        className="w-56 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-background mb-1">
-          <Search className="size-3.5 text-muted-foreground shrink-0" />
-          <input
-            placeholder="Search labels..."
-            aria-label="Search labels"
-            value={labelSearch}
-            onChange={(e) => setLabelSearch(e.target.value)}
-            className="w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground text-foreground focus-visible:ring-1 focus-visible:ring-ring"
-            autoFocus
-          />
-        </div>
-        <div className="space-y-0.5 max-h-56 overflow-y-auto">
-          {filteredLabels.length === 0 ? (
-            <div className="py-2.5 text-center text-xs text-muted-foreground">
-              No labels found
-            </div>
-          ) : (
-            filteredLabels.map((label) => {
-              const isSelected = labels.includes(label.id);
-              return (
-                <button
-                  key={label.id}
-                  type="button"
-                  onClick={() => toggleLabel(label.id)}
-                  className={cn(
-                    'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors hover:bg-muted cursor-pointer text-left',
-                    isSelected && 'bg-muted text-foreground font-medium'
-                  )}
-                >
-                  <div className="flex items-center gap-2 truncate min-w-0">
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: label.color || '#0969DA' }}
+        <Command className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12">
+          <CommandInput placeholder="Search labels..." aria-label="Search labels" />
+          <CommandList className="max-h-56">
+            <CommandEmpty className="py-3 text-12">No labels found</CommandEmpty>
+            <CommandGroup className="p-1 [&_[cmdk-group-items]]:space-y-0.5">
+              {labelList.map((label) => {
+                const isSelected = activeIds.includes(label.id);
+                return (
+                  <CommandItem
+                    key={label.id}
+                    value={`${label.name} ${label.id}`}
+                    onSelect={() => toggleLabel(label.id)}
+                    className="flex items-center gap-2.5 px-2 py-1.5 text-12 font-normal cursor-pointer"
+                  >
+                    <Checkbox
+                      checked={isSelected}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="size-3.5 rounded-sm pointer-events-none shrink-0"
                     />
-                    <span className="truncate text-foreground">{label.name}</span>
-                  </div>
-                  {isSelected && <Check className="size-4 shrink-0 text-foreground" />}
-                </button>
-              );
-            })
-          )}
-        </div>
+                    <LabelChip
+                      name={label.name}
+                      color={label.color}
+                      maxWidthClass="max-w-[164px]"
+                    />
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
       </PopoverContent>
     </Popover>
   );
 }
-

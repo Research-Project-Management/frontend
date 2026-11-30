@@ -246,6 +246,7 @@ export function InspectorTabs({
                 onClick={onToggleInspector}
                 className="size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
                 aria-label={isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+                aria-expanded={isInspectorOpen}
               >
                 <PanelRight className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
               </button>
@@ -458,7 +459,7 @@ export function InspectorHeader({
               <button
                 type="button"
                 onClick={onClose}
-                className="md:hidden size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden"
+                className="lg:hidden size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 relative before:absolute before:-inset-2 lg:before:hidden"
                 aria-label="Close inspector"
               >
                 <X className="size-4 shrink-0" />

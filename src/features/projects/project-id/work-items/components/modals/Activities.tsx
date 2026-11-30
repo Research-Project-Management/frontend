@@ -3,11 +3,13 @@
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import { SmilePlus, History } from "lucide-react";
+import { SmilePlus } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 const URL_REGEX = /(https?:\/\/[^\s]+)/g;
@@ -29,7 +31,7 @@ function renderFormattedText(text: string, prefix: string) {
       return (
         <span
           key={`${prefix}-mention-${idx}`}
-          className="inline-flex items-center px-1.5 py-0.2 rounded bg-primary/10 text-primary font-medium text-11 align-baseline mx-0.5"
+          className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium text-11 align-baseline mx-0.5"
         >
           @{name}
         </span>
@@ -119,7 +121,7 @@ import type {
   ActivityEntry,
   ActivitiesProps,
   ActivityTab,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 
 export type {
   ActivityEntry,
@@ -142,8 +144,8 @@ export function Activities({
   canComment = true,
   isSavingComment = false,
   isUpdatingComment = false,
-  showDetailActivity,
-  setShowDetailActivity,
+  showDetailActivity: _showDetailActivity,
+  setShowDetailActivity: _setShowDetailActivity,
   activityLoading = false,
   activityError = false,
   activities,
@@ -161,7 +163,6 @@ export function Activities({
   const [isDeleteCommentRunning, setIsDeleteCommentRunning] = useState(false);
   const localTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const commentTextareaRef = passedRef ?? localTextareaRef;
-  const deleteCommentTimeoutRef = useRef<number | null>(null);
   const lastHandledFocusTokenRef = useRef(commentFocusToken);
   const hasObservedEditUpdatePendingRef = useRef(false);
 
@@ -170,8 +171,9 @@ export function Activities({
   const filteredActivities = useMemo(() => {
     if (activeTab === "all") return activities;
     if (activeTab === "comments") return activities.filter((a) => a.kind === "comment");
-    if (activeTab === "activity") return activities.filter((a) => a.kind !== "comment");
-    if (activeTab === "history") return activities.filter((a) => a.kind === "activity" || a.kind === "system");
+    if (activeTab === "activity" || activeTab === "history") {
+      return activities.filter((a) => a.kind !== "comment");
+    }
     return activities;
   }, [activities, activeTab]);
 
@@ -224,19 +226,15 @@ export function Activities({
   };
 
   const handleConfirmDeleteComment = () => {
-    if (!deleteCommentId) return;
-    if (isDeleteCommentRunning) return;
+    if (!deleteCommentId || isDeleteCommentRunning) return;
     setIsDeleteCommentRunning(true);
-
-    deleteCommentTimeoutRef.current = window.setTimeout(() => {
-      onDeleteComment(deleteCommentId);
-      setReactionPickerCommentId((current) => (current === deleteCommentId ? null : current));
-      if (editingCommentId === deleteCommentId) {
-        handleCancelEditComment();
-      }
-      setDeleteCommentId(null);
-      setIsDeleteCommentRunning(false);
-    }, 160);
+    onDeleteComment(deleteCommentId);
+    setReactionPickerCommentId((current) => (current === deleteCommentId ? null : current));
+    if (editingCommentId === deleteCommentId) {
+      handleCancelEditComment();
+    }
+    setDeleteCommentId(null);
+    setIsDeleteCommentRunning(false);
   };
 
   const handlePickReaction = (commentId: string, emoji: string) => {
@@ -281,153 +279,120 @@ export function Activities({
     setEditSubmittingCommentId(null);
   }, [isEditCommentSubmitRequested, isUpdatingComment]);
 
-  useEffect(() => {
-    return () => {
-      if (deleteCommentTimeoutRef.current) {
-        window.clearTimeout(deleteCommentTimeoutRef.current);
-      }
-    };
-  }, []);
+  const effectiveTab = activeTab === "history" ? "activity" : activeTab;
+  const showCommentComposer = effectiveTab !== "activity";
+  const isComposerExpanded = showCommentActions || Boolean(commentText.trim());
+  const tabTriggerClass =
+    "h-6 px-2.5 py-0.5 rounded-md text-11 border-0 shadow-none bg-transparent text-muted-foreground font-normal hover:text-foreground hover:bg-muted/50 data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:font-medium dark:data-[state=active]:bg-muted dark:data-[state=active]:border-transparent cursor-pointer gap-1";
 
   return (
-    <div className="w-full flex flex-col space-y-3.5">
-      {/* Plane Style Filter Tabs Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-border flex-wrap gap-2">
-        <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-md border border-border">
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className={cn(
-              "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
-              activeTab === "all"
-                ? "bg-background text-foreground font-semibold"
-                : "text-foreground/70 hover:text-foreground hover:bg-muted/60"
-            )}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("activity")}
-            className={cn(
-              "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1",
-              activeTab === "activity"
-                ? "bg-background text-foreground font-semibold"
-                : "text-foreground/70 hover:text-foreground hover:bg-muted/60"
-            )}
-          >
-            <span>Activity</span>
-            {activityCount > 0 && (
-              <span className="text-10 text-foreground/70 tabular-nums">({activityCount})</span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("comments")}
-            className={cn(
-              "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1",
-              activeTab === "comments"
-                ? "bg-background text-foreground font-semibold"
-                : "text-foreground/70 hover:text-foreground hover:bg-muted/60"
-            )}
-          >
-            <span>Comments</span>
-            {commentCount > 0 && (
-              <span className="text-10 text-foreground/70 tabular-nums">({commentCount})</span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("history")}
-            className={cn(
-              "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
-              activeTab === "history"
-                ? "bg-background text-foreground font-semibold"
-                : "text-foreground/70 hover:text-foreground hover:bg-muted/60"
-            )}
-          >
-            History
-          </button>
-        </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-6 px-2 text-11 font-medium text-foreground/70 hover:text-foreground hover:bg-muted cursor-pointer shadow-none rounded-md"
-          onClick={() => setShowDetailActivity((prev) => !prev)}
+    <div className="w-full flex flex-col space-y-3">
+      {/* Filter Tabs Header (frameless pills: active = muted pill, inactive = plain text) */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <span className="text-12 font-medium text-foreground tracking-tight">Activity</span>
+        <Tabs
+          value={effectiveTab}
+          onValueChange={(value) => setActiveTab(value as ActivityTab)}
         >
-          {showDetailActivity ? "Hide details" : "Show details"}
-        </Button>
+          <TabsList className="h-7 p-0 bg-transparent gap-1 rounded-none border-0 shadow-none">
+            <TabsTrigger value="all" className={tabTriggerClass}>
+              All
+            </TabsTrigger>
+            <TabsTrigger value="comments" className={tabTriggerClass}>
+              <span>Comments</span>
+              {commentCount > 0 && (
+                <span className="text-10 text-muted-foreground font-mono tabular-nums">{commentCount}</span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="activity" className={tabTriggerClass}>
+              <span>Updates</span>
+              {activityCount > 0 && (
+                <span className="text-10 text-muted-foreground font-mono tabular-nums">{activityCount}</span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
-      {/* Write Comment Box */}
-      <div className="space-y-2">
-        <Textarea
-          ref={commentTextareaRef as React.Ref<HTMLTextAreaElement>}
-          value={commentText}
-          onChange={(e) => {
-            if (!canComment) return;
-            setCommentText(e.target.value);
-            onCommentCaretChange?.(e.target.selectionStart ?? e.target.value.length);
-            setShowCommentActions(true);
-          }}
-          onSelect={(e) => {
-            if (!canComment) return;
-            onCommentCaretChange?.(e.currentTarget.selectionStart ?? 0);
-            setShowCommentActions(true);
-          }}
-          onFocus={(e) => {
-            if (!canComment) return;
-            onCommentCaretChange?.(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
-            setShowCommentActions(true);
-          }}
-          onBlur={(e) => {
-            if (!canComment) return;
-            const nextFocused = e.relatedTarget as HTMLElement | null;
-            if (nextFocused?.closest("[data-comment-actions='true']")) return;
-            if (!commentText.trim()) {
-              setShowCommentActions(false);
-            }
-          }}
-          placeholder={canComment ? "Write a comment..." : "Save card before commenting"}
-          disabled={!canComment || isReadOnly}
-          className={cn(
-            "min-h-[64px] rounded-md border border-border bg-background p-3 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring resize-none transition-colors leading-relaxed",
-            (!canComment || isReadOnly) && "cursor-not-allowed bg-muted"
-          )}
-          rows={2}
-        />
+      {/* Write Comment Box (shown only on All & Comments tabs, omitted on Updates) */}
+      {showCommentComposer && (
+        <div className="space-y-2">
+          <Textarea
+            ref={commentTextareaRef as React.Ref<HTMLTextAreaElement>}
+            value={commentText}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                e.preventDefault();
+                handleSaveComment();
+              } else if (e.key === "Escape" && !commentText.trim()) {
+                setShowCommentActions(false);
+              }
+            }}
+            onChange={(e) => {
+              if (!canComment) return;
+              setCommentText(e.target.value);
+              onCommentCaretChange?.(e.target.selectionStart ?? e.target.value.length);
+              setShowCommentActions(true);
+            }}
+            onSelect={(e) => {
+              if (!canComment) return;
+              onCommentCaretChange?.(e.currentTarget.selectionStart ?? 0);
+              setShowCommentActions(true);
+            }}
+            onFocus={(e) => {
+              if (!canComment) return;
+              onCommentCaretChange?.(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+              setShowCommentActions(true);
+            }}
+            onBlur={(e) => {
+              if (!canComment) return;
+              const nextFocused = e.relatedTarget as HTMLElement | null;
+              if (nextFocused?.closest("[data-comment-actions='true']")) return;
+              if (!commentText.trim()) {
+                setShowCommentActions(false);
+              }
+            }}
+            placeholder={canComment ? "Leave a comment..." : "Save card before commenting"}
+            disabled={!canComment || isReadOnly}
+            className={cn(
+              "rounded-md border border-border bg-surface/40 focus:bg-background px-3 py-2 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring resize-none transition-[min-height,background-color,border-color] duration-150 leading-relaxed",
+              isComposerExpanded ? "min-h-[76px]" : "min-h-[38px]",
+              (!canComment || isReadOnly) && "cursor-not-allowed bg-muted"
+            )}
+            rows={isComposerExpanded ? 3 : 1}
+          />
 
-        {canComment && !isReadOnly && (showCommentActions || Boolean(commentText.trim())) ? (
-          <div
-            className="flex items-center gap-1.5 justify-end"
-            data-comment-actions="true"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-              onClick={handleCancelComment}
-              disabled={isSavingComment}
+          {canComment && !isReadOnly && (showCommentActions || Boolean(commentText.trim())) ? (
+            <div
+              className="flex items-center gap-1.5 justify-end"
+              data-comment-actions="true"
             >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground hover:bg-primary-hover"
-              onClick={handleSaveComment}
-              disabled={!commentText.trim() || isSavingComment}
-            >
-              {isSavingComment ? (
-                <span className="inline-block size-3 animate-spin motion-reduce:animate-none rounded-full border-2 border-background border-t-transparent mr-1" />
-              ) : null}
-              Comment
-            </Button>
-          </div>
-        ) : null}
-      </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+                onClick={handleCancelComment}
+                disabled={isSavingComment}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground hover:bg-primary-hover"
+                onClick={handleSaveComment}
+                disabled={!commentText.trim() || isSavingComment}
+              >
+                {isSavingComment ? (
+                  <span className="inline-block size-3 animate-spin motion-reduce:animate-none rounded-full border-2 border-background border-t-transparent mr-1" />
+                ) : null}
+                Comment
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* Activity Timeline List */}
       <div className="space-y-3 pt-1">
@@ -454,7 +419,7 @@ export function Activities({
         ) : null}
 
         {filteredActivities.length > 0 ? (
-          <div className="space-y-3 max-h-[480px] overflow-y-auto pr-0.5">
+          <div className="space-y-2 max-h-[480px] overflow-y-auto pr-0.5">
             {filteredActivities.map((item) => {
               const isComment = item.kind === "comment";
               const isEditing = editingCommentId === item.id;
@@ -463,135 +428,150 @@ export function Activities({
                 isEditCommentSubmitRequested &&
                 editSubmittingCommentId === item.id;
 
+              if (!isComment) {
+                return (
+                  <div key={item.id} className="flex items-center gap-2 py-1 text-12">
+                    <Avatar className="size-5 shrink-0">
+                      <AvatarImage src={item.avatarUrl || undefined} />
+                      <AvatarFallback className="bg-muted text-10 font-medium text-muted-foreground">
+                        {item.authorInitials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <p className="min-w-0 flex-1 truncate text-muted-foreground">
+                      <span className="font-medium text-foreground">{item.author}</span>{' '}
+                      <span>{item.content}</span>
+                    </p>
+                    <span className="text-11 text-muted-foreground/80 shrink-0 tabular-nums">
+                      {item.timestamp}
+                    </span>
+                  </div>
+                );
+              }
+
               return (
-                <div key={item.id} className="flex items-start gap-2.5 text-xs">
+                <div key={item.id} className="flex items-start gap-2.5 py-1 text-xs">
                   <Avatar className="size-6 shrink-0 mt-0.5">
                     <AvatarImage src={item.avatarUrl || undefined} />
-                    <AvatarFallback className="bg-muted text-10 font-semibold text-foreground">
+                    <AvatarFallback className="bg-muted text-11 font-semibold text-foreground">
                       {item.authorInitials}
                     </AvatarFallback>
                   </Avatar>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    {isComment ? (
-                      <>
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <span className="font-semibold text-foreground truncate">{item.author}</span>
-                          <span className="text-10 text-foreground/70">{item.timestamp}</span>
-                        </div>
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="font-semibold text-foreground truncate">{item.author}</span>
+                      <span className="text-11 text-muted-foreground">{item.timestamp}</span>
+                    </div>
 
-                        {isEditing ? (
-                          <div className="space-y-1.5">
-                            <Textarea
-                              value={editingCommentText}
-                              onChange={(e) => setEditingCommentText(e.target.value)}
-                              className="min-h-[50px] rounded-md border border-border bg-card p-2 text-13 text-foreground placeholder:text-muted-foreground shadow-none resize-none focus-visible:ring-1 focus-visible:ring-ring"
-                              disabled={isSubmittingEdit}
-                              autoFocus
-                            />
-                            <div className="flex items-center gap-1.5 justify-end">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 px-2.5 text-12 font-medium text-foreground hover:bg-muted rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-                                onClick={handleCancelEditComment}
-                                disabled={isSubmittingEdit}
-                              >
-                                Cancel
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-7 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground hover:bg-primary-hover"
-                                onClick={handleSaveEditedComment}
-                                disabled={!editingCommentText.trim() || isSubmittingEdit}
-                              >
-                                {isSubmittingEdit ? (
-                                  <span className="inline-block size-2.5 animate-spin motion-reduce:animate-none rounded-full border-2 border-background border-t-transparent mr-1" />
-                                ) : null}
-                                Save
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="rounded-md border border-border bg-muted/60 px-3 py-2 text-xs leading-relaxed text-foreground shadow-none whitespace-pre-wrap break-words">
-                              {renderCommentContent(item.content, attachmentLinks)}
-                            </div>
-                            {item.reactionEmoji ? (
-                              <div className="inline-flex items-center rounded-md border border-border bg-background px-1.5 py-0.5 text-11">
-                                {item.reactionEmoji}
-                              </div>
+                    {isEditing ? (
+                      <div className="space-y-1.5">
+                        <Textarea
+                          value={editingCommentText}
+                          onChange={(e) => setEditingCommentText(e.target.value)}
+                          className="min-h-[50px] rounded-md border border-border bg-card p-2 text-13 text-foreground placeholder:text-muted-foreground shadow-none resize-none focus-visible:ring-1 focus-visible:ring-ring"
+                          disabled={isSubmittingEdit}
+                          autoFocus
+                        />
+                        <div className="flex items-center gap-1.5 justify-end">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2.5 text-12 font-medium text-foreground hover:bg-muted rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+                            onClick={handleCancelEditComment}
+                            disabled={isSubmittingEdit}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-7 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground hover:bg-primary-hover"
+                            onClick={handleSaveEditedComment}
+                            disabled={!editingCommentText.trim() || isSubmittingEdit}
+                          >
+                            {isSubmittingEdit ? (
+                              <span className="inline-block size-2.5 animate-spin motion-reduce:animate-none rounded-full border-2 border-background border-t-transparent mr-1" />
                             ) : null}
+                            Save
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="rounded-md border border-border/80 bg-surface/60 px-3 py-2 text-13 leading-relaxed text-foreground shadow-none whitespace-pre-wrap break-words">
+                          {renderCommentContent(item.content, attachmentLinks)}
+                        </div>
+                        {item.reactionEmoji ? (
+                          <div className="inline-flex items-center rounded-md border border-border bg-background px-1.5 py-0.5 text-11">
+                            {item.reactionEmoji}
+                          </div>
+                        ) : null}
 
-                            <div className="relative inline-flex items-center gap-1.5 text-10 text-foreground/70">
+                        <div className="relative inline-flex items-center gap-1.5 text-11 text-muted-foreground">
+                          <Popover
+                            open={reactionPickerCommentId === item.id}
+                            onOpenChange={(nextOpen) =>
+                              setReactionPickerCommentId(nextOpen ? item.id : null)
+                            }
+                          >
+                            <PopoverTrigger asChild>
                               <button
                                 type="button"
                                 disabled={isReadOnly}
                                 className={cn(
-                                  "inline-flex size-5 items-center justify-center rounded-md text-foreground transition-colors focus:outline-none relative before:absolute before:-inset-2 md:before:hidden",
+                                  "inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden",
                                   isReadOnly ? "cursor-not-allowed opacity-30" : "hover:bg-muted cursor-pointer"
                                 )}
                                 aria-label="Open reaction picker"
                                 title="Open reaction picker"
-                                onClick={() =>
-                                  setReactionPickerCommentId((current) =>
-                                    current === item.id ? null : item.id
-                                  )
-                                }
                               >
-                                <SmilePlus className="size-3 text-foreground" />
+                                <SmilePlus className="size-3" />
                               </button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              side="top"
+                              align="start"
+                              sideOffset={4}
+                              className="w-auto p-1 flex items-center gap-0.5 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay"
+                            >
+                              {reactionOptions.map((emoji) => (
+                                <button
+                                  key={emoji}
+                                  type="button"
+                                  className="flex size-7 items-center justify-center rounded-md text-base transition-colors hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                  onClick={() => handlePickReaction(item.id, emoji)}
+                                  aria-label={`Pick reaction ${emoji}`}
+                                >
+                                  {emoji}
+                                </button>
+                              ))}
+                            </PopoverContent>
+                          </Popover>
 
-                              {!isReadOnly && (item.permissions?.canEdit ?? true) ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="hover:text-foreground cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
-                                    onClick={() => handleStartEditComment(item.id, item.content)}
-                                  >
-                                    Edit
-                                  </button>
-                                  <span>·</span>
-                                  <button
-                                    type="button"
-                                    className="hover:text-foreground cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
-                                    onClick={() => setDeleteCommentId(item.id)}
-                                  >
-                                    Delete
-                                  </button>
-                                </>
-                              ) : null}
-
-                              {reactionPickerCommentId === item.id ? (
-                                <div className="absolute bottom-full left-0 z-20 mb-1 rounded-md border border-border bg-popover text-popover-foreground px-1.5 py-0.5 flex items-center gap-0.5 shadow-overlay">
-                                  {reactionOptions.map((emoji) => (
-                                    <button
-                                      key={emoji}
-                                      type="button"
-                                      className="flex size-7 items-center justify-center rounded-md text-base transition-transform hover:scale-115 hover:bg-muted active:scale-95 cursor-pointer relative before:absolute before:-inset-1 md:before:hidden"
-                                      onClick={() => handlePickReaction(item.id, emoji)}
-                                      aria-label={`Pick reaction ${emoji}`}
-                                    >
-                                      {emoji}
-                                    </button>
-                                  ))}
-                                </div>
-                              ) : null}
-                            </div>
-                          </>
-                        )}
+                          {!isReadOnly && (item.permissions?.canEdit ?? false) ? (
+                            <button
+                              type="button"
+                              className="hover:text-foreground cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
+                              onClick={() => handleStartEditComment(item.id, item.content)}
+                            >
+                              Edit
+                            </button>
+                          ) : null}
+                          {!isReadOnly && (item.permissions?.canDelete ?? false) ? (
+                            <>
+                              {(item.permissions?.canEdit ?? false) && <span>·</span>}
+                              <button
+                                type="button"
+                                className="hover:text-destructive cursor-pointer transition-colors relative before:absolute before:-inset-1.5 md:before:hidden"
+                                onClick={() => setDeleteCommentId(item.id)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
                       </>
-                    ) : (
-                      <div className="text-xs leading-snug">
-                        <p className="text-foreground">
-                          <span className="font-semibold">{item.author}</span> {item.content}
-                        </p>
-                        <p className="text-10 text-foreground/70 mt-0.5">
-                          {item.timestamp}
-                        </p>
-                      </div>
                     )}
                   </div>
                 </div>
@@ -599,56 +579,23 @@ export function Activities({
             })}
           </div>
         ) : canComment ? (
-          <div className="py-6 text-center text-xs text-foreground/70">
-            No activity yet for {activeTab}
+          <div className="py-4 text-center text-12 text-muted-foreground">
+            No {activeTab === "comments" ? "comments" : activeTab === "activity" ? "updates" : "activity"} yet
           </div>
-        ) : (
-          <div className="py-6 text-center text-xs text-foreground/70">
-            Add a comment or view activity
-          </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Delete Comment Confirmation Dialog */}
-      <Dialog
-        open={!!deleteCommentId}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteCommentId)}
         onOpenChange={(open) => {
           if (!open) setDeleteCommentId(null);
         }}
-      >
-        <DialogContent className="max-w-xs rounded-md border border-border p-5 shadow-raised-200" showCloseButton={false}>
-          <DialogHeader className="space-y-1 text-left">
-            <DialogTitle className="text-16 font-semibold text-foreground">
-              Delete comment?
-            </DialogTitle>
-            <DialogDescription className="text-12 text-foreground/70">
-              This comment will be removed and cannot be recovered.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="flex items-center justify-end gap-2 pt-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 text-13 font-medium px-3 text-foreground hover:bg-muted rounded-md shadow-none cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-              onClick={() => setDeleteCommentId(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="h-8 text-13 font-medium px-3 shadow-none rounded-md cursor-pointer relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-              onClick={handleConfirmDeleteComment}
-              disabled={isDeleteCommentRunning}
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title="Delete comment?"
+        description="This comment will be removed and cannot be recovered."
+        confirmLabel="Delete"
+        isLoading={isDeleteCommentRunning}
+        onConfirm={handleConfirmDeleteComment}
+      />
     </div>
   );
 }

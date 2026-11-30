@@ -9,103 +9,49 @@ import {
   User,
   RotateCcw,
   CheckCircle2,
-  Flame,
-  ArrowUp,
-  Minus,
-  ArrowDown,
-  CircleOff,
   UserMinus,
   ChevronDown,
   Archive,
   Tag,
 } from 'lucide-react';
+import { addDays, format, endOfWeek } from 'date-fns';
 import { Button } from '@/shared/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import { Separator } from '@/shared/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
+import { LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import {
+  StatusIcon,
+  PrioritySignalBarsIcon,
+  UrgentPriorityBoxIcon,
+  HighPriorityBoxIcon,
+  MediumPriorityBoxIcon,
+  LowPriorityBoxIcon,
+  NonePriorityBoxIcon,
+} from '@/shared/components/icons';
 import type {
-  Column,
   Priority,
   ProjectMember,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { PRIORITY_CONFIG } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { addDays, format, endOfWeek } from 'date-fns';
-
-const PRIORITY_ICONS: Record<Priority, React.ElementType> = {
-  urgent: Flame,
-  high: ArrowUp,
-  medium: Minus,
-  low: ArrowDown,
-  none: CircleOff,
-};
-
-import type { BulkActionBarProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+  BulkActionBarProps,
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { PRIORITY_CONFIG } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { BulkActionBarProps };
 
-function BulkConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirmLabel,
-  loadingLabel,
-  onConfirm,
-  isUpdating,
-  destructive = false,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description: string;
-  confirmLabel: string;
-  loadingLabel: string;
-  onConfirm: () => void;
-  isUpdating: boolean;
-  destructive?: boolean;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full max-w-md p-6 gap-4 rounded-md border border-border bg-background shadow-raised-200">
-        <DialogHeader className="text-left space-y-1.5">
-          <DialogTitle className="text-16 font-semibold text-foreground">
-            {title}
-          </DialogTitle>
-          <DialogDescription className="text-13 text-foreground/70 mt-1.5 leading-normal">
-            {description}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="flex items-center justify-end gap-2 pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isUpdating}
-            className="relative h-8 px-3 text-12 font-medium rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-          >
-            Cancel
-          </Button>
-          <Button
-            variant={destructive ? 'destructive' : 'outline'}
-            size="sm"
-            onClick={() => {
-              onOpenChange(false);
-              onConfirm();
-            }}
-            disabled={isUpdating}
-            className={
-              destructive
-                ? 'relative h-8 px-3.5 text-12 font-medium rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-none cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden'
-                : 'relative h-8 px-3.5 text-12 font-medium rounded-md bg-background border border-border hover:bg-muted text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden'
-            }
-          >
-            {isUpdating ? loadingLabel : confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+const PRIORITY_ICONS: Record<Priority, React.ComponentType<{ className?: string }>> = {
+  urgent: UrgentPriorityBoxIcon,
+  high: HighPriorityBoxIcon,
+  medium: MediumPriorityBoxIcon,
+  low: LowPriorityBoxIcon,
+  none: NonePriorityBoxIcon,
+};
 
 export const BulkActionBar: React.FC<BulkActionBarProps> = ({
   selectedIds = [],
@@ -140,14 +86,14 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
 
   return createPortal(
     <>
-      <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-background/95 backdrop-blur-md border border-border rounded-md px-4 py-2 h-11 flex items-center gap-2 w-max max-w-[calc(100vw-2rem)] overflow-x-auto no-scrollbar shadow-overlay animate-in fade-in slide-in-from-bottom-3 duration-200 select-none">
+      <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-background/95 backdrop-blur-md border border-border rounded-md px-3.5 py-1.5 h-11 flex items-center gap-1.5 w-max max-w-[calc(100vw-2rem)] overflow-x-auto no-scrollbar shadow-overlay animate-in fade-in slide-in-from-bottom-3 duration-200 select-none">
         {/* Selection count badge */}
         <div className="flex items-center gap-1.5 bg-muted px-2 py-1 rounded-md text-12 font-medium text-foreground shrink-0">
           <span className="font-mono text-11 tabular-nums">{count} selected</span>
           <button
             type="button"
             onClick={onClearSelection}
-            className="text-foreground hover:bg-muted p-0.5 rounded-md cursor-pointer transition-colors relative before:absolute before:-inset-1 md:before:hidden"
+            className="text-muted-foreground hover:text-foreground hover:bg-background/60 p-0.5 rounded-sm cursor-pointer transition-colors relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring outline-none"
             title="Clear selection"
             aria-label="Clear selection"
           >
@@ -155,7 +101,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           </button>
         </div>
 
-        <div className="h-4 w-px bg-border shrink-0" />
+        <Separator orientation="vertical" className="h-4 mx-0.5" />
 
         {/* State Selector */}
         <DropdownMenu>
@@ -168,19 +114,25 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             >
               <CheckCircle2 className="size-3.5 text-foreground shrink-0" />
               <span>State</span>
-              <ChevronDown className="size-3 text-foreground shrink-0" />
+              <ChevronDown className="size-3 text-muted-foreground shrink-0" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="w-48 p-1 rounded-md border-border bg-popover shadow-overlay">
+          <DropdownMenuContent
+            align="center"
+            className="w-48 p-1 rounded-md border-border bg-popover shadow-overlay"
+          >
             {columns.map((col) => (
               <DropdownMenuItem
                 key={col.id}
                 onClick={() => onUpdateState(col.id)}
-                className="text-xs cursor-pointer flex items-center gap-2 py-1.5 rounded-md"
+                className="text-12 cursor-pointer flex items-center gap-2 py-1.5 rounded-md"
               >
-                <div
-                  className="size-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: col.accentColor || 'currentColor' }}
+                <StatusIcon
+                  id={col.id}
+                  title={col.title || col.name}
+                  group={col.group || col.slug}
+                  color={col.color || col.accentColor}
+                  className="size-3.5 shrink-0"
                 />
                 <span className="truncate">{col.title || col.name}</span>
               </DropdownMenuItem>
@@ -197,22 +149,25 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               disabled={isUpdating}
               className="h-8 text-12 font-medium text-foreground hover:bg-muted flex items-center gap-1.5 px-2.5 rounded-md cursor-pointer shrink-0 relative before:absolute before:-inset-1 md:before:hidden"
             >
-              <Flame className="size-3.5 text-foreground shrink-0" />
+              <PrioritySignalBarsIcon className="size-3.5 shrink-0" />
               <span>Priority</span>
-              <ChevronDown className="size-3 text-foreground shrink-0" />
+              <ChevronDown className="size-3 text-muted-foreground shrink-0" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="w-40 p-1 rounded-md border-border bg-popover shadow-overlay">
+          <DropdownMenuContent
+            align="center"
+            className="w-40 p-1 rounded-md border-border bg-popover shadow-overlay"
+          >
             {(Object.keys(PRIORITY_CONFIG) as Priority[]).map((pKey) => {
               const cfg = PRIORITY_CONFIG[pKey];
-              const Icon = PRIORITY_ICONS[pKey] || Minus;
+              const Icon = PRIORITY_ICONS[pKey] || NonePriorityBoxIcon;
               return (
                 <DropdownMenuItem
                   key={pKey}
                   onClick={() => onUpdatePriority(pKey)}
                   className="text-12 cursor-pointer flex items-center gap-2 py-1.5 rounded-md text-foreground"
                 >
-                  <Icon className="size-3.5 shrink-0 text-foreground" />
+                  <Icon className="size-3.5 shrink-0" />
                   <span>{cfg.label}</span>
                 </DropdownMenuItem>
               );
@@ -231,13 +186,16 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             >
               <User className="size-3.5 text-foreground shrink-0" />
               <span>Assignee</span>
-              <ChevronDown className="size-3 text-foreground shrink-0" />
+              <ChevronDown className="size-3 text-muted-foreground shrink-0" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="w-52 p-1 rounded-md border-border bg-popover shadow-overlay max-h-56 overflow-y-auto">
+          <DropdownMenuContent
+            align="center"
+            className="w-52 p-1 rounded-md border-border bg-popover shadow-overlay max-h-56 overflow-y-auto"
+          >
             <DropdownMenuItem
               onClick={() => onUpdateAssignee(null)}
-              className="text-12 cursor-pointer flex items-center gap-2 py-1.5 rounded-md text-foreground"
+              className="text-12 cursor-pointer flex items-center gap-2 py-1.5 rounded-md text-muted-foreground"
             >
               <UserMinus className="size-3.5 shrink-0" />
               <span>Unassign</span>
@@ -245,7 +203,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             <DropdownMenuSeparator />
             {members.map((m: ProjectMember) => {
               const u = m.user || m;
-              const memberId = m.id || m.userId || u.id;
+              const memberId = m.user?.id || m.userId || m.id || u.id;
               const name = u.name || 'Member';
               return (
                 <DropdownMenuItem
@@ -277,10 +235,13 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             >
               <Calendar className="size-3.5 text-foreground shrink-0" />
               <span>Due Date</span>
-              <ChevronDown className="size-3 text-foreground shrink-0" />
+              <ChevronDown className="size-3 text-muted-foreground shrink-0" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="w-44 p-1 rounded-md border-border bg-popover shadow-overlay">
+          <DropdownMenuContent
+            align="center"
+            className="w-44 p-1 rounded-md border-border bg-popover shadow-overlay"
+          >
             <DropdownMenuItem
               onClick={() => onUpdateDueDate(new Date().toISOString())}
               className="text-12 cursor-pointer py-1.5 rounded-md"
@@ -308,7 +269,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onUpdateDueDate(null)}
-              className="text-12 cursor-pointer py-1.5 rounded-md text-foreground"
+              className="text-12 cursor-pointer py-1.5 rounded-md text-muted-foreground"
             >
               Clear due date
             </DropdownMenuItem>
@@ -327,21 +288,24 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               >
                 <Tag className="size-3.5 text-foreground shrink-0" />
                 <span>Label</span>
-                <ChevronDown className="size-3 text-foreground shrink-0" />
+                <ChevronDown className="size-3 text-muted-foreground shrink-0" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="center" className="w-52 p-1 rounded-md border-border bg-popover shadow-overlay max-h-56 overflow-y-auto">
+            <DropdownMenuContent
+              align="center"
+              className="w-52 p-1 rounded-md border-border bg-popover shadow-overlay max-h-56 overflow-y-auto"
+            >
               {labels.map((lbl) => (
                 <DropdownMenuItem
                   key={lbl.id}
                   onClick={() => onAddLabel(lbl.id)}
                   className="text-12 cursor-pointer flex items-center gap-2 py-1.5 rounded-md"
                 >
-                  <div
-                    className="size-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: lbl.color || '#94a3b8' }}
+                  <LabelChip
+                    name={lbl.name}
+                    color={lbl.color}
+                    maxWidthClass="max-w-[172px]"
                   />
-                  <span className="truncate">{lbl.name}</span>
                 </DropdownMenuItem>
               ))}
               {onClearLabels && (
@@ -349,7 +313,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={onClearLabels}
-                    className="text-12 cursor-pointer py-1.5 rounded-md text-foreground"
+                    className="text-12 cursor-pointer py-1.5 rounded-md text-muted-foreground"
                   >
                     Clear all labels
                   </DropdownMenuItem>
@@ -359,9 +323,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           </DropdownMenu>
         )}
 
-        <div className="h-4 w-px bg-border shrink-0" />
+        <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-        {/* Bulk Restore Button (when viewing archived) */}
         {isArchivedView && onRestoreSelected && (
           <Button
             variant="ghost"
@@ -376,7 +339,6 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           </Button>
         )}
 
-        {/* Bulk Archive Button (when viewing active items) */}
         {!isArchivedView && onArchiveSelected && (
           <Button
             variant="ghost"
@@ -391,13 +353,12 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           </Button>
         )}
 
-        {/* Bulk Delete Button */}
         <Button
           variant="ghost"
           size="sm"
           disabled={isUpdating}
           onClick={() => setDeleteDialogOpen(true)}
-          className="h-8 text-12 font-medium text-foreground hover:bg-muted flex items-center gap-1.5 px-2.5 rounded-md cursor-pointer shrink-0 relative before:absolute before:-inset-1 md:before:hidden"
+          className="h-8 text-12 font-medium text-destructive hover:text-destructive hover:bg-destructive/10 flex items-center gap-1.5 px-2.5 rounded-md cursor-pointer shrink-0 relative before:absolute before:-inset-1 md:before:hidden"
           title="Delete selected work items"
         >
           <Trash2 className="size-3.5 shrink-0" />
@@ -405,45 +366,52 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         </Button>
       </div>
 
-      {restoreDialogOpen && (
-        <BulkConfirmDialog
-          open={restoreDialogOpen}
-          onOpenChange={setRestoreDialogOpen}
-          title={`Restore ${count} Work Items?`}
-          description={`These ${count} work items will be restored to your active board and list views.`}
-          confirmLabel={`Restore ${count} Items`}
-          loadingLabel="Restoring..."
-          onConfirm={() => onRestoreSelected?.()}
-          isUpdating={isUpdating}
-        />
-      )}
+      <ConfirmDeleteDialog
+        open={restoreDialogOpen}
+        onOpenChange={setRestoreDialogOpen}
+        title={`Restore ${count} work items?`}
+        description={`These ${count} work items will be restored to active views.`}
+        confirmLabel={`Restore ${count} items`}
+        loadingLabel="Restoring..."
+        icon={<RotateCcw className="size-4 shrink-0" />}
+        variant="primary"
+        isLoading={isUpdating}
+        onConfirm={() => {
+          setRestoreDialogOpen(false);
+          onRestoreSelected?.();
+        }}
+      />
 
-      {archiveDialogOpen && (
-        <BulkConfirmDialog
-          open={archiveDialogOpen}
-          onOpenChange={setArchiveDialogOpen}
-          title={`Archive ${count} Work Items?`}
-          description={`These ${count} work items will be safely archived and hidden from active views. You can view or restore them at any time.`}
-          confirmLabel={`Archive ${count} Items`}
-          loadingLabel="Archiving..."
-          onConfirm={() => onArchiveSelected?.()}
-          isUpdating={isUpdating}
-        />
-      )}
+      <ConfirmDeleteDialog
+        open={archiveDialogOpen}
+        onOpenChange={setArchiveDialogOpen}
+        title={`Archive ${count} work items?`}
+        description={`These ${count} work items will be moved to the archive and hidden from active views.`}
+        confirmLabel={`Archive ${count} items`}
+        loadingLabel="Archiving..."
+        icon={<Archive className="size-4 shrink-0" />}
+        variant="primary"
+        isLoading={isUpdating}
+        onConfirm={() => {
+          setArchiveDialogOpen(false);
+          onArchiveSelected?.();
+        }}
+      />
 
-      {deleteDialogOpen && (
-        <BulkConfirmDialog
-          open={deleteDialogOpen}
-          onOpenChange={setDeleteDialogOpen}
-          title={`Delete ${count} Work Items?`}
-          description={`Are you sure you want to delete these ${count} work items? This action will move them to trash.`}
-          confirmLabel={`Delete ${count} Items`}
-          loadingLabel="Deleting..."
-          onConfirm={onDeleteSelected}
-          isUpdating={isUpdating}
-          destructive
-        />
-      )}
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={`Delete ${count} work items?`}
+        description={`Are you sure you want to delete these ${count} work items? This action cannot be undone.`}
+        confirmLabel={`Delete ${count} items`}
+        loadingLabel="Deleting..."
+        variant="destructive"
+        isLoading={isUpdating}
+        onConfirm={() => {
+          setDeleteDialogOpen(false);
+          onDeleteSelected();
+        }}
+      />
     </>,
     document.body
   );

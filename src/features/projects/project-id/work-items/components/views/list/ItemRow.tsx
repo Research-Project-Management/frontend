@@ -28,17 +28,17 @@ import { StatusIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
 import {
   ItemHelpers,
-  resolveColumnId,
   PRIORITY_THEME_CLASSES,
   formatDateDisplay,
   EMPTY_ARRAY,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/utils/item';
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
-import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
-import type { Item, Priority, SubItem } from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { ItemRowProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
+import type { Item, Priority, SubItem } from '@/features/projects/project-id/work-items/types/item.types';
+import type { ItemRowProps } from '@/features/projects/project-id/work-items/types/item.types';
 
 export const ItemRow = memo(function ItemRow({
   item,
@@ -56,6 +56,7 @@ export const ItemRow = memo(function ItemRow({
   onUpdateItem,
   displayOptions,
   members = EMPTY_ARRAY,
+  labelMap,
   currentUserId,
   isDragging = false,
   isReadOnly = false,
@@ -63,6 +64,7 @@ export const ItemRow = memo(function ItemRow({
   onToggleExpandChildren,
 }: ItemRowProps) {
   // Popover state triggers for inline editing
+  const [stateOpen, setStateOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [assigneeOpen, setAssigneeOpen] = useState(false);
   const [startDateOpen, setStartDateOpen] = useState(false);
@@ -77,10 +79,11 @@ export const ItemRow = memo(function ItemRow({
   const showStartDate = Boolean(propsConfig?.startDate) || (Boolean(item.startDate) && Boolean(item.dueDate));
   const showDueDate = propsConfig?.dueDate !== false;
   const showAssignee = propsConfig?.assignee !== false;
-  const showAttach = propsConfig?.attach !== false;
+  const showAttach = Boolean(propsConfig?.attachmentCount ?? propsConfig?.attachment ?? propsConfig?.attach);
   const showLabels = propsConfig?.labels !== false;
   const showSubIssues = Boolean(propsConfig?.childWorkItemCount ?? propsConfig?.subItemCount);
   const showLinks = Boolean(propsConfig?.link);
+  const showChildWorkItems = displayOptions?.showChildWorkItems !== false;
 
   const rawItem = item as Item & {
     linkCount?: number;
@@ -104,14 +107,23 @@ export const ItemRow = memo(function ItemRow({
     [item, columns, projectStates, currentColumn, displayOptions?.groupBy]
   );
 
-  const { linksCount, colTitle, currentColor, stateGroup, isCancelled } = itemMeta;
+  const {
+    linksCount,
+    attachmentsCount,
+    colTitle,
+    currentColor,
+    stateGroup,
+    isCancelled,
+    isCompleted,
+  } = itemMeta;
 
   const priorityKey = (item.priority || 'none').toLowerCase() as Priority;
+  const statePool = projectStates && projectStates.length > 0 ? projectStates : columns;
 
   const resolvedAssignees = ItemHelpers.resolveAssignees(item, members);
   const assignee = ItemHelpers.resolveAssignee(item) || resolvedAssignees[0] || null;
   const assigneeId = ItemHelpers.resolveAssigneeId(item) || resolvedAssignees[0]?.id || null;
-  const resolvedAssigneeIds = resolvedAssignees.map((a) => a.id).filter(Boolean);
+  const resolvedAssigneeIds = ItemHelpers.resolveAssigneeIds(item);
   const isCurrentUserAssignee = Boolean(
     currentUserId && (assigneeId === currentUserId || resolvedAssigneeIds.includes(currentUserId))
   );
@@ -119,14 +131,14 @@ export const ItemRow = memo(function ItemRow({
   const formattedStart = formatDateDisplay(item.startDate);
   const formattedDue = formatDateDisplay(item.dueDate);
 
-  // Overdue and Due Today Calculations for Colorization
+  // Overdue and Due Today Calculations (excluding Completed & Cancelled states)
   const isOverdue = useMemo(() => {
-    if (!item.dueDate || item.completed) return false;
+    if (!item.dueDate || isCompleted || isCancelled) return false;
     return ItemHelpers.checkOverdue(item.dueDate);
-  }, [item.dueDate, item.completed]);
+  }, [item.dueDate, isCompleted, isCancelled]);
 
   const isDueToday = useMemo(() => {
-    if (!item.dueDate || item.completed) return false;
+    if (!item.dueDate || isCompleted || isCancelled) return false;
     const due = new Date(item.dueDate);
     if (Number.isNaN(due.getTime())) return false;
     const today = new Date();
@@ -135,48 +147,57 @@ export const ItemRow = memo(function ItemRow({
       due.getMonth() === today.getMonth() &&
       due.getDate() === today.getDate()
     );
-  }, [item.dueDate, item.completed]);
+  }, [item.dueDate, isCompleted, isCancelled]);
 
-  // Attachments count
-  const attachItems = useMemo(() => {
-    const attachObj = rawItem.attach;
-    if (!attachObj) return [];
-    const itemsList: Array<{ id: string; title: string }> = [];
-    if (Array.isArray(attachObj.pages)) {
-      attachObj.pages.forEach((p) => itemsList.push({ id: p.id, title: p.title || 'Page' }));
-    }
-    if (Array.isArray(attachObj.papers)) {
-      attachObj.papers.forEach((p) => itemsList.push({ id: p.id, title: p.title || 'Paper' }));
-    }
-    if (Array.isArray(attachObj.files)) {
-      attachObj.files.forEach((f) => itemsList.push({ id: f.id, title: f.name || f.title || 'File' }));
-    }
-    if (Array.isArray(attachObj.links)) {
-      const linksArr = attachObj.links as Array<{ id?: string; title?: string }>;
-      linksArr.forEach((l) => itemsList.push({ id: l.id || '', title: l.title || 'Link' }));
-    }
-    return itemsList;
-  }, [rawItem.attach]);
-
+  // Attachments label resolved from both item.attachments and legacy item.attach
   const attachLabel = useMemo(() => {
-    if (attachItems.length === 0) return null;
-    if (attachItems.length === 1) return attachItems[0].title;
-    return `${attachItems.length} attachments`;
-  }, [attachItems]);
+    const rawAttach = item.attachments || rawItem.attach;
+    if (!rawAttach) return attachmentsCount > 0 ? `${attachmentsCount}` : null;
+    if (Array.isArray(rawAttach)) {
+      if (rawAttach.length === 0) return null;
+      if (rawAttach.length === 1) {
+        const first = rawAttach[0] as { name?: string; title?: string };
+        return first?.name || first?.title || '1 attachment';
+      }
+      return `${rawAttach.length}`;
+    }
+    const itemsList: string[] = [];
+    const attObj = rawAttach as {
+      pages?: Array<{ title?: string }>;
+      papers?: Array<{ title?: string }>;
+      files?: Array<{ name?: string; title?: string }>;
+      links?: Array<{ title?: string }>;
+    };
+    if (Array.isArray(attObj.pages)) {
+      attObj.pages.forEach((p) => itemsList.push(p.title || 'Page'));
+    }
+    if (Array.isArray(attObj.papers)) {
+      attObj.papers.forEach((p) => itemsList.push(p.title || 'Paper'));
+    }
+    if (Array.isArray(attObj.files)) {
+      attObj.files.forEach((f) => itemsList.push(f.name || f.title || 'File'));
+    }
+    if (Array.isArray(attObj.links)) {
+      attObj.links.forEach((l) => itemsList.push(l.title || 'Link'));
+    }
+    if (itemsList.length === 0) return attachmentsCount > 0 ? `${attachmentsCount}` : null;
+    if (itemsList.length === 1) return itemsList[0];
+    return `${itemsList.length}`;
+  }, [item.attachments, rawItem.attach, attachmentsCount]);
 
-  // Labels resolving
-  const labelsList = useMemo(() => {
-    if (!Array.isArray(item.labels) || item.labels.length === 0) return [];
-    return item.labels.filter(Boolean);
-  }, [item.labels]);
+  // Labels resolved via labelMap so optimistic string IDs never flash raw UUIDs
+  const labelsList = useMemo(
+    () => ItemHelpers.resolveLabels(item, labelMap),
+    [item, labelMap],
+  );
 
   return (
     <div
       className={cn(
         'group/row relative h-9 pl-9 pr-2 sm:pr-2.5 flex items-center justify-between border-b border-border bg-background hover:bg-muted/40 select-none text-13 transition-colors duration-0',
         isDragging && 'opacity-50 bg-muted',
-        isSelected && 'font-medium',
-        item.completed && 'opacity-75',
+        isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium',
+        isCompleted && 'opacity-75',
       )}
     >
       {/* Gutter: Selection Checkbox + Drag Grip handle */}
@@ -215,38 +236,44 @@ export const ItemRow = memo(function ItemRow({
             ? item.childWorkItems
             : (item.subItems || []);
           if (childList.length === 0) return null;
+          if (!showChildWorkItems && !showSubIssues) return null;
           const completedCount = childList.filter(
-            (s: Item | SubItem) => s.completed || s.columnId === 'done' || s.columnId === 'completed'
+            (s: Item | SubItem) => ItemHelpers.isCompleted(s, statePool)
           ).length;
 
           return (
             <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleExpandChildren?.(item.id);
-                }}
-                aria-label={isChildrenExpanded ? 'Collapse sub-items' : 'Expand sub-items'}
-                className="size-4.5 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer -ml-0.5"
-              >
-                <ChevronRight
-                  className={cn(
-                    'size-3.5 transition-transform duration-150',
-                    isChildrenExpanded && 'rotate-90'
-                  )}
-                />
-              </button>
-              {showSubIssues && (
-                <span
-                  role="button"
-                  tabIndex={0}
+              {showChildWorkItems && (
+                <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleExpandChildren?.(item.id);
                   }}
+                  aria-label={isChildrenExpanded ? 'Collapse sub-items' : 'Expand sub-items'}
+                  className="size-4.5 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer -ml-0.5"
+                >
+                  <ChevronRight
+                    className={cn(
+                      'size-3.5 transition-transform duration-150',
+                      isChildrenExpanded && 'rotate-90'
+                    )}
+                  />
+                </button>
+              )}
+              {showSubIssues && (
+                <span
+                  role={showChildWorkItems ? 'button' : undefined}
+                  tabIndex={showChildWorkItems ? 0 : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (showChildWorkItems) onToggleExpandChildren?.(item.id);
+                  }}
                   title={`${completedCount} of ${childList.length} sub-items completed`}
-                  className="font-mono text-11 font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md tabular-nums shrink-0 cursor-pointer hover:bg-muted/80"
+                  className={cn(
+                    'font-mono text-11 font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md tabular-nums shrink-0',
+                    showChildWorkItems && 'cursor-pointer hover:bg-muted/80'
+                  )}
                 >
                   {completedCount}/{childList.length}
                 </span>
@@ -274,9 +301,9 @@ export const ItemRow = memo(function ItemRow({
             }
           }}
           className={cn(
-            'font-normal truncate cursor-pointer text-foreground transition-colors focus-visible:outline-none',
+            'font-normal truncate cursor-pointer text-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
             isCancelled && 'text-muted-foreground line-through',
-            item.completed && !isCancelled && 'text-muted-foreground',
+            isCompleted && !isCancelled && 'text-muted-foreground',
             !item.title?.trim() && 'italic text-muted-foreground',
           )}
           title={item.title || 'Untitled work item'}
@@ -290,62 +317,41 @@ export const ItemRow = memo(function ItemRow({
         className="flex items-center gap-2 shrink-0"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 1. State Pill (Icon button without redundant column name label) */}
+        {/* 1. State (borderless ghost trigger) */}
         {showState && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild disabled={isReadOnly}>
-              <button
-                type="button"
-                className="relative size-6 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                title={`State: ${colTitle}`}
-                aria-label={`State: ${colTitle}`}
-              >
-                <StatusIcon
-                  id={item.columnId}
-                  title={colTitle}
-                  group={stateGroup}
-                  color={currentColor}
-                  className="size-3.5 shrink-0"
-                />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 p-1 text-xs z-100 shadow-overlay">
-              {(projectStates && projectStates.length > 0 ? projectStates : columns).map((col) => {
-                const cId = resolveColumnId(col);
-                const isCurr = cId === item.columnId;
-                const cTitle = col.title || col.name || 'Column';
-                const cColor = col.color || col.accentColor || '#6B7280';
-                return (
-                  <DropdownMenuItem
-                    key={cId}
-                    onClick={() => {
-                      if (onUpdateItem) {
-                        onUpdateItem(item.id, { columnId: cId });
-                      } else {
-                        onMoveItem(item.id, cId);
-                      }
-                    }}
-                    className={cn(
-                      'flex items-center gap-2 cursor-pointer py-1.5 text-xs rounded-md',
-                      isCurr && 'bg-muted font-medium',
-                    )}
-                  >
-                    <StatusIcon
-                      id={cId}
-                      title={cTitle}
-                      group={col.group || col.slug || cTitle}
-                      color={cColor}
-                      className="size-3.5 shrink-0"
-                    />
-                    <span className="truncate">{cTitle}</span>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <StatePicker
+            open={stateOpen}
+            onOpenChange={setStateOpen}
+            columnId={item.columnId}
+            columns={projectStates && projectStates.length > 0 ? projectStates : columns}
+            isReadOnly={isReadOnly}
+            setColumnId={(cId) => {
+              if (onUpdateItem) {
+                onUpdateItem(item.id, { columnId: cId });
+              } else {
+                onMoveItem(item.id, cId);
+              }
+            }}
+          >
+            <button
+              type="button"
+              disabled={isReadOnly}
+              className="relative size-6 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+              title={`State: ${colTitle}`}
+              aria-label={`State: ${colTitle}`}
+            >
+              <StatusIcon
+                id={item.columnId}
+                title={colTitle}
+                group={stateGroup}
+                color={currentColor}
+                className="size-3.5 shrink-0"
+              />
+            </button>
+          </StatePicker>
         )}
 
-        {/* 2. Priority Pill (Interactive Popover with Semantic Color) */}
+        {/* 2. Priority (icon-only ghost trigger) */}
         {showPriority && (
           <div className="shrink-0 hidden xs:flex">
             <PriorityPicker
@@ -354,75 +360,18 @@ export const ItemRow = memo(function ItemRow({
               priority={priorityKey as Priority}
               setPriority={(p) => onUpdateItem?.(item.id, { priority: p })}
               isReadOnly={isReadOnly}
-              actionBtnClass={cn(
-                'h-6 px-2.5 text-11 font-normal rounded-md border transition-colors shadow-none',
-                PRIORITY_THEME_CLASSES[priorityKey] || PRIORITY_THEME_CLASSES.none,
-              )}
+              actionBtnClass="size-6 p-0 has-[>svg]:px-0 gap-0 border-0 bg-transparent hover:bg-muted rounded-sm shadow-none flex items-center justify-center cursor-pointer shrink-0 [&>span]:hidden"
             />
           </div>
         )}
 
-        {/* 3. Assignee Pill (Interactive Member Popover) */}
+        {/* 3. Assignee (borderless ghost when unassigned) */}
         {showAssignee && (
           <div className="relative shrink-0">
-            {resolvedAssignees.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => setAssigneeOpen(true)}
-                disabled={isReadOnly}
-                className="relative cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all rounded-full shrink-0 before:absolute before:-inset-1 md:before:hidden"
-                title={`${resolvedAssignees.length} assignees`}
-              >
-                <AvatarStack users={resolvedAssignees} size="xs" max={3} />
-              </button>
-            ) : resolvedAssignees.length === 1 ? (
-              <button
-                type="button"
-                onClick={() => setAssigneeOpen(true)}
-                disabled={isReadOnly}
-                className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 md:before:hidden"
-                title={resolvedAssignees[0].name || 'Assignee'}
-              >
-                <Avatar className="size-full shrink-0">
-                  <AvatarImage src={resolvedAssignees[0].avatar || undefined} alt={resolvedAssignees[0].name || 'Assignee'} />
-                  <AvatarFallback className="text-10 font-medium bg-muted text-foreground">
-                    {(resolvedAssignees[0].name || 'U').slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            ) : assignee ? (
-              <button
-                type="button"
-                onClick={() => setAssigneeOpen(true)}
-                disabled={isReadOnly}
-                className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 md:before:hidden"
-                title={assignee.name || 'Assignee'}
-              >
-                <Avatar className="size-full shrink-0">
-                  <AvatarImage src={assignee.avatar || undefined} alt={assignee.name || 'Assignee'} />
-                  <AvatarFallback className="text-10 font-medium bg-muted text-foreground">
-                    {(assignee.name || 'U').slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAssigneeOpen(true)}
-                disabled={isReadOnly}
-                className="relative size-6 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 md:before:hidden"
-                aria-label="Assign member"
-                title="Assign member"
-              >
-                <User className="size-3 shrink-0" />
-              </button>
-            )}
-
             <MemberPicker
               open={assigneeOpen}
               onOpenChange={setAssigneeOpen}
               assigneeId={assigneeId ?? null}
-              setAssigneeId={(id) => onUpdateItem?.(item.id, { assigneeId: id })}
               assigneeIds={resolvedAssigneeIds}
               setAssigneeIds={(ids) =>
                 onUpdateItem?.(item.id, {
@@ -432,12 +381,70 @@ export const ItemRow = memo(function ItemRow({
               }
               isMulti={true}
               members={members}
-              actionBtnClass="hidden"
-            />
+              isReadOnly={isReadOnly}
+            >
+              {resolvedAssignees.length > 1 ? (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label={`Assignees (${resolvedAssignees.length})`}
+                  className="relative cursor-pointer hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-opacity rounded-full shrink-0 before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  title={`${resolvedAssignees.length} assignees`}
+                >
+                  <AvatarStack users={resolvedAssignees} size="sm" max={3} />
+                </button>
+              ) : resolvedAssignees.length === 1 ? (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label={`Assignee: ${resolvedAssignees[0].name || 'Assignee'}`}
+                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  title={resolvedAssignees[0].name || 'Assignee'}
+                >
+                  <Avatar className="size-full shrink-0">
+                    <AvatarImage
+                      src={resolvedAssignees[0].avatar || undefined}
+                      alt={resolvedAssignees[0].name || 'Assignee'}
+                    />
+                    <AvatarFallback className="text-10 font-medium bg-muted text-foreground">
+                      {(resolvedAssignees[0].name || 'U').slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              ) : assignee ? (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label={`Assignee: ${assignee.name || 'Assignee'}`}
+                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  title={assignee.name || 'Assignee'}
+                >
+                  <Avatar className="size-full shrink-0">
+                    <AvatarImage
+                      src={assignee.avatar || undefined}
+                      alt={assignee.name || 'Assignee'}
+                    />
+                    <AvatarFallback className="text-10 font-medium bg-muted text-foreground">
+                      {(assignee.name || 'U').slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  className="relative size-6 rounded-full border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-all cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  aria-label="Assign member"
+                  title="Assign member"
+                >
+                  <User className="size-3.5 shrink-0" />
+                </button>
+              )}
+            </MemberPicker>
           </div>
         )}
 
-        {/* 4. Start Date Pill */}
+        {/* 4. Start Date (borderless muted text) */}
         {showStartDate && (
           <div className="shrink-0 hidden md:flex">
             <SingleDatePicker
@@ -448,14 +455,14 @@ export const ItemRow = memo(function ItemRow({
               onSelectDate={(d) => onUpdateItem?.(item.id, { startDate: d || null })}
               actionBtnClass={cn(
                 item.startDate
-                  ? 'h-6 px-2.5 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground'
-                  : 'size-6 p-0 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center shrink-0 [&>span]:hidden',
+                  ? 'h-6 px-1.5 has-[>svg]:px-1.5 text-11 font-mono tabular-nums font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground shadow-none'
+                  : 'size-6 p-0 has-[>svg]:px-0 rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity [&>span]:hidden shadow-none',
               )}
             />
           </div>
         )}
 
-        {/* 5. Due Date Pill (Overdue / Today / Future Semantic States) */}
+        {/* 5. Due Date (borderless muted text; destructive when overdue) */}
         {showDueDate && (
           <div className="shrink-0 hidden sm:flex">
             <SingleDatePicker
@@ -467,62 +474,70 @@ export const ItemRow = memo(function ItemRow({
               actionBtnClass={cn(
                 item.dueDate
                   ? cn(
-                      'h-6 px-2.5 text-11 font-normal rounded-md border transition-colors shadow-none',
+                      'h-6 px-1.5 has-[>svg]:px-1.5 text-11 font-mono tabular-nums font-normal rounded-sm border-0 bg-transparent hover:bg-muted transition-colors shadow-none',
                       isOverdue
-                        ? 'border-border bg-muted/60 text-foreground hover:bg-muted font-medium'
+                        ? 'text-destructive font-medium'
                         : isDueToday
-                          ? 'border-border bg-muted/40 text-foreground hover:bg-muted font-medium'
-                          : 'border-border bg-background hover:bg-muted text-foreground',
+                          ? 'text-foreground font-medium'
+                          : 'text-muted-foreground hover:text-foreground',
                     )
-                  : 'size-6 p-0 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center shrink-0 [&>span]:hidden',
+                  : 'size-6 p-0 has-[>svg]:px-0 rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity [&>span]:hidden shadow-none',
               )}
             />
           </div>
         )}
 
-        {/* 6. Labels Pill (Visible on medium+ viewports) */}
-        {showLabels && (
+        {/* 6. Labels (crisp rounded-sm chips, max 2 + overflow) */}
+        {showLabels && (labelsList.length > 0 || !isReadOnly) && (
           <div className="hidden md:flex items-center gap-1 shrink-0">
-            {labelsList.slice(0, 2).map((l: string | { id?: string; name?: string; color?: string; title?: string }, i: number) => {
-              const labelName = typeof l === 'string' ? l : l.name || l.title || 'label';
-              const labelColor = typeof l === 'object' && l.color ? l.color : '#8250DF';
-              return (
-                <button
-                  type="button"
-                  key={i}
-                  onClick={() => setLabelOpen(true)}
-                  aria-label={`Edit label: ${labelName}`}
-                  className="h-6 px-2.5 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
-                  title={labelName}
-                >
-                  <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: labelColor }} />
-                  <span className="truncate max-w-[70px]">{labelName}</span>
-                </button>
-              );
-            })}
-
             <LabelPicker
               open={labelOpen}
               onOpenChange={setLabelOpen}
-              labels={Array.isArray(item.labels) ? item.labels.map((l) => (typeof l === 'string' ? l : l.id || '')).filter(Boolean) : []}
+              labels={labelsList.map((l) => l.id)}
               setLabels={(updater) => {
-                const currentIds = Array.isArray(item.labels)
-                  ? item.labels.map((l) => (typeof l === 'string' ? l : l.id || '')).filter(Boolean)
-                  : [];
+                const currentIds = labelsList.map((l) => l.id);
                 const nextIds = typeof updater === 'function' ? updater(currentIds) : updater;
                 onUpdateItem?.(item.id, { labels: nextIds });
               }}
-              actionBtnClass="size-6 p-0 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center shrink-0 [&>span]:hidden shadow-none"
-            />
+              iconOnly
+              isReadOnly={isReadOnly}
+              actionBtnClass="size-6 p-0 has-[>svg]:px-0 rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-none"
+            >
+              {labelsList.length > 0 ? (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label="Edit labels"
+                  className="inline-flex items-center gap-1 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring rounded-sm outline-none"
+                >
+                  {labelsList.slice(0, 2).map((lbl) => (
+                    <LabelChip
+                      key={lbl.id}
+                      name={lbl.name}
+                      color={lbl.color}
+                      maxWidthClass="max-w-[96px]"
+                    />
+                  ))}
+                  {labelsList.length > 2 && (
+                    <span
+                      className="h-5 px-1.5 text-10 font-mono text-muted-foreground rounded-sm bg-muted/70 hover:bg-muted inline-flex items-center tabular-nums shrink-0"
+                      title={labelsList.slice(2).map((l) => l.name).join(', ')}
+                    >
+                      +{labelsList.length - 2}
+                    </span>
+                  )}
+                </button>
+              ) : undefined}
+            </LabelPicker>
           </div>
         )}
 
-        {/* 7. Attachments Pill (Hidden on smaller screens to prevent title squashing) */}
+        {/* 7. Attachments (borderless muted indicator) */}
         {showAttach && attachLabel && (
           <button
             type="button"
             onClick={() => onEditItem(item)}
-            className="h-6 px-2.5 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground hidden xl:flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+            className="h-6 px-1.5 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
             title="Attachments"
           >
             <Paperclip className="size-3 shrink-0" />
@@ -530,12 +545,12 @@ export const ItemRow = memo(function ItemRow({
           </button>
         )}
 
-        {/* 8. Links Pill */}
+        {/* 8. Links (borderless muted indicator) */}
         {showLinks && linksCount > 0 && (
           <button
             type="button"
             onClick={() => onEditItem(item)}
-            className="h-6 px-2 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+            className="h-6 px-1.5 text-11 font-normal rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground hidden xl:flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
             title={`${linksCount} links`}
           >
             <Link2 className="size-3 shrink-0" />
@@ -597,7 +612,7 @@ export const ItemRow = memo(function ItemRow({
 
               <DropdownMenuItem
                 onClick={() => onDeleteItem(item)}
-                className="cursor-pointer gap-2 py-1.5 rounded-md text-foreground focus:bg-muted"
+                className="cursor-pointer gap-2 py-1.5 rounded-md text-destructive focus:text-destructive focus:bg-destructive/10"
               >
                 <Trash2 className="size-3.5 shrink-0" />
                 <span>Delete</span>

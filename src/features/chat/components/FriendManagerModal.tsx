@@ -228,7 +228,7 @@ export function FriendManagerModal() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Search by name or email..."
-                className="pl-8 pr-8 text-13 h-8 rounded-md bg-background border border-border shadow-2xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                className="pl-8 pr-8 text-13 h-8 rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
                 autoFocus
               />
               {isSearching ? (
@@ -325,7 +325,7 @@ export function FriendManagerModal() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            className="h-7 text-12 px-2.5 rounded-md shadow-2xs"
+                            className="h-7 text-12 px-2.5 rounded-md shadow-none"
                             onClick={() => handleStartChat(user.id)}
                           >
                             <MessageSquare className="size-3 mr-1" />
@@ -425,7 +425,7 @@ export function FriendManagerModal() {
                           <Button
                             size="icon"
                             variant="outline"
-                            className="size-7 rounded-md text-muted-foreground hover:text-foreground shadow-2xs"
+                            className="size-7 rounded-md text-muted-foreground hover:text-foreground shadow-none"
                             disabled={actionLoadingId === req.id}
                             onClick={() => handleDeclineRequest(req.id)}
                             aria-label="Decline"
@@ -509,7 +509,7 @@ export function FriendManagerModal() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-12 px-2.5 rounded-md shadow-2xs"
+                    className="h-7 text-12 px-2.5 rounded-md shadow-none"
                     onClick={() => handleStartChat(item.friend.id)}
                   >
                     <MessageSquare className="size-3 mr-1" />

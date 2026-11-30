@@ -14,8 +14,8 @@ import {
   type ItemMutationInput,
   type Item,
   type Project,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { normalizeStates } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { normalizeStates } from '@/features/projects/project-id/work-items/utils/item';
 import type { YourWorkItem } from '../../schemas/your-work.schema';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 

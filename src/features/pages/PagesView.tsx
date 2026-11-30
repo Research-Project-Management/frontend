@@ -36,6 +36,8 @@ import {
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { useIsTablet } from '@/shared/hooks/use-media-query';
+import { cn } from '@/shared/lib/utils';
 
 const CreateModal = dynamic(
   () => import('./components/modals/CreateModal').then((m) => m.CreateModal),
@@ -68,6 +70,7 @@ const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
 export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const [viewMode, setViewMode] = useState<PagesViewMode>('grid');
   const [activeFilter, setActiveFilter] = useState<PagesFilterTab>('all');
+  const isTablet = useIsTablet();
   const {
     router,
     spaceId,
@@ -270,68 +273,87 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     }
   };
 
+  const sidebarElement = (
+    <PagesSidebar
+      isPersonal={!isProjectMode}
+      activeFilter={activeFilter}
+      onSelectFilter={setActiveFilter}
+      labels={availableLabels}
+      selectedLabelIds={selectedLabelIds}
+      onToggleLabel={handleSelectSidebarLabel}
+      onClearLabels={() => setSelectedLabelIds([])}
+      onCreateLabel={handleCreateSidebarLabel}
+      isCreatingLabel={
+        createProjectLabelMutation.isPending || createGlobalLabelMutation.isPending
+      }
+      onToggleCollapse={() => handleToggleSidebar(false)}
+    />
+  );
+
   return (
-    <div className="relative flex h-full min-h-0 min-w-0 w-full">
-      {/* Mobile Drawer Backdrop */}
-      {mounted &&
+    <div className="relative flex h-full min-h-0 min-w-0 w-full bg-canvas">
+      {/* Tablet/Mobile Overlay Drawer & Backdrop (portaled together so backdrop never blurs/blocks sidebar) */}
+      {isTablet &&
+        mounted &&
         isSidebarVisible &&
         typeof document !== 'undefined' &&
         createPortal(
-          <button
-            type="button"
-            aria-label="Close pages sidebar"
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden cursor-pointer animate-in fade-in duration-200"
-            onClick={() => handleToggleSidebar(false)}
-          />,
+          <>
+            <button
+              type="button"
+              aria-label="Close pages sidebar"
+              className="fixed inset-0 z-40 bg-black/50 cursor-pointer animate-in fade-in duration-150"
+              onClick={() => handleToggleSidebar(false)}
+            />
+            <aside
+              aria-label="Pages sidebar"
+              className="fixed inset-y-0 left-0 z-50 h-full w-60 max-w-[calc(100vw-3rem)] border-r border-border bg-background shadow-raised-200 flex flex-col overflow-hidden animate-in slide-in-from-left duration-200 ease-out"
+            >
+              {sidebarElement}
+            </aside>
+          </>,
           document.body
         )}
 
-      {/* Overleaf-Inspired Collapsible Left Sidebar (Dual-Space: userId Personal vs projectId Project) */}
-      <div
-        className={`fixed lg:relative inset-y-0 left-0 z-50 lg:z-auto h-full overflow-hidden transition-all duration-300 ease-in-out bg-background lg:bg-transparent shrink-0 ${
-          isSidebarVisible
-            ? 'w-60 border-r border-border shadow-lg lg:shadow-none'
-            : 'w-0 border-r-0 pointer-events-none lg:pointer-events-auto'
-        }`}
-      >
-        <div className="h-full w-60 bg-background lg:bg-transparent">
-          <PagesSidebar
-            isPersonal={!isProjectMode}
-            activeFilter={activeFilter}
-            onSelectFilter={setActiveFilter}
-            labels={availableLabels}
-            selectedLabelIds={selectedLabelIds}
-            onToggleLabel={handleSelectSidebarLabel}
-            onClearLabels={() => setSelectedLabelIds([])}
-            onCreateLabel={handleCreateSidebarLabel}
-            isCreatingLabel={
-              createProjectLabelMutation.isPending || createGlobalLabelMutation.isPending
-            }
-            onToggleCollapse={() => handleToggleSidebar(false)}
-          />
-        </div>
-      </div>
+      {/* Desktop Inline Collapsible Left Sidebar */}
+      {!isTablet && (
+        <aside
+          aria-label="Pages sidebar"
+          className={cn(
+            'relative h-full overflow-hidden transition-[width] duration-200 ease-out bg-transparent shrink-0',
+            isSidebarVisible
+              ? 'w-60 border-r border-border'
+              : 'w-0 border-r-0 pointer-events-none'
+          )}
+        >
+          <div className="h-full w-60 bg-transparent">{sidebarElement}</div>
+        </aside>
+      )}
 
       {/* Main Content Area */}
       <div
-        className="flex-1 min-w-0 flex flex-col h-full bg-transparent relative min-h-0"
-        style={{ '--header-offset': !isSidebarVisible ? '46px' : '0px' } as React.CSSProperties}
+        className="flex-1 min-w-0 flex flex-col h-full bg-canvas relative min-h-0"
+        style={
+          {
+            '--header-offset': !isSidebarVisible || isTablet ? '42px' : '0px',
+          } as React.CSSProperties
+        }
       >
-        {!isSidebarVisible && (
-          <div className="absolute top-2 left-2.5 z-30">
+        {(!isSidebarVisible || isTablet) && (
+          <div className="absolute top-2 left-2 z-20">
             <button
               type="button"
               onClick={() => handleToggleSidebar(true)}
               aria-label="Open pages sidebar"
               title="Open pages sidebar"
-              className="flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
             >
               <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             </button>
           </div>
         )}
 
-        <PageLayout>
+        <PageLayout className="bg-canvas">
           <Topbar
             viewMode={viewMode}
             setViewMode={setViewMode}

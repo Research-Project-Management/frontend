@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BoardView } from '@/features/projects/project-id/work-items/components/views/BoardView';
 import { CalendarView } from '@/features/projects/project-id/work-items/components/views/CalendarView';
 import { ListView } from '@/features/projects/project-id/work-items/components/views/ListView';
 import { TableView } from '@/features/projects/project-id/work-items/components/views/TableView';
-import type { Item, Column } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { Item, Column } from '@/features/projects/project-id/work-items/types/item.types';
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ projectId: 'proj-1' }),
@@ -298,6 +298,121 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
       expect(screen.getAllByText('Implement Adam optimizer').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Draft Section 2').length).toBeGreaterThan(0);
       expect(screen.getAllByText('28/09 → 08/10')[0]).toBeInTheDocument();
+    });
+  });
+
+  describe('Popover Trigger Anchoring Regression (No display:none Triggers)', () => {
+    beforeEach(() => {
+      if (!Element.prototype.scrollIntoView) {
+        Element.prototype.scrollIntoView = vi.fn();
+      }
+    });
+
+    it('anchors LabelPicker and MemberPicker directly to visible cell triggers in TableView, ListView, and BoardView', () => {
+      const items: Item[] = [
+        {
+          id: 'item-anchor-1',
+          identifier: 'FLUX-5',
+          title: 'Explore 8-bit quantized optimizer states',
+          columnId: 'backlog',
+          priority: 'low',
+          labels: [
+            { id: 'lbl-1', name: 'GPU Cluster & HPC', color: '#F59E0B' },
+            { id: 'lbl-2', name: 'Optimization', color: '#06B6D4' },
+          ],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ];
+      const itemsByColumnId = new Map([['backlog', items], ['todo', []]]);
+
+      const { container: tableContainer } = renderWithProviders(
+        <TableView
+          items={items}
+          columns={mockColumns}
+          itemsByColumnId={itemsByColumnId}
+          onAddCard={vi.fn()}
+          onEditCard={vi.fn()}
+          onDeleteCard={vi.fn()}
+          onDuplicateCard={vi.fn()}
+          onJoinCard={vi.fn()}
+          onLeaveCard={vi.fn()}
+          onMoveCard={vi.fn()}
+          onUpdateCard={vi.fn()}
+          projectId="proj-1"
+          displayOptions={{ groupBy: 'none' }}
+        />,
+      );
+
+      // Zero hidden popover triggers anywhere in TableView
+      const tableTriggers = Array.from(
+        tableContainer.querySelectorAll('[data-slot="popover-trigger"]'),
+      );
+      expect(tableTriggers.length).toBeGreaterThan(0);
+      for (const trigger of tableTriggers) {
+        expect(trigger.classList.contains('hidden')).toBe(false);
+      }
+
+      // Clicking the visible label cell opens the Command label search popover
+      const labelTrigger = screen
+        .getByText('GPU Cluster & HPC')
+        .closest('[data-slot="popover-trigger"]');
+      expect(labelTrigger).toBeTruthy();
+      expect(labelTrigger?.classList.contains('hidden')).toBe(false);
+      fireEvent.click(labelTrigger!);
+      expect(screen.getByPlaceholderText('Search labels...')).toBeInTheDocument();
+
+      cleanup();
+
+      const { container: listContainer } = renderWithProviders(
+        <ListView
+          items={items}
+          columns={mockColumns}
+          itemsByColumnId={itemsByColumnId}
+          onAddCard={vi.fn()}
+          onEditCard={vi.fn()}
+          onDeleteCard={vi.fn()}
+          onDuplicateCard={vi.fn()}
+          onJoinCard={vi.fn()}
+          onLeaveCard={vi.fn()}
+          onMoveCard={vi.fn()}
+          onUpdateCard={vi.fn()}
+          projectId="proj-1"
+        />,
+      );
+      for (const trigger of Array.from(
+        listContainer.querySelectorAll('[data-slot="popover-trigger"]'),
+      )) {
+        expect(trigger.classList.contains('hidden')).toBe(false);
+      }
+
+      cleanup();
+
+      const { container: boardContainer } = renderWithProviders(
+        <BoardView
+          columns={mockColumns}
+          itemsByColumnId={itemsByColumnId}
+          onAddCard={vi.fn()}
+          onEditCard={vi.fn()}
+          onDeleteCard={vi.fn()}
+          onDuplicateCard={vi.fn()}
+          onJoinCard={vi.fn()}
+          onLeaveCard={vi.fn()}
+          onMoveCard={vi.fn()}
+          onUpdateCard={vi.fn()}
+          projectId="proj-1"
+        />,
+      );
+      const boardLabelTrigger = screen
+        .getByText('GPU Cluster & HPC')
+        .closest('[data-slot="popover-trigger"]');
+      expect(boardLabelTrigger).toBeTruthy();
+      expect(boardLabelTrigger?.classList.contains('hidden')).toBe(false);
+      for (const trigger of Array.from(
+        boardContainer.querySelectorAll('[data-slot="popover-trigger"]'),
+      )) {
+        expect(trigger.classList.contains('hidden')).toBe(false);
+      }
     });
   });
 });

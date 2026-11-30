@@ -4,21 +4,28 @@ import {
   extractNormalizedEdges,
   getPixelForTimeBinarySearch,
   wouldCauseCycle,
-} from '@/features/projects/project-id/work-items/utils/cpm-graph.utils';
+} from '@/features/projects/project-id/work-items/utils/cpm';
 import {
   buildTimelineData,
   calculateDuration,
+  formatCompactSchedule,
   formatToDateStr,
   parseDateOnly,
   formatTimelineDisplayDate,
+  getDateAtPixelX,
   getStartOfWeek,
   getEndOfWeek,
   getISOWeekNumber,
+  isLightHexColor,
   mapItemToBar,
   computeDependencyLines,
   type TimelineBarData,
 } from '@/features/projects/project-id/work-items/components/views/TimelineView';
-import type { Item } from '@/features/projects/project-id/work-items/types/work-item.types';
+import {
+  buildTimelineRowsLayout,
+  resolveItemStateColumn,
+} from '@/features/projects/project-id/work-items/components/views/timeline/timeline-rows.utils';
+import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
 
 describe('CPM (Critical Path Method) & DAG Graph Engine', () => {
   function createTestItem(
@@ -216,6 +223,18 @@ describe('CPM (Critical Path Method) & DAG Graph Engine', () => {
       expect(result.hasCycle).toBe(false);
       expect(result.criticalPathItemIds.size).toBe(0); // No critical dependencies
     });
+
+    it('detects schedule-violated edges locally when successor starts before predecessor due date', () => {
+      const items = [
+        createTestItem('A', 'Predecessor', '2026-01-05', '2026-01-10', [
+          { type: 'blocks', targetWorkItemId: 'B' },
+        ]),
+        createTestItem('B', 'Overlapping Successor', '2026-01-08', '2026-01-12'),
+      ];
+
+      const result = analyzeCriticalPath(items);
+      expect(result.violatedEdges?.has('A->B')).toBe(true);
+    });
   });
 
   describe('High-Speed Coordinate Lookup (Binary Search vs Linear)', () => {
@@ -303,12 +322,26 @@ describe('TimelineView Calculations & Granularity', () => {
     expect(getISOWeekNumber(testDate)).toBe(38);
   });
 
-  it('builds week, month, and quarter timeline columns and groups', () => {
-    const weekData = buildTimelineData('week', new Date(2026, 8, 16));
+  it('builds week, month, and quarter timeline columns and exact calendar-month groups', () => {
+    const weekData = buildTimelineData('week', new Date(2026, 10, 30)); // Nov 30, 2026 (Monday)
     expect(weekData.columns.length).toBe(98);
-    expect(weekData.tier1Groups.length).toBe(14);
-    expect(weekData.tier1Groups[0].spanCount).toBe(7);
     expect(weekData.columns[0].width).toBe(48);
+
+    const totalSpan = weekData.tier1Groups.reduce((sum, g) => sum + g.spanCount, 0);
+    expect(totalSpan).toBe(weekData.columns.length);
+
+    // Nov 30, 2026 must end Nov 2026 and Dec 1, 2026 must begin Dec 2026
+    const nov30Idx = weekData.columns.findIndex((c) => c.id === '2026-11-30');
+    const dec01Idx = weekData.columns.findIndex((c) => c.id === '2026-12-01');
+    expect(nov30Idx).toBeGreaterThanOrEqual(0);
+    expect(dec01Idx).toBe(nov30Idx + 1);
+
+    const novGroup = weekData.tier1Groups.find((g) => g.label === 'Nov 2026');
+    const decGroup = weekData.tier1Groups.find((g) => g.label === 'Dec 2026');
+    expect(novGroup).toBeDefined();
+    expect(decGroup).toBeDefined();
+    expect(novGroup!.startIndex + novGroup!.spanCount - 1).toBe(nov30Idx);
+    expect(decGroup!.startIndex).toBe(dec01Idx);
 
     const monthData = buildTimelineData('month', new Date(2026, 8, 16));
     expect(monthData.columns.length).toBeGreaterThanOrEqual(28);
@@ -318,6 +351,134 @@ describe('TimelineView Calculations & Granularity', () => {
     const quarterData = buildTimelineData('quarter', new Date(2026, 8, 16));
     expect(quarterData.columns.length).toBe(22);
     expect(quarterData.columns[0].width).toBe(110);
+  });
+
+  it('scales 1-day bar width accurately across Week, Month, and Quarter zooms without full-column snap', () => {
+    const oneDayItem: Item = {
+      id: 'item-1d',
+      title: 'Single day task',
+      identifier: 'FLUX-1',
+      columnId: 'col-1',
+      priority: 'medium',
+      relations: [],
+      startDate: '2026-12-01',
+      dueDate: '2026-12-01',
+      labels: [],
+    };
+
+    const weekCols = buildTimelineData('week', new Date(2026, 11, 1)).columns;
+    const monthCols = buildTimelineData('month', new Date(2026, 11, 1)).columns;
+    const quarterCols = buildTimelineData('quarter', new Date(2026, 11, 1)).columns;
+
+    const weekBar = mapItemToBar(oneDayItem, weekCols, 'week');
+    const monthBar = mapItemToBar(oneDayItem, monthCols, 'month');
+    const quarterBar = mapItemToBar(oneDayItem, quarterCols, 'quarter');
+
+    expect(weekBar.pixelWidth).toBeCloseTo(48, 1);
+    expect(monthBar.pixelWidth).toBeCloseTo(12, 1);
+    expect(quarterBar.pixelWidth).toBeLessThanOrEqual(12);
+  });
+
+  it('resolves exact calendar dates from pixel X across all zoom levels via getDateAtPixelX', () => {
+    const monthCols = buildTimelineData('month', new Date(2026, 11, 1)).columns;
+    const targetItem: Item = {
+      id: 'item-wed',
+      title: 'Wednesday task',
+      identifier: 'FLUX-2',
+      columnId: 'col-1',
+      priority: 'low',
+      relations: [],
+      startDate: '2026-12-02',
+      dueDate: '2026-12-02',
+      labels: [],
+    };
+
+    const wedBar = mapItemToBar(targetItem, monthCols, 'month');
+    const resolved = getDateAtPixelX(wedBar.pixelLeft + 2, monthCols);
+    expect(formatToDateStr(resolved)).toBe('2026-12-02');
+
+    const quarterCols = buildTimelineData('quarter', new Date(2026, 1, 15)).columns;
+    const febIdx = quarterCols.findIndex((c) => c.id === 'month-2026-1');
+    expect(febIdx).toBeGreaterThanOrEqual(0);
+    const febStartPx = febIdx * 110;
+    expect(formatToDateStr(getDateAtPixelX(febStartPx + 1, quarterCols))).toBe('2026-02-01');
+    expect(formatToDateStr(getDateAtPixelX(febStartPx + 109, quarterCols))).toBe('2026-02-28');
+  });
+
+  it('supports grouping, sorting, stateId resolution, and compact schedule formatting', () => {
+    expect(formatCompactSchedule('2026-11-30', '2026-11-30')).toEqual({
+      dateLabel: 'Nov 30',
+      durationShort: '1d',
+    });
+    expect(formatCompactSchedule('2026-11-12', '2026-11-15')).toEqual({
+      dateLabel: 'Nov 12–15',
+      durationShort: '4d',
+    });
+    expect(isLightHexColor('#FFFFFF')).toBe(true);
+    expect(isLightHexColor('#0969DA')).toBe(false);
+
+    const stateCols = [
+      { id: 'state-todo', title: 'Todo', color: '#6B7280', items: [] },
+      { id: 'state-prog', title: 'In Progress', color: '#0969DA', items: [] },
+    ];
+    const itemWithStateObj: Item = {
+      id: 'it-1',
+      title: 'Alpha',
+      columnId: '',
+      state: { id: 'state-prog', name: 'In Progress', color: '#0969DA' },
+      priority: 'high',
+      startDate: '2026-11-30',
+      dueDate: '2026-11-30',
+    };
+    const unscheduledItem: Item = {
+      id: 'it-2',
+      title: 'Beta',
+      columnId: 'state-todo',
+      priority: 'low',
+    };
+
+    expect(resolveItemStateColumn(itemWithStateObj, stateCols)?.id).toBe('state-prog');
+
+    const grouped = buildTimelineRowsLayout({
+      items: [unscheduledItem, itemWithStateObj],
+      stateList: stateCols,
+      members: [],
+      displayOptions: {
+        properties: {
+          id: true,
+          assignee: true,
+          startDate: false,
+          dueDate: true,
+          labels: true,
+          priority: true,
+          state: true,
+          childWorkItemCount: false,
+          subWorkItemCount: false,
+          subItemCount: false,
+          attachmentCount: false,
+          attachment: false,
+          link: false,
+          dependencies: true,
+          attach: false,
+          createdOn: false,
+          createdBy: false,
+          updatedOn: false,
+        },
+        groupBy: 'state',
+        subGroupBy: 'none',
+        orderBy: 'priority',
+        orderDirection: 'desc',
+        showEmptyGroups: false,
+        showChildWorkItems: true,
+      },
+      collapsedParentIds: new Set(),
+      collapsedGroupKeys: new Set(),
+      showScheduledOnly: true,
+    });
+
+    expect(grouped.visibleRowElements).toHaveLength(2);
+    expect(grouped.visibleRowElements[0].type).toBe('group');
+    expect(grouped.visibleRowElements[1].type).toBe('item');
   });
 
   it('maps items to timeline bars and computes dependency connector lines', () => {
@@ -368,5 +529,38 @@ describe('TimelineView Calculations & Granularity', () => {
       toX: 200,
       violated: false,
     });
+
+    // Backwards FS dependency (pred due Nov 25 > succ start Nov 21) must always flag violated
+    // even when server violatedEdges set is passed empty
+    const latePred: Item = {
+      id: 'flux-24',
+      title: 'Write algorithm pseudo-code',
+      columnId: 'col-1',
+      priority: 'medium',
+      startDate: '2026-11-25',
+      dueDate: '2026-11-25',
+      relations: [{ id: 'rel-v', type: 'blocks', targetWorkItemId: 'flux-23' }],
+    };
+    const earlySucc: Item = {
+      id: 'flux-23',
+      title: 'Draft Section 2',
+      columnId: 'col-1',
+      priority: 'medium',
+      startDate: '2026-11-21',
+      dueDate: '2026-12-01',
+      relations: [],
+    };
+    const vBars = new Map<string, TimelineBarData>([
+      ['flux-24', { item: latePred, hasDates: true, pixelLeft: 300, pixelWidth: 48, durationDays: 1, durationLabel: '1 day' }],
+      ['flux-23', { item: earlySucc, hasDates: true, pixelLeft: 100, pixelWidth: 528, durationDays: 11, durationLabel: '11 days' }],
+    ]);
+    const vRows = new Map<string, number>([
+      ['flux-23', 144],
+      ['flux-24', 176],
+    ]);
+    const vLines = computeDependencyLines([latePred, earlySucc], vBars, vRows, undefined, new Set());
+    expect(vLines).toHaveLength(1);
+    expect(vLines[0].violated).toBe(true);
+    expect(vLines[0].status).toBe('violated');
   });
 });

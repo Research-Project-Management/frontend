@@ -342,7 +342,7 @@ export default function HomePage({
         />
 
         <main className="flex-1 min-h-0 flex overflow-hidden relative">
-          <div className="h-full flex-1 w-full relative z-10 overflow-y-auto">
+          <div className="@container h-full flex-1 min-w-0 w-full relative z-10 overflow-y-auto">
             <StorageDropzoneOverlay
               onFilesDrop={handleFilesDrop}
               folderName={

@@ -4,7 +4,7 @@ import { useMemo, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { prioritySchema, type Priority } from '@/features/projects/project-id/work-items/types/work-item.types';
+import { prioritySchema, type Priority } from '@/features/projects/project-id/work-items/types/item.types';
 import type { AttachCenterData } from '@/features/projects/project-id/work-items/components/modals/Attachments';
 
 // ── Work Item Form & Mutation Controller ─────────────────────────────────────

@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
@@ -10,6 +11,7 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
+  sortableKeyboardCoordinates,
   arrayMove,
   useSortable,
 } from "@dnd-kit/sortable";
@@ -65,6 +67,7 @@ function SortableRow({
         <p className="text-13 font-medium text-foreground transition-colors">{config.label}</p>
       </div>
       <Switch
+        aria-label={`Toggle ${config.label} widget`}
         checked={config.visible}
         onCheckedChange={onToggle}
         className="shrink-0"
@@ -90,6 +93,7 @@ export function ManageWidgetsModal({
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const handleDragEnd = useCallback(
@@ -125,7 +129,7 @@ export function ManageWidgetsModal({
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
         className="sm:max-w-[400px] bg-popover border border-border rounded-md shadow-raised-200 p-6"
-        showCloseButton={false}
+        showCloseButton={true}
       >
         <DialogHeader className="mb-4">
           <DialogTitle className="text-16 font-semibold text-foreground">

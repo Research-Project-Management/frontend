@@ -6,13 +6,10 @@ import {
   CheckCircle2,
   ChevronDown,
   FileText,
-  GitMerge,
   Loader2,
   ShieldAlert,
-  Trash2,
   X,
   XCircle,
-  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -22,6 +19,17 @@ import type {
   MessagePart,
 } from '../../types/message';
 import { CATEGORY_SURFACE, getToolMeta } from '../registry/tools';
+import { ClarificationCard } from './ClarificationCard';
+import {
+  extractGenericFields,
+  extractMergeData,
+  extractTrashItems,
+  resolveActionMeta,
+  shortId,
+  stripTrailingUuid,
+  type AffectedItem,
+} from './hitl-meta';
+import { PlanReviewCard } from './PlanReviewCard';
 
 export type HitlPartData = Extract<MessagePart, { type: 'hitl' }>;
 
@@ -29,323 +37,6 @@ export interface HitlApprovalPartProps {
   part: HitlPartData;
   onResume?: (decisions: HitlDecision[]) => void | Promise<void>;
   compact?: boolean;
-}
-
-interface AffectedItem {
-  id: string;
-  title: string;
-}
-
-interface ActionMeta {
-  isDestructive: boolean;
-  headerTitle: string;
-  HeaderIcon: LucideIcon;
-  confirmLabel: string;
-  submittingLabel: string;
-  cancelLabel: string;
-}
-
-const UUID_PAREN_REGEX =
-  /\s*\([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\)/gi;
-
-const STRUCTURED_ARG_KEYS = new Set([
-  'items',
-  'item_ids',
-  'duplicates',
-  'duplicate_item_ids',
-  'primary_item_id',
-  'primary_title',
-]);
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return null;
-}
-
-function shortId(id: string): string {
-  return id.length > 12 ? id.slice(0, 8) : id;
-}
-
-function stripTrailingUuid(text: string): string {
-  return text.replace(UUID_PAREN_REGEX, '').replace(/\s{2,}/g, ' ').trim();
-}
-
-function extractTrashItems(args?: Record<string, unknown>): AffectedItem[] {
-  const rawItems = args?.items;
-  if (Array.isArray(rawItems) && rawItems.length > 0) {
-    const parsed = rawItems
-      .map((entry): AffectedItem | null => {
-        const rec = asRecord(entry);
-        if (!rec) return null;
-        const id = typeof rec.id === 'string' ? rec.id.trim() : '';
-        const title = typeof rec.title === 'string' ? rec.title.trim() : '';
-        if (!id && !title) return null;
-        return { id, title };
-      })
-      .filter((item): item is AffectedItem => item !== null);
-    if (parsed.length > 0) return parsed;
-  }
-
-  const rawIds = args?.item_ids;
-  if (Array.isArray(rawIds)) {
-    return rawIds
-      .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
-      .map((id) => ({ id: id.trim(), title: '' }));
-  }
-
-  return [];
-}
-
-function extractMergeData(args?: Record<string, unknown>): {
-  primary: AffectedItem;
-  duplicates: AffectedItem[];
-} {
-  const primaryId =
-    typeof args?.primary_item_id === 'string' ? args.primary_item_id.trim() : '';
-  const primaryTitle =
-    typeof args?.primary_title === 'string' ? args.primary_title.trim() : '';
-
-  const rawDuplicates = args?.duplicates;
-  let duplicates: AffectedItem[] = [];
-  if (Array.isArray(rawDuplicates) && rawDuplicates.length > 0) {
-    duplicates = rawDuplicates
-      .map((entry): AffectedItem | null => {
-        const rec = asRecord(entry);
-        if (!rec) return null;
-        const id = typeof rec.id === 'string' ? rec.id.trim() : '';
-        const title = typeof rec.title === 'string' ? rec.title.trim() : '';
-        if (!id && !title) return null;
-        return { id, title };
-      })
-      .filter((item): item is AffectedItem => item !== null);
-  } else if (Array.isArray(args?.duplicate_item_ids)) {
-    duplicates = args.duplicate_item_ids
-      .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
-      .map((id) => ({ id: id.trim(), title: '' }));
-  }
-
-  return {
-    primary: { id: primaryId, title: primaryTitle },
-    duplicates,
-  };
-}
-
-function formatFieldLabel(key: string): string {
-  return key
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function formatFieldValue(value: unknown): string | null {
-  if (typeof value === 'string') {
-    const cleaned = stripTrailingUuid(value);
-    return cleaned.length > 0 ? cleaned : null;
-  }
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-  if (Array.isArray(value)) {
-    if (value.length === 0) return null;
-    const primitives = value.filter(
-      (item) =>
-        typeof item === 'string' ||
-        typeof item === 'number' ||
-        typeof item === 'boolean',
-    );
-    if (primitives.length !== value.length) return null;
-    const preview = primitives.slice(0, 3).map(String).join(', ');
-    return primitives.length > 3
-      ? `${preview} (+${primitives.length - 3} more)`
-      : preview;
-  }
-  return null;
-}
-
-function extractGenericFields(
-  args?: Record<string, unknown>,
-): Array<{ label: string; value: string }> {
-  if (!args) return [];
-  const fields: Array<{ label: string; value: string }> = [];
-  for (const [key, rawValue] of Object.entries(args)) {
-    if (STRUCTURED_ARG_KEYS.has(key)) continue;
-    const formatted = formatFieldValue(rawValue);
-    if (!formatted) continue;
-    fields.push({ label: formatFieldLabel(key), value: formatted });
-    if (fields.length >= 6) break;
-  }
-  return fields;
-}
-
-function resolveActionMeta(interrupts: readonly HitlInterrupt[]): ActionMeta {
-  const isDestructive = interrupts.some((intr) => {
-    if (intr.tool === 'trash_items' || intr.tool === 'merge_duplicates') {
-      return true;
-    }
-    return intr.tool ? getToolMeta(intr.tool).category === 'delete' : false;
-  });
-
-  if (interrupts.length === 1) {
-    const intr = interrupts[0];
-    const tool = intr?.tool || '';
-    if (tool === 'trash_items') {
-      const items = extractTrashItems(intr?.args);
-      return {
-        isDestructive: true,
-        headerTitle:
-          items.length > 1
-            ? `Move ${items.length} items to Trash`
-            : 'Move to Trash',
-        HeaderIcon: Trash2,
-        confirmLabel: 'Move to Trash',
-        submittingLabel: 'Moving…',
-        cancelLabel: 'Cancel',
-      };
-    }
-
-    if (tool === 'merge_duplicates') {
-      return {
-        isDestructive: true,
-        headerTitle: 'Merge duplicate items',
-        HeaderIcon: GitMerge,
-        confirmLabel: 'Merge items',
-        submittingLabel: 'Merging…',
-        cancelLabel: 'Cancel',
-      };
-    }
-
-    if (tool === 'add_bibtex_entries') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: false,
-        headerTitle: 'Add BibTeX Entries',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Add to .bib',
-        submittingLabel: 'Adding…',
-        cancelLabel: 'Reject',
-      };
-    }
-
-    if (tool === 'resolve_citation') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: false,
-        headerTitle: 'Resolve & Add Citation',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Resolve & Add',
-        submittingLabel: 'Resolving…',
-        cancelLabel: 'Reject',
-      };
-    }
-
-    if (tool === 'sync_library_citations') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: false,
-        headerTitle: 'Sync Library Citations',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Sync Collection',
-        submittingLabel: 'Syncing…',
-        cancelLabel: 'Reject',
-      };
-    }
-
-    if (tool === 'create_review_suggestion') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: false,
-        headerTitle: 'Create Track Changes Suggestion',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Create Suggestion',
-        submittingLabel: 'Creating…',
-        cancelLabel: 'Reject',
-      };
-    }
-
-    if (tool === 'delete_work_item') {
-      const mode = intr?.args?.mode === 'delete' ? 'delete' : 'archive';
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: true,
-        headerTitle: mode === 'delete' ? 'Delete Work Item' : 'Archive Work Item',
-        HeaderIcon: meta.icon,
-        confirmLabel: mode === 'delete' ? 'Delete Item' : 'Archive Item',
-        submittingLabel: 'Updating…',
-        cancelLabel: 'Cancel',
-      };
-    }
-
-    if (tool === 'remove_project_member') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: true,
-        headerTitle: 'Remove Project Member',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Remove Member',
-        submittingLabel: 'Removing…',
-        cancelLabel: 'Cancel',
-      };
-    }
-
-    if (tool === 'update_member_role') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: false,
-        headerTitle: 'Update Member Role',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Update Role',
-        submittingLabel: 'Updating…',
-        cancelLabel: 'Reject',
-      };
-    }
-
-    if (tool === 'update_project') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: false,
-        headerTitle: 'Update Project Settings',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Save Changes',
-        submittingLabel: 'Saving…',
-        cancelLabel: 'Reject',
-      };
-    }
-
-    if (tool === 'delete_label') {
-      const meta = getToolMeta(tool);
-      return {
-        isDestructive: true,
-        headerTitle: 'Delete Project Label',
-        HeaderIcon: meta.icon,
-        confirmLabel: 'Delete Label',
-        submittingLabel: 'Deleting…',
-        cancelLabel: 'Cancel',
-      };
-    }
-
-    const meta = tool ? getToolMeta(tool) : null;
-    return {
-      isDestructive,
-      headerTitle: meta?.label || 'Confirm action',
-      HeaderIcon: meta?.icon || ShieldAlert,
-      confirmLabel: 'Approve',
-      submittingLabel: 'Applying…',
-      cancelLabel: isDestructive ? 'Cancel' : 'Reject',
-    };
-  }
-
-  return {
-    isDestructive,
-    headerTitle:
-      interrupts.length > 1
-        ? `Confirm ${interrupts.length} actions`
-        : 'Confirm action',
-    HeaderIcon: isDestructive ? Trash2 : ShieldAlert,
-    confirmLabel: 'Approve',
-    submittingLabel: 'Applying…',
-    cancelLabel: isDestructive ? 'Cancel' : 'Reject',
-  };
 }
 
 function AffectedItemRow({
@@ -593,6 +284,38 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
       ),
     [part.interrupts],
   );
+
+  const primaryInterrupt = part.interrupts[0];
+  if (
+    part.interrupts.length === 1 &&
+    primaryInterrupt?.kind === 'plan_review' &&
+    primaryInterrupt.plan
+  ) {
+    return (
+      <PlanReviewCard
+        interruptId={primaryInterrupt.id || part.interruptId}
+        plan={primaryInterrupt.plan}
+        status={part.status}
+        onResume={onResume}
+        compact={compact}
+      />
+    );
+  }
+  if (
+    part.interrupts.length === 1 &&
+    primaryInterrupt?.kind === 'clarification' &&
+    primaryInterrupt.questions?.length
+  ) {
+    return (
+      <ClarificationCard
+        interruptId={primaryInterrupt.id || part.interruptId}
+        questions={primaryInterrupt.questions}
+        status={part.status}
+        onResume={onResume}
+        compact={compact}
+      />
+    );
+  }
   const showActionButtons = (isPending || isSubmitting) && Boolean(onResume);
 
   const statusLabel = isPending
@@ -752,7 +475,7 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
               aria-expanded={detailsOpen}
               aria-controls={detailsOpen ? detailsId : undefined}
               onClick={() => setDetailsOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 min-h-8 px-2 text-12 font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1.5 md:before:hidden"
+              className="inline-flex items-center gap-1 min-h-8 px-2 text-12 font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             >
               <ChevronDown
                 className={cn(
@@ -777,8 +500,8 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
                 onClick={() => handleDecision('reject')}
                 className={cn(
                   compact
-                    ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 md:before:hidden'
-                    : 'h-8 px-3 text-13 relative before:absolute before:-inset-1.5 md:before:hidden',
+                    ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
+                    : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
                 )}
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -792,8 +515,8 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
                 onClick={() => handleDecision('approve')}
                 className={cn(
                   compact
-                    ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 md:before:hidden'
-                    : 'h-8 px-3 text-13 relative before:absolute before:-inset-1.5 md:before:hidden',
+                    ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
+                    : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
                 )}
               >
                 {isSubmitting ? (

@@ -91,7 +91,7 @@ export function ContextPicker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl h-[80vh] max-h-[680px] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-3xl h-[80dvh] max-h-[680px] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-4 pb-0 border-b border-border shrink-0">
           <DialogTitle className="text-15 font-semibold text-foreground">
             Attach sources
@@ -165,7 +165,7 @@ export function ContextPicker({
               size="sm"
               disabled={pending.size === 0}
               onClick={handleConfirm}
-              className="bg-ai text-white hover:bg-ai-hover gap-1.5"
+              className="bg-ai text-ai-foreground hover:bg-ai-hover gap-1.5"
             >
               <Check className="size-3.5" />
               <span>Attach {pending.size > 0 ? `(${pending.size})` : ''}</span>

@@ -28,6 +28,7 @@ import { HitlApprovalPart } from './HitlApprovalPart';
 import { InlineCitation } from './InlineCitation';
 import { SourcesPart } from './SourcesPart';
 import { ThinkingPart } from './ThinkingPart';
+import { TodoPart } from './TodoPart';
 import { ToolTraceGroup, type TracePartData } from './ToolPart';
 import { WidgetsPart } from './WidgetsPart';
 
@@ -45,7 +46,7 @@ function AttachmentChips({
         return (
           <div
             key={att.id || idx}
-            className="group relative flex items-center gap-2.5 px-3 py-2 rounded-md bg-card border border-border shadow-xs hover:bg-muted/40 transition-colors max-w-[340px] select-none"
+            className="group relative flex items-center gap-2.5 px-3 py-2 rounded-md bg-card border border-border hover:bg-muted/40 transition-colors max-w-[340px] select-none"
           >
             <div className="size-8 rounded-md flex items-center justify-center shrink-0 border border-border/60 bg-muted/40">
               <Icon className={cn('size-4', meta.iconClassName)} aria-hidden="true" />
@@ -409,7 +410,7 @@ export const MessageParts = memo(function MessageParts({
         role="status"
         aria-live="polite"
         className={cn(
-          'flex flex-col w-full items-start',
+          'flex flex-col w-full min-w-0 max-w-full overflow-x-hidden items-start',
           compact ? 'gap-1 text-13' : 'gap-1.5 text-14',
         )}
       >
@@ -427,15 +428,15 @@ export const MessageParts = memo(function MessageParts({
   return (
     <div
       className={cn(
-        'flex flex-col w-full items-start',
+        'flex flex-col w-full min-w-0 max-w-full overflow-x-hidden items-start',
         compact ? 'gap-1.5 text-13' : 'gap-2 text-14',
       )}
     >
       <div
         className={cn(
           compact
-            ? 'relative w-full leading-relaxed text-foreground text-13 space-y-2'
-            : 'w-full text-14 leading-[1.625] space-y-2.5',
+            ? 'relative w-full min-w-0 max-w-full overflow-x-hidden leading-relaxed text-foreground text-13 space-y-2'
+            : 'w-full min-w-0 max-w-full overflow-x-hidden text-14 leading-[1.625] space-y-2.5',
         )}
       >
         {segments.map((segment, idx) => {
@@ -468,8 +469,8 @@ export const MessageParts = memo(function MessageParts({
                   key={`text-${idx}`}
                   className={cn(
                     compact
-                      ? 'prose prose-sm dark:prose-invert max-w-none text-13 space-y-2 break-words select-text [&>p]:leading-relaxed [&>ul]:pl-4 [&>ol]:pl-4 [&_code]:font-mono [&_code]:text-11 [&_pre:not([data-code-body])]:p-2.5 [&_pre:not([data-code-body])]:rounded-md [&_pre:not([data-code-body])]:bg-background/80 [&_pre:not([data-code-body])]:border [&_pre:not([data-code-body])]:border-border'
-                      : 'space-y-2.5 break-words select-text',
+                      ? 'prose prose-sm dark:prose-invert min-w-0 max-w-full overflow-x-hidden text-13 space-y-2 break-words select-text [&>p]:leading-relaxed [&>ul]:pl-4 [&>ol]:pl-4 [&_code]:font-mono [&_code]:text-11 [&_pre:not([data-code-body])]:p-2.5 [&_pre:not([data-code-body])]:rounded-md [&_pre:not([data-code-body])]:bg-background/80 [&_pre:not([data-code-body])]:border [&_pre:not([data-code-body])]:border-border'
+                      : 'min-w-0 max-w-full overflow-x-hidden space-y-2.5 break-words select-text',
                   )}
                 >
                   {renderMarkdown(
@@ -511,6 +512,15 @@ export const MessageParts = memo(function MessageParts({
             case 'sources':
               return (
                 <SourcesPart key={`sources-${idx}`} sources={part.sources} />
+              );
+
+            case 'todo':
+              return (
+                <TodoPart
+                  key={`todo-${idx}`}
+                  todos={part.todos}
+                  compact={compact}
+                />
               );
 
             default:

@@ -117,4 +117,31 @@ describe('ModelSelector', () => {
       expect.any(Object),
     );
   });
+
+  it('displays read-only Personal key indicator when BYOK is active in user settings cache', () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(['user', 'settings'], {
+      settings: {
+        editorConfig: {
+          aiByok: {
+            enabled: true,
+            hasApiKey: true,
+            provider: 'openai',
+            model: 'gpt-4o',
+          },
+        },
+      },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <ModelSelector />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Personal key')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Select AI model' })).toBeNull();
+  });
 });

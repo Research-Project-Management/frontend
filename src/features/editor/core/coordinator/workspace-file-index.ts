@@ -1,7 +1,7 @@
 /**
  * workspace-file-index.ts
  *
- * Workspace Project File Index, Lookup, Structure Sync & Symbol Indexing Helpers.
+ * Workspace Project File Index, Lookup, Tab Eviction Cleanup, Structure Sync & Symbol Indexing Helpers.
  */
 
 import type { StructureNodeDto } from '@/features/editor/sdk/pages/types';
@@ -11,6 +11,8 @@ import type {
   WorkspaceServicePort,
   WorkspaceStorePort,
 } from '@/features/editor/domain/workspace/workspace-service-port';
+import type { WorkspaceTab } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
+import { syncShallowFileUrlParam } from '@/features/editor/domain/constants/editor.constants';
 import { toast } from 'sonner';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
@@ -21,6 +23,40 @@ import { editorCommandBus } from '../bus/command-bus';
 import { usePageStore } from '../store/editor.store';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { documentFacade } from './document.facade';
+import { sessionCoordinator } from './session.coordinator';
+
+function getCurrentUrlFileParam(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return new URLSearchParams(window.location.search).get('file');
+  } catch (_err) {
+    // Ignore URL parsing errors in non-browser test environments
+    return null;
+  }
+}
+
+/**
+ * Opens a workspace tab while deterministically invoking `sessionCoordinator.closeTab`
+ * for any overflow tab evicted by `MAX_EDITOR_TABS` or preview-tab replacement.
+ */
+export function openWorkspaceTabWithSessionCleanup(
+  scopeId: string,
+  tab: Omit<WorkspaceTab, 'lastAccessedAt'>,
+  openTabFn: (pid: string, t: Omit<WorkspaceTab, 'lastAccessedAt'>) => void =
+    useWorkspaceStore.getState().openTab,
+): void {
+  if (!scopeId) return;
+  const prevTabIds = (useWorkspaceStore.getState().tabsByProject[scopeId] ?? []).map((t) => t.id);
+  openTabFn(scopeId, tab);
+  const afterTabIds = new Set(
+    (useWorkspaceStore.getState().tabsByProject[scopeId] ?? []).map((t) => t.id),
+  );
+  for (const prevId of prevTabIds) {
+    if (prevId !== tab.id && !afterTabIds.has(prevId)) {
+      sessionCoordinator.closeTab(prevId);
+    }
+  }
+}
 
 export const defaultWorkspaceServicePort: WorkspaceServicePort = {
   createNode: (projectId, data) => pagesService.structure.createNode(projectId, data),
@@ -53,17 +89,65 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
     );
   },
   closeTab: (fileId: string) => {
-    const wsStore = useWorkspaceStore.getState();
-    if (wsStore.secondaryFileId === fileId) {
-      wsStore.setSecondaryFileId(null);
-    }
-    for (const projId of Object.keys(wsStore.tabsByProject)) {
-      wsStore.closeTab(projId, fileId);
-    }
     const pageStore = usePageStore.getState();
-    if (pageStore.activeFilePage?.id === fileId) {
+    const wsBefore = useWorkspaceStore.getState();
+    const activeScope =
+      pageStore.rootPageId ||
+      pageStore.parentPageId ||
+      pageStore.projectId ||
+      pageStore.spaceId ||
+      pageStore.currentPage?.id ||
+      Object.keys(wsBefore.tabsByProject)[0] ||
+      null;
+
+    const urlFileParam = getCurrentUrlFileParam();
+    const wasActiveInScope = Boolean(
+      (activeScope && wsBefore.activeByProject[activeScope] === fileId) ||
+        pageStore.activeFilePage?.id === fileId ||
+        urlFileParam === fileId,
+    );
+
+    if (wsBefore.secondaryFileId === fileId) {
+      wsBefore.setSecondaryFileId(null);
+    }
+    for (const projId of Object.keys(wsBefore.tabsByProject)) {
+      wsBefore.closeTab(projId, fileId);
+    }
+
+    if (wasActiveInScope) {
+      const wsAfter = useWorkspaceStore.getState();
       const parentPage = pageStore.currentPage;
-      pageStore.setActiveFilePage(parentPage && parentPage.id !== fileId ? parentPage : null);
+      const nextActiveTabId =
+        (activeScope ? wsAfter.activeByProject[activeScope] : null) ??
+        (parentPage && parentPage.id !== fileId ? parentPage.id : null);
+
+      const isFallbackRoot =
+        !nextActiveTabId ||
+        nextActiveTabId === parentPage?.id ||
+        nextActiveTabId === activeScope ||
+        (activeScope ? nextActiveTabId === `${activeScope}-main` : false) ||
+        nextActiveTabId === pageStore.rootDocId;
+
+      if (isFallbackRoot) {
+        pageStore.setActiveFilePage(parentPage && parentPage.id !== fileId ? parentPage : null);
+        if (parentPage && parentPage.id !== fileId) {
+          pageStore.setActiveDocId(parentPage.id);
+        }
+        syncShallowFileUrlParam(null);
+      } else {
+        const nextTab = activeScope
+          ? wsAfter.tabsByProject[activeScope]?.find((t) => t.id === nextActiveTabId)
+          : undefined;
+        const cachedNext = lruDocumentCache.getModel(nextActiveTabId);
+        pageStore.setActiveFilePage({
+          id: nextActiveTabId,
+          title: nextTab?.title || cachedNext?.filePath || nextActiveTabId,
+          path: nextTab?.path || cachedNext?.filePath || nextTab?.title || nextActiveTabId,
+          content: cachedNext?.content ?? '',
+        });
+        pageStore.setActiveDocId(nextActiveTabId);
+        syncShallowFileUrlParam(nextActiveTabId);
+      }
     }
   },
   updateTabTitle: (projectId: string, itemId: string, newTitle: string) => {
@@ -126,17 +210,27 @@ export interface WorkspaceStructureSyncItem {
   isFolder?: boolean;
 }
 
+function matchesProjectItem(f: WorkspaceProjectItem, itemId: string): boolean {
+  return f.id === itemId || f.nodeId === itemId || f.docId === itemId || f.fileId === itemId;
+}
+
 export function findWorkspaceProjectItem(
   projectFiles: WorkspaceProjectItem[],
   projectFilesByScope: Map<string, WorkspaceProjectItem[]>,
   itemId: string,
   scopeKey?: string,
 ): WorkspaceProjectItem | undefined {
-  const list =
-    (scopeKey ? projectFilesByScope.get(scopeKey) : undefined) || projectFiles;
-  return list.find(
-    (f) => f.id === itemId || f.nodeId === itemId || f.docId === itemId || f.fileId === itemId,
-  );
+  if (scopeKey) {
+    const scoped = projectFilesByScope.get(scopeKey)?.find((f) => matchesProjectItem(f, itemId));
+    if (scoped) return scoped;
+  }
+  const direct = projectFiles.find((f) => matchesProjectItem(f, itemId));
+  if (direct) return direct;
+  for (const list of projectFilesByScope.values()) {
+    const found = list.find((f) => matchesProjectItem(f, itemId));
+    if (found) return found;
+  }
+  return undefined;
 }
 
 export function resolveWorkspaceDocId(
@@ -146,14 +240,13 @@ export function resolveWorkspaceDocId(
   scopeKey?: string,
 ): string {
   const cleanTarget = normalizeVirtualPath(itemIdOrPath);
-  const list =
-    (scopeKey ? projectFilesByScope.get(scopeKey) : undefined) || projectFiles;
-  const matched = list.find(
+  const searchPool = [
+    ...(scopeKey ? (projectFilesByScope.get(scopeKey) ?? []) : []),
+    ...projectFiles,
+  ];
+  const matched = searchPool.find(
     (f) =>
-      f.id === itemIdOrPath ||
-      f.nodeId === itemIdOrPath ||
-      f.docId === itemIdOrPath ||
-      f.fileId === itemIdOrPath ||
+      matchesProjectItem(f, itemIdOrPath) ||
       (cleanTarget &&
         normalizeVirtualPath(f.path || f.title || f.name || '') === cleanTarget),
   );

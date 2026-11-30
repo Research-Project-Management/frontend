@@ -21,13 +21,15 @@ import {
 } from '@/shared/components/ui/menubar';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { DEFAULT_BIB_FILE } from '@/features/editor/domain/constants/editor.constants';
 
 function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
   const { engine } = useEditorInstance();
-  const isLocked = useSettingsStore((s) => s.isLocked);
+  const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const rawMainBibFile = useSettingsStore((s) => s.mainBibFile);
   const aiAssistEnabled = useSettingsStore((s) => s.aiAssistEnabled);
   const resolvedBibFile =

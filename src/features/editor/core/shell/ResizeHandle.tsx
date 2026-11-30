@@ -307,14 +307,14 @@ export function ResizeHandle({
       onDoubleClick={handleRailDoubleClick}
       onKeyDown={handleRailKeyDown}
       className={cn(
-        'group relative shrink-0 outline-none select-none z-20 flex items-center justify-center overflow-hidden transition-colors duration-0 touch-none',
+        'group relative shrink-0 outline-none select-none z-20 flex items-center justify-center transition-colors duration-0 touch-none',
         isHorizontal
           ? cn(
-              'h-[8px] w-full flex-row bg-sidebar border-y border-border/70 cursor-row-resize',
+              'h-[8px] w-full flex-row bg-sidebar border-y border-border/70 cursor-row-resize before:absolute before:inset-x-0 before:-inset-y-2.5 [@media(pointer:fine)]:before:hidden',
               activeDragging && 'bg-muted/80 border-border',
             )
           : cn(
-              'w-[10px] h-full flex-col bg-sidebar border-x border-border/70',
+              'w-[10px] h-full flex-col bg-sidebar border-x border-border/70 before:absolute before:inset-y-0 before:-inset-x-2.5 [@media(pointer:fine)]:before:hidden',
               activeDragging && 'bg-muted/80 border-border',
               isCollapsed && !activeAxisCallback ? 'cursor-pointer' : 'cursor-col-resize',
             ),
@@ -332,7 +332,7 @@ export function ResizeHandle({
           title={toggleTitle}
           className={cn(
             'absolute top-1/2 -translate-y-1/2 left-0 right-0 z-30 flex items-center justify-center',
-            'w-full h-10 rounded-none p-0',
+            'w-full h-10 rounded-none p-0 before:absolute before:-inset-x-2.5 before:-inset-y-1 [@media(pointer:fine)]:before:hidden',
             'bg-background/90 border-y border-border text-muted-foreground',
             'hover:bg-accent hover:text-foreground hover:border-border',
             'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',

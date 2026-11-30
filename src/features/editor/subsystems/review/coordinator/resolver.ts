@@ -1,4 +1,3 @@
-import type { EditorView } from '@codemirror/view';
 import { toast } from 'sonner';
 import { logger } from '@/shared/lib/logger';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
@@ -7,374 +6,63 @@ import { sessionCoordinator } from '@/features/editor/core/coordinator/session.c
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { getActiveYjsProvider } from '@/features/editor/sdk/realtime';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
-import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import {
   isLocalSuggestionId,
-  resolveSuggestionRange,
   reviewStateField,
   setSuggestionsEffect,
-  type TrackChangesViewMode,
 } from '../extensions/state';
 import { encodeYjsAnchor } from '../extensions/anchor';
+import { syncServerDoc } from './buffer';
 import {
-  captureSnapshot,
-  mutateSuggestion,
-  restoreSnapshot,
-  revertMemento,
-  syncDecorations,
-  syncServerDoc,
-  syncViewToCache,
-  type ReviewRollbackSnapshot,
-  type SuggestionMemento,
-} from './buffer';
+  partitionSuggestionsForResolution,
+  type SuggestionResolutionAction,
+} from './review-batch-mutator';
+import {
+  applyAllInState,
+  applySelectedInState,
+  applySuggestionInState,
+  applySuggestionsBatchInState,
+  captureStateSnapshot,
+  cleanupDocumentReviewState,
+  clearPendingPersistTimer,
+  clearRollbackSnapshotsForSuggestions,
+  defaultReviewServicePort,
+  getActiveViewFromState,
+  getViewsForFileFromState,
+  isYjsSynced,
+  resolveKnownSuggestion,
+  restoreStateSnapshot,
+  rollbackSuggestionInState,
+  syncAllTargetViews,
+  syncStateDecorations,
+  type ReviewCoordinatorState,
+  type ReviewServicePort,
+} from './resolver-state';
 
-export interface ReviewServicePort {
-  acceptSuggestion(docId: string, suggestionId: string): Promise<unknown>;
-  rejectSuggestion(docId: string, suggestionId: string): Promise<unknown>;
-  acceptAllSuggestions(docId: string): Promise<unknown>;
-  rejectAllSuggestions(docId: string): Promise<unknown>;
-  acceptSelectedSuggestions(docId: string, suggestionIds: string[]): Promise<unknown>;
-  rejectSelectedSuggestions(docId: string, suggestionIds: string[]): Promise<unknown>;
-  batchResolve?(
-    docId: string,
-    payload: { suggestionIds: string[]; action: 'accept' | 'reject' },
-  ): Promise<unknown>;
-  createSuggestion?(payload: {
-    pageId: string;
-    type: 'insert' | 'delete';
-    originalText: string;
-    suggestedText: string;
-    fromLine: number;
-    fromColumn: number;
-    toLine: number;
-    toColumn: number;
-    groupId?: string;
-    anchorStart?: string;
-    anchorEnd?: string;
-    baseDocRev?: number;
-    headers?: Record<string, string>;
-    idempotencyKey?: string;
-    silent?: boolean;
-  }): Promise<{
-    id?: string;
-    pageId?: string;
-    status?: 'pending' | 'accepted' | 'rejected';
-  } | null | undefined>;
-}
-
-export const defaultReviewServicePort: ReviewServicePort = {
-  acceptSuggestion: (docId, suggestionId) =>
-    pagesService.suggestions.acceptSuggestion(docId, suggestionId),
-  rejectSuggestion: (docId, suggestionId) =>
-    pagesService.suggestions.rejectSuggestion(docId, suggestionId),
-  acceptAllSuggestions: (docId) =>
-    pagesService.suggestions.acceptAllSuggestions(docId),
-  rejectAllSuggestions: (docId) =>
-    pagesService.suggestions.rejectAllSuggestions(docId),
-  acceptSelectedSuggestions: (docId, suggestionIds) =>
-    pagesService.suggestions.acceptSelectedSuggestions(docId, suggestionIds),
-  rejectSelectedSuggestions: (docId, suggestionIds) =>
-    pagesService.suggestions.rejectSelectedSuggestions(docId, suggestionIds),
-  batchResolve: (docId, payload) =>
-    pagesService.suggestions.batchResolve(docId, payload),
-  createSuggestion: (payload) =>
-    pagesService.suggestions.createSuggestion(payload),
+export {
+  applyAllInState,
+  applySelectedInState,
+  applySuggestionInState,
+  applySuggestionsBatchInState,
+  cleanupDocumentReviewState,
+  clearPendingPersistTimer,
+  defaultReviewServicePort,
+  getActiveViewFromState,
+  getViewsForFileFromState,
+  isYjsSynced,
+  resolveKnownSuggestion,
+  rollbackSuggestionInState,
+  syncStateDecorations,
+  type ReviewCoordinatorState,
+  type ReviewServicePort,
 };
-
-export interface ReviewCoordinatorState {
-  servicePort: ReviewServicePort;
-  readonly viewsByFileId: Map<string, Set<EditorView>>;
-  lastBoundView: EditorView | null;
-  activePageId: string | null;
-  currentViewMode: TrackChangesViewMode;
-  currentReviewMode: boolean;
-  readonly currentSuggestions: Map<string, PageSuggestion>;
-  readonly currentComments: Map<string, PageComment>;
-  readonly localToPersistedId: Map<string, string>;
-  readonly pendingPersistTimers: Map<string, ReturnType<typeof setTimeout>>;
-  readonly rollbackSnapshots: Map<string, SuggestionMemento>;
-  readonly inFlightSuggestionCreates: Set<string>;
-  readonly inFlightResolutions: Set<string>;
-  readonly currentReviewStatuses: Map<string, string>;
-}
-
-export function getActiveViewFromState(state: ReviewCoordinatorState): EditorView | null {
-  if (state.activePageId) {
-    const views = state.viewsByFileId.get(state.activePageId);
-    if (views && views.size > 0) {
-      if (state.lastBoundView && views.has(state.lastBoundView)) {
-        return state.lastBoundView;
-      }
-      let latest: EditorView | null = null;
-      for (const v of views) latest = v;
-      return latest;
-    }
-  }
-  return state.lastBoundView;
-}
-
-export function getViewsForFileFromState(
-  state: ReviewCoordinatorState,
-  fileId?: string | null,
-  fallbackView?: EditorView | null,
-): EditorView[] {
-  const result = new Set<EditorView>();
-  if (fallbackView) result.add(fallbackView);
-  const targetId = fileId || state.activePageId;
-  if (targetId) {
-    const views = state.viewsByFileId.get(targetId);
-    if (views) {
-      for (const v of views) result.add(v);
-    }
-  }
-  const activeView = getActiveViewFromState(state);
-  if (result.size === 0 && activeView) {
-    result.add(activeView);
-  }
-  return Array.from(result);
-}
-
-export function syncStateDecorations(
-  state: ReviewCoordinatorState,
-  view: EditorView | null,
-  suggestions: PageSuggestion[],
-  comments: PageComment[],
-  viewMode: TrackChangesViewMode = state.currentViewMode,
-  reviewMode: boolean = state.currentReviewMode,
-  docId?: string | null,
-): void {
-  const targetDocId = docId ?? state.activePageId;
-  const yDoc = targetDocId ? getActiveYjsProvider(targetDocId)?.doc ?? null : null;
-  state.currentViewMode = viewMode;
-  state.currentReviewMode = reviewMode;
-  const targetViews = getViewsForFileFromState(state, targetDocId, view);
-
-  syncDecorations({
-    targetDocId,
-    suggestions,
-    comments,
-    viewMode,
-    reviewMode,
-    yDoc,
-    currentSuggestions: state.currentSuggestions,
-    currentComments: state.currentComments,
-    localToPersistedId: state.localToPersistedId,
-    targetViews,
-  });
-}
-
-function syncAllTargetViews(
-  state: ReviewCoordinatorState,
-  targetViews: EditorView[],
-  docId: string | null | undefined,
-): void {
-  for (const view of targetViews) {
-    syncStateDecorations(
-      state,
-      view,
-      Array.from(state.currentSuggestions.values()),
-      Array.from(state.currentComments.values()),
-      state.currentViewMode,
-      state.currentReviewMode,
-      docId,
-    );
-  }
-}
-
-export function clearPendingPersistTimer(
-  state: ReviewCoordinatorState,
-  suggestionId: string,
-): void {
-  const timer = state.pendingPersistTimers.get(suggestionId);
-  if (timer) {
-    clearTimeout(timer);
-    state.pendingPersistTimers.delete(suggestionId);
-  }
-}
-
-export function resolveKnownSuggestion(
-  state: ReviewCoordinatorState,
-  suggestionId: string,
-): PageSuggestion | undefined {
-  const mappedId = state.localToPersistedId.get(suggestionId);
-  const cached =
-    state.currentSuggestions.get(suggestionId) ??
-    (mappedId ? state.currentSuggestions.get(mappedId) : undefined);
-  if (cached) return cached;
-  const activeView = getActiveViewFromState(state);
-  const stateSugs = activeView?.state.field(reviewStateField, false)?.suggestions || [];
-  return stateSugs.find((s) => s.id === suggestionId || (mappedId && s.id === mappedId));
-}
-
-export function applySuggestionInState(
-  state: ReviewCoordinatorState,
-  view: EditorView,
-  sug: PageSuggestion,
-  action: 'accept' | 'reject',
-): void {
-  const targetDocId = sug.pageId || state.activePageId;
-  const yDoc = targetDocId ? getActiveYjsProvider(targetDocId)?.doc ?? null : null;
-  const memento = mutateSuggestion(view, sug, action, yDoc);
-  state.rollbackSnapshots.set(sug.id, memento);
-
-  state.currentSuggestions.set(sug.id, {
-    ...sug,
-    status: action === 'accept' ? ('accepted' as const) : ('rejected' as const),
-  });
-
-  syncViewToCache(view, targetDocId);
-
-  syncStateDecorations(
-    state,
-    view,
-    Array.from(state.currentSuggestions.values()),
-    Array.from(state.currentComments.values()),
-    state.currentViewMode,
-    state.currentReviewMode,
-    targetDocId,
-  );
-}
-
-export function rollbackSuggestionInState(
-  state: ReviewCoordinatorState,
-  suggestionId: string,
-): void {
-  const effectiveId = state.localToPersistedId.get(suggestionId) ?? suggestionId;
-  const snap =
-    state.rollbackSnapshots.get(effectiveId) || state.rollbackSnapshots.get(suggestionId);
-  if (!snap) return;
-  state.rollbackSnapshots.delete(effectiveId);
-  state.rollbackSnapshots.delete(suggestionId);
-
-  revertMemento(snap, state.activePageId);
-
-  state.currentSuggestions.set(snap.sug.id, { ...snap.sug, status: 'pending' });
-  syncStateDecorations(
-    state,
-    snap.view,
-    Array.from(state.currentSuggestions.values()),
-    Array.from(state.currentComments.values()),
-    state.currentViewMode,
-    state.currentReviewMode,
-  );
-}
-
-export function applyAllInState(
-  state: ReviewCoordinatorState,
-  action: 'accept' | 'reject',
-  docId?: string,
-): void {
-  for (const [localId, timer] of state.pendingPersistTimers.entries()) {
-    const localSug = state.currentSuggestions.get(localId);
-    if (!docId || !localSug?.pageId || localSug.pageId === docId) {
-      clearTimeout(timer);
-      state.pendingPersistTimers.delete(localId);
-    }
-  }
-  const targetViews = getViewsForFileFromState(state, docId, getActiveViewFromState(state));
-  if (targetViews.length === 0) return;
-  const primaryView = targetViews[0];
-  const doc = primaryView.state.doc;
-  const stateSugs = primaryView.state.field(reviewStateField, false)?.suggestions || [];
-  for (const s of stateSugs) {
-    if (!state.currentSuggestions.has(s.id)) state.currentSuggestions.set(s.id, s);
-  }
-  const targetDocId = docId ?? state.activePageId;
-  const yDoc = targetDocId ? getActiveYjsProvider(targetDocId)?.doc ?? null : null;
-  const pending = Array.from(state.currentSuggestions.values())
-    .filter((s) => s.status === 'pending' && (!docId || !s.pageId || s.pageId === docId))
-    .map((s) => ({ sug: s, range: resolveSuggestionRange(doc, s, yDoc) }))
-    .sort((a, b) => b.range.from - a.range.from);
-
-  for (const item of pending) {
-    for (const view of targetViews) {
-      applySuggestionInState(state, view, item.sug, action);
-    }
-  }
-}
-
-export function applySelectedInState(
-  state: ReviewCoordinatorState,
-  suggestionIds: string[],
-  action: 'accept' | 'reject',
-  docId?: string,
-): void {
-  for (const rawId of suggestionIds) clearPendingPersistTimer(state, rawId);
-  const targetViews = getViewsForFileFromState(state, docId, getActiveViewFromState(state));
-  if (targetViews.length === 0 || !suggestionIds.length) return;
-  const doc = targetViews[0].state.doc;
-  const resolved: { sug: PageSuggestion; range: { from: number; to: number } }[] = [];
-  const seen = new Set<string>();
-
-  const targetDocId = docId ?? state.activePageId;
-  const yDoc = targetDocId ? getActiveYjsProvider(targetDocId)?.doc ?? null : null;
-  for (const rawId of suggestionIds) {
-    const sug = resolveKnownSuggestion(state, rawId);
-    if (sug && !seen.has(sug.id) && sug.status === 'pending') {
-      seen.add(sug.id);
-      resolved.push({ sug, range: resolveSuggestionRange(doc, sug, yDoc) });
-    }
-  }
-  resolved.sort((a, b) => b.range.from - a.range.from);
-
-  for (const item of resolved) {
-    for (const view of targetViews) {
-      applySuggestionInState(state, view, item.sug, action);
-    }
-  }
-}
-
-function captureStateSnapshot(
-  state: ReviewCoordinatorState,
-  docId?: string | null,
-): ReviewRollbackSnapshot {
-  const targetDocId = docId || state.activePageId;
-  const targetViews = getViewsForFileFromState(
-    state,
-    targetDocId,
-    getActiveViewFromState(state),
-  );
-  return captureSnapshot(targetDocId, targetViews, state.currentSuggestions);
-}
-
-function restoreStateSnapshot(
-  state: ReviewCoordinatorState,
-  snapshot: ReviewRollbackSnapshot,
-): void {
-  restoreSnapshot(snapshot);
-  state.currentSuggestions.clear();
-  for (const [id, sug] of snapshot.suggestions) {
-    state.currentSuggestions.set(id, { ...sug });
-  }
-  for (const { view } of snapshot.viewDocs) {
-    syncStateDecorations(
-      state,
-      view,
-      Array.from(state.currentSuggestions.values()),
-      Array.from(state.currentComments.values()),
-      state.currentViewMode,
-      state.currentReviewMode,
-      snapshot.pageId,
-    );
-  }
-}
-
-export function isYjsSynced(docId?: string | null): boolean {
-  if (!docId) return false;
-  const provider = getActiveYjsProvider(docId);
-  return Boolean(
-    provider &&
-      !provider.isDestroyed &&
-      provider.status === 'connected' &&
-      provider.isSynced,
-  );
-}
 
 export function scheduleLocalCreate(
   state: ReviewCoordinatorState,
   docId: string,
   sug: PageSuggestion,
 ): void {
+  state.localIdDocMap.set(sug.id, docId);
   const existingTimer = state.pendingPersistTimers.get(sug.id);
   if (existingTimer) clearTimeout(existingTimer);
 
@@ -396,13 +84,9 @@ export function scheduleLocalCreate(
     const yText = provider?.yText ?? null;
     const cachedRev = lruDocumentCache.getModel(docId)?.serverRev;
     const anchorStart =
-      typeof latest.fromIndex === 'number'
-        ? encodeYjsAnchor(yText, latest.fromIndex)
-        : null;
+      typeof latest.fromIndex === 'number' ? encodeYjsAnchor(yText, latest.fromIndex) : null;
     const anchorEnd =
-      typeof latest.toIndex === 'number'
-        ? encodeYjsAnchor(yText, latest.toIndex)
-        : null;
+      typeof latest.toIndex === 'number' ? encodeYjsAnchor(yText, latest.toIndex) : null;
 
     const servicePort = state.servicePort;
     const wireType: 'insert' | 'delete' =
@@ -451,27 +135,17 @@ export function scheduleLocalCreate(
 
           if (currentLocal.status === 'accepted') {
             void servicePort.acceptSuggestion(docId, created.id).catch((err: unknown) => {
-              logger.warn('[ReviewCoordinator] Failed to sync accepted status for local suggestion', {
-                docId,
-                suggestionId: created.id,
-                err,
+              logger.warn('[ReviewCoordinator] Failed to sync accepted status', { docId, err });
+              toast.error(err instanceof Error ? err.message : 'Failed to sync accepted change', {
+                id: `sug-${created.id}`,
               });
-              toast.error(
-                err instanceof Error ? err.message : 'Failed to sync accepted change',
-                { id: `sug-${created.id}` },
-              );
             });
           } else if (currentLocal.status === 'rejected') {
             void servicePort.rejectSuggestion(docId, created.id).catch((err: unknown) => {
-              logger.warn('[ReviewCoordinator] Failed to sync rejected status for local suggestion', {
-                docId,
-                suggestionId: created.id,
-                err,
+              logger.warn('[ReviewCoordinator] Failed to sync rejected status', { docId, err });
+              toast.error(err instanceof Error ? err.message : 'Failed to sync rejected change', {
+                id: `sug-${created.id}`,
               });
-              toast.error(
-                err instanceof Error ? err.message : 'Failed to sync rejected change',
-                { id: `sug-${created.id}` },
-              );
             });
           }
         }
@@ -479,8 +153,7 @@ export function scheduleLocalCreate(
         const nextSuggestionsForDoc = Array.from(state.currentSuggestions.values()).filter(
           (s) => !s.pageId || s.pageId === docId,
         );
-        const targetViews = getViewsForFileFromState(state, docId);
-        for (const v of targetViews) {
+        for (const v of getViewsForFileFromState(state, docId)) {
           try {
             v.dispatch({ effects: [setSuggestionsEffect.of(nextSuggestionsForDoc)] });
           } catch (_err) {
@@ -508,7 +181,7 @@ export async function resolveOne(
   state: ReviewCoordinatorState,
   docId: string,
   suggestionId: string,
-  action: 'accept' | 'reject',
+  action: SuggestionResolutionAction,
 ): Promise<boolean> {
   const effectiveId = state.localToPersistedId.get(suggestionId) ?? suggestionId;
   if (
@@ -523,15 +196,10 @@ export async function resolveOne(
 
   try {
     clearPendingPersistTimer(state, suggestionId);
-    if (effectiveId !== suggestionId) {
-      clearPendingPersistTimer(state, effectiveId);
-    }
-    if (docId) {
-      sessionCoordinator.cancelPendingAutoSave(docId);
-    }
+    if (effectiveId !== suggestionId) clearPendingPersistTimer(state, effectiveId);
+    if (docId) sessionCoordinator.cancelPendingAutoSave(docId);
 
     const sug = resolveKnownSuggestion(state, suggestionId);
-    const isLocalOnly = isLocalSuggestionId(effectiveId);
     const targetDocId = docId || sug?.pageId || state.activePageId || '';
 
     if (sug?.groupId) {
@@ -545,41 +213,35 @@ export async function resolveOne(
         .map((item) => item.id);
       if (groupIds.length > 1) {
         const mappedIds = groupIds.map((id) => state.localToPersistedId.get(id) ?? id);
-        for (const id of [...groupIds, ...mappedIds]) {
-          state.inFlightResolutions.add(id);
-        }
+        for (const id of [...groupIds, ...mappedIds]) state.inFlightResolutions.add(id);
         try {
           return await resolveSelected(state, targetDocId, groupIds, action);
         } finally {
-          for (const id of [...groupIds, ...mappedIds]) {
-            state.inFlightResolutions.delete(id);
-          }
+          for (const id of [...groupIds, ...mappedIds]) state.inFlightResolutions.delete(id);
         }
       }
     }
 
+    const isLocalOnly = isLocalSuggestionId(effectiveId);
     const skipOptimisticSplice = !isLocalOnly && isYjsSynced(targetDocId);
-
     const event = action === 'accept' ? 'suggestion:accepted' : 'suggestion:rejected';
     const nextStatus = action === 'accept' ? ('accepted' as const) : ('rejected' as const);
 
     if (sug) {
-      const targetViews = getViewsForFileFromState(
-        state,
-        targetDocId,
-        getActiveViewFromState(state),
-      );
       if (!skipOptimisticSplice) {
-        for (const view of targetViews) {
-          applySuggestionInState(state, view, sug, action);
-        }
+        applySuggestionsBatchInState(state, targetDocId, [sug], action);
       } else {
         state.currentSuggestions.set(sug.id, { ...sug, status: nextStatus });
-        syncAllTargetViews(state, targetViews, targetDocId);
+        syncAllTargetViews(
+          state,
+          getViewsForFileFromState(state, targetDocId, getActiveViewFromState(state)),
+          targetDocId,
+        );
       }
     }
 
     if (isLocalOnly) {
+      clearRollbackSnapshotsForSuggestions(state, [suggestionId, effectiveId]);
       editorCommandBus.dispatch({
         type: 'editor:review-event',
         pageId: docId,
@@ -598,6 +260,7 @@ export async function resolveOne(
       if (typeof serverRev === 'number' && docId) {
         lruDocumentCache.setServerRev(docId, serverRev);
       }
+      clearRollbackSnapshotsForSuggestions(state, [suggestionId, effectiveId]);
       editorCommandBus.dispatch({
         type: 'editor:review-event',
         pageId: docId,
@@ -636,7 +299,7 @@ export async function resolveOne(
 export async function resolveAll(
   state: ReviewCoordinatorState,
   docId: string,
-  action: 'accept' | 'reject',
+  action: SuggestionResolutionAction,
 ): Promise<boolean> {
   for (const [localId, timer] of state.pendingPersistTimers.entries()) {
     const localSug = state.currentSuggestions.get(localId);
@@ -645,33 +308,46 @@ export async function resolveAll(
       state.pendingPersistTimers.delete(localId);
     }
   }
-  if (docId) {
-    sessionCoordinator.cancelPendingAutoSave(docId);
-  }
+  if (docId) sessionCoordinator.cancelPendingAutoSave(docId);
 
   const targetViews = getViewsForFileFromState(state, docId, getActiveViewFromState(state));
   const primaryView = targetViews[0];
   if (primaryView) {
     const stateSugs = primaryView.state.field(reviewStateField, false)?.suggestions || [];
     for (const s of stateSugs) {
-      if (!state.currentSuggestions.has(s.id)) {
-        state.currentSuggestions.set(s.id, s);
-      }
+      if (!state.currentSuggestions.has(s.id)) state.currentSuggestions.set(s.id, s);
     }
   }
+
   const pending = Array.from(state.currentSuggestions.values()).filter(
     (s) => s.status === 'pending' && (!docId || !s.pageId || s.pageId === docId),
   );
-  const hasServerPending = pending.some((s) => !isLocalSuggestionId(s.id));
-  const isPurelyLocal = pending.length > 0 && !hasServerPending;
-  const skipOptimisticSplice = hasServerPending && isYjsSynced(docId);
-  const rollbackSnap = !skipOptimisticSplice ? captureStateSnapshot(state, docId) : null;
+  const partition = partitionSuggestionsForResolution({
+    candidates: pending,
+    allKnownSuggestions: state.currentSuggestions.values(),
+    localToPersistedId: state.localToPersistedId,
+    docId,
+  });
 
-  if (!skipOptimisticSplice) {
-    applyAllInState(state, action, docId);
-  } else {
+  const yjsSynced = isYjsSynced(docId);
+  // CRITICAL INVARIANT (S2-1): ALWAYS splice `localOnly` (`sug-local-*`) items into the
+  // local editor/Yjs buffer even when `yjsSynced === true` (server knows nothing about them!).
+  const localSpliceTargets = yjsSynced
+    ? partition.localOnly
+    : [...partition.localOnly, ...partition.serverPersisted];
+  const serverSkipTargets = yjsSynced ? partition.serverPersisted : [];
+  const isPurelyLocal = pending.length > 0 && partition.serverPersisted.length === 0;
+
+  const rollbackSnap =
+    localSpliceTargets.length > 0 && !isPurelyLocal ? captureStateSnapshot(state, docId) : null;
+  const prevServerSnapshots = serverSkipTargets.map((s) => ({ ...s }));
+
+  if (localSpliceTargets.length > 0) {
+    applySuggestionsBatchInState(state, docId, localSpliceTargets, action);
+  }
+  if (serverSkipTargets.length > 0) {
     const nextStatus = action === 'accept' ? ('accepted' as const) : ('rejected' as const);
-    for (const s of pending) {
+    for (const s of serverSkipTargets) {
       state.currentSuggestions.set(s.id, { ...s, status: nextStatus });
     }
     syncAllTargetViews(state, targetViews, docId);
@@ -681,12 +357,13 @@ export async function resolveAll(
   const event = action === 'accept' ? 'suggestion:accepted-all' : 'suggestion:rejected-all';
 
   if (isPurelyLocal) {
+    clearRollbackSnapshotsForSuggestions(
+      state,
+      localSpliceTargets.map((s) => s.id),
+      docId,
+    );
     toast.success(`All changes ${pastTense}`, { id: 'sug-bulk' });
-    editorCommandBus.dispatch({
-      type: 'editor:review-event',
-      pageId: docId,
-      event,
-    });
+    editorCommandBus.dispatch({ type: 'editor:review-event', pageId: docId, event });
     return true;
   }
 
@@ -696,21 +373,22 @@ export async function resolveAll(
         ? await state.servicePort.acceptAllSuggestions(docId)
         : await state.servicePort.rejectAllSuggestions(docId);
     syncServerDoc(docId, res, targetViews);
+    clearRollbackSnapshotsForSuggestions(
+      state,
+      pending.map((s) => s.id),
+      docId,
+    );
     toast.success(`All changes ${pastTense}`, { id: 'sug-bulk' });
-    editorCommandBus.dispatch({
-      type: 'editor:review-event',
-      pageId: docId,
-      event,
-    });
+    editorCommandBus.dispatch({ type: 'editor:review-event', pageId: docId, event });
     return true;
   } catch (err: unknown) {
-    if (skipOptimisticSplice) {
-      for (const s of pending) {
-        state.currentSuggestions.set(s.id, { ...s, status: 'pending' });
+    if (rollbackSnap) {
+      restoreStateSnapshot(state, rollbackSnap);
+    } else if (prevServerSnapshots.length > 0) {
+      for (const prev of prevServerSnapshots) {
+        state.currentSuggestions.set(prev.id, prev);
       }
       syncAllTargetViews(state, targetViews, docId);
-    } else if (rollbackSnap) {
-      restoreStateSnapshot(state, rollbackSnap);
     }
     toast.error((err as Error)?.message || `Failed to ${action} all changes`, {
       id: 'sug-bulk',
@@ -723,45 +401,70 @@ export async function resolveSelected(
   state: ReviewCoordinatorState,
   docId: string,
   suggestionIds: string[],
-  action: 'accept' | 'reject',
+  action: SuggestionResolutionAction,
 ): Promise<boolean> {
   if (!suggestionIds || suggestionIds.length === 0) return true;
+  if (docId) sessionCoordinator.cancelPendingAutoSave(docId);
 
-  for (const id of suggestionIds) {
-    clearPendingPersistTimer(state, id);
-  }
-  if (docId) {
-    sessionCoordinator.cancelPendingAutoSave(docId);
+  const candidates: PageSuggestion[] = [];
+  const seenCandidates = new Set<string>();
+  for (const rawId of suggestionIds) {
+    clearPendingPersistTimer(state, rawId);
+    const sug = resolveKnownSuggestion(state, rawId);
+    if (sug && !seenCandidates.has(sug.id) && sug.status === 'pending') {
+      seenCandidates.add(sug.id);
+      candidates.push(sug);
+    }
   }
 
-  const persistedIds = suggestionIds
-    .map((id) => state.localToPersistedId.get(id) ?? id)
-    .filter((id) => !isLocalSuggestionId(id));
-  const skipOptimisticSplice = persistedIds.length > 0 && isYjsSynced(docId);
+  const partition = partitionSuggestionsForResolution({
+    candidates,
+    explicitIds: suggestionIds,
+    allKnownSuggestions: state.currentSuggestions.values(),
+    localToPersistedId: state.localToPersistedId,
+    docId,
+  });
+
+  for (const s of [...partition.localOnly, ...partition.serverPersisted]) {
+    clearPendingPersistTimer(state, s.id);
+  }
+
+  const yjsSynced = isYjsSynced(docId);
+  const localSpliceTargets = yjsSynced
+    ? partition.localOnly
+    : [...partition.localOnly, ...partition.serverPersisted];
+  const serverSkipTargets = yjsSynced ? partition.serverPersisted : [];
   const targetViews = getViewsForFileFromState(state, docId, getActiveViewFromState(state));
-  const prevSnapshots: PageSuggestion[] = [];
-  const rollbackSnap = !skipOptimisticSplice ? captureStateSnapshot(state, docId) : null;
 
-  if (!skipOptimisticSplice) {
-    applySelectedInState(state, suggestionIds, action, docId);
-  } else {
+  const rollbackSnap =
+    localSpliceTargets.length > 0 && partition.persistedIds.length > 0
+      ? captureStateSnapshot(state, docId)
+      : null;
+  const prevServerSnapshots = serverSkipTargets.map((s) => ({ ...s }));
+
+  if (localSpliceTargets.length > 0) {
+    applySuggestionsBatchInState(state, docId, localSpliceTargets, action);
+  }
+  if (serverSkipTargets.length > 0) {
     const nextStatus = action === 'accept' ? ('accepted' as const) : ('rejected' as const);
-    for (const rawId of suggestionIds) {
-      const sug = resolveKnownSuggestion(state, rawId);
-      if (sug && sug.status === 'pending') {
-        prevSnapshots.push({ ...sug });
-        state.currentSuggestions.set(sug.id, { ...sug, status: nextStatus });
-      }
+    for (const s of serverSkipTargets) {
+      state.currentSuggestions.set(s.id, { ...s, status: nextStatus });
     }
     syncAllTargetViews(state, targetViews, docId);
   }
 
+  const totalCount =
+    partition.localOnly.length + partition.persistedIds.length || suggestionIds.length;
   const pastTense = action === 'accept' ? 'accepted' : 'rejected';
   const event =
     action === 'accept' ? 'suggestion:accepted-selected' : 'suggestion:rejected-selected';
 
-  if (persistedIds.length === 0) {
-    toast.success(`${suggestionIds.length} changes ${pastTense}`, { id: 'sug-bulk' });
+  if (partition.persistedIds.length === 0) {
+    clearRollbackSnapshotsForSuggestions(
+      state,
+      localSpliceTargets.map((s) => s.id),
+    );
+    toast.success(`${totalCount} changes ${pastTense}`, { id: 'sug-bulk' });
     editorCommandBus.dispatch({
       type: 'editor:review-event',
       pageId: docId,
@@ -773,27 +476,35 @@ export async function resolveSelected(
 
   try {
     const res = state.servicePort.batchResolve
-      ? await state.servicePort.batchResolve(docId, { suggestionIds: persistedIds, action })
+      ? await state.servicePort.batchResolve(docId, {
+          suggestionIds: partition.persistedIds,
+          action,
+        })
       : action === 'accept'
-        ? await state.servicePort.acceptSelectedSuggestions(docId, persistedIds)
-        : await state.servicePort.rejectSelectedSuggestions(docId, persistedIds);
+        ? await state.servicePort.acceptSelectedSuggestions(docId, partition.persistedIds)
+        : await state.servicePort.rejectSelectedSuggestions(docId, partition.persistedIds);
     syncServerDoc(docId, res, targetViews);
-    toast.success(`${suggestionIds.length} changes ${pastTense}`, { id: 'sug-bulk' });
+    clearRollbackSnapshotsForSuggestions(state, [
+      ...suggestionIds,
+      ...partition.persistedIds,
+      ...localSpliceTargets.map((s) => s.id),
+    ]);
+    toast.success(`${totalCount} changes ${pastTense}`, { id: 'sug-bulk' });
     editorCommandBus.dispatch({
       type: 'editor:review-event',
       pageId: docId,
       event,
-      payload: { suggestionIds: persistedIds },
+      payload: { suggestionIds: partition.persistedIds },
     });
     return true;
   } catch (err: unknown) {
-    if (skipOptimisticSplice && prevSnapshots.length > 0) {
-      for (const prev of prevSnapshots) {
+    if (rollbackSnap) {
+      restoreStateSnapshot(state, rollbackSnap);
+    } else if (prevServerSnapshots.length > 0) {
+      for (const prev of prevServerSnapshots) {
         state.currentSuggestions.set(prev.id, prev);
       }
       syncAllTargetViews(state, targetViews, docId);
-    } else if (rollbackSnap) {
-      restoreStateSnapshot(state, rollbackSnap);
     }
     toast.error((err as Error)?.message || `Failed to ${action} selected changes`, {
       id: 'sug-bulk',

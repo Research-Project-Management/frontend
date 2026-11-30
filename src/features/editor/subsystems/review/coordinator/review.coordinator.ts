@@ -10,6 +10,7 @@ import {
   type TrackChangesViewMode,
 } from '../extensions/state';
 import {
+  cleanupDocumentReviewState,
   defaultReviewServicePort,
   getActiveViewFromState,
   resolveAll,
@@ -45,6 +46,7 @@ export class ReviewCoordinator {
     currentSuggestions: new Map(),
     currentComments: new Map(),
     localToPersistedId: new Map(),
+    localIdDocMap: new Map(),
     pendingPersistTimers: new Map(),
     rollbackSnapshots: new Map(),
     inFlightSuggestionCreates: new Set(),
@@ -77,6 +79,7 @@ export class ReviewCoordinator {
     this.state.currentSuggestions.clear();
     this.state.currentComments.clear();
     this.state.localToPersistedId.clear();
+    this.state.localIdDocMap.clear();
     this.state.currentReviewStatuses.clear();
     this.state.viewsByFileId.clear();
     this.state.lastBoundView = null;
@@ -170,6 +173,16 @@ export class ReviewCoordinator {
       const handler = reviewEventHandlers[cmd.event];
       if (handler) handler(cmd);
     });
+    editorCommandBus.subscribe('navigation:close-tab', (cmd) => {
+      if (cmd.fileId && !this.state.viewsByFileId.has(cmd.fileId)) {
+        cleanupDocumentReviewState(this.state, cmd.fileId);
+      }
+    });
+  }
+
+  public evictDocument(docId: string): void {
+    this.unbindEditorView(null, docId);
+    cleanupDocumentReviewState(this.state, docId);
   }
 
   public initiateComment(optLine?: number, optSelectedText?: string, optEndLine?: number): void {
@@ -212,11 +225,18 @@ export class ReviewCoordinator {
     set.add(view);
 
     if (isPageSwitch) {
+      const evictedDocIds = new Set<string>();
       for (const [id, s] of this.state.currentSuggestions.entries()) {
         if (s.pageId && s.pageId !== docId && !this.state.viewsByFileId.has(s.pageId)) {
+          evictedDocIds.add(s.pageId);
           this.state.currentSuggestions.delete(id);
         } else if (!s.pageId) {
           this.state.currentSuggestions.delete(id);
+        }
+      }
+      for (const evictedDocId of evictedDocIds) {
+        if (!this.state.pendingPersistTimers.size) {
+          cleanupDocumentReviewState(this.state, evictedDocId);
         }
       }
       this.state.currentComments.clear();

@@ -3,27 +3,20 @@
  *
  * Deep cockpit hook for CitationModal:
  * - Resolves Personal Space ('user' library, 'personal' / userId space) vs Project Space via useEditorScope.
- * - Unifies .bib mutations (Add to .bib, Sync Collection, DOI/arXiv Resolve, Inline Cite) with
- *   local LRU cache, mounted CodeMirror engine, latexSymbolsIndex, and file tree invalidation.
+ * - Delegates `.bib` mutations to `useBibMutationActions` for Yjs-safe, cache-miss-safe reconciliation.
  */
 
 import type React from 'react';
 import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { toast } from 'sonner';
-import {
-  filesQuery,
-  invalidateFileTreeQueries,
-  pageKeys,
-} from '@/features/editor/core/queries/document.queries';
+import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import { useEditorCitations } from './useCitation';
+import { useBibMutationActions } from './useBibMutationActions';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import {
   extractCitationKeys,
   formatCitationSnippet,
-  formatBibEntryToBibtex,
-  formatItemToBibtex,
 } from '../model/formatter';
 import {
   CitationSpecs,
@@ -39,20 +32,14 @@ import {
   type RetractedItemInfo,
 } from '../model/retraction';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
-import { pagesService, type BibMutationResponse } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/sdk/pages.service';
 import { useCollections } from '@/features/library/sdk/queries/collections.queries';
 import { useRetractedItems } from '@/features/library/sdk/queries/ingestion.queries';
 import {
-  documentFacade,
   editorCommandBus,
   getActiveEditorEngine,
-  getEditorEngineForFile,
-  lruDocumentCache,
-  sessionCoordinator,
   useEditorScope,
   usePageStore,
-  useSettingsStore,
-  workspaceCoordinator,
 } from '@/features/editor/core';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import { resolveCitationScope } from '../model/scope';
@@ -78,14 +65,6 @@ export interface UseCitationPickerStateOptions {
   targetBibFile?: string;
 }
 
-function resolvePreferredBibFile(explicitBibFile?: string): string {
-  const cleanExplicit = explicitBibFile?.trim();
-  if (cleanExplicit && cleanExplicit !== 'auto') return cleanExplicit;
-  const storeBib = useSettingsStore.getState().mainBibFile?.trim();
-  if (storeBib && storeBib !== 'auto') return storeBib;
-  return 'references.bib';
-}
-
 export function useCitationPickerState({
   open,
   onOpenChange,
@@ -97,10 +76,9 @@ export function useCitationPickerState({
   citedKeys: propsCitedKeys,
   targetBibFile,
 }: UseCitationPickerStateOptions) {
-  const queryClient = useQueryClient();
   const editorScope = useEditorScope({ projectId: propsProjectId });
-
   const rootId = editorScope.rootPageId;
+
   const { spaceId: effectiveProjectId, libraryScope } = useMemo(
     () =>
       resolveCitationScope({
@@ -126,9 +104,6 @@ export function useCitationPickerState({
   const [selectedNav, setSelectedNav] = useState<string>('library');
   const [serverItems, setServerItems] = useState<BibEntry[]>([]);
   const [isSearchingServer, setIsSearchingServer] = useState(false);
-  const [isResolving, setIsResolving] = useState(false);
-  const [isAddingToBib, setIsAddingToBib] = useState(false);
-  const [isSyncingCollection, setIsSyncingCollection] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -161,14 +136,13 @@ export function useCitationPickerState({
     return extractCitationKeys(activeContent);
   }, [propsCitedKeys, open]);
 
-  const citedKeysSet = useMemo(() => {
-    return new Set(citedKeys.map((k) => k.toLowerCase()));
-  }, [citedKeys]);
+  const citedKeysSet = useMemo(
+    () => new Set(citedKeys.map((k) => k.toLowerCase())),
+    [citedKeys],
+  );
 
   const localBaseItems = useMemo<BibEntry[]>(() => {
-    if (propsItems && propsItems.length > 0) {
-      return propsItems;
-    }
+    if (propsItems && propsItems.length > 0) return propsItems;
     return mergeCitationSources(latexSymbolsIndex.getCitations(''), libraryItems);
   }, [propsItems, libraryItems]);
 
@@ -203,7 +177,7 @@ export function useCitationPickerState({
           rootId || undefined,
         );
       } catch (_err) {
-        // Non-blocking fallback to local bib entries when server search fails
+        res = null;
       }
       if (active) {
         if (Array.isArray(res?.items)) {
@@ -239,7 +213,6 @@ export function useCitationPickerState({
     () => buildCollectionTree(serverCollections),
     [serverCollections],
   );
-
   const collectionNodeMap = useMemo(
     () => indexCollectionNodes(collectionTree),
     [collectionTree],
@@ -268,8 +241,7 @@ export function useCitationPickerState({
 
   const navFilteredItems = useMemo(() => {
     const spec = navSpecMap[selectedNav];
-    if (!spec) return allMergedItems;
-    return allMergedItems.filter(spec);
+    return spec ? allMergedItems.filter(spec) : allMergedItems;
   }, [allMergedItems, selectedNav, navSpecMap]);
 
   const deferredSearch = useDeferredValue(search);
@@ -277,7 +249,6 @@ export function useCitationPickerState({
   const filteredItems = useMemo(() => {
     const querySpec = CitationSpecs.matchesQuery(deferredSearch);
     const items = navFilteredItems.filter(querySpec);
-
     if (sortBy === 'year-desc') {
       return [...items].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
     }
@@ -304,7 +275,7 @@ export function useCitationPickerState({
       (item) => item.key.toLowerCase() === selectedKey?.toLowerCase(),
     );
     if (!exists) {
-      setSelectedKey(filteredItems[0].key);
+      setSelectedKey(filteredItems[0]!.key);
     }
   }, [filteredItems, selectedKey]);
 
@@ -319,157 +290,36 @@ export function useCitationPickerState({
 
   const isIdentifier = useMemo(() => validateIdentifier(search).isIdentifier, [search]);
 
-  const reconcileServerBibMutation = useCallback(
-    (res: BibMutationResponse, preferredBib: string, sourceEntries?: BibEntry[]) => {
-      const mapped = mapServerBibDtos(res.entries || []);
-      const entriesToSync = sourceEntries && sourceEntries.length > 0 ? sourceEntries : mapped;
-      const resolvedPath = res.filePath || preferredBib;
-      const cachedByPath = lruDocumentCache.findByPath(resolvedPath);
-      const targetDocId = res.docId || cachedByPath?.fileId;
+  const onResolvedEntry = useCallback((newEntry: BibEntry) => {
+    setServerItems((prev) => mergeUniqueBibEntries([newEntry], prev));
+    setSelectedKey(newEntry.key);
+  }, []);
 
-      if (entriesToSync.length > 0) {
-        const existingText =
-          (targetDocId ? lruDocumentCache.get(targetDocId)?.content : undefined) ?? '';
-        const blocksToAppend: string[] = [];
-        for (const item of entriesToSync) {
-          if (!item.key || existingText.includes(`{${item.key},`)) continue;
-          const matchedLib = libraryItems.find(
-            (it) => (it.citationKey || it.id)?.toLowerCase() === item.key.toLowerCase(),
-          );
-          const snippet = matchedLib
-            ? formatItemToBibtex(matchedLib)
-            : formatBibEntryToBibtex(item);
-          if (snippet) blocksToAppend.push(snippet);
-        }
-
-        const updatedContent =
-          blocksToAppend.length > 0
-            ? existingText.trim()
-              ? `${existingText.trim()}\n\n${blocksToAppend.join('\n\n')}\n`
-              : `${blocksToAppend.join('\n\n')}\n`
-            : existingText;
-
-        if (targetDocId && updatedContent) {
-          sessionCoordinator.cancelPendingAutoSave(targetDocId);
-          lruDocumentCache.updateContent(targetDocId, updatedContent, false);
-          lruDocumentCache.markClean(targetDocId);
-          getEditorEngineForFile(targetDocId)?.setContent(updatedContent);
-        }
-        if (updatedContent) {
-          latexSymbolsIndex.indexFile(targetDocId || resolvedPath, resolvedPath, updatedContent);
-        }
-      }
-
-      for (const scopeKey of [effectiveProjectId, rootId]) {
-        if (scopeKey) documentFacade.clearProjectCache(scopeKey);
-      }
-      invalidateFileTreeQueries(queryClient, {
-        parentPageId: rootId || undefined,
-        pageId: rootId || undefined,
-      });
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
-      queryClient.invalidateQueries({
-        queryKey: ['project-citation-validation', effectiveProjectId],
-      });
-      queryClient.invalidateQueries({ queryKey: ['project-citations', effectiveProjectId] });
-      editorCommandBus.dispatch({ type: 'filetree:updated' });
-      return mapped;
-    },
-    [effectiveProjectId, libraryItems, queryClient, rootId],
-  );
-
-  const ensureBibtexInProject = useCallback(
-    async (entry: BibEntry) => {
-      if (!effectiveProjectId) return;
-
-      const preferredBib = resolvePreferredBibFile(targetBibFile);
-      const matchedLibItem = libraryItems.find(
-        (it) => (it.citationKey || it.id)?.toLowerCase() === entry.key.toLowerCase(),
-      );
-      const bibCode = matchedLibItem
-        ? formatItemToBibtex(matchedLibItem)
-        : formatBibEntryToBibtex(entry);
-
-      const getBibFileName = (f: (typeof projectFiles)[number]) =>
-        f.title || ('name' in f && typeof f.name === 'string' ? f.name : '') || '';
-      const existingBibFile =
-        projectFiles.find((f) => getBibFileName(f).toLowerCase() === preferredBib.toLowerCase()) ||
-        projectFiles.find((f) => getBibFileName(f).toLowerCase().endsWith('.bib'));
-
-      try {
-        const res = await pagesService.citations.upsertEntries(effectiveProjectId, {
-          entries: [matchedLibItem ?? entry],
-          targetBibFile: preferredBib,
-          ...(rootId ? { pageId: rootId } : {}),
-        });
-        reconcileServerBibMutation(res, preferredBib, [entry]);
-        if (res.entries.length > 0) {
-          toast.success(`Synced @${entry.key} to ${res.filePath || preferredBib}`, {
-            id: `sync-bib-${entry.key}`,
-          });
-        }
-      } catch (_upsertErr) {
-        if (existingBibFile && bibCode) {
-          const cached = lruDocumentCache.get(existingBibFile.id);
-          const existingText =
-            cached?.content ?? extractDocumentContentString(existingBibFile.content) ?? '';
-          if (!existingText.includes(`{${entry.key},`)) {
-            const nextContent = existingText.trim()
-              ? `${existingText.trim()}\n\n${bibCode}\n`
-              : `${bibCode}\n`;
-            lruDocumentCache.updateContent(existingBibFile.id, nextContent, true);
-            sessionCoordinator.notifyContentChange(existingBibFile.id, nextContent);
-            latexSymbolsIndex.indexFile(
-              existingBibFile.id,
-              getBibFileName(existingBibFile) || preferredBib,
-              nextContent,
-            );
-            toast.success(
-              `Synced @${entry.key} to ${getBibFileName(existingBibFile) || preferredBib}`,
-              { id: `sync-bib-${entry.key}` },
-            );
-          }
-        } else if (!existingBibFile && bibCode) {
-          try {
-            const created = await workspaceCoordinator.createFile({
-              name: preferredBib,
-              content: `${bibCode}\n`,
-              openAfterCreate: false,
-            });
-            if (created?.id) {
-              latexSymbolsIndex.indexFile(created.id, preferredBib, `${bibCode}\n`);
-            }
-            toast.success(`Synced @${entry.key} to ${preferredBib}`, {
-              id: `sync-bib-${entry.key}`,
-            });
-          } catch (createErr: unknown) {
-            toast.error(
-              createErr instanceof Error ? createErr.message : `Failed to create ${preferredBib}`,
-            );
-          }
-        }
-      }
-    },
-    [
-      effectiveProjectId,
-      libraryItems,
-      projectFiles,
-      reconcileServerBibMutation,
-      rootId,
-      targetBibFile,
-    ],
-  );
+  const {
+    isResolving,
+    isAddingToBib,
+    isSyncingCollection,
+    ensureBibtexInProject,
+    commitAddEntriesToBib,
+    handleResolveIdentifier,
+    handleSyncCollection,
+  } = useBibMutationActions({
+    effectiveProjectId,
+    rootId,
+    targetBibFile,
+    libraryItems,
+    projectFiles,
+    search,
+    onOpenChange,
+    onResolvedEntry,
+  });
 
   const toggleSelectKey = useCallback((key: string) => {
     const lower = key.toLowerCase();
     setSelectedKeys((prev) => {
       const next = new Set(prev);
-      if (next.has(lower)) {
-        next.delete(lower);
-      } else {
-        next.add(lower);
-      }
+      if (next.has(lower)) next.delete(lower);
+      else next.add(lower);
       return next;
     });
     setSelectedKey(key);
@@ -484,7 +334,7 @@ export function useCitationPickerState({
       const snippet = formatCitationSnippet(keysString);
 
       if (onSelectCitation) {
-        onSelectCitation(snippet, list[0].key, list[0]);
+        onSelectCitation(snippet, list[0]!.key, list[0]);
       } else {
         const engine = getActiveEditorEngine();
         if (engine) {
@@ -513,47 +363,6 @@ export function useCitationPickerState({
     }
     return selectedEntry ? [selectedEntry] : [];
   }, [selectedKeys, filteredItems, selectedEntry]);
-
-  const commitAddEntriesToBib = useCallback(
-    async (entriesToAdd: BibEntry[]) => {
-      if (entriesToAdd.length === 0 || isAddingToBib || !effectiveProjectId) return;
-      const preferredBib = resolvePreferredBibFile(targetBibFile);
-      setIsAddingToBib(true);
-      try {
-        const payloadEntries = entriesToAdd.map((entry) => ({
-          key: entry.key,
-          entryType: entry.type || 'article',
-          title: entry.title,
-          authors: entry.authors,
-          year: entry.year,
-          journal: entry.journal,
-          booktitle: entry.booktitle,
-          publisher: entry.publisher,
-          doi: entry.doi,
-          url: entry.url,
-          abstract: entry.abstract,
-        }));
-
-        const res = await pagesService.citations.upsertEntries(effectiveProjectId, {
-          entries: payloadEntries,
-          targetBibFile: preferredBib,
-          ...(rootId ? { pageId: rootId } : {}),
-        });
-
-        reconcileServerBibMutation(res, preferredBib, entriesToAdd);
-        const count = res.entries.length;
-        toast.success(count === 1 ? 'Added 1 reference' : `Added ${count} references`);
-        onOpenChange(false);
-      } catch (err: unknown) {
-        toast.error(
-          err instanceof Error ? err.message : 'Failed to add references to .bib',
-        );
-      } finally {
-        setIsAddingToBib(false);
-      }
-    },
-    [effectiveProjectId, isAddingToBib, onOpenChange, reconcileServerBibMutation, rootId, targetBibFile],
-  );
 
   const handleAddToBib = useCallback(() => {
     if (selectedEntries.length === 0 || isAddingToBib || !effectiveProjectId) return;
@@ -616,10 +425,8 @@ export function useCitationPickerState({
 
   const scrollToIndex = (index: number) => {
     if (!listRef.current) return;
-    const el = listRef.current.querySelector(`[data-index="${index}"]`) as HTMLElement | null;
-    if (el) {
-      el.scrollIntoView({ block: 'nearest' });
-    }
+    const el = listRef.current.querySelector<HTMLElement>(`[data-index="${index}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -630,7 +437,7 @@ export function useCitationPickerState({
       );
       const nextIndex = Math.min(currIndex + 1, Math.max(filteredItems.length - 1, 0));
       if (filteredItems[nextIndex]) {
-        setSelectedKey(filteredItems[nextIndex].key);
+        setSelectedKey(filteredItems[nextIndex]!.key);
         scrollToIndex(nextIndex);
       }
     } else if (e.key === 'ArrowUp') {
@@ -640,7 +447,7 @@ export function useCitationPickerState({
       );
       const prevIndex = Math.max(currIndex - 1, 0);
       if (filteredItems[prevIndex]) {
-        setSelectedKey(filteredItems[prevIndex].key);
+        setSelectedKey(filteredItems[prevIndex]!.key);
         scrollToIndex(prevIndex);
       }
     } else if (e.key === 'Enter') {
@@ -655,79 +462,6 @@ export function useCitationPickerState({
       }
     }
   };
-
-  const handleResolveIdentifier = useCallback(async () => {
-    const trimmed = search.trim();
-    if (!effectiveProjectId || !trimmed || isResolving) return;
-    const preferredBib = resolvePreferredBibFile(targetBibFile);
-
-    setIsResolving(true);
-    try {
-      const res = await pagesService.citations.resolve(
-        effectiveProjectId,
-        trimmed,
-        preferredBib,
-        rootId || undefined,
-      );
-      const mapped = reconcileServerBibMutation(res, preferredBib);
-      const newEntry = mapped[0];
-      if (newEntry?.key) {
-        setServerItems((prev) => mergeUniqueBibEntries([newEntry], prev));
-        setSelectedKey(newEntry.key);
-      } else {
-        toast.error('Identifier could not be resolved');
-      }
-    } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to resolve academic identifier',
-      );
-    } finally {
-      setIsResolving(false);
-    }
-  }, [effectiveProjectId, isResolving, reconcileServerBibMutation, rootId, search, targetBibFile]);
-
-  const handleSyncCollection = useCallback(
-    async (collectionId: string) => {
-      if (!collectionId || !effectiveProjectId || isSyncingCollection) return;
-      const preferredBib = resolvePreferredBibFile(targetBibFile);
-      setIsSyncingCollection(true);
-      try {
-        const res = await pagesService.citations.syncLibrary(effectiveProjectId, {
-          collectionId,
-          targetBibFile: preferredBib,
-          ...(rootId ? { pageId: rootId } : {}),
-        });
-        reconcileServerBibMutation(res, preferredBib);
-        const count = res.entries.length;
-        const refLabel = count === 1 ? '1 reference' : `${count} references`;
-        if (res.conflicts && res.conflicts.length > 0) {
-          const conflictCount = res.conflicts.length;
-          const conflictSummary =
-            conflictCount === 1
-              ? '1 existing cite key overwritten'
-              : `${conflictCount} existing cite keys overwritten`;
-          toast.warning(
-            `Synced ${refLabel} (${conflictSummary}: ${res.conflicts.slice(0, 3).join(', ')})`,
-          );
-        } else {
-          toast.success(`Synced ${refLabel}`);
-        }
-        onOpenChange(false);
-      } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : 'Failed to sync collection');
-      } finally {
-        setIsSyncingCollection(false);
-      }
-    },
-    [
-      effectiveProjectId,
-      isSyncingCollection,
-      onOpenChange,
-      reconcileServerBibMutation,
-      rootId,
-      targetBibFile,
-    ],
-  );
 
   return {
     effectiveProjectId,

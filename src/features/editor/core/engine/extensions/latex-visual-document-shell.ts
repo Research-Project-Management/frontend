@@ -208,26 +208,39 @@ const DECO_HIDDEN_LINE = Decoration.line({ class: 'cm-visual-hidden-line' });
 const DECO_HIDDEN_INLINE = Decoration.replace({});
 const STRUCTURAL_SINGLE_LINE_RE =
   /^\s*(?:\\maketitle|\\end\{document\})\s*(?:%.*)?$/;
+const MAKETITLE_SCAN_WINDOW_LINES = 200;
+const END_DOCUMENT_TAIL_LINES = 60;
 
-function computeDocumentShellDecorations(state: EditorState): DecorationSet {
+interface DocumentShellMemento {
+  readonly decorations: DecorationSet;
+  readonly preambleEndPos: number;
+  readonly maketitleFrom: number | null;
+  readonly endDocumentFrom: number | null;
+  readonly expanded: boolean;
+}
+
+const EMPTY_SHELL_MEMENTO: DocumentShellMemento = {
+  decorations: Decoration.none,
+  preambleEndPos: 0,
+  maketitleFrom: null,
+  endDocumentFrom: null,
+  expanded: false,
+};
+
+function computeDocumentShellMemento(state: EditorState): DocumentShellMemento {
   const doc = state.doc;
-  if (doc.length === 0) return Decoration.none;
+  if (doc.length === 0) return EMPTY_SHELL_MEMENTO;
 
   const beginLine = findBeginDocumentLine(doc);
-
-  interface PendingDeco {
-    from: number;
-    to: number;
-    deco: Decoration;
-  }
-  const pending: PendingDeco[] = [];
-
+  const pending: Array<{ from: number; to: number; deco: Decoration }> = [];
   const expanded = state.field(preambleExpandedField, false) ?? false;
+
+  let preambleEndPos = 0;
   let bodyStartLine = 1;
   let meta: PreambleMetadata = {};
   if (beginLine !== null) {
-    const preambleText = doc.sliceString(0, beginLine.to);
-    meta = parsePreambleMetadata(preambleText);
+    preambleEndPos = beginLine.to;
+    meta = parsePreambleMetadata(doc.sliceString(0, beginLine.to));
     if (!expanded) {
       pending.push({
         from: 0,
@@ -253,27 +266,65 @@ function computeDocumentShellDecorations(state: EditorState): DecorationSet {
 
   const hasTitleMeta = Boolean(meta.title || meta.author || meta.date);
   let renderedTitleAtMaketitle = false;
+  let maketitleFrom: number | null = null;
+  let endDocumentFrom: number | null = null;
 
-  for (let l = bodyStartLine; l <= doc.lines; l++) {
-    const line = doc.line(l);
-    if (!STRUCTURAL_SINGLE_LINE_RE.test(line.text)) continue;
-
-    if (/^\s*\\maketitle\b/.test(line.text) && hasTitleMeta && !renderedTitleAtMaketitle) {
-      renderedTitleAtMaketitle = true;
-      pending.push({
-        from: line.from,
-        to: line.to,
-        deco: Decoration.replace({
-          widget: new DocumentTitleWidget(meta),
-          block: true,
-        }),
-      });
-      continue;
+  const hideStructuralLine = (lineFrom: number, lineTo: number): void => {
+    pending.push({ from: lineFrom, to: lineFrom, deco: DECO_HIDDEN_LINE });
+    if (lineTo > lineFrom) {
+      pending.push({ from: lineFrom, to: lineTo, deco: DECO_HIDDEN_INLINE });
     }
+  };
 
-    pending.push({ from: line.from, to: line.from, deco: DECO_HIDDEN_LINE });
-    if (line.to > line.from) {
-      pending.push({ from: line.from, to: line.to, deco: DECO_HIDDEN_INLINE });
+  // 1. Scan `\maketitle` (and short-doc `\end{document}`) within the top window via iterLines
+  const topWindowEnd = Math.min(doc.lines, bodyStartLine + MAKETITLE_SCAN_WINDOW_LINES);
+  if (bodyStartLine <= topWindowEnd) {
+    const iter = doc.iterLines(bodyStartLine, topWindowEnd + 1);
+    let lineFrom = doc.line(bodyStartLine).from;
+    while (!iter.next().done) {
+      const lineText = iter.value;
+      const lineTo = lineFrom + lineText.length;
+      if (STRUCTURAL_SINGLE_LINE_RE.test(lineText)) {
+        if (/^\s*\\maketitle\b/.test(lineText)) {
+          if (maketitleFrom === null) maketitleFrom = lineFrom;
+          if (hasTitleMeta && !renderedTitleAtMaketitle) {
+            renderedTitleAtMaketitle = true;
+            pending.push({
+              from: lineFrom,
+              to: lineTo,
+              deco: Decoration.replace({ widget: new DocumentTitleWidget(meta), block: true }),
+            });
+          } else {
+            hideStructuralLine(lineFrom, lineTo);
+          }
+        } else {
+          endDocumentFrom = lineFrom;
+          hideStructuralLine(lineFrom, lineTo);
+        }
+      }
+      lineFrom = lineTo + 1;
+    }
+  }
+
+  // 2. Scan `\end{document}` upward across the trailing ~60 lines of `doc`
+  const tailStartLine = Math.max(topWindowEnd + 1, doc.lines - END_DOCUMENT_TAIL_LINES + 1);
+  if (endDocumentFrom === null && tailStartLine <= doc.lines) {
+    const tailIter = doc.iterLines(tailStartLine, doc.lines + 1);
+    const tailLines: Array<{ from: number; to: number; text: string }> = [];
+    let lineFrom = doc.line(tailStartLine).from;
+    while (!tailIter.next().done) {
+      const text = tailIter.value;
+      const lineTo = lineFrom + text.length;
+      tailLines.push({ from: lineFrom, to: lineTo, text });
+      lineFrom = lineTo + 1;
+    }
+    for (let i = tailLines.length - 1; i >= 0; i--) {
+      const entry = tailLines[i]!;
+      if (STRUCTURAL_SINGLE_LINE_RE.test(entry.text) && /^\s*\\end\{document\}/.test(entry.text)) {
+        endDocumentFrom = entry.from;
+        hideStructuralLine(entry.from, entry.to);
+        break;
+      }
     }
   }
 
@@ -289,51 +340,87 @@ function computeDocumentShellDecorations(state: EditorState): DecorationSet {
     });
   }
 
-  return buildSortedDecorationSet(pending);
+  return {
+    decorations: buildSortedDecorationSet(pending),
+    preambleEndPos,
+    maketitleFrom,
+    endDocumentFrom,
+    expanded,
+  };
 }
 
 const SHELL_DIRECTIVE_RE =
   /\\(?:begin|end)\{document\}|\\(?:maketitle|title|author|date|documentclass)\b/;
 
-const documentShellField = StateField.define<DecorationSet>({
+function rangeTouchesLineAnchor(
+  docLen: number,
+  fromA: number,
+  toA: number,
+  anchorFrom: number | null,
+): boolean {
+  if (anchorFrom === null || anchorFrom > docLen) return false;
+  return fromA <= anchorFrom + 32 && toA >= Math.max(0, anchorFrom - 2);
+}
+
+const documentShellField = StateField.define<DocumentShellMemento>({
   create(state) {
-    return computeDocumentShellDecorations(state);
+    return computeDocumentShellMemento(state);
   },
-  update(decorations, tr) {
+  update(memento, tr) {
     if (tr.effects.some((e) => e.is(togglePreambleEffect))) {
-      return computeDocumentShellDecorations(tr.state);
+      return computeDocumentShellMemento(tr.state);
     }
-    if (tr.docChanged) {
-      const beginLine = findBeginDocumentLine(tr.startState.doc);
-      const preambleLimit = beginLine ? beginLine.to : 0;
-      let touchesShell = false;
-      tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
-        if (touchesShell) return;
-        if (fromA <= preambleLimit || toA - fromA > 2000 || toB - fromB > 2000) {
-          touchesShell = true;
-          return;
-        }
-        if (toA > fromA && SHELL_DIRECTIVE_RE.test(tr.startState.doc.sliceString(fromA, toA))) {
-          touchesShell = true;
-          return;
-        }
-        const sLine = tr.state.doc.lineAt(fromB).number;
-        const eLine = tr.state.doc.lineAt(toB).number;
-        for (let l = sLine; l <= Math.min(eLine, sLine + 20); l++) {
-          if (SHELL_DIRECTIVE_RE.test(tr.state.doc.line(l).text)) {
-            touchesShell = true;
-            return;
-          }
-        }
-      });
-      if (!touchesShell) {
-        return decorations.map(tr.changes);
+    if (!tr.docChanged) {
+      return memento;
+    }
+
+    const oldDocLen = tr.startState.doc.length;
+    const preambleLimit = memento.preambleEndPos;
+    let touchesShell = false;
+
+    tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+      if (touchesShell) return;
+      if (
+        fromA <= preambleLimit ||
+        toA - fromA > 2000 ||
+        toB - fromB > 2000 ||
+        rangeTouchesLineAnchor(oldDocLen, fromA, toA, memento.maketitleFrom) ||
+        rangeTouchesLineAnchor(oldDocLen, fromA, toA, memento.endDocumentFrom)
+      ) {
+        touchesShell = true;
+        return;
       }
-      return computeDocumentShellDecorations(tr.state);
+      if (toA > fromA && SHELL_DIRECTIVE_RE.test(tr.startState.doc.sliceString(fromA, toA))) {
+        touchesShell = true;
+        return;
+      }
+      const sLine = tr.state.doc.lineAt(fromB).number;
+      const eLine = Math.min(tr.state.doc.lineAt(toB).number, sLine + 20);
+      const iter = tr.state.doc.iterLines(sLine, eLine + 1);
+      while (!iter.next().done) {
+        if (SHELL_DIRECTIVE_RE.test(iter.value)) {
+          touchesShell = true;
+          return;
+        }
+      }
+    });
+
+    if (!touchesShell) {
+      return {
+        decorations: memento.decorations.map(tr.changes),
+        preambleEndPos:
+          memento.preambleEndPos > 0 ? tr.changes.mapPos(memento.preambleEndPos, 1) : 0,
+        maketitleFrom:
+          memento.maketitleFrom !== null ? tr.changes.mapPos(memento.maketitleFrom, 1) : null,
+        endDocumentFrom:
+          memento.endDocumentFrom !== null ? tr.changes.mapPos(memento.endDocumentFrom, 1) : null,
+        expanded: memento.expanded,
+      };
     }
-    return decorations;
+
+    return computeDocumentShellMemento(tr.state);
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => EditorView.decorations.from(field, (s) => s.decorations),
 });
 
 const visualDocumentShellTheme = EditorView.theme({
@@ -401,6 +488,8 @@ const visualDocumentShellTheme = EditorView.theme({
 export const latexVisualDocumentShell = (): Extension => [
   preambleExpandedField,
   documentShellField,
-  EditorView.atomicRanges.of((view) => view.state.field(documentShellField, false) ?? Decoration.none),
+  EditorView.atomicRanges.of(
+    (view) => view.state.field(documentShellField, false)?.decorations ?? Decoration.none,
+  ),
   visualDocumentShellTheme,
 ];

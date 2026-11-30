@@ -17,52 +17,31 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
-import { useSettingsStore } from '@/features/editor/core/store/settings.store';
+import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
+import {
+  transitionEditorSessionMode,
+  type UserModeIntent,
+} from '@/features/editor/core/store/settings.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
+import {
+  deriveServerPermissionGrant,
+  getSessionModeLabel,
+  getSessionModeTooltip,
+  isServerGrantEditable,
+} from '@/features/editor/domain/permissions/editing-capability.policy';
 
 export function EditingModeDropdown() {
-  const reviewMode = useSettingsStore((s) => s.reviewMode);
-  const setReviewMode = useSettingsStore((s) => s.setReviewMode);
-  const isLocked = useSettingsStore((s) => s.isLocked);
-  const setIsLocked = useSettingsStore((s) => s.setIsLocked);
+  const effectiveSession = useEffectiveSessionMode();
+  const permissions = usePageStore((s) => s.permissions);
+  const canEdit = isServerGrantEditable(deriveServerPermissionGrant(permissions));
   const selectActivityTab = useWorkspaceStore((s) => s.selectActivityTab);
 
-  const currentMode = isLocked ? 'viewing' : reviewMode ? 'reviewing' : 'editing';
+  const currentMode = effectiveSession.mode;
 
-  const handleSelectMode = (mode: 'editing' | 'reviewing' | 'viewing') => {
-    if (mode === 'viewing') {
-      setIsLocked(true);
-      setReviewMode(false);
-    } else if (mode === 'reviewing') {
-      setIsLocked(false);
-      setReviewMode(true);
-      selectActivityTab('review');
-    } else {
-      setIsLocked(false);
-      setReviewMode(false);
-    }
-  };
-
-  const getLabel = () => {
-    switch (currentMode) {
-      case 'viewing':
-        return 'Viewing';
-      case 'reviewing':
-        return 'Reviewing';
-      default:
-        return 'Editing';
-    }
-  };
-
-  const getTooltip = () => {
-    switch (currentMode) {
-      case 'viewing':
-        return 'Viewing mode (Read-only, edits prevented)';
-      case 'reviewing':
-        return 'Reviewing mode (Track changes active)';
-      default:
-        return 'Editing mode (Direct editing)';
-    }
+  const handleSelectMode = (mode: UserModeIntent) => {
+    transitionEditorSessionMode(mode, {
+      onEnterReviewing: () => selectActivityTab('review'),
+    });
   };
 
   return (
@@ -70,8 +49,8 @@ export function EditingModeDropdown() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          title={getTooltip()}
-          aria-label={`Editing mode: ${getLabel()}`}
+          title={getSessionModeTooltip(currentMode)}
+          aria-label={`Editing mode: ${getSessionModeLabel(currentMode)}`}
           className="flex items-center gap-1 h-7 px-1.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
         >
           {currentMode === 'viewing' ? (
@@ -92,6 +71,7 @@ export function EditingModeDropdown() {
         className="w-56 p-1 text-xs bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md z-50 select-none"
       >
         <DropdownMenuItem
+          disabled={!canEdit}
           onClick={() => handleSelectMode('editing')}
           className={cn(
             'flex items-center justify-between gap-3 px-2.5 py-2 rounded-sm cursor-pointer transition-colors whitespace-normal',
@@ -111,6 +91,7 @@ export function EditingModeDropdown() {
         </DropdownMenuItem>
 
         <DropdownMenuItem
+          disabled={!canEdit}
           onClick={() => handleSelectMode('reviewing')}
           className={cn(
             'flex items-center justify-between gap-3 px-2.5 py-2 rounded-sm cursor-pointer transition-colors whitespace-normal',

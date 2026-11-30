@@ -1,11 +1,12 @@
 ﻿/**
  * bib-parser.ts
  *
- * Canonical BibTeX `BibEntry` domain model, balanced-brace form parser,
- * and `bibtex-tidy`-powered `.bib` formatter/serializer.
+ * Canonical BibTeX `BibEntry` domain model, O(N) sticky-regex balanced-group AST/form parser,
+ * surgical byte-span entry mutators, non-prose span scanner, and `bibtex-tidy` serializer.
  */
 
 import { tidy } from 'bibtex-tidy';
+import { isEscapedAt, readBalancedGroup } from './latex-scanner';
 
 const BIBTEX_TIDY_OPTIONS = {
   space: 2,
@@ -19,6 +20,15 @@ const BIBTEX_TIDY_OPTIONS = {
   removeDuplicateFields: false,
   encodeUrls: false,
 } as const;
+
+export const BIB_PROSE_FIELDS: ReadonlySet<string> = new Set([
+  'title',
+  'booktitle',
+  'abstract',
+  'note',
+  'annote',
+  'review',
+]);
 
 export interface BibEntry {
   key: string;
@@ -40,6 +50,8 @@ export interface BibEntry {
   sourceFile: string;
   raw?: string;
   rawText?: string;
+  rawStart?: number;
+  rawEnd?: number;
   collectionId?: string | null;
   collectionIds?: string[];
   isRetracted?: boolean;
@@ -53,6 +65,8 @@ export interface BibFormEntry {
   type: string;
   key: string;
   fields: Record<string, string>;
+  rawStart?: number;
+  rawEnd?: number;
 }
 
 export interface ParsedBibDocument {
@@ -61,45 +75,38 @@ export interface ParsedBibDocument {
   entries: BibFormEntry[];
 }
 
-/**
- * Finds the matching closing delimiter (`}` or `)`) starting from `openIdx`.
- */
-function findBibBlockEnd(text: string, openIdx: number): number {
-  const openCh = text[openIdx];
-  const closeCh = openCh === '(' ? ')' : '}';
-  let depth = 0;
-  let inQuotes = false;
-  for (let i = openIdx; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '\\') {
-      i++;
-      continue;
-    }
-    if (ch === '"' && depth === 1) {
-      inQuotes = !inQuotes;
-      continue;
-    }
-    if (!inQuotes) {
-      if (ch === openCh) depth++;
-      else if (ch === closeCh) {
-        depth--;
-        if (depth === 0) return i;
-      }
-    }
-  }
-  return -1;
+interface ScannedBibField {
+  readonly name: string;
+  readonly fieldStart: number;
+  readonly valueStart: number;
+  readonly valueEnd: number;
+  readonly innerValue: string;
+  readonly delimiter: 'brace' | 'quote' | 'bare';
 }
 
-/**
- * Parses `field = value` pairs inside a single BibTeX entry body (handling nested braces and quotes).
- */
-function extractRawBibFields(body: string): Array<{ name: string; value: string; bare: boolean }> {
-  const fields: Array<{ name: string; value: string; bare: boolean }> = [];
-  let i = 0;
+function unescapeQuotedBibValue(inner: string): string {
+  if (!inner.includes('\\"')) return inner;
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (let i = 0; i < inner.length; i++) {
+    if (inner[i] === '\\' && inner[i + 1] === '"' && !isEscapedAt(inner, i)) {
+      if (i > cursor) chunks.push(inner.slice(cursor, i));
+      chunks.push('"');
+      i++;
+      cursor = i + 1;
+    }
+  }
+  if (cursor < inner.length) chunks.push(inner.slice(cursor));
+  return chunks.join('');
+}
+
+function scanEntryFields(body: string, bodyOffset = 0, startIndex = 0): ScannedBibField[] {
+  const fields: ScannedBibField[] = [];
+  let i = startIndex;
   const len = body.length;
 
   while (i < len) {
-    while (i < len && /[\s,]/.test(body[i])) i++;
+    while (i < len && /[\s,]/.test(body[i]!)) i++;
     if (i >= len) break;
 
     if (body[i] === '%') {
@@ -108,51 +115,149 @@ function extractRawBibFields(body: string): Array<{ name: string; value: string;
     }
 
     const nameStart = i;
-    while (i < len && /[a-zA-Z0-9_-]/.test(body[i])) i++;
+    while (i < len && /[a-zA-Z0-9_-]/.test(body[i]!)) i++;
     const name = body.slice(nameStart, i).trim().toLowerCase();
-    while (i < len && /\s/.test(body[i])) i++;
+    while (i < len && /\s/.test(body[i]!)) i++;
     if (!name || body[i] !== '=') {
       while (i < len && body[i] !== ',' && body[i] !== '\n') i++;
       continue;
     }
     i++; // skip '='
-    while (i < len && /\s/.test(body[i])) i++;
+    while (i < len && /\s/.test(body[i]!)) i++;
     if (i >= len) break;
 
-    let value = '';
-    let bare = false;
+    const valStart = i;
     if (body[i] === '{') {
-      const end = findBibBlockEnd(body, i);
-      if (end === -1) break;
-      value = body.slice(i + 1, end).replace(/\s+/g, ' ').trim();
-      i = end + 1;
+      const group = readBalancedGroup(body, i);
+      if (!group) break;
+      fields.push({
+        name,
+        fieldStart: bodyOffset + nameStart,
+        valueStart: bodyOffset + valStart,
+        valueEnd: bodyOffset + group.closeIndex + 1,
+        innerValue: group.inner,
+        delimiter: 'brace',
+      });
+      i = group.closeIndex + 1;
     } else if (body[i] === '"') {
-      const start = i + 1;
-      i++;
-      while (i < len && !(body[i] === '"' && body[i - 1] !== '\\')) i++;
-      value = body.slice(start, i).replace(/\s+/g, ' ').trim();
-      if (i < len) i++;
+      const group = readBalancedGroup(body, i);
+      if (!group) break;
+      fields.push({
+        name,
+        fieldStart: bodyOffset + nameStart,
+        valueStart: bodyOffset + valStart,
+        valueEnd: bodyOffset + group.closeIndex + 1,
+        innerValue: unescapeQuotedBibValue(group.inner),
+        delimiter: 'quote',
+      });
+      i = group.closeIndex + 1;
     } else {
-      const start = i;
       while (i < len && body[i] !== ',' && body[i] !== '\n') i++;
-      value = body.slice(start, i).trim();
-      bare = true;
-    }
-
-    if (name === 'pages' || name === 'page') {
-      value = value.replace(/\s*[\u2013\u2014]\s*/g, '--');
-    }
-
-    if (value) {
-      fields.push({ name, value, bare });
+      fields.push({
+        name,
+        fieldStart: bodyOffset + nameStart,
+        valueStart: bodyOffset + valStart,
+        valueEnd: bodyOffset + i,
+        innerValue: body.slice(valStart, i).trim(),
+        delimiter: 'bare',
+      });
     }
   }
+
   return fields;
 }
 
+const RE_BIB_ENTRY_START = /@([a-zA-Z]+)\s*([{(])/g;
+const RE_BIB_HEADER_STICKY = /@([a-zA-Z]+)\s*([{(])/y;
+const RE_LOOSE_FIELD_ASSIGN = /\b([a-zA-Z][a-zA-Z0-9_-]*)\s*=\s*/g;
+const RE_LOOSE_BIB_HINT =
+  /^\s*(?:author|title|journal|booktitle|year|pages|doi|url|publisher|editor|volume|number)\s*=/im;
+
 /**
- * Parses a `.bib` file into structured `BibFormEntry[]` + preserved preamble/comment blocks
- * using the balanced-brace scanner (single canonical client-side parser).
+ * Scans `.bib` source and returns non-prose `[from, to)` character spans for O(N) spellcheck masking.
+ */
+export function scanBibNonProseRanges(source: string): Array<{ from: number; to: number }> {
+  const ranges: Array<{ from: number; to: number }> = [];
+  const hasAt = source.includes('@');
+  if (!hasAt && (!source.includes('=') || source.includes('\\begin{document}') || !RE_LOOSE_BIB_HINT.test(source))) {
+    return ranges;
+  }
+
+  let coveredUntil = 0;
+
+  if (hasAt) {
+    RE_BIB_ENTRY_START.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = RE_BIB_ENTRY_START.exec(source)) !== null) {
+      if (m.index < coveredUntil) continue;
+      const type = m[1]!.toLowerCase();
+      const openIdx = m.index + m[0].length - 1;
+      const group = readBalancedGroup(source, openIdx, { allowTopLevelQuotes: true });
+      if (!group) continue;
+
+      if (type === 'string' || type === 'preamble' || type === 'comment') {
+        ranges.push({ from: m.index, to: group.closeIndex + 1 });
+        coveredUntil = group.closeIndex + 1;
+        RE_BIB_ENTRY_START.lastIndex = coveredUntil;
+        continue;
+      }
+
+      const commaRel = group.inner.indexOf(',');
+      if (commaRel === -1) {
+        ranges.push({ from: m.index, to: group.closeIndex + 1 });
+        coveredUntil = group.closeIndex + 1;
+        RE_BIB_ENTRY_START.lastIndex = coveredUntil;
+        continue;
+      }
+
+      const bodyOffset = group.contentStart;
+      ranges.push({ from: m.index, to: group.contentStart + commaRel + 1 });
+
+      for (const field of scanEntryFields(group.inner, bodyOffset, commaRel + 1)) {
+        if (BIB_PROSE_FIELDS.has(field.name)) {
+          ranges.push({ from: field.fieldStart, to: field.valueStart });
+        } else {
+          ranges.push({ from: field.fieldStart, to: field.valueEnd });
+        }
+      }
+
+      coveredUntil = group.closeIndex + 1;
+      RE_BIB_ENTRY_START.lastIndex = coveredUntil;
+    }
+  }
+
+  if (ranges.length === 0 && !source.includes('\\begin{document}') && RE_LOOSE_BIB_HINT.test(source)) {
+    RE_LOOSE_FIELD_ASSIGN.lastIndex = 0;
+    let fm: RegExpExecArray | null;
+    while ((fm = RE_LOOSE_FIELD_ASSIGN.exec(source)) !== null) {
+      const name = fm[1]!.toLowerCase();
+      const valStart = fm.index + fm[0].length;
+      if (BIB_PROSE_FIELDS.has(name)) {
+        ranges.push({ from: fm.index, to: valStart });
+        continue;
+      }
+      if (valStart >= source.length) break;
+      let valEnd = valStart;
+      if (source[valStart] === '{' || source[valStart] === '"') {
+        const grp = readBalancedGroup(source, valStart);
+        if (!grp) continue;
+        valEnd = grp.closeIndex + 1;
+      } else {
+        while (valEnd < source.length && /[a-zA-Z0-9._:-]/.test(source[valEnd]!)) valEnd++;
+      }
+      if (valEnd > fm.index) {
+        ranges.push({ from: fm.index, to: valEnd });
+        RE_LOOSE_FIELD_ASSIGN.lastIndex = valEnd;
+      }
+    }
+  }
+
+  return ranges;
+}
+
+/**
+ * Parses a `.bib` file into structured `BibFormEntry[]` (with exact `rawStart`/`rawEnd` byte spans)
+ * + preserved preamble/comment blocks in O(N) time without per-`@` substring slicing.
  */
 export function parseBibDocument(raw: string): ParsedBibDocument {
   const preambleBlocks: string[] = [];
@@ -164,7 +269,7 @@ export function parseBibDocument(raw: string): ParsedBibDocument {
   let seq = 0;
 
   while (i < len) {
-    while (i < len && /\s/.test(raw[i])) i++;
+    while (i < len && /\s/.test(raw[i]!)) i++;
     if (i >= len) break;
 
     if (raw[i] === '%') {
@@ -184,40 +289,50 @@ export function parseBibDocument(raw: string): ParsedBibDocument {
     }
 
     const entryStart = i;
-    const headerMatch = /^@([a-zA-Z]+)\s*([{(])/.exec(raw.slice(i));
+    RE_BIB_HEADER_STICKY.lastIndex = i;
+    const headerMatch = RE_BIB_HEADER_STICKY.exec(raw);
     if (!headerMatch) {
-      preambleBlocks.push(raw.slice(i).trim());
-      break;
+      const nextAt = raw.indexOf('@', i + 1);
+      const malformedChunk = (nextAt === -1 ? raw.slice(i) : raw.slice(i, nextAt)).trim();
+      if (malformedChunk) preambleBlocks.push(malformedChunk);
+      if (nextAt === -1) break;
+      i = nextAt;
+      continue;
     }
 
-    const type = headerMatch[1].toLowerCase();
+    const type = headerMatch[1]!.toLowerCase();
     const openIdx = i + headerMatch[0].length - 1;
-    const closeIdx = findBibBlockEnd(raw, openIdx);
-    if (closeIdx === -1) {
+    const group = readBalancedGroup(raw, openIdx, { allowTopLevelQuotes: true });
+    if (!group) {
       preambleBlocks.push(raw.slice(entryStart).trim());
       break;
     }
 
+    const entryEnd = group.closeIndex + 1;
     if (type === 'string' || type === 'preamble' || type === 'comment') {
-      preambleBlocks.push(raw.slice(entryStart, closeIdx + 1).trim());
-      i = closeIdx + 1;
+      preambleBlocks.push(raw.slice(entryStart, entryEnd).trim());
+      i = entryEnd;
       continue;
     }
 
-    const inner = raw.slice(openIdx + 1, closeIdx);
-    const commaIdx = inner.indexOf(',');
+    const commaIdx = group.inner.indexOf(',');
     if (commaIdx === -1) {
-      preambleBlocks.push(raw.slice(entryStart, closeIdx + 1).trim());
-      i = closeIdx + 1;
+      preambleBlocks.push(raw.slice(entryStart, entryEnd).trim());
+      i = entryEnd;
       continue;
     }
 
-    const key = inner.slice(0, commaIdx).trim();
-    const body = inner.slice(commaIdx + 1);
-    const rawFields = extractRawBibFields(body);
+    const key = group.inner.slice(0, commaIdx).trim();
     const fields: Record<string, string> = {};
-    for (const f of rawFields) {
-      fields[f.name] = f.value;
+
+    for (const f of scanEntryFields(group.inner, 0, commaIdx + 1)) {
+      let value = f.innerValue.replace(/\s+/g, ' ').trim();
+      if (f.name === 'pages' || f.name === 'page') {
+        value = value.replace(/\s*[\u2013\u2014]\s*/g, '--');
+      }
+      if (value) {
+        fields[f.name] = value;
+      }
     }
 
     entries.push({
@@ -225,68 +340,164 @@ export function parseBibDocument(raw: string): ParsedBibDocument {
       type,
       key,
       fields,
+      rawStart: entryStart,
+      rawEnd: entryEnd,
     });
-    i = closeIdx + 1;
+    i = entryEnd;
   }
 
   return { preambleBlocks, entries };
 }
 
-/**
- * Serializes a `ParsedBibDocument` back into clean, `bibtex-tidy`-standardized BibTeX source.
- */
-export function serializeBibDocument(doc: ParsedBibDocument): string {
-  const blocks: string[] = [...doc.preambleBlocks.filter((b) => b.trim().length > 0)];
+export function serializeBibEntry(entry: BibFormEntry): string {
+  const cleanType = (entry.type || 'article').trim().toLowerCase() || 'article';
+  const cleanKey = (entry.key || 'untitled').trim() || 'untitled';
+  const fieldLines: string[] = [];
 
-  for (const entry of doc.entries) {
-    const cleanType = (entry.type || 'article').trim().toLowerCase() || 'article';
-    const cleanKey = (entry.key || 'untitled').trim() || 'untitled';
-    const fieldLines: string[] = [];
-
-    for (const [k, rawVal] of Object.entries(entry.fields)) {
-      const name = k.trim().toLowerCase();
-      let val = (rawVal ?? '').replace(/\s+/g, ' ').trim();
-      if (!name || !val) continue;
-      if (name === 'pages' || name === 'page') {
-        val = val.replace(/\s*[\u2013\u2014]\s*/g, '--');
-      }
-      fieldLines.push(`  ${name} = {${val}}`);
+  for (const [k, rawVal] of Object.entries(entry.fields)) {
+    const name = k.trim().toLowerCase();
+    let val = (rawVal ?? '').replace(/\s+/g, ' ').trim();
+    if (!name || !val) continue;
+    if (name === 'pages' || name === 'page') {
+      val = val.replace(/\s*[\u2013\u2014]\s*/g, '--');
     }
-
-    const lines = [`@${cleanType}{${cleanKey},`];
-    for (let idx = 0; idx < fieldLines.length; idx++) {
-      const suffix = idx < fieldLines.length - 1 ? ',' : '';
-      lines.push(`${fieldLines[idx]}${suffix}`);
-    }
-    lines.push('}');
-    blocks.push(lines.join('\n'));
+    fieldLines.push(`  ${name} = {${val}}`);
   }
 
+  const lines = [`@${cleanType}{${cleanKey},`];
+  for (let idx = 0; idx < fieldLines.length; idx++) {
+    const suffix = idx < fieldLines.length - 1 ? ',' : '';
+    lines.push(`${fieldLines[idx]}${suffix}`);
+  }
+  lines.push('}');
+  return lines.join('\n');
+}
+
+/**
+ * Surgically replaces ONLY the `[rawStart, rawEnd)` span of `entryId` in `rawSource`
+ * without running `bibtex-tidy` across co-authors' untouched entries.
+ */
+export function replaceBibEntryInSource(
+  rawSource: string,
+  entryId: string,
+  serializedEntry: string,
+  parsedDoc?: ParsedBibDocument,
+): string {
+  const doc = parsedDoc ?? parseBibDocument(rawSource);
+  const target = doc.entries.find((e) => e.id === entryId || e.key === entryId);
+  if (
+    !target ||
+    typeof target.rawStart !== 'number' ||
+    typeof target.rawEnd !== 'number' ||
+    target.rawStart < 0 ||
+    target.rawEnd > rawSource.length ||
+    target.rawStart > target.rawEnd
+  ) {
+    return rawSource;
+  }
+  return `${rawSource.slice(0, target.rawStart)}${serializedEntry}${rawSource.slice(target.rawEnd)}`;
+}
+
+/**
+ * Surgically deletes a single `@entry{...}` span from `rawSource` while keeping surrounding formatting intact.
+ */
+export function deleteBibEntryInSource(
+  rawSource: string,
+  entryId: string,
+  parsedDoc?: ParsedBibDocument,
+): string {
+  const doc = parsedDoc ?? parseBibDocument(rawSource);
+  const target = doc.entries.find((e) => e.id === entryId || e.key === entryId);
+  if (
+    !target ||
+    typeof target.rawStart !== 'number' ||
+    typeof target.rawEnd !== 'number' ||
+    target.rawStart < 0 ||
+    target.rawEnd > rawSource.length
+  ) {
+    return rawSource;
+  }
+  let end = target.rawEnd;
+  while (end < rawSource.length && (rawSource[end] === ' ' || rawSource[end] === '\t' || rawSource[end] === '\r')) {
+    end++;
+  }
+  if (rawSource[end] === '\n') end++;
+  if (rawSource[end] === '\r') end++;
+  if (rawSource[end] === '\n') end++;
+  return `${rawSource.slice(0, target.rawStart)}${rawSource.slice(end)}`;
+}
+
+/**
+ * Appends a single canonical BibTeX entry block to `rawSource` without reformatting existing entries.
+ */
+export function appendBibEntryToSource(rawSource: string, serializedEntry: string): string {
+  const trimmedEnd = rawSource.replace(/\s+$/, '');
+  if (!trimmedEnd) return `${serializedEntry}\n`;
+  return `${trimmedEnd}\n\n${serializedEntry}\n`;
+}
+
+function normalizeBibFieldsForTidy(raw: string): string {
+  if (!raw.includes('@')) return raw;
+  const edits: Array<{ from: number; to: number; replacement: string }> = [];
+
+  RE_BIB_ENTRY_START.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = RE_BIB_ENTRY_START.exec(raw)) !== null) {
+    const type = m[1]!.toLowerCase();
+    const openIdx = m.index + m[0].length - 1;
+    const group = readBalancedGroup(raw, openIdx, { allowTopLevelQuotes: true });
+    if (!group) continue;
+
+    if (type !== 'string' && type !== 'preamble' && type !== 'comment') {
+      const commaRel = group.inner.indexOf(',');
+      if (commaRel !== -1) {
+        for (const f of scanEntryFields(group.inner, group.contentStart, commaRel + 1)) {
+          const isPages = f.name === 'pages' || f.name === 'page';
+          if (f.delimiter === 'quote') {
+            const cleaned = isPages
+              ? f.innerValue.replace(/\s*[\u2013\u2014]\s*/g, '--')
+              : f.innerValue;
+            edits.push({ from: f.valueStart, to: f.valueEnd, replacement: `{${cleaned}}` });
+          } else if (f.delimiter === 'brace' && isPages && /[\u2013\u2014]/.test(f.innerValue)) {
+            const cleaned = f.innerValue.replace(/\s*[\u2013\u2014]\s*/g, '--');
+            edits.push({ from: f.valueStart, to: f.valueEnd, replacement: `{${cleaned}}` });
+          }
+        }
+      }
+    }
+    RE_BIB_ENTRY_START.lastIndex = group.closeIndex + 1;
+  }
+
+  if (edits.length === 0) return raw;
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (const edit of edits) {
+    chunks.push(raw.slice(cursor, edit.from), edit.replacement);
+    cursor = edit.to;
+  }
+  chunks.push(raw.slice(cursor));
+  return chunks.join('');
+}
+
+export function serializeBibDocument(doc: ParsedBibDocument): string {
+  const blocks: string[] = [...doc.preambleBlocks.filter((b) => b.trim().length > 0)];
+  for (const entry of doc.entries) {
+    blocks.push(serializeBibEntry(entry));
+  }
   const raw = blocks.length > 0 ? `${blocks.join('\n\n')}\n` : '';
   return raw ? formatBibtexContent(raw) : '';
 }
 
-/**
- * Formats a `.bib` document using the standard `bibtex-tidy` library.
- * Safely falls back to the original input if the buffer has incomplete syntax while typing.
- */
 export function formatBibtexContent(raw: string): string {
   if (!raw || !raw.trim()) return raw;
   try {
-    const normalizedDashes = raw.replace(
-      /(pages?\s*=\s*[{"])([^}"]*?)([}"])/gi,
-      (_m, pre: string, body: string, post: string) =>
-        `${pre}${body.replace(/\s*[\u2013\u2014]\s*/g, '--')}${post}`,
-    );
-    return tidy(normalizedDashes, BIBTEX_TIDY_OPTIONS).bibtex;
-  } catch {
+    const normalized = normalizeBibFieldsForTidy(raw);
+    return tidy(normalized, BIBTEX_TIDY_OPTIONS).bibtex;
+  } catch (_err) {
     return raw;
   }
 }
 
-/**
- * Parses `.bib` content into `BibEntry[]` for client-side autocomplete & index hydration.
- */
 export function parseBibContent(content: string, sourceFile = ''): BibEntry[] {
   if (!content) return [];
   const { entries: formEntries } = parseBibDocument(content);
@@ -303,12 +514,14 @@ export function parseBibContent(content: string, sourceFile = ''): BibEntry[] {
             .filter(Boolean)
         : undefined;
       const year = f.year ? (f.year.match(/\b(\d{4})\b/)?.[1] ?? f.year) : undefined;
-      const entry: BibEntry = {
+      return {
         key: e.key,
         type: e.type,
         source: 'bib',
         sourceFile,
-        raw: serializeBibDocument({ preambleBlocks: [], entries: [e] }).trim(),
+        raw: serializeBibEntry(e),
+        ...(typeof e.rawStart === 'number' ? { rawStart: e.rawStart } : {}),
+        ...(typeof e.rawEnd === 'number' ? { rawEnd: e.rawEnd } : {}),
         ...(f.title ? { title: f.title } : {}),
         ...(authorStr ? { author: authorStr, authors } : {}),
         ...(year ? { year } : {}),
@@ -322,7 +535,6 @@ export function parseBibContent(content: string, sourceFile = ''): BibEntry[] {
         ...(f.url ? { url: f.url } : {}),
         ...(f.abstract ? { abstract: f.abstract.slice(0, 5000) } : {}),
       };
-      return entry;
     });
 }
 

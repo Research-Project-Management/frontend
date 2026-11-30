@@ -23,7 +23,9 @@ import {
   formatVisualCitationLabel,
   scanVisualCitationBadges,
 } from './latex-visual-citations.parser';
+import { isEscapedAt, findUnescapedCommentIndex } from '@/features/editor/domain/latex/latex-scanner';
 import {
+  MAX_VISUAL_SCAN_LINE_CHARS,
   createViewportDecorationPlugin,
   findBeginDocumentLine,
 } from './latex-extension-utils';
@@ -423,41 +425,70 @@ function computeVisualCitationDecorations(view: EditorView): DecorationSet {
   // Never replace citations/links inside the LaTeX preamble (0 .. \begin{document})
   const preambleEndPos = findBeginDocumentLine(doc)?.to ?? 0;
 
-    for (const { from, to } of view.visibleRanges) {
-      const lineFrom = doc.lineAt(from).from;
-      const lineTo = doc.lineAt(to).to;
-      if (lineTo <= preambleEndPos) continue;
-      const scanStart = Math.max(lineFrom, preambleEndPos);
-      const text = doc.sliceString(scanStart, lineTo);
-
-      for (const item of scanVisualCitationBadges(text, scanStart, selection)) {
-        if (item.kind === 'cite') {
-          badges.push({
-            from: item.from,
-            to: item.to,
-            widget: new CitationBadgeWidget(item.keys, item.rawText, item.from, item.to),
-          });
-        } else if (item.kind === 'ref') {
-          badges.push({
-            from: item.from,
-            to: item.to,
-            widget: new ReferenceBadgeWidget(item.label, item.rawText, item.isEq, item.from, item.to),
-          });
-        } else if (item.kind === 'link') {
-          badges.push({
-            from: item.from,
-            to: item.to,
-            widget: new LinkBadgeWidget(item.url, item.label, item.rawText, item.editOffsetInRaw),
-          });
-        } else {
-          badges.push({
-            from: item.from,
-            to: item.to,
-            widget: new FootnoteBadgeWidget(item.preview, item.rawText, item.editOffsetInRaw),
-          });
-        }
+  const pushScannedBadges = (scanStart: number, scanEnd: number): void => {
+    if (scanEnd <= scanStart) return;
+    const text = doc.sliceString(scanStart, scanEnd);
+    for (const item of scanVisualCitationBadges(text, scanStart, selection)) {
+      if (item.kind === 'cite') {
+        badges.push({
+          from: item.from,
+          to: item.to,
+          widget: new CitationBadgeWidget(item.keys, item.rawText, item.from, item.to),
+        });
+      } else if (item.kind === 'ref') {
+        badges.push({
+          from: item.from,
+          to: item.to,
+          widget: new ReferenceBadgeWidget(item.label, item.rawText, item.isEq, item.from, item.to),
+        });
+      } else if (item.kind === 'link') {
+        badges.push({
+          from: item.from,
+          to: item.to,
+          widget: new LinkBadgeWidget(item.url, item.label, item.rawText, item.editOffsetInRaw),
+        });
+      } else {
+        badges.push({
+          from: item.from,
+          to: item.to,
+          widget: new FootnoteBadgeWidget(item.preview, item.rawText, item.editOffsetInRaw),
+        });
       }
     }
+  };
+
+  for (const { from, to } of view.visibleRanges) {
+    const startLine = doc.lineAt(from);
+    const endLine = doc.lineAt(to);
+    if (endLine.to <= preambleEndPos) continue;
+
+    let normalRunStart: number | null = null;
+    let normalRunEnd = 0;
+
+    for (let l = startLine.number; l <= endLine.number; l++) {
+      const line = doc.line(l);
+      if (line.to <= preambleEndPos) continue;
+      if (line.length > MAX_VISUAL_SCAN_LINE_CHARS) {
+        if (normalRunStart !== null) {
+          pushScannedBadges(normalRunStart, normalRunEnd);
+          normalRunStart = null;
+        }
+        const clampedFrom = Math.max(line.from, preambleEndPos, from - 256);
+        const clampedTo = Math.min(line.to, to + 256);
+        pushScannedBadges(clampedFrom, clampedTo);
+      } else {
+        const effFrom = Math.max(line.from, preambleEndPos);
+        if (normalRunStart === null) {
+          normalRunStart = effFrom;
+        }
+        normalRunEnd = line.to;
+      }
+    }
+
+    if (normalRunStart !== null) {
+      pushScannedBadges(normalRunStart, normalRunEnd);
+    }
+  }
 
     // Sort strictly by position (outermost span first when sharing `from`)
     badges.sort((a, b) => a.from - b.from || b.to - a.to);
@@ -489,14 +520,12 @@ const visualCitationsPlugin = createViewportDecorationPlugin(
 const visualCitationAtTrigger = EditorView.inputHandler.of((view, from, to, text) => {
   if (view.state.readOnly || text !== '@' || from !== to) return false;
   const line = view.state.doc.lineAt(from);
-  const beforeCursor = line.text.slice(0, from - line.from);
-  // Ignore inside a % comment
-  for (let i = 0; i < beforeCursor.length; i++) {
-    if (beforeCursor[i] === '%' && (i === 0 || beforeCursor[i - 1] !== '\\')) {
-      return false;
-    }
-  }
-  const prevChar = beforeCursor.length > 0 ? beforeCursor[beforeCursor.length - 1] : '';
+  if (line.length > MAX_VISUAL_SCAN_LINE_CHARS) return false;
+  const relPos = from - line.from;
+  if (relPos > 0 && isEscapedAt(line.text, relPos)) return false;
+  const commentIdx = findUnescapedCommentIndex(line.text);
+  if (commentIdx !== -1 && relPos > commentIdx) return false;
+  const prevChar = relPos > 0 ? line.text[relPos - 1] : '';
   if (prevChar && !/[\s([{"']/.test(prevChar)) {
     return false;
   }

@@ -17,6 +17,7 @@ import {
   renameItemSchema,
   extractProjectId,
   type Page,
+  type AssetInfo,
 } from '@/features/editor/domain/types/core.types';
 import {
   splitVirtualPath,
@@ -31,8 +32,8 @@ import {
   editorCommandBus,
   resolveEditorScopeFromState,
 } from '@/features/editor/core';
+import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
 import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
-import type { AssetInfo } from '@/features/editor/domain/types/core.types';
 import {
   pageQuery,
   filesQuery,
@@ -42,10 +43,7 @@ import { usePageActions } from '@/features/editor/core/queries/usePageActions';
 import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
 import { useFileUpload } from './useFileUpload';
 import { useFileTree } from './useFileTree';
-import {
-  flattenVisibleTree,
-  findAncestorFolderPaths,
-} from '../model/document-tree';
+import { flattenVisibleTree, findAncestorFolderPaths } from '../model/document-tree';
 import {
   VALID_MAIN_TEX_EXT_REGEX,
   sanitizeTitle,
@@ -90,12 +88,7 @@ export function useFilesTabController() {
     enabled: Boolean(parentPageId && !storeCurrentPage),
   });
   const parentPage = queriedParentPage ?? (storeCurrentPage as Page | null);
-
-  const projectId =
-    routeProjectId ||
-    extractProjectId(parentPage) ||
-    storeProjectId ||
-    '';
+  const projectId = routeProjectId || extractProjectId(parentPage) || storeProjectId || '';
 
   const activeTabId = useWorkspaceStore(
     (s) =>
@@ -108,7 +101,6 @@ export function useFilesTabController() {
   const [isFileTreeOpen, setIsFileTreeOpen] = useState(true);
   const [isAddFilesModalOpen, setIsAddFilesModalOpen] = useState(false);
   const [addFilesTab, setAddFilesTab] = useState<AddFilesTab>('new-file');
-
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [fileFilter, setFileFilter] = useState('');
@@ -134,110 +126,48 @@ export function useFilesTabController() {
     isLoading,
     isError: isFilesError,
     error: filesError,
-  } = useQuery({
-    ...filesQuery(parentPageId ?? ''),
-    enabled: !!parentPageId,
-  });
+  } = useQuery({ ...filesQuery(parentPageId ?? ''), enabled: !!parentPageId });
 
-  const {
-    createFile: createFileMutation,
-    setMainFile: setMainFileMutation,
-    deletePage: deletePageMutation,
-    updateContent: updateContentMutation,
-  } = usePageActions();
-
-  const {
-    items: projectFiles,
-    isLoading: projectFilesLoading,
-    uploadFile,
-    createFolder,
-    moveItem,
-  } = useEditorStorage(parentPageId || null, undefined, projectId || null);
-
+  const { createFile: createFileMutation, setMainFile: setMainFileMutation, deletePage: deletePageMutation, updateContent: updateContentMutation } = usePageActions();
+  const { items: projectFiles, isLoading: projectFilesLoading, uploadFile, createFolder, moveItem } = useEditorStorage(parentPageId || null, undefined, projectId || null);
   const queryClient = useQueryClient();
-
-  const handleMoveItem = useCallback(
-    async (itemId: string, targetFolderId: string | null) => {
-      moveItem.mutate({ itemId, targetFolderId });
-    },
-    [moveItem],
-  );
+  const moveItemMutate = moveItem.mutate;
+  const handleMoveItem = useCallback(async (itemId: string, targetFolderId: string | null) => {
+    moveItemMutate({ itemId, targetFolderId });
+  }, [moveItemMutate]);
 
   useEffect(() => {
-    const handleFileTreeUpdated = () => {
-      invalidateFileTreeQueries(queryClient, {
-        parentPageId,
-        includeRootDoc: true,
-        includeProjects: false,
-      });
-    };
-
-    return editorCommandBus.subscribe('filetree:updated', handleFileTreeUpdated);
+    return editorCommandBus.subscribe('filetree:updated', () => {
+      invalidateFileTreeQueries(queryClient, { parentPageId, includeRootDoc: true, includeProjects: false });
+    });
   }, [queryClient, parentPageId]);
 
-  const {
-    downloadTex,
-    copyTexCommand,
-    insertAsset,
-    handleRenameSubmit,
-    isRenamePending,
-  } = useFileExplorerActions({
-    projectId,
-    parentPageId,
-    engine,
-  });
+  const { downloadTex, copyTexCommand, insertAsset, handleRenameSubmit, isRenamePending } =
+    useFileExplorerActions({ projectId, parentPageId, engine });
 
   const uploadState = useFileUpload({
-    parentPageId,
-    projectId,
-    parentPage,
-    files,
-    projectFiles,
-    createFileMutation,
-    uploadFile,
-    updateContentMutation,
-    setSearchParams,
+    parentPageId, projectId, parentPage, files, projectFiles,
+    createFileMutation, uploadFile, updateContentMutation, setSearchParams,
   });
 
-  const {
-    treeItems,
-    displayTree,
-    toggleFolder,
-    expandPaths,
-    isFolderExpanded,
-  } = useFileTree({
-    projectFiles,
-    files,
-    parentPage,
-    projectId,
-    parentPageId,
-    mainFileId,
-    configuredMainFile,
-    fileFilter,
+  const { treeItems, displayTree, toggleFolder, expandPaths, isFolderExpanded } = useFileTree({
+    projectFiles, files, parentPage, projectId, parentPageId, mainFileId, configuredMainFile, fileFilter,
   });
 
   const handleOpenPreview = useCallback(
     (item: StorageItem) => {
       const assetTabId = item.id.startsWith('asset:') ? item.id : `asset:${item.id}`;
       const fullAssetPath = normalizeVirtualPath(item.path || item.filename) || item.filename;
-      const asset: AssetInfo = {
-        id: item.id,
-        filename: item.filename,
-        url: item.url,
-        mimeType: item.mimeType,
-        size: item.size,
-      };
+      const asset: AssetInfo = { id: item.id, filename: item.filename, url: item.url, mimeType: item.mimeType, size: item.size };
       setSelectedAsset(asset);
       const isPreviewMode = useSettingsStore.getState().previewEditorTabs;
-      if (parentPageId)
-        openTab(parentPageId, {
-          id: assetTabId,
-          title: item.filename,
-          path: fullAssetPath,
-          isDirty: false,
-          isPreview: isPreviewMode,
-          isPinned: !isPreviewMode,
-        });
+      if (parentPageId) {
+        openWorkspaceTabWithSessionCleanup(
+          parentPageId,
+          { id: assetTabId, title: item.filename, path: fullAssetPath, isDirty: false, isPreview: isPreviewMode, isPinned: !isPreviewMode },
+          openTab,
+        );
+      }
       setSearchParams({ file: assetTabId });
     },
     [parentPageId, openTab, setSearchParams, setSelectedAsset],
@@ -247,9 +177,7 @@ export function useFilesTabController() {
     (fileId: string, title: string) => {
       const layoutStore = useWorkspaceStore.getState();
       if (layoutStore.editorSplitMode !== 'none' && layoutStore.activeEditorPane === 'secondary') {
-        if (parentPageId) {
-          layoutStore.setSecondaryActiveTab(parentPageId, fileId);
-        }
+        if (parentPageId) layoutStore.setSecondaryActiveTab(parentPageId, fileId);
         layoutStore.pinTabForFile(fileId);
         layoutStore.setSecondaryFileId(fileId);
         return;
@@ -265,8 +193,7 @@ export function useFilesTabController() {
       const activePageKey = parentPageId || pageId;
       const currentActive =
         (activePageKey ? layoutStore.activeByProject[activePageKey] : null) ?? fileParam;
-      if (isTargetMain && !currentActive) return;
-      if (fileId === currentActive) return;
+      if ((isTargetMain && !currentActive) || fileId === currentActive) return;
 
       navigationCoordinator.openDocument({
         fileId,
@@ -282,23 +209,13 @@ export function useFilesTabController() {
     (fileId: string, title: string) => {
       const layoutStore = useWorkspaceStore.getState();
       if (layoutStore.editorSplitMode !== 'none' && layoutStore.activeEditorPane === 'secondary') {
-        if (parentPageId) {
-          layoutStore.setSecondaryActiveTab(parentPageId, fileId);
-        }
+        if (parentPageId) layoutStore.setSecondaryActiveTab(parentPageId, fileId);
         layoutStore.pinTabForFile(fileId);
         layoutStore.setSecondaryFileId(fileId);
         return;
       }
-
-      navigationCoordinator.openDocument({
-        fileId,
-        title,
-        path: title,
-        preview: false,
-      });
-      if (parentPageId) {
-        layoutStore.pinTab(parentPageId, fileId);
-      }
+      navigationCoordinator.openDocument({ fileId, title, path: title, preview: false });
+      if (parentPageId) layoutStore.pinTab(parentPageId, fileId);
     },
     [parentPageId],
   );
@@ -338,9 +255,7 @@ export function useFilesTabController() {
     return editorCommandBus.subscribe('dialog:open', (cmd) => {
       if (cmd.dialog === 'add-files') {
         setIsFileTreeOpen(true);
-        if (cmd.payload?.initialTab) {
-          setAddFilesTab(cmd.payload.initialTab as AddFilesTab);
-        }
+        if (cmd.payload?.initialTab) setAddFilesTab(cmd.payload.initialTab as AddFilesTab);
         setIsAddFilesModalOpen(true);
       } else if (cmd.dialog === 'new-file') {
         setIsFileTreeOpen(true);
@@ -388,19 +303,11 @@ export function useFilesTabController() {
         : rawLeaf;
     const parsed = createFolderSchema.safeParse({ name: fullFolderName });
     if (!parentPageId || !parsed.success) return;
-    const effectiveProjectId = projectId || parentPageId;
     createFolder.mutate(
-      { name: parsed.data.name, projectId: effectiveProjectId, pageId: parentPageId },
+      { name: parsed.data.name, projectId: projectId || parentPageId, pageId: parentPageId },
       { onSuccess: handleCancelCreateFolder },
     );
-  }, [
-    newFolderName,
-    createParentFolderPath,
-    parentPageId,
-    projectId,
-    createFolder,
-    handleCancelCreateFolder,
-  ]);
+  }, [newFolderName, createParentFolderPath, parentPageId, projectId, createFolder, handleCancelCreateFolder]);
 
   const handleStartRename = useCallback(
     (file: { id: string; title: string; isFolder?: boolean }) => {
@@ -411,9 +318,20 @@ export function useFilesTabController() {
     [],
   );
 
+  const renameStateRef = useRef({
+    renameValue,
+    files,
+    projectFiles,
+    parentPage,
+    parentPageId,
+    mainFileId,
+  });
+  renameStateRef.current = { renameValue, files, projectFiles, parentPage, parentPageId, mainFileId };
+
   const handleCommitRename = useCallback(
     (fileId: string) => {
-      const title = sanitizeTitle(renameValue);
+      const snap = renameStateRef.current;
+      const title = sanitizeTitle(snap.renameValue);
       const parsed = renameItemSchema.safeParse({ name: title });
       if (!parsed.success) {
         setRenamingId(null);
@@ -421,68 +339,62 @@ export function useFilesTabController() {
       }
       const existing = resolveExplorerItemById(
         fileId,
-        files,
-        projectFiles,
-        parentPage,
-        parentPageId,
-        mainFileId,
+        snap.files,
+        snap.projectFiles,
+        snap.parentPage,
+        snap.parentPageId,
+        snap.mainFileId,
       );
       void handleRenameSubmit(fileId, parsed.data.name, existing?.title ?? '').finally(() => {
         setRenamingId(null);
       });
     },
-    [renameValue, files, projectFiles, parentPage, parentPageId, mainFileId, handleRenameSubmit],
+    [handleRenameSubmit],
   );
 
-  const handleDelete = useCallback(
-    (fileId: string) => {
-      const target = resolveExplorerItemById(
-        fileId,
-        files,
-        projectFiles,
-        parentPage,
-        parentPageId,
-        mainFileId,
-      );
-      setFileToDelete(target ?? { id: fileId, title: 'document.tex' });
-    },
-    [files, projectFiles, parentPage, parentPageId, mainFileId],
-  );
+  const handleDelete = useCallback((fileId: string) => {
+    const snap = renameStateRef.current;
+    const target = resolveExplorerItemById(
+      fileId,
+      snap.files,
+      snap.projectFiles,
+      snap.parentPage,
+      snap.parentPageId,
+      snap.mainFileId,
+    );
+    setFileToDelete(target ?? { id: fileId, title: 'document.tex' });
+  }, []);
 
   const handleConfirmDelete = useCallback(() => {
     if (!fileToDelete || !parentPageId) return;
-    deletePageMutation.mutate(fileToDelete.id, {
-      onSuccess: () => {
-        setFileToDelete(null);
-      },
-    });
+    deletePageMutation.mutate(fileToDelete.id, { onSuccess: () => setFileToDelete(null) });
   }, [fileToDelete, parentPageId, deletePageMutation]);
 
   const handleSetMain = useCallback(
     (fileId: string) => {
-      if (!parentPageId) return;
+      const snap = renameStateRef.current;
+      if (!snap.parentPageId) return;
       const targetFile = resolveExplorerItemById(
         fileId,
-        files,
-        projectFiles,
-        parentPage,
-        parentPageId,
-        mainFileId,
+        snap.files,
+        snap.projectFiles,
+        snap.parentPage,
+        snap.parentPageId,
+        snap.mainFileId,
       );
-      const effectiveProjectId = projectId || parentPageId;
+      const effectiveProjectId = projectId || snap.parentPageId;
       if (targetFile) {
         const cleanTitle = normalizeVirtualPath(targetFile.title) || 'main.tex';
         if (!VALID_MAIN_TEX_EXT_REGEX.test(cleanTitle)) return;
         const { mainFilePath: prevMainFilePath, rootDocId: prevRootDocId } =
           usePageStore.getState();
-        const matchedStorage = projectFiles?.find(
+        const matchedStorage = snap.projectFiles?.find(
           (pf) => pf.id === fileId || pf.docId === fileId || pf.fileId === fileId,
         );
-        const nextRootDocId =
-          matchedStorage?.docId || fileId || targetFile.id || prevRootDocId;
+        const nextRootDocId = matchedStorage?.docId || fileId || targetFile.id || prevRootDocId;
         setMainDocument({ rootDocId: nextRootDocId, mainFilePath: cleanTitle });
         setMainFileMutation.mutate(
-          { pageId: parentPageId, fileId, projectId: effectiveProjectId },
+          { pageId: snap.parentPageId, fileId, projectId: effectiveProjectId },
           {
             onError: () =>
               setMainDocument({ rootDocId: prevRootDocId, mainFilePath: prevMainFilePath }),
@@ -490,9 +402,9 @@ export function useFilesTabController() {
         );
         return;
       }
-      setMainFileMutation.mutate({ pageId: parentPageId, fileId, projectId: effectiveProjectId });
+      setMainFileMutation.mutate({ pageId: snap.parentPageId, fileId, projectId: effectiveProjectId });
     },
-    [parentPageId, files, projectFiles, parentPage, mainFileId, setMainDocument, projectId, setMainFileMutation],
+    [setMainDocument, projectId, setMainFileMutation],
   );
 
   const effectiveActiveId = activeTabId || activeFileId || fileParam || pageId || null;
@@ -503,26 +415,27 @@ export function useFilesTabController() {
     if (lastRevealedTargetRef.current === effectiveActiveId) return;
     lastRevealedTargetRef.current = effectiveActiveId;
     const ancestors = findAncestorFolderPaths(treeItems, effectiveActiveId);
-    if (ancestors.length > 0) {
-      expandPaths(ancestors);
-    }
+    if (ancestors.length > 0) expandPaths(ancestors);
   }, [effectiveActiveId, treeItems, expandPaths]);
 
   const [sortBy, setSortBy] = useState<FileSortBy>('name');
   const [sortDirection, setSortDirection] = useState<FileSortDirection>('asc');
 
-  const handleSortChange = useCallback((by: FileSortBy) => {
-    if (sortBy === by) {
-      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortBy(by);
-      setSortDirection('asc');
-    }
-  }, [sortBy]);
+  const handleSortChange = useCallback(
+    (by: FileSortBy) => {
+      if (sortBy === by) setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      else {
+        setSortBy(by);
+        setSortDirection('asc');
+      }
+    },
+    [sortBy],
+  );
 
-  const sortedDisplayTree = useMemo(() => {
-    return sortTreeNodes(displayTree, sortBy, sortDirection);
-  }, [displayTree, sortBy, sortDirection]);
+  const sortedDisplayTree = useMemo(
+    () => sortTreeNodes(displayTree, sortBy, sortDirection),
+    [displayTree, sortBy, sortDirection],
+  );
 
   const flattenedTree = useMemo(() => {
     const base = flattenVisibleTree(sortedDisplayTree, isFolderExpanded);
@@ -581,75 +494,37 @@ export function useFilesTabController() {
       ? displayName(currentPageTitle)
       : null;
 
-  return {
-    pageId,
-    parentPageId,
-    projectId,
-    activeTabId,
-    activeFileId,
-    fileParam,
-    configuredMainFile,
-    activeOutlineFileName,
-    isFileTreeOpen,
-    setIsFileTreeOpen,
-    isAddFilesModalOpen,
-    setIsAddFilesModalOpen,
-    addFilesTab,
-    renamingId,
-    setRenamingId,
-    renameValue,
-    setRenameValue,
-    fileFilter,
-    setFileFilter,
-    isCreatingFile,
-    setIsCreatingFile,
-    isCreatingFolder,
-    setIsCreatingFolder,
-    setCreateParentFolderPath,
-    newFileName,
-    setNewFileName,
-    newFolderName,
-    setNewFolderName,
-    fileToDelete,
-    setFileToDelete,
-    isLoading,
-    isFilesError,
-    filesError,
-    projectFilesLoading,
-    isCreateFilePending: createFileMutation.isPending,
-    isCreateFolderPending: createFolder.isPending,
-    isDeletePending: deletePageMutation.isPending,
-    treeItems,
-    displayTree: sortedDisplayTree,
-    sortBy,
-    sortDirection,
-    handleSortChange,
-    toggleFolder,
-    expandPaths,
-    isFolderExpanded,
-    flattenedTree,
-    inlineCreateFlatIndex,
-    activeFlatIndex,
-    downloadTex,
-    copyTexCommand,
-    insertAsset,
-    isRenamePending,
-    handleMoveItem,
-    handleOpenPreview,
-    handleFileClick,
-    handleFileDoubleClick,
-    handleStartCreateFolder,
-    handleCancelCreate,
-    handleCancelCreateFolder,
-    handleOpenFileModal,
-    handleOpenUploadModal,
-    handleCreateFile,
-    handleCreateFolder,
-    handleStartRename,
-    handleCommitRename,
-    handleDelete,
-    handleConfirmDelete,
-    handleSetMain,
-    ...uploadState,
-  };
+  return useMemo(
+    () => ({
+      pageId, parentPageId, projectId, activeTabId, activeFileId, fileParam,
+      configuredMainFile, activeOutlineFileName, isFileTreeOpen, setIsFileTreeOpen,
+      isAddFilesModalOpen, setIsAddFilesModalOpen, addFilesTab, renamingId, setRenamingId,
+      renameValue, setRenameValue, fileFilter, setFileFilter, isCreatingFile, setIsCreatingFile,
+      isCreatingFolder, setIsCreatingFolder, setCreateParentFolderPath, newFileName, setNewFileName,
+      newFolderName, setNewFolderName, fileToDelete, setFileToDelete, isLoading, isFilesError,
+      filesError, projectFilesLoading, isCreateFilePending: createFileMutation.isPending,
+      isCreateFolderPending: createFolder.isPending, isDeletePending: deletePageMutation.isPending,
+      treeItems, displayTree: sortedDisplayTree, sortBy, sortDirection, handleSortChange,
+      toggleFolder, expandPaths, isFolderExpanded, flattenedTree, inlineCreateFlatIndex,
+      activeFlatIndex, downloadTex, copyTexCommand, insertAsset, isRenamePending, handleMoveItem,
+      handleOpenPreview, handleFileClick, handleFileDoubleClick, handleStartCreateFolder,
+      handleCancelCreate, handleCancelCreateFolder, handleOpenFileModal, handleOpenUploadModal,
+      handleCreateFile, handleCreateFolder, handleStartRename, handleCommitRename, handleDelete,
+      handleConfirmDelete, handleSetMain, ...uploadState,
+    }),
+    [
+      pageId, parentPageId, projectId, activeTabId, activeFileId, fileParam,
+      configuredMainFile, activeOutlineFileName, isFileTreeOpen, isAddFilesModalOpen, addFilesTab,
+      renamingId, renameValue, fileFilter, isCreatingFile, isCreatingFolder, newFileName,
+      newFolderName, fileToDelete, isLoading, isFilesError, filesError, projectFilesLoading,
+      createFileMutation.isPending, createFolder.isPending, deletePageMutation.isPending,
+      treeItems, sortedDisplayTree, sortBy, sortDirection, handleSortChange, toggleFolder,
+      expandPaths, isFolderExpanded, flattenedTree, inlineCreateFlatIndex, activeFlatIndex,
+      downloadTex, copyTexCommand, insertAsset, isRenamePending, handleMoveItem, handleOpenPreview,
+      handleFileClick, handleFileDoubleClick, handleStartCreateFolder, handleCancelCreate,
+      handleCancelCreateFolder, handleOpenFileModal, handleOpenUploadModal, handleCreateFile,
+      handleCreateFolder, handleStartRename, handleCommitRename, handleDelete, handleConfirmDelete,
+      handleSetMain, uploadState,
+    ],
+  );
 }

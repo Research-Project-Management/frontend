@@ -48,6 +48,13 @@ import {
   setActiveEditorEngine,
   getEditorEngineForFile,
 } from '@/features/editor/core';
+import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
+import {
+  deriveServerPermissionGrant,
+  isEffectiveSessionReadOnly,
+  resolveEffectiveSessionMode,
+  type WorkspacePermissionsSnapshot,
+} from '@/features/editor/domain/permissions/editing-capability.policy';
 import { useEditorCollaboration } from '@/features/editor/core/hooks/useCollaboration';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
@@ -78,6 +85,19 @@ export interface EditorPaneProps {
   onSelectFile?: (fileId: string) => void;
 }
 
+export function resolveEffectiveReadOnly(
+  isLocked: boolean,
+  permissions?: WorkspacePermissionsSnapshot | null,
+): boolean {
+  const grant = deriveServerPermissionGrant(permissions);
+  const effective = resolveEffectiveSessionMode({
+    grant,
+    userModeIntent: isLocked ? 'viewing' : 'editing',
+    permissions,
+  });
+  return isEffectiveSessionReadOnly(effective);
+}
+
 export function EditorPane({
   paneId,
   file,
@@ -92,7 +112,8 @@ export function EditorPane({
   onSelectFile,
 }: EditorPaneProps) {
   const showEditorTabs = useSettingsStore((s) => s.showEditorTabs);
-  const isLocked = useSettingsStore((s) => s.isLocked);
+  const effectiveSession = useEffectiveSessionMode();
+  const effectiveReadOnly = isEffectiveSessionReadOnly(effectiveSession);
 
   const fileId = file?.id;
   const filePath =
@@ -304,11 +325,11 @@ export function EditorPane({
           />
         ) : fileId ? (
           <div onMouseDown={handleSyncFocus} className="flex-1 min-h-0 min-w-0 w-full flex flex-col bg-canvas overflow-hidden">
-            <EditorToolbar readOnly={isLocked} />
+            <EditorToolbar readOnly={effectiveReadOnly} />
             {isBibVisualMode && (
               <BibVisualEditor
                 value={bibVisualValue}
-                readOnly={isLocked}
+                readOnly={effectiveReadOnly}
                 onChange={handleBibVisualChange}
               />
             )}
@@ -324,7 +345,7 @@ export function EditorPane({
                   fileId={fileId}
                   filePath={filePath}
                   value={rawContent}
-                  readOnly={isLocked}
+                  readOnly={effectiveReadOnly}
                   yText={yText}
                   awareness={awareness}
                   isRealtimeConnected={isRealtimeConnected}

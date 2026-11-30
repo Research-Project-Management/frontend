@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, Search } from 'lucide-react';
@@ -11,15 +12,29 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { cn } from '@/shared/lib/utils';
-import { libraryBibtexModalSchema, type LibraryBibtexModalFormValues } from '@/features/editor/domain/types/core.types';
+import {
+  extractDocumentContentString,
+  libraryBibtexModalSchema,
+  type LibraryBibtexModalFormValues,
+} from '@/features/editor/domain/types/core.types';
+import { appendBibEntryToSource } from '@/features/editor/domain/latex/bib-parser';
+import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { formatItemToBibtex } from '@/features/editor/subsystems/citation';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import type { Item } from '@/features/library/types/core.types';
 import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
 import {
+  invalidateFileTreeQueries,
+  pageKeys,
+} from '@/features/editor/core/queries/document.queries';
+import {
+  getEditorEngineForFile,
+  lruDocumentCache,
+  sessionCoordinator,
   usePageStore,
   useSettingsStore,
+  workspaceCoordinator,
   resolveEditorScope,
   resolveEditorScopeFromState,
 } from '@/features/editor/core';
@@ -46,6 +61,7 @@ export function LibraryTabPane({
   setSearchParams,
   onClose,
 }: LibraryTabPaneProps) {
+  const queryClient = useQueryClient();
   const mainBibFile = useSettingsStore((s) => s.mainBibFile);
   const resolvedBibFile =
     !mainBibFile || mainBibFile.trim() === '' || mainBibFile.trim().toLowerCase() === 'auto'
@@ -115,32 +131,121 @@ export function LibraryTabPane({
         targetBibFile: targetName,
         ...(activePageId ? { pageId: activePageId } : {}),
       });
-      const createdId = res.docId || res.filePath || targetName;
+      const resolvedPath = res.filePath || targetName;
+      const createdId = res.docId || resolvedPath;
+      const isRealtime = Boolean(res.docId && sessionCoordinator.isRealtimeConnected(res.docId));
+
+      let authoritativeContent: string | undefined = undefined;
+      if (!isRealtime && res.docId) {
+        sessionCoordinator.cancelPendingAutoSave(res.docId);
+        if (!lruDocumentCache.isDirty(res.docId)) {
+          lruDocumentCache.evictModel(res.docId);
+        }
+        try {
+          const freshDoc = await pagesService.docs.getById(res.docId);
+          const text = extractDocumentContentString(freshDoc?.content);
+          if (text) {
+            authoritativeContent = text;
+            if (getEditorEngineForFile(res.docId)) {
+              sessionCoordinator.applyServerDocSnapshot({
+                docId: res.docId,
+                content: text,
+                rev: freshDoc?.rev,
+                evictYjs: false,
+              });
+            }
+            latexSymbolsIndex.indexFile(res.docId, resolvedPath, text);
+          }
+        } catch (_fetchErr) {
+          authoritativeContent = undefined;
+        }
+      }
+
+      latexSymbolsIndex.refreshFromServer(targetSpaceId, 50);
+      invalidateFileTreeQueries(queryClient, {
+        parentPageId,
+        pageId: activePageId ?? parentPageId,
+      });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(createdId) });
+      void queryClient.invalidateQueries({ queryKey: ['page-document', createdId] });
+
       navigationCoordinator.openDocument({
         fileId: createdId,
-        title: res.filePath || targetName,
-        content: chosenItems.map((item) => formatItemToBibtex(item)).join('\n\n'),
+        title: resolvedPath,
+        path: resolvedPath,
+        ...(authoritativeContent !== undefined ? { content: authoritativeContent } : {}),
       });
       setSearchParams({ file: createdId });
       onClose();
       setIsExportingBib(false);
     } catch (_err) {
+      const wsFiles = workspaceCoordinator.getProjectFiles() || [];
+      const existingWsBib = wsFiles.find(
+        (f) => (f.path || f.title || '').toLowerCase() === targetName.toLowerCase(),
+      );
+
+      if (existingWsBib) {
+        const cachedModel = lruDocumentCache.getModel(existingWsBib.id);
+        let baseContent =
+          cachedModel && cachedModel.isAuthoritative !== false
+            ? cachedModel.content
+            : undefined;
+        if (baseContent === undefined) {
+          try {
+            const fetched = await pagesService.docs.getById(existingWsBib.id);
+            baseContent = extractDocumentContentString(fetched?.content);
+          } catch (_readErr) {
+            baseContent = undefined;
+          }
+        }
+        if (baseContent !== undefined && !sessionCoordinator.isRealtimeConnected(existingWsBib.id)) {
+          let merged = baseContent;
+          for (const item of chosenItems) {
+            const key = item.citationKey || item.id;
+            if (key && merged.includes(`{${key},`)) continue;
+            const snippet = formatItemToBibtex(item);
+            if (snippet) merged = appendBibEntryToSource(merged, snippet);
+          }
+          lruDocumentCache.updateContent(existingWsBib.id, merged, true);
+          sessionCoordinator.notifyContentChange(existingWsBib.id, merged);
+          latexSymbolsIndex.indexFile(existingWsBib.id, targetName, merged);
+          navigationCoordinator.openDocument({
+            fileId: existingWsBib.id,
+            title: targetName,
+            path: targetName,
+            content: merged,
+          });
+        } else {
+          navigationCoordinator.openDocument({
+            fileId: existingWsBib.id,
+            title: targetName,
+            path: targetName,
+          });
+        }
+        setSearchParams({ file: existingWsBib.id });
+        onClose();
+        setIsExportingBib(false);
+        return;
+      }
+
       const bibEntries = chosenItems
         .map((item) => formatItemToBibtex(item))
+        .filter(Boolean)
         .join('\n\n');
 
       createFile.mutate(
         {
           parentPageId,
           title: targetName,
-          content: bibEntries,
+          content: bibEntries ? `${bibEntries}\n` : '',
         },
         {
           onSuccess: (created: { id: string }) => {
             navigationCoordinator.openDocument({
               fileId: created.id,
               title: targetName,
-              content: bibEntries,
+              path: targetName,
+              content: bibEntries ? `${bibEntries}\n` : '',
             });
             setSearchParams({ file: created.id });
             onClose();

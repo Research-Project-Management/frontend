@@ -14,8 +14,10 @@ export {
 
 // 2. CodeMirror Extensions
 export {
+  allowTrackChangesMutation,
   createReviewExtension,
   reviewStateField,
+  resolvedReviewAnchorsField,
   reviewDecorationsField,
   reviewGutter,
   reviewHoverTooltip,
@@ -28,6 +30,7 @@ export {
   getSafeOffset,
   type RawSuggestion,
   type RawComment,
+  type ResolvedReviewAnchors,
 } from './extensions/review.extension';
 
 // 3. UI Presentation Layer

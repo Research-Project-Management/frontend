@@ -11,6 +11,11 @@ const FILE_EXTENSION_REGEX = /\.[a-z]+$/i;
 export const VALID_MAIN_TEX_EXT_REGEX = /\.(tex|ltx|rtex|rnw)$/i;
 const TRAILING_DOT_REGEX = /\.$/;
 
+export const EXPLORER_NAME_COLLATOR = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base',
+});
+
 export type FileSortBy = 'name' | 'type';
 export type FileSortDirection = 'asc' | 'desc';
 
@@ -56,7 +61,11 @@ export function sortTreeNodes(
   by: FileSortBy,
   dir: FileSortDirection,
 ): FileTreeNode[] {
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  // O(1) identity return: `buildFileTree` already sorts natural asc with `main.tex` root priority
+  if (by === 'name' && dir === 'asc') {
+    return nodes;
+  }
+
   const mult = dir === 'asc' ? 1 : -1;
 
   const sortItems = (items: FileTreeNode[]): FileTreeNode[] => {
@@ -66,30 +75,30 @@ export function sortTreeNodes(
         return a.type === 'folder' ? -1 : 1;
       }
       if (a.type === 'folder' && b.type === 'folder') {
-        return mult * collator.compare(a.name, b.name);
+        return mult * EXPLORER_NAME_COLLATOR.compare(a.name, b.name);
       }
       if (a.type === 'file' && b.type === 'file') {
         if (by === 'type') {
-          const extA = a.displayLabel.split('.').pop()?.toLowerCase() ?? '';
-          const extB = b.displayLabel.split('.').pop()?.toLowerCase() ?? '';
+          const dotA = a.displayLabel.lastIndexOf('.');
+          const dotB = b.displayLabel.lastIndexOf('.');
+          const extA = dotA !== -1 ? a.displayLabel.slice(dotA + 1).toLowerCase() : '';
+          const extB = dotB !== -1 ? b.displayLabel.slice(dotB + 1).toLowerCase() : '';
           if (extA !== extB) {
-            return mult * collator.compare(extA, extB);
+            return mult * EXPLORER_NAME_COLLATOR.compare(extA, extB);
           }
         }
-        return mult * collator.compare(a.displayLabel, b.displayLabel);
+        return mult * EXPLORER_NAME_COLLATOR.compare(a.displayLabel, b.displayLabel);
       }
       return 0;
     });
 
-    return cloned.map((node) => {
-      if (node.type === 'folder') {
-        return {
-          ...node,
-          children: sortItems(node.children),
-        };
+    for (let i = 0; i < cloned.length; i++) {
+      const node = cloned[i];
+      if (node.type === 'folder' && node.children.length > 0) {
+        cloned[i] = { ...node, children: sortItems(node.children) };
       }
-      return node;
-    });
+    }
+    return cloned;
   };
 
   return sortItems(nodes);

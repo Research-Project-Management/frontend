@@ -47,14 +47,15 @@ export function usePagesWorkspace(propSpaceId?: string) {
   useEffect(() => {
     setMounted(true);
     const isMobile = window.innerWidth < 1024;
+    let saved: string | null = null;
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE);
-      if (saved !== null) {
-        setIsSidebarVisible(isMobile ? false : saved === 'true');
-        return;
-      }
-    } catch {
+      saved = localStorage.getItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE);
+    } catch (_err) {
       // ignore storage errors
+    }
+    if (saved !== null) {
+      setIsSidebarVisible(isMobile ? false : saved === 'true');
+      return;
     }
 
     setIsSidebarVisible(!isMobile);
@@ -78,12 +79,12 @@ export function usePagesWorkspace(propSpaceId?: string) {
 
   const handleToggleSidebar = useCallback((visible: boolean) => {
     setIsSidebarVisible(visible);
-    try {
-      if (window.innerWidth >= 1024) {
+    if (window.innerWidth >= 1024) {
+      try {
         localStorage.setItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE, String(visible));
+      } catch (_err) {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
     }
   }, []);
 

@@ -24,7 +24,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
     try {
       const res = await joinMutation.mutateAsync({ code: token });
       setIsSuccess(true);
-      toast.success('Successfully joined the project!');
+      toast.success('Joined project');
       setTimeout(() => {
         if (res?.projectId) {
           router.replace(`/projects/${res.projectId}`);
@@ -62,7 +62,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
 
         <div className="space-y-2">
           <h1 className="text-18 font-semibold tracking-tight text-foreground">
-            {isSuccess ? 'Welcome to the project!' : 'Project Collaboration Invitation'}
+            {isSuccess ? 'Welcome to the project' : 'Project Collaboration Invitation'}
           </h1>
           <p className="text-13 text-muted-foreground leading-relaxed">
             {isSuccess

@@ -239,7 +239,7 @@ export function useUploadNewVersion() {
       onProgress?: (progress: number) => void;
     }) => uploadNewFileVersion(fileId, file, changeComment, onProgress),
     onSuccess: () => {
-      toast.success('New version uploaded successfully!');
+      toast.success('New version uploaded');
       void queryClient.invalidateQueries({ queryKey: storageKeys.all });
     },
     onError: (error: Error) => {
@@ -260,7 +260,7 @@ export function useRevertFileVersion() {
       versionNumber: number;
     }) => revertFileVersion(fileId, versionNumber),
     onSuccess: (_, variables) => {
-      toast.success(`Reverted to version ${variables.versionNumber}!`);
+      toast.success(`Reverted to version ${variables.versionNumber}`);
       void queryClient.invalidateQueries({ queryKey: storageKeys.all });
     },
     onError: (error: Error) => {

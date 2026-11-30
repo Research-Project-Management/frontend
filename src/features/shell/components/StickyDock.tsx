@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Search, X, Loader2, Command, MessageSquare, Sparkles } from 'lucide-react';
+import { Plus, Search, X, Loader2, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useChatBadgeCounts } from '@/features/chat/hooks/use-chat-queries';
@@ -51,7 +51,7 @@ export function StickyRailIcon({ className, size = 18, ...props }: React.SVGProp
   );
 }
 
-// ── 1b. Quick Tools Hub Icon (Sticky Note with folded corner + Sparkle) ──────
+// ── 1b. Quick Tools Hub Icon (Geometric grid + plus) ─────────────────────────
 export function QuickToolsHubIcon({ className, size = 18, ...props }: React.SVGProps<SVGSVGElement> & { size?: number | string }) {
   return (
     <svg
@@ -66,10 +66,10 @@ export function QuickToolsHubIcon({ className, size = 18, ...props }: React.SVGP
       className={className}
       {...props}
     >
-      <rect x="3" y="3" width="7" height="7" rx="2" />
-      <rect x="3" y="14" width="7" height="7" rx="2" />
-      <rect x="14" y="14" width="7" height="7" rx="2" />
-      <path d="M17.5 2.5L18.7 5.3L21.5 6.5L18.7 7.7L17.5 10.5L16.3 7.7L13.5 6.5L16.3 5.3L17.5 2.5Z" />
+      <rect x="3" y="3" width="7" height="7" rx="1.75" />
+      <rect x="3" y="14" width="7" height="7" rx="1.75" />
+      <rect x="14" y="14" width="7" height="7" rx="1.75" />
+      <path d="M14 6.5h7M17.5 3v7" />
     </svg>
   );
 }

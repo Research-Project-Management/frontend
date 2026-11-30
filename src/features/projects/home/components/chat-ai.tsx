@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Composer,
   ContextPicker,
@@ -25,6 +25,11 @@ export default function ChatAi({ onSend }: ChatAiProps) {
   const { spaceId: defaultSpaceId } = useActiveAiSpace();
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const turnCtx = useTurnContext({ spaceId: defaultSpaceId });
+
+  const selectedIdSet = useMemo(
+    () => new Set(turnCtx.sources.map((s) => s.id)),
+    [turnCtx.sources],
+  );
 
   const handleSend = (text: string) => {
     const webSites = turnCtx.webSearchEnabled
@@ -67,7 +72,7 @@ export default function ChatAi({ onSend }: ChatAiProps) {
     <div className="w-full">
       <Composer
         variant="inline"
-        placeholder="Ask anything about your project..."
+        placeholder="Ask about your project, library papers, or drafts…"
         className="p-0 bg-transparent"
         showDisclaimer={false}
         sources={turnCtx.sources}
@@ -75,9 +80,12 @@ export default function ChatAi({ onSend }: ChatAiProps) {
         isUploading={turnCtx.isUploading}
         onUploadFiles={turnCtx.uploadFiles}
         onRemoveSource={turnCtx.removeSource}
+        onToggleSource={turnCtx.toggleSource}
         onOpenPicker={setPickerTab}
         webSearchEnabled={turnCtx.webSearchEnabled}
+        webSearchSites={turnCtx.webSearchSites}
         onWebSearchChange={turnCtx.setWebSearchEnabled}
+        onWebSearchSitesChange={turnCtx.setWebSearchSites}
         onSend={handleSend}
       />
 
@@ -86,6 +94,7 @@ export default function ChatAi({ onSend }: ChatAiProps) {
         onOpenChange={(open) => !open && setPickerTab(null)}
         initialTab={pickerTab ?? 'library'}
         spaceId={defaultSpaceId}
+        selectedIds={selectedIdSet}
         onSelect={(entries) => turnCtx.addSources(entries)}
       />
     </div>

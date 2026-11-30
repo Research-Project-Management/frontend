@@ -44,7 +44,6 @@ export const usePageActions = () => {
     mutationFn: (input: CreatePageInput) => PageService.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Page created', { id: 'page-action' });
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to create page', { id: 'page-action' }),
   });
@@ -81,7 +80,6 @@ export const usePageActions = () => {
     mutationFn: (pageId: string) => PageService.duplicate(pageId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Page duplicated', { id: 'page-action' });
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to duplicate page', { id: 'page-action' }),
   });
@@ -91,7 +89,6 @@ export const usePageActions = () => {
       PageService.update(pageId, { title }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Title updated', { id: 'page-action' });
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to update title', { id: 'page-action' }),
   });
@@ -132,7 +129,6 @@ export const usePageActions = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Page updated', { id: 'page-action' });
     },
     onError: (error: Error) =>
       toast.error(error.message || 'Failed to update page', { id: 'page-action' }),

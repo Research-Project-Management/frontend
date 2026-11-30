@@ -214,7 +214,7 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                         ? "bg-muted text-muted-foreground border border-border"
                         : isPublished
                           ? "bg-success/10 text-success border border-success/20"
-                          : "bg-warning/10 text-warning border-warning/20"
+                          : "bg-warning/10 text-warning border border-warning/20"
                     )}
                   >
                     <span
@@ -234,25 +234,25 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                 {/* 3. Author Column */}
                 <td className="px-3 h-10 py-0 align-middle truncate font-normal">
                   <div className="flex items-center gap-2 min-w-0">
-                    {authorName ? (
+                    {authorName?.trim() ? (
                       <>
                         {page.author?.avatar ? (
                           <img
                             src={page.author.avatar}
-                            alt={authorName}
+                            alt={authorName.trim()}
                             className="size-5 rounded-full object-cover shrink-0 ring-1 ring-border/50"
                           />
                         ) : (
                           <span className="size-5 rounded-full bg-muted text-muted-foreground ring-1 ring-border/50 text-10 font-mono font-medium flex items-center justify-center shrink-0">
-                            {authorName.charAt(0).toUpperCase()}
+                            {authorName.trim().charAt(0).toUpperCase()}
                           </span>
                         )}
-                        <span className="truncate text-13 text-foreground/85 font-normal" title={authorName}>
-                          {authorName}
+                        <span className="truncate text-13 text-foreground/85 font-normal" title={authorName.trim()}>
+                          {authorName.trim()}
                         </span>
                       </>
                     ) : (
-                      <span className="text-muted-foreground/40 text-12 font-normal">-</span>
+                      <span className="text-muted-foreground/60 text-12 font-normal">—</span>
                     )}
                   </div>
                 </td>
@@ -265,14 +265,14 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                         const labelObj = typeof label === 'object' && label !== null ? label : null;
                         const labelId = labelObj?.id || (typeof label === 'string' ? label : `label-${idx}`);
                         const labelName = labelObj?.name || (typeof label === 'string' ? label : '');
-                        const labelColor = labelObj?.color || '#0969DA';
+                        const labelColor = labelObj?.color || 'var(--primary)';
                         return (
                           <span
                             key={labelId}
                             className="inline-flex items-center gap-1 h-5 px-1.5 rounded-sm text-11 font-medium border shrink-0 transition-colors"
                             style={{
-                              backgroundColor: `${labelColor}12`,
-                              borderColor: `${labelColor}30`,
+                              backgroundColor: `color-mix(in srgb, ${labelColor} 8%, transparent)`,
+                              borderColor: `color-mix(in srgb, ${labelColor} 20%, transparent)`,
                               color: labelColor,
                             }}
                             title={labelName}
@@ -383,10 +383,9 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
       >
         <AlertDialogContent onClick={(e) => e.stopPropagation()} className="w-[95vw] sm:max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete page?</AlertDialogTitle>
+            <AlertDialogTitle>Move page to Trash?</AlertDialogTitle>
             <AlertDialogDescription className="text-xs">
-              Are you sure you want to delete{' '}
-              <span className="font-medium text-foreground">&ldquo;{pendingDeletePage.title}&rdquo;</span>? This action cannot be undone.
+              <span className="font-medium text-foreground">&ldquo;{pendingDeletePage.title}&rdquo;</span> will be moved to Trash and can be restored anytime.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -402,7 +401,7 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                 setPendingDeletePage(null);
               }}
             >
-              Delete
+              Move to Trash
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -120,7 +120,7 @@ export function UploadProjectZipModal({
         onProgress: setProgress,
       });
 
-      toast.success(`Project "${trimmedName}" created and imported successfully!`);
+      toast.success(`Project "${trimmedName}" imported`);
       handleClose();
       onSuccess?.({ projectId: result.spaceId, rootPageId: result.rootPageId });
 

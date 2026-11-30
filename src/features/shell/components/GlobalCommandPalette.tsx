@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
+  Bot,
   CheckSquare,
   FlaskConical,
   FolderKanban,
@@ -13,7 +14,6 @@ import {
   Monitor,
   Moon,
   Settings,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import {
@@ -25,6 +25,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/shared/components/ui/command';
+import { cn } from '@/shared/lib/utils';
 import { useTheme, type Theme } from '@/shared/providers/theme-provider';
 
 const NAVIGATION_ITEMS = [
@@ -32,7 +33,7 @@ const NAVIGATION_ITEMS = [
   { label: 'Projects', href: '/projects', icon: FolderKanban, keywords: ['workspace', 'manuscripts'] },
   { label: 'Library', href: '/library', icon: BookOpen, keywords: ['papers', 'citations', 'pdf'] },
   { label: 'Storage', href: '/storage', icon: HardDrive, keywords: ['files', 'drive'] },
-  { label: 'AI Assistant', href: '/ai', icon: Sparkles, keywords: ['copilot', 'chat'] },
+  { label: 'AI Assistant', href: '/ai', icon: Bot, keywords: ['copilot', 'chat'] },
   { label: 'Chat', href: '/chat', icon: MessageSquare, keywords: ['messages', 'team'] },
   { label: 'Experiments', href: '/experiments', icon: FlaskConical, keywords: ['runs', 'metrics'] },
   { label: 'Your Work', href: '/your-work', icon: CheckSquare, keywords: ['tasks', 'assigned'] },
@@ -98,7 +99,7 @@ export function GlobalCommandPalette() {
                 value={`${item.label} ${item.keywords.join(' ')}`}
                 onSelect={() => navigateTo(item.href)}
               >
-                <Icon className="size-4" />
+                <Icon className={cn('size-4', item.href === '/ai' && 'text-ai')} />
                 <span>{item.label}</span>
               </CommandItem>
             );

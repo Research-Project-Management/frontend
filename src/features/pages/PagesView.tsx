@@ -136,13 +136,13 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     const map = new Map<string, { id: string; name: string; color?: string }>();
     for (const sl of spaceLabels) {
       if (sl?.id && sl?.name) {
-        map.set(sl.id, { id: sl.id, name: sl.name, color: sl.color || '#0969DA' });
+        map.set(sl.id, { id: sl.id, name: sl.name, ...(sl.color ? { color: sl.color } : {}) });
       }
     }
     for (const page of pages) {
       for (const l of page.labels ?? []) {
         if (typeof l === 'object' && l?.id && l?.name && !map.has(l.id)) {
-          map.set(l.id, { id: l.id, name: l.name, color: l.color || '#0969DA' });
+          map.set(l.id, { id: l.id, name: l.name, ...(l.color ? { color: l.color } : {}) });
         }
       }
     }
@@ -255,7 +255,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     try {
       const result = await PageService.importZip(effectiveSpaceId, file);
       await queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Archive imported successfully', { id: toastId });
+      toast.success('Archive imported', { id: toastId });
       const newId = result?.pageId || result?.rootDocId;
       if (newId) {
         router.push(
@@ -290,7 +290,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       <div
         className={`fixed lg:relative inset-y-0 left-0 z-50 lg:z-auto h-full overflow-hidden transition-all duration-300 ease-in-out bg-background lg:bg-transparent shrink-0 ${
           isSidebarVisible
-            ? 'w-60 border-r border-border shadow-2xl lg:shadow-none'
+            ? 'w-60 border-r border-border shadow-lg lg:shadow-none'
             : 'w-0 border-r-0 pointer-events-none lg:pointer-events-auto'
         }`}
       >

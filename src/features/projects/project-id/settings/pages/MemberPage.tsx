@@ -8,11 +8,9 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
-import { toast } from 'sonner';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import { PageToolbar } from '@/shared/components/layout/PageToolbar';
 import { Assignee } from '../components/member/Assignee';
 import { Item } from '../components/member/Item';
 import { Filter } from '../components/member/Filter';
@@ -144,10 +142,6 @@ export default function MemberPage() {
     }
   };
 
-  const handleImport = () => {
-    toast.info('Importing members from CSV is coming soon', { id: 'settings-member-csv' });
-  };
-
   const handleSort = (field: SortFieldType, asc: boolean) => {
     if (sortField !== field) {
       toggleSort(field);
@@ -217,14 +211,6 @@ export default function MemberPage() {
 
               <div className="flex items-center gap-2 shrink-0">
                 <Filter currentRole={roleFilter} onSelectRole={setRoleFilter} />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleImport}
-                  className="relative h-8 px-3 text-12 font-medium border-border bg-background hover:bg-muted text-foreground cursor-pointer rounded-md shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                >
-                  Import
-                </Button>
                 {isOwnerOrAdmin && (
                   <Button
                     size="sm"

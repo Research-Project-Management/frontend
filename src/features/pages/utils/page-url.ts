@@ -19,8 +19,8 @@ export async function copyPageLink(relativeHref: string): Promise<void> {
   if (typeof window === 'undefined') return;
   const fullUrl = `${window.location.origin}${relativeHref}`;
   const ok = await copyToClipboard(fullUrl);
-  if (ok) toast.success('Copied link');
-  else toast.error('Copy failed');
+  if (ok) toast.success('Copied link', { id: 'copy-page-link' });
+  else toast.error('Copy failed', { id: 'copy-page-link' });
 }
 
 export function buildPageEditorHref(

@@ -16,7 +16,7 @@ import { Label } from '@/shared/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import { usePageActions } from '@/features/pages/hooks/use-page';
-import type { Page, PageLabelItem, PageStatus } from '@/features/pages/types/page.types';
+import type { Page, PageLabelItem } from '@/features/pages/types/page.types';
 
 interface EditModalProps {
   isOpen: boolean;
@@ -26,18 +26,16 @@ interface EditModalProps {
   labels?: PageLabelItem[];
 }
 
-const STATUS_CONFIG: Record<PageStatus, { label: string; color: string }> = {
+type EditablePageStatus = 'draft' | 'archived';
+
+const STATUS_CONFIG: Record<EditablePageStatus, { label: string; color: string }> = {
   draft: {
     label: 'Draft',
-    color: 'var(--color-warning, #9A6700)',
-  },
-  published: {
-    label: 'Published',
-    color: 'var(--color-success, #1A7F37)',
+    color: 'var(--warning)',
   },
   archived: {
     label: 'Archived',
-    color: 'var(--color-muted-foreground, #6E6E6E)',
+    color: 'var(--muted-foreground)',
   },
 };
 
@@ -50,7 +48,7 @@ export function EditModal({
 }: EditModalProps) {
   const { savePage } = usePageActions();
   const [title, setTitle] = useState('');
-  const [status, setStatus] = useState<PageStatus>('draft');
+  const [status, setStatus] = useState<EditablePageStatus>('draft');
   const [description, setDescription] = useState('');
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [labelSearch, setLabelSearch] = useState('');
@@ -62,12 +60,7 @@ export function EditModal({
   useEffect(() => {
     if (page && isOpen) {
       setTitle(page.title || '');
-      const rawStatus = page.status;
-      setStatus(
-        rawStatus === 'archived' || rawStatus === 'published' || rawStatus === 'draft'
-          ? rawStatus
-          : 'draft',
-      );
+      setStatus(page.status === 'archived' ? 'archived' : 'draft');
       setDescription(page.description || '');
       const existingLabelIds = (page.labels || [])
         .map((l) => (typeof l === 'string' ? l : l.id))
@@ -98,7 +91,7 @@ export function EditModal({
   const handleSave = async () => {
     if (!page || !title.trim() || isSaving) return;
 
-    try {
+    const persistEdits = async () => {
       await savePage.mutateAsync({
         pageId: page.id,
         spaceId: spaceId || undefined,
@@ -108,7 +101,10 @@ export function EditModal({
         labelIds: selectedLabelIds,
       });
       setIsOpen(false);
-    } catch {
+    };
+    try {
+      await persistEdits();
+    } catch (_err) {
       // Error toast is handled by usePageActions.savePage
     }
   };
@@ -192,7 +188,7 @@ export function EditModal({
                 sideOffset={4}
                 className="w-44 p-1 rounded-md border border-border bg-popover flex flex-col shadow-overlay"
               >
-                {(Object.keys(STATUS_CONFIG) as PageStatus[]).map((st) => {
+                {(Object.keys(STATUS_CONFIG) as EditablePageStatus[]).map((st) => {
                   const cfg = STATUS_CONFIG[st];
                   const isSelected = status === st;
                   return (
@@ -280,7 +276,7 @@ export function EditModal({
                   ) : (
                     filteredLabels.map((label) => {
                       const isSelected = selectedLabelIds.includes(label.id);
-                      const color = label.color || '#0969DA';
+                      const color = label.color || 'var(--primary)';
                       return (
                         <button
                           key={label.id}
@@ -314,14 +310,14 @@ export function EditModal({
           {selectedLabels.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap">
               {selectedLabels.map((label) => {
-                const color = label.color || '#0969DA';
+                const color = label.color || 'var(--primary)';
                 return (
                   <span
                     key={label.id}
                     className="inline-flex items-center gap-1.5 h-6 pl-2 pr-1 rounded-md text-12 font-medium border shrink-0 transition-colors"
                     style={{
-                      backgroundColor: `${color}12`,
-                      borderColor: `${color}30`,
+                      backgroundColor: `color-mix(in srgb, ${color} 8%, transparent)`,
+                      borderColor: `color-mix(in srgb, ${color} 20%, transparent)`,
                       color: color,
                     }}
                   >

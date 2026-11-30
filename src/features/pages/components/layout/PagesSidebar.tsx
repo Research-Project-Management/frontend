@@ -87,11 +87,14 @@ export function PagesSidebar({
     e.preventDefault();
     const trimmed = newTagName.trim();
     if (!trimmed || !onCreateLabel || isCreatingLabel) return;
-    try {
+    const submitNewLabel = async () => {
       await onCreateLabel({ name: trimmed, color: newTagColor });
       setNewTagName('');
       setIsNewTagOpen(false);
-    } catch {
+    };
+    try {
+      await submitNewLabel();
+    } catch (_err) {
       // Error toast is handled by mutation hook
     }
   };
@@ -307,7 +310,7 @@ export function PagesSidebar({
               {/* Label Items */}
               {labels.map((label) => {
                 const isSelected = selectedLabelIds.includes(label.id);
-                const dotColor = label.color || '#0969DA';
+                const dotColor = label.color || 'var(--primary)';
                 return (
                   <button
                     key={label.id}
@@ -327,7 +330,10 @@ export function PagesSidebar({
                   >
                     <Tag
                       className="size-3.5 shrink-0"
-                      style={{ color: dotColor, fill: `${dotColor}25` }}
+                      style={{
+                        color: dotColor,
+                        fill: `color-mix(in srgb, ${dotColor} 15%, transparent)`,
+                      }}
                       strokeWidth={1.75}
                     />
                     <span className="min-w-0 truncate tracking-tight">{label.name}</span>

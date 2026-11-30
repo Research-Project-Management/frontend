@@ -16,7 +16,6 @@ import React from 'react';
 import {
   Files,
   Search,
-  BookMarked,
   MessageSquareText,
   Bot,
   Settings,
@@ -39,7 +38,7 @@ interface ActivityItem {
 
 const PRIMARY_ACTIVITIES: ActivityItem[] = [
   { id: 'files', label: 'File Tree', tooltip: 'Files', icon: Files },
-  { id: 'search', label: 'Search in Project', tooltip: 'Search', icon: Search },
+  { id: 'search', label: 'Search in files', tooltip: 'Search', icon: Search },
   { id: 'review', label: 'Review & Comments', tooltip: 'Review', icon: MessageSquareText },
   { id: 'ai', label: 'AI Assistant', tooltip: 'AI Assistant', icon: Bot },
 ];
@@ -59,7 +58,7 @@ export function ActivityBar() {
   return (
     <aside
       aria-label="Activity Bar"
-      className="h-full w-12 shrink-0 flex flex-col items-center justify-between border-r border-border bg-background py-2.5 select-none z-30"
+      className="h-full w-12 shrink-0 flex flex-col items-center justify-between border-r border-border bg-panel py-2.5 select-none z-30"
     >
       {/* Top Section: Primary Viewlets */}
         <div
@@ -70,6 +69,7 @@ export function ActivityBar() {
         >
           {visibleActivities.map((item) => {
             const isActive = sidebarLeftOpen && activeSidebarTab === item.id;
+            const isAiTab = item.id === 'ai';
             const Icon = item.icon;
 
             const handleClick = () => {
@@ -86,14 +86,14 @@ export function ActivityBar() {
                     aria-label={item.label}
                     onClick={handleClick}
                     className={cn(
-                      'group relative flex size-9 items-center justify-center rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'group relative flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isActive
                         ? 'bg-muted text-foreground font-medium'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted font-normal'
+                        : 'text-foreground hover:bg-muted font-normal'
                     )}
                   >
                     <Icon
-                      className="size-4.5 shrink-0"
+                      className={cn('size-4.5 shrink-0', isAiTab ? 'text-ai' : 'text-foreground')}
                       strokeWidth={1.8}
                     />
                   </button>
@@ -112,16 +112,16 @@ export function ActivityBar() {
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Project settings"
+                aria-label="Page settings"
                 onClick={toggleSettingsPanel}
                 className={cn(
-                  'relative flex size-9 items-center justify-center rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'relative flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   settingsPanelOpen
                     ? 'bg-muted text-foreground font-medium'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted font-normal'
+                    : 'text-foreground hover:bg-muted font-normal'
                 )}
               >
-                <Settings className="size-4.5 shrink-0" strokeWidth={1.8} />
+                <Settings className="size-4.5 shrink-0 text-foreground" strokeWidth={1.8} />
               </button>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={6} className="text-xs">

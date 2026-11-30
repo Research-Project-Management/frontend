@@ -69,14 +69,14 @@ export interface WarmEditorStateSnapshot {
  * O(1) MRU/LRU Doubly-Linked Pool for Warm CodeMirror EditorState snapshots.
  */
 class LruEditorTabPool<T = WarmEditorStateSnapshot> {
-  private _capacity: number;
+  private maxCapacity: number;
   private map = new Map<string, LruEditorNode<T>>();
   private head: LruEditorNode<T> | null = null;
   private tail: LruEditorNode<T> | null = null;
 
   constructor(capacity = DEFAULT_WARM_EDITOR_TAB_CAPACITY) {
     if (capacity < 1) throw new Error('Capacity must be at least 1');
-    this._capacity = capacity;
+    this.maxCapacity = capacity;
   }
 
   get size(): number {
@@ -84,7 +84,7 @@ class LruEditorTabPool<T = WarmEditorStateSnapshot> {
   }
 
   get capacity(): number {
-    return this._capacity;
+    return this.maxCapacity;
   }
 
   public get(key: string): T | undefined {
@@ -128,7 +128,7 @@ class LruEditorTabPool<T = WarmEditorStateSnapshot> {
     this.map.set(key, newNode);
     this.addToHead(newNode);
 
-    if (this.map.size > this._capacity) {
+    if (this.map.size > this.maxCapacity) {
       return this.evictTail(protectedKeys);
     }
     return null;

@@ -368,11 +368,6 @@ const inlineDiffTheme = EditorView.baseTheme({
     letterSpacing: '-0.01em',
   },
 
-  '.cm-inline-diff-icon': {
-    color: 'var(--ai)',
-    flexShrink: '0',
-  },
-
   '.cm-inline-diff-actions': {
     display: 'flex',
     alignItems: 'center',
@@ -420,7 +415,7 @@ const inlineDiffTheme = EditorView.baseTheme({
   '.cm-inline-diff-body': {
     padding: '6px 12px',
     backgroundColor: 'color-mix(in srgb, var(--muted) 35%, transparent)',
-    borderLeft: '2px solid var(--border)',
+    borderLeft: '1px solid var(--border)',
   },
 
   '.cm-inline-diff-code': {

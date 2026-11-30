@@ -24,7 +24,8 @@ function base64ToUint8(value: string): Uint8Array | null {
       bytes[i] = binary.charCodeAt(i);
     }
     return bytes.length > 0 ? bytes : null;
-  } catch {
+  } catch (_err) {
+    // Return null for invalid base64 anchor payloads
     return null;
   }
 }
@@ -36,7 +37,8 @@ export function encodeYjsAnchor(yText: Y.Text | null | undefined, index: number)
     const rel = Y.createRelativePositionFromTypeIndex(yText, safeIdx);
     const encoded = Y.encodeRelativePosition(rel);
     return encoded.length > 0 ? uint8ToBase64(encoded) : null;
-  } catch {
+  } catch (_err) {
+    // Return null when Y.Text is detached or out of bounds
     return null;
   }
 }
@@ -49,7 +51,8 @@ export function decodeYjsAnchor(yDoc: Y.Doc | null | undefined, encodedBase64?: 
     const rel = Y.decodeRelativePosition(bytes);
     const abs = Y.createAbsolutePositionFromRelativePosition(rel, yDoc);
     return abs && typeof abs.index === 'number' ? abs.index : null;
-  } catch {
+  } catch (_err) {
+    // Return null when stored relative position cannot be decoded against current Y.Doc
     return null;
   }
 }

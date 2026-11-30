@@ -19,7 +19,7 @@
 
 import React, { useRef, useCallback, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { X, FileText, Pin, SplitSquareHorizontal, Settings } from 'lucide-react';
+import { X, FileText, Pin, SplitSquareHorizontal } from 'lucide-react';
 import {
   DndContext,
   PointerSensor,
@@ -46,7 +46,6 @@ import {
 import {
   usePageStore,
   useWorkspaceStore,
-  useSettingsStore,
   type EditorTab,
   editorCommandBus,
   lruDocumentCache,
@@ -64,7 +63,6 @@ interface TabItemProps {
   displayLabel: EditorTabDisplayLabel;
   isActive: boolean;
   isRoot: boolean;
-  rootPageId: string;
   canClose?: boolean;
   hasClosableTabsToRight: boolean;
   onActivate: (id: string) => void;
@@ -74,7 +72,6 @@ interface TabItemProps {
   onCloseTabsToRight: (id: string) => void;
   onCloseSavedTabs: () => void;
   onOpenToSide: (id: string) => void;
-  onOpenTabSettings: () => void;
   onPrefetchTab: (tab: EditorTab) => void;
 }
 
@@ -92,7 +89,6 @@ const TabItem = React.memo(function TabItem({
   onCloseTabsToRight,
   onCloseSavedTabs,
   onOpenToSide,
-  onOpenTabSettings,
   onPrefetchTab,
 }: TabItemProps) {
   const subscribeToFile = useCallback(
@@ -215,6 +211,16 @@ const TabItem = React.memo(function TabItem({
             </span>
           )}
 
+          {/* Unsaved dirty indicator dot */}
+          {isDirty && (
+            <span
+              data-testid={`tab-dirty-${tab.id}`}
+              aria-label="Unsaved changes"
+              title="Unsaved changes"
+              className="size-1.5 rounded-full bg-primary shrink-0"
+            />
+          )}
+
           {/* Close button */}
           {canClose && (
             <button
@@ -268,11 +274,6 @@ const TabItem = React.memo(function TabItem({
         </ContextMenuItem>
         <ContextMenuItem onSelect={onCloseSavedTabs}>
           Close saved tabs
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onSelect={onOpenTabSettings}>
-          <Settings className="size-3.5" />
-          Tab settings
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
@@ -435,10 +436,6 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
     editorCommandBus.dispatch({ type: 'editor:open-to-side', fileId });
   }, []);
 
-  const handleOpenTabSettings = useCallback(() => {
-    useSettingsStore.getState().openSettingsModal('editor');
-  }, []);
-
   useEffect(() => {
     if (!resolvedActiveTabId || !tabListRef.current || typeof document === 'undefined') return;
     const activeEl = document.getElementById(`editor-tab-${resolvedActiveTabId}`);
@@ -542,7 +539,6 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
                   displayLabel={displayLabel}
                   isActive={tab.id === resolvedActiveTabId}
                   isRoot={isRoot}
-                  rootPageId={rootPageId}
                   canClose={tabs.length > 1 && !isRoot}
                   hasClosableTabsToRight={hasClosableTabsToRight}
                   onActivate={handleTabActivate}
@@ -552,7 +548,6 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
                   onCloseTabsToRight={handleCloseTabsToRight}
                   onCloseSavedTabs={handleCloseSavedTabs}
                   onOpenToSide={handleOpenToSide}
-                  onOpenTabSettings={handleOpenTabSettings}
                   onPrefetchTab={handlePrefetchTab}
                 />
               );

@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import { toast } from 'sonner';
 import {
   Select,
   SelectContent,
@@ -43,29 +44,29 @@ export function CompilerEditorSection({
 }: CompilerEditorSectionProps) {
   const engine = useSettingsStore((s) => s.engine);
   const setEngine = useSettingsStore((s) => s.setEngine);
-  const texLiveVersion = useSettingsStore((s) => s.texLiveVersion || '2025');
-  const setTexLiveVersion = useSettingsStore((s) => s.setTexLiveVersion);
   const mainFilePath = usePageStore((s) => s.mainFilePath);
   const rootPageId = usePageStore((s) => resolveEditorScopeFromState(s).rootPageId);
   const canEdit = usePageStore((s) => s.permissions?.canEdit ?? true);
   const isLocked = useSettingsStore((s) => s.isLocked);
   const setPageBuildConfig = usePageStore((s) => s.setPageBuildConfig);
+  const isCompilerReadOnly = !canEdit || isLocked;
+
+  const persistMetadata = (patch: { compiler?: CompilerEngine }) => {
+    if (!rootPageId || isCompilerReadOnly) return;
+    void pagesService.docs.updateMetadata(rootPageId, patch).catch((err: unknown) => {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to save compiler settings',
+        { id: 'compiler-metadata-save' },
+      );
+    });
+  };
 
   const handleEngineChange = (val: string) => {
+    if (isCompilerReadOnly) return;
     const nextEngine = val as CompilerEngine;
     setEngine(nextEngine);
     setPageBuildConfig({ compiler: nextEngine });
-    if (rootPageId && canEdit && !isLocked) {
-      void pagesService.docs.updateMetadata(rootPageId, { compiler: nextEngine }).catch(() => {});
-    }
-  };
-
-  const handleTexLiveChange = (val: string) => {
-    setTexLiveVersion(val);
-    setPageBuildConfig({ texlive: val });
-    if (rootPageId && canEdit && !isLocked) {
-      void pagesService.docs.updateMetadata(rootPageId, { texlive: val }).catch(() => {});
-    }
+    persistMetadata({ compiler: nextEngine });
   };
   const autoCloseBrackets = useSettingsStore((s) => s.autoCloseBrackets);
   const setAutoCloseBrackets = useSettingsStore((s) => s.setAutoCloseBrackets);
@@ -96,11 +97,12 @@ export function CompilerEditorSection({
           <SettingRow title="Compiler">
             <Select
               value={engine}
+              disabled={isCompilerReadOnly}
               onValueChange={handleEngineChange}
             >
               <SelectTrigger
                 aria-label="Compiler engine"
-                className="w-36 h-8 text-xs font-medium cursor-pointer border-border bg-background"
+                className="w-36 h-8 text-xs font-medium cursor-pointer border-border bg-background disabled:cursor-not-allowed"
               >
                 <SelectValue placeholder="Engine" />
               </SelectTrigger>
@@ -114,29 +116,6 @@ export function CompilerEditorSection({
                 <SelectItem value="lualatex" className="cursor-pointer text-xs">
                   LuaLaTeX
                 </SelectItem>
-                <SelectItem value="latex" className="cursor-pointer text-xs">
-                  LaTeX
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </SettingRow>
-
-          <SettingRow title="TeX Live version">
-            <Select value={texLiveVersion} onValueChange={handleTexLiveChange}>
-              <SelectTrigger
-                aria-label="TeX Live version"
-                className="w-36 h-8 text-xs font-medium cursor-pointer border-border bg-background"
-              >
-                <SelectValue placeholder="Version" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="2026" className="cursor-pointer text-xs">2026</SelectItem>
-                <SelectItem value="2025" className="cursor-pointer text-xs">2025</SelectItem>
-                <SelectItem value="2024" className="cursor-pointer text-xs">2024</SelectItem>
-                <SelectItem value="2023" className="cursor-pointer text-xs">2023</SelectItem>
-                <SelectItem value="2022" className="cursor-pointer text-xs">2022</SelectItem>
-                <SelectItem value="2021" className="cursor-pointer text-xs">2021</SelectItem>
-                <SelectItem value="2020" className="cursor-pointer text-xs">2020</SelectItem>
               </SelectContent>
             </Select>
           </SettingRow>
@@ -148,11 +127,15 @@ export function CompilerEditorSection({
                 texFiles[0] ||
                 'main.tex'
               }
-              onValueChange={onMainFileChange}
+              disabled={isCompilerReadOnly}
+              onValueChange={(val) => {
+                if (isCompilerReadOnly) return;
+                onMainFileChange(val);
+              }}
             >
               <SelectTrigger
                 aria-label="Main document"
-                className="w-36 h-8 text-xs font-medium cursor-pointer border-border bg-background"
+                className="w-36 h-8 text-xs font-medium cursor-pointer border-border bg-background disabled:cursor-not-allowed"
               >
                 <SelectValue placeholder="Select file" />
               </SelectTrigger>
@@ -214,7 +197,10 @@ export function CompilerEditorSection({
           </SettingRow>
 
           <SettingRow title="Font family">
-            <Select value={fontFamily || 'default'} onValueChange={setFontFamily}>
+            <Select
+              value={EDITOR_FONT_FAMILIES.some((f) => f.id === fontFamily) ? fontFamily : 'default'}
+              onValueChange={setFontFamily}
+            >
               <SelectTrigger
                 aria-label="Font family"
                 className="w-36 h-8 text-xs font-medium cursor-pointer border-border bg-background"

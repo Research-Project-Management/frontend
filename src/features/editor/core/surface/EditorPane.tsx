@@ -14,7 +14,7 @@
  */
 
 import React, { useSyncExternalStore } from 'react';
-import { ArrowLeftRight, X, FileCode2, ChevronDown, Check } from 'lucide-react';
+import { ArrowLeftRight, X, ChevronDown, Check } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   DropdownMenu,
@@ -28,6 +28,7 @@ import { cn } from '@/shared/lib/utils';
 import dynamic from 'next/dynamic';
 import Tabs from './EditorTabs';
 import { CodeMirrorView } from './CodeMirrorView';
+import { getFileIcon } from './file-icon';
 
 const ImagePanel = dynamic(
   () => import('./ImagePanel').then((m) => m.ImagePanel),
@@ -174,11 +175,13 @@ export function EditorPane({
     [fileId],
   );
 
+  const { icon: ActiveFileIcon } = getFileIcon(fileName, { monochrome: true });
+
   return (
     <div
       onMouseDown={handleSyncFocus}
       onClick={handleSyncFocus}
-      className="flex-1 h-full w-full flex flex-col bg-canvas min-h-0 min-w-0 transition-colors duration-150"
+      className="flex-1 h-full w-full flex flex-col bg-canvas min-h-0 min-w-0 duration-0"
     >
       {/* ── Pane Header ────────────────────────────────────────────────────── */}
       {isSplitActive ? (
@@ -189,16 +192,16 @@ export function EditorPane({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 px-2 py-1 -ml-1 rounded-sm hover:bg-muted text-xs font-medium text-foreground truncate max-w-[200px] outline-none focus-visible:ring-1 focus-visible:ring-border transition-colors cursor-pointer group"
+                  className="flex items-center gap-1.5 px-2 py-1 -ml-1 rounded-sm hover:bg-muted text-xs font-medium text-foreground truncate max-w-[200px] outline-none focus-visible:ring-1 focus-visible:ring-border duration-0 cursor-pointer group"
                   aria-label="Switch file"
                 >
-                  <FileCode2 className="size-3.5 text-muted-foreground shrink-0" />
+                  <ActiveFileIcon className="size-3.5 text-foreground shrink-0" />
                   <span className="truncate">{fileName}</span>
-                  <ChevronDown className="size-3 text-muted-foreground shrink-0 opacity-60 group-hover:opacity-100 transition-opacity" />
+                  <ChevronDown className="size-3 text-muted-foreground shrink-0 opacity-60 group-hover:opacity-100 duration-0" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56 max-h-72 overflow-y-auto z-50">
-                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Project files</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Files</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {availableFiles.length === 0 ? (
                   <div className="px-2 py-1.5 text-xs text-muted-foreground">No other files</div>
@@ -206,17 +209,18 @@ export function EditorPane({
                   availableFiles.map((f) => {
                     const title = f.title || f.filename || f.name || f.id;
                     const isCurrent = f.id === fileId;
+                    const { icon: ItemFileIcon } = getFileIcon(title, { monochrome: true });
                     return (
                       <DropdownMenuItem
                         key={f.id}
                         onClick={() => onSelectFile?.(f.id)}
                         className={cn(
-                          'flex items-center justify-between gap-2 text-xs cursor-pointer',
-                          isCurrent && 'font-semibold text-primary'
+                          'flex items-center justify-between gap-2 text-xs cursor-pointer duration-0',
+                          isCurrent && 'font-semibold text-foreground bg-muted/60'
                         )}
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
+                          <ItemFileIcon className="size-3.5 shrink-0 text-foreground" />
                           <span className="truncate">{title}</span>
                         </div>
                         {isCurrent && <Check className="size-3.5 shrink-0 text-foreground" />}
@@ -230,9 +234,6 @@ export function EditorPane({
             {isDirty && (
               <span className="size-1.5 rounded-full bg-primary shrink-0" title="Unsaved changes" />
             )}
-            <span className="text-10 text-muted-foreground font-mono font-medium tracking-normal px-1.5 py-0.5 bg-muted/60 rounded">
-              {paneId}
-            </span>
           </div>
 
           <div className="flex items-center gap-1">
@@ -244,7 +245,7 @@ export function EditorPane({
                   e.stopPropagation();
                   onSwapPanes();
                 }}
-                className="size-7 text-muted-foreground hover:text-foreground"
+                className="size-7 text-muted-foreground hover:text-foreground hover:bg-muted duration-0"
                 title="Swap split panes"
                 aria-label="Swap split panes"
               >
@@ -259,7 +260,7 @@ export function EditorPane({
                   e.stopPropagation();
                   onCloseSplit();
                 }}
-                className="size-7 text-muted-foreground hover:text-destructive"
+                className="size-7 text-muted-foreground hover:text-foreground hover:bg-muted duration-0"
                 title="Close split pane"
                 aria-label="Close split pane"
               >

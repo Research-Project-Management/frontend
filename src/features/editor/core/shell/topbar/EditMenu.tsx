@@ -12,10 +12,18 @@ import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSepara
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { ShieldCheck } from 'lucide-react';
 import { useSearchStore } from '@/features/editor/core/store/search.store';
+import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 
 export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
-  const handleUndo = () => editorCommandBus.dispatch({ type: 'editor:undo' });
-  const handleRedo = () => editorCommandBus.dispatch({ type: 'editor:redo' });
+  const isLocked = useSettingsStore((s) => s.isLocked);
+  const handleUndo = () => {
+    if (isLocked) return;
+    editorCommandBus.dispatch({ type: 'editor:undo' });
+  };
+  const handleRedo = () => {
+    if (isLocked) return;
+    editorCommandBus.dispatch({ type: 'editor:redo' });
+  };
   const handleSelectAll = () => editorCommandBus.dispatch({ type: 'editor:select-all' });
   const handleFind = () => {
     editorCommandBus.dispatch({ type: 'editor:find', open: true });
@@ -26,6 +34,7 @@ export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
     editorCommandBus.dispatch({ type: 'sidebar:open-panel', panel: 'Search' });
   };
   const handleReplaceInProject = () => {
+    if (isLocked) return;
     useSearchStore.getState().setShowReplace(true);
     editorCommandBus.dispatch({ type: 'sidebar:open-panel', panel: 'Search', showReplace: true });
   };
@@ -37,11 +46,11 @@ export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
         Edit
       </MenubarTrigger>
       <MenubarContent className="min-w-64 text-xs select-none">
-        <MenubarItem onClick={handleUndo} className="cursor-pointer">
+        <MenubarItem disabled={isLocked} onClick={handleUndo} className="cursor-pointer">
           <span className="whitespace-nowrap">Undo</span>
           <MenubarShortcut>Ctrl Z</MenubarShortcut>
         </MenubarItem>
-        <MenubarItem onClick={handleRedo} className="cursor-pointer">
+        <MenubarItem disabled={isLocked} onClick={handleRedo} className="cursor-pointer">
           <span className="whitespace-nowrap">Redo</span>
           <MenubarShortcut>Ctrl Y</MenubarShortcut>
         </MenubarItem>
@@ -51,11 +60,11 @@ export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
           <MenubarShortcut>Ctrl F</MenubarShortcut>
         </MenubarItem>
         <MenubarItem onClick={handleFindInProject} className="cursor-pointer">
-          <span className="whitespace-nowrap">Find in project</span>
+          <span className="whitespace-nowrap">Find in files</span>
           <MenubarShortcut>Ctrl Shift F</MenubarShortcut>
         </MenubarItem>
-        <MenubarItem onClick={handleReplaceInProject} className="cursor-pointer">
-          <span className="whitespace-nowrap">Replace in project</span>
+        <MenubarItem disabled={isLocked} onClick={handleReplaceInProject} className="cursor-pointer">
+          <span className="whitespace-nowrap">Replace in files</span>
           <MenubarShortcut>Ctrl Shift H</MenubarShortcut>
         </MenubarItem>
         <MenubarItem onClick={handleSelectAll} className="cursor-pointer">
@@ -65,7 +74,7 @@ export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
         <MenubarSeparator />
         <MenubarItem onClick={handleLintPage} className="cursor-pointer">
           <ShieldCheck className="size-3.5 mr-2 text-foreground shrink-0" />
-          <span className="whitespace-nowrap">Check Page Syntax</span>
+          <span className="whitespace-nowrap">Check syntax</span>
         </MenubarItem>
       </MenubarContent>
     </MenubarMenu>

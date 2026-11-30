@@ -10,6 +10,7 @@
 
 import React, { useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import {
@@ -56,15 +57,38 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
 
   const isReadOnly = isLocked || !canEdit;
   const spaceId = propProjectId?.trim() || storeSpaceId || undefined;
+  const isPersonalSpace = spaceId === 'personal';
   const { words, isError, addWord, removeWord, isAddingWord } = useDictionary(spaceId, true);
   const [draftWord, setDraftWord] = useState('');
 
   const handleLanguageChange = (value: string) => {
+    const prevSpellCheck = spellCheck;
+    const prevSpellLang = spellCheckLanguage;
+    const prevBuildSpellLang = usePageStore.getState().pageBuildConfig?.spellLang;
+
+    const rollbackLanguageChange = (err: unknown) => {
+      setSpellCheck(prevSpellCheck);
+      setSpellCheckLanguage(prevSpellLang);
+      setPageBuildConfig({
+        spellLang:
+          prevBuildSpellLang ??
+          (prevSpellCheck ? normalizeSpellLanguage(prevSpellLang) : 'off'),
+      });
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Failed to save spell check setting',
+        { id: 'spelling-language-save' },
+      );
+    };
+
     if (value === 'off') {
       setSpellCheck(false);
       setPageBuildConfig({ spellLang: 'off' });
       if (rootPageId && !isReadOnly) {
-        void pagesService.docs.updateMetadata(rootPageId, { spellLang: 'off' }).catch(() => {});
+        void pagesService.docs
+          .updateMetadata(rootPageId, { spellLang: 'off' })
+          .catch(rollbackLanguageChange);
       }
     } else {
       const normalized = normalizeSpellLanguage(value);
@@ -74,7 +98,7 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
       if (rootPageId && !isReadOnly) {
         void pagesService.docs
           .updateMetadata(rootPageId, { spellLang: normalized })
-          .catch(() => {});
+          .catch(rollbackLanguageChange);
       }
     }
   };
@@ -90,15 +114,16 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-scroll p-5 space-y-5">
+    <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
       <div className="flex items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h3 className="text-[13px] font-medium text-foreground">Spell check</h3>
+          <h3 className="text-13 font-medium text-foreground">Spell check</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             Highlight spelling mistakes in LaTeX prose
           </p>
         </div>
         <Select
+          disabled={isReadOnly}
           value={spellCheck ? normalizeSpellLanguage(spellCheckLanguage) : 'off'}
           onValueChange={handleLanguageChange}
         >
@@ -120,9 +145,13 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
 
       <div className="space-y-3">
         <div>
-          <h3 className="text-[13px] font-medium text-foreground">Project dictionary</h3>
+          <h3 className="text-13 font-medium text-foreground">
+            {isPersonalSpace ? 'Personal dictionary' : 'Project dictionary'}
+          </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Ignored words for this project
+            {isPersonalSpace
+              ? 'Ignored words across your personal documents'
+              : 'Ignored words for this project'}
           </p>
         </div>
 
@@ -149,7 +178,11 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
 
         <div className="flex flex-wrap gap-1.5 pt-1">
           {isError ? (
-            <p className="text-xs text-destructive py-2">Failed to load project dictionary.</p>
+            <p className="text-xs text-destructive py-2">
+              {isPersonalSpace
+                ? 'Failed to load personal dictionary.'
+                : 'Failed to load project dictionary.'}
+            </p>
           ) : words.length > 0 ? (
             words.map((word) => (
               <span
@@ -162,7 +195,7 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
                     type="button"
                     onClick={() => removeWord(word)}
                     aria-label={`Remove ${word}`}
-                    className="text-muted-foreground hover:text-destructive cursor-pointer"
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <X className="size-3" />
                   </button>

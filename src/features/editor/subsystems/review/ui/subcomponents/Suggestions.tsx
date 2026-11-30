@@ -24,7 +24,6 @@ const REVIEW_CARD_CONTAINMENT_STYLE: React.CSSProperties = {
 
 export interface SuggestionCardProps {
   suggestion: PageSuggestion;
-  pageId?: string;
   onNavigate?: (line: number) => void;
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
@@ -78,8 +77,8 @@ export const SuggestionCard = React.memo(function SuggestionCard({
               className="size-5 rounded-full object-cover shrink-0"
             />
           ) : (
-            <div className="size-5 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
-              <User className="size-3 text-primary shrink-0" />
+            <div className="size-5 rounded-full bg-muted flex items-center justify-center shrink-0 border border-border">
+              <User className="size-3 text-muted-foreground shrink-0" />
             </div>
           )}
           <div className="min-w-0 leading-tight">
@@ -193,7 +192,7 @@ export function SuggestionBulkActions({
           disabled={isRejecting || isAccepting}
           className="px-2.5 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
         >
-          Reject All
+          Reject all
         </button>
         <button
           type="button"
@@ -201,7 +200,7 @@ export function SuggestionBulkActions({
           disabled={isAccepting || isRejecting}
           className="px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
         >
-          Accept All
+          Accept all
         </button>
       </div>
     </div>

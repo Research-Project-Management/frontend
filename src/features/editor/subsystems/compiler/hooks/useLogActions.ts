@@ -17,7 +17,11 @@ import { toast } from 'sonner';
 import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
-import { downloadAuxFileUrl, downloadAllArtifactsZipUrl } from '@/features/editor/sdk/pages.service';
+import {
+  downloadAuxFileUrl,
+  downloadAllArtifactsZipUrl,
+  fetchArtifactBlob,
+} from '@/features/editor/sdk/pages.service';
 import { aiCoordinator } from '@/features/editor/subsystems/ai';
 import { usePageStore, workspaceCoordinator, editorCommandBus } from '@/features/editor/core';
 import { DEFAULT_MAIN_FILE } from '@/features/editor/domain/constants/editor.constants';
@@ -132,26 +136,48 @@ export function useLogViewerActions({
     [engine],
   );
 
+  const triggerBlobDownload = useCallback((blobUrl: string, filename: string) => {
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(blobUrl);
+  }, []);
+
   const downloadFile = useCallback(
     (filename: string) => {
       if (!projectId) {
-        toast.error('Project ID not found', { id: 'download-aux' });
+        toast.error('Build output is not available for this document', { id: 'download-aux' });
         return;
       }
       const url = downloadAuxFileUrl(projectId, filename);
-      window.open(url, '_blank');
+      void fetchArtifactBlob(url).then((fetched) => {
+        if (!fetched) {
+          toast.error(`Could not download ${filename}`, { id: 'download-aux' });
+          return;
+        }
+        triggerBlobDownload(fetched.url, filename);
+      });
     },
-    [projectId],
+    [projectId, triggerBlobDownload],
   );
 
   const downloadAllArtifacts = useCallback(() => {
     if (!projectId) {
-      toast.error('Project ID not found', { id: 'download-all-aux' });
+      toast.error('Build output is not available for this document', { id: 'download-all-aux' });
       return;
     }
     const url = downloadAllArtifactsZipUrl(projectId);
-    window.open(url, '_blank');
-  }, [projectId]);
+    void fetchArtifactBlob(url).then((fetched) => {
+      if (!fetched) {
+        toast.error('Could not download build output archive', { id: 'download-all-aux' });
+        return;
+      }
+      triggerBlobDownload(fetched.url, `project-${projectId}-artifacts.zip`);
+    });
+  }, [projectId, triggerBlobDownload]);
 
   return {
     applyAiFix,

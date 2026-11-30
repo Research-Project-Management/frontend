@@ -14,6 +14,8 @@ import { pagesService } from '@/features/editor/sdk/pages.service';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
+const ALLOWED_TABLE_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
 export interface TableAiTabProps {
   pageId?: string | null;
   spaceId?: string | null;
@@ -52,7 +54,7 @@ export function TableAiTab({
 
   const handleImagePick = (file: File | null | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (!ALLOWED_TABLE_IMAGE_MIMES.has(file.type)) {
       aiNotify.invalidImage();
       return;
     }
@@ -75,7 +77,6 @@ export function TableAiTab({
       });
       const imported = onApplyRaw(output) || onFallbackImport(output);
       if (imported) {
-        aiNotify.tableGenerated();
         setPrompt('');
         clearImage();
         onSuccess();
@@ -116,7 +117,7 @@ export function TableAiTab({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp"
           className="hidden"
           onChange={(e) => handleImagePick(e.target.files?.[0])}
         />
@@ -191,7 +192,7 @@ export function TableAiTab({
           className="h-8 px-3 text-xs bg-ai text-ai-foreground hover:bg-ai-hover font-medium cursor-pointer gap-1.5 shadow-none"
         >
           {isGenerating && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />}
-          <span>{isGenerating ? 'Generating...' : 'Generate Table'}</span>
+          <span>{isGenerating ? 'Generating...' : 'Generate table'}</span>
         </Button>
       </div>
     </div>

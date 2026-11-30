@@ -11,7 +11,8 @@ export interface VersionLabelsProps {
   labels?: VersionLabelItem[];
   isAdding: boolean;
   isSubmitting?: boolean;
-  onAdd: (version: number, label: string) => void;
+  canManageLabels?: boolean;
+  onAdd: (version: number, label: string) => Promise<unknown> | void;
   onDelete: (labelId: string) => void;
   onCancelAdd: () => void;
 }
@@ -21,18 +22,26 @@ export function VersionLabels({
   labels,
   isAdding,
   isSubmitting = false,
+  canManageLabels = true,
   onAdd,
   onDelete,
   onCancelAdd,
 }: VersionLabelsProps) {
   const [labelText, setLabelText] = useState('');
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const trimmed = labelText.trim();
-    if (!trimmed) return;
-    onAdd(version, trimmed);
-    setLabelText('');
-    onCancelAdd();
+    if (!trimmed || isSubmitting) return;
+    let added = false;
+    try {
+      added = await Promise.resolve(onAdd(version, trimmed)).then(() => true);
+    } catch (_err) {
+      // Mutation error toast is surfaced by useHistoryActions; keep user input intact
+    }
+    if (added) {
+      setLabelText('');
+      onCancelAdd();
+    }
   };
 
   const handleCancel = () => {
@@ -51,18 +60,20 @@ export function VersionLabels({
             >
               <Tag className="size-2.5" />
               <span>{lbl.label}</span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(lbl.id);
-                }}
-                className="hover:text-destructive transition-colors ml-0.5 cursor-pointer"
-                title="Remove label"
-                aria-label={`Remove label ${lbl.label}`}
-              >
-                <X className="size-2.5" />
-              </button>
+              {canManageLabels && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(lbl.id);
+                  }}
+                  className="hover:text-destructive transition-colors ml-0.5 cursor-pointer"
+                  title="Remove label"
+                  aria-label={`Remove label ${lbl.label}`}
+                >
+                  <X className="size-2.5" />
+                </button>
+              )}
             </span>
           ))}
         </div>
@@ -82,7 +93,8 @@ export function VersionLabels({
             autoFocus
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
-                handleSubmit();
+                e.preventDefault();
+                void handleSubmit();
               } else if (e.key === 'Escape') {
                 handleCancel();
               }
@@ -93,7 +105,7 @@ export function VersionLabels({
             size="sm"
             className="h-6 px-2 text-10"
             disabled={!labelText.trim() || isSubmitting}
-            onClick={handleSubmit}
+            onClick={() => void handleSubmit()}
             aria-label="Save label"
           >
             <Check className="size-3" />

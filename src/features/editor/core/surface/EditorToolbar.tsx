@@ -25,7 +25,7 @@ import {
   List,
   ListOrdered,
   Search,
-  Sparkles,
+  Bot,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { SourceVisualSwitcher } from './SourceVisualSwitcher';
@@ -195,7 +195,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={actions.handleOpenEquationModal} className="flex items-center gap-2 cursor-pointer">
-                  <Sparkles className="size-3.5 text-muted-foreground shrink-0" />
+                  <Bot className="size-3.5 text-ai shrink-0" />
                   <span>Create with AI</span>
                 </DropdownMenuItem>
               </>

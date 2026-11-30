@@ -26,16 +26,16 @@ export function CompilerLogsFooter({
 
   return (
     <footer className="h-10 px-3 border-t border-border bg-surface flex items-center justify-between shrink-0 select-none font-sans">
-      {/* Left: Clear cached files button */}
+      {/* Left: Clear cache & recompile button */}
       <div>
         <button
           type="button"
           onClick={onClearCacheAndCompile}
           className="h-7 px-2.5 rounded-md hover:bg-muted text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1 after:content-['']"
-          title="Clear auxiliary and cached compilation files"
+          title="Clear cached build files and recompile"
         >
           <Trash2 className="size-3.5 shrink-0 text-foreground" />
-          <span>Clear cached files</span>
+          <span>Clear cache &amp; recompile</span>
         </button>
       </div>
 
@@ -61,34 +61,39 @@ export function CompilerLogsFooter({
           sideOffset={8}
           className="w-56 p-2.5 bg-popover border border-border text-popover-foreground shadow-raised-300 rounded-md select-none outline-none font-sans"
         >
-          {/* Header Title (1:1 Overleaf) */}
-          <div className="px-2 py-1 text-xs font-normal text-foreground select-none">
-            Download other output files
+          <div className="px-2 py-1 text-xs font-medium text-foreground select-none">
+            Download output files
           </div>
 
-          {/* Files List: Clean text-only rows, no divider lines, left aligned */}
-          <div className="my-1.5 max-h-64 overflow-y-auto space-y-0.5">
-            {outputFiles.map((file) => (
+          {outputFiles.length === 0 ? (
+            <div className="px-2 py-3 text-xs text-muted-foreground">
+              No output files generated yet
+            </div>
+          ) : (
+            <>
+              <div className="my-1.5 max-h-64 overflow-y-auto space-y-0.5">
+                {outputFiles.map((file) => (
+                  <button
+                    key={file}
+                    type="button"
+                    onClick={() => onDownloadFile(file)}
+                    className="w-full min-h-[28px] text-left px-2 py-1 text-xs text-foreground/90 hover:text-foreground hover:bg-muted rounded-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border truncate"
+                    title={`Download ${file}`}
+                  >
+                    {file}
+                  </button>
+                ))}
+              </div>
+
               <button
-                key={file}
                 type="button"
-                onClick={() => onDownloadFile(file)}
-                className="w-full min-h-[28px] text-left px-2 py-1 text-xs text-foreground/90 hover:text-foreground hover:bg-muted rounded-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border truncate"
-                title={`Download ${file}`}
+                onClick={onDownloadAll}
+                className="w-full min-h-[28px] text-left px-2 py-1 text-xs font-normal text-foreground hover:bg-muted rounded-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
               >
-                {file}
+                Download all ({outputFiles.length})
               </button>
-            ))}
-          </div>
-
-          {/* Bottom Action: Download all (count), no divider line */}
-          <button
-            type="button"
-            onClick={onDownloadAll}
-            className="w-full min-h-[28px] text-left px-2 py-1 text-xs font-normal text-foreground hover:bg-muted rounded-xs transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
-          >
-            Download all ({outputFiles.length})
-          </button>
+            </>
+          )}
         </PopoverContent>
       </Popover>
     </footer>

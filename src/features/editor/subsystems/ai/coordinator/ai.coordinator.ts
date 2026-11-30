@@ -100,14 +100,14 @@ export class AiCoordinator {
     const resolvedId =
       (patch.fileId && patch.fileId.trim()) ||
       (cleanPatchPath && activePath && cleanPatchPath === activePath ? activeFileId : '') ||
-      (!cleanPatchPath ? activeFileId : '') ||
+      (cleanPatchPath ? lruDocumentCache.findByPath(cleanPatchPath)?.fileId || '' : activeFileId) ||
       '';
 
     const exactEngine = resolvedId ? getEditorEngineForFile(resolvedId) : null;
     const isActive =
       Boolean(resolvedId && resolvedId === activeFileId) ||
       (!resolvedId && Boolean(cleanPatchPath && cleanPatchPath === activePath));
-    const engine = exactEngine || (isActive ? getActiveEditorEngine() : null);
+    const engine = exactEngine ?? (isActive ? getActiveEditorEngine() : null);
 
     return { targetFileId: resolvedId || activeFileId, engine, isActive };
   }
@@ -288,21 +288,36 @@ export class AiCoordinator {
     });
 
     editorCommandBus.subscribe('ai:propose-diff', (cmd) => {
-      const engine = getActiveEditorEngine();
+      const targetFileId =
+        (cmd as { fileId?: string }).fileId ||
+        resolveEditorScopeFromState(usePageStore.getState()).activeFileId;
+      const engine =
+        (targetFileId ? getEditorEngineForFile(targetFileId) : null) ??
+        getActiveEditorEngine();
       if (engine?.proposeDiff) {
         engine.proposeDiff(cmd.proposal);
       }
     });
 
     editorCommandBus.subscribe('ai:accept-diff', (cmd) => {
-      const engine = getActiveEditorEngine();
+      const targetFileId =
+        (cmd as { fileId?: string }).fileId ||
+        resolveEditorScopeFromState(usePageStore.getState()).activeFileId;
+      const engine =
+        (targetFileId ? getEditorEngineForFile(targetFileId) : null) ??
+        getActiveEditorEngine();
       if (engine?.acceptDiff) {
         engine.acceptDiff(cmd.diffId);
       }
     });
 
     editorCommandBus.subscribe('ai:reject-diff', (cmd) => {
-      const engine = getActiveEditorEngine();
+      const targetFileId =
+        (cmd as { fileId?: string }).fileId ||
+        resolveEditorScopeFromState(usePageStore.getState()).activeFileId;
+      const engine =
+        (targetFileId ? getEditorEngineForFile(targetFileId) : null) ??
+        getActiveEditorEngine();
       if (engine?.rejectDiff) {
         engine.rejectDiff(cmd.diffId);
       }
@@ -525,8 +540,11 @@ export class AiCoordinator {
   private applyDirect(fileId: string, line?: number, replacement?: string): boolean {
     if (!replacement) return false;
 
+    const activeFileId = resolveEditorScopeFromState(usePageStore.getState()).activeFileId || '';
+    const isTargetingActive = !fileId || fileId === activeFileId;
     const engine =
-      getEditorEngineForFile(fileId) ?? getActiveEditorEngine();
+      (fileId ? getEditorEngineForFile(fileId) : null) ??
+      (isTargetingActive ? getActiveEditorEngine() : null);
 
     // If active document or split-pane is open in CodeMirror, apply via engine
     if (engine) {

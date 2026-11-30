@@ -212,7 +212,6 @@ export default function AiTab() {
     if (!latestPatchesTurn) return;
     applyAllEditorPatches(latestPatchesTurn.patches);
     setAppliedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
-    editorCommandBus.dispatch({ type: 'ai:accept-diff' });
     const targetEngine = engine ?? getActiveEditorEngine();
     targetEngine?.clearDiff?.();
   }, [latestPatchesTurn, applyAllEditorPatches, engine]);
@@ -248,11 +247,30 @@ export default function AiTab() {
     };
   }, []);
 
+  const scrollRafRef = useRef<number | null>(null);
+  const messageCount = thread.messages.length;
+  const lastMessageContentLen = thread.messages[messageCount - 1]?.content?.length ?? 0;
+
   useEffect(() => {
-    if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    if (messageCount === 0 && !thread.isStreaming && lastMessageContentLen === 0) {
+      return;
     }
-  }, [thread.messages, thread.isStreaming]);
+    if (scrollRafRef.current !== null) {
+      cancelAnimationFrame(scrollRafRef.current);
+    }
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
+        messagesEndRef.current.scrollIntoView({ behavior: 'auto' });
+      }
+    });
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
+  }, [messageCount, lastMessageContentLen, thread.isStreaming]);
 
   useEffect(() => {
     setSelectionContext(null);
@@ -665,7 +683,7 @@ export default function AiTab() {
               <div
                 role="region"
                 aria-label="Pending file changes"
-                className="mx-3 mb-1 px-2.5 py-1.5 rounded-lg border border-border bg-card/80 backdrop-blur-xs flex items-center justify-between gap-2 text-xs select-none shadow-xs shrink-0"
+                className="mx-3 mb-1 px-2.5 py-1.5 rounded-md border border-border bg-card flex items-center justify-between gap-2 text-xs select-none shrink-0"
               >
                 <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
                   <span className="font-medium text-foreground/80 shrink-0 text-11">
@@ -683,7 +701,7 @@ export default function AiTab() {
                         <FileText className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
                         <span className="truncate max-w-[130px]">{file.filePath}</span>
                         {file.count > 1 && (
-                          <span className="text-[10px] text-muted-foreground font-sans">
+                          <span className="text-10 text-muted-foreground font-sans">
                             ({file.count})
                           </span>
                         )}
@@ -696,7 +714,7 @@ export default function AiTab() {
                   <button
                     type="button"
                     onClick={handleDismissBar}
-                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                     title="Dismiss changes"
                     aria-label="Dismiss changes"
                   >
@@ -721,8 +739,8 @@ export default function AiTab() {
               className="px-3 pb-2.5 pt-1.5 bg-background"
               placeholder={
                 selectionContext
-                  ? 'Ask AI about the selected text...'
-                  : 'Ask AI about paper, LaTeX syntax...'
+                  ? 'Ask about the selected text…'
+                  : 'Ask about this manuscript or LaTeX…'
               }
               showDisclaimer
               initialValue={promptToFill}

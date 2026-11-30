@@ -369,13 +369,6 @@ export function useTableEditor({
         toast.error('Could not parse table data', { id: 'import-table' });
         return false;
       }
-      if (imported.kind === 'latex') {
-        toast.success('Imported LaTeX table into visual editor', { id: 'import-table' });
-      } else {
-        toast.success(`Imported ${imported.rows} rows and ${imported.cols} columns`, {
-          id: 'import-table',
-        });
-      }
       setImportText('');
       return true;
     },
@@ -418,7 +411,6 @@ export function useTableEditor({
 
   const insertTable = useCallback(() => {
     onInsert(latex);
-    toast.success('Table inserted into document');
     onClose();
   }, [onInsert, latex, onClose]);
 

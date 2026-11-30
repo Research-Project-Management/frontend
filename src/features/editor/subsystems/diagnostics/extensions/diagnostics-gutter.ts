@@ -343,9 +343,9 @@ const gutterDiagnosticClickHandler = EditorView.domEventHandlers({
   },
 });
 
-const SVG_ERROR_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="%23CF222E"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="%23FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>')`;
-const SVG_WARNING_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M8 1.8L14.8 13.8H1.2L8 1.8Z" fill="%23D97706" stroke="%23D97706" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 6.2v3.6" stroke="%23FFFFFF" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.9" r="0.9" fill="%23FFFFFF"/></svg>')`;
-const SVG_INFO_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="%230969DA"/><path d="M8 7.2v4" stroke="%23FFFFFF" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.8" r="0.9" fill="%23FFFFFF"/></svg>')`;
+const SVG_ERROR_MASK = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><defs><mask id="m"><rect width="16" height="16" fill="white"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="black" stroke-width="1.6" stroke-linecap="round"/></mask></defs><circle cx="8" cy="8" r="6.5" fill="black" mask="url(%23m)"/></svg>')`;
+const SVG_WARNING_MASK = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><defs><mask id="m"><rect width="16" height="16" fill="white"/><path d="M8 6.2v3.6" stroke="black" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.9" r="0.9" fill="black"/></mask></defs><path d="M8 1.8L14.8 13.8H1.2L8 1.8Z" fill="black" stroke="black" stroke-width="1.2" stroke-linejoin="round" mask="url(%23m)"/></svg>')`;
+const SVG_INFO_MASK = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><defs><mask id="m"><rect width="16" height="16" fill="white"/><path d="M8 7.2v4" stroke="black" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.8" r="0.9" fill="black"/></mask></defs><circle cx="8" cy="8" r="6.5" fill="black" mask="url(%23m)"/></svg>')`;
 
 const unifiedLintGutterTheme = EditorView.theme({
   '.cm-gutter.cm-gutter-lint': {
@@ -358,25 +358,35 @@ const unifiedLintGutterTheme = EditorView.theme({
     justifyContent: 'center',
   },
   '.cm-lint-marker': {
+    display: 'inline-block',
     width: '13px',
     height: '13px',
     marginTop: 'calc((var(--cm-line-height, 1.54) * 1em - 13px) / 2)',
     cursor: 'pointer',
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'center',
-    backgroundSize: '13px 13px',
+    maskRepeat: 'no-repeat',
+    maskPosition: 'center',
+    maskSize: '13px 13px',
+    WebkitMaskRepeat: 'no-repeat',
+    WebkitMaskPosition: 'center',
+    WebkitMaskSize: '13px 13px',
   },
   '.cm-lint-marker-error': {
     content: 'none',
-    backgroundImage: SVG_ERROR_ICON,
+    backgroundColor: 'var(--destructive, #CF222E)',
+    maskImage: SVG_ERROR_MASK,
+    WebkitMaskImage: SVG_ERROR_MASK,
   },
   '.cm-lint-marker-warning': {
     content: 'none',
-    backgroundImage: SVG_WARNING_ICON,
+    backgroundColor: 'var(--warning, #9A6700)',
+    maskImage: SVG_WARNING_MASK,
+    WebkitMaskImage: SVG_WARNING_MASK,
   },
   '.cm-lint-marker-info': {
     content: 'none',
-    backgroundImage: SVG_INFO_ICON,
+    backgroundColor: 'var(--primary, #0969DA)',
+    maskImage: SVG_INFO_MASK,
+    WebkitMaskImage: SVG_INFO_MASK,
   },
   '.cm-compiler-diag-stale': {
     opacity: '0.55',
@@ -395,7 +405,9 @@ const unifiedLintGutterTheme = EditorView.theme({
   },
   '.cm-diagnostic': {
     padding: '6px 10px',
-    borderLeftWidth: '2px',
+    borderLeftWidth: '1px',
+    borderLeftStyle: 'solid',
+    borderLeftColor: 'var(--border)',
   },
   '.cm-diagnostic-error': {
     borderLeftColor: 'var(--destructive)',

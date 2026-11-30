@@ -121,7 +121,7 @@ export function CompilerLogsFilterTabs({
             : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium'
         )}
       >
-        <span>Info</span>
+        <span>Layout</span>
         <span
           className={cn(
             'px-1.5 py-0.5 rounded-sm text-11 font-mono font-medium',

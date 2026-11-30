@@ -17,9 +17,10 @@
 
 'use client';
 
-import React, { useRef, useCallback } from 'react';
+import React, { useRef, useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useWorkspaceStore } from '../store/workspace.store';
+import { useSettingsStore } from '../store/settings.store';
 import { ResizeHandle } from './ResizeHandle';
 import { cn } from '@/shared/lib/utils';
 
@@ -48,6 +49,9 @@ export function WorkbenchShell({
     toggleSidebarLeft,
     splitRatio,
     setSplitRatio,
+    isPreviewCollapsed,
+    setPreviewCollapsed,
+    togglePreviewCollapsed,
   } = useWorkspaceStore(
     useShallow((s) => ({
       sidebarLeftOpen: s.sidebarLeftOpen,
@@ -57,13 +61,19 @@ export function WorkbenchShell({
       toggleSidebarLeft: s.toggleSidebarLeft,
       splitRatio: s.splitRatio,
       setSplitRatio: s.setSplitRatio,
+      isPreviewCollapsed: s.isPreviewCollapsed,
+      setPreviewCollapsed: s.setPreviewCollapsed,
+      togglePreviewCollapsed: s.togglePreviewCollapsed,
     }))
   );
 
-  const [isPreviewCollapsed, setIsPreviewCollapsed] = React.useState(false);
-  const togglePreviewCollapse = useCallback(() => {
-    setIsPreviewCollapsed((prev) => !prev);
-  }, []);
+  const layout = useSettingsStore((s) => s.layout);
+
+  useEffect(() => {
+    if (layout === 'split' || layout === 'viewer-only') {
+      setPreviewCollapsed(false);
+    }
+  }, [layout, setPreviewCollapsed]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dragStartWidthRef = useRef(sidebarLeftWidth);
@@ -143,24 +153,24 @@ export function WorkbenchShell({
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         if (isPreviewCollapsed) {
-          setIsPreviewCollapsed(false);
+          setPreviewCollapsed(false);
         } else {
           setSplitRatio(currentRatio - step);
         }
       } else if (e.key === 'Home') {
         e.preventDefault();
-        setIsPreviewCollapsed(false);
+        setPreviewCollapsed(false);
         setSplitRatio(0.15);
       } else if (e.key === 'End') {
         e.preventDefault();
-        setIsPreviewCollapsed(false);
+        setPreviewCollapsed(false);
         setSplitRatio(0.85);
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        togglePreviewCollapse();
+        togglePreviewCollapsed();
       }
     },
-    [isPreviewCollapsed, setSplitRatio, togglePreviewCollapse],
+    [isPreviewCollapsed, setPreviewCollapsed, setSplitRatio, togglePreviewCollapsed],
   );
 
   return (
@@ -183,7 +193,7 @@ export function WorkbenchShell({
             {sidebarLeftOpen && (
               <aside
                 style={{ width: `${sidebarLeftWidth}px`, minWidth: `${sidebarLeftWidth}px`, maxWidth: `${sidebarLeftWidth}px` }}
-                className="h-full shrink-0 flex flex-col bg-background overflow-hidden z-20"
+                className="h-full shrink-0 flex flex-col bg-panel overflow-hidden z-20"
               >
                 {leftSidebar}
               </aside>
@@ -228,7 +238,7 @@ export function WorkbenchShell({
               <ResizeHandle
                 onDragX={isPreviewCollapsed ? undefined : handleCenterSplitDrag}
                 onDoubleClick={() => {
-                  setIsPreviewCollapsed(false);
+                  setPreviewCollapsed(false);
                   setSplitRatio(0.5);
                 }}
                 onKeyDown={handleCenterSplitKeyDown}
@@ -238,7 +248,7 @@ export function WorkbenchShell({
                 valueMax={85}
                 showCollapseButton
                 isCollapsed={isPreviewCollapsed}
-                onToggleCollapse={togglePreviewCollapse}
+                onToggleCollapse={togglePreviewCollapsed}
                 collapseDirection="right"
                 showGripDots={!isPreviewCollapsed}
               />

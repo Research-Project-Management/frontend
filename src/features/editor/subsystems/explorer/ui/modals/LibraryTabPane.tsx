@@ -47,6 +47,10 @@ export function LibraryTabPane({
   onClose,
 }: LibraryTabPaneProps) {
   const mainBibFile = useSettingsStore((s) => s.mainBibFile);
+  const resolvedBibFile =
+    !mainBibFile || mainBibFile.trim() === '' || mainBibFile.trim().toLowerCase() === 'auto'
+      ? DEFAULT_BIB_FILE
+      : mainBibFile.trim();
   const [librarySearch, setLibrarySearch] = useState('');
   const [hasInitializedSelection, setHasInitializedSelection] = useState(false);
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => new Set());
@@ -58,7 +62,7 @@ export function LibraryTabPane({
     formState: { errors: libraryBibtexErrors },
   } = useForm<LibraryBibtexModalFormValues>({
     resolver: zodResolver(libraryBibtexModalSchema),
-    defaultValues: { fileName: mainBibFile || DEFAULT_BIB_FILE },
+    defaultValues: { fileName: resolvedBibFile },
   });
 
   const libraryScope = usePageStore((s) =>
@@ -98,7 +102,7 @@ export function LibraryTabPane({
 
   const handleExportFromLibrary = async (data: LibraryBibtexModalFormValues) => {
     if (!parentPageId || selectedItemIds.size === 0) return;
-    const targetName = data.fileName.trim() || mainBibFile || DEFAULT_BIB_FILE;
+    const targetName = data.fileName.trim() || resolvedBibFile;
     const chosenItems = libraryItems.filter((i) => selectedItemIds.has(i.id));
 
     setIsExportingBib(true);
@@ -226,7 +230,7 @@ export function LibraryTabPane({
                 isCompact
                 variant="citations"
                 title="No references found"
-                description="No references found in your library."
+                description="Add papers in Library first, then import them here as BibTeX."
               />
             ) : (
               libraryItems.map((item) => {
@@ -295,7 +299,7 @@ export function LibraryTabPane({
           onClick={onClose}
           className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
         >
-          Close
+          Cancel
         </Button>
         <Button
           type="button"
@@ -307,7 +311,7 @@ export function LibraryTabPane({
           {isExportingBib && (
             <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" strokeWidth={1.5} />
           )}
-          <span>Create</span>
+          <span>Import references</span>
         </Button>
       </div>
     </div>

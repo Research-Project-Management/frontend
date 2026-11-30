@@ -67,7 +67,7 @@ export function PdfDocIcon({ className }: { className?: string }) {
         y="12.2"
         fill="var(--background)"
         fontSize="3"
-        fontWeight="900"
+        fontWeight="600"
         letterSpacing="-0.2px"
         textAnchor="middle"
         stroke="none"
@@ -82,26 +82,37 @@ export function PdfDocIcon({ className }: { className?: string }) {
 export function toggleFocusMode() {
   if (typeof document === 'undefined') return;
   if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
+    document.exitFullscreen().catch(() => undefined);
   } else {
-    document.documentElement.requestFullscreen().catch(() => {});
+    document.documentElement.requestFullscreen().catch(() => undefined);
   }
 }
 
-export function detachPdfPreview(projectId?: string | null, pdfUrl?: string | null) {
+export function detachPdfPreview(
+  projectId?: string | null,
+  pdfUrl?: string | null,
+  pageId?: string | null,
+) {
   const pageStore = usePageStore.getState();
   const effectiveProjectId =
     projectId ||
     pageStore.projectId ||
     extractProjectId(pageStore.currentPage) ||
     (typeof window !== 'undefined' ? window.location.pathname.match(/\/projects\/([^/]+)/)?.[1] : null);
+  const resolvedPageId =
+    pageId ||
+    pageStore.rootPageId ||
+    pageStore.parentPageId ||
+    pageStore.currentPage?.id ||
+    (typeof window !== 'undefined' ? window.location.pathname.match(/\/pages\/([^/]+)/)?.[1] : null);
+  const detachScopeId = effectiveProjectId || resolvedPageId;
   const setIsViewerPoppedOut = useCompileStore.getState().setIsViewerPoppedOut;
   const setPdfDetached = useWorkspaceStore.getState().setPdfDetached;
   const effectivePdfUrl = pdfUrl ?? useCompileStore.getState().pdfUrl;
-  if (effectiveProjectId) {
+  if (detachScopeId) {
     setPdfDetached(true);
     setIsViewerPoppedOut(true);
-    editorCommandBus.dispatch({ type: 'preview:detach', projectId: effectiveProjectId });
+    editorCommandBus.dispatch({ type: 'preview:detach', projectId: detachScopeId });
   } else if (effectivePdfUrl) {
     window.open(effectivePdfUrl, '_blank');
     setPdfDetached(true);
@@ -109,16 +120,25 @@ export function detachPdfPreview(projectId?: string | null, pdfUrl?: string | nu
   }
 }
 
+export function attachPdfPreview() {
+  editorCommandBus.dispatch({ type: 'preview:attach' });
+}
+
 function LayoutSwitcher() {
   const layout = useSettingsStore((s) => s.layout);
   const setLayout = useSettingsStore((s) => s.setLayout);
   const pdfUrl = useCompileStore((s) => s.pdfUrl);
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
+  const isPreviewCollapsed = useWorkspaceStore((s) => s.isPreviewCollapsed);
+  const setPreviewCollapsed = useWorkspaceStore((s) => s.setPreviewCollapsed);
   const params = useParams<{ projectId?: string; pageId?: string }>();
 
   const handleOpenPdfSeparateTab = () => {
-    detachPdfPreview(params?.projectId, pdfUrl);
+    detachPdfPreview(params?.projectId, pdfUrl, params?.pageId);
   };
+
+  const isSplitChecked = layout === 'split' && !isPreviewCollapsed;
+  const isEditorOnlyChecked = layout === 'editor-only' || (layout === 'split' && isPreviewCollapsed);
 
   // Keyboard shortcut: Ctrl + Shift + M for Focus Mode
   useEffect(() => {
@@ -160,17 +180,20 @@ function LayoutSwitcher() {
 
         {/* 1. Split view */}
         <DropdownMenuItem
-          onClick={() => setLayout('split')}
+          onClick={() => {
+            setPreviewCollapsed(false);
+            setLayout('split');
+          }}
           className={cn(
             'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
-            layout === 'split'
+            isSplitChecked
               ? 'bg-accent text-accent-foreground font-medium'
               : 'text-foreground hover:bg-muted focus:bg-muted focus:text-foreground',
           )}
         >
           <div className="size-4 flex items-center justify-center shrink-0">
-            {layout === 'split' ? (
-              <Check className="size-4 text-foreground stroke-[2]" />
+            {isSplitChecked ? (
+              <Check className="size-4 text-primary stroke-[2]" />
             ) : (
               <Columns2 className="size-4 opacity-70" strokeWidth={1.8} />
             )}
@@ -180,17 +203,20 @@ function LayoutSwitcher() {
 
         {/* 2. Editor only */}
         <DropdownMenuItem
-          onClick={() => setLayout('editor-only')}
+          onClick={() => {
+            setPreviewCollapsed(false);
+            setLayout('editor-only');
+          }}
           className={cn(
             'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
-            layout === 'editor-only'
+            isEditorOnlyChecked
               ? 'bg-accent text-accent-foreground font-medium'
               : 'text-foreground hover:bg-muted focus:bg-muted focus:text-foreground',
           )}
         >
           <div className="size-4 flex items-center justify-center shrink-0">
-            {layout === 'editor-only' ? (
-              <Check className="size-4 text-foreground stroke-[2]" />
+            {isEditorOnlyChecked ? (
+              <Check className="size-4 text-primary stroke-[2]" />
             ) : (
               <PenIcon className="size-3.5 opacity-70" />
             )}
@@ -200,7 +226,10 @@ function LayoutSwitcher() {
 
         {/* 3. PDF only */}
         <DropdownMenuItem
-          onClick={() => setLayout('viewer-only')}
+          onClick={() => {
+            setPreviewCollapsed(false);
+            setLayout('viewer-only');
+          }}
           className={cn(
             'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
             layout === 'viewer-only'
@@ -210,7 +239,7 @@ function LayoutSwitcher() {
         >
           <div className="size-4 flex items-center justify-center shrink-0">
             {layout === 'viewer-only' ? (
-              <Check className="size-4 text-foreground stroke-[2]" />
+              <Check className="size-4 text-primary stroke-[2]" />
             ) : (
               <PdfDocIcon className="size-4 opacity-70" />
             )}
@@ -221,13 +250,13 @@ function LayoutSwitcher() {
         {/* 4. Open PDF in separate tab / Re-attach PDF */}
         {isPdfDetached ? (
           <DropdownMenuItem
-            onClick={() => editorCommandBus.dispatch({ type: 'preview:attach' })}
-            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-primary hover:bg-primary/10 focus:bg-primary/10 focus:text-primary cursor-pointer transition-colors text-xs font-medium select-none"
+            onClick={attachPdfPreview}
+            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-foreground hover:bg-muted focus:bg-muted focus:text-foreground cursor-pointer transition-colors text-xs font-medium select-none"
           >
             <div className="size-4 flex items-center justify-center shrink-0">
-              <Minimize2 className="size-4 stroke-[2]" />
+              <Minimize2 className="size-4 text-foreground stroke-[2]" />
             </div>
-            <span className="flex-1 text-xs font-semibold">Re-attach PDF to editor</span>
+            <span className="flex-1 text-xs font-semibold">Re-attach PDF</span>
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem

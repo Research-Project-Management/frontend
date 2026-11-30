@@ -69,12 +69,8 @@ const OverviewFileGroup = React.memo(function OverviewFileGroup({
   const openComments = useMemo(() => comments.filter((c: PageComment) => c.status === 'open'), [comments]);
   const resolvedComments = useMemo(() => comments.filter((c: PageComment) => c.status === 'resolved'), [comments]);
   const pendingSuggestions = useMemo(() => suggestions.filter((s: PageSuggestion) => s.status === 'pending'), [suggestions]);
-  const resolvedSuggestions = useMemo(
-    () => suggestions.filter((s: PageSuggestion) => s.status === 'accepted' || s.status === 'rejected'),
-    [suggestions],
-  );
 
-  const fileResolvedCount = resolvedComments.length + resolvedSuggestions.length;
+  const fileResolvedCount = resolvedComments.length;
   const visibleComments = showResolved ? comments : openComments;
   const visibleSuggestions = showResolved ? suggestions : pendingSuggestions;
   const totalVisibleCount = visibleComments.length + visibleSuggestions.length;
@@ -117,7 +113,6 @@ const OverviewFileGroup = React.memo(function OverviewFileGroup({
           <SuggestionCard
             key={s.id}
             suggestion={s}
-            pageId={file.id}
             onNavigate={(line) => onNavigateToFile(file.id, line)}
             onAccept={(suggId) => {
               acceptMutation.mutate({ pageId: file.id, suggestionId: suggId });
@@ -208,21 +203,73 @@ export function OverviewView({
     });
   }, []);
 
-  const totalResolved =
-    overviewData?.totals?.totalResolvedCount !== undefined
-      ? overviewData.totals.totalResolvedCount
-      : Object.values(fileCounts).reduce((acc, curr) => acc + curr.resolved, 0);
+  const totalResolved = overviewData?.files
+    ? overviewData.files.reduce(
+        (acc, f) =>
+          acc +
+          ((f.comments ?? []) as PageComment[]).filter((c) => c.status === 'resolved').length,
+        0,
+      )
+    : Object.values(fileCounts).reduce((acc, curr) => acc + curr.resolved, 0);
 
   useEffect(() => {
     onOverviewResolvedCount?.(totalResolved);
   }, [totalResolved, onOverviewResolvedCount]);
 
+  const isAllLoadedAndEmpty = useMemo(() => {
+    if (files.length === 0) return true;
+    if (Boolean(overviewTargetId) && isOverviewLoading) return false;
+    if (overviewByDocId) {
+      let totalVisible = 0;
+      for (const file of files) {
+        const preloaded = overviewByDocId.get(file.id);
+        const comments = preloaded?.comments ?? [];
+        const suggestions = preloaded?.suggestions ?? [];
+        const visibleCommentsCount = showResolved
+          ? comments.length
+          : comments.filter((c) => c.status === 'open').length;
+        const visibleSuggestionsCount = showResolved
+          ? suggestions.length
+          : suggestions.filter((s) => s.status === 'pending').length;
+        totalVisible += visibleCommentsCount + visibleSuggestionsCount;
+      }
+      return totalVisible === 0;
+    }
+    const allReported = files.every((f) => fileCounts[f.id] !== undefined);
+    if (!allReported) return false;
+    const reportedVisible = files.reduce((sum, f) => sum + (fileCounts[f.id]?.visible ?? 0), 0);
+    return reportedVisible === 0;
+  }, [
+    files,
+    overviewTargetId,
+    isOverviewLoading,
+    overviewByDocId,
+    showResolved,
+    fileCounts,
+  ]);
+
   if (files.length === 0) {
-    return <EmptyReviewState />;
+    return (
+      <div className="flex-1 overflow-y-auto min-h-0 p-3">
+        <EmptyReviewState />
+      </div>
+    );
   }
 
   return (
     <div className="flex-1 overflow-y-auto min-h-0 sidebar-scrollbar divide-y divide-border/60">
+      {isAllLoadedAndEmpty && (
+        <div className="p-3 border-b-0">
+          {totalResolved > 0 && !showResolved ? (
+            <EmptyReviewState
+              title="No open comments or suggestions"
+              subtitle="All comments and suggestions have been resolved."
+            />
+          ) : (
+            <EmptyReviewState />
+          )}
+        </div>
+      )}
       {files.map((file) => {
         const preloaded = overviewByDocId?.get(file.id);
         return (

@@ -23,7 +23,6 @@ import { aiCoordinator } from '@/features/editor/subsystems/ai';
 import { createReviewExtension } from '@/features/editor/subsystems/review';
 import {
   createDiagnosticsGutter,
-  createLatexLinterExtension,
 } from '@/features/editor/subsystems/diagnostics';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
@@ -76,7 +75,8 @@ export function buildEditorState(options: BuildEditorStateOptions): EditorState 
     autoCloseBrackets: options.autoCloseBrackets ?? true,
     enableMathPreview: options.enableMathPreview ?? true,
     enableAutocomplete: options.enableAutocomplete ?? true,
-    enableLinter: false,
+    enableLinter: options.enableLinter ?? true,
+    filePath: options.filePath,
     enableErrorLens: options.errorLensEnabled,
     enableSpellCheck: options.spellCheck,
     spellCheckLanguage: options.spellCheckLanguage,
@@ -87,9 +87,6 @@ export function buildEditorState(options: BuildEditorStateOptions): EditorState 
     lineHeight: options.lineHeight,
     enableVisualMode: options.editorMode === 'visual',
   });
-
-  const linterExtension =
-    options.enableLinter ?? true ? createLatexLinterExtension(options.filePath) : [];
 
   const diagnosticsExtension = createDiagnosticsGutter({
     filePath: options.filePath,
@@ -114,7 +111,6 @@ export function buildEditorState(options: BuildEditorStateOptions): EditorState 
 
   const extensions: Extension[] = [
     ...presetExtensions,
-    linterExtension,
     diagnosticsExtension,
     collabExtension,
     reviewExtension,
@@ -125,22 +121,22 @@ export function buildEditorState(options: BuildEditorStateOptions): EditorState 
     options.warmSnapshot?.stateJson &&
     options.warmSnapshot.content === options.initialText
   ) {
-    try {
-      const jsonObj =
-        typeof options.warmSnapshot.stateJson === 'object' &&
-        options.warmSnapshot.stateJson !== null
-          ? {
-              ...(options.warmSnapshot.stateJson as Record<string, unknown>),
-              doc: options.initialText,
-            }
-          : options.warmSnapshot.stateJson;
+    const jsonObj =
+      typeof options.warmSnapshot.stateJson === 'object' &&
+      options.warmSnapshot.stateJson !== null
+        ? {
+            ...(options.warmSnapshot.stateJson as Record<string, unknown>),
+            doc: options.initialText,
+          }
+        : options.warmSnapshot.stateJson;
 
+    try {
       return EditorState.fromJSON(
         jsonObj,
         { extensions },
         { history: historyField },
       );
-    } catch {
+    } catch (_err) {
       // Fallback to fresh EditorState if serialized JSON or history schema is incompatible
     }
   }
@@ -285,12 +281,15 @@ export function flushViewState(view: EditorView, targetFileId: string): void {
 
   if (targetFileId) {
     const foldRanges: WarmFoldRange[] = [];
-    try {
+    const collectFoldedRanges = () => {
       const folds = foldedRanges(view.state);
       folds.between(0, view.state.doc.length, (from, to) => {
         foldRanges.push({ from, to });
       });
-    } catch {
+    };
+    try {
+      collectFoldedRanges();
+    } catch (_err) {
       // Ignore if folding state field is not active in this editor state
     }
 
@@ -298,7 +297,7 @@ export function flushViewState(view: EditorView, targetFileId: string): void {
     try {
       const hasHistory = Boolean(view.state.field(historyField, false));
       stateJson = view.state.toJSON(hasHistory ? { history: historyField } : undefined);
-    } catch {
+    } catch (_err) {
       stateJson = undefined;
     }
 
@@ -325,15 +324,15 @@ export function restoreViewState(
     warmSnapshot.foldedRanges.length > 0 &&
     warmSnapshot.content === view.state.doc.toString()
   ) {
-    try {
-      const validFolds = warmSnapshot.foldedRanges
-        .filter((r) => r.from >= 0 && r.to <= docLength && r.from < r.to)
-        .map((r) => foldEffect.of({ from: r.from, to: r.to }));
-      if (validFolds.length > 0) {
+    const validFolds = warmSnapshot.foldedRanges
+      .filter((r) => r.from >= 0 && r.to <= docLength && r.from < r.to)
+      .map((r) => foldEffect.of({ from: r.from, to: r.to }));
+    if (validFolds.length > 0) {
+      try {
         view.dispatch({ effects: validFolds });
+      } catch (_err) {
+        // Ignore fold restore errors if folding extension is unavailable
       }
-    } catch {
-      // Ignore fold restore errors if folding extension is unavailable
     }
   }
 

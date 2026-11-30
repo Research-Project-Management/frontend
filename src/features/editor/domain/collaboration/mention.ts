@@ -50,7 +50,7 @@ export function detectMentionQuery(
     if (ch === '\n') break; // stop at line boundary
     if (ch === '@') {
       // Ensure '@' is preceded by start of string, whitespace, or open punctuation
-      if (i === 0 || /[\s(\[{<"'`:]/.test(text[i - 1])) {
+      if (i === 0 || /[\s([{<"'`:]/.test(text[i - 1])) {
         atIndex = i;
         break;
       }
@@ -102,7 +102,7 @@ export function extractMentions(text: string): MentionItem[] {
   }
 
   // 2. Plain tokens: @Name (Unicode letters, numbers, _, -, .)
-  const plainRegex = /(?:^|[\s(\[{<"'`])@([a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9.-]+)/g;
+  const plainRegex = /(?:^|[\s([{<"'`])@([a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9.-]+)/g;
   while ((match = plainRegex.exec(text)) !== null) {
     const name = match[1]?.trim();
     if (name && !seen.has(name) && !name.startsWith('[')) {
@@ -122,7 +122,7 @@ export function parseMentionTokens(text: string): MentionToken[] {
 
   // Regex matching either rich token @[Name](id) / @[Name] OR plain token @Name
   // We use positive lookbehind or string boundary check
-  const tokenRegex = /(@\[([^\]]+)\](?:\(([^)]+)\))?)|(?:(?:^|(?<=[\s(\[{<"'`]))@([a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9.-]+))/g;
+  const tokenRegex = /(@\[([^\]]+)\](?:\(([^)]+)\))?)|(?:(?:^|(?<=[\s([{<"'`]))@([a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9.-]+))/g;
   const tokens: MentionToken[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;

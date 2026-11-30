@@ -197,8 +197,8 @@ export class NavigationCoordinator {
     for (const unsub of this.busUnsubscribers.splice(0)) {
       try {
         unsub();
-      } catch {
-        // Ignore cleanup error
+      } catch (_err) {
+        // Ignore cleanup error when re-initializing command subscriptions
       }
     }
 
@@ -482,8 +482,8 @@ export class NavigationCoordinator {
     const promise = (async () => {
       try {
         await resolveDocumentLocalFirst(fileId, { fallbackPath });
-      } catch {
-        // Ignore background prefetch errors
+      } catch (_err) {
+        // Ignore best-effort background prefetch errors
       } finally {
         this.inFlightPrefetches.delete(fileId);
       }

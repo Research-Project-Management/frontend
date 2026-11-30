@@ -25,8 +25,7 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from '@/shared/components/ui/resizable';
-import { toast } from 'sonner';
-import { logger } from '@/shared/lib/logger';
+import { cn } from '@/shared/lib/utils';
 
 import { EditorPane } from './EditorPane';
 import dynamic from 'next/dynamic';
@@ -51,8 +50,7 @@ import {
   DEFAULT_MAIN_FILE,
   type DocumentConflict,
 } from '@/features/editor/core';
-import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { extractProjectId, extractDocumentContentString } from '@/features/editor/domain/types/core.types';
+import { extractProjectId } from '@/features/editor/domain/types/core.types';
 
 interface EmptyEditorStateProps {
   onOpenDefaultFile?: () => void;
@@ -204,30 +202,13 @@ export function EditorArea() {
   React.useEffect(() => {
     return sessionCoordinator.onConflict((conflict) => {
       setActiveConflict(conflict);
-      toast.warning('Document conflict detected with server', {
-        id: `doc-conflict-${conflict.fileId}`,
-        duration: 15000,
-        description: 'The document was updated on the server while you have unsaved local changes.',
-      });
     });
   }, []);
 
-  // Server version of the document (never the local cache) used for draft comparison.
-  const serverContent = extractDocumentContentString(displayPage?.content);
-  const serverContentRef = React.useRef(serverContent);
-  serverContentRef.current = serverContent;
-
-  // Unsynced local edit recovery state
   // Global shortcut (Ctrl+\ / Cmd+\) -> Split Editor Pane
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const modKey = isPrimaryModKey(e);
-
-      if (modKey && e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM')) {
-        e.preventDefault();
-        editorCommandBus.dispatch({ type: 'review:create-comment' });
-        return;
-      }
 
       if (modKey && (e.key === '\\' || e.code === 'Backslash')) {
         e.preventDefault();
@@ -284,10 +265,13 @@ export function EditorArea() {
             onOpenDefaultFile={handleOpenDefault}
             fileName="main.tex"
           />
-        ) : editorSplitMode === 'vertical' ? (
+        ) : editorSplitMode !== 'none' ? (
           <ResizablePanelGroup
-            orientation="horizontal"
-            className="h-full w-full min-h-0 min-w-0"
+            orientation={editorSplitMode === 'horizontal' ? 'vertical' : 'horizontal'}
+            className={cn(
+              'h-full w-full min-h-0 min-w-0',
+              editorSplitMode === 'horizontal' && 'flex-col',
+            )}
             onLayout={(layout) => {
               const primarySize = layout.primary ?? Object.values(layout)[0];
               if (primarySize !== undefined) {
@@ -300,7 +284,7 @@ export function EditorArea() {
               defaultSize={Math.round((editorSplitRatio || 0.5) * 100)}
               minSize={20}
               maxSize={80}
-              className="h-full flex flex-col min-h-0 min-w-0"
+              className="h-full w-full flex flex-col min-h-0 min-w-0"
             >
               <EditorPane
                 paneId="primary"
@@ -327,7 +311,7 @@ export function EditorArea() {
               defaultSize={Math.round((1 - (editorSplitRatio || 0.5)) * 100)}
               minSize={20}
               maxSize={80}
-              className="h-full flex flex-col min-h-0 min-w-0"
+              className="h-full w-full flex flex-col min-h-0 min-w-0"
             >
               <EditorPane
                 paneId="secondary"

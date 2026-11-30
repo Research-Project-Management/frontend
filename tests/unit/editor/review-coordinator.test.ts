@@ -69,11 +69,11 @@ describe('ReviewCoordinator, Track Changes SDK & Realtime Review Sync', () => {
 
       expect(await coordinator.acceptSuggestion('page-1', 'sug-123')).toBe(true);
       expect(mockService.acceptSuggestion).toHaveBeenCalledWith('page-1', 'sug-123');
-      expect(toast.success).toHaveBeenCalledWith('Change accepted', { id: 'sug-sug-123' });
+      expect(toast.success).not.toHaveBeenCalled();
 
       expect(await coordinator.rejectSuggestion('page-1', 'sug-456')).toBe(true);
       expect(mockService.rejectSuggestion).toHaveBeenCalledWith('page-1', 'sug-456');
-      expect(toast.success).toHaveBeenCalledWith('Change rejected', { id: 'sug-sug-456' });
+      expect(toast.success).not.toHaveBeenCalled();
 
       expect(busEvents).toHaveLength(2);
       expect(busEvents[0]).toMatchObject({

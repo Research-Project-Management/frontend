@@ -15,7 +15,7 @@
  * - Shift + Right Click bypasses custom menu to show browser native context menu.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -59,8 +59,20 @@ export interface EditorContextMenuProps {
 }
 
 export function EditorContextMenu({ children, disabled = false }: EditorContextMenuProps) {
+  const isLocked = useSettingsStore((s) => s.isLocked);
   const [shiftBypass, setShiftBypass] = useState(false);
   const [hasSelection, setHasSelection] = useState(false);
+
+  useEffect(() => {
+    if (!shiftBypass) return;
+    const resetBypass = () => setShiftBypass(false);
+    const rafId = requestAnimationFrame(resetBypass);
+    window.addEventListener('blur', resetBypass);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('blur', resetBypass);
+    };
+  }, [shiftBypass]);
 
   const handleOpenChange = useCallback((open: boolean) => {
     if (open) {
@@ -76,23 +88,20 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
   const handleContextMenuCapture = useCallback((e: React.MouseEvent) => {
     // Overleaf specification: Holding Shift while right-clicking triggers native browser context menu
-    if (e.shiftKey) {
-      setShiftBypass(true);
-    } else {
-      setShiftBypass(false);
-    }
+    setShiftBypass(Boolean(e.shiftKey));
   }, []);
 
   const handleCut = useCallback(async () => {
+    if (useSettingsStore.getState().isLocked) return;
     const engine = getActiveEditorEngine();
-    if (!engine) return;
+    if (!engine || engine.isReadOnly?.()) return;
     const selected = engine.getSelectedText?.() || '';
     if (selected) {
       try {
         await navigator.clipboard.writeText(selected);
         engine.insertText('');
         engine.focus();
-      } catch {
+      } catch (_err) {
         document.execCommand('cut');
         engine.focus();
       }
@@ -106,15 +115,16 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
     if (selected) {
       try {
         await navigator.clipboard.writeText(selected);
-      } catch {
+      } catch (_err) {
         document.execCommand('copy');
       }
     }
   }, []);
 
   const handlePaste = useCallback(async () => {
+    if (useSettingsStore.getState().isLocked) return;
     const engine = getActiveEditorEngine();
-    if (!engine) return;
+    if (!engine || engine.isReadOnly?.()) return;
 
     try {
       const text = await navigator.clipboard.readText();
@@ -122,17 +132,19 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
         engine.insertText(text);
         engine.focus();
       }
-    } catch {
+    } catch (_err) {
       document.execCommand('paste');
       engine.focus();
     }
   }, []);
 
   const handleDelete = useCallback(() => {
+    if (useSettingsStore.getState().isLocked || getActiveEditorEngine()?.isReadOnly?.()) return;
     editorCommandBus.dispatch({ type: 'editor:delete-selection' });
   }, []);
 
   const handleToggleLineComment = useCallback(() => {
+    if (useSettingsStore.getState().isLocked || getActiveEditorEngine()?.isReadOnly?.()) return;
     editorCommandBus.dispatch({ type: 'editor:toggle-comment' });
   }, []);
 
@@ -156,6 +168,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   }, []);
 
   const handleFormat = useCallback((type: 'bold' | 'italic' | 'underline' | 'code' | 'inlineMath') => {
+    if (useSettingsStore.getState().isLocked || getActiveEditorEngine()?.isReadOnly?.()) return;
     if (useSettingsStore.getState().editorMode === 'visual') {
       editorCommandBus.dispatch({ type: 'editor:visual-command', command: type });
     } else {
@@ -194,7 +207,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
           <ContextMenuSeparator />
 
           {/* Clipboard Group */}
-          <ContextMenuItem onClick={handleCut} disabled={!hasSelection} className="gap-2">
+          <ContextMenuItem onClick={handleCut} disabled={isLocked || !hasSelection} className="gap-2">
             <Scissors className="size-3.5 text-foreground" />
             <span>Cut</span>
             <ContextMenuShortcut>Ctrl+X</ContextMenuShortcut>
@@ -206,13 +219,13 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
             <ContextMenuShortcut>Ctrl+C</ContextMenuShortcut>
           </ContextMenuItem>
 
-          <ContextMenuItem onClick={handlePaste} className="gap-2">
+          <ContextMenuItem onClick={handlePaste} disabled={isLocked} className="gap-2">
             <ClipboardPaste className="size-3.5 text-foreground" />
             <span>Paste</span>
             <ContextMenuShortcut>Ctrl+V</ContextMenuShortcut>
           </ContextMenuItem>
 
-          <ContextMenuItem onClick={handleDelete} disabled={!hasSelection} className="gap-2">
+          <ContextMenuItem onClick={handleDelete} disabled={isLocked || !hasSelection} className="gap-2">
             <Trash2 className="size-3.5 text-foreground" />
             <span>Delete</span>
             <ContextMenuShortcut>Del</ContextMenuShortcut>
@@ -233,7 +246,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
             <ContextMenuShortcut>Ctrl+Alt+M</ContextMenuShortcut>
           </ContextMenuItem>
 
-          <ContextMenuItem onClick={handleToggleLineComment} className="gap-2">
+          <ContextMenuItem onClick={handleToggleLineComment} disabled={isLocked} className="gap-2">
             <MessageSquareCode className="size-3.5 text-foreground" />
             <span>Toggle comment</span>
             <ContextMenuShortcut>Ctrl+/</ContextMenuShortcut>
@@ -243,35 +256,35 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
           {/* Formatting Submenu */}
           <ContextMenuSub>
-            <ContextMenuSubTrigger className="gap-2">
-              <Bold className="size-3.5 text-muted-foreground" />
+            <ContextMenuSubTrigger disabled={isLocked} className="gap-2">
+              <Bold className="size-3.5 text-foreground" />
               <span>Format</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="w-48 text-xs">
-              <ContextMenuItem onClick={() => handleFormat('bold')} className="gap-2">
+              <ContextMenuItem disabled={isLocked} onClick={() => handleFormat('bold')} className="gap-2">
                 <Bold className="size-3.5" />
                 <span>Bold (\textbf)</span>
                 <ContextMenuShortcut>Ctrl+B</ContextMenuShortcut>
               </ContextMenuItem>
 
-              <ContextMenuItem onClick={() => handleFormat('italic')} className="gap-2">
+              <ContextMenuItem disabled={isLocked} onClick={() => handleFormat('italic')} className="gap-2">
                 <Italic className="size-3.5" />
                 <span>Italic (\textit)</span>
                 <ContextMenuShortcut>Ctrl+I</ContextMenuShortcut>
               </ContextMenuItem>
 
-              <ContextMenuItem onClick={() => handleFormat('underline')} className="gap-2">
+              <ContextMenuItem disabled={isLocked} onClick={() => handleFormat('underline')} className="gap-2">
                 <Underline className="size-3.5" />
                 <span>Underline (\underline)</span>
                 <ContextMenuShortcut>Ctrl+U</ContextMenuShortcut>
               </ContextMenuItem>
 
-              <ContextMenuItem onClick={() => handleFormat('code')} className="gap-2">
+              <ContextMenuItem disabled={isLocked} onClick={() => handleFormat('code')} className="gap-2">
                 <Code2 className="size-3.5" />
                 <span>Monospace (\texttt)</span>
               </ContextMenuItem>
 
-              <ContextMenuItem onClick={() => handleFormat('inlineMath')} className="gap-2">
+              <ContextMenuItem disabled={isLocked} onClick={() => handleFormat('inlineMath')} className="gap-2">
                 <Pi className="size-3.5" />
                 <span>Inline Math ($...$)</span>
               </ContextMenuItem>
@@ -280,13 +293,17 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
           {/* Insert Submenu */}
           <ContextMenuSub>
-            <ContextMenuSubTrigger className="gap-2">
-              <TableIcon className="size-3.5 text-muted-foreground" />
+            <ContextMenuSubTrigger disabled={isLocked} className="gap-2">
+              <TableIcon className="size-3.5 text-foreground" />
               <span>Insert</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="w-48 text-xs">
               <ContextMenuItem
-                onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'figure-wizard' })}
+                disabled={isLocked}
+                onClick={() => {
+                  if (useSettingsStore.getState().isLocked) return;
+                  editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'figure-wizard' });
+                }}
                 className="gap-2"
               >
                 <ImageIcon className="size-3.5" />
@@ -294,7 +311,11 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
               </ContextMenuItem>
 
               <ContextMenuItem
-                onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'table-wizard' })}
+                disabled={isLocked}
+                onClick={() => {
+                  if (useSettingsStore.getState().isLocked) return;
+                  editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'table-wizard' });
+                }}
                 className="gap-2"
               >
                 <TableIcon className="size-3.5" />
@@ -303,7 +324,11 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
               </ContextMenuItem>
 
               <ContextMenuItem
-                onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'citation-picker' })}
+                disabled={isLocked}
+                onClick={() => {
+                  if (useSettingsStore.getState().isLocked) return;
+                  editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'citation-picker' });
+                }}
                 className="gap-2"
               >
                 <BookMarked className="size-3.5" />
@@ -317,7 +342,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
           {/* Selection Group */}
           <ContextMenuItem onClick={handleSelectAll} className="gap-2">
-            <CheckSquare className="size-3.5 text-muted-foreground" />
+            <CheckSquare className="size-3.5 text-foreground" />
             <span>Select All</span>
             <ContextMenuShortcut>Ctrl+A</ContextMenuShortcut>
           </ContextMenuItem>
@@ -325,8 +350,8 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
           <ContextMenuSeparator />
 
           {/* Document Metrics Group */}
-          <ContextMenuItem onClick={handleWordCount} className="gap-2 text-muted-foreground">
-            <FileText className="size-3.5" />
+          <ContextMenuItem onClick={handleWordCount} className="gap-2">
+            <FileText className="size-3.5 text-foreground" />
             <span>Word Count (TeXcount)</span>
             <ContextMenuShortcut>Ctrl+Shift+W</ContextMenuShortcut>
           </ContextMenuItem>

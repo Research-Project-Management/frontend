@@ -50,23 +50,18 @@ export function useSettingsModal() {
   const storeMainFilePath = usePageStore((s) => s.mainFilePath);
   const setMainDocument = usePageStore((s) => s.setMainDocument);
 
-  const [activeView, setActiveView] = useState<SettingsView>('compiler');
+  const resolveTabView = (tab?: string | null): SettingsView =>
+    tab === 'github' || tab === 'dictionary' || tab === 'editor' ? tab : 'compiler';
 
-  useEffect(() => {
-    if (!open) {
-      setActiveView('compiler');
-      return;
-    }
-    if (
-      settingsActiveTab === 'github' ||
-      settingsActiveTab === 'dictionary' ||
-      settingsActiveTab === 'editor'
-    ) {
-      setActiveView(settingsActiveTab);
-    } else {
-      setActiveView('compiler');
-    }
-  }, [settingsActiveTab, open]);
+  const [activeView, setActiveView] = useState<SettingsView>(() =>
+    open ? resolveTabView(settingsActiveTab) : 'compiler',
+  );
+  const viewSyncKey = `${open}:${settingsActiveTab}`;
+  const [prevViewSyncKey, setPrevViewSyncKey] = useState(viewSyncKey);
+  if (viewSyncKey !== prevViewSyncKey) {
+    setPrevViewSyncKey(viewSyncKey);
+    setActiveView(open ? resolveTabView(settingsActiveTab) : 'compiler');
+  }
 
   useEffect(() => {
     const unsub = editorCommandBus.subscribe('dialog:open', (cmd) => {
@@ -196,7 +191,7 @@ export function useSettingsModal() {
     }
     if (list.length === 0) list.push('main.tex');
     return list;
-  }, [storeMainFilePath, parentPage?.path, parentPage?.title, projectFiles]);
+  }, [storeMainFilePath, parentPage, projectFiles]);
 
   return {
     pageId: pageId || projectId,

@@ -10,7 +10,6 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { useActiveAiSpace } from '../../context/space';
-import { aiNotify } from '../../engine/notify';
 import { threadPool } from '../../engine/pool';
 import {
   useAiSessions,
@@ -70,7 +69,6 @@ export function ChatSidebar() {
   const handleDeleteChat = async (targetChatId: string) => {
     await deleteMutation.mutateAsync(targetChatId);
     threadPool.delete(targetChatId);
-    aiNotify.chatDeleted();
     if (activeChatId === targetChatId) {
       router.push('/ai');
     }

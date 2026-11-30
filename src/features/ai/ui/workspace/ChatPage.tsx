@@ -22,46 +22,38 @@ import type { ContextTab } from '../../context/source.port';
 import { useActiveAiSpace } from '../../context/space';
 import { buildTurnPayload } from '../../context/turn-payload';
 import { useTurnContext } from '../../context/use-context';
-import { aiNotify } from '../../engine/notify';
+import { aiNotify, formatAiError } from '../../engine/notify';
 import { useAiThread } from '../../engine/use-thread';
 import type { HitlDecision } from '../../types/message';
 import { Composer } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
+import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts } from '../parts/MessageParts';
 import { RewindMenu } from '../parts/RewindMenu';
 
 const WORKSPACE_SUGGESTIONS = [
   {
     id: '1',
-    text: 'Create a Sticky with details of all Urgent work items across this project',
+    text: 'Summarize overdue and high-priority work items across this project',
   },
   {
     id: '2',
-    text: 'Synthesize recent papers from the Project Library and summarize key evidence',
+    text: 'Search my Library for recent papers on this topic and compare methods',
   },
   {
     id: '3',
-    text: 'Draft research work items and milestone targets for the current Cycle',
+    text: 'Audit project workload balance and unassigned work items',
+  },
+  {
+    id: '4',
+    text: 'Find recent arXiv papers and summarize key baselines',
   },
 ];
 
 function EmptyConversation() {
   return (
     <div className="h-full flex flex-col items-center justify-center text-center px-4">
-      <div className="mb-4 flex items-center justify-center select-none">
-        <img
-          src="/Chat.svg"
-          alt="AI Assistant conversation icon"
-          className="size-14 object-contain"
-        />
-      </div>
-      <h2 className="text-lg font-semibold tracking-tight text-foreground mb-1.5">
-        Start a conversation
-      </h2>
-      <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
-        Ask about your project, analyze papers, generate LaTeX, or plan your
-        next research work items.
-      </p>
+      <CompanionHero />
     </div>
   );
 }
@@ -219,7 +211,7 @@ export function ChatPage() {
           <div className="w-full max-w-2xl">
             <Composer
               variant="workspace"
-              placeholder="How can I help you today?"
+              placeholder="Ask about your project, library papers, or drafts…"
               initialValue={initialQ}
               sources={turnCtx.sources}
               uploadingFiles={turnCtx.uploadingFiles}
@@ -263,7 +255,7 @@ export function ChatPage() {
           </div>
 
           <p className="text-11 text-muted-foreground text-center select-none mt-12">
-            AI Assistant can make mistakes, please double-check responses.
+            Flux AI can make mistakes. Verify citations and key claims.
           </p>
         </div>
 
@@ -340,7 +332,10 @@ export function ChatPage() {
                 <div className="flex items-center gap-2 min-w-0">
                   <AlertCircle className="size-4 shrink-0" />
                   <span className="truncate">
-                    {thread.error.message || 'Failed to get AI response.'}
+                    {formatAiError(
+                      thread.error,
+                      'Could not get a response — try again.',
+                    )}
                   </span>
                 </div>
                 <Button
@@ -377,7 +372,7 @@ export function ChatPage() {
 
         <Composer
           variant="workspace"
-          placeholder="How can I help you today?"
+          placeholder="Ask about your project, library papers, or drafts…"
           sources={turnCtx.sources}
           uploadingFiles={turnCtx.uploadingFiles}
           isUploading={turnCtx.isUploading}

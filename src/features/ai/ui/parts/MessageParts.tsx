@@ -334,7 +334,7 @@ export const MessageParts = memo(function MessageParts({
                       }
                     }}
                     className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-11 font-medium text-ai bg-ai/10 hover:bg-ai/15 transition-colors cursor-pointer"
-                    title="Preview edit in CodeMirror (Tab to Accept, Esc to Reject)"
+                    title="Preview edit in editor (Tab to accept, Esc to reject)"
                   >
                     <GitCompare className="size-3" aria-hidden="true" />
                     <span>{reviewActionLabel}</span>
@@ -365,9 +365,12 @@ export const MessageParts = memo(function MessageParts({
     const hasAttachments = Boolean(
       message.attachments && message.attachments.length > 0,
     );
-    const hasContent = Boolean(
-      message.content && message.content.trim().length > 0,
-    );
+    const rawContent = message.content || '';
+    const displayContent =
+      hasAttachments && /^\[Attached \d+ file\(s\)\]$/.test(rawContent.trim())
+        ? ''
+        : rawContent;
+    const hasContent = Boolean(displayContent.trim().length > 0);
 
     return (
       <div
@@ -391,7 +394,7 @@ export const MessageParts = memo(function MessageParts({
                 'leading-relaxed whitespace-pre-wrap break-words',
               )}
             >
-              {message.content}
+              {displayContent}
             </p>
           </div>
         )}
@@ -415,7 +418,7 @@ export const MessageParts = memo(function MessageParts({
             className="size-3 animate-spin motion-reduce:animate-none text-ai shrink-0"
             aria-hidden="true"
           />
-          <span>Thinking...</span>
+          <span>Thinking…</span>
         </div>
       </div>
     );
@@ -514,6 +517,38 @@ export const MessageParts = memo(function MessageParts({
               return null;
           }
         })}
+
+        {!isStreaming &&
+          message.stopReason &&
+          message.stopReason !== 'completed' &&
+          message.stopReason !== 'interrupted' && (
+            <div
+              role="status"
+              className={cn(
+                'inline-flex items-center gap-1.5 text-11 font-medium px-2.5 py-1 rounded-md border',
+                message.stopReason === 'cancelled'
+                  ? 'bg-muted/50 border-border text-muted-foreground'
+                  : message.stopReason === 'error'
+                    ? 'bg-destructive/10 border-destructive/20 text-destructive'
+                    : 'bg-muted/60 border-border text-foreground/80',
+              )}
+            >
+              <span>
+                {message.stopReason === 'timed_out'
+                  ? 'Response timed out — try again or narrow the request.'
+                  : message.stopReason === 'cancelled'
+                    ? 'Response stopped'
+                    : message.stopReason === 'max_steps'
+                      ? 'Reached step limit — send a follow-up to continue.'
+                      : message.errorSource === 'upstream_llm'
+                        ? 'AI provider did not respond — try again.'
+                        : message.errorSource === 'backend_api' ||
+                            message.errorSource === 'tool'
+                          ? 'A workspace action failed — try again.'
+                          : 'Response interrupted — try again.'}
+              </span>
+            </div>
+          )}
       </div>
     </div>
   );

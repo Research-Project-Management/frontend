@@ -11,14 +11,7 @@ import {
 import { useFileUpload } from './upload';
 
 const STORAGE_KEY_WEB_SITES = 'flux_web_search_sites';
-const DEFAULT_WEB_SITES = [
-  'arxiv.org',
-  'biorxiv.org',
-  'medrxiv.org',
-  'nature.com',
-  'science.org',
-  'ieee.org',
-];
+const DEFAULT_WEB_SITES: string[] = [];
 
 function readSavedWebSites(): string[] {
   if (typeof window === 'undefined') return DEFAULT_WEB_SITES;
@@ -26,7 +19,7 @@ function readSavedWebSites(): string[] {
     const raw = window.localStorage.getItem(STORAGE_KEY_WEB_SITES);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed.filter((x): x is string => typeof x === 'string');
       }
     }

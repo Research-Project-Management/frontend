@@ -90,7 +90,7 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Undo (1)' })).toBeTruthy();
-        expect(screen.getByText('(1 reverted)')).toBeTruthy();
+        expect(screen.getByText('(1 undone)')).toBeTruthy();
       });
 
       fireEvent.click(screen.getByRole('button', { name: 'Undo (1)' }));
@@ -100,7 +100,7 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('Reverted 2')).toBeTruthy();
+        expect(screen.getByText('Undid 2 changes')).toBeTruthy();
       });
     });
 
@@ -136,7 +136,7 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText('Reverted 2')).toBeTruthy();
+        expect(screen.getByText('Undid 2 changes')).toBeTruthy();
       });
     });
   });

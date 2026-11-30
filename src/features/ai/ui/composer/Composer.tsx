@@ -11,7 +11,6 @@ import {
   FileUp,
   Globe,
   Loader2,
-  Mic,
   Plus,
   Square,
   Upload,
@@ -47,6 +46,15 @@ import { ModelSelector } from './ModelSelector';
 
 // Derived from backend retrieval budget: _MAX_MULTI_DOC_TOP_K (16) / _MIN_CHUNKS_PER_SCOPED_DOC (2)
 export const MAX_READER_SCOPE_DOCS = 8;
+
+const PRESET_ACADEMIC_SITES: ReadonlyArray<{ label: string; domain: string }> = [
+  { label: 'arXiv', domain: 'arxiv.org' },
+  { label: 'PubMed', domain: 'pubmed.ncbi.nlm.nih.gov' },
+  { label: 'OpenReview', domain: 'openreview.net' },
+  { label: 'ACM', domain: 'dl.acm.org' },
+  { label: 'Springer', domain: 'springer.com' },
+  { label: 'IEEE', domain: 'ieee.org' },
+];
 
 export interface ComposerProps {
   variant?: 'workspace' | 'companion' | 'inline';
@@ -89,7 +97,7 @@ export interface ComposerProps {
 
 export function Composer({
   variant = 'workspace',
-  placeholder = 'How can I help you today?',
+  placeholder = 'Ask about your project, library papers, or drafts…',
   className,
   showDisclaimer = false,
   initialValue = '',
@@ -495,7 +503,7 @@ export function Composer({
                   </div>
                   {atDocLimit && (
                     <p className="px-2 pt-1 text-10 text-muted-foreground">
-                      Limit: {MAX_READER_SCOPE_DOCS}
+                      Up to {MAX_READER_SCOPE_DOCS} papers per chat
                     </p>
                   )}
                   {onOpenPicker && (
@@ -510,7 +518,7 @@ export function Composer({
                         className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-11 text-left cursor-pointer hover:bg-muted text-foreground transition-colors"
                       >
                         <Plus className="size-3.5 shrink-0" />
-                        <span>Add from Library</span>
+                        <span>Attach from Library</span>
                       </button>
                     </>
                   )}
@@ -586,14 +594,14 @@ export function Composer({
                           'text-foreground hover:bg-muted',
                           sources.length > 0 && 'bg-muted',
                         )}
-                        aria-label="Add sources or files"
+                        aria-label="Attach sources"
                       >
                         <Plus className="size-4 shrink-0 text-foreground" aria-hidden="true" />
                       </button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={4}>
-                    Add sources
+                    Attach sources
                   </TooltipContent>
                 </Tooltip>
 
@@ -609,7 +617,7 @@ export function Composer({
                       className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
                     >
                       <Upload className="size-4 text-foreground shrink-0" aria-hidden="true" />
-                      <span>Upload from device</span>
+                      <span>Upload file</span>
                     </DropdownMenuItem>
                   )}
 
@@ -620,7 +628,7 @@ export function Composer({
                         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
                       >
                         <BookOpen className="size-4 text-foreground shrink-0" aria-hidden="true" />
-                        <span>Import from Library</span>
+                        <span>Attach from Library</span>
                       </DropdownMenuItem>
 
                       <DropdownMenuItem
@@ -628,7 +636,7 @@ export function Composer({
                         className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-13 font-normal cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
                       >
                         <Database className="size-4 text-foreground shrink-0" aria-hidden="true" />
-                        <span>Uploaded documents</span>
+                        <span>Browse uploaded files</span>
                       </DropdownMenuItem>
                     </>
                   )}
@@ -687,12 +695,45 @@ export function Composer({
                         !webSearchEnabled && 'opacity-60',
                       )}
                     >
-                      <p className="text-11 font-medium text-foreground">
-                        Allowed academic domains
-                      </p>
+                      <div className="space-y-0.5">
+                        <p className="text-11 font-medium text-foreground">
+                          Filter by domain (optional)
+                        </p>
+                        <p className="text-10 text-muted-foreground">
+                          {webSearchSites.length === 0
+                            ? 'Searching all web and academic sources'
+                            : `Restricted to ${webSearchSites.length} ${webSearchSites.length === 1 ? 'domain' : 'domains'}`}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {PRESET_ACADEMIC_SITES.map((preset) => {
+                          const active = webSearchSites.includes(preset.domain);
+                          return (
+                            <button
+                              key={preset.domain}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => {
+                                const next = active
+                                  ? webSearchSites.filter((s) => s !== preset.domain)
+                                  : [...webSearchSites, preset.domain];
+                                onWebSearchSitesChange(next);
+                              }}
+                              className={cn(
+                                'px-1.5 py-0.5 rounded border text-10 font-medium cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai',
+                                active
+                                  ? 'border-ai/40 bg-ai/10 text-ai'
+                                  : 'border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted',
+                              )}
+                            >
+                              {preset.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                       <div className="flex gap-1">
                         <input
-                          aria-label="Academic domain to allow"
+                          aria-label="Domain filter"
                           value={newSiteInput}
                           onChange={(e) => setNewSiteInput(e.target.value)}
                           onKeyDown={(e) => {
@@ -701,7 +742,7 @@ export function Composer({
                               handleAddWebSite();
                             }
                           }}
-                          placeholder="e.g. arxiv.org"
+                          placeholder="Add custom domain…"
                           className="flex-1 h-7 px-2 text-11 rounded border border-border bg-background outline-none focus-visible:border-ai focus-visible:ring-1 focus-visible:ring-ai/30"
                         />
                         <button
@@ -751,27 +792,8 @@ export function Composer({
             <ModelSelector compact={compact} disabled={isStreaming || disabled} />
           </div>
 
-          {/* Right tools: Voice + Send/Stop */}
+          {/* Right tools: Send/Stop */}
           <div className="flex items-center gap-1.5">
-            {compact && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => aiNotify.voiceUnavailable()}
-                    disabled={isStreaming}
-                    className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none"
-                    aria-label="Voice input"
-                  >
-                    <Mic className="size-3.5 shrink-0 text-foreground" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={4}>
-                  Voice input
-                </TooltipContent>
-              </Tooltip>
-            )}
-
             {isStreaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -807,7 +829,13 @@ export function Composer({
                           ? 'bg-muted text-muted-foreground cursor-not-allowed opacity-40'
                           : 'bg-ai text-white hover:bg-ai-hover active:scale-95 cursor-pointer',
                     )}
-                    aria-label={uploadingActive ? 'Processing documents...' : 'Send message'}
+                    aria-label={
+                      uploadingActive
+                        ? uploadingFiles.some((f) => f.stage === 'processing')
+                          ? 'Indexing files…'
+                          : 'Uploading files…'
+                        : 'Send message'
+                    }
                   >
                     {uploadingActive ? (
                       <Loader2 className="size-3.5 animate-spin text-ai" />
@@ -818,7 +846,9 @@ export function Composer({
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={4}>
                   {uploadingActive
-                    ? 'Processing documents, please wait...'
+                    ? uploadingFiles.some((f) => f.stage === 'processing')
+                      ? 'Wait for file indexing to finish'
+                      : 'Wait for file upload to finish'
                     : 'Send message'}
                 </TooltipContent>
               </Tooltip>
@@ -829,7 +859,7 @@ export function Composer({
 
       {showDisclaimer && (
         <p className="text-11 text-muted-foreground text-center mt-1.5 select-none">
-          Flux AI can make mistakes, please double-check responses.
+          Flux AI can make mistakes. Verify citations and key claims.
         </p>
       )}
     </div>

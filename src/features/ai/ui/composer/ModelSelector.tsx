@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, KeyRound } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
 import {
+  useAiByokStatus,
   useAiModelsQuery,
   useSelectedAiModel,
   type AiModelInfo,
@@ -21,7 +22,7 @@ const FALLBACK_MODELS: readonly AiModelInfo[] = [
     label: 'Auto',
     provider: 'Flux Gateway',
     tier: 'auto',
-    description: '',
+    description: 'Automatically selects the best model for each step',
     is_default: true,
   },
 ];
@@ -37,8 +38,31 @@ export function ModelSelector({
   compact = false,
   disabled = false,
 }: ModelSelectorProps) {
+  const byok = useAiByokStatus();
   const { data } = useAiModelsQuery();
   const [selectedModelId, setSelectedModelId] = useSelectedAiModel();
+
+  if (byok.isActive) {
+    const detail = byok.model?.trim()
+      ? `Using personal API key (${byok.model.trim()}) — manage in Settings`
+      : 'Using personal API key — manage in Settings';
+
+    return (
+      <span
+        role="status"
+        aria-label={detail}
+        title={detail}
+        className={cn(
+          'inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 text-muted-foreground select-none max-w-[160px]',
+          compact ? 'h-7 px-2 text-11' : 'h-8 px-2.5 text-12',
+          disabled && 'opacity-40',
+        )}
+      >
+        <KeyRound className="size-3 text-ai shrink-0" aria-hidden="true" />
+        <span className="truncate font-medium">Personal key</span>
+      </span>
+    );
+  }
 
   const models = data && data.length > 0 ? data : FALLBACK_MODELS;
   const active =
@@ -70,19 +94,27 @@ export function ModelSelector({
         align="start"
         side="top"
         sideOffset={8}
-        className="w-52 p-1 rounded-lg shadow-lg border border-border bg-popover text-foreground select-none space-y-0.5"
+        className="w-56 p-1 rounded-lg shadow-lg border border-border bg-popover text-foreground select-none space-y-0.5"
       >
         {models.map((item) => {
           const isSelected = active?.id === item.id;
           return (
             <DropdownMenuItem
               key={item.id}
+              title={item.description || undefined}
               onClick={() => setSelectedModelId(item.id)}
               className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
             >
-              <span className="text-12 font-medium truncate">
-                {cleanLabel(item.label)}
-              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-12 font-medium truncate">
+                  {cleanLabel(item.label)}
+                </span>
+                {item.description ? (
+                  <span className="block text-10 text-muted-foreground truncate">
+                    {item.description}
+                  </span>
+                ) : null}
+              </div>
               {isSelected && (
                 <Check className="size-3.5 text-ai shrink-0" aria-hidden="true" />
               )}

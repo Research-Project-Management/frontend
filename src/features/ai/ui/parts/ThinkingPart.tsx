@@ -48,7 +48,7 @@ export function ThinkingPart({
           aria-hidden="true"
         />
         <span className="font-medium">
-          {active ? 'Thinking...' : 'Thought process'}
+          {active ? 'Thinking…' : 'Thought process'}
         </span>
         <ChevronDown
           className={cn(

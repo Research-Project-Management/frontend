@@ -48,7 +48,9 @@ export function ToolPart({ part }: { part: ToolPartData }) {
   const meta = getToolMeta(part.toolName);
   const Icon = meta.icon;
   const contextLabel = formatToolContext(part.input);
-  const hasInspectorData = Boolean(part.input || part.output);
+  const hasInspectorData = Boolean(
+    part.input || part.output || part.spilled || part.advisory,
+  );
 
   const handleCopy = () => {
     const payload = {
@@ -67,29 +69,22 @@ export function ToolPart({ part }: { part: ToolPartData }) {
     <div className="py-0.5">
       <div className="flex items-center justify-between gap-2 min-h-6">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          {part.status === 'calling' && (
+          {part.status === 'calling' ? (
             <Loader2
               className="size-3.5 text-ai animate-spin shrink-0"
               aria-label="Executing"
             />
-          )}
-          {part.status === 'done' && (
-            <CheckCircle2
-              className="size-3.5 text-success/80 shrink-0"
-              aria-label="Completed"
-            />
-          )}
-          {part.status === 'error' && (
+          ) : part.status === 'error' ? (
             <AlertCircle
               className="size-3.5 text-destructive shrink-0"
               aria-label="Failed"
             />
+          ) : (
+            <Icon
+              className="size-3.5 text-muted-foreground shrink-0"
+              aria-label="Completed"
+            />
           )}
-
-          <Icon
-            className="size-3.5 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
 
           <span className="text-xs font-medium text-foreground/90 shrink-0">
             {meta.label}
@@ -153,6 +148,17 @@ export function ToolPart({ part }: { part: ToolPartData }) {
               )}
             </button>
           </div>
+          {part.advisory && (
+            <div className="font-sans text-11 text-muted-foreground bg-card/80 border border-border/50 rounded px-2 py-1.5 leading-snug">
+              {part.advisory}
+            </div>
+          )}
+          {part.spilled && (
+            <div className="font-sans text-11 text-muted-foreground bg-card/80 border border-border/50 rounded px-2 py-1.5 tabular-nums">
+              Output truncated for context ({part.spilled.omittedChars.toLocaleString()} of{' '}
+              {part.spilled.totalChars.toLocaleString()} characters omitted).
+            </div>
+          )}
           {part.input && (
             <div className="space-y-1">
               <p className="text-11 text-muted-foreground font-sans font-medium">
@@ -189,6 +195,12 @@ function getActivityLabel(target: string): string {
   }
   if (first === 'web_search_agent' || first === 'web_search') {
     return 'Searching web…';
+  }
+  if (first === 'project_agent' || first === 'project') {
+    return 'Checking project workspace…';
+  }
+  if (first === 'editor_agent' || first === 'editor') {
+    return 'Analyzing manuscript…';
   }
   return 'Working…';
 }

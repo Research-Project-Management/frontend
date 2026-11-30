@@ -8,15 +8,13 @@ import {
   Loader2,
   RotateCcw,
 } from 'lucide-react';
+import { formatAiError } from '../../engine/notify';
 import { fluxTransport } from '../../engine/queries';
 import type {
   RevertibleTurnItem,
   RevertibleTurnWidget,
 } from '../../types/message';
-
-function formatToolTag(tool: string): string {
-  return tool.replace(/_/g, ' ').trim();
-}
+import { getToolMeta } from '../registry/tools';
 
 export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
   const [pending, setPending] = useState<RevertibleTurnItem[]>(
@@ -32,7 +30,8 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
   const [revertedTotal, setRevertedTotal] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const remainingCount = pending.length || (status === 'reverted' ? 0 : widget.data.count);
+  const remainingCount =
+    pending.length || (status === 'reverted' ? 0 : widget.data.count);
   const selectedIds = pending
     .filter((item) => selected.has(item.entity_id))
     .map((item) => item.entity_id);
@@ -75,7 +74,8 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
           ? pending.filter((item) => !doneIds.has(item.entity_id))
           : [];
       const nextTotal =
-        revertedTotal + (doneIds.size > 0 ? doneIds.size : res.reverted_count || 0);
+        revertedTotal +
+        (doneIds.size > 0 ? doneIds.size : res.reverted_count || 0);
 
       if (doneIds.size > 0) {
         setPending(nextPending);
@@ -90,7 +90,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
       const failed = res.results.find((r) => r.status === 'failed');
       if (failed) {
         setStatus('error');
-        setErrorMsg(failed.error || 'Revert failed');
+        setErrorMsg(failed.error || 'Could not undo changes.');
         return;
       }
 
@@ -102,20 +102,23 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
       }
 
       setStatus('idle');
-    } catch (err) {
+    } catch (err: unknown) {
       setStatus('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Revert failed');
+      setErrorMsg(formatAiError(err, 'Could not undo changes.'));
     }
   };
 
   if (status === 'reverted') {
+    const count = revertedTotal || widget.data.count || 1;
     return (
       <div className="inline-flex items-center gap-1.5 py-0.5 text-xs text-muted-foreground">
         <CheckCircle2
           className="size-3.5 text-success/80 shrink-0"
           aria-hidden="true"
         />
-        <span>Reverted {revertedTotal}</span>
+        <span>
+          Undid {count} {count === 1 ? 'change' : 'changes'}
+        </span>
       </div>
     );
   }
@@ -129,7 +132,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
           onClick={() => {
             void runRevert(pending.map((item) => item.entity_id));
           }}
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-60 transition-colors cursor-pointer rounded px-1.5 py-0.5 hover:bg-muted/60"
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-60 transition-colors cursor-pointer rounded px-1.5 py-0.5 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ai"
         >
           {status === 'reverting' ? (
             <Loader2
@@ -146,9 +149,9 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
           <button
             type="button"
             aria-expanded={expanded}
-            aria-label="Preview changes"
+            aria-label={expanded ? 'Hide changes' : 'Preview changes'}
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 text-11 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded px-1 py-0.5 hover:bg-muted/60"
+            className="inline-flex items-center gap-1 text-11 text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded px-1 py-0.5 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ai"
           >
             <span>{expanded ? 'Hide' : 'Preview'}</span>
             {expanded ? (
@@ -161,7 +164,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
 
         {revertedTotal > 0 && (
           <span className="text-11 text-muted-foreground">
-            ({revertedTotal} reverted)
+            ({revertedTotal} undone)
           </span>
         )}
 
@@ -175,6 +178,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
           <ul className="space-y-1">
             {pending.map((item) => {
               const checked = selected.has(item.entity_id);
+              const itemLabel = item.label?.trim() || 'Item';
               return (
                 <li
                   key={item.entity_id}
@@ -189,11 +193,11 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
                       className="size-3.5 rounded border-border accent-primary shrink-0"
                     />
                     <span className="truncate text-foreground">
-                      {item.label || item.entity_id}
+                      {itemLabel}
                     </span>
                   </label>
-                  <span className="shrink-0 text-11 font-mono text-muted-foreground">
-                    {formatToolTag(item.tool)}
+                  <span className="shrink-0 text-11 text-muted-foreground">
+                    {getToolMeta(item.tool).label}
                   </span>
                 </li>
               );

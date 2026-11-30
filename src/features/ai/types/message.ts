@@ -1,5 +1,25 @@
 export type FluxMessageRole = 'user' | 'assistant' | 'system';
 
+export type AgentStopReason =
+  | 'completed'
+  | 'timed_out'
+  | 'cancelled'
+  | 'max_steps'
+  | 'interrupted'
+  | 'error';
+
+export type AgentErrorSource =
+  | 'upstream_llm'
+  | 'backend_api'
+  | 'tool'
+  | 'internal';
+
+export interface ToolSpillMeta {
+  spillId: string;
+  totalChars: number;
+  omittedChars: number;
+}
+
 export interface MessageAttachment {
   id: string;
   name: string;
@@ -169,12 +189,16 @@ export type MessagePart =
       input?: Record<string, unknown>;
       output?: Record<string, unknown>;
       error?: string;
+      spilled?: ToolSpillMeta;
+      advisory?: string;
     }
   | {
       type: 'agent-handoff';
       to: string;
       parallel?: boolean;
       status: 'calling' | 'done' | 'error';
+      stopReason?: AgentStopReason;
+      errorSource?: AgentErrorSource;
     }
   | {
       type: 'hitl';
@@ -203,6 +227,8 @@ export interface FluxMessage {
   actions?: AgentAction[];
   widgets?: ResponseWidget[];
   agent?: string;
+  stopReason?: AgentStopReason;
+  errorSource?: AgentErrorSource;
   createdAt?: string;
   selectionContext?: SelectionContextSnapshot;
 }

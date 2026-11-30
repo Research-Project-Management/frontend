@@ -28,8 +28,8 @@ const TABS: ReadonlyArray<{
   label: string;
   icon: typeof BookOpen;
 }> = [
-  { id: 'library', label: 'Paper Library', icon: BookOpen },
-  { id: 'uploaded', label: 'Uploaded Docs', icon: Database },
+  { id: 'library', label: 'Library papers', icon: BookOpen },
+  { id: 'uploaded', label: 'Uploaded files', icon: Database },
 ];
 
 export function ContextPicker({
@@ -94,7 +94,7 @@ export function ContextPicker({
       <DialogContent className="max-w-3xl h-[80vh] max-h-[680px] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-4 pb-0 border-b border-border shrink-0">
           <DialogTitle className="text-15 font-semibold text-foreground">
-            Attach Context
+            Attach sources
           </DialogTitle>
 
           <div className="flex items-center gap-4 pt-2.5 -mb-px">
@@ -148,8 +148,8 @@ export function ContextPicker({
         <div className="px-5 py-3 border-t border-border flex items-center justify-between bg-muted/20 shrink-0">
           <span className="text-12 text-muted-foreground">
             {pending.size > 0
-              ? `${pending.size} context item${pending.size === 1 ? '' : 's'} selected`
-              : 'Click or double-click items to attach'}
+              ? `${pending.size} ${pending.size === 1 ? 'source' : 'sources'} selected`
+              : 'Select papers or uploaded files to attach'}
           </span>
           <div className="flex items-center gap-2">
             <Button

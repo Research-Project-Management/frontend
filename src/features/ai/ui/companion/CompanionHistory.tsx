@@ -3,7 +3,6 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, FolderKanban, Globe, Search, SquarePen, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { aiNotify } from '../../engine/notify';
 import { threadPool } from '../../engine/pool';
 import {
   useAiSessions,
@@ -70,7 +69,6 @@ export function CompanionHistory({
     if (activeChatId === id) {
       setActiveChatId(null);
     }
-    aiNotify.chatDeleted();
   };
 
   const handleRename = async (id: string, title: string) => {

@@ -2,62 +2,84 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { copyToClipboard } from '@/shared/lib/utils';
+import { cn } from '@/shared/lib/utils';
 import {
   FileText,
   BookOpen,
-  Paperclip,
   Link2,
   ExternalLink,
   Plus,
-  Trash2,
   Upload,
-  Globe,
+  X,
   Loader2,
-  Search,
   Check,
 } from 'lucide-react';
+import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Button } from '@/shared/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/shared/components/ui/command';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/shared/components/ui/dialog';
 import { usePages } from '@/features/pages/hooks/use-page';
 import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import { useUploadFilesWithToast } from '@/features/projects/project-id/work-items/hooks/use-attachment';
 import type {
-  AttachPageItem,
-  AttachPaperItem,
-  AttachFileItem,
-  AttachLinkItem,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import type {
   Attachment,
   AttachCenterData,
   AttachmentsProps,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   getAttachmentTypeLabel,
   formatAttachmentMeta,
-} from '@/features/projects/project-id/work-items/utils/modal.utils';
-import { normalizeAttachments } from '@/features/projects/project-id/work-items/utils/modal.utils';
+  normalizeAttachments,
+} from '@/features/projects/project-id/work-items/utils/modal';
 
 export type { Attachment, AttachCenterData, AttachmentsProps };
 
+function formatLinkDomain(url: string): string {
+  let hostname = url;
+  try {
+    hostname = new URL(url).hostname.replace(/^www\./, '');
+  } catch (_err) {
+    // Fallback to raw URL when hostname parsing fails
+  }
+  return hostname;
+}
+
 export function Attachments({
   attachments,
-  itemId,
+  itemId: _itemId,
   projectId,
-  onRenameAttachment,
+  onRenameAttachment: _onRenameAttachment,
   onRemoveAttachment,
   onAttachPage,
   onDetachPage,
   onAttachPaper,
   onDetachPaper,
-  onAttachFile, onAttachFiles,
+  onAttachFile,
+  onAttachFiles,
   onDetachFile,
   onAttachLink,
   onDetachLink,
-  onCommentAttachment,
-  onDownloadAttachment,
+  onCommentAttachment: _onCommentAttachment,
+  onDownloadAttachment: _onDownloadAttachment,
+  hideWhenEmpty = false,
+  openDialogType,
+  onOpenDialogTypeChange,
+  triggerFileUploadRef,
   isReadOnly = false,
 }: AttachmentsProps) {
   // Normalize attachments input (supporting both structured object and legacy flat array)
@@ -66,12 +88,27 @@ export function Attachments({
     [attachments],
   );
 
-  const [activeTab, setActiveTab] = useState<'pages' | 'papers' | 'files' | 'links'>('pages');
-
   // Dialog states for attaching
-  const [openPageDialog, setOpenPageDialog] = useState(false);
-  const [openPaperDialog, setOpenPaperDialog] = useState(false);
-  const [openLinkDialog, setOpenLinkDialog] = useState(false);
+  const [internalPageOpen, setInternalPageOpen] = useState(false);
+  const [internalPaperOpen, setInternalPaperOpen] = useState(false);
+  const [internalLinkOpen, setInternalLinkOpen] = useState(false);
+
+  const openPageDialog = internalPageOpen || openDialogType === 'page';
+  const openPaperDialog = internalPaperOpen || openDialogType === 'paper';
+  const openLinkDialog = internalLinkOpen || openDialogType === 'link';
+
+  const setOpenPageDialog = (next: boolean) => {
+    setInternalPageOpen(next);
+    if (!next && openDialogType === 'page') onOpenDialogTypeChange?.(null);
+  };
+  const setOpenPaperDialog = (next: boolean) => {
+    setInternalPaperOpen(next);
+    if (!next && openDialogType === 'paper') onOpenDialogTypeChange?.(null);
+  };
+  const setOpenLinkDialog = (next: boolean) => {
+    setInternalLinkOpen(next);
+    if (!next && openDialogType === 'link') onOpenDialogTypeChange?.(null);
+  };
 
   // Attach Page State
   const { data: rawProjectPages = [], isLoading: loadingPages } = usePages(
@@ -141,18 +178,46 @@ export function Attachments({
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [uploadingFiles, setUploadingFiles] = useState(false);
 
+  React.useEffect(() => {
+    if (!triggerFileUploadRef) return;
+    triggerFileUploadRef.current = () => fileInputRef.current?.click();
+    return () => {
+      triggerFileUploadRef.current = null;
+    };
+  }, [triggerFileUploadRef]);
+
   const handleDirectFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     const fileList = Array.from(files);
     setUploadingFiles(true);
+    let results: Array<{ file: File; url: string; fileId?: string }> | null = null;
     try {
-      const results = await uploadFilesWithToast(fileList, {
+      results = await uploadFilesWithToast(fileList, {
+        projectId,
         showSuccessToast: true,
         successMessage: 'File attached successfully',
         errorMessage: 'Failed to upload file',
       });
-      if (onAttachFiles) { onAttachFiles(results.map(({ file: f, url: uploadedUrl, fileId }) => ({ name: f.name, url: uploadedUrl, size: f.size, type: f.type, fileId }))); } else results.forEach(({ file: f, url: uploadedUrl, fileId }) => {
+    } catch (_err) {
+      // Toast already handled by uploadFilesWithToast
+    } finally {
+      setUploadingFiles(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+    if (!results) return;
+    if (onAttachFiles) {
+      onAttachFiles(
+        results.map(({ file: f, url: uploadedUrl, fileId }) => ({
+          name: f.name,
+          url: uploadedUrl,
+          size: f.size,
+          type: f.type,
+          fileId,
+        }))
+      );
+    } else {
+      results.forEach(({ file: f, url: uploadedUrl, fileId }) => {
         onAttachFile?.({
           name: f.name,
           url: uploadedUrl,
@@ -161,11 +226,6 @@ export function Attachments({
           fileId,
         });
       });
-    } catch {
-      // Toast already handled by uploadFilesWithToast
-    } finally {
-      setUploadingFiles(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -228,9 +288,9 @@ export function Attachments({
     let title = linkTitle.trim();
     if (!title) {
       try {
-        const parsed = new URL(url);
-        title = parsed.hostname.replace(/^www\./, '');
-      } catch {
+        title = new URL(url).hostname.replace(/^www\./, '');
+      } catch (_err) {
+        // Fallback to raw URL when hostname parsing fails
         title = url;
       }
     }
@@ -249,521 +309,366 @@ export function Attachments({
   const linksCount = normalized.links?.length || 0;
   const totalAttachments = pagesCount + papersCount + filesCount + linksCount;
 
+  if (totalAttachments === 0 && isReadOnly) {
+    return null;
+  }
+
+  const showSection = !hideWhenEmpty || totalAttachments > 0 || uploadingFiles;
+
+  const cardClass =
+    'group flex items-center justify-between gap-2.5 rounded-md border border-border bg-background hover:bg-muted/40 px-2.5 py-1.5 transition-colors shadow-none';
+  const iconTileClass =
+    'flex size-7 shrink-0 items-center justify-center rounded-sm bg-muted/70 border border-border/60 text-muted-foreground';
+
   return (
-    <div className="mt-8 border-t border-border pt-6">
-      {/* Attach Center Header & Section Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-1.5">
-          <span className="text-12 font-medium text-foreground tracking-tight">Attachments</span>
+    <>
+      {!isReadOnly && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          aria-label="Upload attachment files"
+          className="hidden"
+          onChange={handleDirectFileUpload}
+        />
+      )}
+
+      {showSection && (
+        <div className="rounded-md border border-border bg-background overflow-hidden">
+          {/* Compact Section Header with Unified Plus Action Menu */}
+          <div
+            className={cn(
+              'flex items-center justify-between gap-2 px-3 h-8 bg-muted/25',
+              totalAttachments > 0 && 'border-b border-border/70',
+            )}
+          >
+            <div className="flex items-center gap-1.5">
+              <span className="text-12 font-medium text-foreground tracking-tight">Attachments</span>
+              {totalAttachments > 0 && (
+                <span className="text-11 font-mono text-muted-foreground tabular-nums">
+                  {totalAttachments}
+                </span>
+              )}
+            </div>
+
+            {!isReadOnly && (
+              <div className="flex items-center gap-1.5">
+                {uploadingFiles && (
+                  <span className="inline-flex items-center gap-1 text-11 text-muted-foreground select-none">
+                    <Loader2 className="size-3 animate-spin shrink-0" />
+                    <span>Uploading...</span>
+                  </span>
+                )}
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={uploadingFiles}
+                      aria-label="Add attachment"
+                      title="Add attachment"
+                      className="size-6 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 shadow-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <Plus className="size-3.5 shrink-0" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-48 rounded-md border border-border p-1 bg-popover shadow-overlay"
+                  >
+                    <DropdownMenuItem
+                      onSelect={() => setOpenPageDialog(true)}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <FileText className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>Editor page</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setOpenPaperDialog(true)}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <BookOpen className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>Research paper</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => fileInputRef.current?.click()}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <Upload className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>Upload file</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setOpenLinkDialog(true)}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <Link2 className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>External link</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+          </div>
+
+          {/* Structured 2-Column Attachment Cards (shown only when attachments exist) */}
           {totalAttachments > 0 && (
-            <span className="text-11 font-mono font-medium text-foreground px-1.5 py-0.5 rounded bg-muted tabular-nums">
-              {totalAttachments}
-            </span>
-          )}
-        </div>
-
-        {/* Tab Switcher */}
-        <div className="flex items-center rounded-md border border-border bg-muted p-0.5 text-xs font-medium">
-          <button
-            type="button"
-            onClick={() => setActiveTab('pages')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'pages'
-                ? 'bg-background text-foreground font-semibold'
-                : 'text-foreground/80 hover:text-foreground'
-            }`}
-          >
-            <FileText className="size-3.5 shrink-0 text-foreground" />
-            <span>Pages</span>
-            {pagesCount > 0 && (
-              <span className="ml-0.5 rounded-md bg-muted px-1.5 py-0.5 text-10 font-semibold text-foreground">
-                {pagesCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('papers')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'papers'
-                ? 'bg-background text-foreground font-semibold'
-                : 'text-foreground/80 hover:text-foreground'
-            }`}
-          >
-            <BookOpen className="size-3.5 shrink-0 text-foreground" />
-            <span>Papers</span>
-            {papersCount > 0 && (
-              <span className="ml-0.5 rounded-md bg-muted px-1.5 py-0.5 text-10 font-semibold text-foreground">
-                {papersCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('files')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'files'
-                ? 'bg-background text-foreground font-semibold'
-                : 'text-foreground/80 hover:text-foreground'
-            }`}
-          >
-            <Paperclip className="size-3.5 shrink-0 text-foreground" />
-            <span>Files</span>
-            {filesCount > 0 && (
-              <span className="ml-0.5 rounded-md bg-muted px-1.5 py-0.5 text-10 font-semibold text-foreground">
-                {filesCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('links')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'links'
-                ? 'bg-background text-foreground shadow-none font-semibold'
-                : 'text-foreground/80 hover:text-foreground'
-            }`}
-          >
-            <Link2 className="size-3.5 shrink-0 text-foreground" />
-            <span>Links</span>
-            {linksCount > 0 && (
-              <span className="ml-0.5 rounded-md bg-muted px-1.5 py-0.5 text-10 font-semibold text-foreground">
-                {linksCount}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* ── TAB 1: EDITOR PAGES (Academic / LaTeX Editor Manuscripts) ─────── */}
-      {activeTab === 'pages' && (
-        <div className="space-y-2">
-          {pagesCount === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-6 px-4 text-center">
-              <FileText className="size-8 text-foreground/70 mb-2 shrink-0" />
-              <p className="text-xs text-foreground/70 font-medium">No Editor Pages attached</p>
-              <p className="text-11 text-foreground/70 mt-0.5">
-                Link LaTeX chapters, manuscripts, or research drafts to this work item.
-              </p>
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpenPageDialog(true)}
-                  className="mt-3 h-7 text-xs gap-1.5 text-foreground hover:bg-muted"
-                >
-                  <Plus className="size-3.5 shrink-0 text-foreground" />
-                  Attach Page
-                </Button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                {normalized.pages?.map((page) => (
-                  <div
-                    key={page.id}
-                    className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card p-2.5 transition-colors hover:bg-muted"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                        <FileText className="size-4 shrink-0 text-foreground" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-foreground">
-                          {page.title}
-                        </p>
-                        <p className="text-10 text-foreground/70">
-                          {formatAttachmentMeta(page.addedAt)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <Link
-                        href={projectId ? `/projects/${projectId}/pages/${page.id}` : `/pages/${page.id}`}
-                        target="_blank"
-                        className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors shrink-0"
-                        title={projectId ? "Open Page in Project" : "Open in LaTeX Editor"}
-                      >
-                        <ExternalLink className="size-3.5 shrink-0 text-foreground" />
-                      </Link>
-                      {!isReadOnly && (
-                        <button
-                          type="button"
-                          onClick={() => onDetachPage?.(((page as { pageId?: string; id?: string }).pageId || page.id || ''))}
-                          className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                          title="Detach Page"
-                        >
-                          <Trash2 className="size-3.5 shrink-0 text-foreground" />
-                        </button>
-                      )}
-                    </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5">
+          {normalized.pages?.map((page) => {
+            const targetPageId =
+              (page as { pageId?: string; id?: string }).pageId || page.id || '';
+            const pageHref = projectId
+              ? `/projects/${projectId}/pages/${targetPageId}`
+              : `/pages/${targetPageId}`;
+            const pageMeta = page.addedAt ? formatAttachmentMeta(page.addedAt) : '';
+            return (
+              <div key={page.id || targetPageId} className={cardClass}>
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className={iconTileClass}>
+                    <FileText className="size-3.5 shrink-0" />
                   </div>
-                ))}
-              </div>
-
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setOpenPageDialog(true)}
-                  className="h-7 text-xs gap-1 text-foreground hover:bg-muted mt-1"
-                >
-                  <Plus className="size-3.5 shrink-0 text-foreground" />
-                  Attach Another Page
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ── TAB 2: RESEARCH PAPERS (Library Citations) ────────────────────── */}
-      {activeTab === 'papers' && (
-        <div className="space-y-2">
-          {papersCount === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-6 px-4 text-center">
-              <BookOpen className="size-8 text-foreground/70 mb-2 shrink-0" />
-              <p className="text-xs text-foreground/70 font-medium">No Research Papers attached</p>
-              <p className="text-11 text-foreground/70 mt-0.5">
-                Link reference citations with DOI and BibTeX keys.
-              </p>
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpenPaperDialog(true)}
-                  className="mt-3 h-7 text-xs gap-1.5 text-foreground hover:bg-muted"
-                >
-                  <Plus className="size-3.5 shrink-0 text-foreground" />
-                  Attach Paper
-                </Button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                {normalized.papers?.map((paper) => (
-                  <div
-                    key={paper.id}
-                    className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card p-2.5 transition-colors hover:bg-muted"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                        <BookOpen className="size-4 shrink-0 text-foreground" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-foreground">
-                          {paper.title}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          {paper.citationKey && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void copyToClipboard(paper.citationKey!);
-                              }}
-                              className="font-mono text-11 px-1.5 py-0.5 rounded-sm bg-muted border border-border text-foreground hover:bg-muted/80 transition-colors cursor-pointer select-all"
-                              title="Click to copy citation key"
-                            >
-                              @{paper.citationKey}
-                            </button>
-                          )}
-                          {paper.doi && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void copyToClipboard(paper.doi!);
-                              }}
-                              className="font-mono text-11 px-1.5 py-0.5 rounded-sm bg-muted border border-border text-foreground hover:bg-muted/80 transition-colors cursor-pointer select-all"
-                              title="Click to copy DOI"
-                            >
-                              DOI: {paper.doi}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      {paper.doi ? (
-                        <a
-                          href={`https://doi.org/${paper.doi}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors shrink-0"
-                          title="Open DOI resolver"
-                        >
-                          <ExternalLink className="size-3.5 shrink-0 text-foreground" />
-                        </a>
-                      ) : ((paper as { paperId?: string; id?: string }).paperId || paper.id) ? (
-                        <Link
-                          href={`/library/papers/${(paper as { paperId?: string; id?: string }).paperId || paper.id}`}
-                          target="_blank"
-                          className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors shrink-0"
-                          title="Open in Library"
-                        >
-                          <ExternalLink className="size-3.5 shrink-0 text-foreground" />
-                        </Link>
-                      ) : null}
-
-                      {!isReadOnly && (
-                        <button
-                          type="button"
-                          onClick={() => onDetachPaper?.(((paper as { paperId?: string; id?: string }).paperId || paper.id || ''))}
-                          className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                          title="Detach Paper"
-                        >
-                          <Trash2 className="size-3.5 shrink-0 text-foreground" />
-                        </button>
-                      )}
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={pageHref}
+                      target="_blank"
+                      className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
+                    >
+                      {page.title}
+                    </Link>
+                    <p className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
+                      {pageMeta ? `Editor page · ${pageMeta}` : 'Editor page'}
+                    </p>
                   </div>
-                ))}
-              </div>
-
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setOpenPaperDialog(true)}
-                  className="h-7 text-xs gap-1 text-foreground hover:bg-muted mt-1"
-                >
-                  <Plus className="size-3.5 shrink-0 text-foreground" />
-                  Attach Another Paper
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ── TAB 3: FILES (Data, Media & Assets) ────────────────────────────── */}
-      {activeTab === 'files' && (
-        <div className="space-y-2">
-          {!isReadOnly && (
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={handleDirectFileUpload}
-            />
-          )}
-          {filesCount === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-6 px-4 text-center">
-              <Paperclip className="size-8 text-foreground/70 mb-2 shrink-0" />
-              <p className="text-xs text-foreground/70 font-medium">No files attached</p>
-              <p className="text-11 text-foreground/70 mt-0.5">
-                Upload experimental datasets, figures, or document assets.
-              </p>
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={uploadingFiles}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="mt-3 h-7 text-xs gap-1.5 text-foreground hover:bg-muted"
-                >
-                  {uploadingFiles ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin shrink-0" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="size-3.5 shrink-0 text-foreground" />
-                      Upload File
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <>
-              {!isReadOnly && (
-                <div className="flex justify-end mb-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={uploadingFiles}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="h-7 text-xs gap-1.5 text-foreground hover:bg-muted"
-                  >
-                    {uploadingFiles ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin shrink-0" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="size-3.5 shrink-0 text-foreground" />
-                        Upload File
-                      </>
-                    )}
-                  </Button>
                 </div>
-              )}
-              <div className="space-y-1.5">
-              {normalized.files?.map((item) => (
-                <div
-                  key={item.id}
-                  className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card p-2.5 transition-colors hover:bg-muted"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-10 font-semibold text-foreground border border-border">
-                      {getAttachmentTypeLabel(item)}
-                    </div>
-                    <div className="min-w-0 flex-1">
+
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
+                  <Link
+                    href={pageHref}
+                    target="_blank"
+                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    title={projectId ? 'Open Page in Project' : 'Open in LaTeX Editor'}
+                    aria-label={`Open page ${page.title}`}
+                  >
+                    <ExternalLink className="size-3.5 shrink-0" />
+                  </Link>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => onDetachPage?.(targetPageId)}
+                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer"
+                      title="Detach Page"
+                      aria-label={`Detach page ${page.title}`}
+                    >
+                      <X className="size-3.5 shrink-0" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {normalized.papers?.map((paper) => {
+            const targetPaperId =
+              (paper as { paperId?: string; id?: string }).paperId || paper.id || '';
+            const paperHref = paper.doi
+              ? `https://doi.org/${paper.doi}`
+              : targetPaperId
+                ? `/library/papers/${targetPaperId}`
+                : null;
+            const paperSubtitle =
+              [
+                paper.citationKey ? `@${paper.citationKey}` : null,
+                paper.doi ? `DOI ${paper.doi}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Research paper';
+
+            return (
+              <div key={paper.id || targetPaperId} className={cardClass}>
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className={iconTileClass}>
+                    <BookOpen className="size-3.5 shrink-0" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {paper.doi ? (
                       <a
-                        href={item.url}
+                        href={`https://doi.org/${paper.doi}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="block truncate text-xs font-semibold text-foreground hover:underline"
-                        title={item.name}
+                        className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
                       >
-                        {item.name}
+                        {paper.title}
                       </a>
-                      <p className="text-10 text-foreground/70">
-                        {formatAttachmentMeta(item.uploadedAt || item.createdAt)}
-                      </p>
-                    </div>
+                    ) : paperHref ? (
+                      <Link
+                        href={paperHref}
+                        target="_blank"
+                        className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
+                      >
+                        {paper.title}
+                      </Link>
+                    ) : (
+                      <span className="block truncate text-12 font-medium text-foreground leading-snug">
+                        {paper.title}
+                      </span>
+                    )}
+                    <p className="truncate font-mono text-11 text-muted-foreground leading-tight mt-0.5">
+                      {paperSubtitle}
+                    </p>
                   </div>
+                </div>
 
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
+                  {paper.doi ? (
+                    <a
+                      href={`https://doi.org/${paper.doi}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      title="Open DOI resolver"
+                      aria-label={`Open DOI for ${paper.title}`}
+                    >
+                      <ExternalLink className="size-3.5 shrink-0" />
+                    </a>
+                  ) : targetPaperId ? (
+                    <Link
+                      href={`/library/papers/${targetPaperId}`}
+                      target="_blank"
+                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      title="Open in Library"
+                      aria-label={`Open ${paper.title} in Library`}
+                    >
+                      <ExternalLink className="size-3.5 shrink-0" />
+                    </Link>
+                  ) : null}
+
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => onDetachPaper?.(targetPaperId)}
+                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer"
+                      title="Detach Paper"
+                      aria-label={`Detach paper ${paper.title}`}
+                    >
+                      <X className="size-3.5 shrink-0" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {normalized.files?.map((item) => {
+            const typeLabel = getAttachmentTypeLabel(item);
+            const rawTime = item.uploadedAt || item.createdAt;
+            const metaText = rawTime ? formatAttachmentMeta(rawTime) : '';
+            const sizeLabel =
+              typeof item.size === 'number'
+                ? `${Math.max(1, Math.round(item.size / 1024))} KB`
+                : item.size || typeLabel;
+            const subtitleParts = [sizeLabel, metaText].filter(Boolean);
+            return (
+              <div key={item.id || item.url} className={cardClass}>
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className={cn(iconTileClass, 'px-1 text-9 font-mono font-medium uppercase tracking-tight')}>
+                    {typeLabel}
+                  </div>
+                  <div className="min-w-0 flex-1">
                     <a
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors"
-                      title="Open file"
+                      className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
+                      title={item.name}
                     >
-                      <ExternalLink className="size-3.5 shrink-0 text-foreground" />
+                      {item.name}
                     </a>
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const id = item.id;
-                          if (!id) return;
-                          if (onDetachFile) onDetachFile(id);
-                          else if (onRemoveAttachment) onRemoveAttachment(id);
-                        }}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                        title="Remove file"
-                      >
-                        <Trash2 className="size-3.5 shrink-0 text-foreground" />
-                      </button>
-                    )}
+                    <p className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
+                      {subtitleParts.join(' · ')}
+                    </p>
                   </div>
                 </div>
-              ))}
-            </div>
-          </>
-        )}
-        </div>
-      )}
 
-      {/* ── TAB 4: EXTERNAL LINKS ─────────────────────────────────────────── */}
-      {activeTab === 'links' && (
-        <div className="space-y-2">
-          {linksCount === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-6 px-4 text-center">
-              <Globe className="size-8 text-foreground/70 mb-2 shrink-0" />
-              <p className="text-xs text-foreground/70 font-medium">No external links attached</p>
-              <p className="text-11 text-foreground/70 mt-0.5">
-                Attach ArXiv preprints, GitHub repositories, or journal articles.
-              </p>
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpenLinkDialog(true)}
-                  className="mt-3 h-7 text-xs gap-1.5 text-foreground hover:bg-muted"
-                >
-                  <Plus className="size-3.5 shrink-0 text-foreground" />
-                  Add Link
-                </Button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                {normalized.links?.map((link, idx) => (
-                  <div
-                    key={`${link.url}-${idx}`}
-                    className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card p-2.5 transition-colors hover:bg-muted"
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    title="Open file"
+                    aria-label={`Open file ${item.name}`}
                   >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                        <Link2 className="size-4 shrink-0 text-foreground" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-foreground">
-                          {link.title}
-                        </p>
-                        <a
-                          href={link.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block truncate text-10 text-foreground underline-offset-2 hover:underline"
-                        >
-                          {link.url}
-                        </a>
-                      </div>
-                    </div>
+                    <ExternalLink className="size-3.5 shrink-0" />
+                  </a>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = item.id;
+                        if (!id) return;
+                        if (onDetachFile) onDetachFile(id);
+                        else if (onRemoveAttachment) onRemoveAttachment(id);
+                      }}
+                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer"
+                      title="Remove file"
+                      aria-label={`Remove file ${item.name}`}
+                    >
+                      <X className="size-3.5 shrink-0" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
 
-                    <div className="flex items-center gap-1">
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors"
-                        title="Open Link"
-                      >
-                        <ExternalLink className="size-3.5 shrink-0 text-foreground" />
-                      </a>
-                      {!isReadOnly && (
-                        <button
-                          type="button"
-                          onClick={() => onDetachLink?.(idx)}
-                          className="inline-flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                          title="Remove Link"
-                        >
-                          <Trash2 className="size-3.5 shrink-0 text-foreground" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+          {normalized.links?.map((link, idx) => (
+            <div key={`${link.url}-${idx}`} className={cardClass}>
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className={iconTileClass}>
+                  <Link2 className="size-3.5 shrink-0" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
+                  >
+                    {link.title}
+                  </a>
+                  <p className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
+                    {formatLinkDomain(link.url)}
+                  </p>
+                </div>
               </div>
 
-              {!isReadOnly && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setOpenLinkDialog(true)}
-                  className="h-7 text-xs gap-1 text-foreground hover:bg-muted mt-1 rounded-md cursor-pointer"
+              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  title="Open Link"
+                  aria-label={`Open link ${link.title}`}
                 >
-                  <Plus className="size-3.5 shrink-0 text-foreground" />
-                  Add Another Link
-                </Button>
-              )}
-            </>
+                  <ExternalLink className="size-3.5 shrink-0" />
+                </a>
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onDetachLink?.(idx)}
+                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer"
+                    title="Remove Link"
+                    aria-label={`Remove link ${link.title}`}
+                  >
+                    <X className="size-3.5 shrink-0" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+            </div>
           )}
         </div>
       )}
@@ -787,25 +692,33 @@ export function Attachments({
                 <Loader2 className="size-5 animate-spin motion-reduce:animate-none text-foreground/70 shrink-0" />
               </div>
             ) : projectPages.length > 0 ? (
-              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                {projectPages.map((page) => (
-                  <button
-                    key={page.id}
-                    type="button"
-                    onClick={() => setSelectedPageId(page.id)}
-                    className={`w-full text-left p-2.5 rounded-md border text-13 flex items-center justify-between transition-colors cursor-pointer ${
-                      selectedPageId === page.id
-                        ? 'border-border bg-muted text-foreground font-semibold'
-                        : 'border-border hover:bg-muted text-foreground'
-                    }`}
-                  >
-                    <span className="truncate">{page.title}</span>
-                    {selectedPageId === page.id && (
-                      <span className="size-2 rounded-full bg-foreground shrink-0" />
-                    )}
-                  </button>
-                ))}
-              </div>
+              <Command className="rounded-md border border-border bg-popover text-popover-foreground">
+                <CommandInput placeholder="Search project pages..." className="h-8 text-xs" />
+                <CommandList className="max-h-56">
+                  <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+                    No matching pages found.
+                  </CommandEmpty>
+                  <CommandGroup className="p-1">
+                    {projectPages.map((page) => {
+                      const isSelected = selectedPageId === page.id;
+                      return (
+                        <CommandItem
+                          key={page.id}
+                          value={`${page.title} ${page.id}`}
+                          onSelect={() => setSelectedPageId(page.id)}
+                          className={cn(
+                            'flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-13 cursor-pointer',
+                            isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                          )}
+                        >
+                          <span className="truncate">{page.title}</span>
+                          {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
             ) : (
               <div className="space-y-2">
                 <p className="text-12 text-foreground/70">
@@ -864,116 +777,107 @@ export function Attachments({
           </DialogHeader>
 
           {/* Mode Switcher */}
-          <div className="flex items-center gap-1 border-b border-border pb-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setPaperDialogMode('library')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 relative before:absolute before:-inset-1 md:before:hidden ${
-                paperDialogMode === 'library'
-                  ? 'bg-muted text-foreground font-semibold'
-                  : 'text-foreground/80 hover:text-foreground'
-              }`}
+          <div className="border-b border-border pb-2 pt-1">
+            <Tabs
+              value={paperDialogMode}
+              onValueChange={(value) => setPaperDialogMode(value as 'library' | 'manual')}
             >
-              <BookOpen className="size-3.5 text-foreground" />
-              From Library
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaperDialogMode('manual')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 relative before:absolute before:-inset-1 md:before:hidden ${
-                paperDialogMode === 'manual'
-                  ? 'bg-muted text-foreground font-semibold'
-                  : 'text-foreground/80 hover:text-foreground'
-              }`}
-            >
-              <FileText className="size-3.5 text-foreground" />
-              Manual Entry
-            </button>
+              <TabsList className="h-8 p-0.5 bg-muted/60 border border-border rounded-md">
+                <TabsTrigger value="library" className="px-3 py-1 h-7 text-xs gap-1.5 cursor-pointer">
+                  <BookOpen className="size-3.5 shrink-0" />
+                  <span>From Library</span>
+                </TabsTrigger>
+                <TabsTrigger value="manual" className="px-3 py-1 h-7 text-xs gap-1.5 cursor-pointer">
+                  <FileText className="size-3.5 shrink-0" />
+                  <span>Manual Entry</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
           {paperDialogMode === 'library' ? (
-            <div className="space-y-3 py-2">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 size-3.5 text-foreground" />
-                <Input
+            <div className="py-2">
+              <Command shouldFilter={false} className="rounded-md border border-border bg-popover text-popover-foreground">
+                <CommandInput
                   placeholder="Search papers in library by title, author, DOI..."
                   value={paperSearchQuery}
-                  onChange={(e) => setPaperSearchQuery(e.target.value)}
-                  className="pl-8 h-8 text-13 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  onValueChange={setPaperSearchQuery}
+                  className="h-9 text-13"
                 />
-              </div>
+                <CommandList className="max-h-60">
+                  {loadingLibraryPapers ? (
+                    <div className="py-6 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                      <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                      Searching library...
+                    </div>
+                  ) : libraryPapers.length > 0 ? (
+                    <CommandGroup className="p-1.5 space-y-1">
+                      {libraryPapers.map((paper) => {
+                        const isSelected = selectedLibraryPaper?.id === paper.id;
+                        const authorsList = Array.isArray(paper.authors)
+                          ? paper.authors.join(', ')
+                          : typeof paper.authors === 'string'
+                          ? paper.authors
+                          : '';
+                        const doi = paper.doi;
+                        const citationKey = paper.citationKey || paper.extra?.citationKey;
 
-              <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
-                {loadingLibraryPapers ? (
-                  <div className="py-6 text-center text-xs text-foreground/70 flex items-center justify-center gap-2">
-                    <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-                    Searching library...
-                  </div>
-                ) : libraryPapers.length > 0 ? (
-                  libraryPapers.map((paper) => {
-                    const isSelected = selectedLibraryPaper?.id === paper.id;
-                    const authorsList = Array.isArray(paper.authors)
-                      ? paper.authors.join(', ')
-                      : typeof paper.authors === 'string'
-                      ? paper.authors
-                      : '';
-                    const doi = paper.doi;
-                    const citationKey = paper.citationKey || paper.extra?.citationKey;
-
-                    return (
-                      <div
-                        key={paper.id}
-                        onClick={() => setSelectedLibraryPaper(paper)}
-                        className={`p-2.5 rounded-md border text-13 cursor-pointer transition-all ${
-                          isSelected
-                            ? 'border-border bg-muted ring-1 ring-border'
-                            : 'border-border hover:bg-muted/60'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <h4 className="font-semibold text-foreground truncate">
-                              {paper.title || 'Untitled Paper'}
-                            </h4>
-                            {authorsList && (
-                              <p className="text-11 text-foreground/70 truncate mt-0.5">
-                                {authorsList}
-                              </p>
+                        return (
+                          <CommandItem
+                            key={paper.id}
+                            value={String(paper.id || paper.title)}
+                            onSelect={() => setSelectedLibraryPaper(paper)}
+                            className={cn(
+                              'p-2.5 rounded-md border text-13 cursor-pointer transition-colors items-start justify-between gap-2',
+                              isSelected
+                                ? 'border-primary/30 bg-primary/10 ring-1 ring-inset ring-primary/30'
+                                : 'border-border hover:bg-muted/60'
                             )}
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                              {paper.year && (
-                                <span className="font-mono text-11 px-1.5 py-0.5 rounded-sm bg-muted border border-border text-foreground">
-                                  {paper.year}
-                                </span>
+                          >
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-semibold text-foreground truncate">
+                                {paper.title || 'Untitled Paper'}
+                              </h4>
+                              {authorsList && (
+                                <p className="text-11 text-muted-foreground truncate mt-0.5">
+                                  {authorsList}
+                                </p>
                               )}
-                              {doi && (
-                                <span className="font-mono text-11 px-1.5 py-0.5 rounded-sm bg-muted border border-border text-foreground">
-                                  DOI: {doi}
-                                </span>
-                              )}
-                              {citationKey && (
-                                <span className="font-mono text-11 px-1.5 py-0.5 rounded-sm bg-muted border border-border text-foreground">
-                                  @{citationKey}
-                                </span>
-                              )}
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                {paper.year && (
+                                  <ArchivalTag value={String(paper.year)} copyable={false} borderless={false}>
+                                    {paper.year}
+                                  </ArchivalTag>
+                                )}
+                                {doi && (
+                                  <ArchivalTag value={doi} type="doi" copyable={false} borderless={false}>
+                                    DOI: {doi}
+                                  </ArchivalTag>
+                                )}
+                                {citationKey && (
+                                  <ArchivalTag value={citationKey} type="bibtex" copyable={false} borderless={false}>
+                                    @{citationKey}
+                                  </ArchivalTag>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                          {isSelected && (
-                            <Check className="size-4 text-foreground shrink-0 mt-0.5" />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="py-6 text-center text-xs text-foreground/70">
-                    <p>No papers found matching query.</p>
-                    <p className="text-11 mt-1">
-                      Use the &quot;Manual Entry&quot; tab above if the paper is not in your library.
-                    </p>
-                  </div>
-                )}
-              </div>
+                            {isSelected && (
+                              <Check className="size-4 text-primary shrink-0 mt-0.5" />
+                            )}
+                          </CommandItem>
+                        );
+                      })}
+                    </CommandGroup>
+                  ) : (
+                    <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">
+                      <p>No papers found matching query.</p>
+                      <p className="text-11 mt-1">
+                        Use the &quot;Manual Entry&quot; tab above if the paper is not in your library.
+                      </p>
+                    </CommandEmpty>
+                  )}
+                </CommandList>
+              </Command>
             </div>
           ) : (
             <div className="space-y-3 py-2">
@@ -1103,7 +1007,7 @@ export function Attachments({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 

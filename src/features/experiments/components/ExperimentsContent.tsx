@@ -222,13 +222,15 @@ export function ExperimentsContent() {
               key={row.label}
               className={cn('h-8', hasDiff && 'bg-warning/5')}
             >
-              <td className="px-3 font-medium text-muted-foreground border-r border-border flex items-center justify-between h-8">
-                <span>{row.label}</span>
-                {hasDiff && (
-                  <span className="text-10 px-1.5 py-0.5 rounded bg-muted text-foreground font-medium">
-                    diff
-                  </span>
-                )}
+              <td className="px-3 font-medium text-muted-foreground border-r border-border align-middle">
+                <div className="flex items-center justify-between gap-2 h-8">
+                  <span>{row.label}</span>
+                  {hasDiff && (
+                    <span className="text-10 px-1.5 py-0.5 rounded bg-muted text-foreground font-medium shrink-0">
+                      diff
+                    </span>
+                  )}
+                </div>
               </td>
               {effectiveCompared.map((r) => (
                 <td
@@ -415,7 +417,7 @@ export function ExperimentsContent() {
 
         {/* Secondary Element: Trajectory Curves */}
         <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="p-3.5 rounded-lg border border-border bg-background">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none">
             <div className="flex items-center justify-between mb-2">
               <span className="text-12 font-semibold text-foreground">
                 Validation F1 Across Epochs
@@ -491,7 +493,7 @@ export function ExperimentsContent() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg border border-border bg-background">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none">
             <div className="flex items-center justify-between mb-2">
               <span className="text-12 font-semibold text-foreground">
                 Training Loss Convergence
@@ -647,7 +649,7 @@ export function ExperimentsContent() {
 
         {/* Secondary Element: Parameter Importance + Parallel Coordinates */}
         <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="p-3.5 rounded-lg border border-border bg-background">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-12 font-semibold text-foreground">
                 Parameter Importance
@@ -696,7 +698,7 @@ export function ExperimentsContent() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg border border-border bg-background flex flex-col justify-between">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none flex flex-col justify-between">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-12 font-semibold text-foreground">
                 Parallel Coordinates
@@ -828,7 +830,7 @@ export function ExperimentsContent() {
           return (
             <div
               key={proto.id}
-              className="rounded-lg border border-border bg-background overflow-hidden"
+              className="rounded-md border border-border bg-card shadow-none overflow-hidden"
             >
               <div className="p-3.5 border-b border-border bg-muted/20 flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -943,7 +945,7 @@ export function ExperimentsContent() {
       <div className="flex flex-col h-full w-full overflow-y-auto bg-background">
         {/* Primary Element: Pipeline Stages Table flush with Topbar */}
         <div className="w-full overflow-x-auto border-b border-border">
-          <table className="w-full border-collapse text-left text-12">
+          <table className="w-full min-w-[720px] border-collapse text-left text-12">
             <thead className="sticky top-0 z-10 bg-background select-none">
               <tr className="h-8 border-b border-border text-foreground font-medium">
                 <th className="pl-3 pr-3 h-8 w-20">Stage</th>
@@ -984,7 +986,7 @@ export function ExperimentsContent() {
 
         {/* Secondary Element: Runtime Specs & Pinned Dependencies */}
         <div className="p-4 space-y-4">
-          <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-3">
+          <div className="p-3 rounded-md border border-border bg-card shadow-none flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0 font-mono text-12 text-foreground">
               <Terminal
                 className="size-4 text-muted-foreground shrink-0"
@@ -1009,7 +1011,7 @@ export function ExperimentsContent() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="p-3.5 rounded-lg border border-border bg-background space-y-2 text-12">
+            <div className="p-3.5 rounded-md border border-border bg-card shadow-none space-y-2 text-12">
               <div className="font-semibold text-foreground flex items-center gap-2">
                 <Cpu className="size-4" strokeWidth={1.5} />
                 <span>Container Runtime</span>
@@ -1051,11 +1053,11 @@ export function ExperimentsContent() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg border border-border bg-background space-y-2 text-12">
+            <div className="p-3.5 rounded-md border border-border bg-card shadow-none space-y-2 text-12">
               <div className="font-semibold text-foreground">
                 Pinned Dependencies
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
                 {MOCK_REPRO_CAPSULE.packages.map((pkg) => (
                   <div
                     key={pkg}
@@ -1076,64 +1078,66 @@ export function ExperimentsContent() {
   if (activeView === 'raw-corpus') {
     return (
       <div className="flex flex-col h-full w-full overflow-y-auto bg-background">
-        <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 bg-background select-none">
-            <tr className="h-8 text-foreground font-medium text-12 border-b border-border">
-              <th className="pl-3 pr-3 h-8">Dataset</th>
-              <th className="px-3 h-8">Version</th>
-              <th className="px-3 h-8">Format</th>
-              <th className="px-3 h-8">SHA256</th>
-              <th className="px-3 h-8 text-right">Records</th>
-              <th className="px-3 h-8 text-right">Size</th>
-              <th className="px-3 h-8 text-right">Runs</th>
-              <th className="px-3 h-8 text-right">Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            {datasets.map((ds) => (
-              <tr
-                key={ds.id}
-                onClick={() => setPreviewArtifactName('eval_predictions.csv')}
-                className="h-8 text-13 border-b border-border hover:bg-muted cursor-pointer transition-colors"
-              >
-                <td className="pl-3 pr-3 font-medium text-foreground">
-                  <div className="flex items-center gap-2">
-                    <Table2
-                      className="size-4 text-foreground shrink-0"
-                      strokeWidth={1.5}
-                    />
-                    <span className="truncate font-mono text-12">
-                      {ds.name}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-3 font-mono text-12">
-                  <span className="px-1.5 py-0.5 rounded bg-muted text-foreground">
-                    {ds.version}
-                  </span>
-                </td>
-                <td className="px-3 font-mono text-11 text-muted-foreground">
-                  {ds.format}
-                </td>
-                <td className="px-3 font-mono text-11 text-muted-foreground">
-                  {ds.sha256}
-                </td>
-                <td className="px-3 text-right font-mono tabular-nums text-12 text-foreground">
-                  {ds.rows}
-                </td>
-                <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
-                  {ds.size}
-                </td>
-                <td className="px-3 text-right font-mono tabular-nums text-12 text-foreground">
-                  {ds.linkedRunsCount}
-                </td>
-                <td className="px-3 text-right text-12 text-muted-foreground">
-                  {ds.updatedAt}
-                </td>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left">
+            <thead className="sticky top-0 z-10 bg-background select-none">
+              <tr className="h-8 text-foreground font-medium text-12 border-b border-border">
+                <th className="pl-3 pr-3 h-8">Dataset</th>
+                <th className="px-3 h-8">Version</th>
+                <th className="px-3 h-8">Format</th>
+                <th className="px-3 h-8">SHA256</th>
+                <th className="px-3 h-8 text-right">Records</th>
+                <th className="px-3 h-8 text-right">Size</th>
+                <th className="px-3 h-8 text-right">Runs</th>
+                <th className="px-3 h-8 text-right">Updated</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {datasets.map((ds) => (
+                <tr
+                  key={ds.id}
+                  onClick={() => setPreviewArtifactName('eval_predictions.csv')}
+                  className="h-8 text-13 border-b border-border hover:bg-muted cursor-pointer transition-colors"
+                >
+                  <td className="pl-3 pr-3 font-medium text-foreground">
+                    <div className="flex items-center gap-2">
+                      <Table2
+                        className="size-4 text-foreground shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span className="truncate font-mono text-12">
+                        {ds.name}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-3 font-mono text-12">
+                    <span className="px-1.5 py-0.5 rounded bg-muted text-foreground">
+                      {ds.version}
+                    </span>
+                  </td>
+                  <td className="px-3 font-mono text-11 text-muted-foreground">
+                    {ds.format}
+                  </td>
+                  <td className="px-3 font-mono text-11 text-muted-foreground">
+                    {ds.sha256}
+                  </td>
+                  <td className="px-3 text-right font-mono tabular-nums text-12 text-foreground">
+                    {ds.rows}
+                  </td>
+                  <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
+                    {ds.size}
+                  </td>
+                  <td className="px-3 text-right font-mono tabular-nums text-12 text-foreground">
+                    {ds.linkedRunsCount}
+                  </td>
+                  <td className="px-3 text-right text-12 text-muted-foreground">
+                    {ds.updatedAt}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
@@ -1142,69 +1146,71 @@ export function ExperimentsContent() {
   if (activeView === 'checkpoints') {
     return (
       <div className="flex flex-col h-full w-full overflow-y-auto bg-background">
-        <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 bg-background select-none">
-            <tr className="h-8 text-foreground font-medium text-12 border-b border-border">
-              <th className="pl-3 pr-3 h-8">Checkpoint</th>
-              <th className="px-3 h-8">Run</th>
-              <th className="px-3 h-8">Architecture</th>
-              <th className="px-3 h-8">Stage</th>
-              <th className="px-3 h-8 text-right">Val F1</th>
-              <th className="px-3 h-8 text-right">Size</th>
-              <th className="px-3 h-8 text-right">Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {checkpoints.map((ckpt) => (
-              <tr
-                key={ckpt.id}
-                onClick={() => {
-                  setSelectedRunId(ckpt.runId);
-                  setInspectorOpen(true);
-                  setPreviewArtifactName(ckpt.name);
-                }}
-                className="h-8 text-13 border-b border-border hover:bg-muted cursor-pointer transition-colors"
-              >
-                <td className="pl-3 pr-3 font-mono text-12 font-medium text-foreground">
-                  <div className="flex items-center gap-2">
-                    <Box
-                      className="size-4 text-foreground shrink-0"
-                      strokeWidth={1.5}
-                    />
-                    <span className="truncate">{ckpt.name}</span>
-                  </div>
-                </td>
-                <td className="px-3 font-mono text-12 text-foreground">
-                  {ckpt.runId}
-                </td>
-                <td className="px-3 text-12 text-foreground">
-                  {ckpt.architecture}
-                </td>
-                <td className="px-3 text-11">
-                  <span
-                    className={cn(
-                      'px-1.5 py-0.5 rounded font-medium',
-                      ckpt.stage === 'Production'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-foreground',
-                    )}
-                  >
-                    {ckpt.stage}
-                  </span>
-                </td>
-                <td className="px-3 text-right font-mono tabular-nums text-12 font-semibold text-foreground">
-                  {ckpt.f1Score.toFixed(2)}%
-                </td>
-                <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
-                  {ckpt.size}
-                </td>
-                <td className="px-3 text-right text-12 text-muted-foreground">
-                  {ckpt.updatedAt}
-                </td>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left">
+            <thead className="sticky top-0 z-10 bg-background select-none">
+              <tr className="h-8 text-foreground font-medium text-12 border-b border-border">
+                <th className="pl-3 pr-3 h-8">Checkpoint</th>
+                <th className="px-3 h-8">Run</th>
+                <th className="px-3 h-8">Architecture</th>
+                <th className="px-3 h-8">Stage</th>
+                <th className="px-3 h-8 text-right">Val F1</th>
+                <th className="px-3 h-8 text-right">Size</th>
+                <th className="px-3 h-8 text-right">Created</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {checkpoints.map((ckpt) => (
+                <tr
+                  key={ckpt.id}
+                  onClick={() => {
+                    setSelectedRunId(ckpt.runId);
+                    setInspectorOpen(true);
+                    setPreviewArtifactName(ckpt.name);
+                  }}
+                  className="h-8 text-13 border-b border-border hover:bg-muted cursor-pointer transition-colors"
+                >
+                  <td className="pl-3 pr-3 font-mono text-12 font-medium text-foreground">
+                    <div className="flex items-center gap-2">
+                      <Box
+                        className="size-4 text-foreground shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span className="truncate">{ckpt.name}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 font-mono text-12 text-foreground">
+                    {ckpt.runId}
+                  </td>
+                  <td className="px-3 text-12 text-foreground">
+                    {ckpt.architecture}
+                  </td>
+                  <td className="px-3 text-11">
+                    <span
+                      className={cn(
+                        'px-1.5 py-0.5 rounded font-medium',
+                        ckpt.stage === 'Production'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted text-foreground',
+                      )}
+                    >
+                      {ckpt.stage}
+                    </span>
+                  </td>
+                  <td className="px-3 text-right font-mono tabular-nums text-12 font-semibold text-foreground">
+                    {ckpt.f1Score.toFixed(2)}%
+                  </td>
+                  <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
+                    {ckpt.size}
+                  </td>
+                  <td className="px-3 text-right text-12 text-muted-foreground">
+                    {ckpt.updatedAt}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
@@ -1247,59 +1253,61 @@ export function ExperimentsContent() {
     ];
     return (
       <div className="flex flex-col h-full w-full overflow-y-auto bg-background">
-        <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 bg-background select-none">
-            <tr className="h-8 text-foreground font-medium text-12 border-b border-border">
-              <th className="pl-3 pr-3 h-8">Notebook</th>
-              <th className="px-3 h-8">Run</th>
-              <th className="px-3 h-8">Kernel</th>
-              <th className="px-3 h-8 text-right">Size</th>
-              <th className="px-3 h-8 text-right">Updated</th>
-              <th className="px-3 h-8 text-right">Preview</th>
-            </tr>
-          </thead>
-          <tbody>
-            {notebooks.map((nb) => (
-              <tr
-                key={nb.id}
-                onClick={() => {
-                  setSelectedRunId(nb.runId);
-                  setInspectorOpen(true);
-                  setPreviewArtifactName(nb.name);
-                }}
-                className="h-8 text-13 border-b border-border hover:bg-muted cursor-pointer transition-colors"
-              >
-                <td className="pl-3 pr-3 font-mono text-12 font-medium text-foreground">
-                  <div className="flex items-center gap-2">
-                    <FileCode2
-                      className="size-4 text-foreground shrink-0"
-                      strokeWidth={1.5}
-                    />
-                    <span>{nb.name}</span>
-                  </div>
-                </td>
-                <td className="px-3 font-mono text-12 text-foreground">
-                  {nb.runId}
-                </td>
-                <td className="px-3 font-mono text-11 text-muted-foreground">
-                  {nb.kernel}
-                </td>
-                <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
-                  {nb.size}
-                </td>
-                <td className="px-3 text-right text-12 text-muted-foreground">
-                  {nb.updated}
-                </td>
-                <td className="px-3 text-right">
-                  <span className="inline-flex items-center justify-end gap-1 text-12 text-muted-foreground hover:text-foreground">
-                    <Eye className="size-3.5" strokeWidth={1.5} />
-                    <span>Open</span>
-                  </span>
-                </td>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left">
+            <thead className="sticky top-0 z-10 bg-background select-none">
+              <tr className="h-8 text-foreground font-medium text-12 border-b border-border">
+                <th className="pl-3 pr-3 h-8">Notebook</th>
+                <th className="px-3 h-8">Run</th>
+                <th className="px-3 h-8">Kernel</th>
+                <th className="px-3 h-8 text-right">Size</th>
+                <th className="px-3 h-8 text-right">Updated</th>
+                <th className="px-3 h-8 text-right">Preview</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {notebooks.map((nb) => (
+                <tr
+                  key={nb.id}
+                  onClick={() => {
+                    setSelectedRunId(nb.runId);
+                    setInspectorOpen(true);
+                    setPreviewArtifactName(nb.name);
+                  }}
+                  className="h-8 text-13 border-b border-border hover:bg-muted cursor-pointer transition-colors"
+                >
+                  <td className="pl-3 pr-3 font-mono text-12 font-medium text-foreground">
+                    <div className="flex items-center gap-2">
+                      <FileCode2
+                        className="size-4 text-foreground shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span>{nb.name}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 font-mono text-12 text-foreground">
+                    {nb.runId}
+                  </td>
+                  <td className="px-3 font-mono text-11 text-muted-foreground">
+                    {nb.kernel}
+                  </td>
+                  <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
+                    {nb.size}
+                  </td>
+                  <td className="px-3 text-right text-12 text-muted-foreground">
+                    {nb.updated}
+                  </td>
+                  <td className="px-3 text-right">
+                    <span className="inline-flex items-center justify-end gap-1 text-12 text-muted-foreground hover:text-foreground">
+                      <Eye className="size-3.5" strokeWidth={1.5} />
+                      <span>Open</span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
@@ -1312,7 +1320,7 @@ export function ExperimentsContent() {
       <div className="flex flex-col h-full w-full overflow-y-auto bg-background">
         <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Panel 1: Val F1 Progression */}
-          <div className="p-3.5 rounded-lg border border-border bg-background">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
                 <TrendingUp
@@ -1415,7 +1423,7 @@ export function ExperimentsContent() {
           </div>
 
           {/* Panel 2: Train Loss Decay */}
-          <div className="p-3.5 rounded-lg border border-border bg-background">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none">
             <div className="flex items-center justify-between mb-2">
               <span className="text-12 font-semibold text-foreground">
                 train/cross_entropy_loss
@@ -1489,7 +1497,7 @@ export function ExperimentsContent() {
           </div>
 
           {/* Panel 3: Model Comparison Bar Chart */}
-          <div className="p-3.5 rounded-lg border border-border bg-background lg:col-span-2">
+          <div className="p-3.5 rounded-md border border-border bg-card shadow-none lg:col-span-2">
             <div className="flex items-center justify-between mb-3">
               <span className="text-12 font-semibold text-foreground">
                 Benchmark Summary
@@ -1562,22 +1570,22 @@ export function ExperimentsContent() {
   const batchBarPortal =
     checkedRunIds.length > 0 && typeof document !== 'undefined'
       ? createPortal(
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3 py-1.5 bg-background border border-border rounded-md select-none shadow-raised-200 animate-in fade-in slide-in-from-bottom-4 duration-200">
-            <span className="text-12 font-medium text-foreground px-1">
+          <div className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3 py-1.5 bg-background border border-border rounded-md select-none shadow-raised-200 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none animate-in fade-in slide-in-from-bottom-4 duration-200">
+            <span className="text-12 font-medium text-foreground px-1 whitespace-nowrap shrink-0">
               <span className="font-mono tabular-nums">
                 {checkedRunIds.length}
               </span>{' '}
               selected
             </span>
 
-            <div className="h-3.5 w-px bg-border mx-1" />
+            <div className="h-3.5 w-px bg-border mx-1 shrink-0" />
 
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => setActiveView('compare-runs')}
-              className="h-8 px-2.5 gap-1.5 text-12 font-normal text-foreground hover:bg-muted rounded-xs cursor-pointer transition-colors"
+              className="h-8 px-2.5 gap-1.5 text-12 font-normal text-foreground hover:bg-muted rounded-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <GitCompare className="size-3.5 shrink-0" strokeWidth={1.5} />
               <span>Compare</span>
@@ -1588,13 +1596,13 @@ export function ExperimentsContent() {
               variant="ghost"
               size="sm"
               onClick={() => setLatexModalOpen(true)}
-              className="h-8 px-2.5 gap-1.5 text-12 font-normal text-foreground hover:bg-muted rounded-xs cursor-pointer transition-colors"
+              className="h-8 px-2.5 gap-1.5 text-12 font-normal text-foreground hover:bg-muted rounded-xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="size-3.5 shrink-0" strokeWidth={1.5} />
               <span>Export LaTeX</span>
             </Button>
 
-            <div className="h-3.5 w-px bg-border mx-1" />
+            <div className="h-3.5 w-px bg-border mx-1 shrink-0" />
 
             <Button
               type="button"
@@ -1602,7 +1610,7 @@ export function ExperimentsContent() {
               size="icon"
               onClick={clearCheckedRuns}
               aria-label="Clear selection"
-              className="size-8 rounded-xs text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="size-8 rounded-xs text-foreground hover:bg-muted cursor-pointer transition-colors shrink-0"
             >
               <X className="size-3.5 shrink-0" strokeWidth={1.5} />
             </Button>
@@ -1615,7 +1623,7 @@ export function ExperimentsContent() {
     <div className="flex flex-col h-full w-full overflow-hidden bg-background relative">
       {/* Runs Table flush at y=44px matching Library */}
       <div className="flex-1 overflow-auto min-h-0">
-        <table className="w-full border-collapse text-left">
+        <table className="w-full min-w-[720px] border-collapse text-left">
           <thead className="sticky top-0 z-10 bg-background select-none">
             <tr className="h-8 text-foreground font-medium text-12">
               <th
@@ -1643,7 +1651,7 @@ export function ExperimentsContent() {
                       'relative size-5 flex items-center justify-center rounded shrink-0 cursor-pointer transition-opacity before:absolute before:-inset-1.5 md:before:hidden',
                       isAllSelected || checkedRunIds.length > 0
                         ? 'opacity-100'
-                        : 'opacity-0 hover:opacity-100 focus-within:opacity-100',
+                        : 'opacity-0 hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
                     )}
                   >
                     <Checkbox
@@ -1820,7 +1828,7 @@ export function ExperimentsContent() {
                       'cursor-pointer group text-13 h-8 transition-colors',
                       !isLast && 'border-b border-border',
                       isChecked
-                        ? 'bg-primary/10 font-medium'
+                        ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
                         : isSelected
                           ? 'bg-muted'
                           : 'hover:bg-muted',
@@ -1847,7 +1855,7 @@ export function ExperimentsContent() {
                           className={cn(
                             'relative size-5 flex items-center justify-center rounded shrink-0 cursor-pointer transition-opacity before:absolute before:-inset-1.5 md:before:hidden',
                             !isChecked &&
-                              'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+                              'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
                           )}
                         >
                           <Checkbox
@@ -1967,7 +1975,7 @@ export function ExperimentsContent() {
                             variant="ghost"
                             size="icon"
                             aria-label="Run actions"
-                            className="relative size-7 rounded-md text-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted transition-all cursor-pointer select-none before:absolute before:-inset-2 md:before:hidden"
+                            className="relative size-7 rounded-md text-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted [@media(hover:none)]:opacity-100 transition-all cursor-pointer select-none before:absolute before:-inset-2 md:before:hidden"
                           >
                             <MoreVertical
                               className="size-3.5 text-foreground"
@@ -1979,7 +1987,7 @@ export function ExperimentsContent() {
                           align="end"
                           sideOffset={4}
                           onCloseAutoFocus={(e) => e.preventDefault()}
-                          className="w-48 p-1.5 rounded-lg border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
+                          className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
                         >
                           <DropdownMenuItem
                             onClick={() => toggleStarRun(run.id)}

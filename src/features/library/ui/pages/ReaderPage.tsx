@@ -28,6 +28,7 @@ import {
   useReaderTabHistory, useReaderTabPresentation, useReaderKeyboardShortcuts,
 } from "@/features/library/core/coordinator/reader/use-reader-tabs";
 import { isInputOrModalFocused } from "@/features/library/core/coordinator/shortcuts.coordinator";
+import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from "@/shared/hooks/use-media-query";
 
 const Sidebar = dynamic(() => import("@/features/library/ui/reader/ReaderSidebar"), { ssr: false });
 const BibtexModal = dynamic(() => import("@/features/library/ui/modals/BibtexModal").then((m) => m.PaperBibtexDialog), { ssr: false });
@@ -39,7 +40,7 @@ const Viewer = dynamic<import("@/features/library/ui/reader/viewer/PdfViewer").V
     ssr: false,
     loading: () => (
       <div className="flex-1 flex items-center justify-center overflow-auto p-4 bg-muted">
-        <div className="flex flex-col gap-3 p-8 bg-card border border-border rounded-md select-none w-[600px] max-w-[90vw] h-[848px] max-h-[85vh]">
+        <div className="flex flex-col gap-3 p-8 bg-canvas border border-border rounded-md select-none w-[calc(100vw-1.5rem)] sm:w-[600px] h-[848px] max-h-[85dvh]">
           <Skeleton className="h-4 w-3/4 rounded-sm mb-4" />
           <Skeleton className="h-2.5 w-1/2 rounded-sm mb-6" />
           <div className="space-y-2 flex-1">
@@ -159,8 +160,37 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   // Reader inspector toggle backed directly by global library UI store
   const isGlobalInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
   const setIsGlobalInspectorOpen = useLibraryUIStore((s) => s.setIsInspectorOpen);
-  const handleToggleInspector = useCallback(() => setIsGlobalInspectorOpen(!isGlobalInspectorOpen), [isGlobalInspectorOpen, setIsGlobalInspectorOpen]);
+  const handleToggleInspector = useCallback(() => {
+    const next = !isGlobalInspectorOpen;
+    if (
+      next &&
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(MEDIA_QUERY_TABLET).matches
+    ) {
+      setIsSidebarOpen(false);
+    }
+    setIsGlobalInspectorOpen(next);
+  }, [isGlobalInspectorOpen, setIsGlobalInspectorOpen, setIsSidebarOpen]);
   const handleCloseInspector = useCallback(() => setIsGlobalInspectorOpen(false), [setIsGlobalInspectorOpen]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const closeDrawers = () => {
+      setIsSidebarOpen(false);
+      setIsGlobalInspectorOpen(false);
+    };
+    if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
+      closeDrawers();
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        closeDrawers();
+      }
+    });
+  }, [setIsSidebarOpen, setIsGlobalInspectorOpen]);
 
   // In-Document Search
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(Boolean(initialSearchQuery));
@@ -528,7 +558,20 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     [updateAnnotation],
   );
 
-  const handleToggleSidebar = useCallback(() => setIsSidebarOpen((v) => !v), [setIsSidebarOpen]);
+  const handleToggleSidebar = useCallback(() => {
+    setIsSidebarOpen((prev) => {
+      const next = !prev;
+      if (
+        next &&
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia(MEDIA_QUERY_TABLET).matches
+      ) {
+        setIsGlobalInspectorOpen(false);
+      }
+      return next;
+    });
+  }, [setIsSidebarOpen, setIsGlobalInspectorOpen]);
   const handleToggleToolLocked = useCallback(() => setIsToolLocked((v) => !v), []);
   const handleZoomIn = useCallback(() => {
     setFitMode("custom");
@@ -662,7 +705,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
       {/* WORKSPACE VIEWPORT (Below both Topbar & ReaderToolbar: Sidebar | Canvas | Inspector | AI Companion) */}
       <div className="relative flex flex-1 min-w-0 min-h-0 w-full overflow-hidden bg-background">
         {/* 3. SIDEBAR (Activity Rail + Collapsible Resizable Panel) */}
-        {!isReadingMode && isSidebarOpen && (
+        {!isReadingMode && (
           <Sidebar
             isOpen={isSidebarOpen} onClose={handleCloseSidebar} onToggleOpen={handleToggleSidebar}
             currentPage={visiblePage} totalPages={numPages} onJumpToPage={handleNavigateToPageWithHistory}
@@ -687,7 +730,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
         <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden relative">
           {isLoadingPapers ? (
             <div className="flex-1 flex items-center justify-center overflow-hidden p-4 bg-muted">
-              <div className="flex flex-col gap-3 p-8 bg-card border border-border rounded-md select-none w-[600px] max-w-[90vw] h-[848px] max-h-[85vh]">
+              <div className="flex flex-col gap-3 p-8 bg-canvas border border-border rounded-md select-none w-[calc(100vw-1.5rem)] sm:w-[600px] h-[848px] max-h-[85dvh]">
                 <Skeleton className="h-5 w-3/4 rounded-sm mb-3" />
                 <Skeleton className="h-3 w-1/2 rounded-sm mb-6" />
                 <div className="space-y-2.5 flex-1">

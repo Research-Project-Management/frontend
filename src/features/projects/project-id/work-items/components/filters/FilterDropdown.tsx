@@ -12,8 +12,6 @@ import {
   UserCircle,
   User,
   Check,
-  AlertCircle,
-  CircleSlash,
   FileText,
   BookOpen,
   Link2,
@@ -21,8 +19,10 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/shared/components/ui/dropdown-menu';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
+import { LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { cn } from "@/shared/lib/utils";
 import type {
   Column,
@@ -32,10 +32,10 @@ import type {
   DueDateFilterOption,
   Filters,
   ProjectMember,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   resolveStateId,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/utils/item';
 import type { AssigneeFilterOption } from '@/features/projects/project-id/work-items/hooks/use-topbar';
 
 import {
@@ -45,6 +45,12 @@ import {
   InProgressStatusIcon as StateInProgressIcon,
   DoneStatusIcon as StateDoneIcon,
   CancelledStatusIcon as StateCancelledIcon,
+  CancelledStatusIcon as StateGroupCancelledIcon,
+  UrgentPriorityBoxIcon as PriorityUrgentIcon,
+  HighPriorityBoxIcon as PriorityHighIcon,
+  MediumPriorityBoxIcon as PriorityMediumIcon,
+  LowPriorityBoxIcon as PriorityLowIcon,
+  NonePriorityBoxIcon as PriorityNoneIcon,
   FilterFunnelIcon,
   TextLinesIcon,
   ItemsIcon,
@@ -53,6 +59,7 @@ import {
   PrioritySignalBarsIcon,
   WorkItemsIcon,
 } from '@/shared/components/icons';
+import { Input } from '@/shared/components/ui/input';
 
 export {
   FilterFunnelIcon,
@@ -67,65 +74,13 @@ export {
   StateInProgressIcon,
   StateDoneIcon,
   StateCancelledIcon,
+  StateGroupCancelledIcon,
+  PriorityUrgentIcon,
+  PriorityHighIcon,
+  PriorityMediumIcon,
+  PriorityLowIcon,
+  PriorityNoneIcon,
 };
-
-// ── Submenu State Icons ─────────────────────────────────────────────────────
-
-export function StateGroupCancelledIcon({ className }: { className?: string }) {
-  return (
-    <svg className={cn('size-3.5 text-state-cancelled shrink-0', className)} viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="12" r="10" />
-      <path
-        d="M8.5 8.5l7 7M15.5 8.5l-7 7"
-        fill="none"
-        stroke="white"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-// ── Submenu Priority Icons ──────────────────────────────────────────────────
-
-export function PriorityUrgentIcon({ className }: { className?: string }) {
-  return <AlertCircle className={cn('size-3.5 text-foreground shrink-0 stroke-[1.75]', className)} />;
-}
-
-export function PriorityHighIcon({ className }: { className?: string }) {
-  return (
-    <svg className={cn('size-3.5 text-foreground shrink-0', className)} viewBox="0 0 24 24" fill="currentColor">
-      <rect x="4" y="14" width="3.5" height="6" rx="1" />
-      <rect x="10.25" y="9" width="3.5" height="11" rx="1" />
-      <rect x="16.5" y="4" width="3.5" height="16" rx="1" />
-    </svg>
-  );
-}
-
-export function PriorityMediumIcon({ className }: { className?: string }) {
-  return (
-    <svg className={cn('size-3.5 text-foreground shrink-0', className)} viewBox="0 0 24 24" fill="currentColor">
-      <rect x="4" y="14" width="3.5" height="6" rx="1" />
-      <rect x="10.25" y="9" width="3.5" height="11" rx="1" />
-      <rect x="16.5" y="4" width="3.5" height="16" rx="1" className="opacity-20" />
-    </svg>
-  );
-}
-
-export function PriorityLowIcon({ className }: { className?: string }) {
-  return (
-    <svg className={cn('size-3.5 text-foreground shrink-0', className)} viewBox="0 0 24 24" fill="currentColor">
-      <rect x="4" y="14" width="3.5" height="6" rx="1" />
-      <rect x="10.25" y="9" width="3.5" height="11" rx="1" className="opacity-20" />
-      <rect x="16.5" y="4" width="3.5" height="16" rx="1" className="opacity-20" />
-    </svg>
-  );
-}
-
-export function PriorityNoneIcon({ className }: { className?: string }) {
-  return <CircleSlash className={cn('size-3.5 text-foreground shrink-0 stroke-[1.5]', className)} />;
-}
 
 // ── Submenu Search Input Component ──────────────────────────────────────────
 
@@ -140,16 +95,17 @@ function SubmenuSearchBar({
 }) {
   return (
     <div className="p-1 pb-1.5 border-b border-border mb-1" onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-background border border-border text-12 text-foreground">
-        <Search className="size-3.5 text-foreground shrink-0" />
-        <input
+      <div className="relative flex items-center">
+        <Search className="absolute left-2 size-3.5 text-muted-foreground pointer-events-none shrink-0" />
+        <Input
           type="text"
           placeholder={placeholder}
+          aria-label={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
-          className="w-full bg-transparent text-12 text-foreground placeholder:text-foreground/70 outline-none"
+          className="h-7 pl-7 pr-2 text-12 bg-background border-border placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
     </div>
@@ -328,27 +284,17 @@ const CREATED_UPDATED_DATE_OPTIONS = [
 
 // ── Filter Dropdown Props & Configuration ───────────────────────────────────
 
-import type { FilterDropdownProps } from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { FilterItemConfig } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { FilterDropdownProps } from '@/features/projects/project-id/work-items/types/item.types';
+import type { FilterItemConfig } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { FilterDropdownProps, FilterItemConfig };
 
 const FILTER_ITEMS: FilterItemConfig[] = [
-  { id: 'work-items', label: 'Work items', icon: ItemsIcon },
-  { id: 'parent', label: 'Parent', icon: ParentBranchIcon },
   { id: 'state', label: 'State', icon: ConcentricCirclesIcon },
-  { id: 'state-group', label: 'State Group', icon: ConcentricCirclesIcon },
-  { id: 'assignees', label: 'Assignees', icon: Users },
-  { id: 'subscribers', label: 'Subscribers', icon: User },
   { id: 'priority', label: 'Priority', icon: PrioritySignalBarsIcon },
-  { id: 'mentions', label: 'Mentions', icon: AtSign },
+  { id: 'assignees', label: 'Assignee', icon: Users },
   { id: 'label', label: 'Label', icon: Tag },
-  { id: 'attach', label: 'Attachment type', icon: Paperclip },
-  { id: 'start-date', label: 'Start date', icon: CalendarClock },
   { id: 'due-date', label: 'Due date', icon: Calendar },
-  { id: 'created-at', label: 'Created at', icon: Calendar },
-  { id: 'updated-at', label: 'Updated at', icon: Calendar },
-  { id: 'created-by', label: 'Created by', icon: UserCircle },
 ];
 
 export function FilterDropdown({
@@ -477,7 +423,7 @@ export function FilterDropdown({
               type="button"
               size="icon"
               className={cn(
-                'size-8 rounded-md border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors relative shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
+                'size-8 rounded-md border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors relative shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden',
                 isOpen && 'bg-muted',
               )}
               aria-label="Filters"
@@ -493,14 +439,15 @@ export function FilterDropdown({
 
       <DropdownMenuContent
         align="start"
-        className="w-56 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-[85vh] overflow-y-auto"
+        className="w-56 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-[85dvh] overflow-y-auto"
       >
         {/* Main Search Header */}
         <div className="p-1 pb-1.5 border-b border-border mb-1" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-background border border-border text-12 text-foreground">
+          <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-background border border-border text-12 text-foreground focus-within:ring-1 focus-within:ring-ring">
             <Search className="size-3.5 text-foreground shrink-0" />
             <input
               type="text"
+              aria-label="Search filters"
               placeholder="Search filters..."
               value={filterQuery}
               onChange={(e) => setFilterQuery(e.target.value)}
@@ -884,16 +831,19 @@ export function FilterDropdown({
                         e.preventDefault();
                         handleToggle('labels', label.id);
                       }}
-                      className="flex items-center justify-between px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted"
+                      className="flex items-center gap-2.5 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: label.color || '#0969DA' }}
-                        />
-                        <span className="truncate">{label.name}</span>
-                      </div>
-                      {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                      <Checkbox
+                        checked={isSelected}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="size-3.5 rounded-sm pointer-events-none shrink-0"
+                      />
+                      <LabelChip
+                        name={label.name}
+                        color={label.color}
+                        maxWidthClass="max-w-[148px]"
+                      />
                     </DropdownMenuItem>
                   );
                 })}

@@ -76,7 +76,7 @@ export function CreateGroupModal() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. AI Seminar, Paper Review Team..."
-              className="text-13 h-8 rounded-md bg-background border border-border shadow-2xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              className="text-13 h-8 rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
               autoFocus
               required
             />
@@ -140,7 +140,7 @@ export function CreateGroupModal() {
               variant="outline"
               size="sm"
               onClick={closeCreateGroupModal}
-              className="text-13 font-medium h-8 px-3 rounded-md shadow-2xs"
+              className="text-13 font-medium h-8 px-3 rounded-md shadow-none"
             >
               Cancel
             </Button>

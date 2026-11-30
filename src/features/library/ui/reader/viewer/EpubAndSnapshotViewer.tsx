@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Search,
   X,
-  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -234,11 +233,40 @@ export function EpubAndSnapshotViewer({
     }
   }, [targetPage, mode, chapters.length]);
 
-  const handleMouseUp = useCallback(() => {
+  const syncSelectionFromDom = useCallback(() => {
     if (typeof window === 'undefined') return;
-    const sel = window.getSelection()?.toString().trim() || '';
-    setSelectedText(sel);
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      setSelectedText('');
+      return;
+    }
+    const viewport = viewportRef.current;
+    const anchorNode = selection.anchorNode;
+    if (viewport && anchorNode && !viewport.contains(anchorNode)) {
+      return;
+    }
+    setSelectedText(selection.toString().trim());
   }, []);
+
+  const handleMouseUp = useCallback(() => {
+    syncSelectionFromDom();
+  }, [syncSelectionFromDom]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const handleSelectionChange = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        syncSelectionFromDom();
+      }, 180);
+    };
+    document.addEventListener('selectionchange', handleSelectionChange);
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      document.removeEventListener('selectionchange', handleSelectionChange);
+    };
+  }, [syncSelectionFromDom]);
 
   const handleViewportClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -330,7 +358,7 @@ export function EpubAndSnapshotViewer({
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-2.5 bg-muted/20">
+      <div className="flex-1 flex flex-col items-center justify-center gap-2.5 bg-canvas">
         <Loader2 className="size-5 animate-spin text-muted-foreground" />
         <p className="text-12 text-muted-foreground">
           {mode === 'epub'
@@ -364,8 +392,8 @@ export function EpubAndSnapshotViewer({
       )}
     >
       {/* Top Sub-bar for EPUB Chapters or Snapshot Controls */}
-      <div className="h-9 px-4 border-b border-border/60 flex items-center justify-between gap-2 shrink-0 select-none bg-background/80 backdrop-blur-xs">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="h-9 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between gap-2 shrink-0 select-none bg-background/80 backdrop-blur-xs overflow-x-auto no-scrollbar scrollbar-none">
+        <div className="flex items-center gap-2 min-w-0 shrink-0 sm:shrink">
           {mode === 'epub' ? (
             <>
               <Button
@@ -531,7 +559,7 @@ export function EpubAndSnapshotViewer({
       {/* Main Content Area with Collapsible EPUB Table of Contents */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {isSearchOpen && (
-          <div className="absolute top-3 right-5 z-30 flex items-center gap-1.5 rounded-lg border border-border bg-popover px-2.5 py-1.5 shadow-raised-200">
+          <div className="absolute top-3 right-3 sm:right-5 z-30 flex items-center gap-1.5 max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-raised-200">
             <Search className="size-3.5 text-muted-foreground shrink-0" />
             <input
               type="text"
@@ -539,7 +567,7 @@ export function EpubAndSnapshotViewer({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Find in document..."
-              className="w-44 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
+              className="w-44 min-w-0 bg-transparent text-12 max-md:text-16 text-foreground placeholder:text-muted-foreground outline-none"
             />
             {onCloseSearch && (
               <button
@@ -554,39 +582,47 @@ export function EpubAndSnapshotViewer({
           </div>
         )}
         {mode === 'epub' && isTocOpen && (
-          <aside className="w-64 border-r border-border bg-background/95 overflow-y-auto p-2 flex flex-col gap-0.5 shrink-0 z-10">
-            <div className="px-2 py-1 text-11 font-semibold text-muted-foreground uppercase tracking-wider">
-              Table of Contents
-            </div>
-            {chapters.map((ch, idx) => (
-              <button
-                key={ch.id}
-                type="button"
-                onClick={() => {
-                  setCurrentChapterIndex(idx);
-                  onPageChange?.(idx + 1, chapters.length);
-                  onVisiblePageChange?.(idx + 1);
-                  setIsTocOpen(false);
-                }}
-                className={cn(
-                  'px-2.5 py-1.5 rounded-md text-left text-xs truncate cursor-pointer transition-colors',
-                  idx === currentChapterIndex
-                    ? 'bg-primary/15 text-primary font-medium'
-                    : 'hover:bg-muted text-foreground',
-                )}
-              >
-                {idx + 1}. {ch.title}
-              </button>
-            ))}
-          </aside>
+          <>
+            <div
+              onClick={() => setIsTocOpen(false)}
+              className="absolute inset-0 z-10 bg-black/40 md:hidden"
+              aria-hidden="true"
+            />
+            <aside className="absolute inset-y-0 left-0 z-20 w-64 max-w-[calc(100vw-3rem)] border-r border-border bg-background shadow-raised-200 md:static md:z-10 md:shadow-none overflow-y-auto p-2 flex flex-col gap-0.5 shrink-0">
+              <div className="px-2 py-1 text-11 font-semibold text-muted-foreground uppercase tracking-wider">
+                Table of Contents
+              </div>
+              {chapters.map((ch, idx) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => {
+                    setCurrentChapterIndex(idx);
+                    onPageChange?.(idx + 1, chapters.length);
+                    onVisiblePageChange?.(idx + 1);
+                    setIsTocOpen(false);
+                  }}
+                  className={cn(
+                    'px-2.5 py-1.5 rounded-md text-left text-xs truncate cursor-pointer transition-colors',
+                    idx === currentChapterIndex
+                      ? 'bg-primary/15 text-primary font-medium'
+                      : 'hover:bg-muted text-foreground',
+                  )}
+                >
+                  {idx + 1}. {ch.title}
+                </button>
+              ))}
+            </aside>
+          </>
         )}
 
         {/* Reader Scroll Viewport */}
         <div
           ref={viewportRef}
           onMouseUp={handleMouseUp}
+          onTouchEnd={handleMouseUp}
           onClick={handleViewportClick}
-          className="flex-1 overflow-y-auto px-6 py-8 md:px-14 relative"
+          className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 md:px-14 relative"
         >
           {activeHighlightTooltip && (
             <AnnotationQuickEditCard

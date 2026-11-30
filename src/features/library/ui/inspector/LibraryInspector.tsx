@@ -15,7 +15,11 @@ import { useLibraryUIStore, type InspectorSectionId } from '@/features/library/c
 import { useRelations } from '@/features/library/core/coordinator/saved-search.coordinator';
 import { useInspectorItemResolver } from '@/features/library/core/coordinator/inspector.coordinator';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
-import { useIsMobile } from '@/shared/hooks/use-media-query';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
 import { InspectorHeader, InspectorTabs, INSPECTOR_LEVELS, InspectorSection, type InspectorSectionProps } from './InspectorHeader';
 
 export { INSPECTOR_LEVELS, InspectorSection, type InspectorSectionProps };
@@ -39,6 +43,28 @@ interface LibraryInspectorProps {
 
 export function LibraryInspector(props: LibraryInspectorProps) {
   const storeIsInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
+  const setIsInspectorOpen = useLibraryUIStore((s) => s.setIsInspectorOpen);
+  const onCloseRef = useRef(props.onClose);
+  onCloseRef.current = props.onClose;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const closeDrawer = () => {
+      setIsInspectorOpen(false);
+      onCloseRef.current?.();
+    };
+    if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
+      closeDrawer();
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        closeDrawer();
+      }
+    });
+  }, [setIsInspectorOpen]);
+
   const effectiveIsOpen = props.defaultOpen !== undefined ? Boolean(props.defaultOpen) : storeIsInspectorOpen;
   return effectiveIsOpen ? <LibraryInspectorContent {...props} /> : null;
 }
@@ -87,7 +113,7 @@ function LibraryInspectorContent({
   const resetWidth = useCallback(() => setInspectorWidth(320), [setInspectorWidth]);
 
   const [isMounted, setIsMounted] = useState(false);
-  const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
 
   useEffect(() => {
     setIsMounted(true);
@@ -247,7 +273,7 @@ function LibraryInspectorContent({
     <>
       {effectiveItem ? (
             <>
-              {!shouldHideHeader && (
+              {(!shouldHideHeader || isTablet) && (
                 <InspectorHeader
                   key={effectiveItem.id}
                   item={effectiveItem}
@@ -591,10 +617,10 @@ function LibraryInspectorContent({
           ) : (
             /* Empty State */
             <>
-              {!shouldHideHeader && (
+              {(!shouldHideHeader || isTablet) && (
                 <div className="sticky top-0 z-10 h-11 px-2.5 flex items-center justify-between gap-1.5 border-b border-border bg-background shrink-0 select-none">
                   <span className="text-12 font-semibold text-foreground px-1">Inspector</span>
-                  {isMobile && (
+                  {isTablet && (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
@@ -639,22 +665,36 @@ function LibraryInspectorContent({
   );
 
   const mobileDrawer =
-    isMobile && isMounted && typeof document !== 'undefined'
+    isTablet && isMounted && typeof document !== 'undefined'
       ? createPortal(
-          <div className="md:hidden">
-            {/* Mobile Backdrop */}
+          <div className="lg:hidden">
+            {/* Mobile/Tablet Backdrop */}
             <div
               onClick={handleClose}
               className="fixed inset-0 bg-black/50 z-40"
               aria-hidden="true"
             />
 
-            {/* Mobile Drawer */}
+            {/* Mobile/Tablet Drawer (includes tab rail inside the drawer so w-10 never leaks into background) */}
             <aside
               aria-label="Library Inspector"
-              className="fixed inset-y-0 right-0 z-50 w-[calc(100vw-32px)] max-w-sm h-full border-l border-border bg-background flex flex-col select-text shadow-elevation-3"
+              className="fixed inset-y-0 right-0 z-50 w-[calc(100vw-24px)] max-w-md h-full border-l border-border bg-background flex flex-row select-text shadow-raised-200"
             >
-              {inspectorContent}
+              <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+                {inspectorContent}
+              </div>
+              {!shouldHideTabs && (
+                <InspectorTabs
+                  activeTab={activeInspectorTab}
+                  onTabChange={handleTabChange}
+                  attachmentCount={attachmentCount}
+                  noteCount={noteCount}
+                  tagsCount={tagsList.length}
+                  isInspectorOpen={isInspectorOpen}
+                  onToggleInspector={handleClose}
+                  hideRailToggle={true}
+                />
+              )}
             </aside>
           </div>,
           document.body,
@@ -664,62 +704,64 @@ function LibraryInspectorContent({
   return (
     <>
       {mobileDrawer}
-      <div className="flex h-full min-h-full self-stretch shrink-0 select-none">
-        {/* Desktop In-Flow Inspector Pane */}
-        {!isMobile && isInspectorOpen && (
-          <aside
-            style={{ width: `${width}px` }}
-            className={cn(
-              'relative h-full min-h-full self-stretch border-l border-border bg-background flex flex-col shrink-0 select-text',
-              isDragging && 'select-none transition-none',
-            )}
-          >
-            {/* Draggable left-border resize handle */}
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              aria-valuenow={width}
-              aria-valuemin={260}
-              aria-valuemax={640}
-              aria-label="Resize library inspector"
-              tabIndex={0}
-              onMouseDown={handleMouseDown}
-              onDoubleClick={resetWidth}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowLeft') { e.preventDefault(); setWidth(width + 20); }
-                else if (e.key === 'ArrowRight') { e.preventDefault(); setWidth(width - 20); }
-                else if (e.key === 'Home') { e.preventDefault(); setWidth(260); }
-                else if (e.key === 'End') { e.preventDefault(); setWidth(640); }
-                else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetWidth(); }
-              }}
-              className="absolute top-0 bottom-0 -left-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+      {!isTablet && (
+        <div className="hidden lg:flex h-full min-h-full self-stretch shrink-0 select-none">
+          {/* Desktop In-Flow Inspector Pane */}
+          {isInspectorOpen && (
+            <aside
+              style={{ width: `${width}px` }}
+              className={cn(
+                'relative h-full min-h-full self-stretch border-l border-border bg-background flex flex-col shrink-0 select-text',
+                isDragging && 'select-none transition-none',
+              )}
             >
+              {/* Draggable left-border resize handle */}
               <div
-                className={cn(
-                  'w-0.5 h-full transition-colors duration-150 group-hover:bg-primary',
-                  isDragging && 'bg-primary',
-                )}
-              />
-            </div>
+                role="separator"
+                aria-orientation="vertical"
+                aria-valuenow={width}
+                aria-valuemin={260}
+                aria-valuemax={640}
+                aria-label="Resize library inspector"
+                tabIndex={0}
+                onMouseDown={handleMouseDown}
+                onDoubleClick={resetWidth}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft') { e.preventDefault(); setWidth(width + 20); }
+                  else if (e.key === 'ArrowRight') { e.preventDefault(); setWidth(width - 20); }
+                  else if (e.key === 'Home') { e.preventDefault(); setWidth(260); }
+                  else if (e.key === 'End') { e.preventDefault(); setWidth(640); }
+                  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetWidth(); }
+                }}
+                className="absolute top-0 bottom-0 -left-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              >
+                <div
+                  className={cn(
+                    'w-0.5 h-full transition-colors duration-150 group-hover:bg-primary',
+                    isDragging && 'bg-primary',
+                  )}
+                />
+              </div>
 
-            {inspectorContent}
-          </aside>
-        )}
+              {inspectorContent}
+            </aside>
+          )}
 
-        {/* ── Right Part: Vertical Icon Panel Bar ── */}
-        {!shouldHideTabs && (
-          <InspectorTabs
-            activeTab={activeInspectorTab}
-            onTabChange={handleTabChange}
-            attachmentCount={attachmentCount}
-            noteCount={noteCount}
-            tagsCount={tagsList.length}
-            isInspectorOpen={isInspectorOpen}
-            onToggleInspector={toggleInspector}
-            hideRailToggle={hideRailToggle}
-          />
-        )}
-      </div>
+          {/* ── Right Part: Vertical Icon Panel Bar ── */}
+          {!shouldHideTabs && (
+            <InspectorTabs
+              activeTab={activeInspectorTab}
+              onTabChange={handleTabChange}
+              attachmentCount={attachmentCount}
+              noteCount={noteCount}
+              tagsCount={tagsList.length}
+              isInspectorOpen={isInspectorOpen}
+              onToggleInspector={toggleInspector}
+              hideRailToggle={hideRailToggle}
+            />
+          )}
+        </div>
+      )}
     </>
   );
 }

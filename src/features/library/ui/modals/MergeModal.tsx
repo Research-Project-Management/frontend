@@ -110,7 +110,7 @@ export function MergeModal({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="sm:max-w-5xl w-[95vw] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border rounded-lg shadow-raised-200 font-sans">
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-5xl max-h-[88dvh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border rounded-md shadow-raised-200 font-sans">
         {/* ── Header: Clean & focused, no border lines, title and X only ── */}
         <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
           <DialogTitle className="text-16 font-semibold text-foreground tracking-tight">
@@ -320,7 +320,7 @@ export function MergeModal({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border bg-muted text-11 text-muted-foreground font-medium">
-                    <th className="w-40 px-3.5 py-2 shrink-0 sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border">
+                    <th className="w-28 sm:w-40 px-2.5 sm:px-3.5 py-2 shrink-0 sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border">
                       Field
                     </th>
                     {items.map((item, idx) => {
@@ -362,7 +362,7 @@ export function MergeModal({
                         }`}
                       >
                         {/* Field Label Column */}
-                        <td className="px-3.5 py-2.5 align-top font-medium text-11 text-foreground sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border">
+                        <td className="w-28 sm:w-40 px-2.5 sm:px-3.5 py-2.5 align-top font-medium text-11 text-foreground sticky left-0 bg-background/95 backdrop-blur-xs z-10 border-r border-border">
                           <div className="space-y-1">
                             <span className="text-foreground block">
                               {field.label}
@@ -458,7 +458,7 @@ export function MergeModal({
         </div>
 
         {/* ── Footer: Clean action layout with optional Not Duplicates dismissal ── */}
-        <DialogFooter className="px-6 pt-3 pb-6 flex flex-row items-center justify-between shrink-0 gap-2 sm:justify-between">
+        <DialogFooter className="px-4 sm:px-6 pt-3 pb-4 sm:pb-6 flex flex-row flex-wrap items-center justify-between shrink-0 gap-2 sm:justify-between">
           <div>
             {onDismissDuplicate && (
               <Button

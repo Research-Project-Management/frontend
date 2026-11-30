@@ -31,7 +31,11 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
-import { useIsMobile } from '@/shared/hooks/use-media-query';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
 import {
   useExperimentsUIStore,
   type ExperimentsInspectorTab,
@@ -50,6 +54,7 @@ interface TabItem {
 
 export function ExperimentsInspector() {
   const isInspectorOpen = useExperimentsUIStore((s) => s.isInspectorOpen);
+  const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const toggleInspector = useExperimentsUIStore((s) => s.toggleInspector);
   const width = useExperimentsUIStore((s) => s.inspectorWidth);
   const setWidth = useExperimentsUIStore((s) => s.setInspectorWidth);
@@ -93,11 +98,23 @@ export function ExperimentsInspector() {
   }, []);
 
   const [isMounted, setIsMounted] = useState(false);
-  const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
 
   useEffect(() => {
     setIsMounted(true);
-  }, []);
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(MEDIA_QUERY_TABLET).matches
+    ) {
+      setInspectorOpen(false);
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        setInspectorOpen(false);
+      }
+    });
+  }, [setInspectorOpen]);
 
   const { isDragging, handleMouseDown } = usePanelResize({
     width,
@@ -226,28 +243,66 @@ export function ExperimentsInspector() {
   const inspectorBody = selectedRun ? (
     <>
       {/* Header matching InspectorHeader of Library */}
-      <div className="h-11 px-2.5 flex items-center justify-between gap-2 w-full min-w-0 border-b border-border bg-background shrink-0 select-none">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="text-13 font-semibold tracking-tight text-foreground truncate">
-            {selectedRun.name}
-          </span>
+      <div className="shrink-0 select-none border-b border-border bg-background">
+        <div className="h-11 px-2.5 flex items-center justify-between gap-2 w-full min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <span className="text-13 font-semibold tracking-tight text-foreground truncate">
+              {selectedRun.name}
+            </span>
+          </div>
+          {isTablet && (
+            <button
+              type="button"
+              onClick={() => setInspectorOpen(false)}
+              className="size-8 flex items-center justify-center rounded-md hover:bg-muted text-foreground cursor-pointer shrink-0 transition-colors"
+              aria-label="Close inspector"
+            >
+              <X className="size-4 shrink-0" strokeWidth={1.5} />
+            </button>
+          )}
         </div>
-        {isMobile && (
-          <button
-            type="button"
-            onClick={toggleInspector}
-            className="size-8 flex items-center justify-center rounded-md hover:bg-muted text-foreground cursor-pointer shrink-0 transition-colors"
-            aria-label="Close inspector"
+
+        {isTablet && (
+          <div
+            role="tablist"
+            aria-label="Inspector sections"
+            className="flex items-center gap-1 px-2.5 pb-2 overflow-x-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
-            <X className="size-4 shrink-0" strokeWidth={1.5} />
-          </button>
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleTabChange(tab.id)}
+                  className={cn(
+                    'h-6 px-2 rounded-md text-11 inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                    isActive
+                      ? 'bg-muted text-foreground font-medium'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 font-normal',
+                  )}
+                >
+                  <Icon className="size-3 shrink-0" strokeWidth={1.5} />
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && tab.badge > 0 && (
+                    <span className="text-10 px-1 py-0.5 rounded bg-background text-muted-foreground font-mono tabular-nums">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
       {/* Scrollable Sections matching LibraryInspector */}
       <div
         ref={scrollContainerRef}
-        className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[60vh] bg-background inspector-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[60dvh] bg-background inspector-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {/* 1. Overview (matching GeneralFields 2-col layout) */}
         <div
@@ -624,12 +679,12 @@ export function ExperimentsInspector() {
     </>
   ) : null;
 
-  const mobileDrawer =
-    isMobile && isMounted && typeof document !== 'undefined'
+  const tabletDrawer =
+    isTablet && isMounted && typeof document !== 'undefined'
       ? createPortal(
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <div
-              onClick={toggleInspector}
+              onClick={() => setInspectorOpen(false)}
               className="fixed inset-0 bg-black/50 z-40"
               aria-hidden="true"
             />
@@ -646,128 +701,135 @@ export function ExperimentsInspector() {
 
   return (
     <>
-      {mobileDrawer}
-      <div className="flex h-full min-h-full self-stretch shrink-0 select-none">
-        {!isMobile && isInspectorOpen && (
-          <aside
-            style={{ width: `${width}px` }}
-            className={cn(
-              'relative h-full min-h-full self-stretch border-l border-border bg-background flex flex-col shrink-0 select-text',
-              isDragging && 'select-none transition-none',
-            )}
-          >
-            {/* Resize Handle matching LibraryInspector */}
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              aria-valuenow={width}
-              aria-valuemin={MIN_WIDTH}
-              aria-valuemax={MAX_WIDTH}
-              aria-label="Resize inspector panel"
-              tabIndex={0}
-              onMouseDown={handleMouseDown}
-              onDoubleClick={() => setWidth(DEFAULT_WIDTH)}
-              onKeyDown={(e) => {
-                const step = e.shiftKey ? 40 : 16;
-                if (e.key === 'ArrowLeft') {
-                  e.preventDefault();
-                  setWidth(Math.min(MAX_WIDTH, width + step));
-                } else if (e.key === 'ArrowRight') {
-                  e.preventDefault();
-                  setWidth(Math.max(MIN_WIDTH, width - step));
-                } else if (e.key === 'Home') {
-                  e.preventDefault();
-                  setWidth(MIN_WIDTH);
-                } else if (e.key === 'End') {
-                  e.preventDefault();
-                  setWidth(MAX_WIDTH);
-                } else if (e.key === 'Enter') {
-                  e.preventDefault();
-                  setWidth(DEFAULT_WIDTH);
-                }
-              }}
-              className="absolute top-0 bottom-0 -left-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none"
-              title="Drag to resize · Double-click to reset"
+      {tabletDrawer}
+      {!isTablet && (
+        <div className="hidden lg:flex h-full min-h-full self-stretch shrink-0 select-none">
+          {isInspectorOpen && (
+            <aside
+              style={{ width: `${width}px` }}
+              className={cn(
+                'relative h-full min-h-full self-stretch border-l border-border bg-background flex flex-col shrink-0 select-text',
+                isDragging && 'select-none transition-none',
+              )}
             >
+              {/* Resize Handle matching LibraryInspector */}
               <div
-                className={cn(
-                  'w-0.5 h-full transition-colors duration-150 group-hover:bg-primary group-focus-visible:bg-primary',
-                  isDragging && 'bg-primary',
-                )}
-              />
+                role="separator"
+                aria-orientation="vertical"
+                aria-valuenow={width}
+                aria-valuemin={MIN_WIDTH}
+                aria-valuemax={MAX_WIDTH}
+                aria-label="Resize inspector panel"
+                tabIndex={0}
+                onMouseDown={handleMouseDown}
+                onDoubleClick={() => setWidth(DEFAULT_WIDTH)}
+                onKeyDown={(e) => {
+                  const step = e.shiftKey ? 40 : 16;
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setWidth(Math.min(MAX_WIDTH, width + step));
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setWidth(Math.max(MIN_WIDTH, width - step));
+                  } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    setWidth(MIN_WIDTH);
+                  } else if (e.key === 'End') {
+                    e.preventDefault();
+                    setWidth(MAX_WIDTH);
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setWidth(DEFAULT_WIDTH);
+                  }
+                }}
+                className="absolute top-0 bottom-0 -left-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none"
+                title="Drag to resize · Double-click to reset"
+              >
+                <div
+                  className={cn(
+                    'w-0.5 h-full transition-colors duration-150 group-hover:bg-primary group-focus-visible:bg-primary',
+                    isDragging && 'bg-primary',
+                  )}
+                />
+              </div>
+
+              {inspectorBody}
+            </aside>
+          )}
+
+          {/* Right Vertical Icon Rail matching InspectorTabs */}
+          <aside
+            aria-label="Inspector panel bar"
+            className="w-10 shrink-0 h-full min-h-full self-stretch border-l border-border bg-background flex flex-col items-center select-none z-20"
+          >
+            <div className="h-11 w-full flex items-center justify-center shrink-0 border-b border-border">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={toggleInspector}
+                    aria-expanded={isInspectorOpen}
+                    aria-label={
+                      isInspectorOpen
+                        ? 'Collapse inspector'
+                        : 'Expand inspector'
+                    }
+                    className="size-8 flex items-center justify-center rounded-md outline-none transition-colors text-foreground hover:bg-muted cursor-pointer focus-visible:ring-1 focus-visible:ring-primary"
+                  >
+                    <PanelRight
+                      className="size-4 shrink-0 text-foreground"
+                      strokeWidth={1.5}
+                    />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="left" sideOffset={6}>
+                  {isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+                </TooltipContent>
+              </Tooltip>
             </div>
 
-            {inspectorBody}
+            <div className="flex flex-col items-center gap-1 w-full px-1 pt-1.5">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = isInspectorOpen && activeTab === tab.id;
+                return (
+                  <Tooltip key={tab.id}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => handleTabChange(tab.id)}
+                        className={cn(
+                          'relative size-8 flex items-center justify-center rounded-md outline-none transition-all cursor-pointer focus-visible:ring-1 focus-visible:ring-primary',
+                          isActive
+                            ? 'bg-muted text-foreground font-semibold'
+                            : 'text-foreground hover:bg-muted font-normal',
+                        )}
+                        aria-label={tab.label}
+                      >
+                        <Icon
+                          className="size-4 shrink-0 text-foreground"
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="left" sideOffset={6} className="text-11">
+                      <div className="flex items-center gap-1.5 font-medium">
+                        <span>{tab.label}</span>
+                        {tab.badge !== undefined && tab.badge > 0 && (
+                          <span className="text-10 px-1 py-0.5 rounded bg-muted text-muted-foreground font-mono tabular-nums">
+                            {tab.badge}
+                          </span>
+                        )}
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
+            <div className="flex-1" />
           </aside>
-        )}
-
-        {/* Right Vertical Icon Rail matching InspectorTabs */}
-        <aside
-          aria-label="Inspector panel bar"
-          className="w-10 shrink-0 h-full min-h-full self-stretch border-l border-border bg-background flex flex-col items-center select-none z-20"
-        >
-          <div className="h-11 w-full flex items-center justify-center shrink-0 border-b border-border">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={toggleInspector}
-                  className="size-8 flex items-center justify-center rounded-md outline-none transition-colors text-foreground hover:bg-muted cursor-pointer focus-visible:ring-1 focus-visible:ring-primary"
-                  aria-label="Collapse inspector"
-                >
-                  <PanelRight
-                    className="size-4 shrink-0 text-foreground"
-                    strokeWidth={1.5}
-                  />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="left" sideOffset={6}>
-                Collapse inspector
-              </TooltipContent>
-            </Tooltip>
-          </div>
-
-          <div className="flex flex-col items-center gap-1 w-full px-1 pt-1.5">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = isInspectorOpen && activeTab === tab.id;
-              return (
-                <Tooltip key={tab.id}>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange(tab.id)}
-                      className={cn(
-                        'relative size-8 flex items-center justify-center rounded-md outline-none transition-all cursor-pointer focus-visible:ring-1 focus-visible:ring-primary',
-                        isActive
-                          ? 'bg-muted text-foreground font-semibold'
-                          : 'text-foreground hover:bg-muted font-normal',
-                      )}
-                      aria-label={tab.label}
-                    >
-                      <Icon
-                        className="size-4 shrink-0 text-foreground"
-                        strokeWidth={1.5}
-                      />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="left" sideOffset={6} className="text-11">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <span>{tab.label}</span>
-                      {tab.badge !== undefined && tab.badge > 0 && (
-                        <span className="text-10 px-1 py-0.5 rounded bg-muted text-muted-foreground font-mono tabular-nums">
-                          {tab.badge}
-                        </span>
-                      )}
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              );
-            })}
-          </div>
-          <div className="flex-1" />
-        </aside>
-      </div>
+        </div>
+      )}
     </>
   );
 }

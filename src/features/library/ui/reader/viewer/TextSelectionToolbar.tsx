@@ -137,7 +137,7 @@ export function TextSelectionToolbar({
 
   return (
     <div
-      className="pdf-floating-selection-menu absolute z-50 flex items-center gap-1 whitespace-nowrap w-max bg-popover text-popover-foreground p-1 rounded-lg border border-border shadow-raised-200 duration-150 select-none animate-in fade-in zoom-in-95 font-sans"
+      className="pdf-floating-selection-menu absolute z-50 flex items-center gap-1 whitespace-nowrap w-max max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none bg-popover text-popover-foreground p-1 rounded-md border border-border shadow-raised-200 duration-150 select-none animate-in fade-in zoom-in-95 font-sans"
       style={{
         top: `${menuPosition.top}px`,
         left: `${menuPosition.left}px`,

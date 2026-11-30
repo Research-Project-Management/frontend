@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   X,
@@ -51,6 +52,11 @@ import {
   type OutlineTreeViewProps,
 } from "./ReaderOutlinePanel";
 import { usePanelResize } from "@/shared/hooks/use-panel-resize";
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from "@/shared/hooks/use-media-query";
 
 export {
   LazyThumbnailPage,
@@ -259,6 +265,25 @@ export function ReaderSidebar({
   const annotationsSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [width, setWidth] = useState(288);
   const thumbContainerRef = useRef<HTMLDivElement | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+  const isTablet = useIsTablet();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    setIsMounted(true);
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
+      onCloseRef.current();
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        onCloseRef.current();
+      }
+    });
+  }, []);
 
   useEffect(() => {
     setSelectedOutlineId(null);
@@ -336,8 +361,8 @@ export function ReaderSidebar({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="flex h-full min-h-full self-stretch shrink-0 select-none z-20">
+  const sidebarInner = (
+    <>
       {/* ── Leftmost Vertical Panel Bar (Activity Rail: w-10) ── */}
       <ReaderLeftRail
         activeTab={activeTab}
@@ -352,9 +377,10 @@ export function ReaderSidebar({
       {/* ── Expandable Content Panel (w-72 or resized) ── */}
       <aside
         aria-label="Document navigation panel"
-        style={{ width: `${width}px` }}
+        style={isTablet ? undefined : { width: `${width}px` }}
         className={cn(
           "relative h-full min-h-full self-stretch border-r border-border bg-background flex flex-col shrink-0 select-text",
+          isTablet && "w-[min(288px,calc(100vw-4rem))]",
           isDragging && "select-none transition-none",
         )}
       >
@@ -462,7 +488,7 @@ export function ReaderSidebar({
                       </Tooltip>
                       <DropdownMenuContent
                         align="end"
-                        className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-lg z-50 font-sans"
+                        className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
                       >
                         {(
                           [
@@ -512,7 +538,7 @@ export function ReaderSidebar({
                       </Tooltip>
                       <DropdownMenuContent
                         align="end"
-                        className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-lg z-50 font-sans"
+                        className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
                       >
                         {(
                           [
@@ -555,7 +581,7 @@ export function ReaderSidebar({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"
-                        className="w-48 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-lg z-50 font-sans"
+                        className="w-48 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
                       >
                         {paper && onExtractNotes && (
                           <DropdownMenuItem
@@ -604,6 +630,12 @@ export function ReaderSidebar({
                     </DropdownMenu>
                   </>
                 )}
+
+                {isTablet && (
+                  <HeaderIconButton onClick={onClose} label="Close sidebar">
+                    <X className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
+                  </HeaderIconButton>
+                )}
               </div>
             </>
           )}
@@ -626,7 +658,11 @@ export function ReaderSidebar({
               filteredSections={filteredSections} activeOutlineSectionId={activeOutlineSectionId}
               collapsedOutlineIds={collapsedOutlineIds} outlineFilter={outlineFilter}
               onToggleCollapse={toggleOutlineCollapse}
-              onSelectSection={(s) => { setSelectedOutlineId(s.id); onJumpToPage(s.page || 1, undefined, s.yRatio); }}
+              onSelectSection={(s) => {
+                setSelectedOutlineId(s.id);
+                onJumpToPage(s.page || 1, undefined, s.yRatio);
+                if (isTablet) onClose();
+              }}
             />
           ) : activeTab === "annotations" ? (
             paper ? (
@@ -659,17 +695,47 @@ export function ReaderSidebar({
           )}
         </div>
 
-        {/* Right edge drag resize handle */}
-        <div
-          role="separator" aria-orientation="vertical" aria-valuenow={width} aria-valuemin={240} aria-valuemax={520}
-          aria-label="Resize document navigation panel" tabIndex={0}
-          onMouseDown={handleMouseDown} onDoubleClick={() => setWidth(288)}
-          className="absolute top-0 bottom-0 -right-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-        >
-          <div className={cn("w-0.5 h-full transition-colors duration-150 group-hover:bg-primary", isDragging && "bg-primary")} />
-        </div>
+        {/* Right edge drag resize handle (desktop only) */}
+        {!isTablet && (
+          <div
+            role="separator" aria-orientation="vertical" aria-valuenow={width} aria-valuemin={240} aria-valuemax={520}
+            aria-label="Resize document navigation panel" tabIndex={0}
+            onMouseDown={handleMouseDown} onDoubleClick={() => setWidth(288)}
+            className="absolute top-0 bottom-0 -right-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          >
+            <div className={cn("w-0.5 h-full transition-colors duration-150 group-hover:bg-primary", isDragging && "bg-primary")} />
+          </div>
+        )}
       </aside>
-    </div>
+    </>
+  );
+
+  const mobileDrawer =
+    isTablet && isMounted && typeof document !== "undefined"
+      ? createPortal(
+          <div className="lg:hidden">
+            <div
+              onClick={onClose}
+              className="fixed inset-0 z-40 bg-black/50"
+              aria-hidden="true"
+            />
+            <div className="fixed inset-y-0 left-0 z-50 flex h-full select-none shadow-raised-200 bg-background">
+              {sidebarInner}
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
+  return (
+    <>
+      {mobileDrawer}
+      {!isTablet && (
+        <div className="hidden lg:flex h-full min-h-full self-stretch shrink-0 select-none z-20">
+          {sidebarInner}
+        </div>
+      )}
+    </>
   );
 }
 

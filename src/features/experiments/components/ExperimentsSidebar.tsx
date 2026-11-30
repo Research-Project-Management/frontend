@@ -30,7 +30,11 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
-import { useIsMobile } from '@/shared/hooks/use-media-query';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
 import { SidebarResizer } from '@/features/library/ui/sidebar/SidebarSystemNav';
 import {
   useExperimentsUIStore,
@@ -62,11 +66,23 @@ export function ExperimentsSidebar() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [isMounted, setIsMounted] = useState(false);
-  const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
 
   useEffect(() => {
     setIsMounted(true);
-  }, []);
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(MEDIA_QUERY_TABLET).matches
+    ) {
+      setSidebarOpen(false);
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        setSidebarOpen(false);
+      }
+    });
+  }, [setSidebarOpen]);
 
   const { isDragging, handleMouseDown } = usePanelResize({
     width: sidebarWidth,
@@ -90,7 +106,7 @@ export function ExperimentsSidebar() {
 
   const handleSelectView = (view: ExperimentsViewId) => {
     setActiveView(view);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isTablet) {
       setSidebarOpen(false);
     }
   };
@@ -238,7 +254,10 @@ export function ExperimentsSidebar() {
                     <button
                       type="button"
                       onClick={toggleSidebar}
-                      aria-label="Toggle sidebar"
+                      aria-expanded={isSidebarOpen}
+                      aria-label={
+                        isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'
+                      }
                       className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
                     >
                       <PanelLeft
@@ -710,10 +729,10 @@ export function ExperimentsSidebar() {
     </>
   );
 
-  const mobileDrawer =
-    isMobile && isMounted && typeof document !== 'undefined'
+  const tabletDrawer =
+    isTablet && isMounted && typeof document !== 'undefined'
       ? createPortal(
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <div
               className="fixed inset-0 z-40 bg-black/50"
               onClick={() => setSidebarOpen(false)}
@@ -737,8 +756,8 @@ export function ExperimentsSidebar() {
 
   return (
     <>
-      {mobileDrawer}
-      {!isMobile && (
+      {tabletDrawer}
+      {!isTablet && (
         <aside
           aria-label="Lab navigation"
           style={{
@@ -746,7 +765,7 @@ export function ExperimentsSidebar() {
             minWidth: '200px',
             maxWidth: '400px',
           }}
-          className="relative z-20 h-full border-r border-border bg-transparent flex flex-col select-none shrink-0"
+          className="relative z-20 h-full border-r border-border bg-transparent hidden lg:flex flex-col select-none shrink-0"
         >
           {sidebarBody}
         </aside>

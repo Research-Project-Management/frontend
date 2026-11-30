@@ -102,3 +102,23 @@ export function ArchiveIllustration({ className }: IllustrationProps) {
     </svg>
   );
 }
+
+export function MilestonesIllustration({ className }: IllustrationProps) {
+  return (
+    <svg viewBox="0 0 160 164" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <IsometricBaseSlabs />
+      <rect x="44" y="24" width="72" height="58" rx="7" fill={T.fill.primary} stroke={T.stroke.tertiary} strokeWidth="1.25" />
+      {/* Timeline axis */}
+      <line x1="56" y1="53" x2="104" y2="53" stroke={T.stroke.primary} strokeWidth="1.4" strokeLinecap="round" />
+      {/* Milestone diamond 1 (completed) */}
+      <rect x="59" y="47" width="12" height="12" rx="2" transform="rotate(45 65 53)" fill={T.accentSoft} stroke={T.accent} strokeWidth="1.2" />
+      {/* Milestone diamond 2 (upcoming) */}
+      <rect x="89" y="47" width="12" height="12" rx="2" transform="rotate(45 95 53)" fill={T.fill.secondary} stroke={T.stroke.secondary} strokeWidth="1.2" />
+      {/* Flag pole on top of milestone 1 */}
+      <path d="M65 44V31L77 35L65 39" fill={T.accentSoft} stroke={T.accent} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Progress bars */}
+      <rect x="56" y="68" width="48" height="4" rx="2" fill={T.fill.tertiary} />
+      <rect x="56" y="68" width="26" height="4" rx="2" fill={T.accent} />
+    </svg>
+  );
+}

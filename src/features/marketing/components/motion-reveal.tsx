@@ -7,7 +7,7 @@ const snappyEase = [0.16, 1, 0.3, 1] as const;
 
 /**
  * Ensures client-only preferences (such as prefers-reduced-motion) do not cause
- * React SSR hydration mismatch errors between server-rendered HTML and client VDOM.
+ * React SSR hydration mismatch errors, and guarantees SSR HTML renders at opacity: 1.
  */
 function useHydrated(): boolean {
   const [hydrated, setHydrated] = useState(false);
@@ -30,103 +30,28 @@ export function MotionReveal({
   children,
   className,
   delay = 0,
-  duration = 0.35,
-  yOffset = 14,
+  duration = 0.2,
+  yOffset = 10,
   once = true,
 }: MotionRevealProps) {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once, margin: '-50px 0px' });
+  const isInView = useInView(ref, { once, margin: '-40px 0px' });
   const isHydrated = useHydrated();
   const shouldReduceRaw = useReducedMotion();
   const shouldReduce = isHydrated && Boolean(shouldReduceRaw);
+
+  const isVisible = !isHydrated || shouldReduce || isInView;
 
   return (
     <motion.div
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y: yOffset }}
-      animate={
-        shouldReduce
-          ? { opacity: 1, y: 0 }
-          : isInView
-          ? { opacity: 1, y: 0 }
-          : { opacity: 0, y: yOffset }
-      }
+      initial={false}
+      animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: yOffset }}
       transition={{
         duration: shouldReduce ? 0.01 : duration,
         delay: shouldReduce ? 0 : delay,
         ease: snappyEase,
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-interface StaggerContainerProps {
-  children: ReactNode;
-  className?: string;
-  staggerDelay?: number;
-  delayChildren?: number;
-}
-
-export function MotionStaggerContainer({
-  children,
-  className,
-  staggerDelay = 0.06,
-  delayChildren = 0.04,
-}: StaggerContainerProps) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-50px 0px' });
-  const isHydrated = useHydrated();
-  const shouldReduceRaw = useReducedMotion();
-  const shouldReduce = isHydrated && Boolean(shouldReduceRaw);
-
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial='hidden'
-      animate={isInView || shouldReduce ? 'visible' : 'hidden'}
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: shouldReduce ? 0 : staggerDelay,
-            delayChildren: shouldReduce ? 0 : delayChildren,
-          },
-        },
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-export function MotionItem({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  const isHydrated = useHydrated();
-  const shouldReduceRaw = useReducedMotion();
-  const shouldReduce = isHydrated && Boolean(shouldReduceRaw);
-
-  return (
-    <motion.div
-      className={className}
-      variants={{
-        hidden: { opacity: 0, y: 12 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: {
-            duration: shouldReduce ? 0.01 : 0.3,
-            ease: snappyEase,
-          },
-        },
       }}
     >
       {children}

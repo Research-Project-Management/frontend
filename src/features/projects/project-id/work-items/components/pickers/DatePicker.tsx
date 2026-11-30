@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { CalendarDays, Clock, X } from 'lucide-react';
+import { CalendarDays, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -9,14 +9,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { Calendar } from '@/shared/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/shared/lib/utils';
-import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/item';
 
 import {
   SingleDatePopover as SingleDatePicker,
   DateCalendarIcon,
   type SingleDatePopoverProps as SingleDatePickerProps,
 } from '@/shared/components/ui/single-date-popover';
-import type { RangeDatePickerProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { RangeDatePickerProps } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { RangeDatePickerProps, SingleDatePickerProps };
 export { DateCalendarIcon, SingleDatePicker };
@@ -99,6 +99,14 @@ export function RangeDatePicker({
     onOpenChange(false);
   };
 
+  const displayLabel = useMemo(() => {
+    if (label) return label;
+    const rangeText = ItemHelpers.formatDateRange(startDate, dueDate);
+    if (rangeText) return rangeText;
+    if (startDate) return ItemHelpers.formatDate(startDate) || 'Dates';
+    return 'Dates';
+  }, [label, startDate, dueDate]);
+
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild disabled={isReadOnly}>
@@ -106,16 +114,17 @@ export function RangeDatePicker({
           children
         ) : (
           <Button
+            type="button"
             variant="outline"
             size="sm"
             className={cn(
-              'h-7 px-2.5 text-xs font-medium rounded-md border border-border bg-muted hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
+              'h-7 px-2.5 text-12 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring',
               actionBtnClass,
               open && 'bg-muted border-border'
             )}
           >
             <DateCalendarIcon />
-            <span>{label || 'Dates'}</span>
+            <span>{displayLabel}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -124,24 +133,23 @@ export function RangeDatePicker({
         side="bottom"
         sideOffset={6}
         collisionPadding={16}
-        className="w-[520px] max-w-[calc(100vw-2rem)] p-0 rounded-md border border-border overflow-x-auto overflow-y-hidden flex flex-col z-100 bg-popover shadow-overlay"
+        className="w-auto sm:w-[520px] max-w-[calc(100vw-2rem)] max-h-[80dvh] p-0 rounded-md border border-border overflow-hidden flex flex-col z-100 bg-popover shadow-overlay"
       >
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0 bg-popover">
-          <div className="flex items-center gap-2">
-            <Clock className="size-3.5 shrink-0 text-foreground" />
-            <span className="text-xs font-semibold text-foreground">Dates & Deadlines</span>
-          </div>
+          <span className="text-13 font-medium text-foreground">Dates</span>
           <Button
+            type="button"
             variant="ghost"
             size="icon"
-            className="size-6 text-foreground hover:bg-muted cursor-pointer rounded-md"
+            aria-label="Close date picker"
+            className="relative size-6 text-foreground hover:bg-muted cursor-pointer rounded-md before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             onClick={() => onOpenChange(false)}
           >
             <X className="size-3.5 shrink-0" />
           </Button>
         </div>
 
-        <div className="flex divide-x divide-border min-h-0 bg-background">
+        <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-border min-h-0 flex-1 overflow-y-auto bg-background">
           <div className="p-3 flex items-center justify-center shrink-0">
             <Calendar
               mode="range"
@@ -155,7 +163,7 @@ export function RangeDatePicker({
             />
           </div>
 
-          <div className="flex-1 p-3.5 space-y-3 flex flex-col justify-between overflow-y-auto max-h-[300px]">
+          <div className="flex-1 p-3.5 space-y-3 flex flex-col justify-between sm:overflow-y-auto sm:max-h-[300px]">
             <div className="space-y-1.5">
               <span className="text-10 font-medium text-foreground tracking-normal">Quick Select</span>
               <div className="grid grid-cols-2 gap-1.5">

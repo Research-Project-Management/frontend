@@ -53,7 +53,11 @@ import type { SavedSearch } from '@/features/library/types/ingestion.types';
 
 import { buildCollectionTree, filterCollections } from '@/features/library/domain/collection-tree';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
-import { useIsMobile } from '@/shared/hooks/use-media-query';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
 import { CollectionTree } from './CollectionTree';
 import { SidebarHeader, SidebarSystemNav, SidebarResizer } from './SidebarSystemNav';
 import { FeedsListSection } from './FeedsListSection';
@@ -103,9 +107,17 @@ export function LibrarySidebar() {
   });
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       setSidebarOpen(false);
     }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        setSidebarOpen(false);
+      }
+    });
   }, [setSidebarOpen]);
 
   const { isDragging, handleMouseDown } = usePanelResize({
@@ -399,7 +411,7 @@ export function LibrarySidebar() {
   });
 
   const [isMounted, setIsMounted] = useState(false);
-  const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
   const [isRootDragOver, setIsRootDragOver] = useState(false);
 
   const handleRootDragOver = useCallback((e: React.DragEvent) => {
@@ -440,7 +452,11 @@ export function LibrarySidebar() {
   }, []);
 
   const handleMobileLinkClick = () => {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(MEDIA_QUERY_TABLET).matches
+    ) {
       setSidebarOpen(false);
     }
   };
@@ -683,10 +699,10 @@ export function LibrarySidebar() {
     );
 
     const mobileDrawer =
-      isMobile && isMounted && typeof document !== 'undefined'
+      isTablet && isMounted && typeof document !== 'undefined'
         ? createPortal(
-            <div className="md:hidden">
-              {/* Mobile Backdrop Overlay */}
+            <div className="lg:hidden">
+              {/* Mobile/Tablet Backdrop Overlay */}
               <div
                 className="fixed inset-0 z-40 bg-black/50"
                 onClick={() => setSidebarOpen(false)}
@@ -695,7 +711,7 @@ export function LibrarySidebar() {
               <aside
                 aria-label="Library navigation and collections"
                 style={{
-                  width: `${sidebarWidth}px`,
+                  width: `min(${sidebarWidth}px, calc(100vw - 3rem))`,
                   minWidth: '200px',
                   maxWidth: '400px',
                 }}
@@ -711,7 +727,7 @@ export function LibrarySidebar() {
     return (
       <>
         {mobileDrawer}
-        {!isMobile && (
+        {!isTablet && (
           <aside
             aria-label="Library navigation and collections"
             style={{
@@ -719,7 +735,7 @@ export function LibrarySidebar() {
               minWidth: '200px',
               maxWidth: '400px',
             }}
-            className="relative z-20 h-full border-r border-border bg-transparent flex flex-col select-none shrink-0"
+            className="hidden lg:flex relative z-20 h-full border-r border-border bg-transparent flex-col select-none shrink-0"
           >
             {sidebarBody}
           </aside>

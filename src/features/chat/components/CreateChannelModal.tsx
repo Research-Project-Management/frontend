@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Hash, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -54,16 +54,15 @@ export function CreateChannelModal() {
     <Dialog open={isCreateChannelModalOpen} onOpenChange={closeCreateChannelModal}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-15 font-semibold text-foreground">
-            <Hash className="size-4 text-foreground shrink-0" />
-            <span>Create Project Channel</span>
+          <DialogTitle className="text-15 font-semibold text-foreground">
+            Create channel
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="channel-name" className="text-12 font-medium text-foreground">
-              Channel Name
+              Name <span className="text-destructive">*</span>
             </Label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-12 font-mono">
@@ -73,27 +72,24 @@ export function CreateChannelModal() {
                 id="channel-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. papers, data-analysis, lab-meeting"
-                className="pl-7 text-13 h-8 rounded-md bg-background border border-border shadow-2xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                placeholder="e.g. research, lab-meeting"
+                className="pl-7 text-13 h-8 rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
                 autoFocus
                 required
               />
             </div>
-            <p className="text-11 text-muted-foreground">
-              Channel names are automatically lowercased and hyphenated.
-            </p>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="channel-topic" className="text-12 font-medium text-foreground">
-              Topic description (optional)
+              Description
             </Label>
             <Input
               id="channel-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="Channel topic or purpose"
-              className="text-13 h-8 rounded-md bg-background border border-border shadow-2xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              placeholder="What is this channel about?"
+              className="text-13 h-8 rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
             />
           </div>
 
@@ -103,7 +99,7 @@ export function CreateChannelModal() {
               variant="outline"
               size="sm"
               onClick={closeCreateChannelModal}
-              className="text-13 font-medium h-8 px-3 rounded-md shadow-2xs"
+              className="text-13 font-medium h-8 px-3 rounded-md shadow-none"
             >
               Cancel
             </Button>
@@ -116,7 +112,7 @@ export function CreateChannelModal() {
               {createChannelMutation.isPending && (
                 <Loader2 className="size-3 animate-spin mr-1.5" />
               )}
-              Create Channel
+              Create
             </Button>
           </DialogFooter>
         </form>

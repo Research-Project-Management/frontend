@@ -216,7 +216,7 @@ export default function ImportPersonalModal({
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (isImporting) return; onOpenChange(v); }}>
-      <DialogContent className="max-w-5xl w-[92vw] h-[660px] max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-lg font-sans select-none">
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-5xl h-[660px] max-h-[88dvh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-md font-sans select-none">
         {/* Header */}
         <DialogHeader className="px-5 py-3.5 border-b border-border flex flex-row items-center justify-between shrink-0 bg-background">
           <div>
@@ -239,10 +239,10 @@ export default function ImportPersonalModal({
           </div>
         </DialogHeader>
 
-        {/* Modal Body: 2 Columns */}
-        <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Modal Body: 2 Columns (stacked on mobile) */}
+        <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
           {/* Left Column: My Library Collections Tree */}
-          <aside className="w-64 shrink-0 border-r border-border bg-muted flex flex-col overflow-hidden">
+          <aside className="w-full max-h-[28dvh] md:max-h-none md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-border bg-muted flex flex-col overflow-hidden">
             <div className="px-3 py-2 text-11 font-medium text-foreground tracking-tight border-b border-border select-none">
               Personal Collections
             </div>

@@ -38,6 +38,8 @@ export default function GeneralPage() {
     setStartDate,
     targetDate,
     setTargetDate,
+    institution,
+    setInstitution,
     researchField,
     setResearchField,
     lead,
@@ -111,6 +113,7 @@ export default function GeneralPage() {
             name={name}
             identifier={identifier}
             description={description}
+            institution={institution}
             researchField={researchField}
             createdAt={createdAt}
             priority={priority}
@@ -123,6 +126,7 @@ export default function GeneralPage() {
             onNameChange={setName}
             onIdentifierChange={setIdentifier}
             onDescriptionChange={setDescription}
+            onInstitutionChange={setInstitution}
             onResearchFieldChange={setResearchField}
             onPriorityChange={setPriority}
             onStartDateChange={setStartDate}

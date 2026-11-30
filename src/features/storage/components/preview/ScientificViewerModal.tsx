@@ -17,6 +17,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
@@ -231,12 +232,12 @@ export default function ScientificViewerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[1000px] w-[95vw] h-[90vh] p-0 flex flex-col overflow-hidden border border-border shadow-raised-200">
+      <DialogContent className="max-w-[1000px] w-[95vw] h-[90dvh] p-0 flex flex-col overflow-hidden border border-border rounded-md shadow-raised-200">
         {/* Header */}
-        <DialogHeader className="px-5 py-3.5 border-b border-border bg-card/60 shrink-0">
+        <DialogHeader className="px-4 sm:px-5 py-3.5 border-b border-border bg-card/60 shrink-0">
           <div className="flex items-center justify-between gap-3 pr-6">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+              <div className="size-8 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                 {isCsv ? (
                   <FileSpreadsheet className="size-4" />
                 ) : isNotebook ? (
@@ -249,6 +250,9 @@ export default function ScientificViewerModal({
                 <DialogTitle className="text-sm font-semibold text-foreground truncate leading-tight">
                   {filename}
                 </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Scientific file viewer for {filename}
+                </DialogDescription>
                 <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
                   <span className="font-mono uppercase text-10 px-1.5 py-0.2 rounded bg-muted text-muted-foreground border border-border">
                     {ext || 'file'}
@@ -266,19 +270,23 @@ export default function ScientificViewerModal({
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
+                aria-label="Copy content"
                 onClick={handleCopy}
                 disabled={loading}
                 title="Copy content"
-                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
               </button>
               <button
+                type="button"
+                aria-label="Download file"
                 onClick={handleDownload}
                 title="Download file"
-                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <Download className="size-4" />
               </button>
@@ -287,7 +295,7 @@ export default function ScientificViewerModal({
         </DialogHeader>
 
         {/* Body View */}
-        <div className="flex-1 overflow-hidden flex flex-col bg-background">
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col bg-background">
           {loading ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="size-6 animate-spin text-primary" />
@@ -295,20 +303,21 @@ export default function ScientificViewerModal({
             </div>
           ) : isCsv && parsedCsv ? (
             /* ── CSV Interactive Table View ── */
-            <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               {/* Table search & pagination bar */}
-              <div className="px-4 py-2.5 border-b border-border bg-card/40 flex items-center justify-between gap-3 shrink-0">
-                <div className="relative w-64">
+              <div className="px-4 py-2.5 border-b border-border bg-card/40 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <div className="relative w-full sm:w-64">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                   <input
                     type="text"
+                    aria-label="Filter table data"
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
                       setCurrentPage(1);
                     }}
                     placeholder="Filter table data…"
-                    className="w-full pl-8 pr-3 py-1 text-xs rounded-md border border-border bg-background placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full pl-8 pr-3 py-1 text-xs rounded-md border border-border bg-background placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -318,9 +327,11 @@ export default function ScientificViewerModal({
                   </span>
                   <div className="flex items-center gap-1">
                     <button
+                      type="button"
+                      aria-label="Previous page"
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       disabled={currentPage <= 1}
-                      className="p-1 rounded hover:bg-muted disabled:opacity-30 cursor-pointer"
+                      className="p-1 rounded-sm hover:bg-muted disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <ChevronLeft className="size-3.5" />
                     </button>
@@ -328,9 +339,11 @@ export default function ScientificViewerModal({
                       {currentPage} / {totalPages}
                     </span>
                     <button
+                      type="button"
+                      aria-label="Next page"
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                       disabled={currentPage >= totalPages}
-                      className="p-1 rounded hover:bg-muted disabled:opacity-30 cursor-pointer"
+                      className="p-1 rounded-sm hover:bg-muted disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <ChevronRight className="size-3.5" />
                     </button>

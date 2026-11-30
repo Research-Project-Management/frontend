@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Loader2, StickyNote, Trash2, X, Plus, Check, Edit3, FileText, Palette,
-  Highlighter, Underline, Strikethrough, Scan, PenTool, Type, Sparkles,
+  Highlighter, Underline, Strikethrough, Scan, PenTool, Type,
   Copy, Link2, Quote, MoreHorizontal, MessageSquare,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
@@ -119,7 +119,7 @@ function AnnotationCardCommentEditor({
         onBlur={handleTextareaBlur}
         placeholder="Add comment..."
         rows={2}
-        className="w-full resize-none bg-background p-1.5 rounded-md text-12 outline-none text-foreground leading-relaxed font-sans border border-border/80 focus:border-primary/80 focus:ring-1 focus:ring-primary/20 transition-all placeholder:text-muted-foreground shadow-2xs"
+        className="w-full resize-none bg-background p-1.5 rounded-md text-12 outline-none text-foreground leading-relaxed font-sans border border-border/80 focus:border-primary/80 focus:ring-1 focus:ring-primary/20 transition-all placeholder:text-muted-foreground"
       />
 
       {/* Tags row */}
@@ -302,10 +302,10 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
           role="button" tabIndex={0} draggable={!isEditing} onDragStart={handleDragStart}
           onClick={(e) => onCardClick(e, annotation)} onContextMenu={() => onCardContextMenu(annotation)}
           className={cn(
-            'group rounded-md border overflow-hidden text-12 transition-all relative cursor-pointer select-none outline-none bg-background',
+            'group rounded-md border overflow-hidden text-12 transition-all relative cursor-pointer select-none outline-none bg-card',
             isSelected
-              ? 'border-primary/60 ring-1 ring-primary/25 shadow-xs'
-              : 'border-border/80 hover:border-border-hover shadow-2xs',
+              ? 'border-primary/60 bg-primary/10 ring-1 ring-inset ring-primary/30'
+              : 'border-border/80 hover:border-border-hover',
           )}
         >
           <div>
@@ -320,7 +320,7 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
                   </span>
                 </div>
 
-                <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity">
+                <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                   {isDeletingCurrent ? (
                     <div className="flex items-center gap-1">
                       <button

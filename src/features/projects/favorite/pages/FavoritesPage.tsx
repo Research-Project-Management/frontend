@@ -53,13 +53,14 @@ export function FavoritesPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   useEffect(() => {
+    let saved: ViewMode | null = null;
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PROJECTS_VIEW_MODE) as ViewMode | null;
-      if (saved === 'grid' || saved === 'list') {
-        setViewMode(saved);
-      }
-    } catch {
-      // Fallback
+      saved = localStorage.getItem(STORAGE_KEYS.PROJECTS_VIEW_MODE) as ViewMode | null;
+    } catch (_err) {
+      /* ignore storage errors in restricted browser environments */
+    }
+    if (saved === 'grid' || saved === 'list') {
+      setViewMode(saved);
     }
   }, []);
 
@@ -80,13 +81,13 @@ export function FavoritesPage() {
     <div className="flex flex-col h-full bg-background overflow-hidden">
       {/* Topbar */}
       <header
-        className="flex items-center justify-between px-4 h-11 border-b border-border bg-background sticky top-0 z-20 shrink-0 select-none min-w-0"
-        style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
+        className="flex items-center justify-between gap-2 px-3 sm:px-4 h-11 border-b border-border bg-background sticky top-0 z-20 shrink-0 select-none min-w-0"
+        style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
       >
         {/* Left: Star Icon, Title & Count */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Star className="size-4 text-warning fill-warning shrink-0" />
-          <h1 className="text-13 font-semibold text-foreground tracking-tight">
+          <h1 className="text-13 font-semibold text-foreground tracking-tight truncate">
             Favorites
           </h1>
           {favoriteProjects.length > 0 && (
@@ -97,7 +98,7 @@ export function FavoritesPage() {
         </div>
 
         {/* Right: Search & Quick Links */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <CollapsibleSearchInput
             placeholder="Search favorites..."
             value={searchQuery}
@@ -109,21 +110,23 @@ export function FavoritesPage() {
             asChild
             variant="outline"
             size="sm"
-            className="relative h-8 px-2.5 text-12 font-medium gap-1.5 text-foreground hover:bg-muted inline-flex cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+            className="relative h-8 px-2 sm:px-2.5 text-12 font-medium gap-1.5 text-foreground hover:bg-muted inline-flex cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
             title="All projects"
+            aria-label="All projects"
           >
             <Link className="shrink-0" href="/projects">
               <Briefcase className="size-3.5 text-foreground shrink-0" />
-              <span>Projects</span>
+              <span className="hidden sm:inline">Projects</span>
             </Link>
           </Button>
 
           <Button
             size="sm"
             onClick={() => setIsCreateOpen(true)}
-            className="relative h-8 gap-1.5 px-3 text-13 font-medium shadow-none cursor-pointer focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+            aria-label="New project"
+            className="relative h-8 gap-1.5 px-2.5 sm:px-3 text-13 font-medium shadow-none cursor-pointer shrink-0 focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
           >
-            <Plus className="size-3.5 text-primary-foreground" />
+            <Plus className="size-3.5 text-primary-foreground shrink-0" />
             <span>New project</span>
           </Button>
         </div>
@@ -177,6 +180,7 @@ export function FavoritesPage() {
             <div className="flex items-center rounded-md border border-border bg-background p-0.5">
               <button
                 type="button"
+                aria-label="Grid view"
                 onClick={() => React.startTransition(() => setViewMode('grid'))}
                 className={cn(
                   'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
@@ -188,6 +192,7 @@ export function FavoritesPage() {
               </button>
               <button
                 type="button"
+                aria-label="List view"
                 onClick={() => React.startTransition(() => setViewMode('list'))}
                 className={cn(
                   'relative p-1 rounded cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[\'\']',
@@ -203,7 +208,7 @@ export function FavoritesPage() {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6">
         {isLoading && <WorkspaceCardGridSkeleton variant="projects" count={4} />}
 
         {!isLoading && favoriteProjects.length === 0 && (

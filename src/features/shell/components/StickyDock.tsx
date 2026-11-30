@@ -3,12 +3,11 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Search, X, Loader2, MessageSquare } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useChatBadgeCounts } from '@/features/chat/hooks/use-chat-queries';
 import { useSticky } from '@/features/projects/stickies/hooks/use-sticky';
-import { getStickyColorConfig, type Sticky, type StickyColor } from '@/features/projects/stickies/types/sticky.types';
-import Content from '@/features/projects/stickies/components/card/Content';
+import { getStickyColorConfig, type Sticky } from '@/features/projects/stickies/types/sticky.types';
+import Content, { type StickiesEditorHandle } from '@/features/projects/stickies/components/card/Content';
 import Toolbar from '@/features/projects/stickies/components/card/Toolbar';
 import { StickiesIcon } from '@/shared/components/icons/StickiesIcon';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -28,153 +27,16 @@ import { stripHtml } from '@/features/projects/stickies/utils/sticky.utils';
 import { useAiCompanionStore } from '@/features/ai';
 import FloatingChatWidget from '@/features/chat/components/FloatingChatWidget';
 import { useChatStore } from '@/features/chat/store/chat.store';
-import type { StickiesEditorHandle } from '@/features/projects/stickies/components/card/Content';
+import {
+  EmptyStickiesIllustration,
+  ModalStickyCard,
+  OPEN_STICKIES_MODAL_EVENT,
+  QuickToolsHubIcon,
+  StickyRailIcon,
+} from './StickyDockParts';
 
-// ── 1. Single Sticky Rail Icon (Folded bottom-right corner) ───────────────────
-export function StickyRailIcon({ className, size = 18, ...props }: React.SVGProps<SVGSVGElement> & { size?: number | string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      {...props}
-    >
-      <path d="M16 21H6a2.5 2.5 0 0 1-2.5-2.5V5.5A2.5 2.5 0 0 1 6 3h12a2.5 2.5 0 0 1 2.5 2.5v10.5L15.5 21H16Z" />
-      <path d="M15 21v-4.5a1 1 0 0 1 1-1h4.5" />
-    </svg>
-  );
-}
+export { QuickToolsHubIcon, StickyRailIcon, OPEN_STICKIES_MODAL_EVENT, emitOpenStickiesModal } from './StickyDockParts';
 
-// ── 1b. Quick Tools Hub Icon (Geometric grid + plus) ─────────────────────────
-export function QuickToolsHubIcon({ className, size = 18, ...props }: React.SVGProps<SVGSVGElement> & { size?: number | string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      {...props}
-    >
-      <rect x="3" y="3" width="7" height="7" rx="1.75" />
-      <rect x="3" y="14" width="7" height="7" rx="1.75" />
-      <rect x="14" y="14" width="7" height="7" rx="1.75" />
-      <path d="M14 6.5h7M17.5 3v7" />
-    </svg>
-  );
-}
-
-// ── 2. Empty State Illustration (Isometric 3 Stacked Sticky Cards) ───────────
-function EmptyStickiesIllustration({ className = 'size-24' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      {/* Back card */}
-      <path
-        d="M30 20 L56 13 L56 65 L30 72 Z"
-        fill="currentColor"
-        fillOpacity="0.04"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        className="text-muted-foreground/30"
-      />
-      {/* Middle card */}
-      <path
-        d="M40 24 L66 17 L66 69 L40 76 Z"
-        fill="currentColor"
-        fillOpacity="0.06"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        className="text-muted-foreground/45"
-      />
-      {/* Front card with dog-ear fold */}
-      <g className="text-muted-foreground/75">
-        <path
-          d="M50 28 L76 21 L76 61 L66 64 L66 73 L50 77 Z"
-          fill="var(--background)"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M76 61 L66 64 L76 70 Z"
-          fill="currentColor"
-          fillOpacity="0.12"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
-  );
-}
-
-// ── 3. Interactive Modal Sticky Card (Matching Plane.so Screenshot) ──────────
-interface ModalStickyCardProps {
-  sticky: Sticky;
-  onUpdate: (id: string, updates: Partial<Sticky>) => void;
-  onDelete: (id: string) => void;
-}
-
-const ModalStickyCard = React.memo(function ModalStickyCard({
-  sticky,
-  onUpdate,
-  onDelete,
-}: ModalStickyCardProps) {
-  const [editor, setEditor] = useState<StickiesEditorHandle | null>(null);
-  const [activeModal, setActiveModal] = useState<string | null>(null);
-  const colorConfig = getStickyColorConfig(sticky?.color);
-
-  return (
-    <div
-      style={{ backgroundColor: colorConfig.bg, color: colorConfig.text }}
-      className="group relative h-[285px] rounded-md border border-border/40 overflow-hidden flex flex-col justify-between"
-    >
-      {/* Top Header with Date */}
-      <div className="h-6 px-3.5 pt-1.5 flex items-center justify-between select-none shrink-0">
-        <span className="text-10 opacity-40 font-mono">
-          {sticky.updatedAt ? new Date(sticky.updatedAt).toLocaleDateString() : ''}
-        </span>
-      </div>
-
-      {/* Editor Content Area */}
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <Content
-          sticky={sticky}
-          onUpdate={onUpdate}
-          onReady={setEditor}
-          placeholder="Click to type here"
-          editorClassName="min-h-[175px] max-h-[210px]"
-        />
-      </div>
-
-      {/* Bottom Toolbar matching Plane.so (no divider line) */}
-      <div className="shrink-0 border-0">
-        <Toolbar
-          sticky={sticky}
-          onUpdate={onUpdate}
-          onDelete={onDelete}
-          editor={editor}
-          activeModal={activeModal}
-          onActiveModalChange={setActiveModal}
-        />
-      </div>
-    </div>
-  );
-});
-
-// ── Main StickyDock Component ────────────────────────────────────────────────
 export interface StickyDockProps {
   className?: string;
   buttonClassName?: string;
@@ -219,13 +81,11 @@ export default function StickyDock({
   const isFloating = mode === 'floating';
   const tooltipSide = isFloating ? 'left' : 'right';
 
-  // Active floating note editor state
   const [editor, setEditor] = useState<StickiesEditorHandle | null>(null);
   const [activeModal, setActiveModal] = useState<string | null>(null);
 
   const dockRef = useRef<HTMLDivElement>(null);
 
-  // Close dock popup menu when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | PointerEvent) {
       if (dockRef.current && !dockRef.current.contains(event.target as Node)) {
@@ -241,7 +101,16 @@ export default function StickyDock({
     };
   }, [isPillOpen]);
 
-  const { query, mutations } = useSticky({ enabled: isPillOpen || isModalOpen || Boolean(activeStickyId) });
+  useEffect(() => {
+    if (!isFloating) return;
+    const handleOpenStickies = () => setIsModalOpen(true);
+    window.addEventListener(OPEN_STICKIES_MODAL_EVENT, handleOpenStickies);
+    return () => window.removeEventListener(OPEN_STICKIES_MODAL_EVENT, handleOpenStickies);
+  }, [isFloating]);
+
+  const { query, mutations } = useSticky({
+    enabled: isPillOpen || isModalOpen || Boolean(activeStickyId),
+  });
   const stickies = useMemo(() => (query.data || []) as Sticky[], [query.data]);
 
   const activeSticky = useMemo(
@@ -259,20 +128,20 @@ export default function StickyDock({
     );
   }, [stickies, searchQuery]);
 
-
-  // Create sticky from modal
   const handleCreateSticky = async () => {
+    let created: Sticky | undefined;
     try {
-      const created = await mutations.create.mutateAsync({});
-      if (created?.id) {
-        setActiveStickyId(created.id);
-      }
-    } catch (e) {
-      // Toast error is handled automatically by useSticky onError
+      created = await mutations.create.mutateAsync({});
+    } catch (_err) {
+      /* Toast error is handled automatically by useSticky onError */
+      return;
+    }
+    if (created?.id) {
+      setActiveStickyId(created.id);
     }
   };
 
-    const colorConfig = getStickyColorConfig(activeSticky?.color || 'pink-1');
+  const colorConfig = getStickyColorConfig(activeSticky?.color || 'pink-1');
 
   const floatingRightPx = drawerOpen ? aiWidth + 24 : 20;
   const stickyNoteRightPx = drawerOpen ? aiWidth + 76 : 72;
@@ -286,7 +155,8 @@ export default function StickyDock({
           isFloating
             ? cn(
                 'hidden md:flex fixed bottom-5 z-40 items-center justify-center size-10 transition-all duration-200',
-                (drawerOpen || isChatActive || isAiRoute) && 'opacity-0 pointer-events-none scale-90 translate-y-2'
+                (drawerOpen || isChatActive || isAiRoute) &&
+                  'opacity-0 pointer-events-none scale-90 translate-y-2'
               )
             : 'relative flex items-center justify-center size-8',
           className
@@ -307,8 +177,8 @@ export default function StickyDock({
               }
               className={cn(
                 isFloating
-                  ? 'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-colors duration-200 outline-none select-none cursor-pointer hover:bg-muted'
-                  : 'relative flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors duration-200 outline-none select-none cursor-pointer focus-visible:ring-2 focus-visible:ring-primary before:absolute before:-inset-1.5 md:before:hidden',
+                  ? 'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-ring select-none cursor-pointer hover:bg-muted'
+                  : 'relative flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors duration-200 outline-none select-none cursor-pointer focus-visible:ring-2 focus-visible:ring-primary before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden',
                 isPillOpen
                   ? 'opacity-0 pointer-events-none'
                   : isFloating
@@ -352,7 +222,6 @@ export default function StickyDock({
                 isFloating ? 'w-[42px]' : 'bottom-11 md:bottom-0 w-[38px]'
               )}
             >
-              {/* 1. AI Assistant Toggle Button */}
               {showAi && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -368,7 +237,7 @@ export default function StickyDock({
                       }}
                       aria-label="AI Assistant"
                       className={cn(
-                        'size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none',
+                        'size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         aiButtonActive && 'bg-muted'
                       )}
                     >
@@ -385,7 +254,6 @@ export default function StickyDock({
                 </Tooltip>
               )}
 
-              {/* 2. Floating Chat Toggle */}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -399,7 +267,7 @@ export default function StickyDock({
                       }
                     }}
                     className={cn(
-                      'relative size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none',
+                      'relative size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       (isFloatingChatOpen || isChatActive) && 'bg-muted text-primary'
                     )}
                     aria-label="Chat"
@@ -417,7 +285,6 @@ export default function StickyDock({
                 </TooltipContent>
               </Tooltip>
 
-              {/* 3. Stickies List */}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -427,7 +294,7 @@ export default function StickyDock({
                       setIsPillOpen(false);
                     }}
                     className={cn(
-                      'size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none',
+                      'size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isModalOpen && 'bg-muted text-primary'
                     )}
                     aria-label="Your stickies"
@@ -440,13 +307,12 @@ export default function StickyDock({
                 </TooltipContent>
               </Tooltip>
 
-              {/* 4. Close Pill (X) */}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     onClick={() => setIsPillOpen(false)}
-                    className="size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none"
+                    className="size-8 flex items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     aria-label="Close"
                   >
                     <X className="size-4" strokeWidth={2} />
@@ -461,32 +327,38 @@ export default function StickyDock({
         </AnimatePresence>
       </div>
 
-      {/* ── C. 'Your stickies' Modal (Matching Plane.so Screenshot) ───────── */}
+      {/* ── C. 'Your stickies' Modal ───────── */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent
           showCloseButton={false}
-          className="sm:max-w-[860px] md:max-w-[940px] lg:max-w-[1000px] w-full h-[520px] max-h-[80vh] p-6 rounded-md border border-border/80 bg-background shadow-2xl font-sans gap-0 flex flex-col overflow-hidden"
+          className="sm:max-w-[860px] md:max-w-[940px] lg:max-w-[1000px] w-full h-[520px] max-h-[80dvh] p-4 sm:p-6 rounded-md border border-border/80 bg-background shadow-2xl font-sans gap-0 flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-5 shrink-0 select-none">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between gap-2 pb-4 sm:pb-5 shrink-0 select-none min-w-0">
+            <div className={cn('flex items-center gap-2 min-w-0', isSearchOpen && 'max-sm:hidden')}>
               <StickiesIcon className="size-4.5 text-foreground shrink-0" />
-              <DialogTitle className="text-15 font-medium text-foreground tracking-tight">
+              <DialogTitle className="text-15 font-medium text-foreground tracking-tight truncate">
                 Your stickies
               </DialogTitle>
               <DialogDescription className="sr-only">
                 Manage and search your personal stickies
               </DialogDescription>
             </div>
+            {isSearchOpen && (
+              <div className="sr-only sm:hidden">
+                <DialogTitle>Your stickies</DialogTitle>
+                <DialogDescription>Manage and search your personal stickies</DialogDescription>
+              </div>
+            )}
 
-            <div className="flex items-center gap-4">
-              {/* Search Toggle (Search icon only, no filter icon) */}
+            <div className={cn('flex items-center gap-1.5 sm:gap-3 min-w-0', isSearchOpen && 'max-sm:flex-1')}>
               {isSearchOpen ? (
-                <div className="relative flex items-center animate-in fade-in duration-150">
+                <div className="relative flex items-center flex-1 min-w-0 sm:flex-none animate-in fade-in duration-150">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
                   <input
                     type="text"
                     autoFocus
+                    aria-label="Search stickies"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyDown={(e) => {
@@ -496,7 +368,7 @@ export default function StickyDock({
                       }
                     }}
                     placeholder="Search stickies..."
-                    className="h-8 w-48 rounded-md border border-border bg-background pl-8 pr-7 text-12 text-foreground outline-none placeholder:text-muted-foreground focus:border-border transition-colors"
+                    className="h-8 w-full sm:w-48 rounded-md border border-border bg-background pl-8 pr-7 text-12 max-md:text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring transition-colors"
                   />
                   <button
                     type="button"
@@ -508,9 +380,9 @@ export default function StickyDock({
                         setIsSearchOpen(false);
                       }
                     }}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded transition-colors relative before:absolute before:-inset-2 md:before:hidden"
-                    title={searchQuery ? "Clear search" : "Close search"}
-                    aria-label={searchQuery ? "Clear search" : "Close search"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+                    title={searchQuery ? 'Clear search' : 'Close search'}
+                    aria-label={searchQuery ? 'Clear search' : 'Close search'}
                   >
                     <X className="size-3.5" />
                   </button>
@@ -519,34 +391,37 @@ export default function StickyDock({
                 <button
                   type="button"
                   onClick={() => setIsSearchOpen(true)}
-                  className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden"
+                  className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title="Search stickies"
+                  aria-label="Search stickies"
                 >
                   <Search className="size-4" />
                 </button>
               )}
 
-              {/* + Add sticky button */}
               <button
                 type="button"
                 onClick={handleCreateSticky}
                 disabled={mutations.create.isPending}
-                className="h-8 px-2.5 rounded-md text-13 font-medium text-primary hover:bg-primary/10 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 select-none shrink-0"
+                aria-label="Add sticky"
+                className="h-8 px-2 sm:px-2.5 rounded-md text-13 font-medium text-primary hover:bg-primary/10 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 select-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {mutations.create.isPending ? (
                   <Loader2 className="size-3.5 animate-spin text-primary" />
                 ) : (
                   <Plus className="size-4 text-primary" strokeWidth={2} />
                 )}
-                <span>Add sticky</span>
+                <span className={cn(isSearchOpen ? 'max-sm:sr-only' : 'max-[380px]:sr-only')}>
+                  Add sticky
+                </span>
               </button>
 
-              {/* Close button */}
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden"
+                className="size-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                 title="Close"
+                aria-label="Close stickies"
               >
                 <X className="size-4" />
               </button>
@@ -572,9 +447,8 @@ export default function StickyDock({
                 ))}
               </div>
             ) : filteredStickies.length === 0 ? (
-              /* Empty State matching Plane.so screenshot */
-              <div className="w-full h-full flex-1 rounded-md bg-muted/40 dark:bg-muted/20 border border-border/40 py-16 px-6 flex flex-col items-center justify-center text-center select-none">
-                <EmptyStickiesIllustration className="size-28 mb-4" />
+              <div className="w-full h-full flex-1 rounded-md bg-muted/40 dark:bg-muted/20 border border-border/40 py-10 sm:py-16 px-4 sm:px-6 flex flex-col items-center justify-center text-center select-none">
+                <EmptyStickiesIllustration className="size-24 sm:size-28 mb-4" />
                 <p className="text-13 text-muted-foreground leading-relaxed max-w-sm">
                   {searchQuery
                     ? 'No stickies match your search query.'
@@ -582,7 +456,6 @@ export default function StickyDock({
                 </p>
               </div>
             ) : (
-              /* Grid of existing stickies */
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 h-full overflow-y-auto pr-1 content-start">
                 {filteredStickies.map((note) => (
                   <ModalStickyCard
@@ -601,22 +474,23 @@ export default function StickyDock({
         </DialogContent>
       </Dialog>
 
-      {/* ── D. Floating Sticky Note (Image 4) ─────────────────────────────── */}
+      {/* ── D. Floating Sticky Note ─────────────────────────────── */}
       {activeSticky && (
         <div
           className={cn(
-            'fixed z-50 w-72 rounded-md shadow-raised-200 border border-border/40 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-200',
+            'fixed z-50 w-[min(288px,calc(100vw-5.5rem))] rounded-md shadow-raised-200 border border-border/40 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-200',
             isFloating
-              ? 'right-4 bottom-16 md:bottom-5 transition-[right] duration-200'
+              ? 'right-4 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:right-(--sticky-right) md:bottom-5 transition-[right] duration-200'
               : 'left-4 bottom-14 md:left-[54px] md:bottom-12'
           )}
           style={{
             backgroundColor: colorConfig.bg,
             color: colorConfig.text,
-            ...(isFloating ? { right: `${stickyNoteRightPx}px` } : {}),
+            ...(isFloating
+              ? ({ '--sticky-right': `${stickyNoteRightPx}px` } as React.CSSProperties)
+              : {}),
           }}
         >
-          {/* Header with Close X */}
           <div className="flex items-center justify-between px-3 pt-2 pb-0.5 select-none">
             <span className="text-10 opacity-40 font-mono">
               {activeSticky.updatedAt ? new Date(activeSticky.updatedAt).toLocaleDateString() : ''}
@@ -624,21 +498,20 @@ export default function StickyDock({
             <button
               type="button"
               onClick={() => setActiveStickyId(null)}
-              className="size-5 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors opacity-70 hover:opacity-100 cursor-pointer relative before:absolute before:-inset-2 md:before:hidden"
+              className="size-5 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors opacity-70 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               title="Close sticky"
+              aria-label="Close sticky"
             >
               <X className="size-3.5" />
             </button>
           </div>
 
-          {/* Content (CodeMirror Editor) */}
           <Content
             sticky={activeSticky}
             onUpdate={(id, updates) => mutations.update.mutate({ stickyId: id, updates })}
             onReady={setEditor}
           />
 
-          {/* Toolbar (no divider line) */}
           <div className="shrink-0">
             <Toolbar
               sticky={activeSticky}
@@ -654,7 +527,6 @@ export default function StickyDock({
           </div>
         </div>
       )}
-      {/* ── D. Floating Messenger Chat Widget ── */}
       {isFloating && <FloatingChatWidget />}
     </>
   );

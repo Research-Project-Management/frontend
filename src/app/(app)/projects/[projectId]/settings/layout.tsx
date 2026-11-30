@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import {
+  ArrowLeft,
   SlidersHorizontal,
   Users,
   CircleDot,
@@ -67,22 +68,35 @@ export default function ProjectSettingLayout({
   };
 
   return (
-    <div className="flex flex-col md:flex-row h-full w-full bg-background overflow-hidden relative select-none">
-      {/* Left Vertical Sidebar matching Personal /settings SideBar */}
+    <div className="flex flex-col lg:flex-row h-full w-full bg-background overflow-hidden relative select-none">
+      {/* Left Vertical Sidebar on >= 1024px; Top Horizontal Sub-bar on < 1024px */}
       <aside
         aria-label="Project Settings navigation"
-        className="h-full w-60 shrink-0 border-r border-border bg-background md:bg-transparent flex flex-col select-none max-md:w-full max-md:h-auto max-md:border-r-0 max-md:border-b"
+        className="h-full w-60 shrink-0 border-r border-border bg-background lg:bg-transparent flex flex-col select-none max-lg:w-full max-lg:h-auto max-lg:border-r-0 max-lg:border-b"
       >
-        <div className="h-11 px-3.5 flex items-center shrink-0 max-md:hidden">
+        <div
+          className="h-11 px-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-border/60 lg:border-b-0"
+          style={{ paddingLeft: 'max(0.875rem, var(--header-offset, 0px))' }}
+        >
+          <Link
+            href={`/projects/${projectId}/work-items`}
+            className="relative inline-flex items-center gap-1.5 text-13 font-medium text-muted-foreground hover:text-foreground transition-colors rounded-md px-1.5 py-1 -ml-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+          >
+            <ArrowLeft className="size-3.5 shrink-0" />
+            <span>Back to project</span>
+          </Link>
+        </div>
+
+        <div className="px-3.5 pt-2 pb-1 shrink-0 max-lg:hidden">
           <span className="font-semibold text-13 tracking-tight text-foreground">
             Project Settings
           </span>
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col p-2.5 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col p-2.5 max-lg:p-1.5 overflow-hidden">
           <nav
             aria-label="Project Settings Navigation"
-            className="flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5 pr-1 max-md:flex-row max-md:overflow-x-auto max-md:py-1 max-md:px-1"
+            className="flex-1 overflow-x-hidden overflow-y-auto flex flex-col gap-0.5 pr-1 max-lg:flex-row max-lg:overflow-x-auto max-lg:no-scrollbar max-lg:py-0.5 max-lg:px-1"
           >
             {PROJECT_SETTINGS_NAV.map((item) => {
               const isActive = getIsActive(item.href);
@@ -102,7 +116,7 @@ export default function ProjectSettingLayout({
                   }
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'group/item relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 select-none max-md:shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden',
+                    'group/item relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 select-none max-lg:shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden',
                     isActive
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted font-normal'

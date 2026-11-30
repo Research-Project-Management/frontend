@@ -95,6 +95,7 @@ export const ProjectSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Project name is required').max(100),
   description: z.string().nullish().transform((v) => v ?? '').default(''),
+  institution: z.string().nullish().transform((v) => v ?? undefined),
   identifier: z.string().nullish().transform((v) => v ?? undefined),
   key: z.string().nullish().transform((v) => v ?? undefined),
   avatar: z.string().nullish().transform((v) => v ?? undefined),
@@ -135,6 +136,7 @@ export const CreateProjectInputSchema = z.object({
     .regex(/^[A-Z0-9_-]+$/, 'Identifier must be uppercase letters, numbers, hyphens or underscores')
     .optional(),
   description: z.string().optional(),
+  institution: z.string().max(150, 'Institution cannot exceed 150 characters').optional(),
   avatar: z.string().nullable().optional(),
   coverImage: z.string().nullable().optional(),
   cover: z.string().nullable().optional(),
@@ -154,6 +156,7 @@ export const createProjectFormSchema = z.object({
     .max(12, 'Identifier cannot exceed 12 characters')
     .regex(/^[A-Z0-9_-]*$/, 'Identifier must be uppercase letters, numbers, hyphens or underscores'),
   description: z.string(),
+  institution: z.string().max(150, 'Institution cannot exceed 150 characters').optional(),
   avatar: z.string(),
   cover: z.string(),
   stateId: z.string().nullable().optional(),
@@ -173,6 +176,7 @@ export const UpdateProjectInputSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   identifier: z.string().max(12).optional(),
   description: z.string().optional(),
+  institution: z.string().max(150, 'Institution cannot exceed 150 characters').optional(),
   avatar: z.string().nullable().optional(),
   coverImage: z.string().nullable().optional(),
   cover: z.string().nullable().optional(),

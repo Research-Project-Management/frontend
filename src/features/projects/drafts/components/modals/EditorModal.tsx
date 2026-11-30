@@ -39,7 +39,7 @@ import {
   LowPriorityBoxIcon,
   NonePriorityBoxIcon,
 } from '@/shared/components/icons';
-import type { Priority } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { Priority } from '@/features/projects/project-id/work-items/types/item.types';
 import type { WorkItemDraft } from '../../types/draft.types';
 
 export interface EditorModalProps {
@@ -190,8 +190,8 @@ export const EditorModal: React.FC<EditorModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden bg-background border border-border rounded-lg shadow-raised-200">
-        <div className="p-5">
+      <DialogContent className="sm:max-w-2xl max-h-[90dvh] flex flex-col p-0 overflow-hidden bg-background border border-border rounded-md shadow-raised-200">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
           {/* Header */}
           <DialogHeader className="p-0 space-y-0 text-left">
             <DialogTitle className="text-16 font-semibold tracking-tight text-foreground">
@@ -234,6 +234,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
           <div className="mt-3.5">
             <input
               type="text"
+              aria-label="Draft title"
               autoFocus
               placeholder="Title"
               value={title}
@@ -361,6 +362,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
                           {lbl}
                           <button
                             type="button"
+                            aria-label={`Remove label ${lbl}`}
                             onClick={() => handleRemoveLabel(lbl)}
                             className="hover:text-destructive text-11 cursor-pointer"
                           >
@@ -388,6 +390,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
               <PopoverContent align="start" className="w-auto p-2 bg-background border border-border shadow-overlay">
                 <input
                   type="date"
+                  aria-label="Start date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   className="text-12 bg-background border border-border rounded-sm p-1 text-foreground"
@@ -409,6 +412,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
               <PopoverContent align="start" className="w-auto p-2 bg-background border border-border shadow-overlay">
                 <input
                   type="date"
+                  aria-label="Due date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   className="text-12 bg-background border border-border rounded-sm p-1 text-foreground"
@@ -428,7 +432,7 @@ export const EditorModal: React.FC<EditorModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-border bg-background">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-border bg-background">
           {/* Create More Toggle */}
           <div className="flex items-center gap-2 select-none">
             <Switch

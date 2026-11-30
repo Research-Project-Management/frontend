@@ -480,7 +480,10 @@ export function usePdfViewerInteraction({
       const containerRect = container.getBoundingClientRect();
       const menuHeight = 36;
       const menuGap = 12;
-      const menuHalfWidth = 240;
+      const menuHalfWidth = Math.min(
+        160,
+        Math.max(60, (container.clientWidth - menuGap * 2) / 2),
+      );
       const selectionTop = rect.top - containerRect.top + container.scrollTop;
       const selectionBottom = rect.bottom - containerRect.top + container.scrollTop;
       const visibleTop = container.scrollTop + menuGap;
@@ -583,6 +586,38 @@ export function usePdfViewerInteraction({
     }
     handleMouseUp();
   }, [interactionMode, handleMouseUp]);
+
+  useEffect(() => {
+    if (
+      isSuspended ||
+      interactionMode === 'hand' ||
+      activeTool === 'highlight' ||
+      activeTool === 'underline' ||
+      typeof document === 'undefined'
+    ) {
+      return;
+    }
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const handleSelectionChange = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        const selection = window.getSelection();
+        const container = scrollContainerRef.current;
+        if (!selection || selection.rangeCount === 0 || !container) {
+          return;
+        }
+        const anchorNode = selection.anchorNode;
+        if (anchorNode && container.contains(anchorNode) && selection.toString().trim()) {
+          handleMouseUp();
+        }
+      }, 220);
+    };
+    document.addEventListener('selectionchange', handleSelectionChange);
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      document.removeEventListener('selectionchange', handleSelectionChange);
+    };
+  }, [isSuspended, interactionMode, activeTool, scrollContainerRef, handleMouseUp]);
 
   useEffect(() => {
     if (isSuspended) return;

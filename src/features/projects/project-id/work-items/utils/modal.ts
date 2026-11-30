@@ -3,10 +3,10 @@ import type {
   AttachPaperItem,
   AttachFileItem,
   AttachLinkItem,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { AttachCenterData, Attachment } from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { ActivityEntry } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { ItemHelpers } from './work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import type { AttachCenterData, Attachment } from '@/features/projects/project-id/work-items/types/item.types';
+import type { ActivityEntry } from '@/features/projects/project-id/work-items/types/item.types';
+import { ItemHelpers } from './item';
 import { formatBytes } from '@/shared/utils/format';
 
 export const EMPTY_ATTACHMENTS: AttachCenterData = {
@@ -129,7 +129,9 @@ export const AttachmentStateHelpers = {
     if (fileToRemove?.url?.startsWith('blob:')) {
       try {
         URL.revokeObjectURL(fileToRemove.url);
-      } catch {}
+      } catch (_err) {
+        // Ignore blob URL revocation errors if already released
+      }
     }
     return {
       ...prev,
@@ -245,7 +247,11 @@ export function createAttachmentHandlers(
   };
 }
 
-export function buildActivityEntries(itemComments: unknown, itemActivity: unknown): ActivityEntry[] {
+export function buildActivityEntries(
+  itemComments: unknown,
+  itemActivity: unknown,
+  currentUserId?: string | null,
+): ActivityEntry[] {
   const commentsRecord = itemComments as {
     comments?: Array<Record<string, unknown>>;
     data?: Array<Record<string, unknown>>;
@@ -276,7 +282,13 @@ export function buildActivityEntries(itemComments: unknown, itemActivity: unknow
       }
     }
 
-    const authorObj = c.author as { name?: string; avatar?: string } | undefined;
+    const authorObj = c.author as { id?: string; name?: string; avatar?: string } | undefined;
+    const authorId =
+      (typeof c.authorId === 'string' ? c.authorId : undefined) ||
+      (typeof c.userId === 'string' ? c.userId : undefined) ||
+      authorObj?.id ||
+      null;
+    const isOwnComment = Boolean(currentUserId && authorId && authorId === currentUserId);
     const cCreatedAt = typeof c.createdAt === 'string' ? c.createdAt : undefined;
 
     return {
@@ -290,8 +302,8 @@ export function buildActivityEntries(itemComments: unknown, itemActivity: unknow
       createdAt: cCreatedAt ? new Date(cCreatedAt).getTime() : Date.now(),
       reactionEmoji,
       permissions: {
-        canEdit: true,
-        canDelete: true,
+        canEdit: isOwnComment,
+        canDelete: isOwnComment,
       },
     };
   });
@@ -314,16 +326,34 @@ export function buildActivityEntries(itemComments: unknown, itemActivity: unknow
   const logEntries: ActivityEntry[] = activityList.map((a) => {
     const userObj = a.user as { name?: string; avatar?: string } | undefined;
     const authorObj = a.author as { name?: string; avatar?: string } | undefined;
-    const authorName = userObj?.name || authorObj?.name;
+    const actorObj = a.actor as { name?: string; avatar?: string } | undefined;
+    const rawAuthor = (userObj?.name || authorObj?.name || actorObj?.name || '').trim();
+    const authorName = rawAuthor ? rawAuthor.normalize('NFC') : '';
     const aCreatedAt = typeof a.createdAt === 'string' ? a.createdAt : undefined;
+
+    let cleanedContent = ((a.message as string) || (a.action as string) || 'updated this item')
+      .trim()
+      .normalize('NFC');
+
+    if (authorName) {
+      const lowerAuthor = authorName.toLowerCase();
+      while (cleanedContent.toLowerCase().startsWith(`${lowerAuthor} `)) {
+        cleanedContent = cleanedContent.slice(authorName.length).trimStart();
+      }
+    }
+
+    // Lowercase leading verb (e.g. "Changed priority..." -> "changed priority...") so "{Author} {content}" reads naturally
+    if (/^(Changed|Updated|Added|Removed|Created|Archived|Restored|Moved|Assigned|Unassigned)\b/.test(cleanedContent)) {
+      cleanedContent = cleanedContent.charAt(0).toLowerCase() + cleanedContent.slice(1);
+    }
 
     return {
       id: (a.id as string) || `log_${Math.random()}`,
       kind: 'activity',
       author: authorName || 'System',
-      avatarUrl: userObj?.avatar || authorObj?.avatar,
+      avatarUrl: userObj?.avatar || authorObj?.avatar || actorObj?.avatar,
       authorInitials: ItemHelpers.getInitials(authorName),
-      content: (a.message as string) || (a.action as string) || 'updated this item',
+      content: cleanedContent,
       timestamp: ItemHelpers.formatActivityTime(aCreatedAt),
       createdAt: aCreatedAt ? new Date(aCreatedAt).getTime() : Date.now(),
     };

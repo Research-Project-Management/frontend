@@ -168,7 +168,7 @@ function SavedSearchPreviewTable({
       <div className="max-h-40 min-h-[100px] overflow-y-auto overflow-x-auto scrollbar-thin text-12">
         {previewSamples.length > 0 ? (
           <table
-            className="w-full text-left border-collapse min-w-[480px] sm:min-w-full"
+            className="w-full text-left border-collapse"
             aria-label="Matching search preview publications"
           >
             <thead>
@@ -286,9 +286,9 @@ export function CreateSavedSearchModal({
         onPointerDownOutside={(e) => {
           if (builder.isDirty || isPending) e.preventDefault();
         }}
-        className="w-full sm:max-w-[740px] max-h-[92vh] flex flex-col p-4 sm:p-6 bg-background border border-border shadow-raised-200 rounded-lg gap-0"
+        className="w-[calc(100vw-1.5rem)] sm:max-w-2xl max-h-[90dvh] flex flex-col p-4 sm:p-6 bg-background border border-border shadow-raised-200 rounded-md gap-0"
       >
-        <DialogHeader className="text-left pb-4">
+        <DialogHeader className="text-left pb-4 shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             {savedSearch ? "Edit Saved Search" : "New Saved Search"}
           </DialogTitle>
@@ -299,8 +299,9 @@ export function CreateSavedSearchModal({
 
         <form
           onSubmit={builder.handleSubmit}
-          className="space-y-4 flex-1 min-h-0 flex flex-col"
+          className="flex-1 min-h-0 flex flex-col gap-3"
         >
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1.5">
               <Label
@@ -490,8 +491,9 @@ export function CreateSavedSearchModal({
               {builder.error}
             </p>
           )}
+          </div>
 
-          <DialogFooter className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="flex flex-wrap justify-end gap-2 pt-2 shrink-0">
             <Button
               type="button"
               variant="ghost"

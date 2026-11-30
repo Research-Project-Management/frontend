@@ -78,7 +78,7 @@ export default function Quicklinks() {
     <>
       <Section title="Quicklinks" action={actionButton}>
         {!isLoaded ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 gap-3">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
@@ -93,7 +93,7 @@ export default function Quicklinks() {
             ))}
           </div>
         ) : links.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 gap-3">
             {links.map((link) => {
               const IconComp = getQuicklinkIcon(link.url, link.title);
               return (

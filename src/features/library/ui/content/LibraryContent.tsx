@@ -688,7 +688,7 @@ export function LibraryContent({
                 });
                 useWorkspaceContextStore.getState().setPersonalSpace();
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors shadow-xs cursor-pointer select-none"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer select-none"
             >
               Switch to My Library
             </button>

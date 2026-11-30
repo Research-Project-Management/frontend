@@ -2,17 +2,7 @@
 import { Skeleton } from '@/shared/components/ui/skeleton';
 
 import React, { useMemo } from 'react';
-import {
-  PanelLeft,
-  Hash,
-  Search,
-  Plus,
-  Users,
-  FolderGit2,
-  ChevronDown,
-  UserPlus,
-  X,
-} from 'lucide-react';
+import { PanelLeft, Search, Plus, Users, FolderGit2, UserPlus, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useChatStore } from '../store/chat.store';
 import { useFriendRequests } from '../hooks/use-chat-queries';
@@ -22,18 +12,8 @@ import { SidebarResizer } from '@/features/library/ui/sidebar/SidebarSystemNav';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { Badge } from '@/shared/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/shared/components/ui/dropdown-menu';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/components/ui/tooltip';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/shared/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 
 interface ChatSidebarProps {
@@ -43,9 +23,10 @@ interface ChatSidebarProps {
     projectChannels: ConversationItem[];
   };
   isLoading?: boolean;
+  fullWidth?: boolean;
 }
 
-export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
+export function ChatSidebar({ conversations, isLoading, fullWidth = false }: ChatSidebarProps) {
   const {
     activeConversationId,
     setActiveConversation,
@@ -170,15 +151,25 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
   return (
     <aside
       aria-label="Messages navigation"
-      style={{
-        width: `${sidebarWidth}px`,
-        minWidth: '200px',
-        maxWidth: '400px',
-      }}
-      className="relative z-20 shrink-0 border-r border-border flex flex-col h-full select-none"
+      style={
+        fullWidth
+          ? undefined
+          : {
+              width: `${sidebarWidth}px`,
+              minWidth: '200px',
+              maxWidth: '400px',
+            }
+      }
+      className={cn(
+        'relative z-20 flex flex-col h-full select-none bg-background',
+        fullWidth ? 'w-full flex-1' : 'shrink-0 border-r border-border',
+      )}
     >
       {/* 1. Header Row (Fixed height h-11, matching Topbar & LibrarySidebar, without border-b) */}
-      <div className="h-11 px-2.5 flex items-center shrink-0 select-none">
+      <div
+        className="h-11 px-2.5 flex items-center shrink-0 select-none"
+        style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
+      >
         <div
           className={cn(
             'flex items-center h-8 font-semibold text-sm tracking-tight text-foreground select-none w-full',
@@ -270,7 +261,7 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
                     >
                       <Users className="size-4 text-foreground" />
                       {pendingFriendRequests > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-primary text-primary-foreground font-mono text-11 font-semibold leading-none ring-2 ring-background shadow-2xs pointer-events-none tabular-nums">
+                        <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-primary text-primary-foreground font-mono text-11 font-semibold leading-none ring-2 ring-background pointer-events-none tabular-nums">
                           {pendingFriendRequests > 99 ? '99+' : pendingFriendRequests}
                         </span>
                       )}
@@ -337,9 +328,10 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            type="button"
             onClick={() => setFilterTab(tab.id)}
             className={cn(
-              'w-full py-2 text-center text-12 transition-colors cursor-pointer relative outline-none truncate',
+              'w-full py-2 text-center text-12 transition-colors cursor-pointer relative outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset rounded-t-sm truncate',
               filterTab === tab.id
                 ? 'text-primary font-medium border-b-2 border-primary -mb-[1px]'
                 : 'text-muted-foreground hover:text-foreground font-normal border-b-2 border-transparent -mb-[1px]',
@@ -364,10 +356,12 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
                     <span className="truncate">{pg.projectName}</span>
                   </div>
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-muted text-muted-foreground hover:text-foreground"
+                    className="relative size-5 rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
                     title={`Create channel in ${pg.projectName}`}
+                    aria-label={`Create channel in ${pg.projectName}`}
                     onClick={() => openCreateChannelModal(pg.projectId)}
                   >
                     <Plus className="size-3" />
@@ -381,9 +375,10 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
                     return (
                       <button
                         key={ch.id}
+                        type="button"
                         onClick={() => setActiveConversation(ch)}
                         className={cn(
-                          'w-full h-8 px-2 rounded-md flex items-center justify-between text-13 leading-5 transition-colors group cursor-pointer text-left outline-none',
+                          'w-full h-8 px-2 rounded-md flex items-center justify-between text-13 leading-5 transition-colors group cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring',
                           isSelected
                             ? 'bg-muted text-foreground font-medium'
                             : 'text-foreground hover:bg-muted font-normal',
@@ -405,7 +400,7 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
                             className={cn(
                               'px-1.5 py-0.2 rounded-full text-11 font-mono font-medium tabular-nums shrink-0',
                               isSelected
-                                ? 'bg-background text-foreground border border-border shadow-2xs'
+                                ? 'bg-background text-foreground border border-border'
                                 : 'bg-muted text-foreground border border-border',
                             )}
                           >
@@ -431,9 +426,10 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
               <Tooltip delayDuration={150}>
                 <TooltipTrigger asChild>
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
+                    className="relative size-5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
                     onClick={openCreateGroupModal}
                     aria-label="Create new group"
                   >
@@ -448,9 +444,10 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
               return (
                 <button
                   key={g.id}
+                  type="button"
                   onClick={() => setActiveConversation(g)}
                   className={cn(
-                    'w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none',
+                    'w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted font-normal',
@@ -496,9 +493,10 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
               <Tooltip delayDuration={150}>
                 <TooltipTrigger asChild>
                   <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
+                    className="relative size-5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
                     onClick={openFriendManagerModal}
                     aria-label="Find friends"
                   >
@@ -513,9 +511,10 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
               return (
                 <button
                   key={d.id}
+                  type="button"
                   onClick={() => setActiveConversation(d)}
                   className={cn(
-                    'w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none',
+                    'w-full p-2 rounded-md flex items-center gap-2.5 transition-colors text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isSelected
                       ? 'bg-muted text-foreground font-medium'
                       : 'text-foreground hover:bg-muted font-normal',
@@ -574,12 +573,14 @@ export function ChatSidebar({ conversations, isLoading }: ChatSidebarProps) {
       </div>
 
       {/* Drag Handle for Resizing (synchronized with LibrarySidebar) */}
-      <SidebarResizer
-        width={sidebarWidth}
-        setWidth={setSidebarWidth}
-        isDragging={isDragging}
-        onMouseDown={handleMouseDown}
-      />
+      {!fullWidth && (
+        <SidebarResizer
+          width={sidebarWidth}
+          setWidth={setSidebarWidth}
+          isDragging={isDragging}
+          onMouseDown={handleMouseDown}
+        />
+      )}
     </aside>
   );
 }

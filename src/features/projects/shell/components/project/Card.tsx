@@ -103,11 +103,12 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
           <button
             type="button"
             onClick={handleToggleStar}
+            aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
             className={cn(
-              'size-7 rounded-md flex items-center justify-center transition-all cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'size-7 rounded-md flex items-center justify-center transition-all cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               favorited
                 ? 'text-warning bg-muted backdrop-blur-xs'
-                : 'text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 backdrop-blur-xs'
+                : 'text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 backdrop-blur-xs'
             )}
             title={favorited ? 'Remove from favorites' : 'Add to favorites'}
           >
@@ -118,7 +119,8 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-all opacity-0 group-hover:opacity-100 cursor-pointer backdrop-blur-xs relative before:absolute before:-inset-1.5 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                aria-label="Project options"
+                className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Project options"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -192,7 +194,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
           <div className="flex items-center gap-2 min-w-0">
             <Link
               href={`/projects/${projectId}/work-items`}
-              className="text-13 font-semibold text-foreground tracking-tight truncate block hover:underline shrink-0"
+              className="text-13 font-semibold text-foreground tracking-tight truncate block hover:underline min-w-0"
             >
               {project.name}
             </Link>
@@ -270,20 +272,27 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
                 </span>
               </div>
             ) : membersList.length > 0 ? (
-              <div className="flex -space-x-1.5 overflow-hidden">
+              <div className="inline-flex items-center -space-x-1">
                 {(Array.isArray(membersList) ? membersList : []).slice(0, 3).map((m: ProjectMember, idx: number) => {
                   const u = m.user;
                   return (
-                    <Avatar key={u?.id || idx} className="size-4.5 border border-background shrink-0">
+                    <Avatar
+                      key={u?.id || idx}
+                      style={{ zIndex: idx + 1 }}
+                      className="relative size-5 ring-2 ring-card border border-border/50 shrink-0"
+                    >
                       <AvatarImage src={u?.avatar || undefined} alt={u?.name} />
-                      <AvatarFallback className="text-10 bg-muted font-medium">
+                      <AvatarFallback className="text-10 bg-muted font-medium text-foreground">
                         {u?.name ? u.name.charAt(0).toUpperCase() : 'U'}
                       </AvatarFallback>
                     </Avatar>
                   );
                 })}
                 {extraMembersCount > 0 && (
-                  <span className="flex size-4.5 items-center justify-center rounded-full bg-muted text-10 font-medium border border-background">
+                  <span
+                    style={{ zIndex: 4 }}
+                    className="relative inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full bg-muted text-10 font-mono font-medium leading-none text-foreground ring-2 ring-card border border-border/60 shrink-0 tabular-nums"
+                  >
                     +{extraMembersCount}
                   </span>
                 )}

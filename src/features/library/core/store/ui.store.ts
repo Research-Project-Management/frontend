@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { StateCreator } from 'zustand';
 import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
 import type { LibraryScope } from '@/features/library/types/core.types';
 import {
   DEFAULT_LIBRARY_DISPLAY_OPTIONS,
@@ -199,6 +200,11 @@ const createScopeSlice: StateCreator<
     }),
 });
 
+const isNarrowViewport = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(MEDIA_QUERY_TABLET).matches;
+
 const createLayoutSlice: StateCreator<
   LibraryUIState,
   [],
@@ -213,9 +219,22 @@ const createLayoutSlice: StateCreator<
   displayOptions: DEFAULT_LIBRARY_DISPLAY_OPTIONS,
 
   setSidebarOpen: (isSidebarOpen) =>
-    set((s) => (s.isSidebarOpen === isSidebarOpen ? s : { isSidebarOpen })),
+    set((s) => {
+      if (s.isSidebarOpen === isSidebarOpen) return s;
+      if (isSidebarOpen && isNarrowViewport()) {
+        return { isSidebarOpen: true, isInspectorOpen: false };
+      }
+      return { isSidebarOpen };
+    }),
 
-  toggleSidebar: () => set((s) => ({ isSidebarOpen: !s.isSidebarOpen })),
+  toggleSidebar: () =>
+    set((s) => {
+      const nextOpen = !s.isSidebarOpen;
+      if (nextOpen && isNarrowViewport()) {
+        return { isSidebarOpen: true, isInspectorOpen: false };
+      }
+      return { isSidebarOpen: nextOpen };
+    }),
 
   setSidebarWidth: (width) => {
     const clamped = Math.min(Math.max(width, MIN_SIDEBAR_WIDTH), MAX_SIDEBAR_WIDTH);
@@ -228,23 +247,44 @@ const createLayoutSlice: StateCreator<
   },
 
   setIsInspectorOpen: (isInspectorOpen) =>
-    set((s) => (s.isInspectorOpen === isInspectorOpen ? s : { isInspectorOpen })),
+    set((s) => {
+      if (s.isInspectorOpen === isInspectorOpen) return s;
+      if (isInspectorOpen && isNarrowViewport()) {
+        return { isInspectorOpen: true, isSidebarOpen: false };
+      }
+      return { isInspectorOpen };
+    }),
 
-  toggleInspector: () => set((s) => ({ isInspectorOpen: !s.isInspectorOpen })),
+  toggleInspector: () =>
+    set((s) => {
+      const nextOpen = !s.isInspectorOpen;
+      if (nextOpen && isNarrowViewport()) {
+        return { isInspectorOpen: true, isSidebarOpen: false };
+      }
+      return { isInspectorOpen: nextOpen };
+    }),
 
   setActiveInspectorTab: (activeInspectorTab) =>
-    set((s) =>
-      s.activeInspectorTab === activeInspectorTab && s.isInspectorOpen
-        ? s
-        : { activeInspectorTab, isInspectorOpen: true },
-    ),
+    set((s) => {
+      if (s.activeInspectorTab === activeInspectorTab && s.isInspectorOpen) {
+        return s;
+      }
+      if (isNarrowViewport()) {
+        return { activeInspectorTab, isInspectorOpen: true, isSidebarOpen: false };
+      }
+      return { activeInspectorTab, isInspectorOpen: true };
+    }),
 
   toggleInspectorTab: (tab) =>
-    set((state) =>
-      state.isInspectorOpen && state.activeInspectorTab === tab
-        ? { isInspectorOpen: false }
-        : { activeInspectorTab: tab, isInspectorOpen: true },
-    ),
+    set((state) => {
+      if (state.isInspectorOpen && state.activeInspectorTab === tab) {
+        return { isInspectorOpen: false };
+      }
+      if (isNarrowViewport()) {
+        return { activeInspectorTab: tab, isInspectorOpen: true, isSidebarOpen: false };
+      }
+      return { activeInspectorTab: tab, isInspectorOpen: true };
+    }),
 
   setDisplayOptions: (options) =>
     set((state) => {
@@ -336,7 +376,11 @@ const createSelectionSlice: StateCreator<
       set({ activeItemId: null });
       return false;
     }
-    set({ activeItemId: id, isInspectorOpen: true });
+    set(
+      isNarrowViewport()
+        ? { activeItemId: id, isInspectorOpen: true, isSidebarOpen: false }
+        : { activeItemId: id, isInspectorOpen: true },
+    );
     return true;
   },
 

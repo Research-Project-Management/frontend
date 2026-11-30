@@ -1,38 +1,18 @@
 /**
- * cpm-graph.ts
- *
  * Critical Path Method (CPM) & DAG Dependency Graph Engine for Flux Gantt/Timeline.
- *
- * Features:
- * - Directed Acyclic Graph (DAG) construction with bidirectional relation normalization.
- * - Circular dependency (cycle) detection via Kahn's algorithm and 3-color DFS.
- * - CPM Forward Pass (Earliest Start / Earliest Finish).
- * - CPM Backward Pass (Latest Start / Latest Finish).
- * - Total Float (Slack) computation and Critical Path identification.
- * - Sub-millisecond execution ($O(V + E)$ time, $O(V + E)$ space).
- * - High-speed binary search coordinate resolver ($O(\log C)$ replacing $O(C)$ linear scan).
  */
 
-import type { Item } from '@/features/projects/project-id/work-items/types/work-item.types';
 import type {
+  Item,
   CpmDependencyType,
   CpmEdge,
   CpmNode,
   CpmAnalysisResult,
   ServerCpmAnalysisDto,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 
-export type {
-  CpmDependencyType,
-  CpmEdge,
-  CpmNode,
-  CpmAnalysisResult,
-  ServerCpmAnalysisDto,
-};
+export type { CpmDependencyType, CpmEdge, CpmNode, CpmAnalysisResult, ServerCpmAnalysisDto };
 
-/**
- * Parses a date string safely into local date at 00:00:00.
- */
 export function parseDateOnly(dateStr?: string | null): Date | null {
   if (!dateStr) return null;
   const parts = dateStr.slice(0, 10).split('-');
@@ -324,6 +304,7 @@ export function analyzeCriticalPath(items: Item[]): CpmAnalysisResult {
       nodes,
       criticalPathItemIds: new Set<string>(),
       criticalEdges: new Set<string>(),
+      violatedEdges: new Set<string>(),
       hasCycle: true,
       cycleNodeIds: cycleNodes,
       projectDurationDays: 0,
@@ -427,8 +408,12 @@ export function analyzeCriticalPath(items: Item[]): CpmAnalysisResult {
     }
   }
 
-  // Identify critical edges (edges connecting two critical nodes where constraint is tight)
+  // Identify critical edges and schedule-violated edges
+  const itemById = new Map<string, Item>(items.map((it) => [it.id, it]));
+  const violatedEdges = new Set<string>();
+
   for (const edge of edges) {
+    const edgeKey = `${edge.fromId}->${edge.toId}`;
     const fromNode = nodes.get(edge.fromId);
     const toNode = nodes.get(edge.toId);
     if (fromNode?.isCritical && toNode?.isCritical) {
@@ -437,17 +422,30 @@ export function analyzeCriticalPath(items: Item[]): CpmAnalysisResult {
         (edge.type === 'SS' && Math.abs(fromNode.earliestStart - toNode.earliestStart) <= 0.001) ||
         (edge.type === 'FF' && Math.abs(fromNode.earliestFinish - toNode.earliestFinish) <= 0.001) ||
         (edge.type === 'SF' && Math.abs(fromNode.earliestStart - toNode.earliestFinish) <= 0.001);
-      if (isTight) {
-        criticalEdges.add(`${edge.fromId}->${edge.toId}`);
-      }
+      if (isTight) criticalEdges.add(edgeKey);
+    }
+
+    const fromItem = itemById.get(edge.fromId);
+    const toItem = itemById.get(edge.toId);
+    if (fromItem && toItem && !fromItem.completed && !toItem.completed) {
+      const fromStart = parseDateOnly(fromItem.startDate || fromItem.dueDate);
+      const fromEnd = parseDateOnly(fromItem.dueDate || fromItem.startDate);
+      const toStart = parseDateOnly(toItem.startDate || toItem.dueDate);
+      const toEnd = parseDateOnly(toItem.dueDate || toItem.startDate);
+      const isViolated =
+        (edge.type === 'FS' && Boolean(fromEnd && toStart && fromEnd.getTime() > toStart.getTime())) ||
+        (edge.type === 'SS' && Boolean(fromStart && toStart && fromStart.getTime() > toStart.getTime())) ||
+        (edge.type === 'FF' && Boolean(fromEnd && toEnd && fromEnd.getTime() > toEnd.getTime())) ||
+        (edge.type === 'SF' && Boolean(fromStart && toEnd && fromStart.getTime() > toEnd.getTime()));
+      if (isViolated) violatedEdges.add(edgeKey);
     }
   }
-
 
   return {
     nodes,
     criticalPathItemIds,
     criticalEdges,
+    violatedEdges,
     hasCycle: false,
     cycleNodeIds: [],
     projectDurationDays,
@@ -511,12 +509,11 @@ export function getPixelForTimeBinarySearch(
   const minTime = columns[0].startDate.getTime();
   const maxTime = columns[len - 1].endDate.getTime();
 
-  if (time <= minTime) return 0;
-  if (time >= maxTime) {
+  if (time < minTime || (time === minTime && !isEnd)) return 0;
+  if (time > maxTime || (time === maxTime && isEnd)) {
     return len * columns[0].width;
   }
 
-  // Binary search for target column: O(log C)
   let low = 0;
   let high = len - 1;
   let targetIdx = -1;
@@ -544,15 +541,11 @@ export function getPixelForTimeBinarySearch(
   const col = columns[targetIdx];
   const colStart = col.startDate.getTime();
   const colEnd = col.endDate.getTime();
-  const span = Math.max(1, colEnd - colStart);
-  const frac = Math.min(1, Math.max(0, (time - colStart) / span));
+  const span = Math.max(1, colEnd - colStart + 1);
+  const adjusted = isEnd ? time + 1 : time;
+  const frac = Math.min(1, Math.max(0, (adjusted - colStart) / span));
 
-  let x = targetIdx * col.width + frac * col.width;
-  if (isEnd) {
-    x = Math.max(x, targetIdx * col.width + col.width);
-  }
-
-  return x;
+  return targetIdx * col.width + frac * col.width;
 }
 
 /**

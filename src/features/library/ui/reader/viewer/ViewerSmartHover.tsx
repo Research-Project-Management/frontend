@@ -667,7 +667,7 @@ export function ViewerSmartHoverPopover({
           onScheduleDismiss();
         }}
         style={floatingStyles}
-        className="z-40 w-[360px] max-w-[90vw] rounded-lg border border-border bg-popover text-popover-foreground shadow-raised-200 px-3.5 py-2.5 font-sans animate-in fade-in duration-100 select-text"
+        className="z-40 w-[min(360px,calc(100vw-1.5rem))] rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 px-3.5 py-2.5 font-sans animate-in fade-in duration-100 select-text"
       >
         <span
           ref={arrowRef}

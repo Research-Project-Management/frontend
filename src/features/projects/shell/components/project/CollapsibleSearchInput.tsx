@@ -33,7 +33,7 @@ export function CollapsibleSearchInput({
       className={cn(
         'relative flex items-center transition-colors duration-300 ease-in-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring',
         active
-          ? 'w-48 sm:w-64 border border-border bg-background'
+          ? 'w-32 sm:w-60 border border-border bg-background'
           : 'w-8 hover:bg-muted cursor-pointer',
         className,
       )}
@@ -59,6 +59,7 @@ export function CollapsibleSearchInput({
       />
       <Input
         ref={inputRef}
+        aria-label={ariaLabel}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange?.(e.target.value)}

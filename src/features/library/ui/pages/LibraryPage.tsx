@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
@@ -20,6 +21,11 @@ import {
   useLibraryDeltaSync,
 } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
 import {
   useLibraryCommandStore,
 } from '@/features/library/core/manager/command.manager';
@@ -186,12 +192,33 @@ export function LibraryPage({
     propCollectionId || params?.collectionId || undefined;
 
   const { canEditItem: canEdit } = useLibraryPermissions();
+  const isTablet = useIsTablet();
 
-  // Master-Detail Layout: Auto-open Inspector when viewing RSS feeds on desktop
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
+      setIsInspectorOpen(false);
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        setIsInspectorOpen(false);
+      }
+    });
+  }, [setIsInspectorOpen]);
+
+  // Master-Detail Layout: Auto-open Inspector when viewing RSS feeds on desktop (>= 1024px)
   React.useEffect(() => {
     if (effectiveView === 'feed') {
       loadFeeds();
-      setIsInspectorOpen(true);
+      if (
+        typeof window === 'undefined' ||
+        typeof window.matchMedia !== 'function' ||
+        !window.matchMedia(MEDIA_QUERY_TABLET).matches
+      ) {
+        setIsInspectorOpen(true);
+      }
     }
   }, [effectiveView, loadFeeds, setIsInspectorOpen]);
 
@@ -688,46 +715,119 @@ export function LibraryPage({
       <ErrorBoundary variant="section" featureName="Metadata Inspector">
         {effectiveView === 'duplicates' && selectedDuplicateGroupItems.length >= 2 ? (
           isInspectorOpen ? (
-            <div className="hidden md:flex w-80 lg:w-96 xl:w-[420px] h-full shrink-0 flex-col overflow-hidden border-l border-border bg-background">
-              <DuplicateMergeInspector
-                items={selectedDuplicateGroupItems}
-                recommendedMasterId={selectedDuplicateGroup?.recommendedMasterId}
-                canEdit={canEdit}
-                onClose={() => setIsInspectorOpen(false)}
-                onOpenModal={() => {
-                  if (selectedDuplicateGroup) {
-                    openMergeModalRef.current?.(
-                      selectedDuplicateGroup,
-                      selectedDuplicateGroupKey || undefined,
-                    );
-                  }
-                }}
-                onMerge={handleExecuteDuplicateMerge}
-                onDismiss={async () => {
-                  if (selectedDuplicateGroupKey) {
-                    await dismissDuplicateGroupRef.current?.(selectedDuplicateGroupKey);
-                  }
-                  setSelectedDuplicateGroup(null);
-                  setSelectedDuplicateGroupKey(null);
-                }}
-              />
-            </div>
+            isTablet ? (
+              isMounted && typeof document !== 'undefined' ? (
+                createPortal(
+                  <div className="lg:hidden">
+                    <div
+                      onClick={() => setIsInspectorOpen(false)}
+                      className="fixed inset-0 z-40 bg-black/50"
+                      aria-hidden="true"
+                    />
+                    <aside
+                      aria-label="Merge duplicate items"
+                      className="fixed inset-y-0 right-0 z-50 w-[calc(100vw-24px)] max-w-md h-full border-l border-border bg-background flex flex-col overflow-hidden shadow-raised-200"
+                    >
+                      <DuplicateMergeInspector
+                        items={selectedDuplicateGroupItems}
+                        recommendedMasterId={selectedDuplicateGroup?.recommendedMasterId}
+                        canEdit={canEdit}
+                        onClose={() => setIsInspectorOpen(false)}
+                        onOpenModal={() => {
+                          if (selectedDuplicateGroup) {
+                            openMergeModalRef.current?.(
+                              selectedDuplicateGroup,
+                              selectedDuplicateGroupKey || undefined,
+                            );
+                          }
+                        }}
+                        onMerge={handleExecuteDuplicateMerge}
+                        onDismiss={async () => {
+                          if (selectedDuplicateGroupKey) {
+                            await dismissDuplicateGroupRef.current?.(selectedDuplicateGroupKey);
+                          }
+                          setSelectedDuplicateGroup(null);
+                          setSelectedDuplicateGroupKey(null);
+                        }}
+                      />
+                    </aside>
+                  </div>,
+                  document.body,
+                )
+              ) : null
+            ) : (
+              <div className="hidden lg:flex w-96 xl:w-[420px] h-full shrink-0 flex-col overflow-hidden border-l border-border bg-background">
+                <DuplicateMergeInspector
+                  items={selectedDuplicateGroupItems}
+                  recommendedMasterId={selectedDuplicateGroup?.recommendedMasterId}
+                  canEdit={canEdit}
+                  onClose={() => setIsInspectorOpen(false)}
+                  onOpenModal={() => {
+                    if (selectedDuplicateGroup) {
+                      openMergeModalRef.current?.(
+                        selectedDuplicateGroup,
+                        selectedDuplicateGroupKey || undefined,
+                      );
+                    }
+                  }}
+                  onMerge={handleExecuteDuplicateMerge}
+                  onDismiss={async () => {
+                    if (selectedDuplicateGroupKey) {
+                      await dismissDuplicateGroupRef.current?.(selectedDuplicateGroupKey);
+                    }
+                    setSelectedDuplicateGroup(null);
+                    setSelectedDuplicateGroupKey(null);
+                  }}
+                />
+              </div>
+            )
           ) : null
         ) : effectiveView === 'feed' ? (
           isInspectorOpen ? (
-            <div className="hidden md:flex w-80 lg:w-[420px] xl:w-[480px] 2xl:w-[520px] h-full shrink-0 flex-col overflow-hidden border-l border-border bg-background">
-              <FeedItemInspector
-                entry={selectedFeedEntry}
-                feedTitle={currentFeed?.name}
-                collections={collectionList}
-                isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
-                isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
-                isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}
-                onToggleRead={toggleEntryRead}
-                onSave={handleSaveFeedItemFromInspector}
-                onClose={() => setIsInspectorOpen(false)}
-              />
-            </div>
+            isTablet ? (
+              isMounted && typeof document !== 'undefined' ? (
+                createPortal(
+                  <div className="lg:hidden">
+                    <div
+                      onClick={() => setIsInspectorOpen(false)}
+                      className="fixed inset-0 z-40 bg-black/50"
+                      aria-hidden="true"
+                    />
+                    <aside
+                      aria-label="Feed article details"
+                      className="fixed inset-y-0 right-0 z-50 w-[calc(100vw-24px)] max-w-md h-full border-l border-border bg-background flex flex-col overflow-hidden shadow-raised-200"
+                    >
+                      <FeedItemInspector
+                        entry={selectedFeedEntry}
+                        feedTitle={currentFeed?.name}
+                        collections={collectionList}
+                        isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
+                        isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
+                        isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}
+                        onToggleRead={toggleEntryRead}
+                        onSave={handleSaveFeedItemFromInspector}
+                        onClose={() => setIsInspectorOpen(false)}
+                      />
+                    </aside>
+                  </div>,
+                  document.body,
+                )
+              ) : null
+            ) : (
+              <div className="hidden lg:flex w-[420px] xl:w-[480px] 2xl:w-[520px] h-full shrink-0 flex-col overflow-hidden border-l border-border bg-background">
+                <FeedItemInspector
+                  entry={selectedFeedEntry}
+                  feedTitle={currentFeed?.name}
+                  collections={collectionList}
+                  isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
+                  isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
+                  isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}
+                  onToggleRead={toggleEntryRead}
+                  onSave={handleSaveFeedItemFromInspector}
+                  onClose={() => setIsInspectorOpen(false)}
+                />
+              </div>
+            )
           ) : null
         ) : (
           <LibraryInspector spaceId={effectiveSpaceId} canEdit={canEdit} />

@@ -252,7 +252,7 @@ export function ConditionRowEditor({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-2 sm:p-0 rounded-md sm:rounded-none bg-muted sm:bg-transparent border border-border-subtle sm:border-0">
-      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+      <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 shrink-0">
         <ConditionFieldSelect
           value={cond.field}
           onChange={(val) => onFieldChange(cond.id, val)}

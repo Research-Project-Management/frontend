@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut, apiDelete } from '@/shared/lib/api';
+import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/shared/lib/api';
 import { UPLOAD_LIMITS } from '@/config/limits';
 import {
   ConversationsData,
@@ -219,6 +219,17 @@ export const chatService = {
     dto: { name: string; topic?: string },
   ): Promise<ConversationItem> {
     return apiPost<ConversationItem>(`/api/projects/${projectId}/channels`, dto);
+  },
+
+  async updateProjectChannel(
+    projectId: string,
+    channelId: string,
+    dto: { name?: string; topic?: string },
+  ): Promise<ConversationItem> {
+    return apiPatch<ConversationItem>(
+      `/api/projects/${projectId}/channels/${channelId}`,
+      dto,
+    );
   },
 
   async deleteProjectChannel(projectId: string, channelId: string): Promise<{ success: boolean }> {

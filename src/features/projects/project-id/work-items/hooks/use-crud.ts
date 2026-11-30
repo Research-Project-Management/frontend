@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/shared/lib/utils';
-import { workItemApi } from '@/features/projects/project-id/work-items/api/work-item.api';
+import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import type {
   Item,
   CreateItemInput,
@@ -12,14 +12,14 @@ import type {
   ReorderItemInput,
   BulkUpdateItemInput,
   CreateSubItemInput,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   createItemSchema,
   updateItemSchema,
   reorderItemSchema,
   bulkUpdateItemSchema,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { resolveItemId } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
 import { invalidateItemRelatedQueries } from './use-query';
 
 export const WORK_ITEM_TOAST_IDS = {
@@ -730,23 +730,57 @@ export const useReorderItem = () =>
     getUpdater: (vars) => {
       const targetId = (vars.workItemId || vars.id) ?? '';
       if (!targetId) return null;
-      return (list: Item[]) =>
-        list.map((item) => {
-          if (resolveItemId(item) === targetId) {
+      return (list: Item[]) => {
+        const movingItem = list.find((item) => resolveItemId(item) === targetId);
+        if (!movingItem) return list;
+        const targetColumn = vars.columnId || movingItem.columnId;
+        const columnPeers = list
+          .filter(
+            (item) =>
+              resolveItemId(item) !== targetId &&
+              (item.columnId || item.stateId || item.state?.id) === targetColumn,
+          )
+          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+
+        const updatedMovingItem: Item = {
+          ...movingItem,
+          ...(targetColumn && {
+            columnId: targetColumn,
+            stateId: targetColumn,
+            ...(movingItem.state &&
+            typeof movingItem.state === 'object' &&
+            movingItem.state.id !== targetColumn
+              ? { state: undefined }
+              : {}),
+          }),
+        };
+
+        const rawTargetIndex = typeof vars.rank === 'number' ? vars.rank : columnPeers.length;
+        const clampedIndex = Math.max(0, Math.min(rawTargetIndex, columnPeers.length));
+        columnPeers.splice(clampedIndex, 0, updatedMovingItem);
+
+        const nextRanks = new Map<string, number>();
+        columnPeers.forEach((peer, idx) => {
+          nextRanks.set(resolveItemId(peer), idx);
+        });
+
+        return list.map((item) => {
+          const itemId = resolveItemId(item);
+          if (itemId === targetId) {
+            return {
+              ...updatedMovingItem,
+              rank: nextRanks.get(itemId) ?? clampedIndex,
+            };
+          }
+          if (nextRanks.has(itemId)) {
             return {
               ...item,
-              ...(vars.columnId && {
-                columnId: vars.columnId,
-                stateId: vars.columnId,
-                ...(item.state && typeof item.state === 'object' && item.state.id !== vars.columnId
-                  ? { state: undefined }
-                  : {}),
-              }),
-              ...(vars.rank !== undefined && { rank: vars.rank }),
+              rank: nextRanks.get(itemId)!,
             };
           }
           return item;
         });
+      };
     },
     getProjectId: (vars) => (vars as { projectId?: string } | undefined)?.projectId,
     errorMessage: 'Failed to reorder work item',

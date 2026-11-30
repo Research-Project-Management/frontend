@@ -1,13 +1,20 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { ArrowUp, ArrowDown, SlidersHorizontal, Search } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
-import { Input } from '@/shared/components/ui/input';
+import React, { useMemo } from 'react';
+import { ArrowUp, ArrowDown, Check, SlidersHorizontal } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/shared/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
-import { type TablePropertyKey, type TableSortField, type TableSortOrder, type ColumnPropertiesPopoverProps } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import { type TablePropertyKey, type TableSortField, type TableSortOrder, type ColumnPropertiesPopoverProps } from '@/features/projects/project-id/work-items/types/item.types';
+import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/item';
 
 export type { ColumnPropertiesPopoverProps };
 
@@ -16,14 +23,6 @@ export function ColumnPropertiesPopover({
   onToggleProperty,
   compact = false,
 }: ColumnPropertiesPopoverProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const filteredProperties = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return TABLE_PROPERTIES;
-    return TABLE_PROPERTIES.filter((p) => p.label.toLowerCase().includes(q));
-  }, [searchQuery]);
-
   const activeCount = useMemo(
     () => Object.values(visibleProperties).filter(Boolean).length,
     [visibleProperties]
@@ -37,61 +36,68 @@ export function ColumnPropertiesPopover({
             type="button"
             aria-label="Display properties"
             title="Display properties"
-            className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer select-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="relative inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
           >
             <SlidersHorizontal className="size-3.5 shrink-0" />
           </button>
         ) : (
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium text-foreground hover:bg-muted border border-border bg-background transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium text-foreground hover:bg-muted border border-border bg-background transition-colors cursor-pointer select-none relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <SlidersHorizontal className="size-3.5 shrink-0" />
             <span>Display</span>
-            <span className="rounded-md bg-muted px-1.5 py-0.2 text-10 font-mono font-medium text-foreground tabular-nums">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-10 font-mono font-medium text-foreground tabular-nums">
               {activeCount}
             </span>
           </button>
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 p-2 border-border bg-popover shadow-overlay z-100 rounded-md">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-border px-1">
-          <span className="text-xs font-semibold text-foreground">Display properties</span>
-        </div>
-
-        <div className="relative mb-2 px-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground shrink-0" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search properties..."
-            className="h-7 pl-7 text-xs bg-background border-border placeholder:text-muted-foreground text-foreground rounded-md focus-visible:ring-1 focus-visible:ring-ring"
-          />
-        </div>
-
-        <div className="max-h-60 overflow-y-auto space-y-0.5 px-1 py-0.5">
-          {filteredProperties.map((p) => {
-            const Icon = p.icon;
-            const isChecked = Boolean(visibleProperties[p.key]);
-
-            return (
-              <label
-                key={p.key}
-                className="flex items-center justify-between px-2 py-1.5 rounded-md text-xs cursor-pointer hover:bg-muted transition-colors text-foreground select-none"
-              >
-                <div className="flex items-center gap-2">
-                  <Icon className="size-3.5 text-foreground shrink-0" />
-                  <span>{p.label}</span>
-                </div>
-                <Checkbox
-                  checked={isChecked}
-                  onCheckedChange={() => onToggleProperty(p.key)}
-                  className="size-3.5 rounded-sm"
-                />
-              </label>
-            );
-          })}
-        </div>
+      <PopoverContent
+        align="end"
+        sideOffset={4}
+        collisionPadding={12}
+        className="w-60 p-0 border-border bg-popover shadow-overlay z-100 rounded-md overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Command>
+          <CommandInput placeholder="Search properties..." className="h-8 text-xs" />
+          <CommandList className="max-h-64 p-1">
+            <CommandEmpty className="py-3 text-center text-12 text-muted-foreground">
+              No properties found
+            </CommandEmpty>
+            <CommandGroup className="p-0">
+              {TABLE_PROPERTIES.map((p) => {
+                const Icon = p.icon;
+                const isChecked = Boolean(visibleProperties[p.key]);
+                return (
+                  <CommandItem
+                    key={p.key}
+                    value={`${p.label} ${p.key}`}
+                    onSelect={() => onToggleProperty(p.key)}
+                    className="flex items-center justify-between rounded-md px-2 py-1.5 text-12 font-normal text-foreground cursor-pointer select-none"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon className="size-3.5 text-foreground shrink-0" />
+                      <span className="truncate">{p.label}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors',
+                        isChecked
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-input bg-background'
+                      )}
+                    >
+                      {isChecked && <Check className="size-2.5 shrink-0 stroke-[2.5]" />}
+                    </span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
       </PopoverContent>
     </Popover>
   );
@@ -148,6 +154,9 @@ export interface HeaderRowProps {
   sortField?: TableSortField;
   sortOrder?: TableSortOrder;
   onSort?: (field: TableSortField) => void;
+  allSelected?: boolean;
+  indeterminate?: boolean;
+  onToggleSelectAll?: () => void;
 }
 
 export function HeaderRow({
@@ -157,6 +166,9 @@ export function HeaderRow({
   sortField,
   sortOrder,
   onSort,
+  allSelected = false,
+  indeterminate = false,
+  onToggleSelectAll,
 }: HeaderRowProps) {
   const activeProperties = useMemo(
     () => TABLE_PROPERTIES.filter((p) => visibleProperties[p.key]),
@@ -187,9 +199,27 @@ export function HeaderRow({
           flex: `2.4 1 ${titleWidth}px`,
           left: 0,
         }}
-        className="sticky left-0 z-30 flex items-center px-3 h-full border-r border-border group/header bg-background"
+        className="sticky left-0 z-30 flex items-center px-3 h-full border-r border-border group/header bg-background max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none"
       >
-        <div className="flex items-center w-full">
+        <div className="flex items-center w-full min-w-0">
+          {onToggleSelectAll && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={cn(
+                'mr-2 flex items-center shrink-0 transition-opacity',
+                allSelected || indeterminate
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover/header:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+              )}
+            >
+              <Checkbox
+                checked={indeterminate ? 'indeterminate' : allSelected}
+                onCheckedChange={() => onToggleSelectAll()}
+                aria-label="Select all work items"
+                className="size-3.5 rounded-sm"
+              />
+            </div>
+          )}
           <span
             onClick={() => onSort?.('title')}
             className="flex items-center gap-1.5 text-11 font-medium text-foreground cursor-pointer hover:text-foreground transition-colors truncate"
@@ -212,7 +242,6 @@ export function HeaderRow({
           'updatedOn',
         ].includes(p.key);
         const propWidth = columnWidths?.[p.key] || DEFAULT_COLUMN_WIDTHS[p.key] || p.minWidth || 144;
-        const isLabels = p.key === 'labels';
 
         return (
           <div
@@ -231,7 +260,7 @@ export function HeaderRow({
             }}
             style={{
               minWidth: `${propWidth}px`,
-              flex: isLabels ? `1.6 1 ${propWidth}px` : `1 1 ${propWidth}px`,
+              flex: `1 1 ${propWidth}px`,
             }}
             onClick={() => isSortable && onSort?.(p.key as TableSortField)}
             className={cn(

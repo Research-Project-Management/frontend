@@ -19,8 +19,17 @@ import {
 import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSub, MenubarSubTrigger, MenubarSubContent, MenubarSeparator } from '@/shared/components/ui/menubar';
 import { cn } from "@/shared/lib/utils";
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
-import { useSettingsStore } from '@/features/editor/core/store/settings.store';
+import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
+import {
+  transitionEditorSessionMode,
+  useSettingsStore,
+  type UserModeIntent,
+} from '@/features/editor/core/store/settings.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
+import {
+  deriveServerPermissionGrant,
+  isServerGrantEditable,
+} from '@/features/editor/domain/permissions/editing-capability.policy';
 import { useShallow } from 'zustand/react/shallow';
 import { PenIcon, PdfDocIcon, toggleFocusMode, detachPdfPreview, attachPdfPreview } from './LayoutSwitcher';
 
@@ -50,10 +59,6 @@ function ViewMenu() {
     setLayout,
     editorMode,
     setEditorMode,
-    reviewMode,
-    setReviewMode,
-    isLocked,
-    setIsLocked,
     showEditorTabs,
     toggleShowEditorTabs,
     showEquationPreview,
@@ -64,10 +69,6 @@ function ViewMenu() {
       setLayout: s.setLayout,
       editorMode: s.editorMode,
       setEditorMode: s.setEditorMode,
-      reviewMode: s.reviewMode,
-      setReviewMode: s.setReviewMode,
-      isLocked: s.isLocked,
-      setIsLocked: s.setIsLocked,
       showEditorTabs: s.showEditorTabs,
       toggleShowEditorTabs: s.toggleShowEditorTabs,
       showEquationPreview: s.showEquationPreview,
@@ -77,19 +78,13 @@ function ViewMenu() {
 
   const fileOutlineOpen = useWorkspaceStore((s) => s.fileOutlineOpen);
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
-  const currentEditingMode = isLocked ? 'viewing' : reviewMode ? 'reviewing' : 'editing';
+  const effectiveSession = useEffectiveSessionMode();
+  const permissions = usePageStore((s) => s.permissions);
+  const canEdit = isServerGrantEditable(deriveServerPermissionGrant(permissions));
+  const currentEditingMode = effectiveSession.mode;
 
-  const handleSelectEditingMode = (mode: 'editing' | 'reviewing' | 'viewing') => {
-    if (mode === 'viewing') {
-      setIsLocked(true);
-      setReviewMode(false);
-    } else if (mode === 'reviewing') {
-      setIsLocked(false);
-      setReviewMode(true);
-    } else {
-      setIsLocked(false);
-      setReviewMode(false);
-    }
+  const handleSelectEditingMode = (mode: UserModeIntent) => {
+    transitionEditorSessionMode(mode);
   };
 
   return (
@@ -245,6 +240,7 @@ function ViewMenu() {
           </MenubarSubTrigger>
           <MenubarSubContent className="min-w-40 text-xs">
             <MenubarItem
+              disabled={!canEdit}
               onClick={() => handleSelectEditingMode('editing')}
               className={cn(
                 'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
@@ -259,6 +255,7 @@ function ViewMenu() {
               <span className="flex-1 text-xs">Editing</span>
             </MenubarItem>
             <MenubarItem
+              disabled={!canEdit}
               onClick={() => handleSelectEditingMode('reviewing')}
               className={cn(
                 'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',

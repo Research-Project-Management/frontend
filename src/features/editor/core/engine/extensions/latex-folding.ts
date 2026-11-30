@@ -15,7 +15,10 @@
 
 import { foldService } from '@codemirror/language';
 import type { EditorState, Extension, Line } from '@codemirror/state';
-import { stripUnescapedLatexComment } from './latex-extension-utils';
+import {
+  MAX_VISUAL_SCAN_LINE_CHARS,
+  stripUnescapedLatexComment,
+} from './latex-extension-utils';
 
 interface FoldRange {
   readonly from: number;
@@ -55,6 +58,7 @@ const SECTION_REGEX =
   /^\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?(?:\[[^\]]*\])?\{/;
 
 function countDelimiterDelta(line: string, openCh: string, closeCh: string): number {
+  if (line.length > MAX_VISUAL_SCAN_LINE_CHARS) return 0;
   let delta = 0;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
@@ -69,6 +73,39 @@ function countDelimiterDelta(line: string, openCh: string, closeCh: string): num
   return delta;
 }
 
+/**
+ * GoF Iterator Pattern: walks `[ctx.line.number + 1, ctx.maxScanLine]` via CodeMirror's
+ * B-tree `doc.iterLines` cursor in O(1) amortized time per line (zero `doc.line(l)` walks).
+ */
+function scanForwardLines(
+  ctx: FoldContext,
+  visit: (
+    lineNum: number,
+    lineText: string,
+    lineTo: number,
+    prevLineTo: number,
+  ) => FoldDecision | undefined,
+): FoldDecision {
+  const startLine = ctx.line.number + 1;
+  if (startLine > ctx.maxScanLine) return null;
+
+  const iter = ctx.state.doc.iterLines(startLine, ctx.maxScanLine + 1);
+  let lineNum = startLine;
+  let prevLineTo = ctx.line.to;
+  let lineFrom = ctx.line.to + 1;
+
+  while (!iter.next().done) {
+    const lineText = iter.value;
+    const lineTo = lineFrom + lineText.length;
+    const decision = visit(lineNum, lineText, lineTo, prevLineTo);
+    if (decision !== undefined) return decision;
+    prevLineTo = lineTo;
+    lineFrom = lineTo + 1;
+    lineNum++;
+  }
+  return null;
+}
+
 function scanBalancedDelimiters(
   ctx: FoldContext,
   openCh: string,
@@ -77,55 +114,56 @@ function scanBalancedDelimiters(
   let depth = countDelimiterDelta(ctx.line.text, openCh, closeCh);
   if (depth <= 0) return null;
 
-  for (let l = ctx.line.number + 1; l <= ctx.maxScanLine; l++) {
-    const nextLine = ctx.state.doc.line(l);
-    depth += countDelimiterDelta(nextLine.text, openCh, closeCh);
-    if (depth <= 0 && nextLine.to > ctx.line.to) {
-      return { from: ctx.line.to, to: nextLine.to };
+  const res = scanForwardLines(ctx, (_l, lineText, lineTo) => {
+    if (lineText.length > MAX_VISUAL_SCAN_LINE_CHARS) return undefined;
+    depth += countDelimiterDelta(lineText, openCh, closeCh);
+    if (depth <= 0 && lineTo > ctx.line.to) {
+      return { from: ctx.line.to, to: lineTo };
     }
-  }
-  return null;
+    return undefined;
+  });
+  return res === 'stop' ? null : res;
 }
 
 function matchCommentBlock(ctx: FoldContext): FoldDecision {
   if (!COMMENT_FOLD_OPEN_REGEX.test(ctx.rawTrimmed)) return null;
   let depth = 1;
-  for (let l = ctx.line.number + 1; l <= ctx.maxScanLine; l++) {
-    const nextLine = ctx.state.doc.line(l);
-    const trimmed = nextLine.text.trim();
+  const res = scanForwardLines(ctx, (_l, lineText, lineTo) => {
+    if (lineText.length > MAX_VISUAL_SCAN_LINE_CHARS) return undefined;
+    const trimmed = lineText.trim();
     if (COMMENT_FOLD_OPEN_REGEX.test(trimmed)) {
       depth++;
     } else if (COMMENT_FOLD_CLOSE_REGEX.test(trimmed)) {
       depth--;
-      if (depth === 0 && nextLine.to > ctx.line.to) {
-        return { from: ctx.line.to, to: nextLine.to };
+      if (depth === 0 && lineTo > ctx.line.to) {
+        return { from: ctx.line.to, to: lineTo };
       }
     }
-  }
-  return 'stop';
+    return undefined;
+  });
+  return res ?? 'stop';
 }
 
 function matchPreamble(ctx: FoldContext): FoldDecision {
   if (!DOC_CLASS_REGEX.test(ctx.cleanTrimmed)) return null;
-  for (let l = ctx.line.number + 1; l <= ctx.maxScanLine; l++) {
-    const nextText = stripUnescapedLatexComment(ctx.state.doc.line(l).text).trim();
+  const res = scanForwardLines(ctx, (l, lineText, _lineTo, prevLineTo) => {
+    if (lineText.length > MAX_VISUAL_SCAN_LINE_CHARS) return undefined;
+    const nextText = stripUnescapedLatexComment(lineText).trim();
     if (nextText.startsWith('\\begin{document}')) {
-      if (l - 1 > ctx.line.number) {
-        const endLine = ctx.state.doc.line(l - 1);
-        if (endLine.to > ctx.line.to) {
-          return { from: ctx.line.to, to: endLine.to };
-        }
+      if (l - 1 > ctx.line.number && prevLineTo > ctx.line.to) {
+        return { from: ctx.line.to, to: prevLineTo };
       }
       return 'stop';
     }
-  }
-  return 'stop';
+    return undefined;
+  });
+  return res ?? 'stop';
 }
 
 function matchBibtexEntry(ctx: FoldContext): FoldDecision {
   const match = BIBTEX_ENTRY_REGEX.exec(ctx.cleanTrimmed);
   if (!match) return null;
-  const openCh = match[1];
+  const openCh = match[1]!;
   const closeCh = openCh === '(' ? ')' : '}';
   return scanBalancedDelimiters(ctx, openCh, closeCh) ?? 'stop';
 }
@@ -133,13 +171,14 @@ function matchBibtexEntry(ctx: FoldContext): FoldDecision {
 function matchDisplayMath(ctx: FoldContext): FoldDecision {
   if (!ctx.cleanTrimmed.startsWith('\\[')) return null;
   if (ctx.cleanTrimmed.includes('\\]')) return 'stop';
-  for (let l = ctx.line.number + 1; l <= ctx.maxScanLine; l++) {
-    const nextLine = ctx.state.doc.line(l);
-    if (stripUnescapedLatexComment(nextLine.text).includes('\\]') && nextLine.to > ctx.line.to) {
-      return { from: ctx.line.to, to: nextLine.to };
+  const res = scanForwardLines(ctx, (_l, lineText, lineTo) => {
+    if (lineText.length > MAX_VISUAL_SCAN_LINE_CHARS) return undefined;
+    if (stripUnescapedLatexComment(lineText).includes('\\]') && lineTo > ctx.line.to) {
+      return { from: ctx.line.to, to: lineTo };
     }
-  }
-  return 'stop';
+    return undefined;
+  });
+  return res ?? 'stop';
 }
 
 function advanceEnvDepthOnLine(
@@ -171,54 +210,62 @@ function matchEnvironment(ctx: FoldContext): FoldDecision {
   const envMatch = BEGIN_ENV_REGEX.exec(ctx.cleanTrimmed);
   if (!envMatch) return null;
 
-  const envName = envMatch[1];
+  const envName = envMatch[1]!;
   const beginPattern = `\\begin{${envName}}`;
   const endPattern = `\\end{${envName}}`;
   const firstPass = advanceEnvDepthOnLine(ctx.cleanTrimmed, beginPattern, endPattern, 0);
   if (firstPass.depth <= 0) return null;
 
   let depth = firstPass.depth;
-  for (let l = ctx.line.number + 1; l <= ctx.maxScanLine; l++) {
-    const nextLine = ctx.state.doc.line(l);
+  const res = scanForwardLines(ctx, (_l, lineText, lineTo) => {
+    if (lineText.length > MAX_VISUAL_SCAN_LINE_CHARS) return undefined;
     const step = advanceEnvDepthOnLine(
-      stripUnescapedLatexComment(nextLine.text),
+      stripUnescapedLatexComment(lineText),
       beginPattern,
       endPattern,
       depth,
     );
     depth = step.depth;
-    if (step.closedMidScan && nextLine.to > ctx.line.to) {
-      return { from: ctx.line.to, to: nextLine.to };
+    if (step.closedMidScan && lineTo > ctx.line.to) {
+      return { from: ctx.line.to, to: lineTo };
     }
-  }
-  return 'stop';
+    return undefined;
+  });
+  return res ?? 'stop';
 }
 
 function matchSectionHierarchy(ctx: FoldContext): FoldDecision {
   const secMatch = SECTION_REGEX.exec(ctx.cleanTrimmed);
   if (!secMatch) return null;
 
-  const curWeight = SECTION_WEIGHTS[secMatch[1]] ?? 99;
+  const curWeight = SECTION_WEIGHTS[secMatch[1]!] ?? 99;
   let foldEndLine = ctx.maxScanLine;
+  let foldEndPos = -1;
+  let lastVisitedLineTo = ctx.line.to;
 
-  for (let l = ctx.line.number + 1; l <= ctx.maxScanLine; l++) {
-    const nextTrimmed = stripUnescapedLatexComment(ctx.state.doc.line(l).text).trim();
+  scanForwardLines(ctx, (l, lineText, lineTo, prevLineTo) => {
+    lastVisitedLineTo = lineTo;
+    if (lineText.length > MAX_VISUAL_SCAN_LINE_CHARS) return undefined;
+    const nextTrimmed = stripUnescapedLatexComment(lineText).trim();
     if (nextTrimmed.startsWith('\\end{document}')) {
       foldEndLine = l - 1;
-      break;
+      foldEndPos = prevLineTo;
+      return 'stop';
     }
     const nextSec = SECTION_REGEX.exec(nextTrimmed);
-    if (nextSec && (SECTION_WEIGHTS[nextSec[1]] ?? 99) <= curWeight) {
+    if (nextSec && (SECTION_WEIGHTS[nextSec[1]!] ?? 99) <= curWeight) {
       foldEndLine = l - 1;
-      break;
+      foldEndPos = prevLineTo;
+      return 'stop';
     }
-  }
+    return undefined;
+  });
 
-  if (foldEndLine > ctx.line.number) {
-    const targetLine = ctx.state.doc.line(foldEndLine);
-    if (targetLine.to > ctx.line.to) {
-      return { from: ctx.line.to, to: targetLine.to };
-    }
+  if (foldEndPos === -1 && foldEndLine > ctx.line.number) {
+    foldEndPos = lastVisitedLineTo;
+  }
+  if (foldEndLine > ctx.line.number && foldEndPos > ctx.line.to) {
+    return { from: ctx.line.to, to: foldEndPos };
   }
   return 'stop';
 }
@@ -240,6 +287,7 @@ const LATEX_FOLD_RULES: readonly FoldRule[] = [
 
 function resolveLatexFoldRange(state: EditorState, lineStart: number): FoldRange | null {
   const line = state.doc.lineAt(lineStart);
+  if (line.length > MAX_VISUAL_SCAN_LINE_CHARS) return null;
   const rawTrimmed = line.text.trim();
   if (!rawTrimmed) return null;
 

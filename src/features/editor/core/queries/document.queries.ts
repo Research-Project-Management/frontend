@@ -11,6 +11,7 @@ import {
   mapStructureNodesToPageFiles,
 } from '@/features/editor/sdk/pages.service';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
+import { sessionCoordinator } from '../coordinator/session.coordinator';
 import {
   extractProjectId,
   extractDocumentContentString,
@@ -107,7 +108,7 @@ export async function resolveDocumentLocalFirst(
     const resolvedProjectId = extractProjectId(page.projectId) || page.spaceId || page.id;
     const filePath = page.path || page.title || options?.fallbackPath || 'main.tex';
 
-    if (!lruDocumentCache.isDirty(page.id)) {
+    if (!lruDocumentCache.isDirty(page.id) && !sessionCoordinator.isDocDeleted(page.id)) {
       lruDocumentCache.registerModel(page.id, {
         content: textContent,
         filePath,
@@ -129,6 +130,11 @@ export const pageQuery = (pageId: string) =>
     queryFn: async () => resolveDocumentLocalFirst(pageId),
     staleTime: DOCUMENT_PAGE_LOCAL_FIRST_STALE_TIME,
     gcTime: DOCUMENT_QUERY_GC_TIME,
+    retry: (failureCount, err) => {
+      const status = (err as { status?: number } | null)?.status;
+      if (status === 404 || status === 403) return false;
+      return failureCount < 2;
+    },
   });
 
 export const filesQuery = (pageId: string) =>

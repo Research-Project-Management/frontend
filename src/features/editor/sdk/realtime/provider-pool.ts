@@ -2,12 +2,28 @@
  * provider-pool.ts
  *
  * Multi-tab resilient singleton pool management for YjsSocketIOProvider instances.
- * Implements Object Pool / Ref-Counted Registry pattern with O(1) secondary index
- * by `projectId:pageId` and `pageId` so lookups without `userId` never miss the fast path.
+ * Implements Object Pool / Ref-Counted Registry pattern with:
+ * - O(1) secondary indices by `projectId:pageId` and `pageId`
+ * - Bounded Warm Grace Queue (`MAX_IDLE_PROVIDERS = 4`, `IDLE_GRACE_MS = 15_000`)
+ *   eliminating socket/IndexedDB/WebLock churn during rapid multi-chapter tab flipping.
  */
 
 import { applyTextDiff, type YjsSocketIOProviderOptions } from './awareness-sync';
 import { YjsSocketIOProvider } from './provider';
+import { registerActiveYjsDbChecker } from './server-rebuild';
+import { buildYjsIdbName } from './yjs-idb-janitor';
+
+export const MAX_IDLE_PROVIDERS = 4;
+export const IDLE_GRACE_MS = 15_000;
+
+export interface ReleaseYjsProviderOptions {
+  /** Hold `refCount === 0` provider in the warm grace queue even before initial sync completes. */
+  useGraceQueue?: boolean;
+  /** Custom grace duration in ms (defaults to `IDLE_GRACE_MS = 15_000`). */
+  graceMs?: number;
+  /** Skip the warm grace queue and destroy immediately when `refCount` reaches `0`. */
+  immediate?: boolean;
+}
 
 interface PooledYjsEntry {
   key: string;
@@ -17,17 +33,14 @@ interface PooledYjsEntry {
   userId?: string;
   provider: YjsSocketIOProvider;
   refCount: number;
+  idleTimer: ReturnType<typeof setTimeout> | null;
 }
 
-/**
- * Ref-Counted Object Pool for `YjsSocketIOProvider` instances with secondary indices
- * by `projectId:pageId` and `pageId` to guarantee O(1) lookup regardless of whether
- * the caller supplies `userId`.
- */
 class YjsProviderPool {
   private readonly byKey = new Map<string, PooledYjsEntry>();
   private readonly byProjectPage = new Map<string, Set<PooledYjsEntry>>();
   private readonly byPage = new Map<string, Set<PooledYjsEntry>>();
+  private readonly idleSet = new Set<PooledYjsEntry>();
   private readonly clearedListeners = new Set<() => void>();
   private poolEpoch = 0;
 
@@ -51,6 +64,41 @@ class YjsProviderPool {
     return this.poolEpoch;
   };
 
+  public getIdleCount(): number {
+    return this.idleSet.size;
+  }
+
+  public hasDatabaseName(dbName: string): boolean {
+    for (const entry of this.byKey.values()) {
+      if (
+        !entry.provider.isDestroyed &&
+        buildYjsIdbName(entry.projectId, entry.pageId) === dbName
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private cancelIdleGrace(entry: PooledYjsEntry): void {
+    if (entry.idleTimer !== null) {
+      clearTimeout(entry.idleTimer);
+      entry.idleTimer = null;
+    }
+    this.idleSet.delete(entry);
+  }
+
+  private evictIdleEntry(
+    entry: PooledYjsEntry,
+    options?: { skipFlush?: boolean; wipeData?: boolean },
+  ): void {
+    this.cancelIdleGrace(entry);
+    this.unindexEntry(entry);
+    if (!entry.provider.isDestroyed) {
+      entry.provider.destroy(options);
+    }
+  }
+
   private indexEntry(entry: PooledYjsEntry): void {
     this.byKey.set(entry.key, entry);
 
@@ -70,6 +118,7 @@ class YjsProviderPool {
   }
 
   private unindexEntry(entry: PooledYjsEntry): void {
+    this.cancelIdleGrace(entry);
     this.byKey.delete(entry.key);
 
     const projSet = this.byProjectPage.get(entry.projectKey);
@@ -92,12 +141,13 @@ class YjsProviderPool {
   public getOrCreate(
     projectId: string,
     pageId: string,
-    options?: YjsSocketIOProviderOptions
+    options?: YjsSocketIOProviderOptions,
   ): YjsSocketIOProvider {
     const userId = options?.user?.id;
     const key = YjsProviderPool.buildKey(projectId, pageId, userId);
     const existing = this.byKey.get(key);
     if (existing && !existing.provider.isDestroyed) {
+      this.cancelIdleGrace(existing);
       if (options?.commandBus) {
         existing.provider.setCommandBus(options.commandBus);
       }
@@ -119,6 +169,7 @@ class YjsProviderPool {
       userId,
       provider,
       refCount: 1,
+      idleTimer: null,
     };
     this.indexEntry(entry);
     return provider;
@@ -128,7 +179,8 @@ class YjsProviderPool {
     projectId: string,
     pageId: string,
     targetProvider?: YjsSocketIOProvider,
-    userId?: string
+    userId?: string,
+    releaseOptions?: ReleaseYjsProviderOptions,
   ): void {
     const key = YjsProviderPool.buildKey(projectId, pageId, userId);
     let item = this.byKey.get(key);
@@ -138,7 +190,7 @@ class YjsProviderPool {
     }
     if (!item) {
       const projEntries = this.byProjectPage.get(
-        YjsProviderPool.buildProjectPageKey(projectId, pageId)
+        YjsProviderPool.buildProjectPageKey(projectId, pageId),
       );
       if (projEntries) {
         for (const candidate of projEntries) {
@@ -164,11 +216,64 @@ class YjsProviderPool {
       return;
     }
 
-    item.refCount--;
-    if (item.refCount <= 0) {
-      item.provider.destroy();
-      this.unindexEntry(item);
+    item.refCount = Math.max(0, item.refCount - 1);
+    if (item.refCount > 0) {
+      return;
     }
+
+    const shouldHoldInGraceQueue =
+      !releaseOptions?.immediate &&
+      !item.provider.isDestroyed &&
+      (Boolean(releaseOptions?.useGraceQueue) ||
+        item.provider.isSynced ||
+        item.provider.status === 'connected' ||
+        item.provider.yText.length > 0 ||
+        item.provider.pendingUpdateCount > 0);
+
+    if (!shouldHoldInGraceQueue) {
+      this.evictIdleEntry(item);
+      return;
+    }
+
+    this.cancelIdleGrace(item);
+    this.idleSet.add(item);
+
+    const graceMs = Math.max(0, releaseOptions?.graceMs ?? IDLE_GRACE_MS);
+    const timer = setTimeout(() => {
+      item.idleTimer = null;
+      if (item.refCount === 0) {
+        this.evictIdleEntry(item);
+      }
+    }, graceMs);
+    if (typeof (timer as { unref?: () => void }).unref === 'function') {
+      (timer as { unref: () => void }).unref();
+    }
+    item.idleTimer = timer;
+
+    while (this.idleSet.size > MAX_IDLE_PROVIDERS) {
+      const oldest = this.idleSet.values().next().value;
+      if (!oldest) break;
+      this.evictIdleEntry(oldest);
+    }
+  }
+
+  public reclaimIdle(options?: { skipFlush?: boolean; wipeData?: boolean }): number {
+    if (this.idleSet.size === 0) return 0;
+    const snapshots = Array.from(this.idleSet);
+    this.idleSet.clear();
+    for (const entry of snapshots) {
+      if (entry.idleTimer !== null) {
+        clearTimeout(entry.idleTimer);
+        entry.idleTimer = null;
+      }
+      if (entry.refCount === 0) {
+        this.unindexEntry(entry);
+        if (!entry.provider.isDestroyed) {
+          entry.provider.destroy(options);
+        }
+      }
+    }
+    return snapshots.length;
   }
 
   public findActive(pageId: string, projectId?: string): YjsSocketIOProvider | null {
@@ -227,7 +332,7 @@ class YjsProviderPool {
 
   public evictByPage(
     pageId: string,
-    options: { skipFlush?: boolean } = { skipFlush: true },
+    options: { skipFlush?: boolean; wipeData?: boolean } = { skipFlush: true },
   ): number {
     const pageSet = this.byPage.get(pageId);
     if (!pageSet || pageSet.size === 0) return 0;
@@ -236,7 +341,7 @@ class YjsProviderPool {
     for (const entry of entries) {
       this.unindexEntry(entry);
       if (!entry.provider.isDestroyed) {
-        entry.provider.destroy({ skipFlush });
+        entry.provider.destroy({ skipFlush, wipeData: options.wipeData });
       }
     }
     if (entries.length > 0) {
@@ -252,8 +357,19 @@ class YjsProviderPool {
     return entries.length;
   }
 
-  public clear(options?: { skipFlush?: boolean }): void {
+  public clear(options?: { skipFlush?: boolean; wipeData?: boolean }): void {
+    for (const entry of this.idleSet) {
+      if (entry.idleTimer !== null) {
+        clearTimeout(entry.idleTimer);
+        entry.idleTimer = null;
+      }
+    }
+    this.idleSet.clear();
     for (const item of this.byKey.values()) {
+      if (item.idleTimer !== null) {
+        clearTimeout(item.idleTimer);
+        item.idleTimer = null;
+      }
       item.provider.destroy(options);
     }
     this.byKey.clear();
@@ -271,6 +387,7 @@ class YjsProviderPool {
 }
 
 const yjsProviderPool = new YjsProviderPool();
+registerActiveYjsDbChecker((dbName) => yjsProviderPool.hasDatabaseName(dbName));
 
 export function subscribeYjsPoolCleared(listener: () => void): () => void {
   return yjsProviderPool.subscribeCleared(listener);
@@ -280,10 +397,24 @@ export function getYjsPoolEpoch(): number {
   return yjsProviderPool.getEpoch();
 }
 
+export function getIdleYjsProviderCount(): number {
+  return yjsProviderPool.getIdleCount();
+}
+
+export function reclaimIdleYjsProviders(
+  options?: { skipFlush?: boolean; wipeData?: boolean },
+): number {
+  return yjsProviderPool.reclaimIdle(options);
+}
+
+export function isYjsDbActiveInPool(dbName: string): boolean {
+  return yjsProviderPool.hasDatabaseName(dbName);
+}
+
 export function getOrCreateYjsProvider(
   projectId: string,
   pageId: string,
-  options?: YjsSocketIOProviderOptions
+  options?: YjsSocketIOProviderOptions,
 ): YjsSocketIOProvider {
   return yjsProviderPool.getOrCreate(projectId, pageId, options);
 }
@@ -292,18 +423,20 @@ export function releaseYjsProvider(
   projectId: string,
   pageId: string,
   targetProvider?: YjsSocketIOProvider,
-  userId?: string
+  userId?: string,
+  releaseOptions?: ReleaseYjsProviderOptions,
 ): void {
-  yjsProviderPool.release(projectId, pageId, targetProvider, userId);
+  yjsProviderPool.release(projectId, pageId, targetProvider, userId, releaseOptions);
 }
 
 /**
  * Safe handle-based acquisition preventing double-release or race conditions in React effects.
+ * Holds released providers in the bounded 15s warm grace queue (`MAX_IDLE_PROVIDERS = 4`).
  */
 export function acquireYjsProvider(
   projectId: string,
   pageId: string,
-  options?: YjsSocketIOProviderOptions
+  options?: YjsSocketIOProviderOptions,
 ): { provider: YjsSocketIOProvider; release: () => void } {
   const provider = getOrCreateYjsProvider(projectId, pageId, options);
   let released = false;
@@ -312,43 +445,29 @@ export function acquireYjsProvider(
     release: () => {
       if (released) return;
       released = true;
-      releaseYjsProvider(projectId, pageId, provider, options?.user?.id);
+      releaseYjsProvider(projectId, pageId, provider, options?.user?.id, {
+        useGraceQueue: true,
+      });
     },
   };
 }
 
-/**
- * Notifies every pooled provider for pageId that its content was just persisted over REST.
- */
 export function markHttpSavedWhileDisconnected(pageId: string): void {
   yjsProviderPool.markHttpSaved(pageId);
 }
 
-/**
- * Flushes pending Yjs updates for a specific project/document provider if present in the pool.
- */
 export function flushYjsProvider(projectId: string | undefined, pageId: string): boolean {
   return yjsProviderPool.flushOne(projectId, pageId);
 }
 
-/**
- * Flushes pending Yjs updates across all active pooled providers (optionally scoped to projectId).
- */
 export function flushYjsProviders(projectId?: string): number {
   return yjsProviderPool.flushAll(projectId);
 }
 
-/**
- * Returns an active (non-destroyed) pooled Yjs provider for pageId if one exists.
- */
 export function getActiveYjsProvider(pageId: string, projectId?: string): YjsSocketIOProvider | null {
   return yjsProviderPool.findActive(pageId, projectId);
 }
 
-/**
- * Updates live Yjs document content in-place if an active pooled provider exists for pageId.
- * Returns true if an active provider was found and updated.
- */
 export function updateActiveYjsDocContent(
   pageId: string,
   nextContent: string,
@@ -362,19 +481,15 @@ export function updateActiveYjsDocContent(
   return true;
 }
 
-/**
- * Evicts and destroys any pooled providers for a specific document ID (skipping flush by default).
- */
 export function evictYjsProviderByDocId(
   docId: string,
-  options: { skipFlush?: boolean } = { skipFlush: true },
+  options: { skipFlush?: boolean; wipeData?: boolean } = { skipFlush: true },
 ): number {
   return yjsProviderPool.evictByPage(docId, options);
 }
 
-/**
- * Destroys all pooled providers and clears the pool.
- */
-export function clearYjsProviderPool(options?: { skipFlush?: boolean }): void {
+export function clearYjsProviderPool(
+  options?: { skipFlush?: boolean; wipeData?: boolean },
+): void {
   yjsProviderPool.clear(options);
 }

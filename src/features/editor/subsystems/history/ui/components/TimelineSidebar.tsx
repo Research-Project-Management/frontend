@@ -24,17 +24,19 @@ import { cn } from '@/shared/lib/utils';
 import type { ProjectVersionListItem } from '@/features/editor/domain/types/history.types';
 import { VersionLabels } from './VersionLabels';
 
+const VERSION_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 function formatVersionTime(dateStr?: string | null): string {
   if (!dateStr) return 'Just now';
   try {
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return 'Recently';
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(d);
+    return VERSION_TIME_FORMATTER.format(d);
   } catch (_err) {
     // Fallback when Intl formatting fails on invalid date input
     return 'Recently';
@@ -111,7 +113,7 @@ export function TimelineSidebar({
   );
 
   return (
-    <aside className="w-full md:w-80 lg:w-88 border-t md:border-t-0 md:border-l border-border max-h-60 md:max-h-none flex flex-col bg-surface shrink-0 overflow-hidden">
+    <aside className="w-full lg:w-80 xl:w-88 lg:border-l border-border h-full flex flex-col bg-surface shrink-0 overflow-hidden">
       {/* Top Filter: All history / Labels */}
       <div className="px-3 py-2 border-b border-border shrink-0 bg-background">
         <div

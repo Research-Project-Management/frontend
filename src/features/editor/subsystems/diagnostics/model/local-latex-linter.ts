@@ -1,15 +1,34 @@
 ﻿/**
  * local-latex-linter.ts
  *
- * Pure, synchronous, zero-network real-time LaTeX syntax linter.
- * Runs locally in-browser on every debounced edit without hitting the database or backend API.
+ * Pure, synchronous, zero-network real-time LaTeX syntax linter powered by
+ * the shared `latex-scanner` kernel.
+ *
+ * Complexity guarantees:
+ * - Strict O(N) time and zero per-backslash substring slicing even on 1 MB single-line
+ *   `pgfplots` files with 30,000+ `\\` row breaks (charCode dispatch + sticky `/y` regexes).
+ * - Graceful degradation above `MAX_SYNC_LINT_DOC_CHARS` (2,000,000 chars) on main thread.
  */
 
 import {
+  isEscapedAt,
+  maskLatexRegionsPreservingLayout,
+  readBalancedGroup,
+  scanLatexRegions,
+  type LatexLexMode,
+} from '@/features/editor/domain/latex/latex-scanner';
+import {
+  isAsciiAlphaCode,
+  isCommandCharCode,
+  isMacroLeadCode,
+  isWhitespaceCode,
+  maskNovalidateBlocks,
   scanRetractedCitations,
   type LinterDiagnostic,
   type LinterOptions,
 } from './latex-linter-core';
+
+export const MAX_SYNC_LINT_DOC_CHARS = 2_000_000;
 
 const HARD_SYNTAX_ERROR_CODES = new Set([
   'UNBALANCED_BRACES',
@@ -17,43 +36,18 @@ const HARD_SYNTAX_ERROR_CODES = new Set([
   'MISSING_MATH_DELIMITER',
 ]);
 
-const VERBATIM_ENVS = new Set([
-  'verbatim',
-  'verbatim*',
-  'lstlisting',
-  'minted',
-  'comment',
-  'filecontents',
-  'filecontents*',
-]);
+const COMMENT_AND_VERBATIM_MODES: ReadonlySet<LatexLexMode> = new Set(['comment', 'verbatim']);
 
-function countPrecedingBackslashes(line: string, index: number): number {
-  let count = 0;
-  for (let j = index - 1; j >= 0 && line[j] === '\\'; j--) {
-    count++;
-  }
-  return count;
-}
-
-function stripCommentPreservingEscapes(line: string): string {
-  for (let i = 0; i < line.length; i++) {
-    if (line[i] === '%' && countPrecedingBackslashes(line, i) % 2 === 0) {
-      return line.slice(0, i);
-    }
-  }
-  return line;
-}
-
-function maskVerbInLine(line: string): string {
-  return line.replace(/\\verb\*?([^a-zA-Z\s])([\s\S]*?)\1/g, (m) => ' '.repeat(m.length));
-}
-
-function maskInlineVerbatimInLine(line: string): string {
-  return line.replace(
-    /\\begin\{([a-zA-Z0-9*]+)\}[\s\S]*?\\end\{\1\}/g,
-    (m, envName: string) => (VERBATIM_ENVS.has(envName) ? ' '.repeat(m.length) : m),
-  );
-}
+const IFFALSE_STICKY_RE = /\\iffalse\b/y;
+const COND_NESTING_RE = /\\(if(?!f\b)[a-zA-Z]*|fi)\b/g;
+const MACRO_DECL_STICKY_RE =
+  /\\(newcommand|renewcommand|providecommand|DeclareRobustCommand|def|edef|gdef|xdef)\*?(?![a-zA-Z@])/y;
+const BEGIN_ENV_STICKY_RE = /\\begin\s*\{([^}]+)\}/y;
+const END_ENV_STICKY_RE = /\\end\s*\{([^}]+)\}/y;
+const LABEL_SCAN_RE = /\\label\{([^}]+)\}/g;
+const CITE_SCAN_RE =
+  /\\(?:auto|paren|text|foot|no|new|short)?cite(?:p|t|alt|alp|author|year|date|num|a)?\*?(?:\[[^\]]*\])*\{([^}]*)\}/g;
+const REF_SCAN_RE = /\\(?:eq|page|auto|name|v)?[cC]?ref\*?\{([^}]+)\}/g;
 
 export function hasHardSyntaxErrors(
   diagnostics: ReadonlyArray<{ severity?: string; code?: string; source?: string }>,
@@ -65,137 +59,232 @@ export function hasHardSyntaxErrors(
   );
 }
 
+function maskRangePreservingNewlines(source: string, from: number, to: number): string {
+  const span = source.slice(from, to);
+  return span.includes('\n') ? span.replace(/[^\n]/g, ' ') : ' '.repeat(span.length);
+}
+
+/**
+ * Masks `\iffalse ... \fi` blocks and single/multi-line macro definitions
+ * across balanced `{...}` groups with O(N) sticky `/y` matching (zero substring slicing).
+ */
+function maskIfFalseAndMacroDefinitions(codeMasked: string): string {
+  const edits: Array<{ from: number; to: number }> = [];
+  let i = 0;
+  const len = codeMasked.length;
+
+  while (i < len) {
+    const slash = codeMasked.indexOf('\\', i);
+    if (slash === -1) break;
+
+    const nextCode = codeMasked.charCodeAt(slash + 1);
+    if (nextCode === 92 /* '\\' */) {
+      i = slash + 2;
+      continue;
+    }
+    if (isEscapedAt(codeMasked, slash)) {
+      i = slash + 1;
+      continue;
+    }
+
+    if (nextCode === 105 /* 'i' */) {
+      IFFALSE_STICKY_RE.lastIndex = slash;
+      if (IFFALSE_STICKY_RE.test(codeMasked)) {
+        let depth = 1;
+        COND_NESTING_RE.lastIndex = slash + 8;
+        let m: RegExpExecArray | null;
+        let endPos = len;
+        while ((m = COND_NESTING_RE.exec(codeMasked)) !== null) {
+          if (m[1] === 'fi') {
+            depth--;
+            if (depth === 0) {
+              endPos = m.index + m[0].length;
+              break;
+            }
+          } else {
+            depth++;
+          }
+        }
+        edits.push({ from: slash, to: endPos });
+        i = endPos;
+        continue;
+      }
+    }
+
+    if (isMacroLeadCode(nextCode)) {
+      MACRO_DECL_STICKY_RE.lastIndex = slash;
+      const macroDecl = MACRO_DECL_STICKY_RE.exec(codeMasked);
+      if (macroDecl) {
+        const cmdKind = macroDecl[1]!;
+        let cursor = slash + macroDecl[0].length;
+        while (cursor < len && isWhitespaceCode(codeMasked.charCodeAt(cursor))) cursor++;
+
+        if (cmdKind === 'def' || cmdKind === 'edef' || cmdKind === 'gdef' || cmdKind === 'xdef') {
+          if (codeMasked.charCodeAt(cursor) === 92) {
+            cursor++;
+            if (cursor < len && !isCommandCharCode(codeMasked.charCodeAt(cursor))) cursor++;
+            else {
+              while (cursor < len && (isAsciiAlphaCode(codeMasked.charCodeAt(cursor)) || codeMasked.charCodeAt(cursor) === 64)) {
+                cursor++;
+              }
+            }
+          }
+          while (cursor < len && codeMasked[cursor] !== '{' && codeMasked[cursor] !== '\n') cursor++;
+          const bodyGrp = codeMasked[cursor] === '{' ? readBalancedGroup(codeMasked, cursor) : null;
+          if (bodyGrp) {
+            edits.push({ from: slash, to: bodyGrp.closeIndex + 1 });
+            i = bodyGrp.closeIndex + 1;
+            continue;
+          }
+        } else {
+          if (codeMasked[cursor] === '{') {
+            const nameGrp = readBalancedGroup(codeMasked, cursor);
+            if (nameGrp) cursor = nameGrp.closeIndex + 1;
+          } else if (codeMasked.charCodeAt(cursor) === 92) {
+            cursor++;
+            if (cursor < len && !isCommandCharCode(codeMasked.charCodeAt(cursor))) cursor++;
+            else while (cursor < len && isCommandCharCode(codeMasked.charCodeAt(cursor))) cursor++;
+          }
+
+          for (let optIdx = 0; optIdx < 2; optIdx++) {
+            while (cursor < len && isWhitespaceCode(codeMasked.charCodeAt(cursor))) cursor++;
+            if (codeMasked[cursor] === '[') {
+              const optGrp = readBalancedGroup(codeMasked, cursor);
+              if (optGrp) cursor = optGrp.closeIndex + 1;
+            }
+          }
+
+          while (cursor < len && isWhitespaceCode(codeMasked.charCodeAt(cursor))) cursor++;
+          const bodyGrp = codeMasked[cursor] === '{' ? readBalancedGroup(codeMasked, cursor) : null;
+          if (bodyGrp) {
+            edits.push({ from: slash, to: bodyGrp.closeIndex + 1 });
+            i = bodyGrp.closeIndex + 1;
+            continue;
+          }
+        }
+      }
+    }
+
+    i = slash + 1;
+  }
+
+  if (edits.length === 0) return codeMasked;
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (const edit of edits) {
+    if (edit.from < cursor) continue;
+    chunks.push(
+      codeMasked.slice(cursor, edit.from),
+      maskRangePreservingNewlines(codeMasked, edit.from, edit.to),
+    );
+    cursor = edit.to;
+  }
+  chunks.push(codeMasked.slice(cursor));
+  return chunks.join('');
+}
+
+interface ActiveMathState {
+  readonly kind: '$' | '$$' | '\\(' | '\\[';
+  readonly startOffset: number;
+}
+
 export function runLocalLatexSyntaxLinter(
   text: string,
   options: LinterOptions = {},
 ): LinterDiagnostic[] {
-  if (!text || !text.trim()) return [];
+  if (!text || text.length > MAX_SYNC_LINT_DOC_CHARS || !text.trim()) return [];
   if (/^%novalidate\b/m.test(text)) {
-    return scanRetractedCitations(text, options.retractedCitationsMap);
+    return scanRetractedCitations(
+      text,
+      options.retractedCitationsMap,
+      options.retractedByLowerKey,
+    );
   }
 
   const diagnostics: LinterDiagnostic[] = [];
-  const lines = text.split('\n');
-  const lineStarts: number[] = new Array(lines.length);
+  const novalidateMasked = maskNovalidateBlocks(text);
+  const regions = scanLatexRegions(novalidateMasked);
+  const codeAndCommentsMasked = maskLatexRegionsPreservingLayout(
+    novalidateMasked,
+    COMMENT_AND_VERBATIM_MODES,
+    regions,
+  );
+  const lintBuffer = maskIfFalseAndMacroDefinitions(codeAndCommentsMasked);
+
+  const rawLines = novalidateMasked.split('\n');
+  const lintLines = lintBuffer.split('\n');
+  const lineStarts: number[] = new Array(lintLines.length);
   let cursorOffset = 0;
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = 0; i < lintLines.length; i++) {
     lineStarts[i] = cursorOffset;
-    cursorOffset += lines[i].length + 1;
+    cursorOffset += lintLines[i]!.length + 1;
   }
 
-  const knownBibSet =
-    options.knownBibKeys && options.knownBibKeys.length > 0
-      ? new Set(options.knownBibKeys.flatMap((k) => [k, k.toLowerCase()]))
-      : null;
-  const knownLabelSet =
-    options.knownLabels && options.knownLabels.length > 0
-      ? new Set(options.knownLabels)
-      : null;
+  const knownBibLowerSet: ReadonlySet<string> | null =
+    options.knownBibKeysLower && options.knownBibKeysLower.size > 0
+      ? options.knownBibKeysLower
+      : options.knownBibKeys && options.knownBibKeys.length > 0
+        ? new Set(options.knownBibKeys.map((k) => k.toLowerCase()))
+        : null;
+  const knownLabelSet: ReadonlySet<string> | null =
+    options.knownLabelsSet && options.knownLabelsSet.size > 0
+      ? options.knownLabelsSet
+      : options.knownLabels && options.knownLabels.length > 0
+        ? new Set(options.knownLabels)
+        : null;
 
   const seenLabels = new Set<string>();
   const envStack: Array<{ name: string; offset: number; len: number }> = [];
   const braceStack: Array<{ offset: number }> = [];
+  let activeMath: ActiveMathState | null = null;
 
-  let inInlineDollar = false;
-  let inlineDollarStart = -1;
-  let inInlineParen = false;
-  let inlineParenStart = -1;
-  let inDisplayBracket = false;
-  let displayBracketStart = -1;
-  let inDisplayDollar = false;
-  let displayDollarStart = -1;
+  for (let lineIdx = 0; lineIdx < lintLines.length; lineIdx++) {
+    const rawLine = rawLines[lineIdx] ?? '';
+    const codeLine = lintLines[lineIdx]!;
+    const lineStart = lineStarts[lineIdx]!;
 
-  let activeVerbatimEnv: string | null = null;
-  let inNovalidate = false;
-  let ifFalseDepth = 0;
-
-  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-    const rawLine = lines[lineIdx];
-    const lineStart = lineStarts[lineIdx];
-    const trimmed = rawLine.trim();
-
-    if (trimmed === '%begin novalidate') {
-      inNovalidate = true;
-      continue;
-    }
-    if (trimmed === '%end novalidate') {
-      inNovalidate = false;
-      continue;
-    }
-    if (inNovalidate) continue;
-
-    if (activeVerbatimEnv) {
-      const endMatch = rawLine.match(/\\end\{([^}]+)\}/);
-      if (endMatch?.[1]?.trim() === activeVerbatimEnv) {
-        activeVerbatimEnv = null;
-      }
-      continue;
-    }
-
-    if (!trimmed) {
-      if (inInlineDollar && inlineDollarStart >= 0) {
+    if (!rawLine.trim()) {
+      if (activeMath?.kind === '$') {
         diagnostics.push({
-          from: inlineDollarStart,
-          to: Math.min(inlineDollarStart + 1, text.length),
+          from: activeMath.startOffset,
+          to: Math.min(activeMath.startOffset + 1, text.length),
           severity: 'error',
           message: 'Unclosed inline math delimiter "$" before blank line.',
           source: 'LaTeX Linter',
           code: 'MISSING_MATH_DELIMITER',
         });
-        inInlineDollar = false;
-        inlineDollarStart = -1;
-      }
-      if (inInlineParen && inlineParenStart >= 0) {
+        activeMath = null;
+      } else if (activeMath?.kind === '\\(') {
         diagnostics.push({
-          from: inlineParenStart,
-          to: Math.min(inlineParenStart + 2, text.length),
+          from: activeMath.startOffset,
+          to: Math.min(activeMath.startOffset + 2, text.length),
           severity: 'error',
           message: 'Unclosed inline math delimiter "\\(" before blank line.',
           source: 'LaTeX Linter',
           code: 'MISSING_MATH_DELIMITER',
         });
-        inInlineParen = false;
-        inlineParenStart = -1;
+        activeMath = null;
       }
       continue;
     }
 
-    const codeOnly = maskVerbInLine(stripCommentPreservingEscapes(rawLine));
-    if (!codeOnly) continue;
+    if (!codeLine.trim()) continue;
 
-    if (/\\iffalse\b/.test(codeOnly)) {
-      ifFalseDepth++;
-    }
-    if (ifFalseDepth > 0) {
-      if (/\\fi\b/.test(codeOnly)) {
-        ifFalseDepth = Math.max(0, ifFalseDepth - 1);
+    if (codeLine.includes('\\label{')) {
+      LABEL_SCAN_RE.lastIndex = 0;
+      let labelMatch: RegExpExecArray | null;
+      while ((labelMatch = LABEL_SCAN_RE.exec(codeLine)) !== null) {
+        const label = labelMatch[1]?.trim();
+        if (label) seenLabels.add(label);
       }
-      continue;
     }
 
-    // Macro definition lines legitimately use asymmetric braces/math tokens
-    if (/^\s*\\(?:newcommand|renewcommand|providecommand|def|edef|gdef|xdef)\b/.test(codeOnly)) {
-      continue;
-    }
-
-    // Mask single-line verbatim environments with equal-length spaces so surrounding tokens on the line are still linted with exact offsets
-    const codeLine = maskInlineVerbatimInLine(codeOnly);
-    if (!codeLine.trim()) {
-      continue;
-    }
-
-    // Track \label declarations and check undefined \cite / \ref against known index
-    for (const labelMatch of codeLine.matchAll(/\\label\{([^}]+)\}/g)) {
-      const label = labelMatch[1]?.trim();
-      if (label) seenLabels.add(label);
-    }
-
-    if (knownBibSet) {
-      for (const citeMatch of codeLine.matchAll(
-        /\\(?:auto|paren|text|foot|no|new|short)?cite(?:p|t|alt|alp|author|year|date|num|a)?\*?(?:\[[^\]]*\])*\{([^}]*)\}/g,
-      )) {
+    if (knownBibLowerSet && codeLine.includes('cite')) {
+      CITE_SCAN_RE.lastIndex = 0;
+      let citeMatch: RegExpExecArray | null;
+      while ((citeMatch = CITE_SCAN_RE.exec(codeLine)) !== null) {
         const rawKeys = citeMatch[1] ?? '';
-        const openBraceOffset = lineStart + (citeMatch.index ?? 0) + citeMatch[0].lastIndexOf('{') + 1;
+        const openBraceOffset = lineStart + citeMatch.index + citeMatch[0].lastIndexOf('{') + 1;
         let partOffset = 0;
         for (const rawPart of rawKeys.split(',')) {
           const key = rawPart.trim();
@@ -203,7 +292,7 @@ export function runLocalLatexSyntaxLinter(
           const keyFrom = openBraceOffset + partOffset + (tokenOffset >= 0 ? tokenOffset : 0);
           partOffset += rawPart.length + 1;
           if (!key || key === '*') continue;
-          if (!knownBibSet.has(key) && !knownBibSet.has(key.toLowerCase())) {
+          if (!knownBibLowerSet.has(key.toLowerCase())) {
             diagnostics.push({
               from: keyFrom,
               to: keyFrom + key.length,
@@ -217,12 +306,12 @@ export function runLocalLatexSyntaxLinter(
       }
     }
 
-    if (knownLabelSet) {
-      for (const refMatch of codeLine.matchAll(
-        /\\(?:eq|page|auto|name|v)?[cC]?ref\*?\{([^}]+)\}/g,
-      )) {
+    if (knownLabelSet && codeLine.includes('ref')) {
+      REF_SCAN_RE.lastIndex = 0;
+      let refMatch: RegExpExecArray | null;
+      while ((refMatch = REF_SCAN_RE.exec(codeLine)) !== null) {
         const rawLabels = refMatch[1] ?? '';
-        const openBraceOffset = lineStart + (refMatch.index ?? 0) + refMatch[0].lastIndexOf('{') + 1;
+        const openBraceOffset = lineStart + refMatch.index + refMatch[0].lastIndexOf('{') + 1;
         let partOffset = 0;
         for (const rawPart of rawLabels.split(',')) {
           const label = rawPart.trim();
@@ -244,129 +333,153 @@ export function runLocalLatexSyntaxLinter(
       }
     }
 
-    // Character-level scan for braces, environments, and math delimiters
     let i = 0;
-    while (i < codeLine.length) {
-      const char = codeLine[i];
-      const next = codeLine[i + 1] ?? '';
+    const lineLen = codeLine.length;
+    while (i < lineLen) {
+      const code = codeLine.charCodeAt(i);
 
-      if (char === '\\') {
-        if (next === '(') {
-          inInlineParen = true;
-          inlineParenStart = lineStart + i;
+      if (code === 92 /* '\\' */) {
+        const nextCode = codeLine.charCodeAt(i + 1);
+        if (nextCode === 92 /* '\\' */) {
           i += 2;
           continue;
         }
-        if (next === ')') {
-          inInlineParen = false;
-          inlineParenStart = -1;
+        if (nextCode === 40 /* '(' */) {
+          if (!activeMath) activeMath = { kind: '\\(', startOffset: lineStart + i };
           i += 2;
           continue;
         }
-        if (next === '[') {
-          inDisplayBracket = true;
-          displayBracketStart = lineStart + i;
-          i += 2;
-          continue;
-        }
-        if (next === ']') {
-          inDisplayBracket = false;
-          displayBracketStart = -1;
-          i += 2;
-          continue;
-        }
-
-        const slice = codeLine.slice(i);
-        const beginMatch = slice.match(/^\\begin\{([^}]+)\}/);
-        if (beginMatch?.[1]) {
-          const envName = beginMatch[1].trim();
-          if (VERBATIM_ENVS.has(envName)) {
-            activeVerbatimEnv = envName;
-            break;
-          }
-          envStack.push({
-            name: envName,
-            offset: lineStart + i,
-            len: beginMatch[0].length,
-          });
-          i += beginMatch[0].length;
-          continue;
-        }
-
-        const endMatch = slice.match(/^\\end\{([^}]+)\}/);
-        if (endMatch?.[1]) {
-          const endName = endMatch[1].trim();
-          const endFrom = lineStart + i;
-          const endTo = endFrom + endMatch[0].length;
-          const top = envStack[envStack.length - 1];
-          if (!top) {
+        if (nextCode === 41 /* ')' */) {
+          if (activeMath?.kind === '\\(') {
+            activeMath = null;
+          } else if (!activeMath) {
             diagnostics.push({
-              from: endFrom,
-              to: endTo,
+              from: lineStart + i,
+              to: lineStart + i + 2,
               severity: 'error',
-              message: `Stray \\end{${endName}} with no matching \\begin{${endName}}.`,
+              message: 'Unmatched closing inline math delimiter "\\)".',
               source: 'LaTeX Linter',
-              code: 'ENVIRONMENT_MISMATCH',
+              code: 'MISSING_MATH_DELIMITER',
             });
-          } else if (top.name === endName) {
-            envStack.pop();
-          } else {
-            const matchIdx = envStack.map((entry) => entry.name).lastIndexOf(endName);
-            if (matchIdx === -1) {
+          }
+          i += 2;
+          continue;
+        }
+        if (nextCode === 91 /* '[' */) {
+          if (!activeMath) activeMath = { kind: '\\[', startOffset: lineStart + i };
+          i += 2;
+          continue;
+        }
+        if (nextCode === 93 /* ']' */) {
+          if (activeMath?.kind === '\\[') {
+            activeMath = null;
+          } else if (!activeMath) {
+            diagnostics.push({
+              from: lineStart + i,
+              to: lineStart + i + 2,
+              severity: 'error',
+              message: 'Unmatched closing display math delimiter "\\]".',
+              source: 'LaTeX Linter',
+              code: 'MISSING_MATH_DELIMITER',
+            });
+          }
+          i += 2;
+          continue;
+        }
+
+        if (nextCode === 98 /* 'b' */) {
+          BEGIN_ENV_STICKY_RE.lastIndex = i;
+          const beginMatch = BEGIN_ENV_STICKY_RE.exec(codeLine);
+          if (beginMatch?.[1]) {
+            envStack.push({
+              name: beginMatch[1].trim(),
+              offset: lineStart + i,
+              len: beginMatch[0].length,
+            });
+            i += beginMatch[0].length;
+            continue;
+          }
+        } else if (nextCode === 101 /* 'e' */) {
+          END_ENV_STICKY_RE.lastIndex = i;
+          const endMatch = END_ENV_STICKY_RE.exec(codeLine);
+          if (endMatch?.[1]) {
+            const endName = endMatch[1].trim();
+            const endFrom = lineStart + i;
+            const endTo = endFrom + endMatch[0].length;
+            const top = envStack[envStack.length - 1];
+            if (!top) {
               diagnostics.push({
                 from: endFrom,
                 to: endTo,
                 severity: 'error',
-                message: `\\begin{${top.name}} ended by \\end{${endName}}.`,
+                message: `Stray \\end{${endName}} with no matching \\begin{${endName}}.`,
                 source: 'LaTeX Linter',
                 code: 'ENVIRONMENT_MISMATCH',
               });
+            } else if (top.name === endName) {
+              envStack.pop();
             } else {
-              while (envStack.length - 1 > matchIdx) {
-                const unclosed = envStack.pop()!;
+              let matchIdx = -1;
+              for (let k = envStack.length - 1; k >= 0; k--) {
+                if (envStack[k]!.name === endName) {
+                  matchIdx = k;
+                  break;
+                }
+              }
+              if (matchIdx === -1) {
                 diagnostics.push({
-                  from: unclosed.offset,
-                  to: unclosed.offset + unclosed.len,
+                  from: endFrom,
+                  to: endTo,
                   severity: 'error',
-                  message: `Unclosed environment \\begin{${unclosed.name}} before \\end{${endName}}.`,
+                  message: `\\begin{${top.name}} ended by \\end{${endName}}.`,
                   source: 'LaTeX Linter',
                   code: 'ENVIRONMENT_MISMATCH',
                 });
+              } else {
+                while (envStack.length - 1 > matchIdx) {
+                  const unclosed = envStack.pop()!;
+                  diagnostics.push({
+                    from: unclosed.offset,
+                    to: unclosed.offset + unclosed.len,
+                    severity: 'error',
+                    message: `Unclosed environment \\begin{${unclosed.name}} before \\end{${endName}}.`,
+                    source: 'LaTeX Linter',
+                    code: 'ENVIRONMENT_MISMATCH',
+                  });
+                }
+                envStack.pop();
               }
-              envStack.pop();
             }
+            i += endMatch[0].length;
+            continue;
           }
-          i += endMatch[0].length;
-          continue;
         }
 
-        // Skip escaped char (\$, \{, \}, \\, etc.) or command name
-        if (next && !/[a-zA-Z]/.test(next)) {
+        if (i + 1 < lineLen && !isAsciiAlphaCode(nextCode)) {
           i += 2;
         } else {
           i++;
-          while (i < codeLine.length && /[a-zA-Z@*]/.test(codeLine[i])) i++;
+          while (i < lineLen && isCommandCharCode(codeLine.charCodeAt(i))) i++;
         }
         continue;
       }
 
-      if (char === '$' && next === '$') {
-        inDisplayDollar = !inDisplayDollar;
-        displayDollarStart = inDisplayDollar ? lineStart + i : -1;
-        i += 2;
+      if (code === 36 /* '$' */) {
+        if (codeLine.charCodeAt(i + 1) === 36) {
+          if (!activeMath) activeMath = { kind: '$$', startOffset: lineStart + i };
+          else if (activeMath.kind === '$$') activeMath = null;
+          i += 2;
+        } else {
+          if (!activeMath) activeMath = { kind: '$', startOffset: lineStart + i };
+          else if (activeMath.kind === '$') activeMath = null;
+          i++;
+        }
         continue;
       }
 
-      if (char === '$') {
-        inInlineDollar = !inInlineDollar;
-        inlineDollarStart = inInlineDollar ? lineStart + i : -1;
-        i++;
-        continue;
-      }
-
-      if (char === '{') {
+      if (code === 123 /* '{' */) {
         braceStack.push({ offset: lineStart + i });
-      } else if (char === '}') {
+      } else if (code === 125 /* '}' */) {
         if (braceStack.length === 0) {
           diagnostics.push({
             from: lineStart + i,
@@ -407,47 +520,28 @@ export function runLocalLatexSyntaxLinter(
     });
   }
 
-  if (inDisplayDollar && displayDollarStart >= 0) {
+  if (activeMath) {
+    const labelByKind: Record<ActiveMathState['kind'], { len: number; msg: string }> = {
+      '$$': { len: 2, msg: 'Unclosed display math delimiter "$$".' },
+      '\\[': { len: 2, msg: 'Unclosed display math delimiter "\\[".' },
+      '$': { len: 1, msg: 'Unclosed inline math delimiter "$".' },
+      '\\(': { len: 2, msg: 'Unclosed inline math delimiter "\\(".' },
+    };
+    const meta = labelByKind[activeMath.kind];
     diagnostics.push({
-      from: displayDollarStart,
-      to: Math.min(displayDollarStart + 2, text.length),
+      from: activeMath.startOffset,
+      to: Math.min(activeMath.startOffset + meta.len, text.length),
       severity: 'error',
-      message: 'Unclosed display math delimiter "$$".',
-      source: 'LaTeX Linter',
-      code: 'MISSING_MATH_DELIMITER',
-    });
-  }
-  if (inDisplayBracket && displayBracketStart >= 0) {
-    diagnostics.push({
-      from: displayBracketStart,
-      to: Math.min(displayBracketStart + 2, text.length),
-      severity: 'error',
-      message: 'Unclosed display math delimiter "\\[".',
-      source: 'LaTeX Linter',
-      code: 'MISSING_MATH_DELIMITER',
-    });
-  }
-  if (inInlineDollar && inlineDollarStart >= 0) {
-    diagnostics.push({
-      from: inlineDollarStart,
-      to: Math.min(inlineDollarStart + 1, text.length),
-      severity: 'error',
-      message: 'Unclosed inline math delimiter "$".',
-      source: 'LaTeX Linter',
-      code: 'MISSING_MATH_DELIMITER',
-    });
-  }
-  if (inInlineParen && inlineParenStart >= 0) {
-    diagnostics.push({
-      from: inlineParenStart,
-      to: Math.min(inlineParenStart + 2, text.length),
-      severity: 'error',
-      message: 'Unclosed inline math delimiter "\\(".',
+      message: meta.msg,
       source: 'LaTeX Linter',
       code: 'MISSING_MATH_DELIMITER',
     });
   }
 
-  const retracted = scanRetractedCitations(text, options.retractedCitationsMap);
+  const retracted = scanRetractedCitations(
+    text,
+    options.retractedCitationsMap,
+    options.retractedByLowerKey,
+  );
   return [...diagnostics, ...retracted];
 }

@@ -2,7 +2,7 @@
  * settings.store.ts
  *
  * Store for editor user preferences, compiler settings, layout sizing, and typography.
- * Persisted in localStorage.
+ * Persisted in localStorage. Session lock & review flags are constrained by `editing-capability.policy`.
  */
 
 import { create } from 'zustand';
@@ -14,8 +14,19 @@ import {
 } from '@/features/editor/domain/types/compiler.types';
 import type { TrackChangesViewMode } from '@/features/editor/domain/types/suggestion.types';
 import { EDITOR_STORAGE_KEYS } from '@/features/editor/domain/constants/editor.constants';
+import {
+  deriveConstrainedLegacyFlags,
+  deriveServerPermissionGrant,
+  isServerGrantEditable,
+  resolveEffectiveSessionMode,
+  resolveNextUserModeIntent,
+  type EffectiveSessionMode,
+  type ServerPermissionGrant,
+  type UserModeIntent,
+  type WorkspacePermissionsSnapshot,
+} from '@/features/editor/domain/permissions/editing-capability.policy';
 
-export type { CompilerEngine, CompileMode, TrackChangesViewMode };
+export type { CompilerEngine, CompileMode, TrackChangesViewMode, UserModeIntent };
 export type LayoutMode = 'split' | 'editor-only' | 'viewer-only';
 export type EditorTheme =
   | 'auto'
@@ -30,11 +41,7 @@ export type EditorTheme =
   | 'light'
   | 'dark';
 export type KeybindingMode = 'standard' | 'vim' | 'emacs';
-export type SettingsTab =
-  | 'editor'
-  | 'compiler'
-  | 'dictionary'
-  | 'github';
+export type SettingsTab = 'editor' | 'compiler' | 'dictionary' | 'github';
 
 export interface DocumentSettingsState {
   engine: CompilerEngine;
@@ -52,6 +59,9 @@ export interface DocumentSettingsState {
   wordWrap: boolean;
   lineNumbers: boolean;
   editorMode: 'code' | 'visual';
+  userModeIntent: UserModeIntent;
+  serverPermissionGrant: ServerPermissionGrant;
+  serverPermissions: WorkspacePermissionsSnapshot | null;
   reviewMode: boolean;
   trackChangesViewMode: TrackChangesViewMode;
   isHistoryOpen: boolean;
@@ -81,6 +91,8 @@ export interface DocumentSettingsState {
   setMainBibFile: (bibFile: string) => void;
   setSyncScroll: (syncScroll: boolean) => void;
   toggleSyncScroll: () => void;
+  setUserModeIntent: (intent: UserModeIntent) => void;
+  syncServerPermissions: (permissions?: WorkspacePermissionsSnapshot | null) => void;
   setIsLocked: (isLocked: boolean) => void;
   setAutoComplete: (autoComplete: boolean) => void;
   setPreviewEditorTabs: (previewEditorTabs: boolean) => void;
@@ -152,6 +164,39 @@ export function normalizeSpellCheckLanguage(lang?: string | null): string {
   return lang.trim().replace(/_/g, '-');
 }
 
+function buildConstrainedModePatch(
+  userModeIntent: UserModeIntent,
+  serverPermissionGrant: ServerPermissionGrant,
+  serverPermissions: WorkspacePermissionsSnapshot | null,
+): Pick<
+  DocumentSettingsState,
+  'userModeIntent' | 'serverPermissionGrant' | 'serverPermissions' | 'isLocked' | 'reviewMode'
+> {
+  const { isLocked, reviewMode } = deriveConstrainedLegacyFlags({
+    grant: serverPermissionGrant,
+    userModeIntent,
+    permissions: serverPermissions,
+  });
+  return {
+    userModeIntent,
+    serverPermissionGrant,
+    serverPermissions,
+    isLocked,
+    reviewMode,
+  };
+}
+
+const TRANSIENT_SETTINGS_KEYS = new Set<string>([
+  'settingsPanelOpen',
+  'settingsActiveTab',
+  'isHistoryOpen',
+  'isShortcutsOpen',
+  'isTemplateModalOpen',
+  'isLocked',
+  'serverPermissionGrant',
+  'serverPermissions',
+]);
+
 export const useSettingsStore = create<DocumentSettingsState>()(
   persist(
     (set) => ({
@@ -161,6 +206,9 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       layout: 'split',
       editorTheme: 'auto',
       pdfSpreadView: false,
+      userModeIntent: 'editing',
+      serverPermissionGrant: 'unhydrated',
+      serverPermissions: null,
       isLocked: false,
       syncScroll: true,
       keybinding: 'standard',
@@ -203,16 +251,14 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       setKeybinding: (keybinding) => set({ keybinding }),
       setUseCache: (useCache) => set({ useCache }),
       setStopOnFirstError: (stopOnFirstError) => set({ stopOnFirstError }),
-      toggleStopOnFirstError: () =>
-        set((s) => ({ stopOnFirstError: !s.stopOnFirstError })),
+      toggleStopOnFirstError: () => set((s) => ({ stopOnFirstError: !s.stopOnFirstError })),
       setStopOnValidationError: (stopOnValidationError) => set({ stopOnValidationError }),
       toggleStopOnValidationError: () =>
         set((s) => ({ stopOnValidationError: !s.stopOnValidationError })),
       setSyncScroll: (syncScroll) => set({ syncScroll }),
       toggleSyncScroll: () => set((s) => ({ syncScroll: !s.syncScroll })),
       setSettingsPanelOpen: (settingsPanelOpen) => set({ settingsPanelOpen }),
-      toggleSettingsPanel: () =>
-        set((s) => ({ settingsPanelOpen: !s.settingsPanelOpen })),
+      toggleSettingsPanel: () => set((s) => ({ settingsPanelOpen: !s.settingsPanelOpen })),
       setSettingsActiveTab: (settingsActiveTab) => set({ settingsActiveTab }),
       openSettingsModal: (tab) =>
         set((s) => ({
@@ -233,8 +279,69 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       setEditorMode: (editorMode) => set({ editorMode }),
       toggleEditorMode: () =>
         set((s) => ({ editorMode: s.editorMode === 'code' ? 'visual' : 'code' })),
-      setReviewMode: (reviewMode) => set({ reviewMode }),
-      toggleReviewMode: () => set((s) => ({ reviewMode: !s.reviewMode })),
+
+      setUserModeIntent: (intent) =>
+        set((s) => {
+          const nextIntent = resolveNextUserModeIntent(
+            s.userModeIntent,
+            intent,
+            s.serverPermissionGrant,
+          );
+          return buildConstrainedModePatch(nextIntent, s.serverPermissionGrant, s.serverPermissions);
+        }),
+
+      syncServerPermissions: (permissions) =>
+        set((s) => {
+          const normalized = permissions ?? null;
+          const nextGrant = deriveServerPermissionGrant(normalized);
+          return buildConstrainedModePatch(s.userModeIntent, nextGrant, normalized);
+        }),
+
+      setIsLocked: (locked) =>
+        set((s) => {
+          const nextIntent: UserModeIntent = locked
+            ? 'viewing'
+            : s.userModeIntent === 'viewing'
+              ? 'editing'
+              : s.userModeIntent;
+          return buildConstrainedModePatch(nextIntent, s.serverPermissionGrant, s.serverPermissions);
+        }),
+
+      setReviewMode: (reviewMode) =>
+        set((s) => {
+          if (reviewMode) {
+            if (s.userModeIntent === 'viewing' || !isServerGrantEditable(s.serverPermissionGrant)) {
+              return buildConstrainedModePatch(
+                s.userModeIntent,
+                s.serverPermissionGrant,
+                s.serverPermissions,
+              );
+            }
+            return buildConstrainedModePatch(
+              'reviewing',
+              s.serverPermissionGrant,
+              s.serverPermissions,
+            );
+          }
+          const nextIntent: UserModeIntent =
+            s.userModeIntent === 'reviewing' ? 'editing' : s.userModeIntent;
+          return buildConstrainedModePatch(nextIntent, s.serverPermissionGrant, s.serverPermissions);
+        }),
+
+      toggleReviewMode: () =>
+        set((s) => {
+          if (s.userModeIntent === 'viewing' || !isServerGrantEditable(s.serverPermissionGrant)) {
+            return buildConstrainedModePatch(
+              s.userModeIntent,
+              s.serverPermissionGrant,
+              s.serverPermissions,
+            );
+          }
+          const nextIntent: UserModeIntent =
+            s.userModeIntent === 'reviewing' ? 'editing' : 'reviewing';
+          return buildConstrainedModePatch(nextIntent, s.serverPermissionGrant, s.serverPermissions);
+        }),
+
       setTrackChangesViewMode: (trackChangesViewMode) => set({ trackChangesViewMode }),
       setSpellCheck: (spellCheck) => set({ spellCheck }),
       toggleSpellCheck: () => set((s) => ({ spellCheck: !s.spellCheck })),
@@ -252,21 +359,20 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       setShowEditorTabs: (showEditorTabs) => set({ showEditorTabs }),
       toggleShowEditorTabs: () => set((s) => ({ showEditorTabs: !s.showEditorTabs })),
       setShowEquationPreview: (showEquationPreview) => set({ showEquationPreview }),
-      toggleShowEquationPreview: () => set((s) => ({ showEquationPreview: !s.showEquationPreview })),
+      toggleShowEquationPreview: () =>
+        set((s) => ({ showEquationPreview: !s.showEquationPreview })),
       setPdfSpreadView: (pdfSpreadView) => set({ pdfSpreadView }),
       togglePdfSpreadView: () => set((s) => ({ pdfSpreadView: !s.pdfSpreadView })),
       setAutoComplete: (autoComplete) => set({ autoComplete }),
       setPreviewEditorTabs: (previewEditorTabs) => set({ previewEditorTabs }),
       setPdfViewer: (pdfViewer) => set({ pdfViewer }),
-      setIsLocked: (isLocked) => set({ isLocked }),
       suppressBadBoxes: false,
       suppressFontWarnings: false,
       suppressPackageWarnings: false,
       customSuppressedWarnings: [],
 
       setSuppressBadBoxes: (suppressBadBoxes) => set({ suppressBadBoxes }),
-      toggleSuppressBadBoxes: () =>
-        set((s) => ({ suppressBadBoxes: !s.suppressBadBoxes })),
+      toggleSuppressBadBoxes: () => set((s) => ({ suppressBadBoxes: !s.suppressBadBoxes })),
       setSuppressFontWarnings: (suppressFontWarnings) => set({ suppressFontWarnings }),
       toggleSuppressFontWarnings: () =>
         set((s) => ({ suppressFontWarnings: !s.suppressFontWarnings })),
@@ -290,55 +396,77 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       version: 6,
       migrate: (persistedState: unknown, version: number) => {
         if (!persistedState || typeof persistedState !== 'object') {
-          return version < 3 ? { wordWrap: true, errorLensEnabled: false, spellCheckLanguage: 'en-US' } : persistedState;
+          return version < 3
+            ? { wordWrap: true, errorLensEnabled: false, spellCheckLanguage: 'en-US' }
+            : persistedState;
         }
         const next = { ...(persistedState as Record<string, unknown>) };
-        if (version < 3) {
-          next.wordWrap = true;
-        }
+        if (version < 3) next.wordWrap = true;
         if (version < 4) {
           delete next.mainFile;
           delete next.notifyComments;
           delete next.notifyUpdates;
-          if (next.settingsActiveTab === 'notifications') {
-            next.settingsActiveTab = 'editor';
-          }
+          if (next.settingsActiveTab === 'notifications') next.settingsActiveTab = 'editor';
         }
-        if (version < 5) {
-          next.errorLensEnabled = false;
-        }
-        if (typeof next.spellCheckLanguage === 'string') {
-          next.spellCheckLanguage = normalizeSpellCheckLanguage(next.spellCheckLanguage);
-        } else {
-          next.spellCheckLanguage = 'en-US';
-        }
+        if (version < 5) next.errorLensEnabled = false;
+        next.spellCheckLanguage =
+          typeof next.spellCheckLanguage === 'string'
+            ? normalizeSpellCheckLanguage(next.spellCheckLanguage)
+            : 'en-US';
         return next;
       },
       merge: (persistedState: unknown, currentState: DocumentSettingsState) => {
-        const merged = {
-          ...currentState,
-          ...(persistedState && typeof persistedState === 'object' ? persistedState : {}),
-        };
+        const raw =
+          persistedState && typeof persistedState === 'object'
+            ? (persistedState as Record<string, unknown>)
+            : {};
+        const merged = { ...currentState, ...raw };
         merged.spellCheckLanguage = normalizeSpellCheckLanguage(merged.spellCheckLanguage);
-        return merged;
+        const persistedIntent: UserModeIntent =
+          raw.userModeIntent === 'reviewing' || (raw.userModeIntent === undefined && raw.reviewMode === true)
+            ? 'reviewing'
+            : 'editing';
+        return {
+          ...merged,
+          ...buildConstrainedModePatch(
+            persistedIntent,
+            currentState.serverPermissionGrant,
+            currentState.serverPermissions,
+          ),
+        };
       },
       partialize: (state) => {
-        // Don't persist transient modal/UI open flags
-        const transientKeys = new Set<string>([
-          'settingsPanelOpen',
-          'settingsActiveTab',
-          'isHistoryOpen',
-          'isShortcutsOpen',
-          'isTemplateModalOpen',
-          'isLocked',
-        ]);
-        return Object.fromEntries(
-          Object.entries(state).filter(([key]) => !transientKeys.has(key)),
-        );
+        const persistedIntent: UserModeIntent =
+          state.userModeIntent === 'reviewing' ? 'reviewing' : 'editing';
+        return {
+          ...Object.fromEntries(
+            Object.entries(state).filter(([key]) => !TRANSIENT_SETTINGS_KEYS.has(key)),
+          ),
+          userModeIntent: persistedIntent,
+          reviewMode: persistedIntent === 'reviewing',
+        };
       },
     },
   ),
 );
+
+export function transitionEditorSessionMode(
+  requestedMode: UserModeIntent,
+  options?: { onEnterReviewing?: () => void },
+): EffectiveSessionMode {
+  const settings = useSettingsStore.getState();
+  settings.setUserModeIntent(requestedMode);
+  const updated = useSettingsStore.getState();
+  const effective = resolveEffectiveSessionMode({
+    grant: updated.serverPermissionGrant,
+    userModeIntent: updated.userModeIntent,
+    permissions: updated.serverPermissions,
+  });
+  if (effective.mode === 'reviewing') {
+    options?.onEnterReviewing?.();
+  }
+  return effective;
+}
 
 function rehydrateEditorSettingsFromStorage(): Promise<void> | void {
   return useSettingsStore.persist.rehydrate();
@@ -351,4 +479,3 @@ if (typeof window !== 'undefined') {
     }
   });
 }
-

@@ -81,7 +81,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
   isDetached = false,
 }: PdfToolbarProps) {
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const [toolbarWidth, setToolbarWidth] = useState<number>(800);
+  const [toolbarWidth, setToolbarWidth] = useState<number>(0);
 
   useEffect(() => {
     const el = toolbarRef.current;
@@ -101,15 +101,16 @@ export const PdfToolbar = React.memo(function PdfToolbar({
     return () => ro.disconnect();
   }, []);
 
+  const effectiveWidth = toolbarWidth || 360;
   // Keep zoom scale controls visible unless viewport is extremely narrow (< 340px)
-  const collapseScale = toolbarWidth < 340;
+  const collapseScale = effectiveWidth < 340;
 
   return (
     <div
       ref={toolbarRef}
       role="toolbar"
       aria-label="PDF viewer controls"
-      className="h-9 bg-surface px-2 flex items-center justify-between gap-1.5 shrink-0 select-none border-b border-border overflow-x-auto overflow-y-hidden scrollbar-none"
+      className="h-9 bg-surface px-2 flex items-center justify-between gap-1.5 shrink-0 select-none border-b border-border overflow-x-auto scrollbar-none"
     >
       {/* 1. Left section: Compilation & Download actions */}
       <div className="flex items-center gap-1.5 shrink-0">
@@ -211,7 +212,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
               scale={scale}
               autoFit={autoFit}
               fitMode={fitMode}
-              compact={toolbarWidth < 460}
+              compact={effectiveWidth < 460}
               onToggleAutoFit={onToggleAutoFit}
               onSetFitMode={onSetFitMode}
               onZoomIn={onZoomIn}

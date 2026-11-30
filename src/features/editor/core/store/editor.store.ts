@@ -7,7 +7,14 @@
 
 import { create } from 'zustand';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
+import {
+  deriveServerPermissionGrant,
+  resolveEffectiveSessionMode,
+  type EffectiveSessionMode,
+  type UserModeIntent,
+} from '@/features/editor/domain/permissions/editing-capability.policy';
 import type { AssetInfo, Page, PageFile } from '@/features/editor/domain/types/core.types';
+import { useSettingsStore } from './settings.store';
 
 interface EditorGithubLinkInfo {
   id: string;
@@ -297,5 +304,43 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
   getRootPageId: () => get().rootPageId || get().parentPageId,
   getActiveDocId: () => get().activeDocId || get().activePageId,
 }));
+
+usePageStore.subscribe((state, prevState) => {
+  if (state.permissions !== prevState.permissions) {
+    useSettingsStore.getState().syncServerPermissions(state.permissions);
+  }
+});
+
+export function resolveCurrentSessionCapability(): EffectiveSessionMode {
+  const permissions = usePageStore.getState().permissions;
+  const settings = useSettingsStore.getState();
+  const grant = deriveServerPermissionGrant(permissions);
+  const intent: UserModeIntent =
+    settings.userModeIntent === 'viewing' ||
+    (settings.isLocked && grant !== 'viewer' && grant !== 'revoked')
+      ? 'viewing'
+      : settings.userModeIntent;
+  return resolveEffectiveSessionMode({
+    grant,
+    userModeIntent: intent,
+    permissions,
+  });
+}
+
+export function useEffectiveSessionMode(): EffectiveSessionMode {
+  const permissions = usePageStore((s) => s.permissions);
+  const userModeIntent = useSettingsStore((s) => s.userModeIntent);
+  const isLocked = useSettingsStore((s) => s.isLocked);
+  const grant = deriveServerPermissionGrant(permissions);
+  const intent: UserModeIntent =
+    userModeIntent === 'viewing' || (isLocked && grant !== 'viewer' && grant !== 'revoked')
+      ? 'viewing'
+      : userModeIntent;
+  return resolveEffectiveSessionMode({
+    grant,
+    userModeIntent: intent,
+    permissions,
+  });
+}
 
 export type { AssetInfo };

@@ -16,7 +16,7 @@ import { stripLatexComments } from '@/features/editor/domain/latex/dependency-gr
  * \cite{...}, \citep{...}, \citet{...}, \autocite{...}, \nocite{...}, \parencite{...}, \citeauthor{...}, \citeyear{...}, etc.
  */
 export const LATEX_CITE_REGEX =
-  /\\(?:auto|paren|text|foot|no|new|short)?cite(?:p|t|alt|alp|author|year|date|num|a)?\*?(?:\[[^\]]*\])*(?:\[[^\]]*\])*\{([^}]+)\}/gi;
+  /\\(?:(?:auto|paren|text|foot|no|short)?cite(?:p|t|alt|alp|author|year|date|num|a)?|newcite|cite(?!style\b|text\b|set\b)[a-zA-Z]+)\*?(?:\[[^\]]*\])*(?:\[[^\]]*\])*\{([^}]+)\}/gi;
 
 /**
  * Regex matching Pandoc-style bracketed Markdown citations:

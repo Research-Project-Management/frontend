@@ -16,8 +16,12 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
+import { Settings, X } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { cn } from '@/shared/lib/utils';
+import { useSettingsStore } from '../store/settings.store';
 import { useWorkspaceStore } from '../store/workspace.store';
+import { PRIMARY_ACTIVITIES } from './ActivityBar';
 import { FilesTab } from '@/features/editor/subsystems/explorer';
 
 const SIDEBAR_PANEL_SKELETON_WIDTHS = ['w-28', 'w-36', 'w-24', 'w-32', 'w-20'];
@@ -59,7 +63,14 @@ const AiTab = dynamic(() => import('@/features/editor/subsystems/ai').then((m) =
 
 export function PrimarySidebar() {
   const activeSidebarTab = useWorkspaceStore((s) => s.activeSidebarTab);
+  const setActiveSidebarTab = useWorkspaceStore((s) => s.setActiveSidebarTab);
   const setSidebarLeftOpen = useWorkspaceStore((s) => s.setSidebarLeftOpen);
+  const aiAssistEnabled = useSettingsStore((s) => s.aiAssistEnabled);
+  const toggleSettingsPanel = useSettingsStore((s) => s.toggleSettingsPanel);
+
+  const visibleActivities = aiAssistEnabled
+    ? PRIMARY_ACTIVITIES
+    : PRIMARY_ACTIVITIES.filter((item) => item.id !== 'ai');
 
   const handleClose = () => {
     setSidebarLeftOpen(false);
@@ -86,7 +97,63 @@ export function PrimarySidebar() {
       role="region"
       aria-label="Primary Sidebar"
     >
-      {renderContent()}
+      {/* Mobile compact viewlet pills (< 768px, where vertical ActivityBar is hidden) */}
+      <div className="flex md:hidden items-center justify-between gap-1 px-2 py-1.5 border-b border-border bg-panel shrink-0">
+        <div
+          role="tablist"
+          aria-label="Sidebar panels"
+          className="flex items-center gap-0.5 bg-muted/60 p-0.5 rounded-md min-w-0 flex-1"
+        >
+          {visibleActivities.map((item) => {
+            const isActive = activeSidebarTab === item.id;
+            const isAiTab = item.id === 'ai';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveSidebarTab(item.id)}
+                className={cn(
+                  'flex-1 h-7 px-1.5 rounded-sm text-11 font-medium truncate cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
+                  isActive
+                    ? 'bg-background text-foreground font-semibold border border-border/60'
+                    : isAiTab
+                      ? 'text-ai hover:bg-background/50'
+                      : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {item.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            handleClose();
+            toggleSettingsPanel();
+          }}
+          aria-label="Page settings"
+          className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <Settings className="size-3.5 shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Close sidebar"
+          className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <X className="size-3.5 shrink-0" />
+        </button>
+      </div>
+
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        {renderContent()}
+      </div>
     </div>
   );
 }

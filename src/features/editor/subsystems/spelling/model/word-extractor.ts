@@ -1,10 +1,19 @@
 /**
  * subsystems/spelling/model/word-extractor.ts
  *
- * O(N) LaTeX/BibTeX natural-language word extractor using a length-preserving Masking Pipeline.
- * Replaces non-prose spans with equal-length spaces so every token's [from, to) offset
- * remains mathematically identical to the original source without char-array allocation.
+ * O(N) LaTeX/BibTeX natural-language word extractor backed by the single-pass
+ * `scanLatexRegions` lexer kernel and `scanBibNonProseRanges`.
+ * Replaces non-prose spans with equal-length spaces so every token's [from, to)
+ * offset remains 1:1 identical to the original source.
  */
+
+import { scanBibNonProseRanges } from '@/features/editor/domain/latex/bib-parser';
+import {
+  isEscapedAt,
+  maskLatexRegionsPreservingLayout,
+  scanLatexRegions,
+  type LatexLexMode,
+} from '@/features/editor/domain/latex/latex-scanner';
 
 export interface ExtractedWord {
   word: string;
@@ -14,99 +23,76 @@ export interface ExtractedWord {
 
 type MaskStage = (source: string) => string;
 
+const NON_PROSE_MODES: ReadonlySet<LatexLexMode> = new Set(['comment', 'verbatim', 'math']);
+
 const maskSpaces = (match: string): string => ' '.repeat(match.length);
 
-const RE_ENVIRONMENTS =
-  /\\begin\{(verbatim|lstlisting|minted|tikzpicture|equation|align|alignat|gather|multline|flalign|eqnarray)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
-const RE_DISPLAY_MATH_DOLLAR = /\$\$[\s\S]*?\$\$/g;
-const RE_DISPLAY_MATH_BRACKET = /\\\[[\s\S]*?\\\]/g;
-const RE_INLINE_MATH_PAREN = /\\\([\s\S]*?\\\)/g;
-const RE_INLINE_MATH_DOLLAR = /\$(?:\\\$|[^$\n])+\$/g;
 const RE_TECHNICAL_MACROS =
   /\\(?:(?:begin|end)\*?\{[^}]*\}(?:\[[^\]]*\])?(?:\{[^}]*\})?|(?:[a-zA-Z]*cite[a-zA-Z]*|ref|eqref|pageref|autoref|nameref|cref|Cref|label|usepackage|documentclass|input|include|subfile|includegraphics|bibliography|bibliographystyle|addbibresource|url|href)\*?(?:\[[^\]]*\])*\{[^}]*\})/g;
-const RE_BIB_HEADER = /@[a-zA-Z]+\s*\{[^,\s]+,/g;
-const RE_BIB_NON_PROSE =
-  /\b(?:author|editor|journal|year|month|day|doi|url|eprint|archiveprefix|primaryclass|isbn|issn|volume|number|issue|pages|publisher|organization|institution|school|address|howpublished|key|crossref|keywords|language)\s*=\s*(?:\{(?:[^{}]|\{[^{}]*\})*\}|"[^"]*"|[a-zA-Z0-9._-]+)\s*,?/gi;
-const RE_BIB_PROSE_KEY = /\b(?:title|booktitle|abstract|note)\s*=/gi;
 const RE_URLS = /https?:\/\/[^\s{}]+/g;
 const RE_EMAILS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const RE_COMMANDS = /\\[a-zA-Z@]+\*?/g;
 const RE_WORD = /[\p{L}]+(?:['’][\p{L}]+)*/gu;
 
-const maskEnvironments: MaskStage = (source) =>
-  source.replace(RE_ENVIRONMENTS, maskSpaces);
-
-function countPrecedingBackslashes(source: string, index: number): number {
-  let count = 0;
-  for (let j = index - 1; j >= 0 && source.charCodeAt(j) === 92; j--) count++;
-  return count;
-}
-
 /**
- * Single-pass O(N) comment (%) and escaped-delimiter (\%, \$) masker.
- * Uses native C++ slice/repeat chunks instead of char-by-char array allocation.
+ * Single chronological pass masking `comment`, `verbatim` (`\verb|100%|`, `lstlisting`, `minted`),
+ * and `math` regions simultaneously so `%` inside verbatim never eats closing delimiters.
  */
-const maskCommentsAndEscapes: MaskStage = (source) => {
-  if (!source.includes('%') && !source.includes('\\$')) return source;
+const maskLexedNonProseRegions: MaskStage = (source) => {
+  const regions = scanLatexRegions(source);
+  const masked = maskLatexRegionsPreservingLayout(source, NON_PROSE_MODES, regions);
+  if (!masked.includes('\\$') && !masked.includes('\\%')) {
+    return masked;
+  }
 
   const chunks: string[] = [];
   let cursor = 0;
-  const len = source.length;
-
-  for (let i = 0; i < len; i++) {
-    const ch = source.charCodeAt(i);
-    if (ch === 37 /* '%' */) {
-      if (countPrecedingBackslashes(source, i) % 2 === 0) {
-        let end = source.indexOf('\n', i);
-        if (end === -1) end = len;
-        chunks.push(source.slice(cursor, i), ' '.repeat(end - i));
-        cursor = end;
-        i = end;
-      } else if (i - 1 >= cursor) {
-        chunks.push(source.slice(cursor, i - 1), '  ');
-        cursor = i + 1;
-      }
-    } else if (
-      ch === 36 /* '$' */ &&
-      countPrecedingBackslashes(source, i) % 2 === 1 &&
-      i - 1 >= cursor
-    ) {
-      chunks.push(source.slice(cursor, i - 1), '  ');
+  for (let i = 1; i < masked.length; i++) {
+    const code = masked.charCodeAt(i);
+    if ((code === 36 /* '$' */ || code === 37 /* '%' */) && isEscapedAt(masked, i) && i - 1 >= cursor) {
+      chunks.push(masked.slice(cursor, i - 1), '  ');
       cursor = i + 1;
     }
   }
+  if (cursor === 0) return masked;
+  chunks.push(masked.slice(cursor));
+  return chunks.join('');
+};
 
+const maskTechnicalMacros: MaskStage = (source) =>
+  source.includes('\\') ? source.replace(RE_TECHNICAL_MACROS, maskSpaces) : source;
+
+const maskBibtexMetadata: MaskStage = (source) => {
+  if (!source.includes('@')) return source;
+  const ranges = scanBibNonProseRanges(source);
+  if (ranges.length === 0) return source;
+
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (const r of ranges) {
+    if (r.from < cursor || r.to <= r.from) continue;
+    const span = source.slice(r.from, r.to);
+    chunks.push(
+      source.slice(cursor, r.from),
+      span.includes('\n') ? span.replace(/[^\n]/g, ' ') : ' '.repeat(span.length),
+    );
+    cursor = r.to;
+  }
   if (cursor === 0) return source;
   chunks.push(source.slice(cursor));
   return chunks.join('');
 };
 
-const maskMath: MaskStage = (source) =>
-  source
-    .replace(RE_DISPLAY_MATH_DOLLAR, maskSpaces)
-    .replace(RE_DISPLAY_MATH_BRACKET, maskSpaces)
-    .replace(RE_INLINE_MATH_PAREN, maskSpaces)
-    .replace(RE_INLINE_MATH_DOLLAR, maskSpaces);
-
-const maskTechnicalMacros: MaskStage = (source) =>
-  source.replace(RE_TECHNICAL_MACROS, maskSpaces);
-
-const maskBibtexMetadata: MaskStage = (source) =>
-  source
-    .replace(RE_BIB_HEADER, maskSpaces)
-    .replace(RE_BIB_NON_PROSE, maskSpaces)
-    .replace(RE_BIB_PROSE_KEY, maskSpaces);
-
-const maskUrlsEmailsAndCommands: MaskStage = (source) =>
-  source
-    .replace(RE_URLS, maskSpaces)
-    .replace(RE_EMAILS, maskSpaces)
-    .replace(RE_COMMANDS, maskSpaces);
+const maskUrlsEmailsAndCommands: MaskStage = (source) => {
+  let next = source;
+  if (next.includes('http')) next = next.replace(RE_URLS, maskSpaces);
+  if (next.includes('@')) next = next.replace(RE_EMAILS, maskSpaces);
+  if (next.includes('\\')) next = next.replace(RE_COMMANDS, maskSpaces);
+  return next;
+};
 
 const MASK_PIPELINE: readonly MaskStage[] = [
-  maskCommentsAndEscapes,
-  maskEnvironments,
-  maskMath,
+  maskLexedNonProseRegions,
   maskTechnicalMacros,
   maskBibtexMetadata,
   maskUrlsEmailsAndCommands,

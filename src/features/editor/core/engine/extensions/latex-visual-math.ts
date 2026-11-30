@@ -1,26 +1,10 @@
 /**
- * latex-visual-math.ts
- *
- * CodeMirror 6 Visual Mode KaTeX Math Widget Extension.
- * Location: `frontend/src/features/editor/engines/extensions/latex-visual-math.ts`
- *
- * Replaces inline and display LaTeX math with live rendered KaTeX widgets.
- * Seamless click-to-edit: Clicking any rendered math widget immediately reveals
- * the raw LaTeX text and positions the cursor for instant typing.
+ * latex-visual-math.ts — CodeMirror 6 Visual Mode KaTeX Math Widget Extension.
+ * Viewport-lazy KaTeX rendering + O(M log M_D) monotonic-outer-span math scanner.
  */
 
-import {
-  Decoration,
-  type DecorationSet,
-  EditorView,
-  WidgetType,
-} from '@codemirror/view';
-import {
-  EditorState,
-  RangeSetBuilder,
-  StateField,
-  type Extension,
-} from '@codemirror/state';
+import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+import { EditorState, RangeSetBuilder, StateField, type Extension } from '@codemirror/state';
 import katex from 'katex';
 import 'katex/contrib/mhchem';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
@@ -28,37 +12,27 @@ import { findMatchingBrace } from './latex-visual-headings';
 import {
   findBeginDocumentLine,
   isSafeIncrementalDocTransaction,
+  maskLatexCommentsPreservingOffsets,
+  maskPathologicalLongLinesForMath,
 } from './latex-extension-utils';
-
-// ── KaTeX Render Cache (LRU) ──────────────────────────────────────────────────
 
 const KATEX_CACHE_MAX = memoryGovernor.getBudget().maxKatexCacheEntries;
 const katexHtmlCache = new Map<string, string>();
 
-export function clearKaTeXRenderCache(): void {
-  katexHtmlCache.clear();
-}
-
-export function getKaTeXRenderCacheSize(): number {
-  return katexHtmlCache.size;
-}
+export function clearKaTeXRenderCache(): void { katexHtmlCache.clear(); }
+export function getKaTeXRenderCacheSize(): number { return katexHtmlCache.size; }
 
 function renderKaTeXCached(formula: string, displayMode: boolean): string | null {
   if (!formula || !formula.trim()) return null;
   const key = `${displayMode ? 'D:' : 'I:'}${formula}`;
   const cached = katexHtmlCache.get(key);
   if (cached !== undefined) {
-    // Refresh LRU order
     katexHtmlCache.delete(key);
     katexHtmlCache.set(key, cached);
     return cached;
   }
   try {
-    const html = katex.renderToString(formula, {
-      displayMode,
-      throwOnError: true,
-      output: 'htmlAndMathml',
-    });
+    const html = katex.renderToString(formula, { displayMode, throwOnError: true, output: 'htmlAndMathml' });
     if (katexHtmlCache.size >= KATEX_CACHE_MAX) {
       const oldestKey = katexHtmlCache.keys().next().value;
       if (oldestKey !== undefined) katexHtmlCache.delete(oldestKey);
@@ -70,47 +44,36 @@ function renderKaTeXCached(formula: string, displayMode: boolean): string | null
   }
 }
 
-// ── KaTeX Math Widget ─────────────────────────────────────────────────────────
-
 class KaTeXWidget extends WidgetType {
   public readonly rawLength: number;
 
   constructor(
-    public readonly formula: string,
+    public readonly latex: string,
     public readonly displayMode: boolean,
+    public readonly rawSlice: string,
+    public readonly startLine: number,
     private readonly fallbackFrom: number,
-    fallbackTo: number,
   ) {
     super();
-    this.rawLength = Math.max(0, fallbackTo - fallbackFrom);
+    this.rawLength = rawSlice.length;
   }
+
+  public get formula(): string { return this.latex; }
 
   override eq(other: KaTeXWidget): boolean {
-    return (
-      this.formula === other.formula &&
-      this.displayMode === other.displayMode &&
-      this.rawLength === other.rawLength
-    );
+    return this.latex === other.latex && this.displayMode === other.displayMode && this.rawSlice === other.rawSlice;
   }
 
-  override ignoreEvent(event: Event): boolean {
-    // Intercept click to place cursor inside the math formula
-    return event.type !== 'click';
-  }
+  override ignoreEvent(event: Event): boolean { return event.type !== 'click'; }
 
   toDOM(view: EditorView): HTMLElement {
     const container = document.createElement(this.displayMode ? 'div' : 'span');
-    container.className = this.displayMode
-      ? 'cm-visual-math-display'
-      : 'cm-visual-math-inline';
+    container.className = this.displayMode ? 'cm-visual-math-display' : 'cm-visual-math-inline';
     container.title = 'Click to edit LaTeX formula';
 
-    const renderedHtml = renderKaTeXCached(this.formula, this.displayMode);
-    if (renderedHtml !== null) {
-      container.innerHTML = renderedHtml;
-    } else {
-      container.textContent = this.formula;
-    }
+    const renderedHtml = renderKaTeXCached(this.latex, this.displayMode);
+    if (renderedHtml !== null) container.innerHTML = renderedHtml;
+    else container.textContent = this.rawSlice || this.latex;
 
     container.addEventListener('click', (e) => {
       e.preventDefault();
@@ -120,19 +83,13 @@ class KaTeXWidget extends WidgetType {
       try {
         domPos = view.posAtDOM(container);
       } catch (_err) {
-        // Fallback to initial offset if DOM node is detaching
+        domPos = -1;
       }
       if (domPos >= 0) liveFrom = domPos;
       const docLen = view.state.doc.length;
       const liveTo = Math.min(docLen, liveFrom + this.rawLength);
-      const targetPos = Math.max(
-        0,
-        Math.min(liveTo, docLen, Math.max(liveFrom, liveFrom + (this.displayMode ? 2 : 1))),
-      );
-      view.dispatch({
-        selection: { anchor: targetPos, head: targetPos },
-        scrollIntoView: true,
-      });
+      const targetPos = Math.max(0, Math.min(liveTo, docLen, Math.max(liveFrom, liveFrom + (this.displayMode ? 2 : 1))));
+      view.dispatch({ selection: { anchor: targetPos, head: targetPos }, scrollIntoView: true });
       view.focus();
     });
 
@@ -142,7 +99,7 @@ class KaTeXWidget extends WidgetType {
 
 // ── Math Scanner ──────────────────────────────────────────────────────────────
 
-interface MathSpan {
+export interface MathSpan {
   readonly formula: string;
   readonly displayMode: boolean;
   readonly from: number;
@@ -153,115 +110,122 @@ const DISPLAY_DOLLAR_REGEX = /(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$/g;
 const BRACKET_MATH_REGEX = /(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g;
 const ENV_MATH_REGEX = /\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}([\s\S]*?)\\end\{\1\}/g;
 const INLINE_DOLLAR_REGEX = /(?<!\\|\$)\$(?!\$)([^$\n]+?)(?<!\\|\$)\$(?!\$)/g;
+const PAREN_MATH_REGEX = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
 const CE_PREFIX_REGEX = /\\ce\{/g;
 
-/**
- * Replaces unescaped `% ...` LaTeX line comments with equal-length spaces so
- * regex offsets remain 1:1 with the source slice while commented-out math is skipped.
- */
-function maskLatexCommentsPreservingOffsets(text: string): string {
-  if (text.indexOf('%') === -1) return text;
-  let out = '';
-  let i = 0;
-  while (i < text.length) {
-    if (text[i] === '%') {
-      let backslashes = 0;
-      for (let j = i - 1; j >= 0 && text[j] === '\\'; j--) {
-        backslashes++;
-      }
-      if (backslashes % 2 === 0) {
-        const lineEnd = text.indexOf('\n', i);
-        const end = lineEnd === -1 ? text.length : lineEnd;
-        out += ' '.repeat(end - i);
-        i = end;
-        continue;
-      }
+function buildMonotonicOuterSpans(sortedByFrom: readonly MathSpan[]): MathSpan[] {
+  if (sortedByFrom.length <= 1) return [...sortedByFrom];
+  const outer: MathSpan[] = [];
+  let maxTo = -1;
+  for (const span of sortedByFrom) {
+    if (span.to > maxTo) {
+      outer.push(span);
+      maxTo = span.to;
     }
-    out += text[i];
-    i++;
   }
-  return out;
+  return outer;
 }
 
-function findMathSpans(rawText: string, offset: number): MathSpan[] {
-  const spans: MathSpan[] = [];
-  const text = maskLatexCommentsPreservingOffsets(rawText);
+function isContainedInMonotonicSpans(outer: readonly MathSpan[], from: number, to: number): boolean {
+  let lo = 0, hi = outer.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (outer[mid]!.from <= from) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && outer[lo - 1]!.to >= to;
+}
+
+function overlapsMonotonicSpans(outer: readonly MathSpan[], from: number, to: number): boolean {
+  let lo = 0, hi = outer.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (outer[mid]!.from < to) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && outer[lo - 1]!.to > from;
+}
+
+function mergeSortedSpans(a: readonly MathSpan[], b: readonly MathSpan[]): MathSpan[] {
+  if (a.length === 0) return [...b];
+  if (b.length === 0) return [...a];
+  const merged = new Array<MathSpan>(a.length + b.length);
+  let i = 0, j = 0, k = 0;
+  while (i < a.length && j < b.length) {
+    merged[k++] = a[i]!.from <= b[j]!.from ? a[i++]! : b[j++]!;
+  }
+  while (i < a.length) merged[k++] = a[i++]!;
+  while (j < b.length) merged[k++] = b[j++]!;
+  return merged;
+}
+
+export function findMathSpans(rawText: string, offset: number): MathSpan[] {
+  const text = maskPathologicalLongLinesForMath(maskLatexCommentsPreservingOffsets(rawText));
   const hasDollar = text.indexOf('$') !== -1;
   const hasBackslash = text.indexOf('\\') !== -1;
+  if (!hasDollar && !hasBackslash) return [];
 
-  if (!hasDollar && !hasBackslash) {
-    return spans;
-  }
-
+  const displaySpans: MathSpan[] = [];
   let match: RegExpExecArray | null;
 
-  // 1. Double dollar $$ ... $$
   if (hasDollar) {
     DISPLAY_DOLLAR_REGEX.lastIndex = 0;
     while ((match = DISPLAY_DOLLAR_REGEX.exec(text)) !== null) {
-      spans.push({
-        formula: match[1].trim(),
-        displayMode: true,
-        from: offset + match.index,
-        to: offset + match.index + match[0].length,
-      });
+      displaySpans.push({ formula: match[1]!.trim(), displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
     }
   }
 
-  // 2. Bracket math \[ ... \] & 3. Environment math \begin{equation} ... \end{equation}
   if (hasBackslash) {
     BRACKET_MATH_REGEX.lastIndex = 0;
     while ((match = BRACKET_MATH_REGEX.exec(text)) !== null) {
-      spans.push({
-        formula: match[1].trim(),
-        displayMode: true,
-        from: offset + match.index,
-        to: offset + match.index + match[0].length,
-      });
+      displaySpans.push({ formula: match[1]!.trim(), displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
     }
-
     if (text.indexOf('\\begin{') !== -1) {
       ENV_MATH_REGEX.lastIndex = 0;
       while ((match = ENV_MATH_REGEX.exec(text)) !== null) {
-        const envName = match[1];
-        const innerRaw = match[2].replace(/\\label\{[^}]*\}/g, '').trim();
-        let katexFormula = innerRaw;
-        if (envName.startsWith('align')) {
-          katexFormula = `\\begin{aligned}\n${innerRaw}\n\\end{aligned}`;
-        } else if (envName.startsWith('gather')) {
-          katexFormula = `\\begin{gathered}\n${innerRaw}\n\\end{gathered}`;
-        }
-        spans.push({
-          formula: katexFormula,
-          displayMode: true,
-          from: offset + match.index,
-          to: offset + match.index + match[0].length,
-        });
+        const envName = match[1]!;
+        const innerRaw = match[2]!.replace(/\\label\{[^}]*\}/g, '').trim();
+        const katexFormula = envName.startsWith('align')
+          ? `\\begin{aligned}\n${innerRaw}\n\\end{aligned}`
+          : envName.startsWith('gather')
+            ? `\\begin{gathered}\n${innerRaw}\n\\end{gathered}`
+            : innerRaw;
+        displaySpans.push({ formula: katexFormula, displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
       }
     }
   }
 
-  // 4. Single dollar $ ... $ (exclude $$ ... $$)
+  if (displaySpans.length > 1) displaySpans.sort((a, b) => a.from - b.from || b.to - a.to);
+  const outerDisplaySpans = buildMonotonicOuterSpans(displaySpans);
+
+  const inlineDollarSpans: MathSpan[] = [];
   if (hasDollar) {
     INLINE_DOLLAR_REGEX.lastIndex = 0;
     while ((match = INLINE_DOLLAR_REGEX.exec(text)) !== null) {
       const from = offset + match.index;
       const to = from + match[0].length;
-      // Ensure this span doesn't overlap with any display spans
-      const overlaps = spans.some((s) => s.from <= from && s.to >= to);
-      if (!overlaps) {
-        spans.push({
-          formula: match[1].trim(),
-          displayMode: false,
-          from,
-          to,
-        });
+      if (!isContainedInMonotonicSpans(outerDisplaySpans, from, to)) {
+        inlineDollarSpans.push({ formula: match[1]!.trim(), displayMode: false, from, to });
       }
     }
   }
 
-  // 5. Standalone mhchem chemical formulas \ce{...} outside math spans
+  const parenSpans: MathSpan[] = [];
+  if (hasBackslash && text.indexOf('\\(') !== -1) {
+    PAREN_MATH_REGEX.lastIndex = 0;
+    while ((match = PAREN_MATH_REGEX.exec(text)) !== null) {
+      const from = offset + match.index;
+      const to = from + match[0].length;
+      if (!isContainedInMonotonicSpans(outerDisplaySpans, from, to) && !overlapsMonotonicSpans(inlineDollarSpans, from, to)) {
+        parenSpans.push({ formula: match[1]!.trim(), displayMode: false, from, to });
+      }
+    }
+  }
+
+  let inlineSpans = mergeSortedSpans(inlineDollarSpans, parenSpans);
   if (hasBackslash && text.indexOf('\\ce{') !== -1) {
+    const outerInlineSpans = buildMonotonicOuterSpans(inlineSpans);
+    const ceSpans: MathSpan[] = [];
     CE_PREFIX_REGEX.lastIndex = 0;
     while ((match = CE_PREFIX_REGEX.exec(text)) !== null) {
       const openBrace = match.index + match[0].length - 1;
@@ -270,65 +234,46 @@ function findMathSpans(rawText: string, offset: number): MathSpan[] {
       const from = offset + match.index;
       const to = offset + closeBrace + 1;
       CE_PREFIX_REGEX.lastIndex = closeBrace + 1;
-      const overlaps = spans.some((s) => from < s.to && to > s.from);
-      if (!overlaps) {
-        spans.push({
-          formula: text.slice(match.index, closeBrace + 1),
-          displayMode: false,
-          from,
-          to,
-        });
+      if (!overlapsMonotonicSpans(outerDisplaySpans, from, to) && !overlapsMonotonicSpans(outerInlineSpans, from, to)) {
+        ceSpans.push({ formula: text.slice(match.index, closeBrace + 1), displayMode: false, from, to });
       }
     }
+    if (ceSpans.length > 0) inlineSpans = mergeSortedSpans(inlineSpans, ceSpans);
   }
 
-  return spans;
+  return mergeSortedSpans(displaySpans, inlineSpans);
 }
 
 // ── Visual Math Theme ─────────────────────────────────────────────────────────
 
 const visualMathTheme = EditorView.theme({
   '.cm-visual-math-inline': {
-    display: 'inline-block',
-    padding: '0 3px',
-    margin: '0 1px',
-    borderRadius: '4px',
-    cursor: 'pointer',
+    display: 'inline-block', padding: '0 3px', margin: '0 1px', borderRadius: '4px', cursor: 'pointer',
     backgroundColor: 'color-mix(in srgb, var(--primary) 5%, transparent)',
-    border: '1px solid transparent',
-    verticalAlign: 'baseline',
+    border: '1px solid transparent', verticalAlign: 'baseline',
     '&:hover': {
       backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)',
       borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)',
     },
-    '&:focus-visible': {
-      outline: '1.5px solid var(--primary)',
-      outlineOffset: '1px',
-    },
+    '&:focus-visible': { outline: '1.5px solid var(--primary)', outlineOffset: '1px' },
   },
   '.cm-visual-math-display': {
-    display: 'flex',
-    justifyContent: 'center',
-    padding: '12px 16px',
-    margin: '8px 0',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    backgroundColor: 'color-mix(in srgb, var(--primary) 3%, transparent)',
+    display: 'flex', justifyContent: 'center', padding: '12px 16px', margin: '8px 0', borderRadius: '6px',
+    cursor: 'pointer', backgroundColor: 'color-mix(in srgb, var(--primary) 3%, transparent)',
     border: '1px solid var(--border-subtle)',
     '&:hover': {
       backgroundColor: 'color-mix(in srgb, var(--primary) 7%, transparent)',
       borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)',
     },
-    '&:focus-visible': {
-      outline: '1.5px solid var(--primary)',
-      outlineOffset: '1px',
-    },
+    '&:focus-visible': { outline: '1.5px solid var(--primary)', outlineOffset: '1px' },
   },
 });
 
 // ── StateField (Incremental ChangeSet & O(log M) Selection-Delta State) ────
 
 interface ActiveMathSpan extends MathSpan {
+  readonly rawSlice: string;
+  readonly startLine: number;
   readonly multiline: boolean;
 }
 
@@ -340,18 +285,21 @@ interface VisualMathState {
 }
 
 const MATH_TRIGGER_RE =
-  /\$|\\\[|\\\]|\\(?:begin|end)\{|\\ce\{|\\begin\{document\}/;
+  /\$|\\\[|\\\]|\\\(|\\\)|\\(?:begin|end)\{|\\ce\{|\\begin\{document\}/;
 
 function createMathRangeDecoration(span: ActiveMathSpan) {
   return Decoration.replace({
-    widget: new KaTeXWidget(span.formula, span.displayMode, span.from, span.to),
+    widget: new KaTeXWidget(
+      span.formula,
+      span.displayMode,
+      span.rawSlice,
+      span.startLine,
+      span.from,
+    ),
     ...(span.multiline ? { block: true } : {}),
   }).range(span.from, span.to);
 }
 
-/**
- * Binary search O(log M + k) for non-overlapping sorted spans touching `[selFrom, selTo]`.
- */
 function findTouchingSpanIndices(
   spans: readonly ActiveMathSpan[],
   selFrom: number,
@@ -362,19 +310,14 @@ function findTouchingSpanIndices(
   let hi = spans.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (spans[mid]!.to < selFrom) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
+    if (spans[mid]!.to < selFrom) lo = mid + 1;
+    else hi = mid;
   }
   const indices: number[] = [];
   for (let i = lo; i < spans.length; i++) {
     const span = spans[i]!;
     if (span.from > selTo) break;
-    if (selFrom <= span.to && selTo >= span.from) {
-      indices.push(i);
-    }
+    if (selFrom <= span.to && selTo >= span.from) indices.push(i);
   }
   return indices;
 }
@@ -393,17 +336,13 @@ function applySelectionRevealDelta(
   prevRevealed: readonly number[],
   nextRevealed: readonly number[],
 ): DecorationSet {
-  if (sameNumberArray(prevRevealed, nextRevealed)) {
-    return decorations;
-  }
+  if (sameNumberArray(prevRevealed, nextRevealed)) return decorations;
 
   const prevSet = new Set(prevRevealed);
   const nextSet = new Set(nextRevealed);
   const toAdd = [];
   for (const idx of prevRevealed) {
-    if (!nextSet.has(idx) && spans[idx]) {
-      toAdd.push(createMathRangeDecoration(spans[idx]!));
-    }
+    if (!nextSet.has(idx) && spans[idx]) toAdd.push(createMathRangeDecoration(spans[idx]!));
   }
 
   const removeRanges: Array<{ from: number; to: number }> = [];
@@ -418,9 +357,7 @@ function applySelectionRevealDelta(
     }
   }
 
-  if (toAdd.length === 0 && removeRanges.length === 0) {
-    return decorations;
-  }
+  if (toAdd.length === 0 && removeRanges.length === 0) return decorations;
 
   return decorations.update({
     ...(toAdd.length > 0 ? { add: toAdd, sort: true } : {}),
@@ -440,17 +377,13 @@ function computeFullMathState(state: EditorState): VisualMathState {
   const selection = state.selection.main;
 
   if (doc.length === 0) {
-    return {
-      decorations: builder.finish(),
-      spans: [],
-      preambleEndPos: 0,
-      revealedIndices: [],
-    };
+    return { decorations: builder.finish(), spans: [], preambleEndPos: 0, revealedIndices: [] };
   }
 
   const beginLine = findBeginDocumentLine(doc);
   const preambleEndPos = beginLine ? beginLine.to : 0;
-  const rawSpans = findMathSpans(doc.sliceString(preambleEndPos), preambleEndPos);
+  const bodySlice = doc.sliceString(preambleEndPos);
+  const rawSpans = findMathSpans(bodySlice, preambleEndPos);
   rawSpans.sort((a, b) => a.from - b.from);
 
   const activeSpans: ActiveMathSpan[] = [];
@@ -458,24 +391,24 @@ function computeFullMathState(state: EditorState): VisualMathState {
   let lastTo = -1;
 
   for (const span of rawSpans) {
-    if (span.from < preambleEndPos || span.from < lastTo) {
-      continue;
-    }
-    if (!span.formula || renderKaTeXCached(span.formula, span.displayMode) === null) {
+    if (span.from < preambleEndPos || span.from < lastTo || !span.formula) {
       continue;
     }
     lastTo = span.to;
 
-    const multiline = doc.lineAt(span.from).number !== doc.lineAt(span.to).number;
+    const startLine = doc.lineAt(span.from).number;
+    const endLine = doc.lineAt(span.to).number;
+    const rawSlice = bodySlice.slice(span.from - preambleEndPos, span.to - preambleEndPos);
     const entry: ActiveMathSpan = {
       ...span,
-      multiline,
+      rawSlice,
+      startLine,
+      multiline: startLine !== endLine,
     };
     const spanIndex = activeSpans.length;
     activeSpans.push(entry);
 
-    const cursorInside = selection.from <= span.to && selection.to >= span.from;
-    if (cursorInside) {
+    if (selection.from <= span.to && selection.to >= span.from) {
       revealedIndices.push(spanIndex);
       continue;
     }
@@ -484,7 +417,13 @@ function computeFullMathState(state: EditorState): VisualMathState {
       entry.from,
       entry.to,
       Decoration.replace({
-        widget: new KaTeXWidget(entry.formula, entry.displayMode, entry.from, entry.to),
+        widget: new KaTeXWidget(
+          entry.formula,
+          entry.displayMode,
+          entry.rawSlice,
+          entry.startLine,
+          entry.from,
+        ),
         ...(entry.multiline ? { block: true } : {}),
       }),
     );
@@ -498,33 +437,17 @@ function computeFullMathState(state: EditorState): VisualMathState {
   };
 }
 
-function canMapMathIncrementally(
-  prev: VisualMathState,
-  tr: Parameters<Parameters<typeof StateField.define<VisualMathState>>[0]['update']>[1],
-): boolean {
-  return isSafeIncrementalDocTransaction(
-    tr,
-    MATH_TRIGGER_RE,
-    (fromA, toA) => findTouchingSpanIndices(prev.spans, fromA, toA).length > 0,
-  );
-}
-
 const visualMathField = StateField.define<VisualMathState>({
   create(state) {
     return computeFullMathState(state);
   },
   update(prev, tr) {
-    if (!tr.docChanged && !tr.selection) {
-      return prev;
-    }
+    if (!tr.docChanged && !tr.selection) return prev;
 
-    // Fast path 1: Pure cursor / selection movement (O(log M) binary search, 0 regexes)
     if (!tr.docChanged) {
       const sel = tr.state.selection.main;
       const nextRevealed = findTouchingSpanIndices(prev.spans, sel.from, sel.to);
-      if (sameNumberArray(prev.revealedIndices, nextRevealed)) {
-        return prev;
-      }
+      if (sameNumberArray(prev.revealedIndices, nextRevealed)) return prev;
       return {
         decorations: applySelectionRevealDelta(
           prev.decorations,
@@ -538,8 +461,13 @@ const visualMathField = StateField.define<VisualMathState>({
       };
     }
 
-    // Fast path 2: Prose edit outside math spans & math delimiters (O(log N) ChangeSet mapping)
-    if (canMapMathIncrementally(prev, tr)) {
+    if (
+      isSafeIncrementalDocTransaction(
+        tr,
+        MATH_TRIGGER_RE,
+        (fromA, toA) => findTouchingSpanIndices(prev.spans, fromA, toA).length > 0,
+      )
+    ) {
       let minChangePos = Infinity;
       tr.changes.iterChangedRanges((fromA) => {
         if (fromA < minChangePos) minChangePos = fromA;
@@ -561,18 +489,15 @@ const visualMathField = StateField.define<VisualMathState>({
       const mappedDecorations = prev.decorations.map(tr.changes);
       const sel = tr.state.selection.main;
       const nextRevealed = findTouchingSpanIndices(shiftedSpans, sel.from, sel.to);
-      const finalDecorations = applySelectionRevealDelta(
-        mappedDecorations,
-        shiftedSpans,
-        prev.revealedIndices,
-        nextRevealed,
-      );
-
       return {
-        decorations: finalDecorations,
+        decorations: applySelectionRevealDelta(
+          mappedDecorations,
+          shiftedSpans,
+          prev.revealedIndices,
+          nextRevealed,
+        ),
         spans: shiftedSpans,
-        preambleEndPos:
-          prev.preambleEndPos > 0 ? tr.changes.mapPos(prev.preambleEndPos, 1) : 0,
+        preambleEndPos: prev.preambleEndPos > 0 ? tr.changes.mapPos(prev.preambleEndPos, 1) : 0,
         revealedIndices: nextRevealed,
       };
     }

@@ -6,8 +6,9 @@
  * Unified Academic & Custom LaTeX Page Template Gallery (Overleaf parity).
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   BookOpen,
   FileArchive,
   FileCheck,
@@ -81,18 +82,25 @@ function formatBytes(bytes: number): string {
 export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
   const g = useTemplateGallery(props);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [mobileShowPreview, setMobileShowPreview] = useState(false);
+
+  useEffect(() => {
+    if (!g.open) {
+      setMobileShowPreview(false);
+    }
+  }, [g.open]);
 
   return (
     <>
     <Dialog open={g.open} onOpenChange={g.setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="w-[95vw] sm:max-w-4xl lg:max-w-5xl max-h-[88vh] h-[82vh] sm:h-[620px] flex flex-col p-0 overflow-hidden rounded-md bg-background border border-border/80 shadow-raised-400 text-foreground select-none"
+        className="w-[calc(100vw-1.5rem)] sm:max-w-5xl max-h-[90dvh] h-[85dvh] sm:h-[620px] flex flex-col p-0 overflow-hidden rounded-md bg-background border border-border/80 shadow-raised-200 text-foreground select-none"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0">
-          <div className="flex items-center gap-3">
-            <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-border shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <DialogTitle className="text-14 font-semibold text-foreground tracking-tight truncate">
               Template gallery
             </DialogTitle>
             <div className="hidden sm:flex items-center rounded-md bg-muted p-0.5 border border-border text-11">
@@ -124,7 +132,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
             type="button"
             onClick={() => g.setOpen(false)}
             aria-label="Close template gallery"
-            className="size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
           >
             <X className="size-4" strokeWidth={1.5} />
           </button>
@@ -132,6 +140,38 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
         <DialogDescription className="sr-only">
           Browse, preview, publish, and instantiate LaTeX page templates
         </DialogDescription>
+
+        {/* Mobile Category Horizontal Pill Strip (< md) */}
+        <nav
+          aria-label="Template categories"
+          className={cn(
+            'md:hidden flex items-center gap-1 px-3 py-2 border-b border-border bg-muted/20 overflow-x-auto scrollbar-none shrink-0',
+            mobileShowPreview && g.selected && 'hidden',
+          )}
+        >
+          {CATEGORIES.map((cat) => {
+            const active = g.category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  g.setCategory(cat.id as GalleryCategoryFilter);
+                  g.setSelectedId(null);
+                  setMobileShowPreview(false);
+                }}
+                className={cn(
+                  'px-2.5 py-1 rounded-full text-11 font-medium shrink-0 border transition-colors cursor-pointer',
+                  active
+                    ? 'bg-background text-foreground border-border'
+                    : 'bg-transparent text-muted-foreground hover:text-foreground border-transparent',
+                )}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* 3-Column Body */}
         <div className="flex-1 flex min-h-0 overflow-hidden">
@@ -150,6 +190,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   onClick={() => {
                     g.setCategory(cat.id as GalleryCategoryFilter);
                     g.setSelectedId(null);
+                    setMobileShowPreview(false);
                   }}
                   className={cn(
                     'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-12 text-left cursor-pointer transition-colors',
@@ -166,7 +207,12 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
           </nav>
 
           {/* Column 2: Search & Template List */}
-          <div className="w-72 sm:w-80 border-r border-border flex flex-col bg-background shrink-0 min-h-0">
+          <div
+            className={cn(
+              'w-full md:w-72 lg:w-80 md:border-r border-border flex-col bg-background shrink-0 min-h-0',
+              mobileShowPreview && g.selected ? 'hidden md:flex' : 'flex flex-1 md:flex-initial',
+            )}
+          >
             <div className="p-2.5 border-b border-border shrink-0">
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
@@ -216,7 +262,10 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                     <button
                       key={tpl.id}
                       type="button"
-                      onClick={() => g.setSelectedId(tpl.id)}
+                      onClick={() => {
+                        g.setSelectedId(tpl.id);
+                        setMobileShowPreview(true);
+                      }}
                       className={cn(
                         'w-full text-left p-2.5 rounded-md border transition-colors cursor-pointer flex flex-col gap-1',
                         isSelected
@@ -261,11 +310,24 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
           </div>
 
           {/* Column 3: Multi-File Preview Pane */}
-          <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden">
+          <div
+            className={cn(
+              'flex-1 flex-col min-w-0 bg-background overflow-hidden',
+              mobileShowPreview && g.selected ? 'flex' : 'hidden md:flex',
+            )}
+          >
             {g.selected ? (
               <>
-                <div className="px-4 py-2.5 border-b border-border bg-muted/20 flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-2 min-w-0 overflow-x-auto">
+                <div className="px-3 sm:px-4 py-2.5 border-b border-border bg-muted/20 flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2 min-w-0 overflow-x-auto scrollbar-none">
+                    <button
+                      type="button"
+                      onClick={() => setMobileShowPreview(false)}
+                      className="md:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-11 font-medium text-foreground hover:bg-muted shrink-0 cursor-pointer border border-border bg-background"
+                    >
+                      <ArrowLeft className="size-3 shrink-0" />
+                      <span>Back to templates</span>
+                    </button>
                     {g.files.length > 0 ? (
                       g.files.map((f) => (
                         <button

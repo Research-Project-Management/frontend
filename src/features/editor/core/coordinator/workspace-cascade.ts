@@ -1,28 +1,44 @@
 /**
  * workspace-cascade.ts
  *
- * Workspace Path-Change Cascade, File/Folder Resource Eviction, and Root Delete Protection.
+ * Workspace Path-Change Cascade & Root Delete Protection.
+ * Delegates remote topology reconciliation and deleted-resource eviction to
+ * `workspace-topology.reconciler.ts`.
  */
 
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
   normalizeVirtualPath,
   isUnderVirtualFolder,
+  parseVirtualFolderId,
   rewritePathPrefix,
 } from '@/features/editor/domain/document/document-naming';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
-import { evictYjsProviderByDocId } from '@/features/editor/sdk/realtime';
 import { editorCommandBus } from '../bus/command-bus';
-import { sessionCoordinator } from './session.coordinator';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { usePageStore } from '../store/editor.store';
 import { documentFacade } from './document.facade';
+import { sessionCoordinator } from './session.coordinator';
 import {
   findWorkspaceProjectItem,
+  indexDocumentInWorkspace,
   type WorkspaceProjectItem,
 } from './workspace-file-index';
+import {
+  executeEvictDeletedFileResources,
+  executeReconcileRemoteFileTreeEvent,
+  findPathAcrossOpenTabs,
+  runWithLatexIndexBatch,
+  type EvictDeletedTopologyOptions,
+} from './workspace-topology.reconciler';
+
+export {
+  executeEvictDeletedFileResources,
+  executeReconcileRemoteFileTreeEvent,
+  type EvictDeletedTopologyOptions,
+};
 
 export function executeCascadePathChange(params: {
   effectiveProjectId: string;
@@ -47,8 +63,11 @@ export function executeCascadePathChange(params: {
   updateTabTitleInStore(effectiveProjectId, `asset:${itemId}`, newPath);
 
   const wsStore = useWorkspaceStore.getState();
-  const oldPrefix = normalizeVirtualPath(oldPath);
+  const resolvedOld =
+    normalizeVirtualPath(oldPath) || findPathAcrossOpenTabs([itemId]);
+  const oldPrefix = resolvedOld;
   const newPrefix = normalizeVirtualPath(newPath);
+
   if (oldPrefix && oldPrefix !== newPrefix) {
     for (const [pId, tabs] of Object.entries(wsStore.tabsByProject)) {
       let changed = false;
@@ -111,6 +130,7 @@ export function executeCascadePathChange(params: {
   if (pageStore.currentPage?.id === itemId) {
     pageStore.setCurrentPage((prev) => (prev ? { ...prev, title: newPath, path: newPath } : prev));
   }
+
   const matchedRootItem = findWorkspaceProjectItem(
     projectFiles,
     projectFilesByScope,
@@ -119,8 +139,11 @@ export function executeCascadePathChange(params: {
   );
   const currentMainPath = pageStore.mainFilePath ? normalizeVirtualPath(pageStore.mainFilePath) : '';
   const isRootItem =
-    Boolean(pageStore.rootDocId && (pageStore.rootDocId === itemId || matchedRootItem?.docId === pageStore.rootDocId)) ||
-    Boolean(oldPrefix && currentMainPath && currentMainPath === oldPrefix);
+    Boolean(
+      pageStore.rootDocId &&
+        (pageStore.rootDocId === itemId || matchedRootItem?.docId === pageStore.rootDocId),
+    ) || Boolean(oldPrefix && currentMainPath && currentMainPath === oldPrefix);
+
   if (isRootItem) {
     const nextMainPath = newPrefix || normalizeVirtualPath(newPath) || newPath;
     if (nextMainPath) {
@@ -134,6 +157,7 @@ export function executeCascadePathChange(params: {
       latexDependencyGraph.setServerRootDoc(rewrittenMain, pageStore.rootDocId);
     }
   }
+
   if (pageStore.selectedAsset) {
     const asset = pageStore.selectedAsset;
     const rewrittenAssetPath = oldPrefix
@@ -160,39 +184,50 @@ export function executeCascadePathChange(params: {
     content: string;
   }> = [];
 
+  const rewriteFileEntry = (
+    f: WorkspaceProjectItem,
+    collectUnopened: boolean,
+  ): WorkspaceProjectItem => {
+    if (f.id === itemId || f.nodeId === itemId || f.docId === itemId) {
+      return { ...f, title: newPath, path: newPath };
+    }
+    if (oldPrefix) {
+      const oldFPath = f.path || f.title || f.name || '';
+      const rewrittenFPath = rewritePathPrefix(oldFPath, oldPrefix, newPrefix);
+      if (rewrittenFPath !== null) {
+        const candidateIds = [f.id, f.nodeId, f.docId].filter(
+          (x): x is string => typeof x === 'string' && x.length > 0,
+        );
+        if (collectUnopened && !f.isFolder && !candidateIds.some((id) => cascadedIds.has(id))) {
+          unopenedDescendants.push({
+            ids: candidateIds,
+            oldPath: oldFPath,
+            newPath: rewrittenFPath,
+            content: extractDocumentContentString(f.content),
+          });
+        }
+        return { ...f, title: rewrittenFPath, path: rewrittenFPath };
+      }
+    }
+    return f;
+  };
+
   let updatedProjectFiles = projectFiles;
   if (projectFiles.length > 0) {
-    updatedProjectFiles = projectFiles.map((f) => {
-      if (f.id === itemId || f.nodeId === itemId || f.docId === itemId) {
-        return { ...f, title: newPath, path: newPath };
-      }
-      if (oldPrefix) {
-        const oldFPath = f.path || f.title || f.name || '';
-        const rewrittenFPath = rewritePathPrefix(oldFPath, oldPrefix, newPrefix);
-        if (rewrittenFPath !== null) {
-          const candidateIds = [f.id, f.nodeId, f.docId].filter(
-            (x): x is string => typeof x === 'string' && x.length > 0,
-          );
-          if (!f.isFolder && !candidateIds.some((id) => cascadedIds.has(id))) {
-            unopenedDescendants.push({
-              ids: candidateIds,
-              oldPath: oldFPath,
-              newPath: rewrittenFPath,
-              content: extractDocumentContentString(f.content),
-            });
-          }
-          return { ...f, title: rewrittenFPath, path: rewrittenFPath };
-        }
-      }
-      return f;
-    });
+    updatedProjectFiles = projectFiles.map((f) => rewriteFileEntry(f, true));
     if (effectiveProjectId) {
       projectFilesByScope.set(effectiveProjectId, updatedProjectFiles);
     }
     documentFacade.hydrateServerProjectFiles(effectiveProjectId, updatedProjectFiles);
   }
+  for (const [scopeKey, scopedList] of projectFilesByScope.entries()) {
+    if (scopeKey === effectiveProjectId) continue;
+    const rewrittenScoped = scopedList.map((f) => rewriteFileEntry(f, updatedProjectFiles.length === 0));
+    projectFilesByScope.set(scopeKey, rewrittenScoped);
+    documentFacade.hydrateServerProjectFiles(scopeKey, rewrittenScoped);
+  }
 
-  editorCommandBus.dispatch({ type: 'diagnostics:rename-path', oldPath, newPath });
+  editorCommandBus.dispatch({ type: 'diagnostics:rename-path', oldPath: oldPrefix || oldPath, newPath });
   for (const desc of cascadedDescendants) {
     editorCommandBus.dispatch({
       type: 'diagnostics:rename-path',
@@ -208,147 +243,41 @@ export function executeCascadePathChange(params: {
     });
   }
 
-  latexDependencyGraph.removeFileNode(oldPath);
-  latexSymbolsIndex.removeFile(itemId, oldPath);
-  const contentToIndex = cachedModel?.content || documentFacade.getDocumentContent(itemId);
-  if (contentToIndex) {
-    latexDependencyGraph.parseAndRegister(newPath, contentToIndex, itemId);
-    latexSymbolsIndex.indexFile(itemId, newPath, contentToIndex);
-  }
-  for (const desc of cascadedDescendants) {
-    latexDependencyGraph.removeFileNode(desc.oldPath);
-    latexSymbolsIndex.removeFile(desc.fileId, desc.oldPath);
-    if (desc.content) {
-      latexDependencyGraph.parseAndRegister(desc.newPath, desc.content, desc.fileId);
-      latexSymbolsIndex.indexFile(desc.fileId, desc.newPath, desc.content);
+  runWithLatexIndexBatch(() => {
+    const batchToIndex: Array<{ fileId: string; filePath: string; content: string }> = [];
+
+    latexDependencyGraph.removeFileNode(oldPrefix || oldPath);
+    latexSymbolsIndex.removeFile(itemId, oldPrefix || oldPath);
+    const contentToIndex = cachedModel?.content || documentFacade.getDocumentContent(itemId);
+    if (contentToIndex) {
+      latexDependencyGraph.parseAndRegister(newPath, contentToIndex, itemId);
+      batchToIndex.push({ fileId: itemId, filePath: newPath, content: contentToIndex });
     }
-  }
-  for (const desc of unopenedDescendants) {
-    latexDependencyGraph.removeFileNode(desc.oldPath);
-    for (const fid of desc.ids) {
-      latexSymbolsIndex.removeFile(fid, desc.oldPath);
+    for (const desc of cascadedDescendants) {
+      latexDependencyGraph.removeFileNode(desc.oldPath);
+      latexSymbolsIndex.removeFile(desc.fileId, desc.oldPath);
+      if (desc.content) {
+        latexDependencyGraph.parseAndRegister(desc.newPath, desc.content, desc.fileId);
+        batchToIndex.push({ fileId: desc.fileId, filePath: desc.newPath, content: desc.content });
+      }
     }
-    if (desc.content && desc.ids[0]) {
-      latexDependencyGraph.parseAndRegister(desc.newPath, desc.content, desc.ids[0]);
-      latexSymbolsIndex.indexFile(desc.ids[0], desc.newPath, desc.content);
+    for (const desc of unopenedDescendants) {
+      latexDependencyGraph.removeFileNode(desc.oldPath);
+      for (const fid of desc.ids) {
+        latexSymbolsIndex.removeFile(fid, desc.oldPath);
+      }
+      if (desc.content && desc.ids[0]) {
+        latexDependencyGraph.parseAndRegister(desc.newPath, desc.content, desc.ids[0]);
+        batchToIndex.push({ fileId: desc.ids[0], filePath: desc.newPath, content: desc.content });
+      }
     }
-  }
+
+    if (batchToIndex.length > 0) {
+      latexSymbolsIndex.indexFilesBatch(batchToIndex);
+    }
+  });
 
   return updatedProjectFiles;
-}
-
-export function executeEvictDeletedFileResources(params: {
-  fileId: string;
-  effectiveProjectId: string | null;
-  projectFiles: WorkspaceProjectItem[];
-  projectFilesByScope: Map<string, WorkspaceProjectItem[]>;
-  closeTabInStore: (fileId: string) => void;
-}): WorkspaceProjectItem[] {
-  const { fileId, effectiveProjectId, projectFiles, projectFilesByScope, closeTabInStore } = params;
-
-  const cachedModel = lruDocumentCache.getModel(fileId);
-  const fileObj = findWorkspaceProjectItem(projectFiles, projectFilesByScope, fileId);
-  const resolvedDocId = fileObj?.docId || fileId;
-  const resolvedNodeId = fileObj?.nodeId || fileObj?.id || fileId;
-  const filePath = cachedModel?.filePath || fileObj?.path || fileObj?.title || fileObj?.name;
-
-  const candidateIds = new Set<string>([fileId]);
-  if (resolvedDocId) candidateIds.add(resolvedDocId);
-  if (resolvedNodeId) candidateIds.add(resolvedNodeId);
-
-  for (const id of candidateIds) {
-    evictYjsProviderByDocId(id, { skipFlush: true });
-    sessionCoordinator.evictDeletedFile(id);
-    lruDocumentCache.evictModel(id, { skipPersistence: true });
-    editorCommandBus.dispatch({ type: 'navigation:close-tab', fileId: id });
-    editorCommandBus.dispatch({ type: 'navigation:close-tab', fileId: `asset:${id}` });
-    closeTabInStore(id);
-    closeTabInStore(`asset:${id}`);
-  }
-
-  const wsStore = useWorkspaceStore.getState();
-  if (wsStore.secondaryFileId && candidateIds.has(wsStore.secondaryFileId)) {
-    wsStore.setSecondaryFileId(null);
-  }
-  const pageStore = usePageStore.getState();
-  if (
-    (pageStore.selectedAsset?.id && candidateIds.has(pageStore.selectedAsset.id)) ||
-    (filePath &&
-      normalizeVirtualPath(pageStore.selectedAsset?.filename) ===
-        normalizeVirtualPath(filePath))
-  ) {
-    pageStore.setSelectedAsset(null);
-  }
-
-  const cleanFolderPrefix = normalizeVirtualPath(filePath);
-  if (cleanFolderPrefix) {
-    for (const model of lruDocumentCache.getAllModels()) {
-      if (isUnderVirtualFolder(model.filePath, cleanFolderPrefix)) {
-        sessionCoordinator.evictDeletedFile(model.fileId);
-        lruDocumentCache.evictModel(model.fileId, { skipPersistence: true });
-        closeTabInStore(model.fileId);
-        latexDependencyGraph.removeFileNode(model.filePath);
-        latexSymbolsIndex.removeFile(model.fileId, model.filePath);
-      }
-    }
-    for (const f of projectFiles) {
-      const fPath = f.path || f.title || f.name || '';
-      if (isUnderVirtualFolder(fPath, cleanFolderPrefix)) {
-        const descIds = [f.id, f.nodeId, f.docId, f.fileId].filter(
-          (x): x is string => typeof x === 'string' && x.length > 0,
-        );
-        for (const dId of descIds) {
-          evictYjsProviderByDocId(dId, { skipFlush: true });
-          sessionCoordinator.evictDeletedFile(dId);
-          lruDocumentCache.evictModel(dId, { skipPersistence: true });
-          closeTabInStore(dId);
-          closeTabInStore(`asset:${dId}`);
-        }
-        latexDependencyGraph.removeFileNode(fPath);
-        for (const dId of descIds) {
-          latexSymbolsIndex.removeFile(dId, fPath);
-        }
-      }
-    }
-    const latestWs = useWorkspaceStore.getState();
-    for (const [pId, tabs] of Object.entries(latestWs.tabsByProject)) {
-      for (const t of tabs) {
-        const tabPath = t.path || t.title || '';
-        if (isUnderVirtualFolder(tabPath, cleanFolderPrefix)) {
-          latestWs.closeTab(pId, t.id);
-        }
-      }
-    }
-    if (
-      pageStore.selectedAsset?.filename &&
-      isUnderVirtualFolder(pageStore.selectedAsset.filename, cleanFolderPrefix)
-    ) {
-      pageStore.setSelectedAsset(null);
-    }
-  }
-
-  if (filePath) {
-    editorCommandBus.dispatch({ type: 'diagnostics:remove-path', filePath });
-  }
-  latexDependencyGraph.removeFileNode(filePath || fileId);
-  for (const id of candidateIds) {
-    latexSymbolsIndex.removeFile(id, filePath);
-  }
-
-  let nextProjectFiles = projectFiles;
-  if (projectFiles.length > 0 && effectiveProjectId) {
-    nextProjectFiles = projectFiles.filter((f) => {
-      if (f.id === fileId || f.nodeId === fileId || f.docId === fileId) return false;
-      if (cleanFolderPrefix && isUnderVirtualFolder(f.path || f.title || f.name || '', cleanFolderPrefix)) {
-        return false;
-      }
-      return true;
-    });
-    projectFilesByScope.set(effectiveProjectId, nextProjectFiles);
-    documentFacade.hydrateServerProjectFiles(effectiveProjectId, nextProjectFiles);
-  }
-
-  return nextProjectFiles;
 }
 
 export function isRootFileProtectedFromDelete(
@@ -382,72 +311,106 @@ export function isRootFileProtectedFromDelete(
   return { isRootProtected, folderPrefix };
 }
 
-export function executeReconcileRemoteFileTreeEvent(params: {
-  payload?: Record<string, unknown>;
+export function pauseAutoSaveTimersBeforeDelete(
+  fileId: string,
+  fileObj: WorkspaceProjectItem | undefined,
+  folderPrefix: string,
+): string[] {
+  const pausedTimerIds: string[] = [];
+  const timerCandidates = new Set<string>([fileId]);
+  if (fileObj?.docId) timerCandidates.add(fileObj.docId);
+  if (folderPrefix) {
+    for (const m of lruDocumentCache.getAllModels()) {
+      if (isUnderVirtualFolder(m.filePath, folderPrefix)) timerCandidates.add(m.fileId);
+    }
+  }
+  for (const cid of timerCandidates) {
+    if (sessionCoordinator.cancelPendingAutoSave(cid)) pausedTimerIds.push(cid);
+  }
+  return pausedTimerIds;
+}
+
+export function resolveFolderHierarchyTarget(
+  targetFolderId: string | null | undefined,
+  projectFiles: WorkspaceProjectItem[],
+  findProjectItem: (id: string) => WorkspaceProjectItem | undefined,
+): { id: string | null; path: string } {
+  if (!targetFolderId) return { id: null, path: '' };
+  const virtualFolderPath = parseVirtualFolderId(targetFolderId);
+  if (virtualFolderPath === null) {
+    const folderObj = findProjectItem(targetFolderId);
+    const path = normalizeVirtualPath(folderObj?.path || folderObj?.title || folderObj?.name || '');
+    return { id: targetFolderId, path };
+  }
+  const existingFolder = projectFiles.find((pf) => {
+    const pfPath = normalizeVirtualPath(pf.path || pf.title || pf.name || '');
+    return pfPath === virtualFolderPath && !pf.id.startsWith('folder:');
+  });
+  if (existingFolder?.id) {
+    return { id: existingFolder.nodeId || existingFolder.id, path: virtualFolderPath };
+  }
+  return { id: null, path: virtualFolderPath };
+}
+
+export function applyRootDocFlagToWorkspaceLists(params: {
+  fileId: string;
+  resolvedDocId: string;
   effectiveProjectId: string;
-  findProjectItem: (itemId: string, scopeKey?: string) => WorkspaceProjectItem | undefined;
-  evictDeletedFileResources: (fileId: string, optProjectId?: string) => void;
-  cascadePathChange: (effectiveProjectId: string, itemId: string, oldPath: string, newPath: string) => void;
-  setMainFileInStore: (filePath: string, rootDocId?: string | null) => void;
-}): void {
-  const {
-    payload,
-    effectiveProjectId,
-    findProjectItem,
-    evictDeletedFileResources,
-    cascadePathChange,
-    setMainFileInStore,
-  } = params;
-  if (!payload || typeof payload !== 'object') return;
-  const action = typeof payload.action === 'string' ? payload.action : '';
-  const node = (payload.node || payload.file) as
-    | {
-        id?: string;
-        nodeId?: string;
-        docId?: string | null;
-        fileId?: string | null;
-        name?: string;
-        title?: string;
-        path?: string;
-        isRootDoc?: boolean;
-      }
-    | undefined;
+  projectFiles: WorkspaceProjectItem[];
+  projectFilesByScope: Map<string, WorkspaceProjectItem[]>;
+}): WorkspaceProjectItem[] {
+  const { fileId, resolvedDocId, effectiveProjectId, projectFiles, projectFilesByScope } = params;
+  const isMatchingRoot = (pf: WorkspaceProjectItem) =>
+    pf.id === fileId ||
+    pf.nodeId === fileId ||
+    pf.docId === fileId ||
+    pf.id === resolvedDocId ||
+    pf.docId === resolvedDocId;
 
-  if (action === 'delete') {
-    if (payload.local === true) return;
-    const targetId =
-      (typeof payload.fileId === 'string' ? payload.fileId : '') ||
-      node?.docId ||
-      node?.id ||
-      '';
-    if (targetId) evictDeletedFileResources(targetId, effectiveProjectId || undefined);
-    if (node?.id && node.id !== targetId) {
-      evictDeletedFileResources(node.id, effectiveProjectId || undefined);
-    }
-    return;
+  const nextFiles =
+    projectFiles.length > 0
+      ? projectFiles.map((pf) => ({ ...pf, isRootDoc: isMatchingRoot(pf) }))
+      : projectFiles;
+  const scopedFiles = projectFilesByScope.get(effectiveProjectId);
+  if (scopedFiles && scopedFiles.length > 0) {
+    projectFilesByScope.set(
+      effectiveProjectId,
+      scopedFiles.map((pf) => ({ ...pf, isRootDoc: isMatchingRoot(pf) })),
+    );
   }
+  return nextFiles;
+}
 
-  if ((action === 'rename' || action === 'move') && node) {
-    if (payload.local === true) return;
-    const targetId = node.docId || node.id || '';
-    const newPath = normalizeVirtualPath(node.path || node.title || node.name || '');
-    if (targetId && newPath) {
-      const existing =
-        findProjectItem(targetId) || (node.id ? findProjectItem(node.id) : undefined);
-      const cached = lruDocumentCache.getModel(targetId);
-      const oldPath = normalizeVirtualPath(
-        cached?.filePath || existing?.path || existing?.title || existing?.name || '',
-      );
-      if (oldPath && oldPath !== newPath) {
-        cascadePathChange(effectiveProjectId, targetId, oldPath, newPath);
-      }
-    }
-    return;
-  }
+export interface RestoredWorkspacePagePayload {
+  id?: string;
+  title?: string;
+  name?: string;
+  content?: unknown;
+  projectId?: string;
+}
 
-  if (action === 'set-root' && node) {
-    const rootPath = normalizeVirtualPath(node.path || node.title || node.name || '');
-    const rootDocId = node.docId || node.id || null;
-    if (rootPath) setMainFileInStore(rootPath, rootDocId);
+export function applyRestoredFileToWorkspace(
+  fileId: string,
+  effectiveProjectId: string | null | undefined,
+  rawRes: unknown,
+): void {
+  const res = rawRes as (RestoredWorkspacePagePayload & {
+    page?: RestoredWorkspacePagePayload;
+    data?: RestoredWorkspacePagePayload;
+  }) | null;
+  const page = res?.page || res?.data || res;
+  sessionCoordinator.unmarkDocDeleted(fileId);
+  if (page) {
+    if (page.id) sessionCoordinator.unmarkDocDeleted(page.id);
+    indexDocumentInWorkspace(
+      page.projectId || effectiveProjectId || '',
+      page.id || fileId,
+      page.title || page.name || 'restored.tex',
+      typeof page.content === 'string' ? page.content : '',
+    );
   }
+  editorCommandBus.dispatch({
+    type: 'filetree:updated',
+    payload: { action: 'restore', fileId, page },
+  });
 }

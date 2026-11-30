@@ -36,8 +36,18 @@ import { stripUnescapedLatexComment } from './latex-extension-utils';
 // ── 5. Helper Functions ──────────────────────────────────────────────────────
 
 
+const MAX_COMPLETION_RESULTS = 100;
 const citationInfoCache = new WeakMap<BibEntry, string>();
 const shortAuthorCache = new WeakMap<BibEntry, string>();
+
+interface CachedAutocompletePools {
+  readonly version: number;
+  readonly slashCommands: readonly Completion[];
+  readonly noSlashCommands: readonly Completion[];
+  readonly beginEnvs: readonly Completion[];
+}
+
+let cachedPools: CachedAutocompletePools | null = null;
 
 const STANDARD_BEGIN_ENV_OPTIONS: readonly Completion[] = LATEX_ENVIRONMENTS.map((env) => ({
   label: env.label,
@@ -106,43 +116,111 @@ function formatCitationInfo(entry: BibEntry): string {
   return formatted;
 }
 
+function renderCitationInfoDom(entry: BibEntry): Node | null {
+  const text = formatCitationInfo(entry);
+  if (!text) return null;
+  if (typeof document === 'undefined') return null;
+  const el = document.createElement('div');
+  el.style.whiteSpace = 'pre-wrap';
+  el.textContent = text;
+  return el;
+}
+
 function getCachedShortAuthor(entry: BibEntry): string {
   const cached = shortAuthorCache.get(entry);
-  if (cached !== undefined) {
-    return cached;
-  }
+  if (cached !== undefined) return cached;
   const authorStr = formatShortAuthor(entry.author);
   shortAuthorCache.set(entry, authorStr);
   return authorStr;
 }
 
 /**
- * Returns all candidate image files in the project for \includegraphics autocompletion
+ * Returns deduplicated project image files matching `query` in a single pass.
  */
 function getProjectImageFiles(query: string): string[] {
-  const images = new Set<string>(latexSymbolsIndex.getImageFiles(query));
-  const q = query.toLowerCase();
-  const list = Array.from(images);
-  return q ? list.filter((img) => img.toLowerCase().includes(q)) : list;
+  const raw = latexSymbolsIndex.getImageFiles(query);
+  if (raw.length <= 1) return raw;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const img of raw) {
+    if (!seen.has(img)) {
+      seen.add(img);
+      out.push(img);
+    }
+  }
+  return out;
+}
+
+function getAutocompletePools(): CachedAutocompletePools {
+  const snap = latexSymbolsIndex.getSnapshot();
+  if (cachedPools && cachedPools.version === snap.version) {
+    return cachedPools;
+  }
+
+  const customSlash: Completion[] = [];
+  const customNoSlash: Completion[] = [];
+  for (const cmd of snap.commands || []) {
+    const argsSnippet =
+      cmd.argsCount > 0
+        ? Array.from({ length: cmd.argsCount }, (_, i) => `{\${${i + 1}}}`).join('')
+        : '';
+    const applyVal = argsSnippet ? snippet(`${cmd.name}${argsSnippet}`) : cmd.name;
+    const detail = `Macro (${cmd.argsCount} arg${cmd.argsCount === 1 ? '' : 's'})`;
+    const info = `User macro defined in ${cmd.sourceFile}`;
+    customSlash.push({ label: cmd.name, type: 'function', detail, info, apply: applyVal, boost: 60 });
+    customNoSlash.push({
+      label: cmd.name.replace(/^\\/, ''),
+      type: 'function',
+      detail,
+      info,
+      apply: applyVal,
+      boost: 60,
+    });
+  }
+
+  const customEnvs = snap.environments || [];
+  const customEnvOptions: Completion[] =
+    customEnvs.length > 0
+      ? customEnvs.map((cEnv) => ({
+          label: cEnv.name,
+          type: 'class',
+          detail: `Custom Environment (${cEnv.sourceFile})`,
+          apply: snippet(`${cEnv.name}}\n\t\${1}\n\\end{${cEnv.name}}`),
+          boost: 95,
+        }))
+      : [];
+
+  cachedPools = {
+    version: snap.version,
+    slashCommands: [...LATEX_COMMANDS, ...customSlash, ...LATEX_ENVIRONMENTS],
+    noSlashCommands: [...LATEX_COMMANDS_NO_SLASH, ...customNoSlash, ...LATEX_ENVIRONMENTS],
+    beginEnvs:
+      customEnvOptions.length > 0
+        ? [...STANDARD_BEGIN_ENV_OPTIONS, ...customEnvOptions]
+        : STANDARD_BEGIN_ENV_OPTIONS,
+  };
+  return cachedPools;
 }
 
 /**
- * Scans lines up to `pos` in the CodeMirror `Text` tree without allocating a flattened
- * 20KB string or running a multiline comment-stripping `.replace()`.
+ * Scans lines up to `pos` via `doc.iterLines` (O(1) per line) without allocating a flattened string.
  */
 function findUnclosedEnvironmentsInDoc(
   doc: CompletionContext['state']['doc'],
   pos: number,
   maxCharsBack = 20_000,
 ): string[] {
-  const endLine = doc.lineAt(Math.max(0, Math.min(pos, doc.length)));
-  const minPos = Math.max(0, pos - maxCharsBack);
-  const startLineNum = doc.lineAt(minPos).number;
+  const safePos = Math.max(0, Math.min(pos, doc.length));
+  const endLine = doc.lineAt(safePos);
+  const startLineNum = doc.lineAt(Math.max(0, safePos - maxCharsBack)).number;
 
   const stack: string[] = [];
-  for (let l = startLineNum; l <= endLine.number; l++) {
-    const lineObj = l === endLine.number ? endLine : doc.line(l);
-    const rawSlice = l === endLine.number ? lineObj.text.slice(0, pos - lineObj.from) : lineObj.text;
+  const iter = doc.iterLines(startLineNum, endLine.number + 1);
+  let lineNum = startLineNum;
+  while (!iter.next().done) {
+    const rawSlice =
+      lineNum === endLine.number ? endLine.text.slice(0, safePos - endLine.from) : iter.value;
+    lineNum++;
     if (rawSlice.indexOf('\\') === -1) continue;
 
     const clean = stripUnescapedLatexComment(rawSlice);
@@ -150,16 +228,13 @@ function findUnclosedEnvironmentsInDoc(
     let match: RegExpExecArray | null;
     while ((match = ENV_PAIR_REGEX.exec(clean)) !== null) {
       const kind = match[1];
-      const env = match[2];
+      const env = match[2]!;
       if (kind === 'begin') {
         stack.push(env);
       } else if (kind === 'end') {
         const idx = stack.lastIndexOf(env);
-        if (idx !== -1) {
-          stack.splice(idx, 1);
-        } else if (stack.length > 0) {
-          stack.pop();
-        }
+        if (idx !== -1) stack.splice(idx, 1);
+        else if (stack.length > 0) stack.pop();
       }
     }
   }
@@ -251,22 +326,10 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     const hasClosingBrace = context.state.sliceDoc(context.pos, context.pos + 1) === '}';
     const to = hasClosingBrace ? context.pos + 1 : context.pos;
 
-    // Custom project environments (\newtheorem, \newenvironment)
-    const customEnvs = latexSymbolsIndex.getEnvironments();
-    const customOptions: Completion[] = customEnvs.length > 0
-      ? customEnvs.map((cEnv) => ({
-          label: cEnv.name,
-          type: 'class',
-          detail: `Custom Environment (${cEnv.sourceFile})`,
-          apply: snippet(`${cEnv.name}}\n\t\${1}\n\\end{${cEnv.name}}`),
-          boost: 95,
-        }))
-      : [];
-
     return {
       from,
       to,
-      options: customOptions.length > 0 ? [...STANDARD_BEGIN_ENV_OPTIONS, ...customOptions] : (STANDARD_BEGIN_ENV_OPTIONS as Completion[]),
+      options: getAutocompletePools().beginEnvs as Completion[],
       validFor: VALID_ENV_REGEX,
     };
   }
@@ -318,7 +381,11 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     const from = matchFrom + lastDelim + 1 + leadingWs;
     const query = textAfterDelim.trim();
 
-    const citations = latexSymbolsIndex.getCitations(query);
+    const rawCitations = latexSymbolsIndex.getCitations(query, MAX_COMPLETION_RESULTS);
+    const citations =
+      rawCitations.length > MAX_COMPLETION_RESULTS
+        ? rawCitations.slice(0, MAX_COMPLETION_RESULTS)
+        : rawCitations;
     const nextChar = context.state.sliceDoc(context.pos, context.pos + 1);
     const hasClosingBrace = nextChar === '}';
     const to = hasClosingBrace ? context.pos + 1 : context.pos;
@@ -337,7 +404,7 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
           label: entry.key,
           type: 'constant',
           detail: detailSuffix ? `[${typeStr}] ${detailSuffix}` : `[${typeStr}]`,
-          info: formatCitationInfo(entry),
+          info: () => renderCitationInfoDom(entry),
           apply: (!pandocMatch && (hasClosingBrace || shouldAddClosingBrace)) ? `${entry.key}}` : entry.key,
           boost: 100,
         };
@@ -375,7 +442,11 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     const to = hasClosing ? context.pos + 1 : context.pos;
     const shouldAddClosing = !hasClosing && nextChar !== ',';
 
-    const labels = latexSymbolsIndex.getLabels(query);
+    const rawLabels = latexSymbolsIndex.getLabels(query, MAX_COMPLETION_RESULTS);
+    const labels =
+      rawLabels.length > MAX_COMPLETION_RESULTS
+        ? rawLabels.slice(0, MAX_COMPLETION_RESULTS)
+        : rawLabels;
 
     return {
       from,
@@ -444,30 +515,12 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     return null;
   }
 
+  const pools = getAutocompletePools();
   const isBackslash = word.text.startsWith('\\');
-  const filteredCommands = isBackslash ? LATEX_COMMANDS : LATEX_COMMANDS_NO_SLASH;
-
-  // Dynamic user-defined macros from \newcommand across project files
-  const customCommands: Completion[] = latexSymbolsIndex.getCommands().map((cmd) => {
-    const label = isBackslash ? cmd.name : cmd.name.replace(/^\\/, '');
-    const argsSnippet =
-      cmd.argsCount > 0
-        ? Array.from({ length: cmd.argsCount }, (_, i) => `{\${${i + 1}}}`).join('')
-        : '';
-
-    return {
-      label,
-      type: 'function',
-      detail: `Macro (${cmd.argsCount} arg${cmd.argsCount === 1 ? '' : 's'})`,
-      info: `User macro defined in ${cmd.sourceFile}`,
-      apply: argsSnippet ? snippet(`${cmd.name}${argsSnippet}`) : cmd.name,
-      boost: 60,
-    };
-  });
 
   return {
     from: word.from,
-    options: [...filteredCommands, ...customCommands, ...LATEX_ENVIRONMENTS],
+    options: (isBackslash ? pools.slashCommands : pools.noSlashCommands) as Completion[],
     validFor: VALID_WORD_REGEX,
   };
 }

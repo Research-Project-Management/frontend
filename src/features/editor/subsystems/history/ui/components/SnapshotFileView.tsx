@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { FileText, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState, type PlaneErrorStateProps } from '@/shared/components/ui/PlaneErrorState';
 import type { ProjectSnapshotDetail } from '@/features/editor/domain/types/history.types';
+
+const HISTORY_VIRTUAL_LINE_THRESHOLD = 80;
 
 function findSnapshotFile(
   files: ProjectSnapshotDetail['files'] | undefined,
@@ -39,22 +42,8 @@ interface SnapshotFileViewProps {
 }
 
 const SNAPSHOT_LINE_WIDTHS = [
-  '62%',
-  '44%',
-  '78%',
-  '30%',
-  '56%',
-  '84%',
-  '38%',
-  '68%',
-  '24%',
-  '74%',
-  '50%',
-  '34%',
-  '66%',
-  '48%',
-  '72%',
-  '40%',
+  '62%', '44%', '78%', '30%', '56%', '84%', '38%', '68%',
+  '24%', '74%', '50%', '34%', '66%', '48%', '72%', '40%',
 ];
 
 export function SnapshotFileView({
@@ -72,6 +61,25 @@ export function SnapshotFileView({
   canRestoreFile = true,
 }: SnapshotFileViewProps) {
   const fileEntry = findSnapshotFile(snapshot?.files, activeFile);
+  const lines = useMemo(
+    () => (activeFile && fileEntry ? getSnapshotContent(fileEntry).split('\n') : []),
+    [activeFile, fileEntry],
+  );
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const shouldVirtualize =
+    !isLoading &&
+    !error &&
+    Boolean(activeFile && fileEntry) &&
+    lines.length >= HISTORY_VIRTUAL_LINE_THRESHOLD;
+
+  const rowVirtualizer = useVirtualizer({
+    count: lines.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 24,
+    overscan: 15,
+    enabled: shouldVirtualize,
+  });
 
   if (isLoading) {
     return (
@@ -135,7 +143,7 @@ export function SnapshotFileView({
     );
   }
 
-  const lines = getSnapshotContent(fileEntry).split('\n');
+  const virtualItems = shouldVirtualize ? rowVirtualizer.getVirtualItems() : [];
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
@@ -187,21 +195,60 @@ export function SnapshotFileView({
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-auto bg-background">
-        <table className="w-full border-collapse font-mono text-xs leading-5">
-          <tbody>
-            {lines.map((lineText, idx) => (
-              <tr key={idx} className="hover:bg-muted/30">
-                <td className="w-12 select-none text-right pr-3 pl-2 py-0.5 text-muted-foreground/60 border-r border-border/50 align-top">
-                  {idx + 1}
-                </td>
-                <td className="px-3 py-0.5 whitespace-pre-wrap break-words text-foreground">
-                  {lineText || ' '}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto bg-background">
+        {shouldVirtualize && virtualItems.length > 0 ? (
+          <div
+            className="font-mono text-xs leading-5"
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {virtualItems.map((virtualRow) => {
+              const lineText = lines[virtualRow.index] ?? '';
+              return (
+                <div
+                  key={virtualRow.index}
+                  data-index={virtualRow.index}
+                  ref={(el) => rowVirtualizer.measureElement(el)}
+                  className="flex items-start hover:bg-muted/30"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                >
+                  <span className="w-12 shrink-0 select-none text-right pr-3 pl-2 py-0.5 text-muted-foreground/60 border-r border-border/50">
+                    {virtualRow.index + 1}
+                  </span>
+                  <span className="flex-1 min-w-0 px-3 py-0.5 whitespace-pre-wrap break-words text-foreground">
+                    {lineText || ' '}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <table className="w-full border-collapse font-mono text-xs leading-5">
+            <tbody>
+              {(shouldVirtualize ? lines.slice(0, HISTORY_VIRTUAL_LINE_THRESHOLD) : lines).map(
+                (lineText, idx) => (
+                  <tr key={idx} className="hover:bg-muted/30">
+                    <td className="w-12 select-none text-right pr-3 pl-2 py-0.5 text-muted-foreground/60 border-r border-border/50 align-top">
+                      {idx + 1}
+                    </td>
+                    <td className="px-3 py-0.5 whitespace-pre-wrap break-words text-foreground">
+                      {lineText || ' '}
+                    </td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
     </main>
   );

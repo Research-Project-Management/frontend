@@ -20,29 +20,24 @@ import { getAllRegisteredEngines, usePageStore } from '@/features/editor/core';
 import { diagnosticsCoordinator } from '../coordinator/diagnostics.coordinator';
 import {
   type LinterDiagnostic,
-  type LinterOptions,
 } from '../model/latex-linter-core';
-import { runLocalLatexSyntaxLinter } from '../model/local-latex-linter';
+import {
+  MAX_SYNC_LINT_DOC_CHARS,
+  runLocalLatexSyntaxLinter,
+} from '../model/local-latex-linter';
 
-function hashLinterInput(text: string, options: LinterOptions = {}): string {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
+function fnv1aMixString(seed: number, str: string): number {
+  let h = seed;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  const bibSig = options.knownBibKeys?.length
-    ? `${options.knownBibKeys.length}:${options.knownBibKeys.join(',')}`
-    : '0';
-  const labelSig = options.knownLabels?.length
-    ? `${options.knownLabels.length}:${options.knownLabels.join(',')}`
-    : '0';
-  const retractedSize =
-    options.retractedCitationsMap instanceof Map
-      ? options.retractedCitationsMap.size
-      : options.retractedCitationsMap
-        ? Object.keys(options.retractedCitationsMap).length
-        : 0;
-  return `${options.projectId ?? ''}|${options.docId ?? ''}|${options.filePath ?? 'main.tex'}|${text.length}:${h >>> 0}|${bibSig}|${labelSig}|${retractedSize}`;
+  return h;
+}
+
+function hashLinterInputFast(text: string, filePath: string, symbolsVersion: number): string {
+  const h = fnv1aMixString(2166136261, text);
+  return `${filePath}|${text.length}:${h >>> 0}|v${symbolsVersion}`;
 }
 
 interface ViewLinterCacheEntry {
@@ -57,6 +52,12 @@ function resolveFileKeyForView(view: EditorView, explicitFilePath?: string): str
   const trimmedExplicit = explicitFilePath?.trim();
   if (trimmedExplicit) {
     return trimmedExplicit;
+  }
+
+  // O(1) WeakMap fast path before scanning registered engines
+  const cachedKey = viewBoundFileKeyCache.get(view);
+  if (cachedKey) {
+    return cachedKey;
   }
 
   const registeredEngines = getAllRegisteredEngines();
@@ -82,11 +83,6 @@ function resolveFileKeyForView(view: EditorView, explicitFilePath?: string): str
       viewBoundFileKeyCache.set(view, fileId);
       return fileId;
     }
-  }
-
-  const cachedKey = viewBoundFileKeyCache.get(view);
-  if (cachedKey) {
-    return cachedKey;
   }
 
   const activeDoc = usePageStore.getState().getActiveDocument();
@@ -138,20 +134,17 @@ function createLatexLinterSource(
   let instanceLastDiagnostics: LinterDiagnostic[] = [];
 
   return (view: EditorView): LinterDiagnostic[] => {
-    const text = view.state.doc.toString();
     const fileKey = resolveFileKeyForView(view, boundFilePath) || 'main.tex';
+    if (view.state.doc.length > MAX_SYNC_LINT_DOC_CHARS) {
+      if (fileKey) {
+        diagnosticsCoordinator.clearLinterDiagnostics(fileKey);
+      }
+      return [];
+    }
+    const text = view.state.doc.toString();
 
-    const knownCitations = latexSymbolsIndex.getCitations();
-    const knownBibKeys = knownCitations.length > 0 ? knownCitations.map((c: { key: string }) => c.key) : [];
-    const knownLabels = latexSymbolsIndex.getLabels().map((l: { name: string }) => l.name);
-    const retractedCitationsMap = latexSymbolsIndex.getRetractedCitationsMap();
-
-    const inputHash = hashLinterInput(text, {
-      filePath: fileKey,
-      knownBibKeys,
-      knownLabels,
-      retractedCitationsMap,
-    });
+    const lintLookup = latexSymbolsIndex.getLintLookup();
+    const inputHash = hashLinterInputFast(text, fileKey, lintLookup.version);
 
     const cachedForView = viewLinterCache.get(view);
     if (cachedForView && cachedForView.inputHash === inputHash) {
@@ -167,9 +160,9 @@ function createLatexLinterSource(
 
     const results = runLocalLatexSyntaxLinter(text, {
       filePath: fileKey,
-      knownBibKeys,
-      knownLabels,
-      retractedCitationsMap,
+      knownBibKeysLower: lintLookup.knownBibKeysLower,
+      knownLabelsSet: lintLookup.knownLabels,
+      retractedByLowerKey: lintLookup.retractedByLowerKey,
     });
 
     instanceLastInputHash = inputHash;

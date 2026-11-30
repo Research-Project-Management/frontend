@@ -17,7 +17,10 @@ import {
   sessionCoordinator,
   lruDocumentCache,
 } from '@/features/editor/core';
+import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { replaceSingleMatchAtLineOffset } from '@/features/editor/domain/search/matched-hit-snippet';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 
@@ -99,6 +102,10 @@ export function useSearchActions({
   }, [queryClient, rootPageId, rootProjectId]);
 
   const handleReplaceAllCurrentFile = useCallback(() => {
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability()) || engine?.isReadOnly?.()) {
+      toast.warning('Document is read-only', { id: 'search-replace-status' });
+      return;
+    }
     if (!effectiveQuery) return;
     if (!engine) {
       toast.info('Open a document in the editor to replace matches', {
@@ -137,6 +144,10 @@ export function useSearchActions({
   ]);
 
   const handleReplaceAllEverywhere = useCallback(async () => {
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) {
+      toast.warning('Document is read-only', { id: 'search-replace-status' });
+      return;
+    }
     if (!effectiveQuery || (!rootProjectId && !rootPageId)) return;
     setIsReplacingAll(true);
     try {
@@ -214,7 +225,9 @@ export function useSearchActions({
         }),
       );
     } catch (err: unknown) {
-      toast.error((err as Error)?.message || 'Failed to replace across project', { id: 'search-replace-status' });
+      toast.error(err instanceof Error && err.message ? err.message : 'Failed to replace across project', {
+        id: 'search-replace-status',
+      });
     } finally {
       setIsReplacingAll(false);
     }
@@ -237,6 +250,10 @@ export function useSearchActions({
       matchEnd: number,
       fileName?: string,
     ) => {
+      if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) {
+        toast.warning('Document is read-only', { id: 'search-replace-status' });
+        return;
+      }
       if (!effectiveQuery) return;
       const checkRe = buildSearchRegex(effectiveQuery, {
         useRegex,
@@ -250,27 +267,16 @@ export function useSearchActions({
 
       const replaceInText = (
         rawContent: string,
-      ): { nextContent: string; replacement: string } | null => {
-        const lines = rawContent.split('\n');
-        if (line - 1 < 0 || line - 1 >= lines.length) return null;
-        const targetLine = lines[line - 1];
-        if (matchStart < 0 || matchEnd > targetLine.length || matchStart > matchEnd) {
-          return null;
-        }
-        const matchedSlice = targetLine.slice(matchStart, matchEnd);
-        checkRe.lastIndex = 0;
-        if (!checkRe.test(matchedSlice)) {
-          return null;
-        }
-        checkRe.lastIndex = 0;
-        const replacement = useRegex
-          ? matchedSlice.replace(checkRe, replaceText)
-          : replaceText;
-        const before = targetLine.slice(0, matchStart);
-        const after = targetLine.slice(matchEnd);
-        lines[line - 1] = before + replacement + after;
-        return { nextContent: lines.join('\n'), replacement };
-      };
+      ): { nextContent: string; replacement: string } | null =>
+        replaceSingleMatchAtLineOffset({
+          rawContent,
+          line,
+          matchStart,
+          matchEnd,
+          checkRe,
+          replaceText,
+          useRegex,
+        });
 
       const targetEngine =
         (fileId === activeFileId ? engine : null) ?? getEditorEngineForFile(fileId);

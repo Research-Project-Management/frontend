@@ -6,6 +6,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useReviewState } from '../hooks/useReviewState';
 import {
   useDeleteComment,
+  useDeleteReply,
   useInfiniteResolvedComments,
   useResolveComment,
 } from '../hooks/useComments';
@@ -54,10 +55,10 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
     isSuggestionsError,
     commentsError,
     suggestionsError,
-    acceptMutation,
-    rejectMutation,
     acceptAllMutation,
     rejectAllMutation,
+    pendingSuggestionId,
+    pendingSuggestionAction,
     handleAcceptSuggestion,
     handleRejectSuggestion,
     handleNavigateToLine,
@@ -65,9 +66,46 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
     setOverviewResolvedCount,
   } = useReviewState();
 
-
   const resolveCommentMutation = useResolveComment();
   const deleteCommentMutation = useDeleteComment();
+  const deleteReplyMutation = useDeleteReply();
+  const resolveCommentMutate = resolveCommentMutation.mutate;
+  const deleteCommentMutate = deleteCommentMutation.mutate;
+  const deleteReplyMutate = deleteReplyMutation.mutate;
+
+  const resolvingCommentId = resolveCommentMutation.isPending
+    ? (resolveCommentMutation.variables?.commentId ?? null)
+    : null;
+  const deletingReplyId = deleteReplyMutation.isPending
+    ? (deleteReplyMutation.variables?.replyId ?? null)
+    : null;
+
+  const handleToggleResolveComment = React.useCallback(
+    (targetPageId: string, commentId: string, resolved: boolean, targetProjectId?: string) => {
+      resolveCommentMutate({
+        pageId: targetPageId,
+        commentId,
+        resolved,
+        projectId: targetProjectId,
+      });
+    },
+    [resolveCommentMutate],
+  );
+
+  const handleDeleteCommentCard = React.useCallback(
+    (targetPageId: string, commentId: string, targetProjectId?: string) => {
+      deleteCommentMutate({ pageId: targetPageId, commentId, projectId: targetProjectId });
+    },
+    [deleteCommentMutate],
+  );
+
+  const handleDeleteReplyCard = React.useCallback(
+    (targetPageId: string, commentId: string, replyId: string, targetProjectId?: string) => {
+      deleteReplyMutate({ pageId: targetPageId, commentId, replyId, projectId: targetProjectId });
+    },
+    [deleteReplyMutate],
+  );
+
   const [resolvedPopoverOpen, setResolvedPopoverOpen] = React.useState(false);
   const resolvedInfiniteQuery = useInfiniteResolvedComments(
     pageId ?? null,
@@ -111,7 +149,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
         fileNamesById={fileNamesById}
         onReopenComment={(commentId) => {
           if (pageId) {
-            resolveCommentMutation.mutate({
+            resolveCommentMutate({
               pageId,
               commentId,
               resolved: false,
@@ -121,7 +159,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
         }}
         onDeleteComment={(commentId) => {
           if (pageId) {
-            deleteCommentMutation.mutate({ pageId, commentId, projectId });
+            deleteCommentMutate({ pageId, commentId, projectId });
           }
         }}
         onClose={onClose}
@@ -206,8 +244,8 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
                     onNavigate={handleNavigateToLine}
                     onAccept={handleAcceptSuggestion}
                     onReject={handleRejectSuggestion}
-                    isAccepting={acceptMutation.isPending}
-                    isRejecting={rejectMutation.isPending}
+                    isAccepting={pendingSuggestionAction === 'accept' && pendingSuggestionId === s.id}
+                    isRejecting={pendingSuggestionAction === 'reject' && pendingSuggestionId === s.id}
                     isHighlighted={highlightId === s.id}
                     membersMap={membersMap}
                   />
@@ -223,6 +261,11 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
                       projectId={projectId}
                       currentUserId={user?.id}
                       onNavigate={comment.line != null ? handleNavigateToLine : undefined}
+                      onToggleResolve={handleToggleResolveComment}
+                      onDeleteComment={handleDeleteCommentCard}
+                      onDeleteReply={handleDeleteReplyCard}
+                      isResolving={resolvingCommentId === comment.id}
+                      deletingReplyId={deletingReplyId}
                       isHighlighted={highlightId === comment.id}
                       members={mentionMembers}
                       membersMap={membersMap}
@@ -241,6 +284,11 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
           projectId={projectId}
           showResolved={showResolved}
           onNavigateToFile={handleNavigateToFileAndLine}
+          onToggleResolveComment={handleToggleResolveComment}
+          onDeleteComment={handleDeleteCommentCard}
+          onDeleteReply={handleDeleteReplyCard}
+          resolvingCommentId={resolvingCommentId}
+          deletingReplyId={deletingReplyId}
           members={mentionMembers}
           membersMap={membersMap}
           onOverviewResolvedCount={setOverviewResolvedCount}

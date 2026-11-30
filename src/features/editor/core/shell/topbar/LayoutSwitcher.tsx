@@ -163,7 +163,7 @@ function LayoutSwitcher() {
           <Columns2 className="size-3.5 shrink-0" strokeWidth={1.8} />
           <span className="hidden sm:inline">Layout</span>
           {isPdfDetached && (
-            <span className="size-1.5 rounded-full bg-primary shrink-0 animate-pulse" title="PDF preview is detached" />
+            <span className="size-1.5 rounded-full bg-primary shrink-0" title="PDF preview is detached" />
           )}
         </button>
       </DropdownMenuTrigger>

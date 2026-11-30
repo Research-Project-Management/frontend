@@ -5,9 +5,7 @@
  *
  * Active Document Resolution & Multi-File Tab Synchronization Hook.
  * Resolves current route params (?file=...), active tabs, dirty document models,
- * and background symbol extraction.
- *
- * Layer 4: Presentation / UI Hooks.
+ * deleted-doc tombstone / 404 URL fallback, and background symbol extraction.
  */
 
 import { useEffect, useMemo, useCallback, useRef } from 'react';
@@ -15,12 +13,14 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import {
+  sessionCoordinator,
   workspaceCoordinator,
   usePageStore,
   useWorkspaceStore,
   DEFAULT_MAIN_FILE,
   syncShallowFileUrlParam,
 } from '@/features/editor/core';
+import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
 import { editorBootstrapQuery, pageQuery, filesQuery } from './document.queries';
 import { extractProjectId, type Page, type PageFile } from '@/features/editor/domain/types/core.types';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -32,10 +32,6 @@ import type { WorkspaceTab } from '@/features/editor/domain/workspace/editor-tab
 const EMPTY_PAGE_ARRAY: Page[] = [];
 const EMPTY_FILE_ARRAY: PageFile[] = [];
 
-/**
- * Canonical helper to synchronize a tab across both pageId and projectId scopes
- * without duplicate inline fallback chains.
- */
 function syncWorkspaceTabs(
   scopes: Array<string | null | undefined>,
   tab: { id: string; title: string; path?: string; isDirty?: boolean; isPinned?: boolean },
@@ -47,26 +43,28 @@ function syncWorkspaceTabs(
 ): void {
   const seen = new Set<string>();
   const wsState = useWorkspaceStore.getState();
-  const tabsByProject = wsState.tabsByProject;
-  const activeByProject = wsState.activeByProject;
 
   for (const rawScope of scopes) {
     if (!rawScope || seen.has(rawScope)) continue;
     seen.add(rawScope);
 
-    if (options.onlyIfUninitialized && tabsByProject[rawScope] !== undefined) {
+    if (options.onlyIfUninitialized && wsState.tabsByProject[rawScope] !== undefined) {
       continue;
     }
 
-    options.openTab(rawScope, {
-      id: tab.id,
-      title: tab.title,
-      path: tab.path ?? tab.title,
-      isDirty: tab.isDirty ?? false,
-      isPinned: tab.isPinned ?? true,
-    });
+    openWorkspaceTabWithSessionCleanup(
+      rawScope,
+      {
+        id: tab.id,
+        title: tab.title,
+        path: tab.path ?? tab.title,
+        isDirty: tab.isDirty ?? false,
+        isPinned: tab.isPinned ?? true,
+      },
+      options.openTab,
+    );
 
-    if (activeByProject[rawScope] !== tab.id) {
+    if (useWorkspaceStore.getState().activeByProject[rawScope] !== tab.id) {
       options.setActive(rawScope, tab.id);
     }
   }
@@ -96,7 +94,6 @@ export function useActiveDocument() {
   const hasBootstrapClient =
     typeof pagesService.bootstrap?.getEditorBootstrap === 'function';
 
-  // Pin initial ?file=... per bootstrapTargetId so subsequent tab switches never re-trigger /bootstrap
   const initialBootstrapRef = useRef<{ targetId: string; fileId: string | null }>({
     targetId: bootstrapTargetId,
     fileId,
@@ -121,7 +118,6 @@ export function useActiveDocument() {
       !bootstrapData,
   );
 
-  // Fallback project route resolution if bootstrap endpoint was unavailable/offline
   const { data: projectDocsData, isLoading: projectDocsLoading } = useQuery({
     queryKey: ['projects', projectId, 'docs'],
     queryFn: () => pagesService.docs.getProjectDocs(projectId!),
@@ -147,24 +143,23 @@ export function useActiveDocument() {
   const storeActiveFileId = storeActiveFilePage?.id ?? null;
   const scopedStoreActiveFileId = isStoreScopedToCurrentPage ? storeActiveFileId : null;
   const activeTabId = useWorkspaceStore((s) => {
-    if (pageId) {
-      return s.activeByProject[pageId] ?? null;
-    }
-    if (projectId) {
-      return s.activeByProject[projectId] ?? null;
-    }
+    if (pageId) return s.activeByProject[pageId] ?? null;
+    if (projectId) return s.activeByProject[projectId] ?? null;
     return null;
   });
 
-  // Synchronously resolve active file ID: in-memory active tab or scoped pageStore.activeFilePage takes precedence
   const rawResolvedFileId =
     activeTabId ||
     (scopedStoreActiveFileId && scopedStoreActiveFileId !== pageId
       ? scopedStoreActiveFileId
       : null) ||
     fileId;
+  const isRawFileTombstoned = Boolean(
+    rawResolvedFileId && sessionCoordinator.isDocDeleted(rawResolvedFileId),
+  );
   const resolvedFileId =
-    bootstrapData?.activeDoc.fallbackToRoot && rawResolvedFileId === fileId
+    (bootstrapData?.activeDoc.fallbackToRoot && rawResolvedFileId === fileId) ||
+    isRawFileTombstoned
       ? null
       : rawResolvedFileId;
 
@@ -184,12 +179,12 @@ export function useActiveDocument() {
     enabled: Boolean(pageId) && !bootstrapPending,
   });
 
-  const bootstrapRootMetaPage = useMemo(() => {
+  const bootstrapRootMetaPage = useMemo<Page | null>(() => {
     if (!bootstrapData) return null;
     const ws = bootstrapData.workspace;
     const resolvedRootProjectId = ws.spaceType === 'project' ? ws.spaceId : '';
     if (bootstrapData.activeDoc.id === ws.rootDocId) {
-      const page: Page = {
+      return {
         ...bootstrapData.activeDoc.page,
         id: ws.rootDocId,
         title: ws.mainFilePath || bootstrapData.activeDoc.page.title,
@@ -198,10 +193,9 @@ export function useActiveDocument() {
         mainFile: { id: ws.rootDocId, title: ws.mainFilePath || 'main.tex' },
         mainFileId: ws.rootDocId,
         rootPageId: ws.pageId || ws.rootDocId,
-      };
-      return page;
+      } satisfies Page;
     }
-    const page: Page = {
+    return {
       id: ws.rootDocId,
       title: ws.mainFilePath || 'main.tex',
       path: ws.mainFilePath,
@@ -210,15 +204,12 @@ export function useActiveDocument() {
       mainFile: { id: ws.rootDocId, title: ws.mainFilePath || 'main.tex' },
       mainFileId: ws.rootDocId,
       rootPageId: ws.pageId || ws.rootDocId,
-    };
-    return page;
+    } satisfies Page;
   }, [bootstrapData]);
 
   const serverFiles = serverFilesData ?? EMPTY_FILE_ARRAY;
   const parentPage =
-    serverPage ||
-    bootstrapRootMetaPage ||
-    (projectDocs.length > 0 ? projectDocs[0] : null);
+    serverPage || bootstrapRootMetaPage || (projectDocs.length > 0 ? projectDocs[0] : null);
   const childFiles = serverFiles;
 
   const parentProjectId =
@@ -242,24 +233,56 @@ export function useActiveDocument() {
     resolvedFileId === parentPage?.id ||
     Boolean(mainId && resolvedFileId === mainId);
 
-  // Clear stale ?file=... query param if backend bootstrap gracefully fell back to rootDoc
+  const activeFileId = !isResolvedMain && resolvedFileId ? resolvedFileId : null;
+  const activeFileQuery = useQuery({
+    ...pageQuery(activeFileId || ''),
+    enabled:
+      Boolean(activeFileId) &&
+      !bootstrapPending &&
+      !sessionCoordinator.isDocDeleted(activeFileId || ''),
+  });
+  const activeFileDoc = activeFileQuery.data;
+  const fileLoading = activeFileQuery.isLoading;
+  const isChildNotFound = Boolean(
+    activeFileId &&
+      parentPage &&
+      activeFileQuery.isError &&
+      ((activeFileQuery.error as { status?: number } | null)?.status === 404 ||
+        !lruDocumentCache.getModel(activeFileId)),
+  );
+
+  // Clear stale ?file=<deletedId> URL when bootstrap fell back, tombstone hit, or child 404'd
   useEffect(() => {
-    if (bootstrapData?.activeDoc.fallbackToRoot && fileId) {
+    if (
+      (bootstrapData?.activeDoc.fallbackToRoot && fileId) ||
+      (fileId && sessionCoordinator.isDocDeleted(fileId)) ||
+      isChildNotFound
+    ) {
+      const staleId = activeFileId || fileId;
+      if (staleId && isChildNotFound) {
+        if ((activeFileQuery.error as { status?: number } | null)?.status === 404) {
+          sessionCoordinator.markDocDeleted(staleId);
+        }
+        const ws = useWorkspaceStore.getState();
+        for (const pId of Object.keys(ws.tabsByProject)) {
+          ws.closeTab(pId, staleId);
+        }
+      }
       syncShallowFileUrlParam(null);
     }
-  }, [bootstrapData?.activeDoc.fallbackToRoot, fileId]);
-
-  // When a child file is active, query its complete content from server (hits bootstrap cache on initial load)
-  const activeFileId = !isResolvedMain && resolvedFileId ? resolvedFileId : null;
-  const { data: activeFileDoc, isLoading: fileLoading } = useQuery({
-    ...pageQuery(activeFileId || ''),
-    enabled: Boolean(activeFileId) && !bootstrapPending,
-  });
+  }, [
+    bootstrapData?.activeDoc.fallbackToRoot,
+    fileId,
+    isRawFileTombstoned,
+    isChildNotFound,
+    activeFileId,
+    activeFileQuery.error,
+  ]);
 
   const activeFile = useMemo(() => {
-    if (!resolvedFileId || isResolvedMain) return undefined;
+    if (!resolvedFileId || isResolvedMain || isChildNotFound) return undefined;
+    if (sessionCoordinator.isDocDeleted(resolvedFileId)) return undefined;
     if (activeFileDoc) return activeFileDoc;
-    // Check in-memory LRU document cache for instantaneous tab-switching (0ms)
     const cached = lruDocumentCache.getModel(resolvedFileId);
     if (cached && typeof cached.content === 'string') {
       const meta = childFiles.find((f) => f.id === resolvedFileId || f.title === resolvedFileId);
@@ -292,11 +315,22 @@ export function useActiveDocument() {
       return storeActiveFilePage;
     }
     return undefined;
-  }, [resolvedFileId, isResolvedMain, activeFileDoc, childFiles, isStoreScopedToCurrentPage, storeActiveFilePage]);
+  }, [
+    resolvedFileId,
+    isResolvedMain,
+    isChildNotFound,
+    activeFileDoc,
+    childFiles,
+    isStoreScopedToCurrentPage,
+    storeActiveFilePage,
+  ]);
 
-  // Keep LRU cache synchronized when active documents are loaded from server
   useEffect(() => {
-    if (activeFileDoc && activeFileDoc.id && typeof activeFileDoc.content === 'string') {
+    if (
+      activeFileDoc?.id &&
+      typeof activeFileDoc.content === 'string' &&
+      !sessionCoordinator.isDocDeleted(activeFileDoc.id)
+    ) {
       lruDocumentCache.registerModel(activeFileDoc.id, {
         content: activeFileDoc.content,
         filePath: activeFileDoc.path || activeFileDoc.title || 'untitled.tex',
@@ -312,7 +346,7 @@ export function useActiveDocument() {
   }, [activeFileDoc, effectiveProjectId, pageId]);
 
   useEffect(() => {
-    if (parentPage && parentPage.id && typeof parentPage.content === 'string') {
+    if (parentPage?.id && typeof parentPage.content === 'string') {
       lruDocumentCache.registerModel(parentPage.id, {
         content: parentPage.content,
         filePath: parentPage.path || parentPage.title || 'main.tex',
@@ -342,8 +376,7 @@ export function useActiveDocument() {
   const hydratedPageScopeRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const resolvedSpaceId =
-      bootstrapData?.workspace?.spaceId || effectiveProjectId || '';
+    const resolvedSpaceId = bootstrapData?.workspace?.spaceId || effectiveProjectId || '';
     if (resolvedSpaceId) setSpaceId(resolvedSpaceId);
     if (effectiveProjectId) setProjectId(effectiveProjectId);
     const canonicalPageId = bootstrapData?.workspace?.pageId || pageId;
@@ -351,10 +384,7 @@ export function useActiveDocument() {
     if (bootstrapData?.workspace) {
       const ws = bootstrapData.workspace;
       const normalizedWsMain = normalizeVirtualPath(ws.mainFilePath || '') || null;
-      setMainDocument({
-        rootDocId: ws.rootDocId ?? null,
-        mainFilePath: normalizedWsMain,
-      });
+      setMainDocument({ rootDocId: ws.rootDocId ?? null, mainFilePath: normalizedWsMain });
       latexDependencyGraph.setServerRootDoc(normalizedWsMain, ws.rootDocId ?? null);
     } else if (parentPage && !usePageStore.getState().mainFilePath) {
       const rawMainTitle =
@@ -364,10 +394,7 @@ export function useActiveDocument() {
       const normalizedFallback = normalizeVirtualPath(rawMainTitle || '') || null;
       const resolvedFallbackId = mainId || parentPage.id || null;
       if (normalizedFallback) {
-        setMainDocument({
-          rootDocId: resolvedFallbackId,
-          mainFilePath: normalizedFallback,
-        });
+        setMainDocument({ rootDocId: resolvedFallbackId, mainFilePath: normalizedFallback });
         latexDependencyGraph.setServerRootDoc(normalizedFallback, resolvedFallbackId);
       }
     }
@@ -383,7 +410,6 @@ export function useActiveDocument() {
     setMainDocument,
   ]);
 
-  // Synchronize VFS file tree to workspace coordinator and initiate deferred symbols index
   useEffect(() => {
     if (!serverFiles && !parentPage) return;
     const allFiles: Array<{ id: string; title?: string; name?: string; path?: string; content?: unknown }> = [
@@ -395,13 +421,9 @@ export function useActiveDocument() {
     if (allFiles.length > 0) {
       workspaceCoordinator.initProjectSymbols(allFiles, effectiveProjectId || pageId || undefined);
     }
-    const targetSymbolScope =
-      bootstrapData?.workspace.pageId || pageId || effectiveProjectId;
+    const targetSymbolScope = bootstrapData?.workspace.pageId || pageId || effectiveProjectId;
     if (targetSymbolScope) {
-      if (
-        bootstrapData?.symbols &&
-        !bootstrapData.degradedBranches.includes('symbols')
-      ) {
+      if (bootstrapData?.symbols && !bootstrapData.degradedBranches.includes('symbols')) {
         latexSymbolsIndex.hydrateFromDto(bootstrapData.symbols, targetSymbolScope);
       } else if (!latexSymbolsIndex.hasHydratedProject(targetSymbolScope)) {
         latexSymbolsIndex.refreshFromServer(targetSymbolScope, 50);
@@ -409,7 +431,6 @@ export function useActiveDocument() {
     }
   }, [serverFiles, parentPage, effectiveProjectId, pageId, bootstrapData]);
 
-  // Hydrate persisted per-page tabs + per-window session split state on Page mount/F5 reload
   useEffect(() => {
     if (!pageId || !parentPage) return;
     const scopeKey = `${pageId}:${parentPage.id}`;
@@ -418,49 +439,38 @@ export function useActiveDocument() {
 
     const configuredMain = usePageStore.getState().mainFilePath || DEFAULT_MAIN_FILE;
     const resolvedTitle = (parentPage.title || '').trim() || configuredMain;
+    const safeUrlFile =
+      fileId && !sessionCoordinator.isDocDeleted(fileId) ? fileId : null;
     hydratePageTabs(pageId, {
       rootDocId: parentPage.id,
       rootTitle: resolvedTitle,
-      urlFileId: fileId,
+      urlFileId: safeUrlFile,
     });
   }, [pageId, parentPage, fileId, hydratePageTabs]);
+
+  const effectiveIsMain = isResolvedMain || isChildNotFound;
 
   useEffect(() => {
     if (!parentPage) return;
 
     const pageStore = usePageStore.getState();
-    if (pageStore.currentPage !== parentPage) {
-      setCurrentPage?.(parentPage);
-    }
-    if (pageId && pageStore.rootPageId !== pageId) {
-      setRootPageId?.(pageId);
-    }
+    if (pageStore.currentPage !== parentPage) setCurrentPage?.(parentPage);
+    if (pageId && pageStore.rootPageId !== pageId) setRootPageId?.(pageId);
 
-    if (isResolvedMain) {
-      if (pageStore.activeFilePage !== parentPage) {
-        setActiveFilePage?.(parentPage);
-      }
-      if (pageStore.activeDocId !== parentPage.id) {
-        setActiveDocId?.(parentPage.id);
-      }
+    if (effectiveIsMain) {
+      if (pageStore.activeFilePage !== parentPage) setActiveFilePage?.(parentPage);
+      if (pageStore.activeDocId !== parentPage.id) setActiveDocId?.(parentPage.id);
 
       const configuredMain = usePageStore.getState().mainFilePath || DEFAULT_MAIN_FILE;
-      const rawTitle = (parentPage.title || '').trim();
-      const resolvedTitle = !rawTitle ? configuredMain : rawTitle;
-
+      const resolvedTitle = (parentPage.title || '').trim() || configuredMain;
       syncWorkspaceTabs(
         [pageId || projectId],
         { id: parentPage.id, title: resolvedTitle },
-        { onlyIfUninitialized: true, openTab, setActive },
+        { onlyIfUninitialized: !isChildNotFound, openTab, setActive },
       );
     } else if (activeFile) {
-      if (pageStore.activeFilePage !== activeFile) {
-        setActiveFilePage?.(activeFile);
-      }
-      if (pageStore.activeDocId !== activeFile.id) {
-        setActiveDocId?.(activeFile.id);
-      }
-
+      if (pageStore.activeFilePage !== activeFile) setActiveFilePage?.(activeFile);
+      if (pageStore.activeDocId !== activeFile.id) setActiveDocId?.(activeFile.id);
       syncWorkspaceTabs(
         [pageId || projectId],
         { id: activeFile.id, title: activeFile.title, path: activeFile.path },
@@ -468,7 +478,8 @@ export function useActiveDocument() {
       );
     }
   }, [
-    isResolvedMain,
+    effectiveIsMain,
+    isChildNotFound,
     resolvedFileId,
     pageId,
     projectId,
@@ -482,40 +493,39 @@ export function useActiveDocument() {
     setActive,
   ]);
 
-  const selectFile = useCallback((targetFileId: string) => {
-    const isTargetMain =
-      targetFileId === pageId ||
-      targetFileId === parentPage?.id ||
-      (mainId && targetFileId === mainId);
+  const selectFile = useCallback(
+    (targetFileId: string) => {
+      const isTargetMain =
+        targetFileId === pageId ||
+        targetFileId === parentPage?.id ||
+        (mainId && targetFileId === mainId);
+      const targetTabId = isTargetMain ? pageId : targetFileId;
+      const targetFile = isTargetMain
+        ? parentPage
+        : childFiles.find((f) => f.id === targetFileId || f.title === targetFileId);
+      const configuredMain = usePageStore.getState().mainFilePath || DEFAULT_MAIN_FILE;
+      const targetTitle = targetFile?.title || (isTargetMain ? configuredMain : targetFileId);
 
-    const targetTabId = isTargetMain ? pageId : targetFileId;
-    const targetFile = isTargetMain
-      ? parentPage
-      : childFiles.find((f) => f.id === targetFileId || f.title === targetFileId);
-
-    const configuredMain = usePageStore.getState().mainFilePath || DEFAULT_MAIN_FILE;
-    const targetTitle = targetFile?.title || (isTargetMain ? configuredMain : targetFileId);
-
-    syncWorkspaceTabs(
-      [pageId || projectId],
-      { id: targetTabId, title: targetTitle },
-      { openTab, setActive },
-    );
-
-    // Shallow history URL update: 0ms latency, eliminates Next.js router transitions
-    syncShallowFileUrlParam(isTargetMain ? null : targetFileId);
-  }, [pageId, parentPage, mainId, childFiles, openTab, setActive, projectId]);
+      syncWorkspaceTabs(
+        [pageId || projectId],
+        { id: targetTabId, title: targetTitle },
+        { openTab, setActive },
+      );
+      syncShallowFileUrlParam(isTargetMain ? null : targetFileId);
+    },
+    [pageId, parentPage, mainId, childFiles, openTab, setActive, projectId],
+  );
 
   const selectedAsset = usePageStore((s) => s.selectedAsset);
   const isAssetTab = activeTabId?.startsWith('asset:') || false;
-  const activePage = isResolvedMain ? parentPage : (activeFile || null);
+  const activePage = effectiveIsMain ? parentPage : (activeFile || parentPage || null);
   const displayPage = isAssetTab ? null : activePage;
 
   const isDocumentLoading =
     bootstrapPending ||
     (Boolean(projectId && !directPageId) && projectDocsLoading) ||
     (parentLoading && !parentPage) ||
-    (Boolean(activeFileId) && !activeFile && fileLoading);
+    (Boolean(activeFileId) && !activeFile && !isChildNotFound && fileLoading);
 
   return {
     parentPage,
@@ -527,7 +537,7 @@ export function useActiveDocument() {
     selectFile,
     activePageId,
     pageId,
-    fileId: resolvedFileId,
+    fileId: effectiveIsMain ? null : resolvedFileId,
     isAssetTab,
     selectedAsset,
     projectId: effectiveProjectId,

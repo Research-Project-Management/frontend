@@ -525,7 +525,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
           id: 'retraction-check',
         });
       } else if (data.isRetracted) {
-        toast.error('Retraction detected!', {
+        toast.error('Retraction detected', {
           description: `This publication was flagged as ${data.nature || 'retracted'}.`,
           id: 'retraction-check',
         });
@@ -543,7 +543,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
     onSuccess: (res) => {
       invalidateRetraction(queryClient, spaceId);
       if (res.newlyRetracted > 0) {
-        toast.warning(`Scan completed: ${res.newlyRetracted} retracted item(s) found!`, {
+        toast.warning(`Scan completed: ${res.newlyRetracted} retracted item(s) found`, {
           description: `Scanned ${res.scanned} publications in this library.`,
           id: 'retraction-scan',
         });
@@ -579,7 +579,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
     onSuccess: (res) => {
       invalidateRetraction(queryClient, spaceId);
       if (res.newlyRetracted > 0) {
-        toast.warning(`Retraction sync: ${res.newlyRetracted} retracted item(s) found!`, {
+        toast.warning(`Retraction sync: ${res.newlyRetracted} retracted item(s) found`, {
           description: `Scanned ${res.scanned} publications in this library.`,
           id: 'retraction-sync',
         });

@@ -114,7 +114,7 @@ export function ImportDocumentModal({
       );
 
       await queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Document converted and imported successfully', { id: toastId });
+      toast.success('Document imported', { id: toastId });
       setIsOpen(false);
       setSelectedFile(null);
 

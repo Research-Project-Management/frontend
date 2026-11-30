@@ -55,7 +55,7 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
                   </div>
                 </td>
                 <td className="px-3 py-0 align-middle text-12 text-muted-foreground truncate">
-                  {page.author?.name || 'Author'}
+                  {page.author?.name?.trim() || '—'}
                 </td>
                 <td className="px-3 py-0 align-middle text-12 text-muted-foreground">
                   {page.deletedAt || page.updatedAt

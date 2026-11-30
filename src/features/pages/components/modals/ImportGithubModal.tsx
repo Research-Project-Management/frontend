@@ -141,7 +141,7 @@ export function ImportGithubModal({
           refetchRepos();
         }
       }, 1000);
-    } catch {
+    } catch (_err) {
       setIsConnecting(false);
       toast.error('Failed to initiate GitHub OAuth authorization.');
     }
@@ -161,7 +161,7 @@ export function ImportGithubModal({
       });
 
       await queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success(`Repository ${selectedRepo} imported successfully`, { id: toastId });
+      toast.success(`Imported ${selectedRepo}`, { id: toastId });
       setIsOpen(false);
       setSelectedRepo(null);
 
@@ -208,9 +208,9 @@ export function ImportGithubModal({
               <FolderGit2 className="size-5" />
             </div>
             <div className="space-y-1 max-w-sm">
-              <h4 className="text-12 font-semibold text-foreground">Connect your GitHub Account</h4>
+              <h4 className="text-12 font-semibold text-foreground">Connect GitHub</h4>
               <p className="text-11 text-muted-foreground leading-relaxed">
-                Connect your GitHub profile to access your public and private academic repositories for instant cloning.
+                Connect GitHub to import a repository as a page.
               </p>
             </div>
             <Button
@@ -286,7 +286,7 @@ export function ImportGithubModal({
                         className={cn(
                           'w-full text-left px-3 py-2 text-12 flex items-center justify-between transition-colors cursor-pointer relative before:absolute before:-inset-0.5 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
                           isSelected
-                            ? 'bg-primary text-primary-foreground font-medium'
+                            ? 'bg-muted text-foreground font-medium'
                             : 'hover:bg-muted/50 text-foreground'
                         )}
                       >

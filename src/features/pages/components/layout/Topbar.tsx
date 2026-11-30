@@ -4,7 +4,7 @@ import React, { useState, useRef, useMemo } from 'react';
 import {
   Search,
   X,
-  Columns3,
+  LayoutGrid,
   AlignJustify,
   ListFilter,
   Check,
@@ -58,7 +58,7 @@ export interface TopbarProps {
 }
 
 const VIEW_OPTIONS = [
-  { id: 'grid' as const, label: 'Board view', icon: Columns3 },
+  { id: 'grid' as const, label: 'Grid view', icon: LayoutGrid },
   { id: 'list' as const, label: 'List view', icon: AlignJustify },
 ] as const;
 
@@ -131,8 +131,8 @@ export function Topbar({
             <Tag
               className="size-4 shrink-0"
               style={{
-                color: selectedLabel.color || '#0969DA',
-                fill: `${selectedLabel.color || '#0969DA'}25`,
+                color: selectedLabel.color || 'var(--primary)',
+                fill: `color-mix(in srgb, ${selectedLabel.color || 'var(--primary)'} 15%, transparent)`,
               }}
               strokeWidth={1.75}
             />
@@ -294,7 +294,7 @@ export function Topbar({
             >
               {filteredLabels.map((label) => {
                 const isSelected = activeLabelIds.includes(label.id);
-                const color = label.color || '#0969DA';
+                const color = label.color || 'var(--primary)';
                 return (
                   <div
                     key={label.id}

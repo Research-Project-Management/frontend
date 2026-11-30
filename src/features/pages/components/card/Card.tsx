@@ -246,7 +246,7 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
           </div>
 
           <p className="text-12 text-muted-foreground line-clamp-2 leading-relaxed min-h-[2rem]">
-            {snippet || 'Academic LaTeX manuscript page.'}
+            {snippet || 'No content yet'}
           </p>
         </div>
 
@@ -257,14 +257,14 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
               const labelObj = typeof label === 'object' && label !== null ? label : null;
               const labelId = labelObj?.id || (typeof label === 'string' ? label : `label-${idx}`);
               const labelName = labelObj?.name || (typeof label === 'string' ? label : '');
-              const labelColor = labelObj?.color || '#0969DA';
+              const labelColor = labelObj?.color || 'var(--primary)';
               return (
                 <span
                   key={labelId}
                   className="inline-flex items-center gap-1 h-5 px-1.5 rounded-sm text-11 font-medium border shrink-0 transition-colors"
                   style={{
-                    backgroundColor: `${labelColor}12`,
-                    borderColor: `${labelColor}30`,
+                    backgroundColor: `color-mix(in srgb, ${labelColor} 8%, transparent)`,
+                    borderColor: `color-mix(in srgb, ${labelColor} 20%, transparent)`,
                     color: labelColor,
                   }}
                   title={labelName}
@@ -285,22 +285,28 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
         {/* Card Footer: Author + Formatted Date */}
         <div className="flex items-center justify-between pt-2 border-t border-border/50 text-11 text-muted-foreground">
           <div className="flex items-center gap-1.5 min-w-0 max-w-[130px]">
-            {page.author?.avatar ? (
-              <img
-                src={page.author.avatar}
-                alt={authorName || ''}
-                className="size-4.5 rounded-full object-cover shrink-0 ring-1 ring-border/50"
-              />
+            {authorName?.trim() ? (
+              <>
+                {page.author?.avatar ? (
+                  <img
+                    src={page.author.avatar}
+                    alt={authorName}
+                    className="size-4.5 rounded-full object-cover shrink-0 ring-1 ring-border/50"
+                  />
+                ) : (
+                  <span className="size-4.5 rounded-full bg-muted text-muted-foreground ring-1 ring-border/50 text-10 font-mono font-medium flex items-center justify-center shrink-0">
+                    {authorName.trim().charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="truncate text-foreground/80 font-medium">{authorName.trim()}</span>
+              </>
             ) : (
-              <span className="size-4.5 rounded-full bg-muted text-muted-foreground ring-1 ring-border/50 text-10 font-mono font-medium flex items-center justify-center shrink-0">
-                {(authorName || 'A').charAt(0).toUpperCase()}
-              </span>
+              <span className="text-muted-foreground/60">—</span>
             )}
-            <span className="truncate text-foreground/80 font-medium">{authorName || 'Anonymous'}</span>
           </div>
 
           <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
-            {page.updatedAt ? formatDate(page.updatedAt) : '-'}
+            {page.updatedAt ? formatDate(page.updatedAt) : '—'}
           </span>
         </div>
       </div>
@@ -310,10 +316,9 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent onClick={(e) => e.stopPropagation()} className="w-[95vw] sm:max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete page?</AlertDialogTitle>
+            <AlertDialogTitle>Move page to Trash?</AlertDialogTitle>
             <AlertDialogDescription className="text-xs">
-              Are you sure you want to delete{' '}
-              <span className="font-medium text-foreground">&ldquo;{page.title}&rdquo;</span>? This action cannot be undone.
+              <span className="font-medium text-foreground">&ldquo;{page.title}&rdquo;</span> will be moved to Trash and can be restored anytime.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -329,7 +334,7 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
                 setConfirmDeleteOpen(false);
               }}
             >
-              Delete
+              Move to Trash
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

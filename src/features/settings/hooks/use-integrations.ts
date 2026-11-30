@@ -83,7 +83,7 @@ export function useIntegrations() {
         queryClient.invalidateQueries({ queryKey: ['github-link'] });
       }
       if (result.success) {
-        toast.success(`Successfully connected ${provider.toUpperCase()}!`);
+        toast.success(`Connected ${provider.toUpperCase()}`);
       }
     },
     onError: (err: unknown) => {
@@ -111,7 +111,7 @@ export function useIntegrations() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['remote-collections', 'zotero'] });
-      toast.success(result.accountName ? `Connected to ${result.accountName}` : 'Successfully connected to Zotero!');
+      toast.success(result.accountName ? `Connected to ${result.accountName}` : 'Connected to Zotero');
     },
     onError: (err: unknown) => {
       toast.error(`Connection failed: ${getErrorMessage(err) || 'Unknown error'}`);
@@ -158,7 +158,7 @@ export function useSyncCollection() {
     },
     onSuccess: (data) => {
       toast.success(
-        `Successfully synced ${data.collectionName} to ${data.targetBibFile}!`,
+        `Synced ${data.collectionName} to ${data.targetBibFile}`,
       );
       queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });

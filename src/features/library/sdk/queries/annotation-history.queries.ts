@@ -1,7 +1,6 @@
 'use client';
 
 import type { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { AnnotationsService } from '../clients/annotations.client';
 import { annotationKeys } from '@/features/library/sdk/query-keys';
 import type { ReaderAnnotation } from '@/features/library/types/reader.types';
@@ -79,7 +78,6 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       });
       ctx.updateUndoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateRedoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
-      toast.success('Undid annotation creation', { id: 'reader-history-action', duration: 1500 });
     },
     redo: async (entry, ctx) => {
       const targetAttId = entry.attachmentId || ctx.effectiveAttachmentId;
@@ -104,7 +102,6 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       });
       ctx.updateRedoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateUndoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
-      toast.success('Restored annotation', { id: 'reader-history-action', duration: 1500 });
     },
   },
   update: {
@@ -137,7 +134,6 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       await ctx.qc.invalidateQueries({ queryKey: annotationKeys.byAttachment(ctx.spaceId, targetAttId) });
       ctx.updateUndoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateRedoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
-      toast.success('Reverted annotation edit', { id: 'reader-history-action', duration: 1500 });
     },
     redo: async (entry, ctx) => {
       const targetAttId = entry.attachmentId || ctx.effectiveAttachmentId;
@@ -167,7 +163,6 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       await ctx.qc.invalidateQueries({ queryKey: annotationKeys.byAttachment(ctx.spaceId, targetAttId) });
       ctx.updateRedoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateUndoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
-      toast.success('Re-applied annotation edit', { id: 'reader-history-action', duration: 1500 });
     },
   },
   delete: {
@@ -189,14 +184,12 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       await executeAnnotationBatchSync(ctx.qc, ctx.spaceId, ctx.effectiveAttachmentId, { upserts, deletes: [] });
       ctx.updateUndoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateRedoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
-      toast.success(`Restored ${entry.items.length} annotation${entry.items.length > 1 ? 's' : ''}`, { id: 'reader-history-action', duration: 1500 });
     },
     redo: async (entry, ctx) => {
       const deletes = entry.items.map((a) => a.id);
       await executeAnnotationBatchSync(ctx.qc, ctx.spaceId, ctx.effectiveAttachmentId, { upserts: [], deletes });
       ctx.updateRedoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateUndoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
-      toast.success(`Re-deleted ${deletes.length} annotation${deletes.length > 1 ? 's' : ''}`, { id: 'reader-history-action', duration: 1500 });
     },
   },
   color: {
@@ -235,7 +228,6 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       });
       ctx.updateUndoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateRedoStack((prev) => [...prev.slice(-19), { ...entry, items: liveItems, timestamp: Date.now() }]);
-      toast.success('Reverted color change', { id: 'reader-history-action', duration: 1500 });
     },
     redo: async (entry, ctx) => {
       const existing =
@@ -268,7 +260,6 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       });
       ctx.updateRedoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateUndoStack((prev) => [...prev.slice(-19), { ...entry, items: liveItems, timestamp: Date.now() }]);
-      toast.success('Re-applied color change', { id: 'reader-history-action', duration: 1500 });
     },
   },
 };

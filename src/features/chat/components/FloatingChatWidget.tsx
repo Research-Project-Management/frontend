@@ -15,9 +15,7 @@ import {
   FolderGit2,
   Loader2,
   UserPlus,
-  Paperclip,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useConversations, useInfiniteMessages, useSendMessage, useChatBadgeCounts } from '../hooks/use-chat-queries';
@@ -513,21 +511,6 @@ function FloatingConversationView({
 
       {/* Input */}
       <div className="p-2 border-t border-border bg-background flex items-center gap-1.5 shrink-0">
-        <Tooltip delayDuration={150}>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => toast.info('File attachment feature is currently in development')}
-              className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
-              aria-label="Attachments"
-            >
-              <Paperclip className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">Attach file</TooltipContent>
-        </Tooltip>
         <input
           type="text"
           value={content}

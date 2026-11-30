@@ -38,7 +38,7 @@ export const useResetPassword = () => {
     setError(null);
     try {
       await resetPassword(token, data.password);
-      toast.success('Password updated successfully! Please sign in with your new password.');
+      toast.success('Password updated — sign in with your new password');
       router.push('/login');
     } catch (err: unknown) {
       const message = getErrorMessage(err) || 'Failed to reset password. The link may have expired.';

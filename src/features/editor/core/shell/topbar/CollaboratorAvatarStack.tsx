@@ -35,7 +35,7 @@ import {
   type CollaboratorPresenceInfo,
 } from '@/features/editor/core/hooks/useCollaboration';
 import { getCollaboratorColor } from '@/features/editor/core/collaboration/CollaboratorCursors';
-import { aggregateCollaboratorPresences, type AggregatedCollaboratorUser } from '@/features/editor/domain/collaboration/presence-aggregation';
+import { aggregateCollaboratorPresences } from '@/features/editor/domain/collaboration/presence-aggregation';
 import { getCachedUser } from '@/features/auth/services/auth.service';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
@@ -166,7 +166,7 @@ export function CollaboratorAvatarStack({
                 {c.tabCount > 1 && (
                   <span
                     title={`${c.tabCount} active browser tabs`}
-                    className="absolute -top-1 -right-1 z-20 flex h-3.5 min-w-[14px] items-center justify-center rounded-sm bg-primary px-0.5 text-9 font-semibold text-primary-foreground shadow-xs ring-1 ring-background"
+                    className="absolute -top-1 -right-1 z-20 flex h-3.5 min-w-[14px] items-center justify-center rounded-sm bg-primary px-0.5 text-9 font-semibold text-primary-foreground ring-1 ring-background"
                   >
                     {c.tabCount}
                   </span>

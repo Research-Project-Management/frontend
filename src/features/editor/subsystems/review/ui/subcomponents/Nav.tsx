@@ -38,6 +38,9 @@ export interface ReviewHeaderProps {
   onLoadMoreResolved?: () => void;
   onResolvedPopoverOpenChange?: (open: boolean) => void;
   currentFileName?: string;
+  currentUserId?: string;
+  scope?: ReviewScope;
+  fileNamesById?: ReadonlyMap<string, string>;
   onReopenComment?: (commentId: string) => void;
   onDeleteComment?: (commentId: string) => void;
   onClose?: () => void;
@@ -51,6 +54,9 @@ export function ReviewHeader({
   onLoadMoreResolved,
   onResolvedPopoverOpenChange,
   currentFileName = 'main.tex',
+  currentUserId,
+  scope = 'current',
+  fileNamesById,
   onReopenComment,
   onDeleteComment,
   onClose,
@@ -127,6 +133,17 @@ export function ReviewHeader({
                 {resolvedComments.map((c) => {
                   const authorName = c.author?.name || 'Collaborator';
                   const initial = authorName.charAt(0).toUpperCase();
+                  const commentOwnerId =
+                    c.userId || c.author?.id || c.authorId || c.createdById;
+                  const canDelete = Boolean(
+                    onDeleteComment &&
+                      currentUserId &&
+                      commentOwnerId === currentUserId,
+                  );
+                  const resolvedSourceFile =
+                    fileNamesById?.get(c.page) ||
+                    fileNamesById?.get(c.projectPageId) ||
+                    (scope === 'current' ? currentFileName : undefined);
                   return (
                     <div
                       key={c.id}
@@ -134,7 +151,18 @@ export function ReviewHeader({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-11 text-muted-foreground truncate">
-                          From <span className="font-medium text-foreground">{currentFileName}</span>
+                          {resolvedSourceFile ? (
+                            <>
+                              From{' '}
+                              <span className="font-medium text-foreground">
+                                {resolvedSourceFile}
+                              </span>
+                            </>
+                          ) : c.line != null ? (
+                            `Line ${c.line}`
+                          ) : (
+                            'Resolved comment'
+                          )}
                         </span>
                         <div className="flex items-center gap-1 shrink-0">
                           {onReopenComment && (
@@ -148,7 +176,7 @@ export function ReviewHeader({
                               <RotateCcw className="size-3.5" />
                             </button>
                           )}
-                          {onDeleteComment && (
+                          {canDelete && onDeleteComment && (
                             <button
                               type="button"
                               onClick={() => onDeleteComment(c.id)}
@@ -163,7 +191,7 @@ export function ReviewHeader({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-10 font-semibold text-primary shrink-0">
+                        <span className="flex size-5 items-center justify-center rounded-full bg-muted border border-border text-10 font-semibold text-foreground shrink-0">
                           {initial}
                         </span>
                         <div className="min-w-0 leading-tight">
@@ -180,7 +208,7 @@ export function ReviewHeader({
                         <MentionRenderer content={c.content} />
                       </div>
 
-                      <div className="border-l-2 border-warning pl-2 text-11 italic text-muted-foreground">
+                      <div className="rounded-sm border border-border bg-muted/40 px-2.5 py-1.5 text-11 italic text-muted-foreground">
                         Marked as resolved
                       </div>
                     </div>
@@ -224,8 +252,8 @@ export function ReviewBottomNav({ scope, onScopeChange }: ReviewBottomNavProps) 
         className={cn(
           'relative flex flex-1 flex-col items-center justify-center gap-1 h-full transition-colors cursor-pointer text-xs font-medium',
           scope === 'current'
-            ? 'text-primary font-semibold'
-            : 'text-muted-foreground hover:text-foreground',
+            ? 'bg-muted/60 text-foreground font-semibold'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted/40',
         )}
       >
         {scope === 'current' && (
@@ -242,8 +270,8 @@ export function ReviewBottomNav({ scope, onScopeChange }: ReviewBottomNavProps) 
         className={cn(
           'relative flex flex-1 flex-col items-center justify-center gap-1 h-full transition-colors cursor-pointer text-xs font-medium',
           scope === 'overview'
-            ? 'text-primary font-semibold'
-            : 'text-muted-foreground hover:text-foreground',
+            ? 'bg-muted/60 text-foreground font-semibold'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted/40',
         )}
       >
         {scope === 'overview' && (
@@ -266,7 +294,7 @@ export interface EmptyReviewStateProps {
 
 export function EmptyReviewState({
   title = 'No comments or suggestions',
-  subtitle = 'No one has commented or left any suggestions yet.',
+  subtitle = 'Select text in the editor to add a comment, or turn on Track changes to suggest edits.',
   action,
 }: EmptyReviewStateProps) {
   return (

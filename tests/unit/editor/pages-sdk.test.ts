@@ -19,6 +19,10 @@ import * as providerPool from '@/features/editor/sdk/realtime/provider-pool';
 import { gitApi } from '@/features/editor/sdk/pages/git.client';
 import { templatesApi } from '@/features/editor/sdk/pages/templates.client';
 import { suggestLatexFix } from '@/features/editor/sdk/pages.service';
+import { fixLatexError } from '@/features/editor/domain/ai/ai-error-assist';
+import { generateLatexTable } from '@/features/editor/domain/latex/table-matrix';
+import { stripEquationEnv } from '@/features/editor/subsystems/insert/ui/EquationModal';
+import { scanRetractedCitations } from '@/features/editor/subsystems/diagnostics/model/latex-linter-core';
 import type { EditorBootstrapResponseDto } from '@/features/editor/sdk/pages/types';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -625,11 +629,12 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
 
       const itemFix = await suggestLatexFix({
         errorMessage: "LaTeX Error: Something's wrong--perhaps a missing \\item",
-        errorLine: 40,
+        errorLine: 2,
         surroundingCode: '\\begin{itemize}\nThis is text without item\n\\end{itemize}',
       });
       expect(itemFix.confidence).toBe('high');
-      expect(itemFix.fixedSnippet).toContain('\\item');
+      expect(itemFix.isOfflineFallback).toBe(true);
+      expect(itemFix.fixedSnippet).toBe('\\item This is text without item');
 
       const mismatchFix = await suggestLatexFix({
         errorMessage: '\\begin{figure} ended by \\end{table}',
@@ -637,8 +642,86 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
         surroundingCode: '\\begin{figure}\n\\includegraphics{pic.png}\n\\end{table}',
       });
       expect(mismatchFix.confidence).toBe('high');
+      expect(mismatchFix.isOfflineFallback).toBe(true);
       expect(mismatchFix.explanation).toContain('Mismatched environment');
       expect(mismatchFix.fixedSnippet).toBe('\\end{figure}');
+    });
+
+    it('always calls /api/ai/editor-chat/sync first and avoids false package/unicode clobbering', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        jsonResponse({
+          content: JSON.stringify({
+            explanation: 'Add graphicx to preamble for \\includegraphics.',
+            originalSnippet: '\\includegraphics{plot.png}',
+            fixedSnippet: '\\usepackage{graphicx}',
+          }),
+        }),
+      );
+
+      const llmResult = await suggestLatexFix({
+        errorMessage: 'Undefined control sequence. \\includegraphics',
+        errorLine: 10,
+        detail: '\\includegraphics',
+      });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/api/ai/editor-chat/sync');
+      expect(llmResult.isOfflineFallback).toBe(false);
+      expect(llmResult.fixedSnippet).toBe('\\usepackage{graphicx}');
+
+      const unknownMacroInEnv = fixLatexError({
+        errorMessage: 'Undefined control sequence.',
+        errorLine: 3,
+        detail: 'l.3 \\mycustommacro',
+        surroundingCode: '\\begin{figure}\n\\mycustommacro\n\\end{figure}',
+      });
+      expect(unknownMacroInEnv.fixedSnippet).toBe('');
+
+      const unicodeErr = fixLatexError({
+        errorMessage: 'Package inputenc Error: Unicode character α not set up for use with LaTeX.',
+        errorLine: 18,
+        surroundingCode: 'Greek symbol α here',
+      });
+      expect(unicodeErr.startLine).toBe(18);
+      expect(unicodeErr.fixedSnippet).toBe('');
+      expect(unicodeErr.explanation).toContain('XeLaTeX');
+
+      const uncaptionedTable = generateLatexTable({
+        rows: 1,
+        cols: 2,
+        headers: ['A', 'B'],
+        data: [['1', '2']],
+        alignments: ['c', 'c'],
+        style: 'booktabs',
+        caption: '',
+        label: 'tab:orphan',
+      });
+      expect(uncaptionedTable).not.toContain('\\label{tab:orphan}');
+
+      const captionedTable = generateLatexTable({
+        rows: 1,
+        cols: 2,
+        headers: ['A', 'B'],
+        data: [['1', '2']],
+        alignments: ['c', 'c'],
+        style: 'booktabs',
+        caption: 'Results',
+        label: 'tab:results',
+      });
+      expect(captionedTable).toContain('\\caption{Results}');
+      expect(captionedTable).toContain('\\label{tab:results}');
+
+      expect(stripEquationEnv('\\[ \\begin{align*} a &= b \\label{eq:1} \\end{align*} \\]')).toBe(
+        '\\begin{aligned} a &= b  \\end{aligned}',
+      );
+      expect(stripEquationEnv('$$E = mc^2$$')).toBe('E = mc^2');
+
+      const retractedDiags = scanRetractedCitations(
+        'See \\cite{bad2022}.',
+        new Map([['bad2022', { title: 'Flawed Study', reason: 'Data fabrication' }]]),
+      );
+      expect(retractedDiags).toHaveLength(1);
+      expect(retractedDiags[0]?.message).toContain("Retracted publication: 'bad2022'");
+      expect(retractedDiags[0]?.message).not.toContain('CRITICAL ACADEMIC WARNING');
     });
   });
 });

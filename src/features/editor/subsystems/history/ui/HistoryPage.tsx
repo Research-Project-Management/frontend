@@ -370,6 +370,11 @@ export function HistoryPage({
             onRetry={() => void actions.refetchSnapshot()}
             activeFile={state.activeFile}
             version={state.targetVersion}
+            versionLabel={
+              targetVersionMeta?.labels?.[0]?.label?.trim()
+                ? `"${targetVersionMeta.labels[0].label.trim()}"`
+                : targetTimeLabel
+            }
             isRestoring={actions.restoreFile.isPending}
             confirmRestore={state.confirmFileRestore}
             onConfirmRestoreChange={state.setConfirmFileRestore}
@@ -390,7 +395,7 @@ export function HistoryPage({
           onSelectVersion={(v, shiftKey) => state.selectVersion(v, shiftKey)}
           onCompareFromVersion={(v) => state.compareFromVersion(v, actions.versions)}
           onClearCustomCompare={state.clearCustomCompare}
-          onAddLabel={(version, label) => actions.addLabel.mutate({ version, label })}
+          onAddLabel={(version, label) => actions.addLabel.mutateAsync({ version, label })}
           onDeleteLabel={(labelId) => actions.deleteLabel.mutate(labelId)}
           onDownloadVersion={(v) => void actions.downloadZip(v)}
           onRestoreVersion={(v) => {

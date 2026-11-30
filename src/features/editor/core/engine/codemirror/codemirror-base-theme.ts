@@ -113,11 +113,11 @@ export const editorBaseTheme = EditorView.theme({
   },
   '.cm-fold-marker.cm-fold-closed': {
     opacity: '1',
-    color: 'var(--primary, #0969DA)',
+    color: 'var(--primary)',
   },
   '.cm-fold-marker.cm-fold-closed:hover': {
     opacity: '1 !important',
-    backgroundColor: 'var(--muted, rgba(125, 125, 125, 0.2))',
+    backgroundColor: 'var(--muted)',
   },
   '.cm-foldGutter span': {
     display: 'inline-flex',
@@ -134,15 +134,15 @@ export const editorBaseTheme = EditorView.theme({
     lineHeight: '1',
     padding: '0 4px',
     margin: '0 2px',
-    border: '1px solid var(--border, #d0d7de)',
+    border: '1px solid var(--border)',
     borderRadius: '3px',
-    backgroundColor: 'var(--muted, #f6f8fa)',
-    color: 'var(--muted-foreground, #57606a)',
+    backgroundColor: 'var(--muted)',
+    color: 'var(--muted-foreground)',
     fontSize: '0.85em',
     cursor: 'pointer',
   },
   '.cm-activeLineGutter': {
-    color: 'var(--primary, #0969DA)',
+    color: 'var(--primary)',
     fontWeight: '600',
   },
   '.cm-panels': {
@@ -175,7 +175,7 @@ export const editorBaseTheme = EditorView.theme({
     outline: 'none',
   },
   '.cm-panel.cm-search input:focus': {
-    borderColor: 'var(--primary, #0969DA)',
+    borderColor: 'var(--primary)',
   },
   '.cm-panel.cm-search button': {
     backgroundColor: 'var(--muted)',
@@ -214,13 +214,8 @@ export const editorBaseTheme = EditorView.theme({
 });
 
 const FONT_STACK_MAP: Record<string, string> = {
-  opendyslexic: 'OpenDyslexic, OpenDyslexicMono',
-  fira: 'Fira Code',
-  jetbrains: 'JetBrains Mono',
-  'source-code': 'Source Code Pro',
-  consolas: 'Consolas',
-  courier: 'Courier New',
-  inconsolata: 'Inconsolata',
+  'system-mono': 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas',
+  consolas: 'Consolas, Menlo, Monaco',
 };
 
 export function createTypographyExtension(
@@ -321,8 +316,10 @@ export const visualModeTheme = EditorView.theme({
 
 export function createVisualModeExtensions(): Extension[] {
   return [
-    EditorView.editorAttributes.of({ class: 'cm-visual-mode-root' }),
-    visualModeTheme,
+    [
+      visualModeTheme,
+      EditorView.editorAttributes.of({ class: 'cm-visual-mode-root' }),
+    ],
     [
       latexVisualDocumentShell(),
       latexVisualHeadings(),

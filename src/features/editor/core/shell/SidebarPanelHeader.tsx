@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import { X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export interface SidebarPanelHeaderProps {
@@ -21,7 +22,9 @@ export interface SidebarPanelHeaderProps {
 export function SidebarPanelHeader({
   title,
   children,
+  onClose,
   className,
+  closeAriaLabel = 'Close panel',
   bordered = false,
 }: SidebarPanelHeaderProps) {
   return (
@@ -44,6 +47,17 @@ export function SidebarPanelHeader({
 
       <div className="flex items-center gap-0.5 shrink-0">
         {children}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeAriaLabel}
+            title={closeAriaLabel}
+            className="flex size-6 items-center justify-center rounded-sm text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+          >
+            <X className="size-3.5 shrink-0" />
+          </button>
+        )}
       </div>
     </div>
   );

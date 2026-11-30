@@ -23,7 +23,6 @@ import {
   Home,
   ExternalLink,
 } from 'lucide-react';
-import { useShallow } from 'zustand/react/shallow';
 
 import { Menubar } from "@/shared/components/ui/menubar";
 import {
@@ -46,7 +45,6 @@ import CollaboratorAvatarStack from './topbar/CollaboratorAvatarStack';
 import { editorCommandBus } from '../bus/command-bus';
 import { sessionCoordinator } from '../coordinator/session.coordinator';
 import { useSettingsStore } from '../store/settings.store';
-import { usePageStore } from '../store/editor.store';
 import { useWorkspaceStore } from '../store/workspace.store';
 
 export function Topbar() {
@@ -57,15 +55,7 @@ export function Topbar() {
     ? '/pages'
     : `/projects/${routeProjectId}/pages`;
 
-  const {
-    toggleHistory,
-    isHistoryOpen,
-  } = useSettingsStore(
-    useShallow((s) => ({
-      toggleHistory: s.toggleHistory,
-      isHistoryOpen: s.isHistoryOpen,
-    }))
-  );
+  const isHistoryOpen = useSettingsStore((s) => s.isHistoryOpen);
 
   const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
 
@@ -92,12 +82,12 @@ export function Topbar() {
             <PanelLeft className="size-4 shrink-0" />
           </button>
 
-          {/* Logo / Back to Projects */}
+          {/* Logo / Back to Pages */}
           <Tooltip>
             <TooltipTrigger asChild>
               <Link
                 href={homeHref}
-                aria-label="Back to Projects"
+                aria-label="Back to Pages"
                 className="group relative flex size-7 items-center justify-center rounded-md hover:bg-sidebar-hover transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 cursor-pointer"
               >
                 <img
@@ -114,7 +104,7 @@ export function Topbar() {
               </Link>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-              Back to Projects
+              Back to Pages
             </TooltipContent>
           </Tooltip>
 

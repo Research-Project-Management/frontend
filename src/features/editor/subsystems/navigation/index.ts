@@ -16,6 +16,6 @@ export {
   jumpToEditorLine,
 } from './coordinator/navigation.coordinator';
 export {
-  default as QuickOpenModal,
+  QuickOpenModal,
   type QuickOpenModalProps,
 } from './ui/QuickOpenModal';

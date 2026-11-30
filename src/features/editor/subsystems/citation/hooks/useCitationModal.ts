@@ -269,17 +269,7 @@ export function useCitationPickerState({
   const navFilteredItems = useMemo(() => {
     const spec = navSpecMap[selectedNav];
     if (!spec) return allMergedItems;
-    const matched = allMergedItems.filter(spec);
-    if (
-      matched.length === 0 &&
-      selectedNav !== 'all' &&
-      selectedNav !== 'library' &&
-      selectedNav !== 'bib' &&
-      selectedNav !== 'cited'
-    ) {
-      return allMergedItems;
-    }
-    return matched;
+    return allMergedItems.filter(spec);
   }, [allMergedItems, selectedNav, navSpecMap]);
 
   const deferredSearch = useDeferredValue(search);
@@ -682,7 +672,6 @@ export function useCitationPickerState({
       const mapped = reconcileServerBibMutation(res, preferredBib);
       const newEntry = mapped[0];
       if (newEntry?.key) {
-        toast.success(`Resolved BibTeX for ${newEntry.key}`);
         setServerItems((prev) => mergeUniqueBibEntries([newEntry], prev));
         setSelectedKey(newEntry.key);
       } else {
@@ -710,12 +699,18 @@ export function useCitationPickerState({
         });
         reconcileServerBibMutation(res, preferredBib);
         const count = res.entries.length;
+        const refLabel = count === 1 ? '1 reference' : `${count} references`;
         if (res.conflicts && res.conflicts.length > 0) {
+          const conflictCount = res.conflicts.length;
+          const conflictSummary =
+            conflictCount === 1
+              ? '1 existing cite key overwritten'
+              : `${conflictCount} existing cite keys overwritten`;
           toast.warning(
-            `Synced ${count} references (${res.conflicts.length} conflicting citekey(s) skipped: ${res.conflicts.slice(0, 3).join(', ')})`,
+            `Synced ${refLabel} (${conflictSummary}: ${res.conflicts.slice(0, 3).join(', ')})`,
           );
         } else {
-          toast.success(count === 1 ? 'Synced 1 reference' : `Synced ${count} references`);
+          toast.success(`Synced ${refLabel}`);
         }
         onOpenChange(false);
       } catch (err: unknown) {

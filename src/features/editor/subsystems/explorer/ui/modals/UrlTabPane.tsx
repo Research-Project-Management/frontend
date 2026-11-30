@@ -40,7 +40,7 @@ export function UrlTabPane({
 
     const targetSpaceId = resolvedSpaceId || projectId || parentPageId || '';
     if (!targetSpaceId) {
-      toast.error('Unable to resolve target workspace for URL import.');
+      toast.error('Could not import file right now', { id: 'url-import' });
       return;
     }
 
@@ -97,7 +97,7 @@ export function UrlTabPane({
 
         <div className="space-y-1.5">
           <label htmlFor="import-url-filename" className="text-12 font-medium text-foreground">
-            File name in this project
+            File name
           </label>
           <Input
             id="import-url-filename"
@@ -122,7 +122,7 @@ export function UrlTabPane({
           disabled={isImporting}
           className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
         >
-          Close
+          Cancel
         </Button>
         <Button
           type="submit"
@@ -133,7 +133,7 @@ export function UrlTabPane({
           {isImporting && (
             <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" strokeWidth={1.5} />
           )}
-          <span>Create</span>
+          <span>Import file</span>
         </Button>
       </div>
     </form>

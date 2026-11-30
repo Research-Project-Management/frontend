@@ -14,8 +14,32 @@ import {
 import type {
   ProjectDiffResponse,
   ProjectSnapshotDetail,
+  ProjectVersionListItem,
 } from '@/features/editor/domain/types/history.types';
 import { getPreviousVersion } from './useHistoryState';
+
+function formatHistoryVersionRef(
+  versionNum: number,
+  versionsList: ProjectVersionListItem[],
+): string {
+  const matched = versionsList.find((item) => item.version === versionNum);
+  const firstLabel = matched?.labels?.[0]?.label?.trim();
+  if (firstLabel) {
+    return `"${firstLabel}"`;
+  }
+  if (matched?.createdAt) {
+    const parsed = new Date(matched.createdAt);
+    if (!isNaN(parsed.getTime())) {
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(parsed);
+    }
+  }
+  return 'selected version';
+}
 
 interface UseHistoryActionsOptions {
   open: boolean;
@@ -173,7 +197,10 @@ export function useHistoryActions({
         storeState.projectId,
       ]);
       invalidateHistoryCaches();
-      toast.success(`Restored project to v${restoredVersion}`, { id: 'history-restore' });
+      toast.success(
+        `Restored project to ${formatHistoryVersionRef(restoredVersion, versions)}`,
+        { id: 'history-restore' },
+      );
       onRestoredProject();
     },
     onError: (err: unknown) => {
@@ -209,9 +236,13 @@ export function useHistoryActions({
       };
     },
     onSuccess: ({ filePath, docId, version, content, rev }) => {
-      toast.success(`Restored ${filePath} from v${version}`, {
-        id: `history-restore-${filePath}`,
-      });
+      const displayPath = filePath.replace(/^\//, '');
+      toast.success(
+        `Restored ${displayPath} from ${formatHistoryVersionRef(version, versions)}`,
+        {
+          id: `history-restore-${filePath}`,
+        },
+      );
       onRestoredFile();
 
       sessionCoordinator.applyServerDocSnapshot({
@@ -250,7 +281,7 @@ export function useHistoryActions({
         });
       } catch (err: unknown) {
         toast.error(
-          `Failed to download Version ZIP: ${(err as Error)?.message || 'Unknown error'}`,
+          `Failed to download version archive: ${(err as Error)?.message || 'Unknown error'}`,
           { id: 'history-download-zip' },
         );
       } finally {

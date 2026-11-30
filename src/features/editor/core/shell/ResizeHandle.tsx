@@ -34,30 +34,33 @@ export interface ResizeHandleProps {
   collapseDirection?: 'left' | 'right';
   showGripDots?: boolean;
 
-  // Optional declarative horizontal drag callback (receives current clientX and startClientX)
+  // Optional declarative axis drag callbacks (receive current coord and start coord)
   onDragX?: (clientX: number, startClientX: number) => void;
+  onDragY?: (clientY: number, startClientY: number) => void;
 }
 
-interface HorizontalDragOptions {
+interface AxisDragOptions {
+  axis?: 'x' | 'y';
   thresholdPx?: number;
   onStart?: () => void;
   onEnd?: (didDrag: boolean) => void;
   cursor?: string;
 }
 
-function startHorizontalDrag(
-  startClientX: number,
-  onMove: (clientX: number, startClientX: number) => void,
-  options?: HorizontalDragOptions,
+function startAxisDrag(
+  startCoord: number,
+  onMove: (coord: number, startCoord: number) => void,
+  options?: AxisDragOptions,
 ): () => void {
+  const axis = options?.axis ?? 'x';
   const thresholdPx = options?.thresholdPx ?? 0;
-  const lockCursor = options?.cursor ?? 'col-resize';
+  const lockCursor = options?.cursor ?? (axis === 'y' ? 'row-resize' : 'col-resize');
 
   let rafId: number | null = null;
   let rafScheduled = false;
   let didDrag = false;
   let hasPendingMove = false;
-  let latestClientX = startClientX;
+  let latestCoord = startCoord;
   let cleanedUp = false;
   let prevCursor = '';
   let prevUserSelect = '';
@@ -76,15 +79,15 @@ function startHorizontalDrag(
     options?.onStart?.();
   };
 
-  const handleMove = (clientX: number) => {
+  const handleMove = (coord: number) => {
     if (cleanedUp) return;
     if (!didDrag) {
-      if (Math.abs(clientX - startClientX) < thresholdPx) {
+      if (Math.abs(coord - startCoord) < thresholdPx) {
         return;
       }
       activateDrag();
     }
-    latestClientX = clientX;
+    latestCoord = coord;
     hasPendingMove = true;
     if (rafScheduled) return;
     rafScheduled = true;
@@ -93,17 +96,17 @@ function startHorizontalDrag(
       rafId = null;
       if (cleanedUp || !hasPendingMove) return;
       hasPendingMove = false;
-      onMove(latestClientX, startClientX);
+      onMove(latestCoord, startCoord);
     });
   };
 
   const onMouseMove = (moveEvent: MouseEvent) => {
-    handleMove(moveEvent.clientX);
+    handleMove(axis === 'y' ? moveEvent.clientY : moveEvent.clientX);
   };
 
   const onTouchMove = (moveEvent: TouchEvent) => {
     if (moveEvent.touches.length === 0) return;
-    handleMove(moveEvent.touches[0].clientX);
+    handleMove(axis === 'y' ? moveEvent.touches[0].clientY : moveEvent.touches[0].clientX);
   };
 
   const cleanup = () => {
@@ -116,7 +119,7 @@ function startHorizontalDrag(
     rafId = null;
     if (didDrag && hasPendingMove) {
       hasPendingMove = false;
-      onMove(latestClientX, startClientX);
+      onMove(latestCoord, startCoord);
     }
     if (hasLockedBody && typeof document !== 'undefined') {
       document.body.style.cursor = prevCursor;
@@ -167,8 +170,10 @@ export function ResizeHandle({
   collapseDirection = 'left',
   showGripDots = true,
   onDragX,
+  onDragY,
 }: ResizeHandleProps) {
   const isHorizontal = orientation === 'horizontal' || className?.includes('cursor-row-resize');
+  const activeAxisCallback = isHorizontal ? (onDragY ?? onDragX) : onDragX;
   const [isInternalDragging, setIsInternalDragging] = useState(false);
   const activeDragCleanupRef = useRef<(() => void) | null>(null);
   const suppressNextClickRef = useRef(false);
@@ -188,10 +193,11 @@ export function ResizeHandle({
   }, []);
 
   const beginDrag = useCallback(
-    (startX: number, thresholdPx: number, suppressClickOnDrag: boolean) => {
-      if (!onDragX) return;
+    (startCoord: number, thresholdPx: number, suppressClickOnDrag: boolean) => {
+      if (!activeAxisCallback) return;
       activeDragCleanupRef.current?.();
-      const cancel = startHorizontalDrag(startX, onDragX, {
+      const cancel = startAxisDrag(startCoord, activeAxisCallback, {
+        axis: isHorizontal ? 'y' : 'x',
         thresholdPx,
         cursor: isHorizontal ? 'row-resize' : 'col-resize',
         onStart: () => {
@@ -218,28 +224,28 @@ export function ResizeHandle({
       });
       activeDragCleanupRef.current = cancel;
     },
-    [isHorizontal, onDragEnd, onDragStart, onDragX],
+    [activeAxisCallback, isHorizontal, onDragEnd, onDragStart],
   );
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
-    if (onDragX) {
+    if (activeAxisCallback) {
       e.preventDefault();
-      beginDrag(e.clientX, 0, false);
+      beginDrag(isHorizontal ? e.clientY : e.clientX, 0, false);
     }
     onMouseDown?.(e);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (onDragX && e.touches.length > 0) {
-      beginDrag(e.touches[0].clientX, 0, false);
+    if (activeAxisCallback && e.touches.length > 0) {
+      beginDrag(isHorizontal ? e.touches[0].clientY : e.touches[0].clientX, 0, false);
     }
     onTouchStart?.(e);
   };
 
   const handleRailClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    if (isCollapsed && !onDragX) {
+    if (isCollapsed && !activeAxisCallback) {
       onToggleCollapse?.();
     }
   };
@@ -257,16 +263,16 @@ export function ResizeHandle({
   const handleButtonMouseDown = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (e.button !== 0) return;
-    if (!isCollapsed && onDragX) {
+    if (!isCollapsed && activeAxisCallback) {
       e.preventDefault();
-      beginDrag(e.clientX, 4, true);
+      beginDrag(isHorizontal ? e.clientY : e.clientX, 4, true);
     }
   };
 
   const handleButtonTouchStart = (e: React.TouchEvent) => {
     e.stopPropagation();
-    if (!isCollapsed && onDragX && e.touches.length > 0) {
-      beginDrag(e.touches[0].clientX, 4, true);
+    if (!isCollapsed && activeAxisCallback && e.touches.length > 0) {
+      beginDrag(isHorizontal ? e.touches[0].clientY : e.touches[0].clientX, 4, true);
     }
   };
 
@@ -301,7 +307,7 @@ export function ResizeHandle({
       onDoubleClick={handleRailDoubleClick}
       onKeyDown={handleRailKeyDown}
       className={cn(
-        'group relative shrink-0 outline-none select-none z-20 flex items-center justify-center overflow-hidden transition-colors duration-150 touch-none',
+        'group relative shrink-0 outline-none select-none z-20 flex items-center justify-center overflow-hidden transition-colors duration-0 touch-none',
         isHorizontal
           ? cn(
               'h-[8px] w-full flex-row bg-sidebar border-y border-border/70 cursor-row-resize',
@@ -310,7 +316,7 @@ export function ResizeHandle({
           : cn(
               'w-[10px] h-full flex-col bg-sidebar border-x border-border/70',
               activeDragging && 'bg-muted/80 border-border',
-              isCollapsed && !onDragX ? 'cursor-pointer' : 'cursor-col-resize',
+              isCollapsed && !activeAxisCallback ? 'cursor-pointer' : 'cursor-col-resize',
             ),
         className,
       )}
@@ -330,7 +336,7 @@ export function ResizeHandle({
             'bg-background/90 border-y border-border text-muted-foreground',
             'hover:bg-accent hover:text-foreground hover:border-border',
             'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-            'transition-colors duration-150 cursor-pointer',
+            'transition-colors duration-0 cursor-pointer',
             activeDragging && 'bg-accent text-foreground border-border',
           )}
         >
@@ -342,11 +348,16 @@ export function ResizeHandle({
         </button>
       )}
 
-      {/* ── 3 Clean Vertical Grip Dots strictly inside 10px groove ────────── */}
-      {showGripDots && !showCollapseButton && !isHorizontal && (
+      {/* ── 3 Clean Grip Dots strictly inside groove ────────────────────── */}
+      {showGripDots && !showCollapseButton && (
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute top-[58%] -translate-y-1/2 left-0 right-0 flex flex-col items-center gap-[3px]"
+          className={cn(
+            'pointer-events-none select-none absolute flex items-center gap-[3px]',
+            isHorizontal
+              ? 'left-1/2 -translate-x-1/2 top-0 bottom-0 flex-row'
+              : 'top-[58%] -translate-y-1/2 left-0 right-0 flex-col',
+          )}
         >
           <span
             className={cn(

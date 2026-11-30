@@ -407,7 +407,10 @@ export const useResolveComment = (customClient?: QueryClient) => {
             queryClient.setQueryData(key, val);
           });
         }
-        toast.error('Failed to update status', { id: `resolve-${vars.commentId}` });
+        toast.error(
+          vars.resolved ? 'Could not resolve comment' : 'Could not reopen comment',
+          { id: `resolve-${vars.commentId}` },
+        );
       },
       onSettled: (_data, _err, vars) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });

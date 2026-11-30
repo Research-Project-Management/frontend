@@ -87,6 +87,7 @@ const STRUCTURAL_DIRECTIVE_REGEX =
 export class SessionCoordinator {
   private readonly customPersistenceAdapter?: DocumentPersistencePort;
   private readonly saveTimers = new Map<string, NodeJS.Timeout>();
+  private readonly saveIdleHandles = new Map<string, number>();
   private compileTimer: NodeJS.Timeout | null = null;
   private readonly dagDebounceTimers = new Map<string, NodeJS.Timeout>();
   private lastCompiledContentMap = new Map<string, string>();
@@ -337,12 +338,33 @@ export class SessionCoordinator {
     return flushPromise;
   }
 
+  private cancelSaveIdleHandle(fileId: string): boolean {
+    const handle = this.saveIdleHandles.get(fileId);
+    if (handle === undefined) return false;
+    this.saveIdleHandles.delete(fileId);
+    if (typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+      window.cancelIdleCallback(handle);
+    }
+    return true;
+  }
+
+  private cancelAllSaveIdleHandles(): void {
+    if (this.saveIdleHandles.size === 0) return;
+    if (typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+      for (const handle of this.saveIdleHandles.values()) {
+        window.cancelIdleCallback(handle);
+      }
+    }
+    this.saveIdleHandles.clear();
+  }
+
   private async executeFlushFile(fileId: string): Promise<boolean> {
     const timer = this.saveTimers.get(fileId);
     if (timer) {
       clearTimeout(timer);
       this.saveTimers.delete(fileId);
     }
+    this.cancelSaveIdleHandle(fileId);
 
     const model = lruDocumentCache.getModel(fileId);
     if (!model || !model.isDirty) return true;
@@ -355,7 +377,13 @@ export class SessionCoordinator {
   }
 
   public hasDirtyDocuments(): boolean {
-    if (this.saveTimers.size > 0 || this.inFlightFileFlushes.size > 0) return true;
+    if (
+      this.saveTimers.size > 0 ||
+      this.saveIdleHandles.size > 0 ||
+      this.inFlightFileFlushes.size > 0
+    ) {
+      return true;
+    }
     return lruDocumentCache.getDirtyFileIds().length > 0;
   }
 
@@ -365,6 +393,7 @@ export class SessionCoordinator {
 
     for (const timer of this.saveTimers.values()) clearTimeout(timer);
     this.saveTimers.clear();
+    this.cancelAllSaveIdleHandles();
 
     const dirtyModels = lruDocumentCache.getDirtyModels();
     if (dirtyModels.length === 0) {
@@ -404,13 +433,17 @@ export class SessionCoordinator {
   }
 
   public cancelPendingAutoSave(fileId: string): boolean {
+    let cancelled = false;
     const timer = this.saveTimers.get(fileId);
     if (timer) {
       clearTimeout(timer);
       this.saveTimers.delete(fileId);
-      return true;
+      cancelled = true;
     }
-    return false;
+    if (this.cancelSaveIdleHandle(fileId)) {
+      cancelled = true;
+    }
+    return cancelled;
   }
 
   public cancelAllPendingAutoSaves(): void {
@@ -418,6 +451,7 @@ export class SessionCoordinator {
       clearTimeout(timer);
     }
     this.saveTimers.clear();
+    this.cancelAllSaveIdleHandles();
   }
 
   /**
@@ -554,6 +588,7 @@ export class SessionCoordinator {
   public resetSession(): void {
     for (const timer of this.saveTimers.values()) clearTimeout(timer);
     this.saveTimers.clear();
+    this.cancelAllSaveIdleHandles();
     if (this.compileTimer) {
       clearTimeout(this.compileTimer);
       this.compileTimer = null;
@@ -571,11 +606,19 @@ export class SessionCoordinator {
     if (this.isRealtimeConnected(fileId)) return;
     const existing = this.saveTimers.get(fileId);
     if (existing) clearTimeout(existing);
+    this.cancelSaveIdleHandle(fileId);
 
     const timer = setTimeout(() => {
       this.saveTimers.delete(fileId);
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        window.requestIdleCallback(() => void this.flushFile(fileId), { timeout: 1000 });
+      if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        const idleHandle = window.requestIdleCallback(
+          () => {
+            this.saveIdleHandles.delete(fileId);
+            void this.flushFile(fileId);
+          },
+          { timeout: 1000 },
+        );
+        this.saveIdleHandles.set(fileId, idleHandle);
       } else {
         void this.flushFile(fileId);
       }

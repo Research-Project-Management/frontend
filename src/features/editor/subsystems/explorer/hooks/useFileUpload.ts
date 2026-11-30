@@ -15,6 +15,25 @@ import { extractProjectId } from '@/features/editor/domain/types/core.types';
 import { normalizeVirtualPath, parseVirtualFolderId } from '@/features/editor/domain/document/document-naming';
 import { extractDroppedFileItems } from '../ui/modals/directory-reader';
 
+type CreateFileVars = {
+  parentPageId: string;
+  title: string;
+  content?: string;
+  skipInvalidation?: boolean;
+  silent?: boolean;
+};
+
+type UploadFileVars = {
+  file: File;
+  projectId: string;
+  pageId: string;
+  parentId?: string;
+  skipInvalidation?: boolean;
+  silent?: boolean;
+};
+
+type MutationCallbacks = { onSuccess?: () => void; onSettled?: () => void };
+
 export interface UseFileUploadOptions {
   parentPageId: string | null;
   projectId: string;
@@ -22,31 +41,12 @@ export interface UseFileUploadOptions {
   files: Array<{ id: string; title: string }> | undefined;
   projectFiles: StorageItem[] | undefined;
   createFileMutation: {
-    mutate: (
-      vars: { parentPageId: string; title: string; content?: string; skipInvalidation?: boolean; silent?: boolean },
-      opts?: { onSettled?: () => void },
-    ) => void;
-    mutateAsync: (vars: {
-      parentPageId: string;
-      title: string;
-      content?: string;
-      skipInvalidation?: boolean;
-      silent?: boolean;
-    }) => Promise<{ id: string }>;
+    mutate: (vars: CreateFileVars, opts?: MutationCallbacks) => void;
+    mutateAsync: (vars: CreateFileVars) => Promise<{ id: string }>;
   };
   uploadFile: {
-    mutate: (
-      vars: { file: File; projectId: string; pageId: string; parentId?: string; skipInvalidation?: boolean; silent?: boolean },
-      opts?: { onSettled?: () => void },
-    ) => void;
-    mutateAsync: (vars: {
-      file: File;
-      projectId: string;
-      pageId: string;
-      parentId?: string;
-      skipInvalidation?: boolean;
-      silent?: boolean;
-    }) => Promise<unknown>;
+    mutate: (vars: UploadFileVars, opts?: MutationCallbacks) => void;
+    mutateAsync: (vars: UploadFileVars) => Promise<unknown>;
   };
   updateContentMutation: {
     mutateAsync: (vars: { pageId: string; content: string }) => Promise<unknown>;
@@ -255,12 +255,21 @@ export function useFileUpload({
       setUploadingCount((prev) => prev + droppedFiles.length);
 
       let batchRemaining = droppedFiles.length;
+      let folderUploadedCount = 0;
       const settle = () => {
         batchRemaining = Math.max(0, batchRemaining - 1);
         setUploadingCount((prev) => Math.max(0, prev - 1));
         if (batchRemaining === 0 && parentPageId) {
           invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
           editorCommandBus.dispatch({ type: 'filetree:updated' });
+          if (folderUploadedCount > 0) {
+            toast.success(
+              folderUploadedCount === 1
+                ? 'Uploaded 1 file'
+                : `Uploaded ${folderUploadedCount} files`,
+              { id: 'workspace-upload' },
+            );
+          }
         }
       };
 
@@ -271,8 +280,13 @@ export function useFileUpload({
           reader.onload = () => {
             const fullTitle = resolvedFolderPath ? `${resolvedFolderPath}/${file.name}` : file.name;
             createFileMutation.mutate(
-              { parentPageId, title: fullTitle, content: reader.result as string, skipInvalidation: true },
-              { onSettled: settle },
+              { parentPageId, title: fullTitle, content: reader.result as string, skipInvalidation: true, silent: true },
+              {
+                onSuccess: () => {
+                  folderUploadedCount++;
+                },
+                onSettled: settle,
+              },
             );
           };
           reader.onerror = () => {
@@ -294,8 +308,14 @@ export function useFileUpload({
               pageId: parentPageId,
               parentId: resolvedFolderId,
               skipInvalidation: true,
+              silent: true,
             },
-            { onSettled: settle },
+            {
+              onSuccess: () => {
+                folderUploadedCount++;
+              },
+              onSettled: settle,
+            },
           );
         }
       });
@@ -377,6 +397,7 @@ export function useFileUpload({
     if (totalFiles === 0) return;
 
     let remaining = totalFiles;
+    let uploadedCount = 0;
     setUploadingCount(totalFiles);
 
     const onFileSettled = () => {
@@ -386,6 +407,12 @@ export function useFileUpload({
         if (parentPageId) {
           invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
           editorCommandBus.dispatch({ type: 'filetree:updated' });
+        }
+        if (uploadedCount > 0) {
+          toast.success(
+            uploadedCount === 1 ? 'Uploaded 1 file' : `Uploaded ${uploadedCount} files`,
+            { id: 'workspace-upload' },
+          );
         }
       }
     };
@@ -433,6 +460,7 @@ export function useFileUpload({
             docId: existingDocId,
             content,
           });
+          uploadedCount++;
           return { id: existingDocId, title: cleanTarget, content };
         }
       }
@@ -442,7 +470,9 @@ export function useFileUpload({
         title: targetTitle,
         content,
         skipInvalidation: true,
+        silent: true,
       });
+      uploadedCount++;
       return { id: created.id, title: targetTitle, content };
     };
 
@@ -489,7 +519,9 @@ export function useFileUpload({
               projectId: uploadTargetProjectId,
               pageId: parentPageId,
               skipInvalidation: true,
+              silent: true,
             });
+            uploadedCount++;
           } catch (err) {
             logger.error('[useFileUpload] Failed to upload asset', err);
           } finally {
@@ -506,33 +538,27 @@ export function useFileUpload({
             folderItems.map(async ({ file, name, conflict, resolution }) => {
               const cleanRelativePath = name.replace(/^\/+/, '');
               const ext = '.' + (cleanRelativePath.split('.').pop() ?? '').toLowerCase();
-              const isTex = TEX_EXTS.has(ext);
-
-              if (isTex) {
-                try {
+              try {
+                if (TEX_EXTS.has(ext)) {
                   await upsertTexFile(file, cleanRelativePath, conflict, resolution);
-                } catch (err) {
-                  logger.error('[useFileUpload] Failed to upload folder tex', err);
-                } finally {
-                  onFileSettled();
-                }
-              } else {
-                const fileToUpload =
-                  cleanRelativePath !== file.name
-                    ? new File([file], cleanRelativePath, { type: file.type })
-                    : file;
-                try {
+                } else {
+                  const fileToUpload =
+                    cleanRelativePath !== file.name
+                      ? new File([file], cleanRelativePath, { type: file.type })
+                      : file;
                   await uploadFile.mutateAsync({
                     file: fileToUpload,
                     projectId: uploadTargetProjectId,
                     pageId: parentPageId,
                     skipInvalidation: true,
+                    silent: true,
                   });
-                } catch (uploadErr) {
-                  logger.error('[useFileUpload] Failed to upload folder asset', uploadErr);
-                } finally {
-                  onFileSettled();
+                  uploadedCount++;
                 }
+              } catch (uploadErr) {
+                logger.error('[useFileUpload] Failed to upload folder item', uploadErr);
+              } finally {
+                onFileSettled();
               }
             }),
           );

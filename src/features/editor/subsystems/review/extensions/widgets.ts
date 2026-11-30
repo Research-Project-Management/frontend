@@ -42,6 +42,15 @@ export class CommentGutterMarker extends GutterMarker {
     super();
   }
 
+  override eq(other: GutterMarker): boolean {
+    return (
+      other instanceof CommentGutterMarker &&
+      this.count === other.count &&
+      this.firstCommentId === other.firstCommentId &&
+      this.line === other.line
+    );
+  }
+
   override toDOM(): HTMLElement {
     const el = document.createElement('div');
     el.className = 'cm-review-gutter-marker';
@@ -81,6 +90,17 @@ export class SuggestionGutterMarker extends GutterMarker {
     private readonly hasDelete: boolean,
   ) {
     super();
+  }
+
+  override eq(other: GutterMarker): boolean {
+    return (
+      other instanceof SuggestionGutterMarker &&
+      this.count === other.count &&
+      this.firstSuggestionId === other.firstSuggestionId &&
+      this.line === other.line &&
+      this.hasInsert === other.hasInsert &&
+      this.hasDelete === other.hasDelete
+    );
   }
 
   override toDOM(): HTMLElement {
@@ -138,10 +158,23 @@ export class CombinedReviewGutterMarker extends GutterMarker {
     super();
   }
 
+  override eq(other: GutterMarker): boolean {
+    return (
+      other instanceof CombinedReviewGutterMarker &&
+      this.commentCount === other.commentCount &&
+      this.suggestionCount === other.suggestionCount &&
+      this.firstCommentId === other.firstCommentId &&
+      this.firstSuggestionId === other.firstSuggestionId &&
+      this.line === other.line
+    );
+  }
+
   override toDOM(): HTMLElement {
     const el = document.createElement('div');
     el.className = 'cm-review-gutter-marker';
-    el.title = `${this.commentCount} comment(s), ${this.suggestionCount} change(s) on line ${this.line}`;
+    const commentLabel = `${this.commentCount} comment${this.commentCount === 1 ? '' : 's'}`;
+    const changeLabel = `${this.suggestionCount} change${this.suggestionCount === 1 ? '' : 's'}`;
+    el.title = `${commentLabel}, ${changeLabel} on line ${this.line}`;
     el.innerHTML = `
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="text-warning">
         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
@@ -164,7 +197,28 @@ export class CombinedReviewGutterMarker extends GutterMarker {
   }
 }
 
-export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
+export function createSuggestionTooltipView(s: PageSuggestion): {
+  dom: HTMLElement;
+  destroy: () => void;
+} {
+  let unsubRollback: (() => void) | null = null;
+  const dom = createSuggestionTooltipDom(s, (unsub) => {
+    unsubRollback?.();
+    unsubRollback = unsub;
+  });
+  return {
+    dom,
+    destroy: () => {
+      unsubRollback?.();
+      unsubRollback = null;
+    },
+  };
+}
+
+export function createSuggestionTooltipDom(
+  s: PageSuggestion,
+  registerUnsubscribe?: (unsub: () => void) => void,
+): HTMLElement {
   const dom = document.createElement('div');
   dom.className = 'cm-track-tooltip';
   dom.setAttribute('data-testid', 'inline-suggestion-tooltip');
@@ -216,7 +270,7 @@ export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
         type="button"
         class="cm-track-btn cm-track-btn-reject"
         data-testid="inline-reject-btn"
-        title="Reject change (Esc)"
+        title="Reject change"
         aria-label="Reject change"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -229,7 +283,7 @@ export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
         type="button"
         class="cm-track-btn cm-track-btn-accept"
         data-testid="inline-accept-btn"
-        title="Accept change (Tab)"
+        title="Accept change"
         aria-label="Accept change"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -240,12 +294,61 @@ export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
     </div>
   `;
 
-  const acceptBtn = dom.querySelector('.cm-track-btn-accept') as HTMLButtonElement;
-  const rejectBtn = dom.querySelector('.cm-track-btn-reject') as HTMLButtonElement;
+  const acceptBtn = dom.querySelector('.cm-track-btn-accept') as HTMLButtonElement | null;
+  const rejectBtn = dom.querySelector('.cm-track-btn-reject') as HTMLButtonElement | null;
+
+  let activeUnsub: (() => void) | null = null;
+  const clearSubscription = () => {
+    activeUnsub?.();
+    activeUnsub = null;
+  };
 
   const lockActionButtons = () => {
     if (acceptBtn) acceptBtn.disabled = true;
     if (rejectBtn) rejectBtn.disabled = true;
+  };
+
+  const unlockActionButtons = () => {
+    if (acceptBtn) {
+      acceptBtn.disabled = false;
+      acceptBtn.removeAttribute('aria-busy');
+    }
+    if (rejectBtn) {
+      rejectBtn.disabled = false;
+      rejectBtn.removeAttribute('aria-busy');
+    }
+  };
+
+  const dispatchSuggestionAction = (
+    type: 'review:accept-suggestion' | 'review:reject-suggestion',
+    btn: HTMLButtonElement,
+  ) => {
+    lockActionButtons();
+    btn.setAttribute('aria-busy', 'true');
+    clearSubscription();
+    activeUnsub = editorCommandBus.subscribe('editor:review-event', (cmd) => {
+      const payload = cmd.payload as { suggestionId?: string } | undefined;
+      if (payload?.suggestionId && payload.suggestionId !== s.id) return;
+      if (cmd.event === 'suggestion:rollback') {
+        clearSubscription();
+        unlockActionButtons();
+      } else if (
+        cmd.event === 'suggestion:accepted' ||
+        cmd.event === 'suggestion:rejected'
+      ) {
+        clearSubscription();
+      }
+    });
+    registerUnsubscribe?.(clearSubscription);
+    try {
+      editorCommandBus.dispatch({
+        type,
+        suggestionId: s.id,
+      });
+    } catch (_err) {
+      clearSubscription();
+      unlockActionButtons();
+    }
   };
 
   if (acceptBtn) {
@@ -253,12 +356,7 @@ export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
       e.preventDefault();
       e.stopPropagation();
       if (acceptBtn.disabled) return;
-      lockActionButtons();
-      acceptBtn.setAttribute('aria-busy', 'true');
-      editorCommandBus.dispatch({
-        type: 'review:accept-suggestion',
-        suggestionId: s.id,
-      });
+      dispatchSuggestionAction('review:accept-suggestion', acceptBtn);
     };
   }
 
@@ -267,12 +365,7 @@ export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
       e.preventDefault();
       e.stopPropagation();
       if (rejectBtn.disabled) return;
-      lockActionButtons();
-      rejectBtn.setAttribute('aria-busy', 'true');
-      editorCommandBus.dispatch({
-        type: 'review:reject-suggestion',
-        suggestionId: s.id,
-      });
+      dispatchSuggestionAction('review:reject-suggestion', rejectBtn);
     };
   }
 
@@ -281,32 +374,32 @@ export function createSuggestionTooltipDom(s: PageSuggestion): HTMLElement {
 
 export const reviewTheme = EditorView.baseTheme({
   '.cm-track-change-insert': {
-    backgroundColor: 'color-mix(in srgb, var(--success, #1A7F37) 18%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--success) 18%, transparent)',
     textDecoration: 'underline',
-    textDecorationColor: 'var(--success, #1A7F37)',
+    textDecorationColor: 'var(--success)',
     textDecorationThickness: '2px',
     borderRadius: '2px',
     cursor: 'pointer',
   },
   '.cm-track-change-delete': {
-    backgroundColor: 'color-mix(in srgb, var(--destructive, #CF222E) 18%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--destructive) 18%, transparent)',
     textDecoration: 'line-through',
-    textDecorationColor: 'var(--destructive, #CF222E)',
+    textDecorationColor: 'var(--destructive)',
     textDecorationThickness: '2px',
-    color: 'var(--destructive, #CF222E)',
+    color: 'var(--destructive)',
     borderRadius: '2px',
     cursor: 'pointer',
   },
   '.cm-track-change-replace': {
-    backgroundColor: 'color-mix(in srgb, var(--primary, #0969DA) 18%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--primary) 18%, transparent)',
     textDecoration: 'underline',
-    textDecorationColor: 'var(--primary, #0969DA)',
+    textDecorationColor: 'var(--primary)',
     borderRadius: '2px',
     cursor: 'pointer',
   },
   '.cm-comment-highlight': {
-    backgroundColor: 'rgba(245, 158, 11, 0.22)',
-    borderBottom: '1px solid rgba(217, 119, 6, 0.45)',
+    backgroundColor: 'color-mix(in srgb, var(--warning) 22%, transparent)',
+    borderBottom: '1px solid color-mix(in srgb, var(--warning) 45%, transparent)',
     borderRadius: '2px',
     cursor: 'pointer',
   },
@@ -342,19 +435,19 @@ export const reviewTheme = EditorView.baseTheme({
     right: '-3px',
     fontSize: '8px',
     fontWeight: '600',
-    backgroundColor: 'var(--warning, #9A6700)',
-    color: 'var(--warning-foreground, #000)',
+    backgroundColor: 'var(--warning)',
+    color: 'var(--warning-foreground, var(--canvas))',
     borderRadius: '999px',
     padding: '0 3px',
     lineHeight: '10px',
   },
   '.cm-track-tooltip': {
-    backgroundColor: 'var(--popover, #18181b)',
-    color: 'var(--popover-foreground, #f4f4f5)',
-    border: '1px solid var(--border, rgba(255,255,255,0.12))',
+    backgroundColor: 'var(--popover)',
+    color: 'var(--popover-foreground)',
+    border: '1px solid var(--border)',
     borderRadius: '8px',
     padding: '10px 12px',
-    boxShadow: 'var(--shadow-overlay, 0 8px 24px -4px rgba(0,0,0,0.35))',
+    boxShadow: 'var(--shadow-overlay)',
     fontSize: '11px',
     zIndex: 999,
     minWidth: '220px',
@@ -383,7 +476,7 @@ export const reviewTheme = EditorView.baseTheme({
     justifyContent: 'center',
     fontSize: '9px',
     fontWeight: '600',
-    color: 'var(--canvas, #FCFCFB)',
+    color: 'var(--canvas)',
     flexShrink: '0',
   },
   '.cm-track-author-details': {
@@ -395,7 +488,7 @@ export const reviewTheme = EditorView.baseTheme({
   '.cm-track-author-name': {
     fontWeight: '600',
     fontSize: '11px',
-    color: 'var(--foreground, #f4f4f5)',
+    color: 'var(--foreground)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -403,7 +496,7 @@ export const reviewTheme = EditorView.baseTheme({
   },
   '.cm-track-time': {
     fontSize: '9px',
-    color: 'var(--muted-foreground, #a1a1aa)',
+    color: 'var(--muted-foreground)',
   },
   '.cm-track-type-badge': {
     fontSize: '9px',
@@ -417,7 +510,7 @@ export const reviewTheme = EditorView.baseTheme({
   '.cm-track-diff-preview': {
     fontFamily: 'var(--font-mono, monospace)',
     fontSize: '11px',
-    backgroundColor: 'hsl(var(--muted) / 0.5)',
+    backgroundColor: 'color-mix(in srgb, var(--muted) 50%, transparent)',
     borderRadius: '4px',
     padding: '6px 8px',
     marginBottom: '8px',
@@ -427,16 +520,16 @@ export const reviewTheme = EditorView.baseTheme({
     lineHeight: '1.4',
   },
   '.cm-track-diff-del': {
-    color: 'var(--destructive, #CF222E)',
+    color: 'var(--destructive)',
     textDecoration: 'line-through',
   },
   '.cm-track-diff-ins': {
-    color: 'var(--success, #1A7F37)',
+    color: 'var(--success)',
   },
   '.cm-track-desc': {
     fontStyle: 'italic',
     fontSize: '10px',
-    color: 'var(--muted-foreground, #a1a1aa)',
+    color: 'var(--muted-foreground)',
     marginBottom: '8px',
     lineHeight: '1.3',
   },
@@ -446,7 +539,7 @@ export const reviewTheme = EditorView.baseTheme({
     justifyContent: 'flex-end',
     gap: '6px',
     paddingTop: '4px',
-    borderTop: '1px solid var(--border, rgba(255,255,255,0.08))',
+    borderTop: '1px solid var(--border)',
   },
   '.cm-track-btn': {
     display: 'inline-flex',
@@ -461,20 +554,20 @@ export const reviewTheme = EditorView.baseTheme({
     transition: 'color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease',
   },
   '.cm-track-btn-accept': {
-    backgroundColor: 'var(--primary, #0969DA)',
-    color: 'var(--primary-foreground, var(--canvas, #FCFCFB))',
+    backgroundColor: 'var(--primary)',
+    color: 'var(--primary-foreground)',
     '&:hover': {
       filter: 'brightness(1.1)',
     },
   },
   '.cm-track-btn-reject': {
     backgroundColor: 'transparent',
-    color: 'var(--muted-foreground, #a1a1aa)',
-    border: '1px solid var(--border, rgba(255,255,255,0.15))',
+    color: 'var(--muted-foreground)',
+    border: '1px solid var(--border)',
     '&:hover': {
-      backgroundColor: 'hsl(var(--destructive) / 0.15)',
-      color: 'var(--destructive, #CF222E)',
-      borderColor: 'var(--destructive, #CF222E)',
+      backgroundColor: 'color-mix(in srgb, var(--destructive) 15%, transparent)',
+      color: 'var(--destructive)',
+      borderColor: 'var(--destructive)',
     },
   },
 });

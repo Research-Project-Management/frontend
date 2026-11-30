@@ -244,7 +244,7 @@ class YjsProviderPool {
       for (const listener of this.clearedListeners) {
         try {
           listener();
-        } catch {
+        } catch (_err) {
           // Ignore listener error
         }
       }
@@ -263,7 +263,7 @@ class YjsProviderPool {
     for (const listener of this.clearedListeners) {
       try {
         listener();
-      } catch {
+      } catch (_err) {
         // Ignore listener error
       }
     }

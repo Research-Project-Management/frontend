@@ -282,7 +282,7 @@ export function useReviewSync(
   }, [docId, view, suggestions, effectiveComments, trackChangesViewMode, reviewMode]);
 
   useEffect(() => {
-    if (!docId || !contextClient) return;
+    if (!docId || !contextClient) return undefined;
 
     const unsub = editorCommandBus.subscribe(
       'editor:review-event',
@@ -317,5 +317,3 @@ export function useReviewSync(
     return () => unsub();
   }, [docId, contextClient]);
 }
-
-export default useReviewSync;

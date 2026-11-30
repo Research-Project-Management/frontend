@@ -405,6 +405,7 @@ export function CodeMirrorView({
       enableMathPreview: showEquationPreview,
       enableAutocomplete: autoComplete,
       enableLinter: linterEnabled,
+      filePath,
     }),
     [
       readOnly,
@@ -424,6 +425,7 @@ export function CodeMirrorView({
       showEquationPreview,
       autoComplete,
       linterEnabled,
+      filePath,
     ],
   );
 

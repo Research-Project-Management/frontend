@@ -142,9 +142,6 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
           onSetMain={c.handleSetMain}
           onDownload={c.downloadTex}
           onCopyCommand={c.copyTexCommand}
-          onNewFile={c.handleOpenFileModal}
-          onNewFolder={() => c.handleStartCreateFolder('')}
-          onUpload={c.handleOpenUploadModal}
         />
       );
     },

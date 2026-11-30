@@ -66,6 +66,7 @@ interface CodeMirrorPresetOptions {
   enableCitationHover?: boolean;
   enableAutocomplete?: boolean;
   enableLinter?: boolean;
+  filePath?: string;
   enableInlineDiff?: boolean;
   enableFolding?: boolean;
   enableErrorLens?: boolean;
@@ -192,6 +193,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     enableCitationHover = true,
     enableAutocomplete = true,
     enableLinter = true,
+    filePath,
     enableInlineDiff = true,
     enableFolding = true,
     enableErrorLens = false,
@@ -261,7 +263,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
       enableAutocomplete ? createLatexAutocompleteExtension() : [],
     ),
     compartments.linter.of(
-      enableLinter ? createLatexLinterExtension() : [],
+      enableLinter ? createLatexLinterExtension(filePath) : [],
     ),
     compartments.mathPreview.of(
       !enableVisualMode && enableMathPreview ? latexMathHoverTooltip : [],
@@ -349,6 +351,7 @@ export interface EditorRuntimeConfig {
   enableMathPreview?: boolean;
   enableAutocomplete?: boolean;
   enableLinter?: boolean;
+  filePath?: string;
 }
 
 interface CompartmentReconfigStrategy {
@@ -459,8 +462,9 @@ const COMPARTMENT_RECONFIG_STRATEGIES: readonly CompartmentReconfigStrategy[] = 
   {
     key: 'linter',
     isDirty: (prev, next) =>
-      (prev.enableLinter ?? true) !== (next.enableLinter ?? true),
-    build: (next) => ((next.enableLinter ?? true) ? createLatexLinterExtension() : []),
+      (prev.enableLinter ?? true) !== (next.enableLinter ?? true) ||
+      ((next.enableLinter ?? true) && prev.filePath !== next.filePath),
+    build: (next) => ((next.enableLinter ?? true) ? createLatexLinterExtension(next.filePath) : []),
   },
   {
     key: 'smartPaste',

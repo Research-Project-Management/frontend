@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { Table as TableIcon, Table2, Wand2 } from 'lucide-react';
+import { Bot, Table as TableIcon, Table2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -144,7 +144,7 @@ export function TablePopover({ disabled = false, triggerClassName }: TablePopove
               onClick={() => openTableModal('ai')}
               className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-xs text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
             >
-              <Wand2 className="size-3.5 text-ai shrink-0" />
+              <Bot className="size-3.5 text-ai shrink-0" />
               <span>Create with AI</span>
             </button>
           )}

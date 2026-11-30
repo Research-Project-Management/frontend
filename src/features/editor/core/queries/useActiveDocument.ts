@@ -179,7 +179,7 @@ export function useActiveDocument() {
     enabled: Boolean(pageId) && !bootstrapPending && (isMainFile || !bootstrapData),
   });
 
-  const { data: serverFilesData, isLoading: filesLoading } = useQuery({
+  const { data: serverFilesData } = useQuery({
     ...filesQuery(pageId || ''),
     enabled: Boolean(pageId) && !bootstrapPending,
   });

@@ -9,4 +9,4 @@
  * - Search Sidebar Tab viewlet.
  */
 
-export { default as SearchTab, default } from './ui/SearchTab';
+export { SearchTab } from './ui/SearchTab';

@@ -12,7 +12,6 @@ import { editorCommandBus } from '@/features/editor/core';
 import { useCompileStore } from '../store/compiler.store';
 import { compilerCoordinator } from '../coordinator/compiler.coordinator';
 import type { SyncTeXMap } from '../synctex/synctex';
-import { toast } from 'sonner';
 
 export interface UsePdfCompilerOptions {
   pageId: string | null;
@@ -70,7 +69,6 @@ export function usePdfCompiler({
 
   const handleStopCompilation = useCallback(() => {
     compilerCoordinator.stop();
-    toast.info('Compilation stopped', { id: 'compiler-status' });
   }, []);
 
   const handleClearCacheAndCompile = useCallback(() => {

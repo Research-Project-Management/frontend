@@ -25,6 +25,7 @@ export function useDictionary(spaceId?: string, enabled = true) {
     return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
   });
   const resolvedSpaceId = spaceId?.trim() || storeSpaceId || undefined;
+  const dictLabel = resolvedSpaceId === 'personal' ? 'personal dictionary' : 'project dictionary';
 
   const query = useQuery({
     queryKey: dictionaryKeys.space(resolvedSpaceId),
@@ -44,13 +45,12 @@ export function useDictionary(spaceId?: string, enabled = true) {
       await pagesService.spelling.learnWord(resolvedSpaceId, normalized);
       return normalized;
     },
-    onSuccess: (word) => {
+    onSuccess: () => {
       spellingCache.invalidate(undefined, resolvedSpaceId);
       queryClient.invalidateQueries({ queryKey: dictionaryKeys.space(resolvedSpaceId) });
-      toast.success(`Added "${word}" to dictionary`, { id: `spelling-${word}` });
     },
     onError: (err: unknown, word) => {
-      toast.error((err as Error)?.message || 'Failed to add word to dictionary', {
+      toast.error((err as Error)?.message || `Failed to add word to ${dictLabel}`, {
         id: `spelling-${word}`,
       });
     },
@@ -65,10 +65,9 @@ export function useDictionary(spaceId?: string, enabled = true) {
     onSuccess: (word) => {
       spellingCache.invalidate(word, resolvedSpaceId);
       queryClient.invalidateQueries({ queryKey: dictionaryKeys.space(resolvedSpaceId) });
-      toast.success(`Removed "${word}" from dictionary`, { id: `spelling-${word}` });
     },
     onError: (_err: unknown, word) => {
-      toast.error(`Failed to remove "${word}"`, { id: `spelling-${word}` });
+      toast.error(`Failed to remove "${word}" from ${dictLabel}`, { id: `spelling-${word}` });
     },
   });
 

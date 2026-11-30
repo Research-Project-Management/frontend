@@ -49,7 +49,7 @@ export function DetachedPdfPlaceholder() {
             PDF is open in a separate window
           </h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Real-time compile updates and bidirectional SyncTeX navigation remain active across windows.
+            Double-click or Ctrl+click in the detached PDF to jump to source.
           </p>
         </div>
 
@@ -102,18 +102,6 @@ export function DetachedPdfPlaceholder() {
               <span>Full-width editor</span>
             </Button>
           )}
-        </div>
-
-        {/* SyncTeX Tips */}
-        <div className="pt-3 border-t border-border/60 text-11 text-muted-foreground space-y-1 text-left w-full">
-          <div className="flex items-start gap-1.5">
-            <span className="text-muted-foreground font-semibold">•</span>
-            <span>Click inside the detached PDF to jump to corresponding code lines.</span>
-          </div>
-          <div className="flex items-start gap-1.5">
-            <span className="text-muted-foreground font-semibold">•</span>
-            <span>Closing the separate tab or clicking Re-attach restores preview here.</span>
-          </div>
         </div>
       </div>
     </div>

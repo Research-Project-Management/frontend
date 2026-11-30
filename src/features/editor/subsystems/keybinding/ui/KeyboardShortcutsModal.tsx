@@ -29,14 +29,14 @@ const CATEGORIES: readonly ShortcutCategory[] = [
 export const SHORTCUT_LIST: ShortcutItem[] = [
   // Compilation
   { id: 'compile', label: 'Compile', category: 'Compilation', keys: ['Ctrl', 'Enter'] },
-  { id: 'download-pdf', label: 'Download PDF', category: 'Compilation', keys: ['Ctrl', 'D'] },
-  { id: 'download-zip', label: 'Export ZIP', category: 'Compilation', keys: ['Ctrl', 'Shift', 'D'] },
+  { id: 'save', label: 'Save & Recompile', category: 'Compilation', keys: ['Ctrl', 'S'] },
   { id: 'word-count', label: 'Word Count', category: 'Compilation', keys: ['Ctrl', 'Shift', 'W'] },
 
   // Editing
   { id: 'bold', label: 'Bold', category: 'Editing', keys: ['Ctrl', 'B'] },
   { id: 'italic', label: 'Italic', category: 'Editing', keys: ['Ctrl', 'I'] },
   { id: 'underline', label: 'Underline', category: 'Editing', keys: ['Ctrl', 'U'] },
+  { id: 'delete-line', label: 'Delete Line', category: 'Editing', keys: ['Ctrl', 'D'] },
   { id: 'comment', label: 'Toggle Comment', category: 'Editing', keys: ['Ctrl', '/'] },
   { id: 'autocomplete', label: 'Autocomplete', category: 'Editing', keys: ['Ctrl', 'Space'] },
   { id: 'undo', label: 'Undo', category: 'Editing', keys: ['Ctrl', 'Z'] },
@@ -55,18 +55,36 @@ export const SHORTCUT_LIST: ShortcutItem[] = [
   { id: 'find', label: 'Find', category: 'Navigation', keys: ['Ctrl', 'F'] },
   { id: 'replace', label: 'Find & Replace', category: 'Navigation', keys: ['Ctrl', 'H'] },
   { id: 'search-files', label: 'Search in Files', category: 'Navigation', keys: ['Ctrl', 'Shift', 'F'] },
+  { id: 'replace-files', label: 'Replace in Files', category: 'Navigation', keys: ['Ctrl', 'Shift', 'H'] },
   { id: 'goto-line', label: 'Go to Line', category: 'Navigation', keys: ['Ctrl', 'G'] },
   { id: 'synctex-forward', label: 'Jump to PDF', category: 'Navigation', keys: ['Ctrl', 'Alt', 'J'] },
   { id: 'next-error', label: 'Next Error', category: 'Navigation', keys: ['F8'] },
   { id: 'prev-error', label: 'Previous Error', category: 'Navigation', keys: ['Shift', 'F8'] },
-  { id: 'command-palette', label: 'Command Palette', category: 'Navigation', keys: ['F1'] },
+  { id: 'next-tab', label: 'Next Open Tab', category: 'Navigation', keys: ['Alt', ']'] },
+  { id: 'prev-tab', label: 'Previous Open Tab', category: 'Navigation', keys: ['Alt', '['] },
+  { id: 'close-tab', label: 'Close Active Tab', category: 'Navigation', keys: ['Alt', 'W'] },
+  { id: 'shortcuts-help', label: 'Keyboard Shortcuts', category: 'Navigation', keys: ['F1'] },
 
   // Layout
-  { id: 'focus-mode', label: 'Focus Mode', category: 'Layout', keys: ['Ctrl', 'Shift', 'M'] },
+  { id: 'split-editor', label: 'Split editor', category: 'Layout', keys: ['Ctrl', '\\'] },
+  { id: 'focus-mode', label: 'Focus mode', category: 'Layout', keys: ['Ctrl', 'Shift', 'M'] },
+  { id: 'toggle-sidebar', label: 'Toggle Primary Sidebar', category: 'Layout', keys: ['Ctrl', 'B'] },
   { id: 'toggle-editor-mode', label: 'Switch Source / Visual', category: 'Layout', keys: ['Ctrl', 'Shift', 'V'] },
-  { id: 'toggle-split-editor', label: 'Split Editor', category: 'Layout', keys: ['Ctrl', '\\'] },
   { id: 'toggle-ai-panel', label: 'Toggle AI Panel', category: 'Layout', keys: ['Ctrl', 'J'] },
 ];
+
+function isApplePlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+}
+
+function formatKeyLabel(key: string, isMac: boolean): string {
+  if (!isMac) return key;
+  if (key === 'Ctrl') return '⌘';
+  if (key === 'Alt') return '⌥';
+  if (key === 'Shift') return '⇧';
+  return key;
+}
 
 export interface KeyboardShortcutsModalProps {
   open: boolean;
@@ -78,6 +96,7 @@ export function KeyboardShortcutsModal({
   onOpenChange,
 }: KeyboardShortcutsModalProps) {
   const [activeCategory, setActiveCategory] = useState<'All' | ShortcutCategory>('All');
+  const isMac = useMemo(() => isApplePlatform(), []);
 
   const items = useMemo(
     () =>
@@ -91,7 +110,7 @@ export function KeyboardShortcutsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[95vw] sm:max-w-[540px] h-[460px] max-h-[82vh] !flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border shadow-raised-200 rounded-xl text-foreground font-sans select-none"
+        className="w-[95vw] sm:max-w-[540px] h-[460px] max-h-[82vh] !flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border shadow-raised-200 rounded-lg text-foreground font-sans select-none"
       >
         {/* Header + Category Tabs (single divider) */}
         <div className="px-5 pt-4 pb-3 border-b border-border/60 space-y-3 shrink-0">
@@ -132,7 +151,7 @@ export function KeyboardShortcutsModal({
         </div>
 
         {/* Shortcuts List */}
-        <div className="flex-1 min-h-0 overflow-y-scroll px-5 py-2 divide-y divide-border/50">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-2 divide-y divide-border/50">
           {items.map((s) => (
             <div
               key={s.id}
@@ -145,7 +164,7 @@ export function KeyboardShortcutsModal({
                 {s.keys.map((k, i) => (
                   <React.Fragment key={`${s.id}-${k}-${i}`}>
                     <kbd className="min-w-[22px] text-center px-1.5 py-0.5 rounded bg-muted border border-border/70 text-11 font-medium text-foreground">
-                      {k}
+                      {formatKeyLabel(k, isMac)}
                     </kbd>
                     {i < s.keys.length - 1 && (
                       <span className="text-muted-foreground text-11">+</span>
@@ -160,5 +179,3 @@ export function KeyboardShortcutsModal({
     </Dialog>
   );
 }
-
-export default KeyboardShortcutsModal;

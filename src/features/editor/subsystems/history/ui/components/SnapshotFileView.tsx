@@ -30,6 +30,7 @@ interface SnapshotFileViewProps {
   onRetry?: () => void;
   activeFile: string | null;
   version: number | null;
+  versionLabel?: string | null;
   isRestoring: boolean;
   confirmRestore: boolean;
   onConfirmRestoreChange: (confirm: boolean) => void;
@@ -63,6 +64,7 @@ export function SnapshotFileView({
   onRetry,
   activeFile,
   version,
+  versionLabel,
   isRestoring,
   confirmRestore,
   onConfirmRestoreChange,
@@ -99,7 +101,11 @@ export function SnapshotFileView({
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
         <PlaneErrorState
           title="Failed to load snapshot"
-          description={version != null ? `Could not load snapshot v${version}.` : 'Could not load snapshot.'}
+          description={
+            versionLabel
+              ? `Could not load snapshot from ${versionLabel}.`
+              : 'Could not load snapshot.'
+          }
           error={error as PlaneErrorStateProps['error']}
           action={
             onRetry ? (
@@ -120,8 +126,8 @@ export function SnapshotFileView({
           variant="document"
           title="Select a file to inspect"
           description={
-            version != null
-              ? `Choose any file from the left tree to view its content at v${version}.`
+            versionLabel
+              ? `Choose a file from the left tree to view its content from ${versionLabel}.`
               : 'Choose a version and file to inspect its snapshot.'
           }
         />

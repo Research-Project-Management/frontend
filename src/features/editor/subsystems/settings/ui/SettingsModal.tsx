@@ -41,7 +41,7 @@ export function SettingsModal() {
     <Dialog open={s.open} onOpenChange={s.setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="sm:max-w-[740px] h-[560px] max-h-[85vh] !flex flex-col p-0 gap-0 overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-raised-200 font-sans select-none"
+        className="sm:max-w-[740px] h-[560px] max-h-[85vh] !flex flex-col p-0 gap-0 overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-raised-200 font-sans select-none"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
           <DialogTitle className="text-[0.9375rem] font-semibold tracking-tight text-foreground leading-tight">
@@ -87,7 +87,7 @@ export function SettingsModal() {
           {s.activeView === 'dictionary' ? (
             <SpellingTab projectId={s.spaceId} />
           ) : (
-            <div className="flex-1 min-h-0 overflow-y-scroll p-5">
+            <div className="flex-1 min-h-0 overflow-y-auto p-5">
               {s.activeView === 'compiler' && (
                 <CompilerEditorSection
                   section="compiler"
@@ -121,5 +121,3 @@ export function SettingsModal() {
     </Dialog>
   );
 }
-
-export default SettingsModal;

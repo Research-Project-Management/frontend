@@ -112,6 +112,8 @@ export const useSearchStore = create<DocumentSearchState>((set) => ({
       caseSensitive: false,
       wholeWord: false,
       useRegex: false,
+      withinSelection: false,
+      searchScope: 'project',
       collapsedFiles: new Set(),
       isSearching: false,
     }),

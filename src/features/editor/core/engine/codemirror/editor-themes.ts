@@ -260,18 +260,18 @@ const solarizedLightTheme: Extension = [
 // ── 7. Solarized Dark ────────────────────────────────────────────────────────
 const solarizedDarkStyle = EditorView.theme({
   '&': {
-    color: '#839496',
+    color: '#93a1a1',
     backgroundColor: '#002b36',
   },
   '.cm-content': {
-    caretColor: '#839496',
+    caretColor: '#93a1a1',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: '#073642 !important',
   },
   '.cm-gutters': {
     backgroundColor: '#073642',
-    color: '#586e75',
+    color: '#839496',
     borderRight: '1px solid #0d4554',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
@@ -283,15 +283,59 @@ const solarizedDarkStyle = EditorView.theme({
   },
 }, { dark: true });
 
+const solarizedDarkHighlight = HighlightStyle.define([
+  { tag: t.comment, color: '#839496', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword], color: '#859900', fontWeight: '600' },
+  { tag: [t.string, t.special(t.string)], color: '#2aa198' },
+  { tag: [t.number, t.atom], color: '#d33682' },
+  { tag: [t.macroName, t.standard(t.name)], color: '#268bd2', fontWeight: '600' },
+  { tag: [t.bracket, t.punctuation], color: '#93a1a1' },
+]);
+
 const solarizedDarkTheme: Extension = [
   solarizedDarkStyle,
-  syntaxHighlighting(solarizedLightHighlight),
+  syntaxHighlighting(solarizedDarkHighlight),
 ];
 
-// ── 8. GitHub Light ──────────────────────────────────────────────────────────
+// ── 8. GitHub Light (Primer Light) ───────────────────────────────────────────
+const githubLightStyle = EditorView.theme({
+  '&': {
+    color: '#24292f',
+    backgroundColor: '#FCFCFB',
+  },
+  '.cm-content': {
+    caretColor: '#0969da',
+  },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+    backgroundColor: '#b6e3ff !important',
+  },
+  '.cm-gutters': {
+    backgroundColor: '#f6f8fa',
+    color: '#57606a',
+    borderRight: '1px solid #d0d7de',
+  },
+  '&.cm-editor .cm-activeLine, .cm-activeLine': {
+    backgroundColor: '#eaeef280',
+  },
+  '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
+    backgroundColor: '#eaeef2',
+    color: '#24292f',
+    fontWeight: '600',
+  },
+});
+
+const githubLightHighlight = HighlightStyle.define([
+  { tag: t.comment, color: '#57606a', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword], color: '#cf222e', fontWeight: '600' },
+  { tag: [t.string, t.special(t.string)], color: '#116329' },
+  { tag: [t.number, t.atom], color: '#0550ae' },
+  { tag: [t.macroName, t.standard(t.name)], color: '#0550ae', fontWeight: '600' },
+  { tag: [t.bracket, t.punctuation], color: '#24292f' },
+]);
+
 const githubLightTheme: Extension = [
-  latexLightStyle,
-  syntaxHighlighting(latexLightHighlight),
+  githubLightStyle,
+  syntaxHighlighting(githubLightHighlight),
 ];
 
 // ── 9. GitHub Dark ───────────────────────────────────────────────────────────
@@ -334,87 +378,6 @@ const githubDarkTheme: Extension = [
   syntaxHighlighting(githubDarkHighlight),
 ];
 
-// ── 10. Cobalt ───────────────────────────────────────────────────────────────
-const cobaltStyle = EditorView.theme({
-  '&': {
-    color: '#ffffff',
-    backgroundColor: '#002240',
-  },
-  '.cm-content': {
-    caretColor: '#ffffff',
-  },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#b36500 !important',
-  },
-  '.cm-gutters': {
-    backgroundColor: '#001b33',
-    color: '#38566f',
-    borderRight: '1px solid #0a3052',
-  },
-  '&.cm-editor .cm-activeLine, .cm-activeLine': {
-    backgroundColor: '#003366',
-  },
-  '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
-    backgroundColor: '#003d7a',
-    color: '#ffee80',
-  },
-}, { dark: true });
-
-const cobaltHighlight = HighlightStyle.define([
-  { tag: t.comment, color: '#0088ff', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword], color: '#ff9d00', fontWeight: '600' },
-  { tag: [t.string, t.special(t.string)], color: '#3ad900' },
-  { tag: [t.number, t.atom], color: '#ff628c' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#ffee80', fontWeight: '600' },
-  { tag: [t.bracket, t.punctuation], color: '#e1efff' },
-]);
-
-const cobaltTheme: Extension = [
-  cobaltStyle,
-  syntaxHighlighting(cobaltHighlight),
-];
-
-// ── 11. Eclipse ──────────────────────────────────────────────────────────────
-const eclipseStyle = EditorView.theme({
-  '&': {
-    color: '#000000',
-    backgroundColor: '#FCFCFB',
-  },
-  '.cm-content': {
-    caretColor: '#000000',
-  },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#c6d8f0 !important',
-  },
-  '.cm-gutters': {
-    backgroundColor: '#f0f0f0',
-    color: '#57606a',
-    borderRight: '1px solid #dcdcdc',
-  },
-  '&.cm-editor .cm-activeLine, .cm-activeLine': {
-    backgroundColor: '#e8f2fe',
-  },
-  '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
-    backgroundColor: '#d8e8fc',
-    color: '#000000',
-    fontWeight: '600',
-  },
-});
-
-const eclipseHighlight = HighlightStyle.define([
-  { tag: t.comment, color: '#3f7f5f', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword], color: '#7f0055', fontWeight: '600' },
-  { tag: [t.string, t.special(t.string)], color: '#2a00ff' },
-  { tag: [t.number, t.atom], color: '#0000c0' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#7f0055', fontWeight: '600' },
-  { tag: [t.bracket, t.punctuation], color: '#000000' },
-]);
-
-const eclipseTheme: Extension = [
-  eclipseStyle,
-  syntaxHighlighting(eclipseHighlight),
-];
-
 /**
  * Registry Lookup Map of CodeMirror 6 Theme Extensions.
  * Eliminates multi-branch switch statements and enables O(1) theme resolution.
@@ -431,8 +394,6 @@ const THEME_EXTENSION_REGISTRY: Readonly<Record<string, Extension>> = {
   'solarized-dark': solarizedDarkTheme,
   'github-light': githubLightTheme,
   'github-dark': githubDarkTheme,
-  cobalt: cobaltTheme,
-  eclipse: eclipseTheme,
 };
 
 /**

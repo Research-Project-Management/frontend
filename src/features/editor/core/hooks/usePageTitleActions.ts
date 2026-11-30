@@ -73,7 +73,7 @@ export function usePageTitleActions({
     const pageId = currentPage?.id || fallbackRootId;
     const spaceId = effectiveProjectId || pageId;
     if (!spaceId && !pageId) {
-      toast.error('Unable to find project or document ID');
+      toast.error('Document is still loading — try again in a moment', { id: 'export-guard' });
       return;
     }
     void exportZip({
@@ -87,7 +87,7 @@ export function usePageTitleActions({
     const pageId = currentPage?.id || fallbackRootId;
     const spaceId = effectiveProjectId || pageId;
     if (!spaceId && !pageId) {
-      toast.error('Unable to find space or document ID');
+      toast.error('Document is still loading — try again in a moment', { id: 'export-guard' });
       return;
     }
     void exportArxiv({
@@ -100,7 +100,7 @@ export function usePageTitleActions({
   const handleExportWord = useCallback(() => {
     const docId = resolveTargetDocId();
     if (!docId) {
-      toast.error('Unable to find document content');
+      toast.error('Document not ready for export', { id: 'export-guard' });
       return;
     }
     void exportWord({
@@ -112,7 +112,7 @@ export function usePageTitleActions({
   const handleExportMarkdown = useCallback(() => {
     const docId = resolveTargetDocId();
     if (!docId) {
-      toast.error('Unable to find document content');
+      toast.error('Document not ready for export', { id: 'export-guard' });
       return;
     }
     void exportMarkdown({
@@ -124,7 +124,7 @@ export function usePageTitleActions({
   const handleExportHtml = useCallback(() => {
     const docId = resolveTargetDocId();
     if (!docId) {
-      toast.error('Unable to find document content');
+      toast.error('Document not ready for export', { id: 'export-guard' });
       return;
     }
     void exportHtml({
@@ -149,8 +149,8 @@ export function usePageTitleActions({
           oldTitle: displayTitle,
         });
         return true;
-      } catch (err: unknown) {
-        toast.error((err as Error)?.message || 'Failed to rename document', { id: 'rename-project' });
+      } catch (_err: unknown) {
+        // Error toast is already displayed by updateTitleMutation.onError
         return false;
       } finally {
         setIsSubmittingAction(false);
@@ -162,7 +162,7 @@ export function usePageTitleActions({
   const handleMakeCopy = useCallback(async () => {
     const targetPageId = currentPage?.id || fallbackRootId;
     if (targetPageId) {
-      const toastId = toast.loading('Duplicating document...');
+      const toastId = toast.loading('Duplicating page…');
       setIsSubmittingAction(true);
       try {
         const res = (await duplicatePageMutation.mutateAsync(targetPageId)) as {
@@ -171,7 +171,7 @@ export function usePageTitleActions({
           id?: string;
         } | null;
         const newPageId = res?.page?.id || res?.rootPageId || res?.id;
-        toast.success('Document duplicated', { id: toastId });
+        toast.success('Page duplicated', { id: toastId });
         if (newPageId) {
           const storeState = usePageStore.getState();
           const isPersonal =
@@ -187,7 +187,10 @@ export function usePageTitleActions({
           );
         }
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Failed to duplicate document, downloading backup file instead.';
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Could not duplicate page — downloaded a local backup copy instead.';
         toast.error(message, { id: toastId });
         downloadCopy(getContent(), activeFilePage?.title || displayTitle);
       } finally {

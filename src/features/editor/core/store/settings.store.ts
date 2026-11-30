@@ -27,8 +27,6 @@ export type EditorTheme =
   | 'solarized-dark'
   | 'github-light'
   | 'github-dark'
-  | 'cobalt'
-  | 'eclipse'
   | 'light'
   | 'dark';
 export type KeybindingMode = 'standard' | 'vim' | 'emacs';
@@ -36,9 +34,7 @@ export type SettingsTab =
   | 'editor'
   | 'compiler'
   | 'dictionary'
-  | 'references'
-  | 'github'
-  | 'appearance';
+  | 'github';
 
 export interface DocumentSettingsState {
   engine: CompilerEngine;
@@ -73,7 +69,6 @@ export interface DocumentSettingsState {
   errorLensEnabled: boolean;
   aiAssistEnabled: boolean;
   autoComplete: boolean;
-  nonBlinkingCursor: boolean;
   previewEditorTabs: boolean;
   pdfViewer: 'overleaf' | 'browser';
   showEditorTabs: boolean;
@@ -82,15 +77,12 @@ export interface DocumentSettingsState {
   isLocked: boolean;
   syncScroll: boolean;
   mainBibFile: string;
-  referenceSearchStyle: 'author-year' | 'numeric' | 'alphanumeric';
 
   setMainBibFile: (bibFile: string) => void;
-  setReferenceSearchStyle: (style: 'author-year' | 'numeric' | 'alphanumeric') => void;
   setSyncScroll: (syncScroll: boolean) => void;
   toggleSyncScroll: () => void;
   setIsLocked: (isLocked: boolean) => void;
   setAutoComplete: (autoComplete: boolean) => void;
-  setNonBlinkingCursor: (nonBlinkingCursor: boolean) => void;
   setPreviewEditorTabs: (previewEditorTabs: boolean) => void;
   setPdfViewer: (pdfViewer: 'overleaf' | 'browser') => void;
   setEngine: (engine: CompilerEngine) => void;
@@ -194,7 +186,6 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       errorLensEnabled: false,
       aiAssistEnabled: true,
       autoComplete: true,
-      nonBlinkingCursor: false,
       previewEditorTabs: false,
       pdfViewer: 'overleaf',
       showEditorTabs: true,
@@ -202,10 +193,8 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       stopOnFirstError: false,
       stopOnValidationError: true,
       mainBibFile: 'auto',
-      referenceSearchStyle: 'author-year',
 
       setMainBibFile: (mainBibFile) => set({ mainBibFile }),
-      setReferenceSearchStyle: (referenceSearchStyle) => set({ referenceSearchStyle }),
       setEngine: (engine) => set({ engine }),
       setCompileMode: (compileMode) => set({ compileMode }),
       setAutoCompile: (autoCompile) => set({ autoCompile }),
@@ -267,7 +256,6 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       setPdfSpreadView: (pdfSpreadView) => set({ pdfSpreadView }),
       togglePdfSpreadView: () => set((s) => ({ pdfSpreadView: !s.pdfSpreadView })),
       setAutoComplete: (autoComplete) => set({ autoComplete }),
-      setNonBlinkingCursor: (nonBlinkingCursor) => set({ nonBlinkingCursor }),
       setPreviewEditorTabs: (previewEditorTabs) => set({ previewEditorTabs }),
       setPdfViewer: (pdfViewer) => set({ pdfViewer }),
       setIsLocked: (isLocked) => set({ isLocked }),
@@ -335,9 +323,18 @@ export const useSettingsStore = create<DocumentSettingsState>()(
         return merged;
       },
       partialize: (state) => {
-        // Don't persist transient UI state or auto-compile (always on by default)
-        const { settingsPanelOpen, settingsActiveTab, autoCompile, isHistoryOpen, isShortcutsOpen, isTemplateModalOpen, isLocked, ...rest } = state;
-        return rest;
+        // Don't persist transient modal/UI open flags
+        const transientKeys = new Set<string>([
+          'settingsPanelOpen',
+          'settingsActiveTab',
+          'isHistoryOpen',
+          'isShortcutsOpen',
+          'isTemplateModalOpen',
+          'isLocked',
+        ]);
+        return Object.fromEntries(
+          Object.entries(state).filter(([key]) => !transientKeys.has(key)),
+        );
       },
     },
   ),

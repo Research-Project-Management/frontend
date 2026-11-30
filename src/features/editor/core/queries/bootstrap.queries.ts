@@ -258,6 +258,7 @@ export function hydrateEditorBootstrap(
       !compileState.pdfUrl &&
       typeof pagesService.compiler?.fetchArtifactBlobUrl === 'function'
     ) {
+      const expectedRootPageId = workspace.pageId || workspace.rootDocId;
       void pagesService.compiler
         .fetchArtifactBlobUrl(workspace.pageId, 'output.pdf', {
           isPageScoped: true,
@@ -265,13 +266,18 @@ export function hydrateEditorBootstrap(
         .then((blobUrl) => {
           if (!blobUrl) return;
           const latest = useCompileStore.getState();
-          if (latest.compileStatus === 'idle' && !latest.pdfUrl) {
+          const latestRootPageId = usePageStore.getState().rootPageId;
+          if (
+            latestRootPageId === expectedRootPageId &&
+            latest.compileStatus === 'idle' &&
+            !latest.pdfUrl
+          ) {
             latest.setPdfUrl(blobUrl);
           } else if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
             URL.revokeObjectURL(blobUrl);
           }
         })
-        .catch(() => {});
+        .catch(() => undefined);
     }
   }
 }
@@ -305,7 +311,7 @@ export const editorBootstrapQuery = (
             return data;
           }
           return null;
-        } catch {
+        } catch (_err) {
           return null;
         }
       })();

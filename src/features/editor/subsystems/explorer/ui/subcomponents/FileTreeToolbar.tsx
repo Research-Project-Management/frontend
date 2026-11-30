@@ -128,7 +128,8 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                   onClick={() =>
                     editorCommandBus.dispatch({
                       type: 'dialog:open',
-                      dialog: 'citation-picker',
+                      dialog: 'add-files',
+                      payload: { initialTab: 'library' },
                     })
                   }
                   className="flex items-center gap-2 cursor-pointer text-xs"

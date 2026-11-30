@@ -104,7 +104,7 @@ export function UploadTabPane({
           </div>
           <div className="space-y-1">
             <p className="text-12 font-medium text-foreground">
-              Drag and drop files here, or
+              Drop files or folders here
             </p>
             <p className="text-11 text-muted-foreground">
               Maximum file size: 50MB. LaTeX files, images, PDFs, and folders are supported.
@@ -131,18 +131,6 @@ export function UploadTabPane({
             </Button>
           </div>
         </div>
-      </div>
-
-      <div className="flex items-center justify-end pt-4 border-t border-border mt-6">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
-        >
-          Close
-        </Button>
       </div>
     </div>
   );

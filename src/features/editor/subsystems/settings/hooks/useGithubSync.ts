@@ -94,7 +94,6 @@ export function useGithubSync({
       });
     },
     onSuccess: (data) => {
-      toast.success(`Linked to ${data.repoFullName}`, { id: 'github-link' });
       usePageStore.getState().setGithubLink({
         id: data.linkId,
         repoFullName: data.repoFullName,
@@ -133,7 +132,6 @@ export function useGithubSync({
       });
     },
     onSuccess: (data) => {
-      toast.success(`Created & linked ${data.repoFullName}`, { id: 'github-create-link' });
       usePageStore.getState().setGithubLink({
         id: data.linkId,
         repoFullName: data.repoFullName,

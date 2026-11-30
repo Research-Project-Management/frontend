@@ -21,7 +21,7 @@ export const SourceVisualSwitcher = React.memo(function SourceVisualSwitcher() {
     <div
       role="radiogroup"
       aria-label="Editor view mode"
-      className="inline-flex h-7 items-center p-1 gap-1 bg-muted/70 dark:bg-muted/30 border border-border/70 rounded-md select-none shrink-0"
+      className="inline-flex h-7 items-center p-0.5 gap-0.5 bg-muted/70 dark:bg-muted/30 border border-border/70 rounded-md select-none shrink-0"
     >
       <button
         type="button"
@@ -30,10 +30,10 @@ export const SourceVisualSwitcher = React.memo(function SourceVisualSwitcher() {
         onClick={() => setEditorMode('code')}
         aria-label="Code mode"
         className={cn(
-          'h-5 px-2.5 flex items-center justify-center text-xs font-medium rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1 after:content-[\'\']',
+          'h-5 px-2.5 flex items-center justify-center text-xs rounded-sm duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
           editorMode === 'code'
-            ? 'bg-primary text-primary-foreground font-semibold'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'
+            ? 'bg-background text-foreground font-medium border border-border/60'
+            : 'border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40 font-normal'
         )}
       >
         Code
@@ -45,10 +45,10 @@ export const SourceVisualSwitcher = React.memo(function SourceVisualSwitcher() {
         onClick={() => setEditorMode('visual')}
         aria-label="Visual mode"
         className={cn(
-          'h-5 px-2.5 flex items-center justify-center text-xs font-medium rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1 after:content-[\'\']',
+          'h-5 px-2.5 flex items-center justify-center text-xs rounded-sm duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
           editorMode === 'visual'
-            ? 'bg-primary text-primary-foreground font-semibold'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'
+            ? 'bg-background text-foreground font-medium border border-border/60'
+            : 'border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40 font-normal'
         )}
       >
         Visual

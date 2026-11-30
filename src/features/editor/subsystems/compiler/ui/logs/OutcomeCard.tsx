@@ -87,7 +87,7 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
       Icon = Ban;
       break;
     case 'validation-problems':
-      title = 'Pre-compile project validation issues';
+      title = 'Cannot compile project';
       description =
         description ||
         'Resolve project structure, missing main file, or oversized asset issues below before compiling.';
@@ -98,7 +98,7 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
       title = 'Compiler service unavailable';
       description =
         description ||
-        'Could not reach the LaTeX compile service (CLSI). Your files remain safe; retry in a moment.';
+        'Could not reach the LaTeX compile service. Your files remain safe; retry in a moment.';
       tone = 'error';
       Icon = CloudOff;
       break;
@@ -130,7 +130,7 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
       title = 'Stopped on first fatal error';
       description =
         description ||
-        'Compilation halted at the first TeX error (-halt-on-error). Cascading follow-up messages are suppressed.';
+        'Compilation halted at the first TeX error. Cascading follow-up messages are suppressed.';
       tone = 'error';
       Icon = AlertTriangle;
       break;
@@ -239,11 +239,11 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
                 : issue.code === 'conflictedPaths'
                   ? issue.paths.join(', ')
                   : issue.offendingFiles.map((file) => file.path).join(', ');
+            const showDetailPrefix = Boolean(detail && !issue.message.includes(detail));
             return (
               <li key={`${issue.code}-${idx}`} className="flex items-start gap-1.5">
-                <span className="font-semibold shrink-0">[{issue.code}]</span>
                 <span className="break-words">
-                  {detail ? `${detail}: ` : ''}
+                  {showDetailPrefix ? `${detail}: ` : ''}
                   {issue.message}
                 </span>
               </li>

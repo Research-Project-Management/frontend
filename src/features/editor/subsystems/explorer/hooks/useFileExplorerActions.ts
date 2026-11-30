@@ -21,6 +21,7 @@ import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-
 import {
   displayName,
   formatLatexIncludeSnippet,
+  normalizeVirtualPath,
   splitVirtualPath,
 } from '@/features/editor/domain/document/document-naming';
 import { prepareAssetInsertion } from '@/features/editor/domain/latex/smart-paste';
@@ -36,8 +37,27 @@ export interface UseFileExplorerActionsOptions {
   engine?: IEditorEngine | null;
 }
 
+export function getTexCommandForFile(title: string): { label: string; snippet: string } {
+  const full = normalizeVirtualPath(title) || displayName(title);
+  const ext = full.split('.').pop()?.toLowerCase() ?? '';
+  const base = full.replace(/\.[a-z0-9]+$/i, '');
+  if (ext === 'bib') {
+    return { label: 'Copy \\bibliography command', snippet: `\\bibliography{${base}}` };
+  }
+  if (ext === 'bst') {
+    return { label: 'Copy \\bibliographystyle command', snippet: `\\bibliographystyle{${base}}` };
+  }
+  if (ext === 'sty') {
+    return { label: 'Copy \\usepackage command', snippet: `\\usepackage{${base}}` };
+  }
+  if (ext === 'cls') {
+    return { label: 'Copy \\documentclass command', snippet: `\\documentclass{${base}}` };
+  }
+  return { label: 'Copy \\input command', snippet: formatLatexIncludeSnippet(title, 'tex') };
+}
+
 export function copyTexCommandToClipboard(title: string): void {
-  const snippet = formatLatexIncludeSnippet(title, 'tex');
+  const { snippet } = getTexCommandForFile(title);
 
   navigator.clipboard.writeText(snippet);
   toast.success('Copied', { id: 'copy-tex-snippet' });

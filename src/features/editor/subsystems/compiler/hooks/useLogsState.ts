@@ -26,7 +26,11 @@ import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { listAuxFiles, suggestLatexFix } from '@/features/editor/sdk/pages.service';
+import {
+  fetchArtifactBlob,
+  listAuxFiles,
+  suggestLatexFix,
+} from '@/features/editor/sdk/pages.service';
 import { type AuxFileItem } from '@/features/editor/sdk/pages/types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import type {
@@ -37,7 +41,6 @@ import type {
 import {
   parseLatexLog,
   diagnosticsToParsedLog,
-  DEFAULT_OUTPUT_FILES,
 } from '@/features/editor/domain/latex/compiler-logs-parser';
 import {
   DEFAULT_MAIN_FILE,
@@ -79,6 +82,7 @@ export function useCompilerLogsState({
   const compileStatus = useCompileStore((s) => s.compileStatus);
   const compileOutcome = useCompileStore((s) => s.compileOutcome);
   const compileReport = useCompileStore((s) => s.compileReport);
+  const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
   const storeParsedLog = useCompileStore((s) => s.parsedLog);
   const storeDiagnostics = useCompileStore((s) => s.compileDiagnostics);
   const { engine } = useEditorInstance();
@@ -162,38 +166,38 @@ export function useCompilerLogsState({
   });
 
   const [auxFiles, setAuxFiles] = useState<AuxFileItem[]>([]);
+  const isCompileActive =
+    compileStatus === 'compiling' ||
+    compileStatus === 'flushing' ||
+    compileStatus === 'syncing';
+
   useEffect(() => {
-    if (scratchTargetId) {
-      let isMounted = true;
-      listAuxFiles(scratchTargetId)
-        .then((files) => {
-          if (isMounted) setAuxFiles(files);
-        })
-        .catch((err) => {
-          if (isMounted) {
-            logger.warn('[CompilerLogs] Failed to fetch auxiliary files list', { error: err });
-            setAuxFiles([]);
-          }
-        });
-      return () => {
-        isMounted = false;
-      };
+    if (!scratchTargetId) {
+      setAuxFiles([]);
+      return;
     }
-  }, [scratchTargetId]);
+    if (isCompileActive) {
+      return;
+    }
+    let isMounted = true;
+    listAuxFiles(scratchTargetId)
+      .then((files) => {
+        if (isMounted) setAuxFiles(files);
+      })
+      .catch((err) => {
+        if (isMounted) {
+          logger.warn('[CompilerLogs] Failed to fetch auxiliary files list', { error: err });
+          setAuxFiles([]);
+        }
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [scratchTargetId, isCompileActive, compileReport, lastCompiledAt]);
 
   const outputFiles = useMemo(() => {
-    const bibLogs = compileReport?.logMeta?.bibLogFiles ?? [];
-    if (auxFiles && auxFiles.length > 0) {
-      const names = auxFiles.map((f) => f.name);
-      return Array.from(
-        new Set([...names, ...bibLogs, ...(log && log.trim() ? ['output.log'] : [])]),
-      );
-    }
-    if (bibLogs.length > 0) {
-      return Array.from(new Set([...DEFAULT_OUTPUT_FILES, ...bibLogs]));
-    }
-    return DEFAULT_OUTPUT_FILES;
-  }, [auxFiles, compileReport?.logMeta?.bibLogFiles, log]);
+    return auxFiles.map((f) => f.name);
+  }, [auxFiles]);
 
   const handleDownloadRawLog = useCallback(() => {
     if (!log || !log.trim()) {
@@ -209,13 +213,24 @@ export function useCompilerLogsState({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success('Downloaded output.log');
   }, [log]);
 
   const handleDownloadFullRawLog = useCallback(() => {
     const artifactUrl = compileReport?.logMeta?.logArtifactUrl;
     if (artifactUrl) {
-      window.open(artifactUrl, '_blank');
+      void fetchArtifactBlob(artifactUrl).then((fetched) => {
+        if (fetched) {
+          const a = document.createElement('a');
+          a.href = fetched.url;
+          a.download = 'output.log';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(fetched.url);
+        } else {
+          handleDownloadRawLog();
+        }
+      });
       return;
     }
     if (compileReport?.logMeta?.truncated && scratchTargetId) {
@@ -479,7 +494,6 @@ export function useCompilerLogsState({
         const targetFile = entry.file || usePageStore.getState().mainFilePath || DEFAULT_MAIN_FILE;
         if (onJumpToError) {
           onJumpToError(targetFile, entry.line);
-          toast.info(`Jumped to ${targetFile} line ${entry.line}`);
         } else {
           editorCommandBus.dispatch({
             type: 'editor:jump-to-line',

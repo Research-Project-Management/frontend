@@ -27,11 +27,18 @@ import { DEFAULT_BIB_FILE } from '@/features/editor/domain/constants/editor.cons
 
 function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
   const { engine } = useEditorInstance();
-  const mainBibFile = useSettingsStore((s) => s.mainBibFile) || DEFAULT_BIB_FILE;
+  const isLocked = useSettingsStore((s) => s.isLocked);
+  const rawMainBibFile = useSettingsStore((s) => s.mainBibFile);
   const aiAssistEnabled = useSettingsStore((s) => s.aiAssistEnabled);
-  const bibStem = mainBibFile.replace(/\.bib$/i, '') || 'references';
+  const resolvedBibFile =
+    !rawMainBibFile || rawMainBibFile.trim() === '' || rawMainBibFile.trim().toLowerCase() === 'auto'
+      ? DEFAULT_BIB_FILE
+      : rawMainBibFile.trim();
+  const rawStem = resolvedBibFile.replace(/\.bib$/i, '').trim();
+  const bibStem = !rawStem || rawStem.toLowerCase() === 'auto' ? 'references' : rawStem;
 
   const insertSnippet = (snippet: string) => {
+    if (isLocked) return;
     engine?.insertText(snippet);
     engine?.focus();
   };
@@ -49,12 +56,14 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
       <MenubarContent className="min-w-56 text-xs select-none">
         {/* 1. Math > */}
         <MenubarSub>
-          <MenubarSubTrigger className="cursor-pointer">
+          <MenubarSubTrigger disabled={isLocked} className="cursor-pointer">
             <span className="whitespace-nowrap">Math</span>
           </MenubarSubTrigger>
           <MenubarSubContent className="min-w-44 text-xs select-none">
             <MenubarItem
+              disabled={isLocked}
               onClick={() => {
+                if (isLocked) return;
                 editorCommandBus.dispatch({ type: 'editor:format', format: 'inlineMath' });
                 engine?.focus();
               }}
@@ -63,13 +72,16 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
               <span className="whitespace-nowrap">Inline math</span>
             </MenubarItem>
             <MenubarItem
+              disabled={isLocked}
               onClick={() => insertSnippet('\\[\n  \n\\]\n')}
               className="cursor-pointer"
             >
               <span className="whitespace-nowrap">Display math</span>
             </MenubarItem>
             <MenubarItem
+              disabled={isLocked}
               onClick={() => {
+                if (isLocked) return;
                 editorCommandBus.dispatch({ type: 'editor:format', format: 'equation' });
                 engine?.focus();
               }}
@@ -79,7 +91,11 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
             </MenubarItem>
             {aiAssistEnabled && (
               <MenubarItem
-                onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'equation-generator' })}
+                disabled={isLocked}
+                onClick={() => {
+                  if (isLocked) return;
+                  editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'equation-generator' });
+                }}
                 className="cursor-pointer"
               >
                 <span className="whitespace-nowrap">Create with AI</span>
@@ -90,7 +106,11 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 2. Symbol */}
         <MenubarItem
-          onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'symbol-palette' })}
+          disabled={isLocked}
+          onClick={() => {
+            if (isLocked) return;
+            editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'symbol-palette' });
+          }}
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">Symbol</span>
@@ -98,12 +118,14 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 3. Figure > */}
         <MenubarSub>
-          <MenubarSubTrigger className="cursor-pointer">
+          <MenubarSubTrigger disabled={isLocked} className="cursor-pointer">
             <span className="whitespace-nowrap">Figure</span>
           </MenubarSubTrigger>
           <MenubarSubContent className="min-w-52 text-xs select-none">
             <MenubarItem
+              disabled={isLocked}
               onClick={() => {
+                if (isLocked) return;
                 useWorkspaceStore.getState().setActiveSidebarTab('files');
                 useWorkspaceStore.getState().setSidebarLeftOpen(true);
                 editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'add-files', payload: { initialTab: 'upload' } });
@@ -113,7 +135,11 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
               <span className="whitespace-nowrap">Upload from computer</span>
             </MenubarItem>
             <MenubarItem
-              onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'figure-wizard' })}
+              disabled={isLocked}
+              onClick={() => {
+                if (isLocked) return;
+                editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'figure-wizard' });
+              }}
               className="cursor-pointer"
             >
               <span className="whitespace-nowrap">From project files</span>
@@ -124,7 +150,11 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 5. Table */}
         <MenubarItem
-          onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'table-wizard' })}
+          disabled={isLocked}
+          onClick={() => {
+            if (isLocked) return;
+            editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'table-wizard' });
+          }}
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">Table (Tabular)</span>
@@ -132,7 +162,11 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 6. Citation */}
         <MenubarItem
-          onClick={() => editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'citation-picker' })}
+          disabled={isLocked}
+          onClick={() => {
+            if (isLocked) return;
+            editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'citation-picker' });
+          }}
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">Citation</span>
@@ -140,7 +174,9 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 7. Link */}
         <MenubarItem
+          disabled={isLocked}
           onClick={() => {
+            if (isLocked) return;
             editorCommandBus.dispatch({ type: 'editor:format', format: 'link' });
             engine?.focus();
           }}
@@ -151,7 +187,9 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 8. Cross reference */}
         <MenubarItem
+          disabled={isLocked}
           onClick={() => {
+            if (isLocked) return;
             editorCommandBus.dispatch({ type: 'editor:format', format: 'ref' });
             engine?.focus();
           }}
@@ -176,30 +214,33 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 10. Bibliography > */}
         <MenubarSub>
-          <MenubarSubTrigger className="cursor-pointer">
+          <MenubarSubTrigger disabled={isLocked} className="cursor-pointer">
             <span className="whitespace-nowrap">Bibliography</span>
           </MenubarSubTrigger>
           <MenubarSubContent className="min-w-48 text-xs select-none">
             <MenubarItem
+              disabled={isLocked}
               onClick={() => insertSnippet('\\printbibliography\n')}
               className="cursor-pointer"
             >
               <span className="whitespace-nowrap">{'\\printbibliography (biblatex)'}</span>
             </MenubarItem>
             <MenubarItem
+              disabled={isLocked}
               onClick={() => insertSnippet(`\\bibliography{${bibStem}}\n`)}
               className="cursor-pointer"
             >
               <span className="whitespace-nowrap">\bibliography&#123;{bibStem}&#125; (BibTeX)</span>
             </MenubarItem>
             <MenubarSub>
-              <MenubarSubTrigger className="cursor-pointer">
+              <MenubarSubTrigger disabled={isLocked} className="cursor-pointer">
                 <span className="whitespace-nowrap">{'\\bibliographystyle'}</span>
               </MenubarSubTrigger>
               <MenubarSubContent className="min-w-36 text-xs select-none">
                 {['plain', 'ieeetr', 'alpha', 'abbrv', 'acm', 'unsrt', 'apalike'].map((style) => (
                   <MenubarItem
                     key={style}
+                    disabled={isLocked}
                     onClick={() => insertSnippet(`\\bibliographystyle{${style}}\n`)}
                     className="cursor-pointer"
                   >
@@ -216,6 +257,7 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 11. Abstract */}
         <MenubarItem
+          disabled={isLocked}
           onClick={() => insertSnippet('\\begin{abstract}\n  \n\\end{abstract}\n')}
           className="flex items-center gap-2 cursor-pointer"
         >
@@ -225,7 +267,17 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 12. Keywords */}
         <MenubarItem
-          onClick={() => insertSnippet('\\begin{IEEEkeywords}\n  \n\\end{IEEEkeywords}\n')}
+          disabled={isLocked}
+          onClick={() => {
+            if (isLocked) return;
+            const docText = engine?.getContent?.() || '';
+            const isIeeeTran = /\\documentclass(?:\[[^\]]*\])?\{IEEEtran\}/.test(docText);
+            insertSnippet(
+              isIeeeTran
+                ? '\\begin{IEEEkeywords}\n  keyword1, keyword2\n\\end{IEEEkeywords}\n'
+                : '\\noindent\\textbf{Keywords:} keyword1, keyword2\n',
+            );
+          }}
           className="flex items-center gap-2 cursor-pointer"
         >
           <Tag className="size-3.5 text-foreground shrink-0" />
@@ -234,6 +286,7 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
 
         {/* 13. Title */}
         <MenubarItem
+          disabled={isLocked}
           onClick={() => insertSnippet('\\title{}\n')}
           className="flex items-center gap-2 cursor-pointer"
         >

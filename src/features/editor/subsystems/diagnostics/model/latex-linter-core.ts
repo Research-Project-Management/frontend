@@ -69,15 +69,19 @@ export function scanRetractedCitations(
         }
       }
       if (retractedInfo) {
-        const natureLabel = retractedInfo.nature || 'Retracted Publication';
+        const rawNature = retractedInfo.nature?.trim();
+        const natureSuffix =
+          rawNature && rawNature.toLowerCase() !== 'retracted publication'
+            ? ` (${rawNature})`
+            : '';
         const titlePart = retractedInfo.title ? ` ("${retractedInfo.title}")` : '';
-        const reasonStr = retractedInfo.reason ? ` — Reason: ${retractedInfo.reason}` : '';
+        const reasonStr = retractedInfo.reason ? ` — ${retractedInfo.reason}` : '';
         diagnostics.push({
           from: keyFrom,
           to: keyTo,
           severity: 'warning',
-          message: `CRITICAL ACADEMIC WARNING: Cited work '${key}'${titlePart} is a ${natureLabel}${reasonStr}. Avoid citing retracted literature.`,
-          source: 'Retraction Watch Guard',
+          message: `Retracted publication: '${key}'${titlePart}${natureSuffix}${reasonStr}.`,
+          source: 'Retraction check',
         });
       }
     }

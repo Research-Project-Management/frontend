@@ -233,7 +233,6 @@ export class WorkspaceCoordinator {
         });
       }
 
-      this.notificationPort.notifySuccess(`Created "${name}"`, `create-file-${name}`);
       return newFile;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Create file error', err);
@@ -303,10 +302,6 @@ export class WorkspaceCoordinator {
         payload: { action: 'rename', itemId, oldName, newName: resolvedFullNewPath, local: true },
       });
 
-      this.notificationPort.notifySuccess(
-        `Renamed to "${effectiveLeafName}"`,
-        `rename-file-${itemId}`,
-      );
       return true;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Rename error', err);
@@ -444,7 +439,6 @@ export class WorkspaceCoordinator {
         },
       });
 
-      this.notificationPort.notifySuccess('Moved successfully', `move-file-${itemId}`);
       return true;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Move error', err);
@@ -550,7 +544,6 @@ export class WorkspaceCoordinator {
         payload: { action: 'set-root', fileId, local: true },
       });
 
-      this.notificationPort.notifySuccess('Set as main document', 'set-main-file');
       return true;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Set main document error', err);

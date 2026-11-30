@@ -8,10 +8,8 @@
  * - Width presets/custom input, Center toggle, Caption, and Label
  */
 
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useCallback } from 'react';
 import { Upload, Check, FileImage, Loader2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -27,10 +25,6 @@ import { cn } from '@/shared/lib/utils';
 import { useEditorStorage } from '@/features/editor/subsystems/explorer';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useAuthorizedImageSrc } from '@/features/editor/core/hooks/useAuthorizedImageSrc';
-import {
-  figureWizardSchema,
-  type FigureWizardFormValues,
-} from '@/features/editor/domain/types/core.types';
 import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
 import { IMAGE_EXTENSIONS, usePageStore } from '@/features/editor/core';
 
@@ -128,86 +122,79 @@ export function FigureModal({
   }, [files]);
 
   const [folderId, setFolderId] = useState<string>('');
+  const [selectedFilename, setSelectedFilename] = useState<string | null>(null);
+  const [caption, setCaption] = useState<string>('');
+  const [label, setLabel] = useState<string | null>(null);
+  const [width, setWidth] = useState<string>('0.8\\linewidth');
+  const [placement] = useState<string>('htbp');
+  const [centering, setCentering] = useState<boolean>(true);
+  const [prevOpen, setPrevOpen] = useState(open);
 
-  const form = useForm<FigureWizardFormValues>({
-    resolver: zodResolver(figureWizardSchema),
-    defaultValues: {
-      selectedFilename: '',
-      caption: '',
-      label: '',
-      width: '0.8\\linewidth',
-      angle: '0',
-      placement: 'htbp',
-      centering: true,
-    },
-  });
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setSelectedFilename(null);
+      setLabel(null);
+    }
+  }
 
-  const { watch, setValue, register } = form;
-  const values = watch();
-  const imagePath = values.selectedFilename.trim();
+  const defaultImagePath = useMemo(
+    () => (open && images.length > 0 ? resolveRelativePath(images[0], folderMap) : ''),
+    [open, images, folderMap],
+  );
+  const defaultLabel = useMemo(() => {
+    if (!defaultImagePath) return '';
+    const baseName = defaultImagePath.split('/').pop() || defaultImagePath;
+    const stem = baseName
+      .replace(/\.[^/.]+$/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '_');
+    return stem ? `fig:${stem}` : '';
+  }, [defaultImagePath]);
+
+  const effectiveFilename = selectedFilename !== null ? selectedFilename : defaultImagePath;
+  const effectiveLabel = label !== null ? label : defaultLabel;
+  const imagePath = effectiveFilename.trim();
   const hasValidPath = Boolean(imagePath);
 
-  const handleSelect = useCallback(
-    (relativePath: string) => {
-      setValue('selectedFilename', relativePath, { shouldValidate: true });
-      const baseName = relativePath.split('/').pop() || relativePath;
-      const stem = baseName
-        .replace(/\.[^/.]+$/, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '_');
-      if (stem) {
-        setValue('label', `fig:${stem}`);
-      }
-    },
-    [setValue],
-  );
+  const handleSelect = useCallback((relativePath: string) => {
+    setSelectedFilename(relativePath);
+    const baseName = relativePath.split('/').pop() || relativePath;
+    const stem = baseName
+      .replace(/\.[^/.]+$/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '_');
+    if (stem) {
+      setLabel(`fig:${stem}`);
+    }
+  }, []);
 
   const latex = useMemo(() => {
     if (!imagePath) return '';
 
-    const width = values.width.trim() || '0.8\\linewidth';
-    let code = `\\begin{figure}[${values.placement || 'htbp'}]\n`;
-    if (values.centering) {
+    const resolvedWidth = width.trim() || '0.8\\linewidth';
+    const trimmedCaption = caption.trim();
+    const trimmedLabel = effectiveLabel.trim();
+    let code = `\\begin{figure}[${placement || 'htbp'}]\n`;
+    if (centering) {
       code += `  \\centering\n`;
     }
-    code += `  \\includegraphics[width=${width}]{${imagePath}}\n`;
-    if (values.caption.trim()) {
-      code += `  \\caption{${values.caption.trim()}}\n`;
-    }
-    if (values.label.trim()) {
-      code += `  \\label{${values.label.trim()}}\n`;
+    code += `  \\includegraphics[width=${resolvedWidth}]{${imagePath}}\n`;
+    if (trimmedCaption) {
+      code += `  \\caption{${trimmedCaption}}\n`;
+      if (trimmedLabel) {
+        code += `  \\label{${trimmedLabel}}\n`;
+      }
     }
     code += `\\end{figure}\n`;
     return code;
-  }, [
-    imagePath,
-    values.placement,
-    values.centering,
-    values.width,
-    values.caption,
-    values.label,
-  ]);
+  }, [imagePath, placement, centering, width, caption, effectiveLabel]);
 
   const handleInsert = useCallback(() => {
     if (!imagePath || !latex) return;
     onInsert(latex);
     onOpenChange(false);
   }, [imagePath, latex, onInsert, onOpenChange]);
-
-  const hasAutoSelectedRef = useRef(false);
-
-  useEffect(() => {
-    if (!open) {
-      hasAutoSelectedRef.current = false;
-      return;
-    }
-    if (!hasAutoSelectedRef.current && images.length > 0) {
-      hasAutoSelectedRef.current = true;
-      if (!form.getValues('selectedFilename').trim()) {
-        handleSelect(resolveRelativePath(images[0], folderMap));
-      }
-    }
-  }, [open, images, folderMap, form, handleSelect]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -237,6 +224,7 @@ export function FigureModal({
             pageId: canonicalPageId,
             projectId: canonicalSpaceId || undefined,
             parentId: targetParentId,
+            silent: true,
           });
         } catch (_err) {
           // Upload failure toast is already surfaced by uploadFile
@@ -247,7 +235,6 @@ export function FigureModal({
         ? `${prefix}/${validImages[0].name}`
         : validImages[0].name;
       handleSelect(selectedPath);
-      toast.success(`Uploaded ${selectedPath}`, { id: 'figure-upload' });
     },
     [canonicalPageId, canonicalSpaceId, folderId, folderMap, uploadFile, handleSelect],
   );
@@ -300,7 +287,7 @@ export function FigureModal({
       >
         <DialogHeader className="shrink-0 pb-1">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-            Insert Figure
+            Insert figure
           </DialogTitle>
         </DialogHeader>
 
@@ -394,7 +381,7 @@ export function FigureModal({
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto p-1.5 border border-border rounded-md bg-muted/10">
                 {images.map((img) => {
                   const path = resolveRelativePath(img, folderMap);
-                  const isSelected = values.selectedFilename === path;
+                  const isSelected = effectiveFilename === path;
                   return (
                     <div
                       key={img.id}
@@ -444,10 +431,8 @@ export function FigureModal({
               </label>
               <Input
                 id="figure-image-path"
-                value={values.selectedFilename}
-                onChange={(e) =>
-                  setValue('selectedFilename', e.target.value, { shouldValidate: true })
-                }
+                value={effectiveFilename}
+                onChange={(e) => setSelectedFilename(e.target.value)}
                 placeholder="figures/plot.png"
                 className="h-8 text-xs font-mono rounded-md border-border bg-background flex-1"
               />
@@ -469,10 +454,10 @@ export function FigureModal({
                     key={p.id}
                     type="button"
                     title={p.id}
-                    onClick={() => setValue('width', p.id, { shouldValidate: true })}
+                    onClick={() => setWidth(p.id)}
                     className={cn(
                       'h-7 px-2.5 text-11 font-medium rounded-sm border transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                      values.width === p.id
+                      width === p.id
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-background border-border text-foreground hover:bg-muted',
                     )}
@@ -482,7 +467,8 @@ export function FigureModal({
                 ))}
                 <Input
                   id="figure-width-input"
-                  {...register('width')}
+                  value={width}
+                  onChange={(e) => setWidth(e.target.value)}
                   placeholder="8cm"
                   className="h-7 w-32 text-xs font-mono bg-background"
                 />
@@ -490,8 +476,8 @@ export function FigureModal({
 
               <label className="flex items-center gap-1.5 text-xs font-medium text-foreground cursor-pointer shrink-0 ml-auto">
                 <Checkbox
-                  checked={values.centering}
-                  onCheckedChange={(c) => setValue('centering', Boolean(c))}
+                  checked={centering}
+                  onCheckedChange={(c) => setCentering(Boolean(c))}
                 />
                 <span>Center</span>
               </label>
@@ -507,8 +493,9 @@ export function FigureModal({
                 </label>
                 <Input
                   id="figure-caption-input"
-                  {...register('caption')}
-                  placeholder="Caption"
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder="Describe what the figure shows…"
                   className="h-8 text-xs rounded-md border-border bg-background flex-1"
                 />
               </div>
@@ -521,12 +508,18 @@ export function FigureModal({
                 </label>
                 <Input
                   id="figure-label-input"
-                  {...register('label')}
+                  value={effectiveLabel}
+                  onChange={(e) => setLabel(e.target.value)}
                   placeholder="fig:label"
                   className="h-8 text-xs font-mono rounded-md border-border bg-background flex-1"
                 />
               </div>
             </div>
+            {Boolean(effectiveLabel.trim() && !caption.trim()) && (
+              <p className="text-11 text-muted-foreground">
+                Caption required for numbered <code className="font-mono">\ref</code>
+              </p>
+            )}
           </div>
         </div>
 

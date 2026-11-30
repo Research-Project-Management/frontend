@@ -23,6 +23,7 @@ import { usePageTitleActions } from '@/features/editor/core/hooks/usePageTitleAc
 export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   const params = useParams<{ pageId?: string; projectId?: string }>();
   const { getContent } = useEditorInstance();
+  const isLocked = useSettingsStore((s) => s.isLocked);
   const pdfUrl = useCompileStore((s) => s.pdfUrl);
   const currentPage = usePageStore((s) => s.currentPage);
   const activeFilePage = usePageStore((s) => s.activeFilePage);
@@ -48,7 +49,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
     handleExportHtml,
   } = usePageTitleActions({
     effectiveProjectId,
-    displayTitle: currentPage?.title || 'Untitled Project',
+    displayTitle: currentPage?.title || 'Untitled page',
     currentPage,
     activeFilePage,
     getContent,
@@ -65,24 +66,28 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   };
 
   const handleNewFile = () => {
+    if (isLocked) return;
     useWorkspaceStore.getState().setActiveSidebarTab('files');
     useWorkspaceStore.getState().setSidebarLeftOpen(true);
     editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'add-files', payload: { initialTab: 'new-file' } });
   };
 
   const handleNewFolder = () => {
+    if (isLocked) return;
     useWorkspaceStore.getState().setActiveSidebarTab('files');
     useWorkspaceStore.getState().setSidebarLeftOpen(true);
     editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'new-folder' });
   };
 
   const handleUploadFile = () => {
+    if (isLocked) return;
     useWorkspaceStore.getState().setActiveSidebarTab('files');
     useWorkspaceStore.getState().setSidebarLeftOpen(true);
     editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'add-files', payload: { initialTab: 'upload' } });
   };
 
   const handleTemplateGallery = () => {
+    if (isLocked) return;
     editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'template-gallery' });
   };
 
@@ -101,18 +106,21 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
       </MenubarTrigger>
       <MenubarContent className="min-w-56 text-xs select-none">
         <MenubarItem
+          disabled={isLocked}
           onClick={handleNewFile}
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">New file</span>
         </MenubarItem>
         <MenubarItem
+          disabled={isLocked}
           onClick={handleNewFolder}
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">New folder</span>
         </MenubarItem>
         <MenubarItem
+          disabled={isLocked}
           onClick={handleUploadFile}
           className="cursor-pointer"
         >
@@ -123,10 +131,11 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
           disabled={isCopying}
           className="cursor-pointer"
         >
-          <span className="whitespace-nowrap">{isCopying ? 'Duplicating project...' : 'Make a copy'}</span>
+          <span className="whitespace-nowrap">{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={handleTemplateGallery}
           className="cursor-pointer"
         >
@@ -156,7 +165,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
           className="cursor-pointer flex items-center gap-2"
         >
           <Settings className="size-3.5 text-foreground/80 shrink-0" />
-          <span className="whitespace-nowrap">Settings</span>
+          <span className="whitespace-nowrap">Page settings</span>
         </MenubarItem>
 
         <MenubarSeparator />

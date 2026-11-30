@@ -116,7 +116,7 @@ export function NewFileTabPane({
           onClick={onClose}
           className="w-full sm:w-auto h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
         >
-          Close
+          Cancel
         </Button>
         <Button
           type="submit"

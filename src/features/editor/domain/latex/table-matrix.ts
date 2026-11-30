@@ -202,15 +202,17 @@ export function generateLatexTable(grid: TableGrid): string {
   }
 
   // Wrap in table float environment
+  const trimmedCaption = caption.trim();
+  const trimmedLabel = label.trim();
   let result = `\\begin{table}[${placement}]\n`;
   if (centering) {
     result += `  \\centering\n`;
   }
-  if (caption) {
-    result += `  \\caption{${caption}}\n`;
-  }
-  if (label) {
-    result += `  \\label{${label}}\n`;
+  if (trimmedCaption) {
+    result += `  \\caption{${trimmedCaption}}\n`;
+    if (trimmedLabel) {
+      result += `  \\label{${trimmedLabel}}\n`;
+    }
   }
 
   result += tabular;

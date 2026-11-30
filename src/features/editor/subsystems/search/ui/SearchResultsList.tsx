@@ -58,6 +58,7 @@ export interface SearchResultsListProps {
     line: number,
     matchStart: number,
     matchEnd: number,
+    fileName?: string,
   ) => void;
 }
 
@@ -180,6 +181,7 @@ export function SearchResultsList({
                   match.line,
                   match.matchStart,
                   match.matchEnd,
+                  file.fileName,
                 );
               }}
               className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 mr-2 px-1.5 py-0.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer"
@@ -225,7 +227,7 @@ export function SearchResultsList({
             : `${totalMatches} result${totalMatches !== 1 ? 's' : ''} in ${fileResults.length} file${fileResults.length !== 1 ? 's' : ''}`}
         </span>
         {truncated && (
-          <span className="text-warning text-10 font-medium">Capped at 1,000</span>
+          <span className="text-warning text-10 font-medium">Showing first 500</span>
         )}
       </div>
 

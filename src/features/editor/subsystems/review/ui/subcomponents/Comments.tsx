@@ -19,7 +19,6 @@ import {
   MoreVertical,
   RotateCcw,
   Trash2,
-  X,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -387,7 +386,7 @@ export const CommentCard = React.memo(function CommentCard({
                 const trimmed = editContent.trim();
                 if (!trimmed) return;
                 updateMutation.mutate(
-                  { pageId, commentId: comment.id, content: trimmed },
+                  { pageId, commentId: comment.id, content: trimmed, projectId },
                   {
                     onSuccess: () => setIsEditing(false),
                   },
@@ -525,7 +524,7 @@ export function NewCommentForm({
   }, [initialLine, initialLineEnd]);
 
   return (
-    <div className="mx-3 mt-3 rounded-lg border border-border bg-card p-3 shadow-xs">
+    <div className="mx-3 mt-3 rounded-md border border-border bg-card p-3">
       <form onSubmit={handleSubmit(handlePost)} className="flex flex-col gap-2.5">
         {/* Textarea with Mention autocomplete & Keyboard shortcuts */}
         <Controller

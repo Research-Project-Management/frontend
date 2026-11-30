@@ -81,8 +81,8 @@ export class DetachedPreviewBridge {
     if (this.broadcastChannel) {
       try {
         this.broadcastChannel.close();
-      } catch {
-        // Ignore close error
+      } catch (_err) {
+        // Ignore close error on already-closed BroadcastChannel
       }
       this.broadcastChannel = null;
     }
@@ -189,8 +189,8 @@ export class DetachedPreviewBridge {
     for (const unsub of this.busUnsubscribers.splice(0)) {
       try {
         unsub();
-      } catch {
-        // Ignore cleanup error
+      } catch (_err) {
+        // Ignore cleanup error during command bus bridge re-registration
       }
     }
 
@@ -293,15 +293,15 @@ export class DetachedPreviewBridge {
     for (const unsub of this.busUnsubscribers.splice(0)) {
       try {
         unsub();
-      } catch {
-        // Ignore cleanup error
+      } catch (_err) {
+        // Ignore cleanup error during bridge disposal
       }
     }
     if (this.broadcastChannel) {
       try {
         this.broadcastChannel.close();
-      } catch {
-        // Ignore close error
+      } catch (_err) {
+        // Ignore close error on already-closed BroadcastChannel
       }
       this.broadcastChannel = null;
     }

@@ -233,8 +233,9 @@ export const compiler = {
       );
       if (!res.ok) return null;
       const rawBlob = await res.blob();
-      if (!rawBlob || rawBlob.size === 0) return null;
+      if (!rawBlob) return null;
       const pathOnly = artifactUrlOrPath.split('?')[0].toLowerCase();
+      if (pathOnly.endsWith('.pdf') && rawBlob.size === 0) return null;
       const typedBlob =
         rawBlob.type === 'application/pdf' || !pathOnly.endsWith('.pdf')
           ? rawBlob
@@ -378,6 +379,11 @@ export const downloadAllArtifactsZipUrl = (
   pageOrProjectId: string,
   options?: { isPageScoped?: boolean },
 ) => compiler.downloadAllArtifactsZipUrl(pageOrProjectId, options);
+
+export const fetchArtifactBlob = (
+  artifactUrlOrPath: string,
+  signal?: AbortSignal,
+) => compiler.fetchArtifactBlob(artifactUrlOrPath, signal);
 
 export const fetchWordCount = async (
   source: string,

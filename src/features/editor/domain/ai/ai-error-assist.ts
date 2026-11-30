@@ -1,10 +1,7 @@
 /**
  * ai-error-assist.ts
  *
- * Types and thin offline fallback for AI LaTeX Error Assist.
- * Authoritative compiler diagnostic classification, package suggestion table, and LLM/AutoFix
- * remediation live on the backend in `backend/src/modules/manuscripts/clsi/domain/latex-ai-assistant.ts`
- * via `POST /api/v1/manuscripts/clsi/ai/fix-error`.
+ * Types and deterministic offline fallback for LaTeX compiler error checks.
  */
 
 export interface AiErrorFixParams {
@@ -25,10 +22,11 @@ export interface AiErrorFixResult {
   startLine: number;
   endLine: number;
   confidence: 'high' | 'medium' | 'low';
+  isOfflineFallback?: boolean;
 }
 
 /**
- * Lightweight fallback error descriptor when backend AI Error Assist is unreachable.
+ * Lightweight fallback error check when AI Error Assist is offline or unreachable.
  */
 export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
   const { errorMessage, errorLine = 1, detail = '', surroundingCode = '' } = params;
@@ -49,6 +47,7 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
       startLine: lineNum,
       endLine: lineNum,
       confidence: 'high',
+      isOfflineFallback: true,
     };
   }
 
@@ -76,7 +75,6 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
     si: 'siunitx',
     num: 'siunitx',
     tikz: 'tikz',
-    begin: 'amsmath',
     lstinputlisting: 'listings',
     lstlisting: 'listings',
     FloatBarrier: 'placeins',
@@ -88,9 +86,7 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
   };
 
   if (/undefined control sequence/i.test(errorMessage)) {
-    const cmdMatch = `${errorMessage} ${detail} ${surroundingCode}`.match(
-      /\\([a-zA-Z]+)/,
-    );
+    const cmdMatch = `${errorMessage} ${detail}`.match(/\\([a-zA-Z]+)/);
     const cmdName = cmdMatch?.[1];
     if (cmdName && packageMap[cmdName]) {
       const pkg = packageMap[cmdName];
@@ -102,18 +98,25 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
         startLine: lineNum,
         endLine: lineNum,
         confidence: 'high',
+        isOfflineFallback: true,
       };
     }
   }
 
-  if (/perhaps a missing \\item/i.test(errorMessage) || /missing \\item/i.test(errorMessage)) {
+  if (
+    /perhaps a missing \\item/i.test(errorMessage) ||
+    /lonely \\item/i.test(errorMessage) ||
+    /missing \\item/i.test(errorMessage)
+  ) {
+    const trimmedProse = currentLineText.trimStart();
     return {
       explanation: "List environment (itemize, enumerate) contains text before any '\\item' declaration.",
       originalSnippet: currentLineText,
-      fixedSnippet: '\\item',
+      fixedSnippet: trimmedProse ? `\\item ${trimmedProse}` : '\\item',
       startLine: lineNum,
       endLine: lineNum,
       confidence: 'high',
+      isOfflineFallback: true,
     };
   }
 
@@ -127,6 +130,7 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
         startLine: lineNum,
         endLine: lineNum,
         confidence: 'high',
+        isOfflineFallback: true,
       };
     }
     if (/^\s*\\(?:documentclass|usepackage|title|author|date|newcommand|renewcommand|pagestyle)\b/.test(currentLineText)) {
@@ -137,6 +141,7 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
         startLine: lineNum,
         endLine: lineNum,
         confidence: 'medium',
+        isOfflineFallback: true,
       };
     }
     return {
@@ -148,6 +153,7 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
       startLine: lineNum,
       endLine: lineNum,
       confidence: 'high',
+      isOfflineFallback: true,
     };
   }
 
@@ -156,12 +162,14 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
     /command \\dj unavailable in encoding ot1/i.test(errorMessage)
   ) {
     return {
-      explanation: 'pdfLaTeX requires UTF-8 and T5 font encoding to render Vietnamese/Unicode characters. Add these packages to your preamble (or switch to XeLaTeX).',
+      explanation:
+        'pdfLaTeX cannot render this Unicode character directly. Switch the compiler engine to XeLaTeX or LuaLaTeX, or add \\usepackage[T5]{fontenc} in the preamble for Vietnamese text.',
       originalSnippet: currentLineText,
-      fixedSnippet: '\\usepackage[utf8]{inputenc}\n\\usepackage[T5]{fontenc}\n\\usepackage[vietnamese]{babel}',
-      startLine: 2,
-      endLine: 2,
-      confidence: 'high',
+      fixedSnippet: '',
+      startLine: lineNum,
+      endLine: lineNum,
+      confidence: 'medium',
+      isOfflineFallback: true,
     };
   }
 
@@ -173,6 +181,7 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
       startLine: lineNum,
       endLine: lineNum,
       confidence: 'medium',
+      isOfflineFallback: true,
     };
   }
 
@@ -192,5 +201,6 @@ export function fixLatexError(params: AiErrorFixParams): AiErrorFixResult {
     startLine: lineNum,
     endLine: lineNum,
     confidence: 'medium',
+    isOfflineFallback: true,
   };
 }

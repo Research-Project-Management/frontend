@@ -18,6 +18,7 @@ import {
 } from './core/engine/extensions/latex-visual-math';
 import { useDocumentCollaborationStore } from './core/store/collaboration.store';
 import { useSearchStore } from './core/store/search.store';
+import { useSettingsStore } from './core/store/settings.store';
 import { lruDocumentCache } from './domain/document/lru-document-cache';
 import { latexSymbolsIndex } from './domain/latex/latex-symbols-index';
 import { latexDependencyGraph } from './domain/latex/dependency-graph';
@@ -64,10 +65,12 @@ export function resetEditorWorkspace(options: ResetEditorWorkspaceOptions = {}):
   navigationCoordinator.clearPendingLineJump();
   navigationCoordinator.resetDiagnosticState();
   useSearchStore.getState().reset();
+  useSettingsStore.getState().setIsLocked(false);
 
   const collabStore = useDocumentCollaborationStore.getState();
   collabStore.clearCollaborators();
   collabStore.clearPendingComment();
+  collabStore.setActiveDraftComment(null);
 }
 
 if (typeof window !== 'undefined') {

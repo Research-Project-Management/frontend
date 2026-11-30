@@ -112,11 +112,25 @@ export class ReviewCoordinator {
     editorCommandBus.subscribe('review:accept-suggestion', async (cmd) => {
       if (this.state.activePageId && cmd.suggestionId) {
         await this.acceptSuggestion(this.state.activePageId, cmd.suggestionId);
+      } else if (cmd.suggestionId) {
+        editorCommandBus.dispatch({
+          type: 'editor:review-event',
+          pageId: '',
+          event: 'suggestion:rollback',
+          payload: { suggestionId: cmd.suggestionId },
+        });
       }
     });
     editorCommandBus.subscribe('review:reject-suggestion', async (cmd) => {
       if (this.state.activePageId && cmd.suggestionId) {
         await this.rejectSuggestion(this.state.activePageId, cmd.suggestionId);
+      } else if (cmd.suggestionId) {
+        editorCommandBus.dispatch({
+          type: 'editor:review-event',
+          pageId: '',
+          event: 'suggestion:rollback',
+          payload: { suggestionId: cmd.suggestionId },
+        });
       }
     });
     editorCommandBus.subscribe('review:create-comment', (cmd) => {

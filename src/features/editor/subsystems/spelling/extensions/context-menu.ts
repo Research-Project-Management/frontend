@@ -20,6 +20,7 @@ function escapeHtml(value: string): string {
 
 export function createSpellingContextMenu(
   onLearnWord: (word: string) => Promise<void>,
+  getProjectId?: () => string,
 ): Extension {
   let menuEl: HTMLDivElement | null = null;
   let listenersAttached = false;
@@ -74,7 +75,7 @@ export function createSpellingContextMenu(
 
         const menu = document.createElement('div');
         menu.className =
-          'fixed p-2 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay text-xs font-sans select-none space-y-1.5 min-w-48 max-w-64 z-[9999] animate-in fade-in-50 zoom-in-95';
+          'fixed p-2 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay text-xs font-sans select-none space-y-1.5 min-w-48 max-w-64 z-[9999]';
         menu.style.left = `${Math.min(event.clientX, window.innerWidth - 220)}px`;
         menu.style.top = `${Math.min(event.clientY, window.innerHeight - 200)}px`;
 
@@ -95,8 +96,8 @@ export function createSpellingContextMenu(
             const item = document.createElement('button');
             item.type = 'button';
             item.className =
-              'w-full text-left px-2 py-1 rounded-md text-xs font-mono text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer flex items-center justify-between';
-            item.innerHTML = `<span>${escapeHtml(suggestion)}</span><span class="text-[10px] text-muted-foreground">Replace</span>`;
+              'w-full text-left px-2 py-1 rounded-md text-xs font-mono text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-between';
+            item.innerHTML = `<span>${escapeHtml(suggestion)}</span><span class="text-10 text-muted-foreground">Replace</span>`;
             item.onclick = (clickEvent) => {
               clickEvent.preventDefault();
               clickEvent.stopPropagation();
@@ -121,13 +122,15 @@ export function createSpellingContextMenu(
         actions.className = 'pt-1 border-t border-border/60 space-y-0.5';
 
         if (!isReadOnly) {
+          const isPersonalSpace = getProjectId?.() === 'personal';
+          const dictLabel = isPersonalSpace ? 'personal dictionary' : 'project dictionary';
           const learnBtn = document.createElement('button');
           learnBtn.type = 'button';
           learnBtn.className =
-            'w-full text-left px-2 py-1 rounded-md text-xs font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer flex items-center gap-1.5';
+            'w-full text-left px-2 py-1 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center gap-1.5';
           learnBtn.innerHTML = `
             <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Add to project dictionary</span>
+            <span>Add to ${dictLabel}</span>
           `;
           learnBtn.onclick = (clickEvent) => {
             clickEvent.preventDefault();
@@ -144,7 +147,7 @@ export function createSpellingContextMenu(
         ignoreBtn.type = 'button';
         ignoreBtn.className =
           'w-full text-left px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer';
-        ignoreBtn.textContent = 'Ignore in this document';
+        ignoreBtn.textContent = 'Ignore for this session';
         ignoreBtn.onclick = (clickEvent) => {
           clickEvent.preventDefault();
           clickEvent.stopPropagation();

@@ -245,9 +245,9 @@ export function TableModal({
           <div className="flex items-center justify-between gap-3">
             <div>
               <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-                {isEditMode ? 'Edit Table' : 'Insert Table'}
+                {isEditMode ? 'Edit table' : 'Insert table'}
               </DialogTitle>
-              <DialogDescription className="text-12 text-muted-foreground mt-0.5">
+              <DialogDescription className="sr-only">
                 {isEditMode
                   ? 'Modify table cells, alignment, borders, and caption.'
                   : 'Build a table, import spreadsheet data, or generate one with AI.'}
@@ -559,6 +559,11 @@ export function TableModal({
                   <span>Center</span>
                 </label>
               </div>
+              {Boolean(label.trim() && !caption.trim()) && (
+                <p className="w-full text-11 text-muted-foreground">
+                  Caption required for numbered <code className="font-mono">\ref</code>
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -606,7 +611,7 @@ export function TableModal({
             className="gap-1.5 h-8 text-xs font-medium cursor-pointer"
           >
             <Check className="size-3.5" />
-            <span>{isEditMode ? 'Update Table' : 'Insert Table'}</span>
+            <span>{isEditMode ? 'Update table' : 'Insert table'}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

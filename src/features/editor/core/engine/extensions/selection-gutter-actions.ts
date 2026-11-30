@@ -121,7 +121,7 @@ const selectionGutterActionsTheme = EditorView.theme({
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',
     border: '1px solid var(--border)',
-    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.08)',
+    boxShadow: 'var(--shadow-raised)',
     userSelect: 'none',
     boxSizing: 'border-box',
   },
@@ -136,7 +136,7 @@ const selectionGutterActionsTheme = EditorView.theme({
     borderRadius: '4px',
     background: 'transparent',
     cursor: 'pointer',
-    transition: 'background-color 120ms ease, color 120ms ease',
+    transition: 'none',
   },
   '.cm-selection-gutter-btn-comment': {
     color: 'var(--muted-foreground)',
@@ -179,7 +179,6 @@ function createSelectionGutterActionsPlugin() {
       private menuListenersAttached = false;
       private destroyed = false;
       private isPointerSelecting = false;
-      private showDelayTimer: ReturnType<typeof setTimeout> | null = null;
       private readonly measureSpec = {
         key: this,
         read: (view: EditorView): PillMeasureLayout => {
@@ -312,16 +311,8 @@ function createSelectionGutterActionsPlugin() {
         }
       }
 
-      private clearShowDelay(): void {
-        if (this.showDelayTimer !== null) {
-          clearTimeout(this.showDelayTimer);
-          this.showDelayTimer = null;
-        }
-      }
-
       private handleContentMouseDown = (): void => {
         this.isPointerSelecting = true;
-        this.clearShowDelay();
         this.pill.style.display = 'none';
         this.closeAiMenu();
       };
@@ -439,7 +430,7 @@ function createSelectionGutterActionsPlugin() {
       private computeFallbackLineTop(view: EditorView, pos: number): number {
         try {
           return view.lineBlockAt(pos).top - view.scrollDOM.scrollTop;
-        } catch {
+        } catch (_err) {
           return 0;
         }
       }
@@ -491,10 +482,10 @@ function createSelectionGutterActionsPlugin() {
           width: '240px',
           padding: '6px',
           borderRadius: '8px',
-          border: '1px solid var(--border, #e2e8f0)',
-          backgroundColor: 'var(--popover, #ffffff)',
-          color: 'var(--popover-foreground, #0f172a)',
-          boxShadow: '0 10px 28px rgba(15, 23, 42, 0.18)',
+          border: '1px solid var(--border)',
+          backgroundColor: 'var(--popover)',
+          color: 'var(--popover-foreground)',
+          boxShadow: 'var(--shadow-overlay)',
           fontFamily: 'inherit',
           fontSize: '12px',
           userSelect: 'none',
@@ -506,10 +497,10 @@ function createSelectionGutterActionsPlugin() {
         Object.assign(header.style, {
           padding: '4px 8px 6px',
           marginBottom: '4px',
-          borderBottom: '1px solid var(--border, #e2e8f0)',
+          borderBottom: '1px solid var(--border)',
           fontSize: '11px',
           fontWeight: '600',
-          color: 'var(--muted-foreground, #64748b)',
+          color: 'var(--muted-foreground)',
           letterSpacing: '0.01em',
         });
         menu.appendChild(header);
@@ -548,14 +539,14 @@ function createSelectionGutterActionsPlugin() {
           Object.assign(descSpan.style, {
             fontSize: '11px',
             lineHeight: '1.25',
-            color: 'var(--muted-foreground, #64748b)',
+            color: 'var(--muted-foreground)',
           });
 
           itemBtn.appendChild(titleSpan);
           itemBtn.appendChild(descSpan);
 
           itemBtn.addEventListener('mouseenter', () => {
-            itemBtn.style.backgroundColor = 'var(--accent, #f1f5f9)';
+            itemBtn.style.backgroundColor = 'var(--muted)';
           });
           itemBtn.addEventListener('mouseleave', () => {
             itemBtn.style.backgroundColor = 'transparent';
@@ -630,7 +621,6 @@ function createSelectionGutterActionsPlugin() {
           this.closeAiMenu();
         }
         if (update.selectionSet) {
-          this.clearShowDelay();
           if (this.isPointerSelecting) {
             this.pill.style.display = 'none';
             return;
@@ -654,7 +644,6 @@ function createSelectionGutterActionsPlugin() {
 
       destroy(): void {
         this.destroyed = true;
-        this.clearShowDelay();
         this.closeAiMenu();
         this.pill.removeEventListener('mousedown', this.handlePillMouseDown);
         this.commentBtn.removeEventListener('click', this.handleCommentClick);

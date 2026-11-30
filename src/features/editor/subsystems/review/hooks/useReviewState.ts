@@ -39,12 +39,12 @@ function scrollToReviewItem(
   requestAnimationFrame(() => {
     const el = document.getElementById(`${prefix}-${targetId}`);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({ block: 'center' });
     } else {
       if (timerRef?.current) clearTimeout(timerRef.current);
       const timer = setTimeout(() => {
         if (timerRef) timerRef.current = null;
-        document.getElementById(`${prefix}-${targetId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById(`${prefix}-${targetId}`)?.scrollIntoView({ block: 'center' });
       }, 80);
       if (timerRef) timerRef.current = timer;
     }
@@ -103,7 +103,8 @@ export function useReviewState() {
           data?: { members?: ProjectMemberItem[] };
         } | null;
         return res?.members || res?.data?.members || [];
-      } catch {
+      } catch (_err) {
+        // Fallback to current user when project members cannot be fetched
         return [];
       }
     },
@@ -169,6 +170,7 @@ export function useReviewState() {
 
   useEffect(() => {
     const unsub = editorCommandBus.subscribe('sidebar:open-panel', (cmd) => {
+      if (cmd.panel !== 'Review') return;
       setScope('current');
       if (cmd.commentId) {
         setHighlightId(cmd.commentId);
@@ -248,10 +250,6 @@ export function useReviewState() {
   const openComments = useMemo(() => comments.filter((c) => c.status === 'open'), [comments]);
   const resolvedComments = useMemo(() => comments.filter((c) => c.status === 'resolved'), [comments]);
   const pendingSuggestions = useMemo(() => suggestions.filter((s) => s.status === 'pending'), [suggestions]);
-  const resolvedSuggestions = useMemo(
-    () => suggestions.filter((s) => s.status === 'accepted' || s.status === 'rejected'),
-    [suggestions],
-  );
 
   const reviewMode = useSettingsStore((s) => s.reviewMode);
   const trackChangesViewMode = useSettingsStore((s) => s.trackChangesViewMode);
@@ -285,7 +283,7 @@ export function useReviewState() {
     );
   }, [suggestions, effectiveComments, trackChangesViewMode, reviewMode, pageId]);
 
-  const currentFileResolvedCount = resolvedComments.length + resolvedSuggestions.length;
+  const currentFileResolvedCount = resolvedComments.length;
   const activeResolvedCount = scope === 'current' ? currentFileResolvedCount : overviewResolvedCount;
 
   const visibleComments = showResolved ? comments : openComments;
@@ -371,5 +369,3 @@ export function useReviewState() {
     setOverviewResolvedCount,
   };
 }
-
-export default useReviewState;

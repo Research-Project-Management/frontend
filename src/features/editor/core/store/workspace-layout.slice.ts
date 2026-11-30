@@ -5,6 +5,7 @@
  */
 
 import type { StateCreator } from 'zustand';
+import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { saveEditorWindowSplitState } from './editor-tabs-storage.adapter';
 
 export type ActivityBarTab = 'files' | 'search' | 'citations' | 'review' | 'ai';
@@ -22,6 +23,7 @@ export interface LayoutState {
 
   // Center Splitter (Editor vs Preview)
   splitRatio: number;
+  isPreviewCollapsed: boolean;
 
   // Editor Multi-Pane Split (Overleaf Parity: Side-by-side editing)
   editorSplitMode: EditorSplitMode;
@@ -43,6 +45,8 @@ export interface LayoutState {
   setFileOutlineOpen: (open: boolean) => void;
 
   setSplitRatio: (ratio: number) => void;
+  setPreviewCollapsed: (collapsed: boolean) => void;
+  togglePreviewCollapsed: () => void;
 
   setEditorSplitMode: (mode: EditorSplitMode) => void;
   toggleEditorSplit: (direction?: 'vertical' | 'horizontal') => void;
@@ -61,6 +65,7 @@ const DEFAULT_LAYOUT = {
   activeSidebarTab: 'files' as ActivityBarTab,
   fileOutlineOpen: true,
   splitRatio: 0.5,
+  isPreviewCollapsed: false,
   editorSplitMode: 'none' as EditorSplitMode,
   editorSplitRatio: 0.5,
   activeEditorPane: 'primary' as ActiveEditorPane,
@@ -128,12 +133,25 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
         return (state.splitRatio === clamped ? state : { splitRatio: clamped }) as Partial<TState>;
       }),
 
+    setPreviewCollapsed: (collapsed) =>
+      set((state) =>
+        (state.isPreviewCollapsed === collapsed
+          ? state
+          : { isPreviewCollapsed: collapsed }) as Partial<TState>,
+      ),
+
+    togglePreviewCollapsed: () =>
+      set((state) => ({ isPreviewCollapsed: !state.isPreviewCollapsed }) as Partial<TState>),
+
     setEditorSplitMode: (mode) =>
       set((state) => {
         if (state.editorSplitMode === mode) return state;
         const scope = getScope();
         if (scope) {
           saveEditorWindowSplitState(scope, { splitMode: mode });
+        }
+        if (mode === 'none') {
+          lruDocumentCache.setSecondaryActiveFileId(null);
         }
         return { editorSplitMode: mode } as Partial<TState>;
       }),
@@ -144,6 +162,9 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
         const scope = getScope();
         if (scope) {
           saveEditorWindowSplitState(scope, { splitMode: nextMode });
+        }
+        if (nextMode === 'none') {
+          lruDocumentCache.setSecondaryActiveFileId(null);
         }
         return { editorSplitMode: nextMode } as Partial<TState>;
       }),
@@ -163,6 +184,7 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
 
     setSecondaryFileId: (fileId) =>
       set((state) => {
+        lruDocumentCache.setSecondaryActiveFileId(fileId);
         const scope = getScope();
         if (
           state.secondaryFileId === fileId &&
@@ -194,6 +216,9 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
     togglePdfDetached: () =>
       set((state) => ({ isPdfDetached: !state.isPdfDetached }) as Partial<TState>),
 
-    resetLayout: () => set(DEFAULT_LAYOUT as Partial<TState>),
+    resetLayout: () => {
+      lruDocumentCache.setSecondaryActiveFileId(null);
+      set(DEFAULT_LAYOUT as Partial<TState>);
+    },
   });
 }

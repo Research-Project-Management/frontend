@@ -61,7 +61,7 @@ export interface TimelineSidebarProps {
   onSelectVersion: (version: number, shiftKey?: boolean) => void;
   onCompareFromVersion?: (version: number) => void;
   onClearCustomCompare?: () => void;
-  onAddLabel: (version: number, label: string) => void;
+  onAddLabel: (version: number, label: string) => Promise<unknown> | void;
   onDeleteLabel: (labelId: string) => void;
   onDownloadVersion?: (version: number) => void;
   onRestoreVersion?: (version: number) => void;
@@ -281,18 +281,22 @@ export function TimelineSidebar({
                           <span>Label this version</span>
                         </DropdownMenuItem>
                       )}
-                      {onCompareFromVersion && versions.length > 1 && (
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onCompareFromVersion(v.version);
-                          }}
-                          className="gap-2 cursor-pointer"
-                        >
-                          <GitCompare className="size-3.5 text-muted-foreground" />
-                          <span>Compare with selected</span>
-                        </DropdownMenuItem>
-                      )}
+                      {onCompareFromVersion &&
+                        versions.length > 1 &&
+                        (!isTarget || v.version !== versions[0]?.version) && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onCompareFromVersion(v.version);
+                            }}
+                            className="gap-2 cursor-pointer"
+                          >
+                            <GitCompare className="size-3.5 text-muted-foreground" />
+                            <span>
+                              {isTarget ? 'Compare with current' : 'Compare with selected'}
+                            </span>
+                          </DropdownMenuItem>
+                        )}
                       {onDownloadVersion && (
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -348,6 +352,7 @@ export function TimelineSidebar({
                   labels={v.labels}
                   isAdding={isAddingLabel}
                   isSubmitting={isAddingLabelLoading}
+                  canManageLabels={canManageLabels}
                   onAdd={onAddLabel}
                   onDelete={onDeleteLabel}
                   onCancelAdd={() => setLabelingVersion(null)}

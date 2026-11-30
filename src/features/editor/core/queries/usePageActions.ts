@@ -146,7 +146,7 @@ export function usePageActions() {
         prevWorkspaceTitle: pageStore.workspaceTitle,
       };
     },
-    mutationFn: async ({ pageId, title, oldTitle }: { pageId: string; title: string; oldTitle?: string }) => {
+    mutationFn: async ({ pageId, title }: { pageId: string; title: string; oldTitle?: string }) => {
       if (isLocked) throw new Error('Document is locked');
       const pageStore = usePageStore.getState();
       if (pageStore.activeFilePage?.id === pageId) {
@@ -242,10 +242,6 @@ export function usePageActions() {
       invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
       queryClient.invalidateQueries({ queryKey: ['pages'] });
       editorCommandBus.dispatch({ type: 'filetree:updated' });
-    },
-    onError: (err: unknown, pageId) => {
-      const msg = err instanceof Error ? err.message : 'Failed to duplicate page';
-      toast.error(msg, { id: `duplicate-file-${pageId}` });
     },
   });
 

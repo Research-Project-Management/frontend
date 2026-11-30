@@ -181,7 +181,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
           disabled={isConnecting}
           className="h-8 text-xs gap-1.5 shrink-0 cursor-pointer"
         >
-          {isConnecting && <RefreshCw className="size-3.5 animate-spin" />}
+          {isConnecting && <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />}
           Connect
         </Button>
       </div>
@@ -204,7 +204,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
           disabled={isConnecting}
           className="h-7 text-xs px-2.5 shrink-0 cursor-pointer"
         >
-          {isConnecting && <RefreshCw className="size-3 animate-spin mr-1.5" />}
+          {isConnecting && <RefreshCw className="size-3 animate-spin motion-reduce:animate-none mr-1.5" />}
           Reconnect
         </Button>
       </div>
@@ -270,7 +270,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
                 className="gap-1.5 w-full h-8 text-xs cursor-pointer"
               >
                 {pushMutation.isPending ? (
-                  <RefreshCw className="size-3.5 animate-spin" />
+                  <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
                 ) : (
                   <GitCommit className="size-3.5" />
                 )}
@@ -297,7 +297,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
                 className="gap-1.5 w-full h-8 text-xs cursor-pointer border-border"
               >
                 {pullMutation.isPending ? (
-                  <RefreshCw className="size-3.5 animate-spin" />
+                  <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
                 ) : (
                   <GitPullRequest className="size-3.5" />
                 )}
@@ -389,7 +389,9 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
                   disabled={!selectedRepo || linkMutation.isPending}
                   className="h-8 text-xs gap-1.5 cursor-pointer"
                 >
-                  {linkMutation.isPending && <RefreshCw className="size-3.5 animate-spin" />}
+                  {linkMutation.isPending && (
+                    <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
+                  )}
                   Link
                 </Button>
               </div>
@@ -447,7 +449,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
                   className="h-8 text-xs gap-1.5 cursor-pointer"
                 >
                   {createAndLinkMutation.isPending && (
-                    <RefreshCw className="size-3.5 animate-spin" />
+                    <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
                   )}
                   <Plus className="size-3.5" />
                   Create & link
@@ -486,5 +488,3 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
     </div>
   );
 }
-
-export default GithubTab;

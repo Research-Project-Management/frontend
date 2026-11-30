@@ -207,13 +207,7 @@ export const latexFormattingKeymap: readonly KeyBinding[] = [
   },
   {
     key: 'Mod-u',
-    run: (view) => {
-      const hasSelection = view.state.selection.ranges.some((r) => !r.empty);
-      if (hasSelection) {
-        return changeCase(view, true);
-      }
-      return wrapFormatting(view, '\\underline{', '}');
-    },
+    run: (view) => wrapFormatting(view, '\\underline{', '}'),
   },
   {
     key: 'Mod-Shift-u',

@@ -139,15 +139,11 @@ export function WorkbenchLayout() {
 
   const {
     layout,
-    isHistoryOpen,
-    setIsHistoryOpen,
     settingsPanelOpen,
     isTemplateModalOpen,
   } = useSettingsStore(
     useShallow((s) => ({
       layout: s.layout,
-      isHistoryOpen: s.isHistoryOpen,
-      setIsHistoryOpen: s.setIsHistoryOpen,
       settingsPanelOpen: s.settingsPanelOpen,
       isTemplateModalOpen: s.isTemplateModalOpen,
     }))

@@ -17,16 +17,6 @@ import type {
 
 export type { LogEntry, ParsedLog, LogSeverity };
 
-export const DEFAULT_OUTPUT_FILES = [
-  'output.aux',
-  'output.chktex',
-  'output.log',
-  'output.out',
-  'output.stderr',
-  'output.stdout',
-  'output.toc',
-];
-
 const PARSED_LOG_CACHE_MAX = 5;
 const parsedLogCache = new Map<string, ParsedLog>();
 

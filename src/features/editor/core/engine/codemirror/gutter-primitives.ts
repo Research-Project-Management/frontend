@@ -167,7 +167,16 @@ function computeLineSpanSelection(
 class LineDragSelectionSession {
   private active = true;
 
-  constructor(
+  public static attach(
+    view: EditorView,
+    win: Window,
+    anchorFrom: number,
+    anchorTo: number,
+  ): LineDragSelectionSession {
+    return new LineDragSelectionSession(view, win, anchorFrom, anchorTo);
+  }
+
+  private constructor(
     private readonly view: EditorView,
     private readonly win: Window,
     private readonly anchorFrom: number,
@@ -250,7 +259,7 @@ export function handleLineNumberMouseDown(
 
   const win = view.dom.ownerDocument.defaultView;
   if (win) {
-    new LineDragSelectionSession(view, win, startLine.from, startLine.to);
+    LineDragSelectionSession.attach(view, win, startLine.from, startLine.to);
   }
   return true;
 }

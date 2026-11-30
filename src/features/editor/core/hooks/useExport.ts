@@ -134,7 +134,7 @@ export function useExport() {
     (options: ExportDocOptions) =>
       runExportCommand({
         id: 'export-word',
-        guardError: options.docId ? null : 'Unable to find document ID',
+        guardError: options.docId ? null : 'Document not ready for export',
         loadingMessage: 'Exporting Word (.docx)...',
         fallbackErrorMessage: 'Failed to export document to Microsoft Word (.docx).',
         execute: () => exportDocx(options),
@@ -146,7 +146,7 @@ export function useExport() {
     (options: ExportDocOptions) =>
       runExportCommand({
         id: 'export-markdown',
-        guardError: options.docId ? null : 'Unable to find document ID',
+        guardError: options.docId ? null : 'Document not ready for export',
         loadingMessage: 'Exporting Markdown (.md)...',
         fallbackErrorMessage: 'Failed to export document to Markdown (.md).',
         execute: () => runExportMarkdown(options),
@@ -158,7 +158,7 @@ export function useExport() {
     (options: ExportDocOptions) =>
       runExportCommand({
         id: 'export-html',
-        guardError: options.docId ? null : 'Unable to find document ID',
+        guardError: options.docId ? null : 'Document not ready for export',
         loadingMessage: 'Exporting HTML (.html)...',
         fallbackErrorMessage: 'Failed to export HTML document.',
         execute: () => runExportHtml(options),

@@ -145,15 +145,6 @@ export class LatexSymbolsIndexCore {
   private knownFiles = new Set<string>();
   private version = 0;
 
-  public static stripVietnameseDiacritics(str: string): string {
-    if (!str) return '';
-    return str
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/Ä‘/g, 'd')
-      .replace(/Ä/g, 'D')
-      .toLowerCase();
-  }
 
   /**
    * Hydrates state directly from the backend `/structure/symbols` response DTO.

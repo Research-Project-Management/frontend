@@ -117,9 +117,16 @@ export class LRULinkedList {
     return node;
   }
 
-  public getEvictionCandidate(protectedFileId: string | null): LRUNode | null {
+  public getEvictionCandidate(
+    protectedFileId: string | null,
+    secondaryProtectedFileId?: string | null,
+  ): LRUNode | null {
     let candidate = this.tail;
-    if (candidate && candidate.fileId === protectedFileId) {
+    while (
+      candidate &&
+      (candidate.fileId === protectedFileId ||
+        (Boolean(secondaryProtectedFileId) && candidate.fileId === secondaryProtectedFileId))
+    ) {
       candidate = candidate.prev;
     }
     return candidate;

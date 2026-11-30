@@ -467,6 +467,7 @@ export function createTabsSlice<
 
     setSecondaryActiveTab: (projectId, tabId) => {
       currentWindowPageScope = projectId;
+      lruDocumentCache.setSecondaryActiveFileId(tabId);
       set((state) => {
         if (state.secondaryActiveByProject[projectId] === tabId) {
           return state;
@@ -555,7 +556,17 @@ export function createTabsSlice<
       currentWindowPageScope = pageId;
       hydratedPageScopes.add(pageId);
 
-      set((state) => computeHydratePageTabsState(state, pageId, options) as Partial<TState>);
+      set((state) => {
+        const patch = computeHydratePageTabsState(state, pageId, options);
+        const secId =
+          patch.secondaryActiveByProject?.[pageId] ??
+          patch.secondaryFileId ??
+          state.secondaryActiveByProject[pageId] ??
+          state.secondaryFileId ??
+          null;
+        lruDocumentCache.setSecondaryActiveFileId(secId);
+        return patch as Partial<TState>;
+      });
     },
 
     markTabDirty: (projectId, tabId, isDirty) => {

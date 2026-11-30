@@ -84,7 +84,7 @@ function safeReadJson<T>(storage: StorageLike | null, key: string, fallback: T):
   try {
     const raw = storage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
+  } catch (_err) {
     return fallback;
   }
 }
@@ -93,7 +93,7 @@ function safeWriteJson(storage: StorageLike | null, key: string, value: unknown)
   if (!storage) return;
   try {
     storage.setItem(key, JSON.stringify(value));
-  } catch {
+  } catch (_err) {
     // Ignore storage quota or privacy-mode errors
   }
 }

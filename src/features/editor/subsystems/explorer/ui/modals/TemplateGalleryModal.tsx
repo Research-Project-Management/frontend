@@ -6,7 +6,7 @@
  * Unified Academic & Custom LaTeX Page Template Gallery (Overleaf parity).
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BookOpen,
   FileArchive,
@@ -29,6 +29,16 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/components/ui/alert-dialog';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
@@ -70,8 +80,10 @@ function formatBytes(bytes: number): string {
 
 export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
   const g = useTemplateGallery(props);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   return (
+    <>
     <Dialog open={g.open} onOpenChange={g.setOpen}>
       <DialogContent
         showCloseButton={false}
@@ -88,7 +100,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                 [
                   ['all', 'All'],
                   ['personal', 'Personal'],
-                  ...(!g.isPersonal ? [['project', 'Space'] as const] : []),
+                  ...(!g.isPersonal ? [['project', 'Project'] as const] : []),
                 ] as ReadonlyArray<readonly [GalleryScopeFilter, string]>
               ).map(([key, label]) => (
                 <button
@@ -221,7 +233,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                           className="text-[10px] px-1.5 py-0 font-mono shrink-0 rounded-sm"
                         >
                           {tpl.scope === 'project'
-                            ? 'Space'
+                            ? 'Project'
                             : tpl.scope === 'personal'
                               ? 'Personal'
                               : tpl.compiler}
@@ -284,7 +296,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                         variant="ghost"
                         size="sm"
                         disabled={g.busy}
-                        onClick={g.deleteSelected}
+                        onClick={() => setConfirmDeleteOpen(true)}
                         title="Delete template"
                         aria-label="Delete template"
                         className="h-7 px-2 text-11 text-muted-foreground hover:text-destructive cursor-pointer"
@@ -309,9 +321,11 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                         {g.activeFile.path}
                       </div>
                       <div className="text-11">
-                        Binary asset ({g.activeFile.mimeType} ·{' '}
-                        {formatBytes(g.activeFile.sizeBytes)}) — linked zero-copy
-                        when instantiated
+                        Binary file (
+                        {g.activeFile.path.includes('.')
+                          ? g.activeFile.path.split('.').pop()?.toUpperCase() || g.activeFile.mimeType
+                          : g.activeFile.mimeType}{' '}
+                        · {formatBytes(g.activeFile.sizeBytes)})
                       </div>
                     </div>
                   ) : (
@@ -357,7 +371,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
               <div className="flex items-center rounded-md bg-muted p-0.5 border border-border text-11 h-8">
                 {(
                   [
-                    ['project', 'Space'],
+                    ['project', 'Project'],
                     ['personal', 'Personal'],
                   ] as const
                 ).map(([key, label]) => (
@@ -447,5 +461,35 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
         </div>
       </DialogContent>
     </Dialog>
+
+    {confirmDeleteOpen && g.selected?.isCustom && (
+      <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <AlertDialogContent className="w-[95vw] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete template permanently?</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs">
+              <span className="font-medium text-foreground">&ldquo;{g.selected.name}&rdquo;</span> will be permanently deleted and cannot be restored.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel size="sm" className="h-8 text-xs cursor-pointer">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              size="sm"
+              className="h-8 text-xs cursor-pointer"
+              onClick={() => {
+                setConfirmDeleteOpen(false);
+                void g.deleteSelected();
+              }}
+            >
+              Delete template
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )}
+    </>
   );
 }

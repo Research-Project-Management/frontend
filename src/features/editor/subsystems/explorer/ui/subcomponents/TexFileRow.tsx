@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback } from 'react';
+import { toast } from 'sonner';
 import {
   Star,
   Pencil,
@@ -8,9 +9,6 @@ import {
   Download,
   Copy,
   Columns2,
-  FilePlus,
-  FolderPlus,
-  Upload,
 } from 'lucide-react';
 import { editorCommandBus } from '@/features/editor/core';
 import {
@@ -27,7 +25,10 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
-import { copyTexCommandToClipboard } from '../../hooks/useFileExplorerActions';
+import {
+  copyTexCommandToClipboard,
+  getTexCommandForFile,
+} from '../../hooks/useFileExplorerActions';
 import { IndentGuides, RenameInput, RowActions } from './FileTreePrimitives';
 import { getFileIcon } from './file-icon';
 import { displayName } from '@/features/editor/domain/document/document-naming';
@@ -51,9 +52,6 @@ export interface TexFileRowProps {
   onSetMain: (id: string) => void;
   onDownload?: (file: { id: string; title: string }) => void;
   onCopyCommand?: (title: string) => void;
-  onNewFile?: () => void;
-  onNewFolder?: () => void;
-  onUpload?: () => void;
 }
 
 export const TexFileRow = React.memo(function TexFileRow({
@@ -75,13 +73,11 @@ export const TexFileRow = React.memo(function TexFileRow({
   onSetMain,
   onDownload,
   onCopyCommand,
-  onNewFile,
-  onNewFolder,
-  onUpload,
 }: TexFileRowProps) {
   const { icon: FileIcon, color: fileColor } = getFileIcon(file.title, { monochrome: true });
   const fullName = displayName(file.title);
   const label = displayLabel || fullName;
+  const copyCommandLabel = getTexCommandForFile(file.title).label;
 
   const handleCopyPath = useCallback(
     (e?: React.MouseEvent) => {
@@ -89,6 +85,7 @@ export const TexFileRow = React.memo(function TexFileRow({
       const targetPath = file.title || fullName;
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(targetPath);
+        toast.success('Copied path', { id: 'copy-file-path' });
       }
     },
     [file.title, fullName],
@@ -250,47 +247,6 @@ export const TexFileRow = React.memo(function TexFileRow({
           <Trash2 className="size-4 shrink-0" strokeWidth={1.5} />
           <span>Delete</span>
         </DropdownMenuItem>
-        {(onNewFile || onNewFolder || onUpload) && (
-          <>
-            <DropdownMenuSeparator />
-            {onNewFile && (
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNewFile();
-                }}
-                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-              >
-                <FilePlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-                <span>New file</span>
-              </DropdownMenuItem>
-            )}
-            {onNewFolder && (
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNewFolder();
-                }}
-                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-              >
-                <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-                <span>New folder</span>
-              </DropdownMenuItem>
-            )}
-            {onUpload && (
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onUpload();
-                }}
-                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-              >
-                <Upload className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-                <span>Upload</span>
-              </DropdownMenuItem>
-            )}
-          </>
-        )}
       </RowActions>
     </div>
   );
@@ -337,7 +293,7 @@ export const TexFileRow = React.memo(function TexFileRow({
           className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
         >
           <Copy className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Copy \input command</span>
+          <span>{copyCommandLabel}</span>
         </ContextMenuItem>
         {onDownload && (
           <ContextMenuItem

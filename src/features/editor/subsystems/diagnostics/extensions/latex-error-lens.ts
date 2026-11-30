@@ -66,7 +66,7 @@ export class ErrorLensWidget extends WidgetType {
     const severity = this.diagnostic.severity || 'error';
     const isStale = Boolean(this.diagnostic.stale);
     wrap.className = `cm-error-lens cm-error-lens-${severity}${isStale ? ' cm-error-lens-stale' : ''}`;
-    wrap.setAttribute('role', 'status');
+    wrap.setAttribute('role', 'note');
     wrap.setAttribute('aria-label', `${severity}: ${this.diagnostic.message}`);
 
     wrap.setAttribute('data-line', String(this.diagnostic.line));
@@ -282,6 +282,11 @@ const errorLensTheme = EditorView.baseTheme({
   '.cm-error-lens-line-warning': {
     backgroundColor: 'color-mix(in srgb, var(--warning) 4.5%, transparent) !important',
     boxShadow: 'inset 1px 0 0 0 var(--warning)',
+    borderLeft: 'none !important',
+  },
+  '.cm-error-lens-line-info': {
+    backgroundColor: 'color-mix(in srgb, var(--primary) 4.5%, transparent) !important',
+    boxShadow: 'inset 1px 0 0 0 var(--primary)',
     borderLeft: 'none !important',
   },
 });

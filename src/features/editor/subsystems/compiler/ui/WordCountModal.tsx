@@ -337,38 +337,38 @@ export function WordCountModal({
         ? [
             {
               label: 'Words in bibliography',
-              description: 'References and citations (%TC:incbib)',
+              description: 'Bibliography and reference entries',
               value: stats.wordsInBibliography,
             },
           ]
         : []),
       {
         label: 'Characters without spaces',
-        description: 'Total characters excluding spaces',
+        description: 'Visible characters excluding spaces',
         value: stats.charactersNoSpaces ?? 0,
       },
       {
         label: 'Characters with spaces',
-        description: 'Total characters including spaces',
+        description: 'Visible characters including spaces',
         value: stats.charactersWithSpaces ?? 0,
       },
       {
-        label: 'Number of headers',
+        label: 'Section headers',
         description: 'Section, chapter, and paragraph headings',
         value: stats.headers,
       },
       {
-        label: 'Number of floats/tables/figures',
+        label: 'Figures & tables',
         description: 'Floating environments including figures, tables, and algorithms',
         value: stats.floats,
       },
       {
-        label: 'Number of math inlines',
+        label: 'Inline math',
         description: 'Inline formulas and mathematical expressions',
         value: stats.mathInlines,
       },
       {
-        label: 'Number of math displayed',
+        label: 'Display equations',
         description: 'Display equations, numbered blocks, and align environments',
         value: stats.mathDisplayed,
       },
@@ -386,7 +386,7 @@ export function WordCountModal({
         <div className="flex items-center justify-between px-6 pt-5 pb-2 bg-background shrink-0">
           <div className="flex items-center gap-2">
             <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-              Word Count
+              Word count
             </DialogTitle>
             {loading && (
               <Loader2 className="size-3.5 animate-spin text-muted-foreground motion-reduce:animate-none" />
@@ -473,7 +473,9 @@ export function WordCountModal({
                           </span>
                         </TooltipTrigger>
                         <TooltipContent side="right" className="text-xs max-w-xs">
-                          Sum of words in text, headers, captions, and footnotes
+                          {includeBib
+                            ? 'Sum of words in text, headers, captions, footnotes, and bibliography'
+                            : 'Sum of words in text, headers, captions, and footnotes'}
                         </TooltipContent>
                       </Tooltip>
                   </td>
@@ -519,7 +521,7 @@ export function WordCountModal({
           {scope === 'project' && perFileStats.length > 1 && (
             <div className="pt-2">
               <div className="text-11 font-medium text-muted-foreground pb-1 px-1 flex items-center justify-between">
-                <span>File Breakdown</span>
+                <span>File breakdown</span>
                 <span className="font-mono text-11">{perFileStats.length} files</span>
               </div>
               <div className="divide-y divide-border/60 max-h-36 overflow-y-auto thin-scrollbar">
@@ -553,7 +555,7 @@ export function WordCountModal({
               htmlFor="include-bib-count"
               className="text-11 font-medium text-muted-foreground cursor-pointer select-none min-h-[28px] flex items-center"
             >
-              Include bibliography (%TC:incbib)
+              Include bibliography
             </label>
           </div>
           <Button

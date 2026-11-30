@@ -151,18 +151,8 @@ export class YjsCrossTabBridge {
         const bytes = toUint8Array(msg.data);
         if (!bytes) return;
         try {
-          const decoder = decoding.createDecoder(bytes);
-          const replyEncoder = encoding.createEncoder();
-          syncProtocol.readSyncMessage(decoder, replyEncoder, doc, 'broadcast-channel');
-          if (encoding.length(replyEncoder) > 0) {
-            this.post({
-              type: 'sync-step2',
-              senderId: this.instanceId,
-              targetId: msg.senderId,
-              data: encoding.toUint8Array(replyEncoder),
-            });
-          }
-        } catch {
+          this.applyPeerSyncStep1(doc, bytes, msg.senderId);
+        } catch (_err) {
           // Ignore malformed peer sync frame
         }
         break;
@@ -173,10 +163,8 @@ export class YjsCrossTabBridge {
         const bytes = toUint8Array(msg.data);
         if (!bytes) return;
         try {
-          const decoder = decoding.createDecoder(bytes);
-          const encoder = encoding.createEncoder();
-          syncProtocol.readSyncMessage(decoder, encoder, doc, 'broadcast-channel');
-        } catch {
+          this.applyPeerSyncStep2(doc, bytes);
+        } catch (_err) {
           // Ignore malformed peer sync-step2 frame
         }
         break;
@@ -228,6 +216,26 @@ export class YjsCrossTabBridge {
         break;
       }
     }
+  }
+
+  private applyPeerSyncStep1(doc: Y.Doc, bytes: Uint8Array, senderId: string): void {
+    const decoder = decoding.createDecoder(bytes);
+    const replyEncoder = encoding.createEncoder();
+    syncProtocol.readSyncMessage(decoder, replyEncoder, doc, 'broadcast-channel');
+    if (encoding.length(replyEncoder) > 0) {
+      this.post({
+        type: 'sync-step2',
+        senderId: this.instanceId,
+        targetId: senderId,
+        data: encoding.toUint8Array(replyEncoder),
+      });
+    }
+  }
+
+  private applyPeerSyncStep2(doc: Y.Doc, bytes: Uint8Array): void {
+    const decoder = decoding.createDecoder(bytes);
+    const encoder = encoding.createEncoder();
+    syncProtocol.readSyncMessage(decoder, encoder, doc, 'broadcast-channel');
   }
 
   private startLeaderElection(): void {
@@ -290,7 +298,7 @@ export class YjsCrossTabBridge {
     if (this.disposed || !this.channel) return;
     try {
       this.channel.postMessage(message);
-    } catch {
+    } catch (_err) {
       // Ignore closed channel or serialization error
     }
   }
@@ -365,13 +373,13 @@ export class YjsCrossTabBridge {
     }
     try {
       this.abortController.abort();
-    } catch {
+    } catch (_err) {
       // Ignore abort error
     }
     if (this.channel) {
       try {
         this.channel.close();
-      } catch {
+      } catch (_err) {
         // Ignore close error
       }
       this.channel = null;

@@ -82,6 +82,17 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
     return comments.filter((c) => c.status === 'resolved');
   }, [resolvedInfiniteQuery.data?.pages, comments]);
 
+  const fileNamesById = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of allProjectFiles) {
+      if (f.id && f.title) map.set(f.id, f.title);
+    }
+    if (pageId && currentFileName && !map.has(pageId)) {
+      map.set(pageId, currentFileName);
+    }
+    return map;
+  }, [allProjectFiles, pageId, currentFileName]);
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden text-foreground select-none">
       {/* ── Top Header ── */}
@@ -95,6 +106,9 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
         }}
         onResolvedPopoverOpenChange={setResolvedPopoverOpen}
         currentFileName={currentFileName}
+        currentUserId={user?.id}
+        scope={scope}
+        fileNamesById={fileNamesById}
         onReopenComment={(commentId) => {
           if (pageId) {
             resolveCommentMutation.mutate({
@@ -189,7 +203,6 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
                   <SuggestionCard
                     key={s.id}
                     suggestion={s}
-                    pageId={pageId!}
                     onNavigate={handleNavigateToLine}
                     onAccept={handleAcceptSuggestion}
                     onReject={handleRejectSuggestion}
@@ -239,5 +252,3 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
     </div>
   );
 });
-
-export default ReviewTab;

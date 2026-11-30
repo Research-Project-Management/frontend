@@ -230,8 +230,8 @@ export async function handleSaveConflictOrError(
       resolvedRemoteContent === undefined &&
       typeof host.persistenceAdapter.getById === 'function'
     ) {
-      try {
-        const latest = await host.persistenceAdapter.getById(fileId);
+      const fetchLatestRemoteSnapshot = async () => {
+        const latest = await host.persistenceAdapter.getById!(fileId);
         if (latest && typeof latest === 'object') {
           if (typeof latest.content === 'string') {
             resolvedRemoteContent = latest.content;
@@ -245,7 +245,10 @@ export async function handleSaveConflictOrError(
             remoteRev = latest.rev;
           }
         }
-      } catch {
+      };
+      try {
+        await fetchLatestRemoteSnapshot();
+      } catch (_err) {
         // Non-fatal fallback; guard below prevents empty overwrite
       }
     }

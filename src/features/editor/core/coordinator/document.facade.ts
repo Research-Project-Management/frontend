@@ -39,11 +39,34 @@ export interface ProjectFileReadModel {
   projectId: string;
 }
 
+interface ServerFileEntry {
+  id: string;
+  title: string;
+  path: string;
+  content: string;
+}
+
+interface BatchMutable {
+  withBatchMutation?: <R>(fn: () => R) => R;
+  withBatchUpdate?: <R>(fn: () => R) => R;
+}
+
+function runWithLatexBatch<T>(fn: () => T): T {
+  const sym = latexSymbolsIndex as typeof latexSymbolsIndex & BatchMutable;
+  const dag = latexDependencyGraph as typeof latexDependencyGraph & BatchMutable;
+  const runSymbols = (): T =>
+    typeof sym.withBatchMutation === 'function' ? sym.withBatchMutation(fn) : fn();
+  if (typeof dag.withBatchUpdate === 'function') {
+    return dag.withBatchUpdate(runSymbols);
+  }
+  return typeof dag.withBatchMutation === 'function'
+    ? dag.withBatchMutation(runSymbols)
+    : runSymbols();
+}
+
 export class DocumentFacade {
-  private readonly serverFilesByProject = new Map<
-    string,
-    Array<{ id: string; title: string; path: string; content: string }>
-  >();
+  private readonly serverFilesByProject = new Map<string, ServerFileEntry[]>();
+  private readonly serverFileIndexByProject = new Map<string, Map<string, ServerFileEntry>>();
   private workspaceSubUnsubscribe: (() => void) | null = null;
 
   constructor() {
@@ -142,11 +165,10 @@ export class DocumentFacade {
       return extractDocumentContentString(pageState.currentPage.content);
     }
 
-    // 4. Server Project Files Read Model (prioritize active manuscript workspace scope rootPageId before shared projectId)
+    // 4. Server Project Files Read Model (O(1) Map lookup; prioritize active manuscript workspace scope rootPageId before shared projectId)
     for (const key of [rootPageId, projectId]) {
       if (!key) continue;
-      const list = this.serverFilesByProject.get(key);
-      const found = list?.find((f) => f.id === targetId || f.path === targetId || f.title === targetId);
+      const found = this.serverFileIndexByProject.get(key)?.get(targetId);
       if (found) return found.content;
     }
 
@@ -163,7 +185,8 @@ export class DocumentFacade {
   ): ProjectFileReadModel[] {
     if (!projectKey || !Array.isArray(rawFiles)) return [];
 
-    const normalized: Array<{ id: string; title: string; path: string; content: string }> = [];
+    const normalized: ServerFileEntry[] = [];
+    const lookupIndex = new Map<string, ServerFileEntry>();
     const indexPayload: Array<{ fileId: string; filePath: string; content: string }> = [];
 
     for (const f of rawFiles) {
@@ -183,12 +206,16 @@ export class DocumentFacade {
       const path = rawRecord.path || title;
       const serverContent = extractDocumentContentString(rawRecord.content);
 
-      normalized.push({
+      const entry: ServerFileEntry = {
         id: rawRecord.id,
         title,
         path,
         content: serverContent,
-      });
+      };
+      normalized.push(entry);
+      lookupIndex.set(entry.id, entry);
+      if (entry.path && !lookupIndex.has(entry.path)) lookupIndex.set(entry.path, entry);
+      if (entry.title && !lookupIndex.has(entry.title)) lookupIndex.set(entry.title, entry);
 
       // Only update LRU cache if the model is not currently dirty
       const existing = lruDocumentCache.getModel(rawRecord.id);
@@ -216,16 +243,19 @@ export class DocumentFacade {
     }
 
     this.serverFilesByProject.set(projectKey, normalized);
+    this.serverFileIndexByProject.set(projectKey, lookupIndex);
 
     if (indexPayload.length > 0) {
-      for (const item of indexPayload) {
-        latexDependencyGraph.parseAndRegister(item.filePath, item.content, item.fileId);
-      }
-      latexSymbolsIndex.indexFilesBatch(indexPayload);
+      runWithLatexBatch(() => {
+        for (const item of indexPayload) {
+          latexDependencyGraph.parseAndRegister(item.filePath, item.content, item.fileId);
+        }
+        latexSymbolsIndex.indexFilesBatch(indexPayload);
+      });
     }
     latexSymbolsIndex.refreshFromServer(projectKey, 50);
 
-    return this.getOverlayFiles(projectKey, rawFiles);
+    return this.getOverlayFiles(projectKey);
   }
 
   /**
@@ -296,8 +326,10 @@ export class DocumentFacade {
   public clearProjectCache(projectKey?: string): void {
     if (projectKey) {
       this.serverFilesByProject.delete(projectKey);
+      this.serverFileIndexByProject.delete(projectKey);
     } else {
       this.serverFilesByProject.clear();
+      this.serverFileIndexByProject.clear();
     }
   }
 }

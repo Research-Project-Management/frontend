@@ -40,6 +40,66 @@ export interface FilesTabProps {
 
 export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
   const c = useFilesTabController();
+  const {
+    expandPaths,
+    setIsCreatingFolder,
+    setNewFolderName,
+    setCreateParentFolderPath,
+    setNewFileName,
+    setIsCreatingFile,
+    handleStartCreateFolder,
+    handleUploadToFolder,
+    setRenamingId,
+    setIsFileTreeOpen,
+  } = c;
+
+  const handleNewFileInFolder = useCallback(
+    (folderPath: string) => {
+      const cleanFolder = normalizeVirtualPath(folderPath);
+      if (cleanFolder) expandPaths([cleanFolder]);
+      setIsCreatingFolder(false);
+      setNewFolderName('');
+      setCreateParentFolderPath(cleanFolder || null);
+      setNewFileName('');
+      setIsCreatingFile(true);
+    },
+    [
+      expandPaths,
+      setIsCreatingFolder,
+      setNewFolderName,
+      setCreateParentFolderPath,
+      setNewFileName,
+      setIsCreatingFile,
+    ],
+  );
+
+  const handleNewFolderInFolder = useCallback(
+    (folderPath: string) => {
+      const cleanFolder = normalizeVirtualPath(folderPath);
+      if (cleanFolder) expandPaths([cleanFolder]);
+      handleStartCreateFolder(cleanFolder);
+    },
+    [expandPaths, handleStartCreateFolder],
+  );
+
+  const handleFolderDropUpload = useCallback(
+    (folderId: string | null, droppedFiles?: File[]) => {
+      handleUploadToFolder(droppedFiles ?? [], folderId ?? '');
+    },
+    [handleUploadToFolder],
+  );
+
+  const handleCancelRename = useCallback(() => {
+    setRenamingId(null);
+  }, [setRenamingId]);
+
+  const handleToggleFileTree = useCallback(() => {
+    setIsFileTreeOpen((prev) => !prev);
+  }, [setIsFileTreeOpen]);
+
+  const handleStartRootFolder = useCallback(() => {
+    handleStartCreateFolder('');
+  }, [handleStartCreateFolder]);
 
   const renderTreeNode = useCallback(
     (node: FileTreeNode, depth = 0, isFlat = false): React.ReactNode => {
@@ -55,31 +115,13 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
             isRenamePending={c.isRenamePending}
             onToggle={c.toggleFolder}
             onMoveItem={c.handleMoveItem}
-            onNewFileInFolder={(folderPath) => {
-              const cleanFolder = normalizeVirtualPath(folderPath);
-              if (cleanFolder) {
-                c.expandPaths([cleanFolder]);
-              }
-              c.setIsCreatingFolder(false);
-              c.setNewFolderName('');
-              c.setCreateParentFolderPath(cleanFolder || null);
-              c.setNewFileName('');
-              c.setIsCreatingFile(true);
-            }}
-            onNewFolderInFolder={(folderPath) => {
-              const cleanFolder = normalizeVirtualPath(folderPath);
-              if (cleanFolder) {
-                c.expandPaths([cleanFolder]);
-              }
-              c.handleStartCreateFolder(cleanFolder);
-            }}
-            onUploadToFolder={(folderId, droppedFiles) => {
-              c.handleUploadToFolder(droppedFiles ?? [], folderId);
-            }}
+            onNewFileInFolder={handleNewFileInFolder}
+            onNewFolderInFolder={handleNewFolderInFolder}
+            onUploadToFolder={handleFolderDropUpload}
             onStartRename={c.handleStartRename}
             onRenameChange={c.setRenameValue}
             onCommitRename={c.handleCommitRename}
-            onCancelRename={() => c.setRenamingId(null)}
+            onCancelRename={handleCancelRename}
             onDelete={c.handleDelete}
           >
             {!isFlat && node.children.map((child) => renderTreeNode(child, depth + 1, false))}
@@ -109,7 +151,7 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
             isRenamePending={c.isRenamePending}
             onRenameChange={c.setRenameValue}
             onCommitRename={c.handleCommitRename}
-            onCancelRename={() => c.setRenamingId(null)}
+            onCancelRename={handleCancelRename}
           />
         );
       }
@@ -137,7 +179,7 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
           onStartRename={c.handleStartRename}
           onRenameChange={c.setRenameValue}
           onCommitRename={c.handleCommitRename}
-          onCancelRename={() => c.setRenamingId(null)}
+          onCancelRename={handleCancelRename}
           onDelete={c.handleDelete}
           onSetMain={c.handleSetMain}
           onDownload={c.downloadTex}
@@ -145,7 +187,13 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
         />
       );
     },
-    [c],
+    [
+      c,
+      handleNewFileInFolder,
+      handleNewFolderInFolder,
+      handleFolderDropUpload,
+      handleCancelRename,
+    ],
   );
 
   const renderFlatRow = useCallback(
@@ -213,9 +261,9 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
 
         <FileTreeToolbar
           isFileTreeOpen={c.isFileTreeOpen}
-          onToggleFileTree={() => c.setIsFileTreeOpen((prev) => !prev)}
+          onToggleFileTree={handleToggleFileTree}
           onOpenFileModal={c.handleOpenFileModal}
-          onStartCreateFolder={() => c.handleStartCreateFolder('')}
+          onStartCreateFolder={handleStartRootFolder}
           onOpenUploadModal={c.handleOpenUploadModal}
           sortBy={c.sortBy}
           sortDirection={c.sortDirection}

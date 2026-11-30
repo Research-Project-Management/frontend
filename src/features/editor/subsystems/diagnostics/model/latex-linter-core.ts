@@ -25,18 +25,55 @@ export interface LinterOptions {
   docId?: string;
   filePath?: string;
   knownBibKeys?: string[];
+  knownBibKeysLower?: ReadonlySet<string>;
   knownLabels?: string[];
+  knownLabelsSet?: ReadonlySet<string>;
   retractedCitationsMap?: Map<string, RetractedItemInfo>;
+  retractedByLowerKey?: ReadonlyMap<string, RetractedItemInfo>;
+}
+
+const normalizedRetractedCache = new WeakMap<
+  Map<string, RetractedItemInfo>,
+  { readonly size: number; readonly byLower: ReadonlyMap<string, RetractedItemInfo> }
+>();
+
+function toLowerRetractedLookup(
+  retractedCitationsMap?: Map<string, RetractedItemInfo>,
+  retractedByLowerKey?: ReadonlyMap<string, RetractedItemInfo>,
+): ReadonlyMap<string, RetractedItemInfo> | null {
+  if (retractedByLowerKey) {
+    return retractedByLowerKey.size > 0 ? retractedByLowerKey : null;
+  }
+  if (!retractedCitationsMap || retractedCitationsMap.size === 0) {
+    return null;
+  }
+  const cached = normalizedRetractedCache.get(retractedCitationsMap);
+  if (cached && cached.size === retractedCitationsMap.size) {
+    return cached.byLower;
+  }
+  const byLower = new Map<string, RetractedItemInfo>();
+  for (const [k, v] of retractedCitationsMap) {
+    byLower.set(k.toLowerCase(), v);
+  }
+  normalizedRetractedCache.set(retractedCitationsMap, {
+    size: retractedCitationsMap.size,
+    byLower,
+  });
+  return byLower;
 }
 
 /**
- * Scans cited keys against `retractedCitationsMap` to surface academic retraction alerts.
+ * Scans cited keys against `retractedByLowerKey` in O(1) per citation key to surface academic retraction alerts.
  */
 export function scanRetractedCitations(
   text: string,
   retractedCitationsMap?: Map<string, RetractedItemInfo>,
+  retractedByLowerKey?: ReadonlyMap<string, RetractedItemInfo>,
 ): LinterDiagnostic[] {
-  if (!text || !retractedCitationsMap || retractedCitationsMap.size === 0) return [];
+  const lowerLookup = toLowerRetractedLookup(retractedCitationsMap, retractedByLowerKey);
+  if (!text || !lowerLookup || !text.includes('cite')) {
+    return [];
+  }
 
   const diagnostics: LinterDiagnostic[] = [];
   const citeRegex =
@@ -56,18 +93,7 @@ export function scanRetractedCitations(
       cursor += part.length + 1;
 
       if (!key) continue;
-      let retractedInfo =
-        retractedCitationsMap.get(key) ??
-        retractedCitationsMap.get(key.toLowerCase());
-      if (!retractedInfo) {
-        const lowerKey = key.toLowerCase();
-        for (const [k, v] of retractedCitationsMap.entries()) {
-          if (k.toLowerCase() === lowerKey) {
-            retractedInfo = v;
-            break;
-          }
-        }
-      }
+      const retractedInfo = lowerLookup.get(key.toLowerCase());
       if (retractedInfo) {
         const rawNature = retractedInfo.nature?.trim();
         const natureSuffix =
@@ -96,5 +122,57 @@ export function scanRetractedCitations(
  */
 export function runLatexLinter(text: string, options: LinterOptions = {}): LinterDiagnostic[] {
   if (!text || !text.trim()) return [];
-  return scanRetractedCitations(text, options.retractedCitationsMap);
+  return scanRetractedCitations(text, options.retractedCitationsMap, options.retractedByLowerKey);
+}
+
+export function isAsciiAlphaCode(code: number): boolean {
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+export function isCommandCharCode(code: number): boolean {
+  return isAsciiAlphaCode(code) || code === 64 /* '@' */ || code === 42 /* '*' */;
+}
+
+export function isMacroLeadCode(code: number): boolean {
+  return (
+    code === 110 /* 'n' newcommand */ ||
+    code === 114 /* 'r' renewcommand */ ||
+    code === 112 /* 'p' providecommand */ ||
+    code === 68 /* 'D' DeclareRobustCommand */ ||
+    code === 100 /* 'd' def */ ||
+    code === 101 /* 'e' edef */ ||
+    code === 103 /* 'g' gdef */ ||
+    code === 120 /* 'x' xdef */
+  );
+}
+
+export function isWhitespaceCode(code: number): boolean {
+  return code === 32 || code === 9 || code === 10 || code === 13 || code === 12;
+}
+
+export function maskNovalidateBlocks(text: string): string {
+  if (!text.includes('novalidate')) return text;
+  const lines = text.split('\n');
+  let inNovalidate = false;
+  let mutated = false;
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i]!.trim();
+    if (trimmed === '%begin novalidate') {
+      inNovalidate = true;
+      lines[i] = ' '.repeat(lines[i]!.length);
+      mutated = true;
+      continue;
+    }
+    if (trimmed === '%end novalidate') {
+      inNovalidate = false;
+      lines[i] = ' '.repeat(lines[i]!.length);
+      mutated = true;
+      continue;
+    }
+    if (inNovalidate) {
+      lines[i] = ' '.repeat(lines[i]!.length);
+      mutated = true;
+    }
+  }
+  return mutated ? lines.join('\n') : text;
 }

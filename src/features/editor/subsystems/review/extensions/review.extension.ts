@@ -1,4 +1,5 @@
 import { RangeSetBuilder, StateField, type Extension } from '@codemirror/state';
+import { foldedRanges } from '@codemirror/language';
 import {
   Decoration,
   EditorView,
@@ -18,6 +19,7 @@ import type { PageSuggestion, TrackChangesViewMode } from '@/features/editor/dom
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import { reviewModeFilter } from './filter';
 import {
+  allowTrackChangesMutation,
   createLocalSuggestionId,
   decodeYjsAnchor,
   encodeYjsAnchor,
@@ -39,6 +41,17 @@ import {
   type ReviewExtensionOptions,
 } from './state';
 import {
+  computeResolvedReviewAnchors,
+  findNearbyProjectedSuggestions,
+  queryCommentsInViewport,
+  querySuggestionsInViewport,
+  resolvedReviewAnchorsField,
+  upsertLocalSuggestionEffect,
+  type ProjectedCommentAnchor,
+  type ProjectedSuggestionAnchor,
+  type ResolvedReviewAnchors,
+} from './anchor-projection';
+import {
   CleanReplaceWidget,
   CombinedReviewGutterMarker,
   CommentGutterMarker,
@@ -48,12 +61,17 @@ import {
 } from './widgets';
 
 export {
+  allowTrackChangesMutation,
   createLocalSuggestionId,
   decodeYjsAnchor,
   encodeYjsAnchor,
+  findNearbyProjectedSuggestions,
   getSafeOffset,
   isLocalSuggestionId,
+  queryCommentsInViewport,
+  querySuggestionsInViewport,
   resolveCommentRange,
+  resolvedReviewAnchorsField,
   resolveSuggestionRange,
   resolveYjsAnchorRange,
   reviewModeFilter,
@@ -65,16 +83,24 @@ export {
   setSuggestionsEffect,
   setViewModeEffect,
   setYDocEffect,
+  upsertLocalSuggestionEffect,
 };
 export type {
+  ProjectedCommentAnchor,
+  ProjectedSuggestionAnchor,
   RawComment,
   RawSuggestion,
+  ResolvedReviewAnchors,
   ReviewExtensionConfig,
   ReviewExtensionOptions,
   TrackChangesViewMode,
 };
 
 const DECO_EMPTY_REPLACE = Decoration.replace({ inclusive: false });
+
+function getSharedProjectedAnchors(state: EditorView['state']): ResolvedReviewAnchors {
+  return state.field(resolvedReviewAnchorsField, false) ?? computeResolvedReviewAnchors(state);
+}
 
 export const reviewDecorationsField = StateField.define<DecorationSet>({
   create(state) {
@@ -83,6 +109,7 @@ export const reviewDecorationsField = StateField.define<DecorationSet>({
   update(decorations, tr) {
     const configChanged = tr.effects.some(
       (e) =>
+        e.is(upsertLocalSuggestionEffect) ||
         e.is(setSuggestionsEffect) ||
         e.is(setViewModeEffect) ||
         e.is(setReviewModeEffect) ||
@@ -96,10 +123,8 @@ export const reviewDecorationsField = StateField.define<DecorationSet>({
     }
 
     if (tr.docChanged) {
-      const config = tr.state.field(reviewStateField);
-      const hasActive =
-        config.suggestions.some((s) => s.status === 'pending') ||
-        config.comments.some((c) => c.status === 'open');
+      const projected = getSharedProjectedAnchors(tr.state);
+      const hasActive = projected.suggestions.length > 0 || projected.comments.length > 0;
       return hasActive ? buildDecorations(tr.state) : Decoration.none;
     }
 
@@ -110,10 +135,9 @@ export const reviewDecorationsField = StateField.define<DecorationSet>({
 
 function buildDecorations(state: EditorView['state']): DecorationSet {
   const config = state.field(reviewStateField);
-  const pendingSuggestions = config.suggestions.filter((s) => s.status === 'pending');
-  const openComments = config.comments.filter((c) => c.status === 'open');
+  const projected = getSharedProjectedAnchors(state);
 
-  if (pendingSuggestions.length === 0 && openComments.length === 0) {
+  if (projected.suggestions.length === 0 && projected.comments.length === 0) {
     return Decoration.none;
   }
 
@@ -132,8 +156,9 @@ function buildDecorations(state: EditorView['state']): DecorationSet {
   const isOriginal = config.viewMode === 'original';
   const isChanges = !isClean && !isOriginal;
 
-  for (const s of pendingSuggestions) {
-    const { from, to } = resolveSuggestionRange(doc, s, config.yDoc);
+  for (const entry of projected.suggestions) {
+    const s = entry.suggestion;
+    const { from, to } = entry;
     if (from >= to) continue;
 
     const authorName = s.author?.name || 'Collaborator';
@@ -203,11 +228,9 @@ function buildDecorations(state: EditorView['state']): DecorationSet {
     }
   }
 
-  for (const c of openComments) {
-    const resolved = resolveCommentRange(doc, c, config.yDoc);
-    if (!resolved) continue;
-    const { from, to } = resolved;
-
+  for (const entry of projected.comments) {
+    const c = entry.comment;
+    const { from, to } = entry;
     if (from < to) {
       items.push({
         from,
@@ -244,10 +267,6 @@ const trackInsertGutterMarker = getGutterClassMarker('cm-track-gutter-insert');
 const trackDeleteGutterMarker = getGutterClassMarker('cm-track-gutter-delete');
 const trackModifyGutterMarker = getGutterClassMarker('cm-track-gutter-modify');
 
-/**
- * GoF Factory Method Pattern: selects the concrete leaf or composite `GutterMarker`
- * (`CommentGutterMarker` | `SuggestionGutterMarker` | `CombinedReviewGutterMarker`) for a line.
- */
 function createReviewLineMarker(
   lineNum: number,
   lineComments: readonly PageComment[],
@@ -280,26 +299,23 @@ function createReviewLineMarker(
 }
 
 const trackChangesGutterLineHighlight = gutterLineClass.compute(
-  [reviewStateField],
+  [reviewStateField, resolvedReviewAnchorsField],
   (state) => {
     const config = state.field(reviewStateField);
     if (config.viewMode === 'clean' || config.viewMode === 'hide') {
       return new RangeSetBuilder<GutterMarker>().finish();
     }
+    const projected = getSharedProjectedAnchors(state);
+    if (projected.suggestions.length === 0) {
+      return new RangeSetBuilder<GutterMarker>().finish();
+    }
     const doc = state.doc;
     const byLine = new Map<number, { ins: boolean; del: boolean }>();
 
-    for (const s of config.suggestions) {
-      if (s.status !== 'pending') continue;
-      const { from, to } = resolveSuggestionRange(doc, s, config.yDoc);
-      const startLine = projectLineThroughFolds(
-        state,
-        doc.lineAt(Math.min(from, doc.length)).number,
-      );
-      const endLine = projectLineThroughFolds(
-        state,
-        doc.lineAt(Math.min(Math.max(from, to), doc.length)).number,
-      );
+    for (const entry of projected.suggestions) {
+      const s = entry.suggestion;
+      const startLine = projectLineThroughFolds(state, entry.line);
+      const endLine = projectLineThroughFolds(state, entry.endLine);
       for (let ln = startLine; ln <= endLine; ln++) {
         const prev = byLine.get(ln) ?? { ins: false, del: false };
         if (s.type === 'insert' || s.type === 'replace') prev.ins = true;
@@ -325,41 +341,61 @@ const trackChangesGutterLineHighlight = gutterLineClass.compute(
   },
 );
 
+function resolveExpandedViewportBounds(view: EditorView): { from: number; to: number } {
+  const docLen = view.state.doc.length;
+  let vpFrom = Math.max(0, Math.min(view.viewport.from, docLen));
+  let vpTo = Math.max(vpFrom, Math.min(view.viewport.to, docLen));
+  if (vpFrom === 0 && vpTo === 0 && docLen > 0) {
+    vpTo = docLen;
+  }
+  const expandThroughFolds = () => {
+    const folds = foldedRanges(view.state);
+    if (folds.size > 0) {
+      folds.between(vpFrom, vpTo, (foldFrom, foldTo) => {
+        if (foldFrom < vpFrom) vpFrom = foldFrom;
+        if (foldTo > vpTo) vpTo = foldTo;
+      });
+    }
+  };
+  try {
+    expandThroughFolds();
+  } catch (_err) {
+    // Ignore if fold state field is not installed
+  }
+  return { from: vpFrom, to: vpTo };
+}
+
 export const reviewGutter = gutter({
   class: 'cm-review-gutter',
   markers: (view: EditorView) => {
-    const config = view.state.field(reviewStateField);
-    const doc = view.state.doc;
+    const projected = getSharedProjectedAnchors(view.state);
     const builder = new RangeSetBuilder<GutterMarker>();
+    if (projected.comments.length === 0 && projected.suggestions.length === 0) {
+      return builder.finish();
+    }
 
+    const { from: vpFrom, to: vpTo } = resolveExpandedViewportBounds(view);
+    const viewportComments = queryCommentsInViewport(projected, vpFrom, vpTo);
+    const viewportSuggestions = querySuggestionsInViewport(projected, vpFrom, vpTo);
+    if (viewportComments.length === 0 && viewportSuggestions.length === 0) {
+      return builder.finish();
+    }
+
+    const doc = view.state.doc;
     const commentsByLine = new Map<number, PageComment[]>();
-    for (const c of config.comments) {
-      if (c.status === 'open') {
-        const resolved = resolveCommentRange(doc, c, config.yDoc);
-        if (resolved) {
-          const visibleLine = projectLineThroughFolds(view.state, resolved.line);
-          const list = commentsByLine.get(visibleLine) || [];
-          list.push(c);
-          commentsByLine.set(visibleLine, list);
-        }
-      }
+    for (const entry of viewportComments) {
+      const visibleLine = projectLineThroughFolds(view.state, entry.line);
+      const list = commentsByLine.get(visibleLine);
+      if (list) list.push(entry.comment);
+      else commentsByLine.set(visibleLine, [entry.comment]);
     }
 
     const suggestionsByLine = new Map<number, PageSuggestion[]>();
-    for (const s of config.suggestions) {
-      if (s.status === 'pending') {
-        let lineNum = s.fromLine;
-        const fromIndex = (s as typeof s & { fromIndex?: number }).fromIndex;
-        if (!lineNum && typeof fromIndex === 'number' && doc.length > 0) {
-          lineNum = doc.lineAt(Math.min(fromIndex, doc.length)).number;
-        }
-        if (lineNum) {
-          const safeLine = projectLineThroughFolds(view.state, lineNum);
-          const list = suggestionsByLine.get(safeLine) || [];
-          list.push(s);
-          suggestionsByLine.set(safeLine, list);
-        }
-      }
+    for (const entry of viewportSuggestions) {
+      const safeLine = projectLineThroughFolds(view.state, entry.line);
+      const list = suggestionsByLine.get(safeLine);
+      if (list) list.push(entry.suggestion);
+      else suggestionsByLine.set(safeLine, [entry.suggestion]);
     }
 
     const sortedLines = Array.from(
@@ -384,21 +420,20 @@ export const reviewGutter = gutter({
 
 export function getSuggestionTooltip(view: EditorView, pos: number): Tooltip | null {
   const config = view.state.field(reviewStateField);
-  const doc = view.state.doc;
+  const candidates = findNearbyProjectedSuggestions(view.state, pos, pos);
 
   const isClean = config.viewMode === 'clean' || config.viewMode === 'hide';
   const isOriginal = config.viewMode === 'original';
 
-  for (const s of config.suggestions) {
-    if (s.status !== 'pending') continue;
+  for (const entry of candidates) {
+    const s = entry.suggestion;
     if (isClean && s.type === 'delete') continue;
     if (isOriginal && s.type === 'insert') continue;
 
-    const { from, to } = resolveSuggestionRange(doc, s, config.yDoc);
-    if (pos >= from && pos <= to) {
+    if (pos >= entry.from && pos <= entry.to) {
       return {
-        pos: from,
-        end: to,
+        pos: entry.from,
+        end: entry.to,
         above: true,
         create() {
           return createSuggestionTooltipView(s);
@@ -440,6 +475,7 @@ export function createReviewExtension(options: ReviewExtensionOptions = {}): Ext
       reviewMode,
       yDoc: options.yDoc ?? null,
     })),
+    resolvedReviewAnchorsField,
     reviewModeFilter,
     reviewDecorationsField,
     trackChangesGutterLineHighlight,

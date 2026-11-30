@@ -47,6 +47,7 @@ export class KeybindingCoordinator {
   }
 
   private handleGlobalKeyDown(e: KeyboardEvent): void {
+    if (e.isComposing || e.keyCode === 229) return;
     const mod = isPrimaryModKey(e);
     const ctrl = e.ctrlKey;
     const shift = e.shiftKey;

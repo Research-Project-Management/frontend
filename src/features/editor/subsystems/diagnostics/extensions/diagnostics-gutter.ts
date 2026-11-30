@@ -19,6 +19,7 @@ import {
   type Diagnostic,
 } from '@codemirror/lint';
 import {
+  Facet,
   RangeSetBuilder,
   StateEffect,
   StateField,
@@ -58,6 +59,23 @@ export interface CompilerDiagnosticsState {
 
 export const setCompilerDiagnosticsEffect = StateEffect.define<EditorDiagnosticItem[]>();
 export const clearCompilerDiagnosticsEffect = StateEffect.define<void>();
+
+type DiagnosticsLookupFn = (filePath: string) => EditorDiagnosticItem[];
+
+interface DiagnosticsGutterBinding {
+  readonly filePath: string;
+  readonly getDiagnostics: DiagnosticsLookupFn;
+}
+
+const DEFAULT_DIAGNOSTICS_LOOKUP: DiagnosticsLookupFn = (fp: string) =>
+  diagnosticsCoordinator.getDiagnosticsForFile(fp);
+
+const diagnosticsBindingFacet = Facet.define<
+  DiagnosticsGutterBinding,
+  DiagnosticsGutterBinding | null
+>({
+  combine: (values) => values[0] ?? null,
+});
 
 const LOCAL_LINTER_SOURCES = new Set([
   'LaTeX Linter',
@@ -116,15 +134,13 @@ function resolveDiagnosticSpan(
   return { from, to };
 }
 
-function buildDecorationsFromRanges(ranges: CompilerDiagnosticRange[]): DecorationSet {
-  if (ranges.length === 0) {
+function buildDecorationsFromSortedRanges(sortedRanges: readonly CompilerDiagnosticRange[]): DecorationSet {
+  if (sortedRanges.length === 0) {
     return Decoration.none;
   }
 
-  const sorted = [...ranges].sort((a, b) => a.from - b.from || a.to - b.to);
   const builder = new RangeSetBuilder<Decoration>();
-
-  for (const entry of sorted) {
+  for (const entry of sortedRanges) {
     if (entry.to <= entry.from || !entry.item.stale) {
       continue;
     }
@@ -142,38 +158,71 @@ function buildDecorationsFromRanges(ranges: CompilerDiagnosticRange[]): Decorati
   return builder.finish();
 }
 
+const EMPTY_COMPILER_DIAG_STATE: CompilerDiagnosticsState = {
+  decorations: Decoration.none,
+  items: [],
+};
+
 function buildCompilerDiagnosticsState(
   doc: Text,
   rawItems: EditorDiagnosticItem[],
 ): CompilerDiagnosticsState {
   const compilerItems = rawItems.filter(isCompilerDiagnosticItem);
   if (compilerItems.length === 0) {
-    return { decorations: Decoration.none, items: [] };
+    return EMPTY_COMPILER_DIAG_STATE;
   }
 
   const items: CompilerDiagnosticRange[] = compilerItems.map((item) => {
     const { from, to } = resolveDiagnosticSpan(doc, item);
     return { from, to, item };
   });
+  items.sort((a, b) => a.from - b.from || a.to - b.to);
 
   return {
-    decorations: buildDecorationsFromRanges(items),
+    decorations: buildDecorationsFromSortedRanges(items),
     items,
   };
 }
 
+function overlapsTouchedRangeBinary(
+  touchedRanges: ReadonlyArray<{ fromB: number; toB: number }>,
+  lineFrom: number,
+  lineTo: number,
+): boolean {
+  let lo = 0;
+  let hi = touchedRanges.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (touchedRanges[mid]!.fromB <= lineTo) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && touchedRanges[lo - 1]!.toB >= lineFrom;
+}
+
 export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsState>({
   create() {
-    return { decorations: Decoration.none, items: [] };
+    return EMPTY_COMPILER_DIAG_STATE;
   },
   update(value, tr) {
     for (const effect of tr.effects) {
       if (effect.is(clearCompilerDiagnosticsEffect)) {
-        return { decorations: Decoration.none, items: [] };
+        return value.items.length === 0 ? value : EMPTY_COMPILER_DIAG_STATE;
       }
       if (effect.is(setCompilerDiagnosticsEffect)) {
         return buildCompilerDiagnosticsState(tr.newDoc, effect.value);
       }
+    }
+
+    const prevBinding = tr.startState.facet(diagnosticsBindingFacet);
+    const nextBinding = tr.state.facet(diagnosticsBindingFacet);
+    if (prevBinding?.filePath !== nextBinding?.filePath) {
+      if (!nextBinding?.filePath) {
+        return value.items.length === 0 ? value : EMPTY_COMPILER_DIAG_STATE;
+      }
+      return buildCompilerDiagnosticsState(
+        tr.newDoc,
+        nextBinding.getDiagnostics(nextBinding.filePath),
+      );
     }
 
     if (tr.docChanged && value.items.length > 0) {
@@ -183,7 +232,15 @@ export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsSta
       });
 
       const docLength = tr.newDoc.length;
-      const mappedItems: CompilerDiagnosticRange[] = value.items.map(({ from, to, item }) => {
+      let anyChanged = false;
+      let touchCursor = 0;
+      let prevLineFrom = -1;
+      let orderedAfterMapping = true;
+      let prevMappedFrom = -1;
+      let prevMappedTo = -1;
+
+      const mappedItems: CompilerDiagnosticRange[] = value.items.map((entry) => {
+        const { from, to, item } = entry;
         const mappedFrom = Math.max(0, Math.min(docLength, tr.changes.mapPos(from, 1)));
         const mappedToRaw =
           to > from
@@ -195,25 +252,66 @@ export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsSta
             ? Math.min(line.to, mappedFrom + 1)
             : mappedToRaw;
 
-        const wasTouched = touchedRanges.some(
-          ({ fromB, toB }) => fromB <= line.to && toB >= line.from,
-        );
+        let wasTouched = false;
+        if (touchedRanges.length > 0) {
+          if (line.from >= prevLineFrom) {
+            prevLineFrom = line.from;
+            while (touchCursor < touchedRanges.length && touchedRanges[touchCursor]!.toB < line.from) {
+              touchCursor++;
+            }
+            wasTouched =
+              touchCursor < touchedRanges.length &&
+              touchedRanges[touchCursor]!.fromB <= line.to &&
+              touchedRanges[touchCursor]!.toB >= line.from;
+          } else {
+            wasTouched = overlapsTouchedRangeBinary(touchedRanges, line.from, line.to);
+          }
+        }
 
-        const nextItem: EditorDiagnosticItem = {
-          ...item,
-          line: line.number,
-          stale: item.stale || wasTouched,
-        };
+        const nextStale = Boolean(item.stale || wasTouched);
+        if (
+          mappedFrom < prevMappedFrom ||
+          (mappedFrom === prevMappedFrom && mappedTo < prevMappedTo)
+        ) {
+          orderedAfterMapping = false;
+        }
+        prevMappedFrom = mappedFrom;
+        prevMappedTo = mappedTo;
 
+        if (
+          mappedFrom === from &&
+          mappedTo === to &&
+          line.number === item.line &&
+          Boolean(item.stale) === nextStale
+        ) {
+          return entry;
+        }
+
+        anyChanged = true;
         return {
           from: mappedFrom,
           to: mappedTo,
-          item: nextItem,
+          item: {
+            ...item,
+            line: line.number,
+            stale: nextStale,
+          },
         };
       });
 
+      if (!anyChanged) {
+        const mappedDecos = value.decorations.map(tr.changes);
+        return mappedDecos === value.decorations
+          ? value
+          : { decorations: mappedDecos, items: value.items };
+      }
+
+      if (!orderedAfterMapping) {
+        mappedItems.sort((a, b) => a.from - b.from || a.to - b.to);
+      }
+
       return {
-        decorations: buildDecorationsFromRanges(mappedItems),
+        decorations: buildDecorationsFromSortedRanges(mappedItems),
         items: mappedItems,
       };
     }
@@ -295,6 +393,8 @@ const immediateCompilerSyncPlugin = ViewPlugin.fromClass(
     update(update: ViewUpdate) {
       const hasCompilerOrFoldChange =
         foldedRanges(update.state) !== foldedRanges(update.startState) ||
+        update.state.facet(diagnosticsBindingFacet)?.filePath !==
+          update.startState.facet(diagnosticsBindingFacet)?.filePath ||
         update.transactions.some((tr) =>
           tr.effects.some(
             (e) =>
@@ -348,102 +448,46 @@ const SVG_WARNING_MASK = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3
 const SVG_INFO_MASK = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><defs><mask id="m"><rect width="16" height="16" fill="white"/><path d="M8 7.2v4" stroke="black" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.8" r="0.9" fill="black"/></mask></defs><circle cx="8" cy="8" r="6.5" fill="black" mask="url(%23m)"/></svg>')`;
 
 const unifiedLintGutterTheme = EditorView.theme({
-  '.cm-gutter.cm-gutter-lint': {
-    width: 'auto',
-    minWidth: '0',
-  },
-  '.cm-gutter.cm-gutter-lint .cm-gutterElement': {
-    padding: '0 3px 0 1px',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  '.cm-gutter.cm-gutter-lint': { width: 'auto', minWidth: '0' },
+  '.cm-gutter.cm-gutter-lint .cm-gutterElement': { padding: '0 3px 0 1px', alignItems: 'center', justifyContent: 'center' },
   '.cm-lint-marker': {
-    display: 'inline-block',
-    width: '13px',
-    height: '13px',
-    marginTop: 'calc((var(--cm-line-height, 1.54) * 1em - 13px) / 2)',
-    cursor: 'pointer',
-    maskRepeat: 'no-repeat',
-    maskPosition: 'center',
-    maskSize: '13px 13px',
-    WebkitMaskRepeat: 'no-repeat',
-    WebkitMaskPosition: 'center',
-    WebkitMaskSize: '13px 13px',
+    display: 'inline-block', width: '13px', height: '13px',
+    marginTop: 'calc((var(--cm-line-height, 1.54) * 1em - 13px) / 2)', cursor: 'pointer',
+    maskRepeat: 'no-repeat', maskPosition: 'center', maskSize: '13px 13px',
+    WebkitMaskRepeat: 'no-repeat', WebkitMaskPosition: 'center', WebkitMaskSize: '13px 13px',
   },
   '.cm-lint-marker-error': {
-    content: 'none',
-    backgroundColor: 'var(--destructive, #CF222E)',
-    maskImage: SVG_ERROR_MASK,
-    WebkitMaskImage: SVG_ERROR_MASK,
+    content: 'none', backgroundColor: 'var(--destructive, #CF222E)', maskImage: SVG_ERROR_MASK, WebkitMaskImage: SVG_ERROR_MASK,
   },
   '.cm-lint-marker-warning': {
-    content: 'none',
-    backgroundColor: 'var(--warning, #9A6700)',
-    maskImage: SVG_WARNING_MASK,
-    WebkitMaskImage: SVG_WARNING_MASK,
+    content: 'none', backgroundColor: 'var(--warning, #9A6700)', maskImage: SVG_WARNING_MASK, WebkitMaskImage: SVG_WARNING_MASK,
   },
   '.cm-lint-marker-info': {
-    content: 'none',
-    backgroundColor: 'var(--primary, #0969DA)',
-    maskImage: SVG_INFO_MASK,
-    WebkitMaskImage: SVG_INFO_MASK,
+    content: 'none', backgroundColor: 'var(--primary, #0969DA)', maskImage: SVG_INFO_MASK, WebkitMaskImage: SVG_INFO_MASK,
   },
-  '.cm-compiler-diag-stale': {
-    opacity: '0.55',
-  },
+  '.cm-compiler-diag-stale': { opacity: '0.55' },
   '.cm-tooltip.cm-tooltip-lint': {
-    backgroundColor: 'var(--popover)',
-    color: 'var(--popover-foreground)',
-    border: '1px solid var(--border)',
-    borderRadius: '6px',
-    boxShadow: 'var(--shadow-overlay)',
-    fontFamily: 'var(--font-sans, system-ui, sans-serif)',
-    fontSize: '12px',
-    lineHeight: '1.45',
-    maxWidth: '380px',
-    overflow: 'hidden',
+    backgroundColor: 'var(--popover)', color: 'var(--popover-foreground)', border: '1px solid var(--border)',
+    borderRadius: '6px', boxShadow: 'var(--shadow-overlay)', fontFamily: 'var(--font-sans, system-ui, sans-serif)',
+    fontSize: '12px', lineHeight: '1.45', maxWidth: '380px', overflow: 'hidden',
   },
-  '.cm-diagnostic': {
-    padding: '6px 10px',
-    borderLeftWidth: '1px',
-    borderLeftStyle: 'solid',
-    borderLeftColor: 'var(--border)',
-  },
-  '.cm-diagnostic-error': {
-    borderLeftColor: 'var(--destructive)',
-  },
-  '.cm-diagnostic-warning': {
-    borderLeftColor: 'var(--warning)',
-  },
-  '.cm-diagnostic-info': {
-    borderLeftColor: 'var(--primary)',
-  },
+  '.cm-diagnostic': { padding: '6px 10px', borderLeftWidth: '1px', borderLeftStyle: 'solid', borderLeftColor: 'var(--border)' },
+  '.cm-diagnostic-error': { borderLeftColor: 'var(--destructive)' },
+  '.cm-diagnostic-warning': { borderLeftColor: 'var(--warning)' },
+  '.cm-diagnostic-info': { borderLeftColor: 'var(--primary)' },
   '.cm-diagnosticAction': {
-    backgroundColor: 'var(--muted)',
-    color: 'var(--foreground)',
-    border: '1px solid var(--border)',
-    borderRadius: '4px',
-    padding: '1px 6px',
-    fontSize: '11px',
-    fontWeight: '500',
-    marginLeft: '8px',
-    cursor: 'pointer',
+    backgroundColor: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)',
+    borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: '500', marginLeft: '8px', cursor: 'pointer',
   },
-  '.cm-diagnosticAction:hover': {
-    backgroundColor: 'var(--accent)',
-  },
-  '.cm-diagnosticSource': {
-    fontSize: '10.5px',
-    color: 'var(--muted-foreground)',
-    marginLeft: '6px',
-  },
+  '.cm-diagnosticAction:hover': { backgroundColor: 'var(--accent)' },
+  '.cm-diagnosticSource': { fontSize: '10.5px', color: 'var(--muted-foreground)', marginLeft: '6px' },
 });
 
 export function createDiagnosticsGutter(options: DiagnosticsGutterOptions = {}): Extension {
   const {
     filePath,
     enabled = true,
-    getDiagnostics = (fp: string) => diagnosticsCoordinator.getDiagnosticsForFile(fp),
+    getDiagnostics = DEFAULT_DIAGNOSTICS_LOOKUP,
   } = options;
 
   if (!enabled || !filePath) {
@@ -451,6 +495,7 @@ export function createDiagnosticsGutter(options: DiagnosticsGutterOptions = {}):
   }
 
   return [
+    diagnosticsBindingFacet.of({ filePath, getDiagnostics }),
     compilerDiagnosticsField.init((state) =>
       buildCompilerDiagnosticsState(state.doc, getDiagnostics(filePath)),
     ),

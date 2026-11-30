@@ -106,8 +106,8 @@ function projectPosThroughFolds(state: EditorState, pos: number): number {
   const folds = foldedRanges(state);
   if (folds.size === 0) return pos;
   let projected = pos;
-  folds.between(0, state.doc.length, (foldFrom, foldTo) => {
-    if (pos > foldFrom && pos <= foldTo) {
+  folds.between(pos, pos, (foldFrom, foldTo) => {
+    if (pos > foldFrom && pos <= foldTo && foldFrom < projected) {
       projected = foldFrom;
     }
   });

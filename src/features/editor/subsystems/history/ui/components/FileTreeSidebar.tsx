@@ -38,7 +38,7 @@ export function FileTreeSidebar({
   return (
     <aside
       aria-label="Snapshot files"
-      className="w-full md:w-56 lg:w-64 border-b md:border-b-0 md:border-r border-border max-h-44 md:max-h-none flex flex-col bg-surface shrink-0 overflow-hidden select-none"
+      className="w-full lg:w-64 lg:border-r border-border h-full flex flex-col bg-surface shrink-0 overflow-hidden select-none"
     >
       <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
         <span className="text-xs font-semibold text-foreground tracking-tight">

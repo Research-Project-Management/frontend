@@ -6,6 +6,7 @@
  */
 
 export type CompilerEngine = 'pdflatex' | 'xelatex' | 'lualatex' | 'latex';
+export const SUPPORTED_COMPILER_ENGINES: readonly CompilerEngine[] = ['pdflatex', 'xelatex', 'lualatex'];
 export const DEFAULT_COMPILER_ENGINE: CompilerEngine = 'pdflatex';
 
 export type CompileMode = 'full' | 'draft';

@@ -35,7 +35,14 @@ interface SpellingFieldState {
   ignoredWords: ReadonlySet<string>;
 }
 
+export interface SpliceWindowErrorsPayload {
+  readonly windowFrom: number;
+  readonly windowTo: number;
+  readonly errors: readonly SpellErrorRange[];
+}
+
 export const setErrorsEffect = StateEffect.define<SpellErrorRange[]>();
+export const spliceWindowErrorsEffect = StateEffect.define<SpliceWindowErrorsPayload>();
 export const ignoreWordEffect = StateEffect.define<string>();
 export const unignoreWordEffect = StateEffect.define<string>();
 export const clearErrorsEffect = StateEffect.define<void>();
@@ -55,11 +62,17 @@ export const spellingStateField = StateField.define<SpellingFieldState>({
     };
   },
   update(state, tr: Transaction): SpellingFieldState {
-    let decorations = tr.isUserEvent('input.complete.spelling')
-      ? state.decorations
-          .update({ filter: (from, to) => !tr.changes.touchesRange(from, to) })
-          .map(tr.changes)
-      : state.decorations.map(tr.changes);
+    if (!tr.docChanged && tr.effects.length === 0) {
+      return state;
+    }
+
+    let decorations = tr.docChanged
+      ? tr.isUserEvent('input.complete.spelling')
+        ? state.decorations
+            .update({ filter: (from, to) => !tr.changes.touchesRange(from, to) })
+            .map(tr.changes)
+        : state.decorations.map(tr.changes)
+      : state.decorations;
     let ignoredWords = state.ignoredWords;
 
     for (const effect of tr.effects) {
@@ -68,7 +81,7 @@ export const spellingStateField = StateField.define<SpellingFieldState>({
         const items = effect.value;
         let isSorted = true;
         for (let i = 1; i < items.length; i++) {
-          if (items[i].from < items[i - 1].from) {
+          if (items[i]!.from < items[i - 1]!.from) {
             isSorted = false;
             break;
           }
@@ -84,6 +97,27 @@ export const spellingStateField = StateField.define<SpellingFieldState>({
           }
         }
         decorations = builder.finish();
+      } else if (effect.is(spliceWindowErrorsEffect)) {
+        const { windowFrom, windowTo, errors } = effect.value;
+        const clampedFrom = Math.max(0, Math.min(windowFrom, tr.newDoc.length));
+        const clampedTo = Math.max(clampedFrom, Math.min(windowTo, tr.newDoc.length));
+        const toAdd = [];
+        for (const item of errors) {
+          if (
+            item.from >= clampedFrom &&
+            item.from < item.to &&
+            item.to <= clampedTo &&
+            !ignoredWords.has(item.word.toLowerCase())
+          ) {
+            toAdd.push(createErrorMark(item.word, item.suggestions).range(item.from, item.to));
+          }
+        }
+        decorations = decorations.update({
+          filterFrom: clampedFrom,
+          filterTo: clampedTo,
+          filter: (from, to) => to <= clampedFrom || from >= clampedTo,
+          ...(toAdd.length > 0 ? { add: toAdd, sort: true } : {}),
+        });
       } else if (effect.is(ignoreWordEffect)) {
         const target = effect.value.toLowerCase();
         const nextIgnored = new Set(ignoredWords);

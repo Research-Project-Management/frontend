@@ -3,10 +3,12 @@
  *
  * Utilities to detect and convert clipboard data into LaTeX structures:
  * 1. Tabular data (Excel, Google Sheets, LibreOffice Calc, HTML tables, TSV/CSV)
- *    -> Converted to LaTeX `\begin{table} \begin{tabular} ... \end{tabular} \end{table}`
  * 2. Image data (Screenshots, copied image files)
- *    -> Extracted as File object for asset upload and inserted as `\begin{figure}`
+ * 3. Rich text HTML (Word, Google Docs, web) with safe LaTeX escaping
  */
+
+import { computePreambleInsertion } from './latex-preamble-patch';
+import { stripLineComment } from './latex-scanner';
 
 const LATEX_SPECIAL_ESCAPE_MAP: Readonly<Record<string, string>> = {
   '\\': '\\textbackslash{}',
@@ -21,13 +23,27 @@ const LATEX_SPECIAL_ESCAPE_MAP: Readonly<Record<string, string>> = {
   '^': '\\textasciicircum{}',
 };
 
+const ZERO_WIDTH_CHARS_RE = /\u200B|\u200C|\u200D|\uFEFF/g;
+
+function stripZeroWidthChars(text: string): string {
+  return text.includes('\u200B') ||
+    text.includes('\u200C') ||
+    text.includes('\u200D') ||
+    text.includes('\uFEFF')
+    ? text.replace(ZERO_WIDTH_CHARS_RE, '')
+    : text;
+}
+
 /**
  * Escapes characters that have special meaning in LaTeX text mode in a single pass
  * so `\textbackslash{}` braces are never double-escaped.
  */
 export function escapeLatex(text: string): string {
   if (!text) return '';
-  return text.replace(/[\\&%$#_{}~^]/g, (ch) => LATEX_SPECIAL_ESCAPE_MAP[ch] ?? ch);
+  return stripZeroWidthChars(text).replace(
+    /[\\&%$#_{}~^]/g,
+    (ch) => LATEX_SPECIAL_ESCAPE_MAP[ch] ?? ch,
+  );
 }
 
 /**
@@ -36,20 +52,17 @@ export function escapeLatex(text: string): string {
 export function isTableData(clipboardData: DataTransfer): boolean {
   if (!clipboardData) return false;
 
-  // 1. Check for HTML <table>
   const html = clipboardData.getData('text/html');
   if (html && /<table[\s>]/i.test(html) && /<tr[\s>]/i.test(html)) {
     return true;
   }
 
-  // 2. Check for plain text TSV (at least 2 lines, at least 1 tab on first or second line)
   const plain = clipboardData.getData('text/plain');
   if (plain) {
     const lines = plain.trim().split(/\r?\n/);
     if (lines.length >= 2) {
       const tabCounts = lines.slice(0, 3).map((line) => (line.match(/\t/g) || []).length);
-      const hasTabs = tabCounts.some((count) => count >= 1);
-      if (hasTabs) {
+      if (tabCounts.some((count) => count >= 1)) {
         return true;
       }
     }
@@ -71,9 +84,6 @@ interface ParsedTableGrid {
   maxCols: number;
 }
 
-/**
- * Parses an HTML string containing a <table> element into a 2D matrix of text.
- */
 function parseHtmlTable(html: string): ParsedTableGrid {
   const rows: string[][] = [];
   const headers: string[] = [];
@@ -88,7 +98,7 @@ function parseHtmlTable(html: string): ParsedTableGrid {
       const cells: string[] = [];
       const thOrTd = tr.querySelectorAll('th, td');
       thOrTd.forEach((cell) => {
-        cells.push(cell.textContent?.trim() || '');
+        cells.push(stripZeroWidthChars(cell.textContent || '').trim());
       });
 
       if (cells.length > 0) {
@@ -111,9 +121,6 @@ function parseHtmlTable(html: string): ParsedTableGrid {
   return { headers, rows, maxCols };
 }
 
-/**
- * Parses plain text TSV (tab-separated values) into a 2D matrix.
- */
 function parseTsvTable(plain: string): ParsedTableGrid {
   const lines = plain.trim().split(/\r?\n/);
   const allRows: string[][] = [];
@@ -131,16 +138,12 @@ function parseTsvTable(plain: string): ParsedTableGrid {
     return { headers: [], rows: [], maxCols: 0 };
   }
 
-  // Treat first row as header if there are at least 2 rows
-  const headers = allRows.length > 1 ? allRows[0] : [];
+  const headers = allRows.length > 1 ? allRows[0]! : [];
   const rows = allRows.length > 1 ? allRows.slice(1) : allRows;
 
   return { headers, rows, maxCols };
 }
 
-/**
- * Converts clipboard tabular data into a formatted LaTeX table.
- */
 export function parseTableToLatex(
   clipboardData: DataTransfer,
   options: TableParseOptions = {},
@@ -159,7 +162,6 @@ export function parseTableToLatex(
     grid = parseHtmlTable(html);
   }
 
-  // Fallback to TSV if HTML didn't produce a grid
   if (grid.maxCols === 0) {
     const plain = clipboardData.getData('text/plain');
     if (plain) {
@@ -217,25 +219,20 @@ export function parseTableToLatex(
   return lines.join('\n');
 }
 
-/**
- * Checks if the clipboard contains image data.
- */
 export function isImageData(clipboardData: DataTransfer): boolean {
   if (!clipboardData) return false;
 
-  // Check items
   if (clipboardData.items) {
     for (let i = 0; i < clipboardData.items.length; i++) {
-      if (clipboardData.items[i].type.startsWith('image/')) {
+      if (clipboardData.items[i]!.type.startsWith('image/')) {
         return true;
       }
     }
   }
 
-  // Check files
   if (clipboardData.files) {
     for (let i = 0; i < clipboardData.files.length; i++) {
-      if (clipboardData.files[i].type.startsWith('image/')) {
+      if (clipboardData.files[i]!.type.startsWith('image/')) {
         return true;
       }
     }
@@ -244,9 +241,6 @@ export function isImageData(clipboardData: DataTransfer): boolean {
   return false;
 }
 
-/**
- * Extracts a File object for the image in the clipboard, assigning a normalized filename.
- */
 export function extractImageFile(clipboardData: DataTransfer): File | null {
   if (!clipboardData) return null;
 
@@ -254,7 +248,7 @@ export function extractImageFile(clipboardData: DataTransfer): File | null {
 
   if (clipboardData.items) {
     for (let i = 0; i < clipboardData.items.length; i++) {
-      const item = clipboardData.items[i];
+      const item = clipboardData.items[i]!;
       if (item.type.startsWith('image/')) {
         file = item.getAsFile();
         if (file) break;
@@ -264,7 +258,7 @@ export function extractImageFile(clipboardData: DataTransfer): File | null {
 
   if (!file && clipboardData.files) {
     for (let i = 0; i < clipboardData.files.length; i++) {
-      const f = clipboardData.files[i];
+      const f = clipboardData.files[i]!;
       if (f.type.startsWith('image/')) {
         file = f;
         break;
@@ -274,22 +268,17 @@ export function extractImageFile(clipboardData: DataTransfer): File | null {
 
   if (!file) return null;
 
-  // If filename is generic (e.g. 'image.png' from clipboard), give it a timestamped name
   const ext = file.type.includes('jpeg') || file.type.includes('jpg') ? 'jpg' : 'png';
   let safeName = file.name;
   if (!safeName || safeName === 'image.png' || safeName === 'blob') {
     safeName = `pasted-image-${Date.now()}.${ext}`;
   } else {
-    // Sanitize spaces and special chars
     safeName = safeName.replace(/[^a-zA-Z0-9._-]/g, '_');
   }
 
   return new File([file], safeName, { type: file.type });
 }
 
-/**
- * Generates standard LaTeX `figure` snippet for an image asset.
- */
 export function generateFigureLatex(filename: string, caption?: string): string {
   const baseName = filename.replace(/\.[^/.]+$/, '');
   const cleanCaption = caption || baseName.replace(/[-_]/g, ' ');
@@ -305,30 +294,16 @@ export function generateFigureLatex(filename: string, caption?: string): string 
   ].join('\n');
 }
 
-/**
- * Checks if the clipboard contains rich formatted text (headings, bold, italic, lists, quotes, links).
- * Excludes plain wrappers like <html><body><div>plain text</div></body></html>.
- */
 export function isRichTextHtml(clipboardData: DataTransfer): boolean {
   if (!clipboardData) return false;
   const html = clipboardData.getData('text/html');
   if (!html) return false;
 
-  // Match presence of semantic formatting tags
   return /<(h[1-6]|strong|b|em|i|u|s|del|strike|code|pre|ul|ol|blockquote|a\s+href)[\s>]/i.test(
     html,
   );
 }
 
-/**
- * Converts rich text HTML from Word, Google Docs, Apple Pages, or web into clean, semantic LaTeX markup.
- * Strict Overleaf specification:
- * - H1..H3 -> \section, \subsection, \subsubsection
- * - Bold / Italic / Underline / Strike / Code -> \textbf, \textit, \underline, \sout, \texttt
- * - Lists -> \begin{itemize}, \begin{enumerate}
- * - Quotes -> \begin{quote}
- * - Links -> \href{url}{text}
- */
 export function parseHtmlToLatex(html: string): string {
   if (!html || typeof DOMParser === 'undefined') return '';
 
@@ -339,8 +314,9 @@ export function parseHtmlToLatex(html: string): string {
 
   function convertNode(node: Node, inPre = false): string {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent || '';
-      return inPre ? text : escapeLatex(text);
+      const text = stripZeroWidthChars(node.textContent || '');
+      if (inPre) return text;
+      return escapeLatex(text).replace(/\u00B1/g, '$\\pm$');
     }
 
     if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -350,7 +326,6 @@ export function parseHtmlToLatex(html: string): string {
     const el = node as HTMLElement;
     const tag = el.tagName.toLowerCase();
 
-    // Check style-based formatting (Google Docs / Word often uses <span style="font-weight: 700">)
     const style = el.getAttribute('style') || '';
     const isBoldStyle = /font-weight:\s*(bold|[7-9]00)/i.test(style);
     const isItalicStyle = /font-style:\s*italic/i.test(style);
@@ -399,10 +374,12 @@ export function parseHtmlToLatex(html: string): string {
         return innerText ? `\\sout{${innerText}}` : '';
 
       case 'code':
-        return `\\texttt{${el.textContent || ''}}`;
+        return inPre
+          ? stripZeroWidthChars(el.textContent || '')
+          : `\\texttt{${escapeLatex(el.textContent || '')}}`;
 
       case 'pre':
-        return `\n\\begin{verbatim}\n${el.textContent || ''}\n\\end{verbatim}\n`;
+        return `\n\\begin{verbatim}\n${stripZeroWidthChars(el.textContent || '')}\n\\end{verbatim}\n`;
 
       case 'ul': {
         const items = convertChildren().trim();
@@ -422,6 +399,56 @@ export function parseHtmlToLatex(html: string): string {
       case 'blockquote': {
         const quote = convertChildren().trim();
         return quote ? `\n\\begin{quote}\n${quote}\n\\end{quote}\n` : '';
+      }
+
+      case 'table': {
+        const trList = Array.from(el.querySelectorAll('tr'));
+        if (trList.length === 0) return '';
+        const renderedRows: Array<{ line: string; isHeader: boolean; cols: number }> = [];
+        let maxCols = 1;
+
+        for (let rIdx = 0; rIdx < trList.length; rIdx++) {
+          const tr = trList[rIdx]!;
+          const cellEls = Array.from(tr.querySelectorAll(':scope > th, :scope > td'));
+          if (cellEls.length === 0) continue;
+          const isHeader =
+            Boolean(tr.closest('thead')) ||
+            (rIdx === 0 && cellEls.some((c) => c.tagName.toLowerCase() === 'th'));
+          const rowParts: string[] = [];
+          let rowCols = 0;
+
+          for (const cellEl of cellEls) {
+            const rawSpan = Number.parseInt(cellEl.getAttribute('colspan') || '1', 10);
+            const colSpan = Number.isFinite(rawSpan) && rawSpan > 1 ? rawSpan : 1;
+            const cellLatex = convertChildren(cellEl).trim();
+            if (colSpan > 1) {
+              rowParts.push(`\\multicolumn{${colSpan}}{c}{${cellLatex}}`);
+            } else {
+              rowParts.push(cellLatex);
+            }
+            rowCols += colSpan;
+          }
+
+          if (rowCols > maxCols) maxCols = rowCols;
+          renderedRows.push({
+            line: `  ${rowParts.join(' & ')} \\\\`,
+            isHeader,
+            cols: rowCols,
+          });
+        }
+
+        if (renderedRows.length === 0) return '';
+        const colSpec = Array.from({ length: maxCols }, () => 'c').join(' ');
+        const tableLines: string[] = [`\\begin{tabular}{${colSpec}}`, '  \\toprule'];
+        for (let idx = 0; idx < renderedRows.length; idx++) {
+          const row = renderedRows[idx]!;
+          tableLines.push(row.line);
+          if (row.isHeader && idx < renderedRows.length - 1 && !renderedRows[idx + 1]!.isHeader) {
+            tableLines.push('  \\midrule');
+          }
+        }
+        tableLines.push('  \\bottomrule', '\\end{tabular}');
+        return `\n\n${tableLines.join('\n')}\n\n`;
       }
 
       case 'a': {
@@ -450,12 +477,25 @@ export function parseHtmlToLatex(html: string): string {
   }
 
   const result = convertNode(body).trim();
-  // Normalize redundant empty lines (max 2 newlines)
   return result.replace(/\n{3,}/g, '\n\n');
 }
 
+function hasActiveGraphicxInPreamble(source: string): boolean {
+  for (const rawLine of source.split('\n')) {
+    const clean = stripLineComment(rawLine);
+    if (/\\begin\{document\}/.test(clean)) break;
+    const pkgMatch = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{([^}]*)\}/.exec(clean);
+    if (pkgMatch?.[1]?.split(',').some((p) => p.trim() === 'graphicx')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
- * Generates an asset inclusion snippet and checks whether graphicx package is needed in LaTeX preamble.
+ * Generates an asset inclusion snippet and delegates preamble `graphicx` injection
+ * to `computePreambleInsertion` so commented-out `% \usepackage{graphicx}` never fools detection
+ * and packages always land after `\documentclass`.
  */
 export function prepareAssetInsertion(
   name: string,
@@ -467,12 +507,10 @@ export function prepareAssetInsertion(
       ? `\\includesvg[width=\\linewidth]{${name}}`
       : `\\includegraphics[width=\\linewidth]{${name}}`;
 
-  if (ext !== 'svg' && !/\\usepackage(?:\[.*?\])?\{graphicx\}/.test(currentDocSource)) {
-    const lines = currentDocSource.split('\n');
-    const beginDocIdx = lines.findIndex((l) => /\\begin\{document\}/.test(l));
-    if (beginDocIdx >= 0) {
-      lines.splice(beginDocIdx, 0, '\\usepackage{graphicx}');
-      return { snippet, newDocSource: lines.join('\n') };
+  if (ext !== 'svg' && !hasActiveGraphicxInPreamble(currentDocSource)) {
+    const patch = computePreambleInsertion(currentDocSource, '\\usepackage{graphicx}');
+    if (patch?.changed) {
+      return { snippet, newDocSource: patch.updated };
     }
   }
 

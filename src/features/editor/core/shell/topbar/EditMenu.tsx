@@ -12,10 +12,11 @@ import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSepara
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { ShieldCheck } from 'lucide-react';
 import { useSearchStore } from '@/features/editor/core/store/search.store';
-import { useSettingsStore } from '@/features/editor/core/store/settings.store';
+import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 
 export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
-  const isLocked = useSettingsStore((s) => s.isLocked);
+  const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const handleUndo = () => {
     if (isLocked) return;
     editorCommandBus.dispatch({ type: 'editor:undo' });

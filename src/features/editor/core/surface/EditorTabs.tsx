@@ -5,16 +5,6 @@
  *
  * Canonical Multi-Document Tab Bar (Block 6: UI Features Layer).
  * Location: `features/editor/core/surface/EditorTabs.tsx`
- *
- * Capabilities (1:1 Reader Architecture Parity):
- * - 0ms Tab Switching with in-memory Tri-State LRU document state preservation.
- * - Drag-and-drop tab sorting via `@dnd-kit/core` + `@dnd-kit/sortable` (root tab pinned first).
- * - Disambiguated duplicate filename badges via `computeEditorTabDisplayLabels`.
- * - Preview vs Pinned styling (italic preview tabs, double-click & local-edit auto-pin).
- * - Reactive unsaved dirty indicator dot backed directly by `lruDocumentCache`.
- * - Hover prefetching with deduplication (`navigationCoordinator.prefetchDocument`).
- * - Context menu actions (Pin, Open to Side, Close, Close Others, Close Saved).
- * - Keyboard navigation (ArrowLeft/Right, Home, End, Enter, Delete, Ctrl+W).
  */
 
 import React, { useRef, useCallback, useMemo, useEffect, useSyncExternalStore } from 'react';
@@ -55,8 +45,6 @@ import {
   type EditorTabDisplayLabel,
 } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
 import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
-
-// ── Single Tab Item ──────────────────────────────────────────────────────────
 
 interface TabItemProps {
   tab: EditorTab;
@@ -112,7 +100,6 @@ const TabItem = React.memo(function TabItem({
     isDragging,
   } = useSortable({ id: tab.id, disabled: isRoot });
 
-  // Strip dnd-kit role/tabIndex so native ARIA tablist keyboard navigation works identically
   const { role: _dndRole, tabIndex: _dndTabIndex, ...sortableAttrs } = attributes;
 
   const sortableStyle: React.CSSProperties = {
@@ -125,9 +112,7 @@ const TabItem = React.memo(function TabItem({
   }, [onActivate, tab.id]);
 
   const handleDoubleClick = useCallback(() => {
-    if (isPreview) {
-      onPinTab(tab.id);
-    }
+    if (isPreview) onPinTab(tab.id);
   }, [isPreview, onPinTab, tab.id]);
 
   const handleClose = useCallback(() => {
@@ -185,7 +170,6 @@ const TabItem = React.memo(function TabItem({
               : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
           )}
         >
-          {/* File Document Icon */}
           <FileText
             className={cn(
               'size-3.5 shrink-0',
@@ -193,7 +177,6 @@ const TabItem = React.memo(function TabItem({
             )}
           />
 
-          {/* File Name + Optional Path Disambiguator */}
           <span
             className={cn(
               'text-12 font-sans font-medium tracking-tight truncate leading-none min-w-0',
@@ -211,7 +194,6 @@ const TabItem = React.memo(function TabItem({
             </span>
           )}
 
-          {/* Unsaved dirty indicator dot */}
           {isDirty && (
             <span
               data-testid={`tab-dirty-${tab.id}`}
@@ -221,7 +203,6 @@ const TabItem = React.memo(function TabItem({
             />
           )}
 
-          {/* Close button */}
           {canClose && (
             <button
               type="button"
@@ -280,9 +261,11 @@ const TabItem = React.memo(function TabItem({
   );
 });
 
-// ── Main Tabs Component ──────────────────────────────────────────────────────
-
 const EMPTY_TABS: EditorTab[] = [];
+
+function isRootTabEntry(tab: EditorTab, rootPageId: string): boolean {
+  return Boolean(tab.isRoot) || tab.id === rootPageId || tab.id === `${rootPageId}-main`;
+}
 
 export interface TabsProps {
   rootPageId: string;
@@ -298,17 +281,12 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
   const rawTabs = useWorkspaceStore((s) => s.tabsByProject[rootPageId] ?? EMPTY_TABS);
   const configuredMain = usePageStore((s) => s.mainFilePath) || 'main.tex';
 
-  // Deduplicate strictly by canonical id, prune ghost tabs, and ensure root tab is normalized
   const tabs = useMemo(() => {
-    const isRootDoc = (t: EditorTab) =>
-      Boolean(t.isRoot) || t.id === rootPageId || t.id === `${rootPageId}-main`;
-
     const availableIds = availableFiles ? new Set(availableFiles.map((f) => f.id)) : null;
-
     const seen = new Set<string>();
     const result: EditorTab[] = [];
     for (const t of rawTabs) {
-      const isRoot = isRootDoc(t);
+      const isRoot = isRootTabEntry(t, rootPageId);
       if (
         availableIds &&
         availableIds.size > 0 &&
@@ -340,44 +318,40 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
     return result;
   }, [rawTabs, rootPageId, availableFiles, configuredMain, activeFileId]);
 
+  const tabsById = useMemo(() => {
+    const map = new Map<string, EditorTab>();
+    for (const t of tabs) map.set(t.id, t);
+    return map;
+  }, [tabs]);
+
   const displayLabels = useMemo(() => computeEditorTabDisplayLabels(tabs), [tabs]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 },
-    }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
   const sortableIds = useMemo(() => tabs.map((t) => t.id), [tabs]);
-
   const currentParam = searchParams.get('file');
 
-  // Single source of truth for the active tab (strict ID match prioritized before title fallback)
   const resolvedActiveTabId = useMemo(() => {
     if (tabs.length === 0) return null;
 
     if (activeFileId) {
       if (activeFileId === rootPageId || activeFileId === `${rootPageId}-main`) {
-        const rootTab = tabs.find(
-          (t) => Boolean(t.isRoot) || t.id === rootPageId || t.id === `${rootPageId}-main`,
-        );
+        const rootTab = tabs.find((t) => isRootTabEntry(t, rootPageId));
         if (rootTab) return rootTab.id;
       } else {
-        const match =
-          tabs.find((t) => t.id === activeFileId) ?? tabs.find((t) => t.title === activeFileId);
+        const match = tabsById.get(activeFileId) ?? tabs.find((t) => t.title === activeFileId);
         if (match) return match.id;
       }
     }
 
     if (currentParam && currentParam !== rootPageId && currentParam !== `${rootPageId}-main`) {
-      const match =
-        tabs.find((t) => t.id === currentParam) ?? tabs.find((t) => t.title === currentParam);
+      const match = tabsById.get(currentParam) ?? tabs.find((t) => t.title === currentParam);
       if (match) return match.id;
     }
 
-    const rootTab = tabs.find(
-      (t) => Boolean(t.isRoot) || t.id === rootPageId || t.id === `${rootPageId}-main`,
-    );
+    const rootTab = tabs.find((t) => isRootTabEntry(t, rootPageId));
     if (rootTab) return rootTab.id;
 
     const fallbackRoot = tabs.find(
@@ -386,7 +360,7 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
     if (fallbackRoot) return fallbackRoot.id;
 
     return tabs[0]?.id ?? null;
-  }, [tabs, currentParam, activeFileId, rootPageId, configuredMain]);
+  }, [tabs, tabsById, currentParam, activeFileId, rootPageId, configuredMain]);
 
   const resolvedActiveTabIdRef = useRef(resolvedActiveTabId);
   resolvedActiveTabIdRef.current = resolvedActiveTabId;
@@ -397,7 +371,7 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
       const targetId = isRoot ? rootPageId : tabId;
 
       if (targetId !== resolvedActiveTabIdRef.current) {
-        const targetTab = tabs.find((t) => t.id === tabId);
+        const targetTab = tabsById.get(tabId);
         navigationCoordinator.openDocument({
           fileId: targetId,
           title: targetTab?.title || '',
@@ -406,7 +380,7 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
         });
       }
     },
-    [rootPageId, tabs],
+    [rootPageId, tabsById],
   );
 
   const handlePinTab = useCallback(
@@ -472,12 +446,10 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
 
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      const nextIndex = (currentIndex + 1) % tabs.length;
-      handleTabActivate(tabs[nextIndex].id);
+      handleTabActivate(tabs[(currentIndex + 1) % tabs.length].id);
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-      handleTabActivate(tabs[prevIndex].id);
+      handleTabActivate(tabs[(currentIndex - 1 + tabs.length) % tabs.length].id);
     } else if (e.key === 'Home') {
       e.preventDefault();
       handleTabActivate(tabs[0].id);
@@ -495,9 +467,18 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
 
   if (tabs.length === 0) return null;
 
+  // O(T) single reverse pass instead of O(T^2) `tabs.some` inside `tabs.map`
+  let lastClosableIndex = -1;
+  for (let i = tabs.length - 1; i >= 0; i--) {
+    const candidate = tabs[i];
+    if (!isRootTabEntry(candidate, rootPageId) && !lruDocumentCache.isDirty(candidate.id)) {
+      lastClosableIndex = i;
+      break;
+    }
+  }
+
   return (
     <div className="flex items-end h-9 bg-sidebar select-none border-b border-border w-full px-0.5 pt-0.5 relative">
-      {/* ── File tabs (Drag-and-drop sortable; root tab pinned first) ── */}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -513,20 +494,8 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
             className="flex h-full overflow-x-auto shrink min-w-0 scrollbar-none items-end gap-1"
           >
             {tabs.map((tab, idx) => {
-              const isRoot =
-                Boolean(tab.isRoot) ||
-                tab.id === rootPageId ||
-                tab.id === `${rootPageId}-main`;
-              const hasClosableTabsToRight = tabs.some(
-                (candidate, candidateIdx) =>
-                  candidateIdx > idx &&
-                  !(
-                    Boolean(candidate.isRoot) ||
-                    candidate.id === rootPageId ||
-                    candidate.id === `${rootPageId}-main`
-                  ) &&
-                  !lruDocumentCache.isDirty(candidate.id),
-              );
+              const isRoot = isRootTabEntry(tab, rootPageId);
+              const hasClosableTabsToRight = idx < lastClosableIndex;
               const displayLabel = displayLabels.get(tab.id) ?? {
                 leafTitle: tab.title,
                 disambiguationDir: null,
@@ -556,7 +525,6 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
         </SortableContext>
       </DndContext>
 
-      {/* ── Right side: Pane Actions (Split, etc.) ── */}
       {rightSlot && (
         <div className="ml-auto flex items-center h-full shrink-0 px-1.5 gap-1 border-l border-border/40">
           {rightSlot}

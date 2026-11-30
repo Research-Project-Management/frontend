@@ -17,7 +17,7 @@ export interface CitationDetailPaneProps {
 export function CitationDetailPane({ entry }: CitationDetailPaneProps) {
   if (!entry) {
     return (
-      <aside className="hidden lg:flex w-[420px] shrink-0 flex-col items-center justify-center border-l border-border bg-muted/10 px-8 text-center select-none">
+      <aside className="hidden lg:flex lg:w-[300px] xl:w-[380px] max-w-[36%] shrink-0 min-w-0 flex-col items-center justify-center border-l border-border bg-muted/10 px-6 text-center select-none">
         <PlaneEmptyState
           variant="citations"
           isCompact
@@ -37,8 +37,8 @@ export function CitationDetailPane({ entry }: CitationDetailPaneProps) {
   const metaSummary = [entry.year, typeLabel].filter(Boolean).join(' · ');
 
   return (
-    <aside className="hidden lg:flex w-[420px] shrink-0 flex-col border-l border-border bg-background overflow-y-auto">
-      <div className="p-5 space-y-4">
+    <aside className="hidden lg:flex lg:w-[300px] xl:w-[380px] max-w-[36%] shrink-0 min-w-0 flex-col border-l border-border bg-background overflow-y-auto overflow-x-hidden">
+      <div className="p-4 xl:p-5 space-y-4 min-w-0">
         <div className="space-y-1.5">
           <h3 className="text-[0.9375rem] font-semibold text-foreground leading-snug">
             {entry.title || entry.key}
@@ -109,7 +109,7 @@ export function CitationDetailPane({ entry }: CitationDetailPaneProps) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline break-all"
                 >
-                  <span className="truncate max-w-[290px]">{entry.url.trim()}</span>
+                  <span className="truncate max-w-full">{entry.url.trim()}</span>
                   <ExternalLink className="size-3 shrink-0" />
                 </a>
               </dd>

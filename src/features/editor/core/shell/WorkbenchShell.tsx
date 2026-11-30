@@ -17,11 +17,18 @@
 
 'use client';
 
-import React, { useRef, useCallback, useEffect } from 'react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { editorCommandBus } from '../bus/command-bus';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { useSettingsStore } from '../store/settings.store';
 import { ResizeHandle } from './ResizeHandle';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsMobile,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
 
 export interface WorkbenchShellProps {
@@ -68,10 +75,36 @@ export function WorkbenchShell({
   );
 
   const layout = useSettingsStore((s) => s.layout);
+  const isTablet = useIsTablet();
+  const isMobile = useIsMobile();
+  const [mobileActivePane, setMobileActivePane] = useState<'code' | 'pdf'>('code');
+
+  useEffect(() => {
+    if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
+      setSidebarLeftOpen(false);
+    }
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        setSidebarLeftOpen(false);
+      }
+    });
+  }, [setSidebarLeftOpen]);
+
+  useEffect(() => {
+    if (!isMobile) return undefined;
+    return editorCommandBus.subscribe('editor:jump-to-line', () => {
+      setMobileActivePane('code');
+    });
+  }, [isMobile]);
 
   useEffect(() => {
     if (layout === 'split' || layout === 'viewer-only') {
       setPreviewCollapsed(false);
+    }
+    if (layout === 'viewer-only') {
+      setMobileActivePane('pdf');
+    } else if (layout === 'editor-only') {
+      setMobileActivePane('code');
     }
   }, [layout, setPreviewCollapsed]);
 
@@ -173,6 +206,8 @@ export function WorkbenchShell({
     [isPreviewCollapsed, setPreviewCollapsed, setSplitRatio, togglePreviewCollapsed],
   );
 
+  const canSwitchMobilePanes = isMobile && Boolean(editor && preview);
+
   return (
     <div className={cn('h-full w-full flex flex-col bg-background min-h-0', className)}>
       {/* ── Slot 1: Global Topbar ─────────────────────────────────────────── */}
@@ -180,15 +215,31 @@ export function WorkbenchShell({
 
       {/* ── Core Workspace (Horizontal Shell Area) ────────────────────────── */}
       <main className="flex-1 flex relative min-h-0">
-        {/* ── Slot 2: Far-Left Activity Bar (Icon Strip) ──────────────────── */}
+        {/* ── Slot 2: Far-Left Activity Bar (Icon Strip, >= md) ───────────── */}
         {activityBar && (
-          <div className="h-full shrink-0 z-20">
+          <div className="hidden md:block h-full shrink-0 z-20">
             {activityBar}
           </div>
         )}
 
-        {/* ── Slot 3: Left Primary Sidebar & Overleaf Splitter ─────────────── */}
-        {leftSidebar && (
+        {/* ── Slot 3: Left Primary Sidebar (Overlay Drawer on <= 1023px, Inline on >= 1024px) */}
+        {leftSidebar && isTablet && sidebarLeftOpen && (
+          <>
+            <div
+              onClick={() => setSidebarLeftOpen(false)}
+              aria-hidden="true"
+              className="fixed top-10 bottom-0 left-0 md:left-12 right-0 z-30 bg-black/40"
+            />
+            <aside
+              aria-label="Primary Sidebar Drawer"
+              className="fixed top-10 bottom-0 left-0 md:left-12 z-40 w-[min(280px,calc(100vw-3rem))] flex flex-col bg-panel border-r border-border shadow-raised-200 overflow-hidden"
+            >
+              {leftSidebar}
+            </aside>
+          </>
+        )}
+
+        {leftSidebar && !isTablet && (
           <>
             {sidebarLeftOpen && (
               <aside
@@ -222,19 +273,66 @@ export function WorkbenchShell({
 
         {/* ── Center Work Area: Editor & PDF Preview ──────────────────────── */}
         <div ref={containerRef} className="flex-1 flex flex-col min-w-0 min-h-0">
+          {/* Persistent Mobile Single-Pane Switcher (< 768px) */}
+          {canSwitchMobilePanes && (
+            <div className="flex md:hidden items-center justify-between gap-2 h-9 px-2.5 border-b border-border bg-panel shrink-0 select-none">
+              <div
+                role="tablist"
+                aria-label="Mobile workspace view"
+                className="grid grid-cols-2 w-full h-7 p-0.5 rounded-md bg-muted/70 border border-border/60 gap-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileActivePane === 'code'}
+                  onClick={() => setMobileActivePane('code')}
+                  className={cn(
+                    'h-full rounded-sm text-12 font-medium flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
+                    mobileActivePane === 'code'
+                      ? 'bg-background text-foreground font-semibold border border-border/60'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  Code
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileActivePane === 'pdf'}
+                  onClick={() => setMobileActivePane('pdf')}
+                  className={cn(
+                    'h-full rounded-sm text-12 font-medium flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring duration-0',
+                    mobileActivePane === 'pdf'
+                      ? 'bg-background text-foreground font-semibold border border-border/60'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  PDF
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex-1 flex min-h-0 min-w-0">
             {/* ── Slot 4: Center Editor Area ────────────────────────────────── */}
             {editor && (
               <section
-                style={{ flex: isPreviewCollapsed || !preview ? '1 1 0%' : `${splitRatio} 1 0%` }}
-                className="h-full flex flex-col min-w-0 sm:min-w-[200px] min-h-0 bg-canvas relative"
+                style={
+                  isMobile
+                    ? { flex: '1 1 100%' }
+                    : { flex: isPreviewCollapsed || !preview ? '1 1 0%' : `${splitRatio} 1 0%` }
+                }
+                className={cn(
+                  'h-full flex flex-col min-w-0 sm:min-w-[200px] min-h-0 bg-canvas relative',
+                  canSwitchMobilePanes && mobileActivePane !== 'code' && 'hidden',
+                )}
               >
                 {editor}
               </section>
             )}
 
             {/* ── Slot 6: Center Splitter Handle between Editor and Preview ─── */}
-            {editor && preview && (
+            {!isMobile && editor && preview && (
               <ResizeHandle
                 onDragX={isPreviewCollapsed ? undefined : handleCenterSplitDrag}
                 onDoubleClick={() => {
@@ -255,10 +353,17 @@ export function WorkbenchShell({
             )}
 
             {/* ── Slot 5: Right Document Preview Area ───────────────────────── */}
-            {preview && !isPreviewCollapsed && (
+            {preview && (isMobile || !isPreviewCollapsed) && (
               <section
-                style={{ flex: !editor ? '1 1 0%' : `${1 - splitRatio} 1 0%` }}
-                className="h-full flex flex-col min-w-0 sm:min-w-[200px] min-h-0 bg-canvas relative"
+                style={
+                  isMobile
+                    ? { flex: '1 1 100%' }
+                    : { flex: !editor ? '1 1 0%' : `${1 - splitRatio} 1 0%` }
+                }
+                className={cn(
+                  'h-full flex flex-col min-w-0 sm:min-w-[200px] min-h-0 bg-canvas relative',
+                  canSwitchMobilePanes && mobileActivePane !== 'pdf' && 'hidden',
+                )}
               >
                 {preview}
               </section>

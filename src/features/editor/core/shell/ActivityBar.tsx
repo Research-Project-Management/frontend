@@ -29,18 +29,19 @@ import { cn } from '@/shared/lib/utils';
 import { useWorkspaceStore, type ActivityBarTab } from '../store/workspace.store';
 import { useSettingsStore } from '../store/settings.store';
 
-interface ActivityItem {
+export interface ActivityItem {
   id: ActivityBarTab;
   label: string;
+  shortLabel: string;
   tooltip: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
-const PRIMARY_ACTIVITIES: ActivityItem[] = [
-  { id: 'files', label: 'File Tree', tooltip: 'Files', icon: Files },
-  { id: 'search', label: 'Search in files', tooltip: 'Search', icon: Search },
-  { id: 'review', label: 'Review & Comments', tooltip: 'Review', icon: MessageSquareText },
-  { id: 'ai', label: 'AI Assistant', tooltip: 'AI Assistant', icon: Bot },
+export const PRIMARY_ACTIVITIES: ActivityItem[] = [
+  { id: 'files', label: 'File Tree', shortLabel: 'Files', tooltip: 'Files', icon: Files },
+  { id: 'search', label: 'Search in files', shortLabel: 'Search', tooltip: 'Search', icon: Search },
+  { id: 'review', label: 'Review & Comments', shortLabel: 'Review', tooltip: 'Review', icon: MessageSquareText },
+  { id: 'ai', label: 'AI Assistant', shortLabel: 'AI', tooltip: 'AI Assistant', icon: Bot },
 ];
 
 export function ActivityBar() {
@@ -58,7 +59,7 @@ export function ActivityBar() {
   return (
     <aside
       aria-label="Activity Bar"
-      className="h-full w-12 shrink-0 flex flex-col items-center justify-between border-r border-border bg-panel py-2.5 select-none z-30"
+      className="hidden md:flex h-full w-12 shrink-0 flex-col items-center justify-between border-r border-border bg-panel py-2.5 select-none z-30"
     >
       {/* Top Section: Primary Viewlets */}
         <div
@@ -86,7 +87,7 @@ export function ActivityBar() {
                     aria-label={item.label}
                     onClick={handleClick}
                     className={cn(
-                      'group relative flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'group relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isActive
                         ? 'bg-muted text-foreground font-medium'
                         : 'text-foreground hover:bg-muted font-normal'
@@ -115,7 +116,7 @@ export function ActivityBar() {
                 aria-label="Page settings"
                 onClick={toggleSettingsPanel}
                 className={cn(
-                  'relative flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex size-9 items-center justify-center rounded-md duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   settingsPanelOpen
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-foreground hover:bg-muted font-normal'

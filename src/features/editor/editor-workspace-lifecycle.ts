@@ -3,7 +3,8 @@
  *
  * Centralized Feature-Level Teardown & Reset Entrypoint for the LaTeX Editor.
  * Lives at the feature root (`features/editor/`) so it can cleanly coordinate
- * reset across `core/`, `domain/`, and `subsystems/` without introducing reverse dependencies.
+ * reset across `core/`, `domain/`, `sdk/realtime/`, and `subsystems/` without
+ * introducing reverse dependencies.
  */
 
 import { memoryGovernor } from '@/shared/lib/memory-governor';
@@ -19,10 +20,16 @@ import {
 import { useDocumentCollaborationStore } from './core/store/collaboration.store';
 import { useSearchStore } from './core/store/search.store';
 import { useSettingsStore } from './core/store/settings.store';
+import { useWorkspaceStore } from './core/store/workspace.store';
 import { lruDocumentCache } from './domain/document/lru-document-cache';
 import { latexSymbolsIndex } from './domain/latex/latex-symbols-index';
 import { latexDependencyGraph } from './domain/latex/dependency-graph';
 import { warmEditorStatePool } from './domain/workspace/editor-tab-pool.domain';
+import {
+  getIdleYjsProviderCount,
+  getTrackedYjsIdbCount,
+  reclaimIdleYjsProviders,
+} from './sdk/realtime';
 import {
   compilerCoordinator,
   useCompileStore,
@@ -31,6 +38,7 @@ import {
 import { diagnosticsCoordinator } from './subsystems/diagnostics/coordinator/diagnostics.coordinator';
 import { reviewCoordinator } from './subsystems/review';
 import { navigationCoordinator } from './subsystems/navigation';
+import { disposeDetachedPreviewBridges } from './subsystems/navigation/coordinator/detached-preview.bridge';
 
 export interface ResetEditorWorkspaceOptions {
   /**
@@ -40,20 +48,31 @@ export interface ResetEditorWorkspaceOptions {
   skipFlush?: boolean;
   /** Optional workspace/page scope identifier emitted with the `workspace:reset` command. */
   scopeId?: string;
+  /**
+   * When `true` (e.g. on user sign-out / `memoryGovernor.reclaim('logout')`),
+   * deletes 100% of cached `flux-yjs:*` IndexedDB databases so zero plaintext
+   * CRDT manuscript data survives logout.
+   */
+  wipeOfflineStorage?: boolean;
 }
 
 /**
  * Synchronously resets all workspace-scoped editor singletons, Zustand stores,
- * caches, diagnostics, and Yjs provider pools so switching pages/projects never leaks stale state.
+ * caches, diagnostics, detached preview channels, and Yjs provider pools so
+ * switching pages/projects or signing out never leaks stale state.
  */
 export function resetEditorWorkspace(options: ResetEditorWorkspaceOptions = {}): void {
-  const { skipFlush = true, scopeId } = options;
+  const { skipFlush = true, scopeId, wipeOfflineStorage = false } = options;
 
   compilerCoordinator.dispose();
   useCompileStore.getState().resetCompiler();
   useViewerStore.getState().resetViewerState();
+  useWorkspaceStore.getState().setPdfDetached(false);
 
-  workspaceCoordinator.resetAllState({ skipFlush, scopeId });
+  disposeDetachedPreviewBridges();
+  navigationCoordinator.initCommandSubscriptions(true);
+
+  workspaceCoordinator.resetAllState({ skipFlush, scopeId, wipeOfflineStorage });
   warmEditorStatePool.clear();
   clearVisualFigureBlobCache();
   clearKaTeXRenderCache();
@@ -84,14 +103,18 @@ if (typeof window !== 'undefined') {
         const evicted =
           docStats.size +
           warmEditorStatePool.size +
+          getIdleYjsProviderCount() +
+          getTrackedYjsIdbCount() +
           getVisualFigureBlobCacheSize() +
           getKaTeXRenderCacheSize();
-        resetEditorWorkspace({ skipFlush: true });
+        resetEditorWorkspace({ skipFlush: true, wipeOfflineStorage: true });
         return evicted;
       }
 
       if (level === 'route-handover' || level === 'tab-hidden' || level === 'pressure') {
+        const reclaimedIdleProviders = reclaimIdleYjsProviders();
         const evicted =
+          reclaimedIdleProviders +
           warmEditorStatePool.size +
           getVisualFigureBlobCacheSize() +
           getKaTeXRenderCacheSize();
@@ -105,17 +128,22 @@ if (typeof window !== 'undefined') {
     getStats: () => {
       const docStats = lruDocumentCache.getStats();
       const warmTabs = warmEditorStatePool.size;
+      const warmTabBytes = warmEditorStatePool.estimatedBytes;
+      const idleYjsProviders = getIdleYjsProviderCount();
       const figureBlobs = getVisualFigureBlobCacheSize();
       const katexEntries = getKaTeXRenderCacheSize();
       return {
         id: 'editor-workspace-memory',
         domain: 'editor',
-        entryCount: docStats.size + warmTabs + figureBlobs + katexEntries,
-        estimatedBytes: docStats.totalBytes,
+        entryCount: docStats.size + warmTabs + idleYjsProviders + figureBlobs + katexEntries,
+        estimatedBytes: docStats.totalBytes + warmTabBytes,
         details: {
           lruDocs: docStats.size,
           lruDirtyDocs: docStats.dirtyCount,
           warmEditorTabs: warmTabs,
+          warmEditorTabBytes: warmTabBytes,
+          idleYjsProviders,
+          offlineYjsDbs: getTrackedYjsIdbCount(),
           figureBlobs,
           katexEntries,
         },

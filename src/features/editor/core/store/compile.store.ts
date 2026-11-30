@@ -1,45 +1,59 @@
 /**
- * compiler.store.ts
+ * compile.store.ts
  *
- * Store for LaTeX compilation lifecycle, incremental dirty-file tracking, and diagnostic logs.
+ * Store for LaTeX compilation lifecycle, per-target artifact isolation (`main.tex` vs
+ * `rebuttal.tex` / `supplement.tex`), incremental dirty-file tracking, and diagnostic logs.
  */
 
 import { create } from 'zustand';
 import { useMemo } from 'react';
 import type {
-  CompileStatus,
-  CompilePhase,
-  CompileOutcome,
-  CompileReport,
-  CompileError,
-  ParsedLog,
-  LogEntry,
+  CompileStatus, CompilePhase, CompileOutcome, CompileReport, CompileError, ParsedLog, LogEntry,
 } from '@/features/editor/domain/types/compiler.types';
 import type { CompilerDiagnostic } from '@/features/editor/sdk/pages/types';
+import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-graph';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
+import { diagnosticsToParsedLog, cacheBackendParsedLog } from '@/features/editor/domain/latex/compiler-logs-parser';
+import { filterDiagnostics, type WarningFilterOptions } from '@/features/editor/domain/latex/warning-filter';
 import {
-  diagnosticsToParsedLog,
-  cacheBackendParsedLog,
-} from '@/features/editor/domain/latex/compiler-logs-parser';
-import {
-  filterDiagnostics,
-  type WarningFilterOptions,
-} from '@/features/editor/domain/latex/warning-filter';
-import {
-  compilerFsmTransition,
-  createInitialCompilerFsmContext,
-  deriveCompileStatus,
-  type CompilerFsmContext,
-  type CompilerFsmEvent,
+  compilerFsmTransition, createInitialCompilerFsmContext, deriveCompileStatus,
+  type CompilerFsmContext, type CompilerFsmEvent,
 } from '@/features/editor/domain/document/compiler-fsm';
 
 const MAX_LOG_LENGTH = 500_000;
 
+export interface TargetCompileArtifact {
+  readonly mainFile: string;
+  readonly pdfUrl: string | null;
+  readonly synctexUrl?: string | null;
+  readonly report: CompileReport | null;
+  readonly logs: string | null;
+  readonly lastCompiledAt: Date | null;
+}
+
+function trimCompileLog(rawLog: string | null | undefined): string | null {
+  if (!rawLog) return null;
+  return rawLog.length > MAX_LOG_LENGTH
+    ? '... [truncated previous logs]\n' + rawLog.slice(rawLog.length - MAX_LOG_LENGTH)
+    : rawLog;
+}
+
+function revokeBlobUrlSafely(url: string | null | undefined): void {
+  if (url && url.startsWith('blob:') && typeof URL !== 'undefined') {
+    try {
+      URL.revokeObjectURL(url);
+    } catch (_err) {
+      return;
+    }
+  }
+}
+
 function buildStorePatchFromFsm(
   prevFsm: CompilerFsmContext,
   nextFsm: CompilerFsmContext,
+  currentState: DocumentCompilerState,
 ): Partial<DocumentCompilerState> {
   const patch: Partial<DocumentCompilerState> = {
     compilerFsm: nextFsm,
@@ -57,13 +71,7 @@ function buildStorePatchFromFsm(
       patch.parsedLog = null;
       patch.compileErrors = [];
     } else {
-      const rawLog = nextFsm.report.logText;
-      const trimmedLog = !rawLog
-        ? null
-        : rawLog.length > MAX_LOG_LENGTH
-          ? '... [truncated previous logs]\n' + rawLog.slice(rawLog.length - MAX_LOG_LENGTH)
-          : rawLog;
-
+      const trimmedLog = trimCompileLog(nextFsm.report.logText);
       const structuredParsedLog = diagnosticsToParsedLog(nextFsm.report.diagnostics);
       if (trimmedLog && nextFsm.report.diagnostics.length > 0) {
         cacheBackendParsedLog(trimmedLog, structuredParsedLog);
@@ -83,16 +91,39 @@ function buildStorePatchFromFsm(
           suggestion: d.suggestion,
         }));
 
-      patch.compileReport = {
+      const normalizedReport: CompileReport = {
         ...nextFsm.report,
         logText: trimmedLog,
       };
+      const targetKey = nextFsm.report.mainFile
+        ? normalizeLatexPath(nextFsm.report.mainFile)
+        : currentState.compiledMainFile;
+
+      patch.compileReport = normalizedReport;
       patch.compileLog = trimmedLog;
       patch.compileDiagnostics = nextFsm.report.diagnostics;
       patch.parsedLog = structuredParsedLog;
       patch.compileErrors = legacyErrors;
       if (nextFsm.report.compiledAt !== null) {
-        patch.lastCompiledAt = nextFsm.report.compiledAt;
+        patch.lastCompiledAt =
+          nextFsm.report.compiledAt instanceof Date
+            ? nextFsm.report.compiledAt
+            : new Date(nextFsm.report.compiledAt);
+      }
+      if (targetKey) {
+        patch.compiledMainFile = targetKey;
+        const existingTarget = currentState.artifactsByTarget[targetKey];
+        patch.artifactsByTarget = {
+          ...currentState.artifactsByTarget,
+          [targetKey]: {
+            mainFile: targetKey,
+            pdfUrl: existingTarget?.pdfUrl ?? currentState.pdfUrl,
+            synctexUrl: existingTarget?.synctexUrl ?? null,
+            report: normalizedReport,
+            logs: trimmedLog,
+            lastCompiledAt: patch.lastCompiledAt ?? existingTarget?.lastCompiledAt ?? null,
+          },
+        };
       }
     }
   }
@@ -100,41 +131,25 @@ function buildStorePatchFromFsm(
   return patch;
 }
 
-/**
- * Zero-copy live read-through view of dirty document contents backed directly by `lruDocumentCache`.
- * Eliminates duplicate string maps and per-keystroke Zustand state churn.
- */
 class DirtyContentReadThroughMap extends Map<string, string> {
   override get(key: string): string | undefined {
     return lruDocumentCache.isDirty(key) ? lruDocumentCache.getContent(key) : undefined;
   }
-
   override has(key: string): boolean {
     return lruDocumentCache.isDirty(key);
   }
-
   override get size(): number {
     return lruDocumentCache.getDirtyFileIds().length;
   }
-
   override *entries(): MapIterator<[string, string]> {
-    for (const model of lruDocumentCache.getDirtyModels()) {
-      yield [model.fileId, model.content];
-    }
+    for (const model of lruDocumentCache.getDirtyModels()) yield [model.fileId, model.content];
   }
-
   override *keys(): MapIterator<string> {
-    for (const id of lruDocumentCache.getDirtyFileIds()) {
-      yield id;
-    }
+    for (const id of lruDocumentCache.getDirtyFileIds()) yield id;
   }
-
   override *values(): MapIterator<string> {
-    for (const model of lruDocumentCache.getDirtyModels()) {
-      yield model.content;
-    }
+    for (const model of lruDocumentCache.getDirtyModels()) yield model.content;
   }
-
   override forEach(
     callbackfn: (value: string, key: string, map: Map<string, string>) => void,
     thisArg?: unknown,
@@ -143,7 +158,6 @@ class DirtyContentReadThroughMap extends Map<string, string> {
       callbackfn.call(thisArg, model.content, model.fileId, this);
     }
   }
-
   override [Symbol.iterator](): MapIterator<[string, string]> {
     return this.entries();
   }
@@ -152,10 +166,7 @@ class DirtyContentReadThroughMap extends Map<string, string> {
 const SHARED_DIRTY_CONTENT_MAP = new DirtyContentReadThroughMap();
 
 export interface DocumentCompilerState {
-  // ── Dirty content tracking ─────────────────────────────────────────────
-  /** fileId → latest editor content (updated on every keystroke, debounced ~300ms) */
   dirtyContentMap: Map<string, string>;
-  /** Set of dirty file IDs for O(1) reactive checking without content churn */
   dirtyFileIds: Set<string>;
   isDirtyFile: (fileId: string) => boolean;
   markDirty: (fileId: string, content: string) => void;
@@ -163,25 +174,22 @@ export interface DocumentCompilerState {
   clearAllDirty: () => void;
   getDirtyFiles: () => Array<{ fileId: string; content: string }>;
 
-  // ── Incremental sync tracking ──────────────────────────────────────────
-  /** fileId → unix ms timestamp of last successful sync to the compiler */
   lastSyncedAt: Map<string, number>;
   markSynced: (fileId: string) => void;
 
-  // ── Compile state (FSM-backed single source of truth) ─────────────────
   compilerFsm: CompilerFsmContext;
   compileStatus: CompileStatus;
   compilePhase: CompilePhase;
   compileOutcome: CompileOutcome | null;
   compileReport: CompileReport | null;
   compileLog: string | null;
-  /** Parsed error list from the last failed compilation */
   compileErrors: CompileError[];
-  /** Full structured diagnostics from backend compiler */
   compileDiagnostics: CompilerDiagnostic[];
-  /** Structured ParsedLog from backend diagnostics */
   parsedLog: ParsedLog | null;
   pdfUrl: string | null;
+  compiledMainFile: string | null;
+  pinnedMainFile: string | null;
+  artifactsByTarget: Record<string, TargetCompileArtifact>;
   lastCompiledAt: Date | null;
   pendingCompile: boolean;
   isViewerPoppedOut: boolean;
@@ -192,44 +200,27 @@ export interface DocumentCompilerState {
   setCompileLog: (log: string | null) => void;
   appendCompileLog: (chunk: string) => void;
   setCompileDiagnostics: (diagnostics: CompilerDiagnostic[]) => void;
-  /** Sets the PDF blob URL, revoking the previous blob URL to prevent leaks */
-  setPdfUrl: (url: string | null) => void;
+  setPdfUrl: (url: string | null, targetMainFile?: string | null) => void;
+  setPinnedMainFile: (targetMainFile: string | null) => void;
+  setTargetArtifact: (targetMainFile: string, patch: Partial<TargetCompileArtifact>) => void;
+  activateTargetArtifact: (targetMainFile: string) => boolean;
   setLastCompiledAt: (date: Date | null) => void;
   resetCompiler: () => void;
   setIsViewerPoppedOut: (poppedOut: boolean) => void;
 }
 
 export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
-  // ── Dirty tracking (Derived directly from lruDocumentCache) ───────────
   dirtyContentMap: SHARED_DIRTY_CONTENT_MAP,
   dirtyFileIds: new Set(),
 
-  isDirtyFile(fileId: string) {
-    return lruDocumentCache.isDirty(fileId);
-  },
+  isDirtyFile: (fileId) => lruDocumentCache.isDirty(fileId),
+  markDirty: (fileId, content) => lruDocumentCache.updateContent(fileId, content, true),
+  clearDirty: (fileId) => lruDocumentCache.markClean(fileId),
+  clearAllDirty: () => lruDocumentCache.clearAllDirty(),
+  getDirtyFiles: () =>
+    lruDocumentCache.getDirtyModels().map((m) => ({ fileId: m.fileId, content: m.content })),
 
-  markDirty(fileId, content) {
-    lruDocumentCache.updateContent(fileId, content, true);
-  },
-
-  clearDirty(fileId) {
-    lruDocumentCache.markClean(fileId);
-  },
-
-  clearAllDirty() {
-    lruDocumentCache.clearAllDirty();
-  },
-
-  getDirtyFiles() {
-    return lruDocumentCache.getDirtyModels().map((m) => ({
-      fileId: m.fileId,
-      content: m.content,
-    }));
-  },
-
-  // ── Sync tracking ─────────────────────────────────────────────────────
   lastSyncedAt: new Map(),
-
   markSynced(fileId) {
     set((s) => {
       const next = new Map(s.lastSyncedAt);
@@ -238,7 +229,6 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
     });
   },
 
-  // ── Compile state (FSM-backed SSOT) ──────────────────────────────────
   compilerFsm: createInitialCompilerFsmContext(),
   compileStatus: 'idle',
   compilePhase: 'idle',
@@ -249,17 +239,19 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
   compileDiagnostics: [],
   parsedLog: null,
   pdfUrl: null,
+  compiledMainFile: null,
+  pinnedMainFile: null,
+  artifactsByTarget: {},
   lastCompiledAt: null,
   pendingCompile: false,
   isViewerPoppedOut: false,
 
   dispatchCompileEvent(event) {
-    const prevFsm = get().compilerFsm;
+    const state = get();
+    const prevFsm = state.compilerFsm;
     const nextFsm = compilerFsmTransition(prevFsm, event);
-    if (nextFsm === prevFsm) {
-      return prevFsm;
-    }
-    set(buildStorePatchFromFsm(prevFsm, nextFsm));
+    if (nextFsm === prevFsm) return prevFsm;
+    set(buildStorePatchFromFsm(prevFsm, nextFsm, state));
     return nextFsm;
   },
 
@@ -272,44 +264,108 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
   },
 
   setCompileLog(log) {
-    if (!log) {
-      set({ compileLog: null });
-      return;
-    }
-    const trimmed =
-      log.length > MAX_LOG_LENGTH
-        ? '... [truncated previous logs]\n' + log.slice(log.length - MAX_LOG_LENGTH)
-        : log;
-    set({ compileLog: trimmed });
+    set({ compileLog: trimCompileLog(log) });
   },
 
   appendCompileLog(chunk) {
     if (!chunk) return;
     const prev = get().compileLog;
-    const combined = prev ? `${prev}\n${chunk}` : chunk;
-    const trimmed =
-      combined.length > MAX_LOG_LENGTH
-        ? '... [truncated previous logs]\n' + combined.slice(combined.length - MAX_LOG_LENGTH)
-        : combined;
-    set({ compileLog: trimmed });
+    set({ compileLog: trimCompileLog(prev ? `${prev}\n${chunk}` : chunk) });
   },
 
   setCompileDiagnostics(diagnostics) {
     set({ compileDiagnostics: diagnostics });
   },
 
-  setPdfUrl(url) {
-    // Revoke the old blob URL before setting the new one to prevent memory leaks,
-    // but only when the URL actually changes to avoid invalidating the active PDF.
-    const prev = get().pdfUrl;
-    if (prev && prev.startsWith('blob:') && prev !== url) {
-      try {
-        URL.revokeObjectURL(prev);
-      } catch (_err) {
-        // Ignore revocation errors on already-revoked blob URLs
+  setPdfUrl(url, targetMainFile) {
+    const state = get();
+    const normTarget = targetMainFile
+      ? normalizeLatexPath(targetMainFile)
+      : state.compiledMainFile;
+    const prevActiveUrl = state.pdfUrl;
+    const nextArtifacts = { ...state.artifactsByTarget };
+
+    if (normTarget) {
+      const prevTargetEntry = nextArtifacts[normTarget];
+      if (
+        prevTargetEntry?.pdfUrl &&
+        prevTargetEntry.pdfUrl !== url &&
+        !Object.entries(nextArtifacts).some(([k, v]) => k !== normTarget && v.pdfUrl === prevTargetEntry.pdfUrl)
+      ) {
+        revokeBlobUrlSafely(prevTargetEntry.pdfUrl);
       }
+      nextArtifacts[normTarget] = {
+        mainFile: normTarget,
+        pdfUrl: url,
+        synctexUrl: prevTargetEntry?.synctexUrl ?? null,
+        report: prevTargetEntry?.report ?? state.compileReport,
+        logs: prevTargetEntry?.logs ?? state.compileLog,
+        lastCompiledAt: prevTargetEntry?.lastCompiledAt ?? state.lastCompiledAt,
+      };
+    } else if (
+      prevActiveUrl &&
+      prevActiveUrl !== url &&
+      !Object.values(nextArtifacts).some((a) => a.pdfUrl === prevActiveUrl)
+    ) {
+      revokeBlobUrlSafely(prevActiveUrl);
     }
-    set({ pdfUrl: url });
+
+    set({
+      pdfUrl: url,
+      ...(normTarget ? { compiledMainFile: normTarget, artifactsByTarget: nextArtifacts } : {}),
+    });
+  },
+
+  setPinnedMainFile(targetMainFile) {
+    const norm = targetMainFile ? normalizeLatexPath(targetMainFile) : null;
+    set({ pinnedMainFile: norm });
+  },
+
+  setTargetArtifact(targetMainFile, patch) {
+    const norm = normalizeLatexPath(targetMainFile);
+    if (!norm) return;
+    set((s) => {
+      const prev = s.artifactsByTarget[norm];
+      if (
+        patch.pdfUrl !== undefined &&
+        prev?.pdfUrl &&
+        prev.pdfUrl !== patch.pdfUrl &&
+        prev.pdfUrl !== s.pdfUrl &&
+        !Object.entries(s.artifactsByTarget).some(([k, v]) => k !== norm && v.pdfUrl === prev.pdfUrl)
+      ) {
+        revokeBlobUrlSafely(prev.pdfUrl);
+      }
+      return {
+        artifactsByTarget: {
+          ...s.artifactsByTarget,
+          [norm]: {
+            mainFile: norm,
+            pdfUrl: patch.pdfUrl !== undefined ? patch.pdfUrl : (prev?.pdfUrl ?? null),
+            synctexUrl: patch.synctexUrl !== undefined ? patch.synctexUrl : (prev?.synctexUrl ?? null),
+            report: patch.report !== undefined ? patch.report : (prev?.report ?? null),
+            logs: patch.logs !== undefined ? patch.logs : (prev?.logs ?? null),
+            lastCompiledAt:
+              patch.lastCompiledAt !== undefined ? patch.lastCompiledAt : (prev?.lastCompiledAt ?? null),
+          },
+        },
+      };
+    });
+  },
+
+  activateTargetArtifact(targetMainFile) {
+    const norm = normalizeLatexPath(targetMainFile);
+    const cached = get().artifactsByTarget[norm];
+    if (!cached) return false;
+    set({
+      compiledMainFile: norm,
+      pdfUrl: cached.pdfUrl,
+      compileReport: cached.report,
+      compileLog: cached.logs,
+      compileDiagnostics: cached.report?.diagnostics ?? [],
+      parsedLog: cached.report ? diagnosticsToParsedLog(cached.report.diagnostics) : null,
+      lastCompiledAt: cached.lastCompiledAt,
+    });
+    return true;
   },
 
   setLastCompiledAt(date) {
@@ -317,22 +373,25 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
   },
 
   resetCompiler() {
-    const currentUrl = get().pdfUrl;
-    if (currentUrl && currentUrl.startsWith('blob:')) {
-      try {
-        URL.revokeObjectURL(currentUrl);
-      } catch (_err) {
-        // Ignore revocation errors on already-revoked blob URLs
-      }
+    const state = get();
+    const urlsToRevoke = new Set<string>();
+    if (state.pdfUrl) urlsToRevoke.add(state.pdfUrl);
+    for (const art of Object.values(state.artifactsByTarget)) {
+      if (art.pdfUrl) urlsToRevoke.add(art.pdfUrl);
     }
-    const prevFsm = get().compilerFsm;
+    for (const u of urlsToRevoke) revokeBlobUrlSafely(u);
+
+    const prevFsm = state.compilerFsm;
     set({
-      ...buildStorePatchFromFsm(prevFsm, createInitialCompilerFsmContext()),
+      ...buildStorePatchFromFsm(prevFsm, createInitialCompilerFsmContext(), state),
       compileReport: null,
       compileLog: null,
       compileDiagnostics: [],
       parsedLog: null,
       compileErrors: [],
+      compiledMainFile: null,
+      pinnedMainFile: null,
+      artifactsByTarget: {},
       lastCompiledAt: null,
       lastSyncedAt: new Map(),
       pdfUrl: null,
@@ -340,16 +399,13 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
   },
 
   setIsViewerPoppedOut(poppedOut) {
-    if (get().isViewerPoppedOut !== poppedOut) {
-      set({ isViewerPoppedOut: poppedOut });
-    }
+    if (get().isViewerPoppedOut !== poppedOut) set({ isViewerPoppedOut: poppedOut });
     if (useWorkspaceStore.getState().isPdfDetached !== poppedOut) {
       useWorkspaceStore.getState().setPdfDetached(poppedOut);
     }
   },
 }));
 
-// Keep useWorkspaceStore.isPdfDetached and useCompileStore.isViewerPoppedOut bidirectionally synchronized
 useWorkspaceStore.subscribe(
   (s) => s.isPdfDetached,
   (isPdfDetached) => {
@@ -359,7 +415,6 @@ useWorkspaceStore.subscribe(
   },
 );
 
-// Keep useCompileStore.dirtyFileIds and dirtyContentMap reactively synchronized from lruDocumentCache
 function syncCompilerDirtyState() {
   const nextDirtyIds = new Set(lruDocumentCache.getDirtyFileIds());
   const currentState = useCompileStore.getState();
@@ -422,9 +477,7 @@ export function selectFilteredCompileDiagnostics(
       ? diagnosticsToParsedLog(report.diagnostics)
       : fallbackParsedLog ?? null;
 
-  if (!baseParsed) {
-    return EMPTY_FILTERED_DIAGNOSTICS;
-  }
+  if (!baseParsed) return EMPTY_FILTERED_DIAGNOSTICS;
 
   const errors = baseParsed.errors;
   const nonTransientWarnings =
@@ -442,17 +495,15 @@ export function selectFilteredCompileDiagnostics(
   };
 
   const applyFilter = filterSettings.applyFilter !== false;
-  const hiddenWarningsCount =
-    nonTransientWarnings.length - filterDiagnostics(nonTransientWarnings, filterOpts).length;
-  const hiddenBadBoxesCount =
-    baseParsed.badBoxes.length - filterDiagnostics(baseParsed.badBoxes, filterOpts).length;
+  const filteredWarnings = filterDiagnostics(nonTransientWarnings, filterOpts);
+  const filteredBadBoxes = filterDiagnostics(baseParsed.badBoxes, filterOpts);
+  const suppressedCount =
+    nonTransientWarnings.length -
+    filteredWarnings.length +
+    (baseParsed.badBoxes.length - filteredBadBoxes.length);
 
-  const warnings = applyFilter
-    ? filterDiagnostics(nonTransientWarnings, filterOpts)
-    : nonTransientWarnings;
-  const badBoxes = applyFilter
-    ? filterDiagnostics(baseParsed.badBoxes, filterOpts)
-    : baseParsed.badBoxes;
+  const warnings = applyFilter ? filteredWarnings : nonTransientWarnings;
+  const badBoxes = applyFilter ? filteredBadBoxes : baseParsed.badBoxes;
 
   return {
     errors,
@@ -460,7 +511,7 @@ export function selectFilteredCompileDiagnostics(
     badBoxes,
     allWarnings: nonTransientWarnings,
     allBadBoxes: baseParsed.badBoxes,
-    suppressedCount: hiddenWarningsCount + hiddenBadBoxesCount,
+    suppressedCount,
     totalVisible: errors.length + warnings.length + badBoxes.length,
   };
 }
@@ -481,27 +532,10 @@ export function useFilteredCompileDiagnostics(
     () =>
       selectFilteredCompileDiagnostics(
         compileReport,
-        {
-          suppressBadBoxes,
-          suppressFontWarnings,
-          suppressPackageWarnings,
-          customPatterns,
-          stopOnFirstError,
-          applyFilter,
-        },
+        { suppressBadBoxes, suppressFontWarnings, suppressPackageWarnings, customPatterns, stopOnFirstError, applyFilter },
         fallbackParsedLog ?? parsedLog,
       ),
-    [
-      compileReport,
-      parsedLog,
-      fallbackParsedLog,
-      suppressBadBoxes,
-      suppressFontWarnings,
-      suppressPackageWarnings,
-      customPatterns,
-      stopOnFirstError,
-      applyFilter,
-    ],
+    [compileReport, parsedLog, fallbackParsedLog, suppressBadBoxes, suppressFontWarnings, suppressPackageWarnings, customPatterns, stopOnFirstError, applyFilter],
   );
 }
 

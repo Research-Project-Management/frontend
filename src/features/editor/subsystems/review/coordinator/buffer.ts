@@ -1,12 +1,16 @@
 import type { EditorView } from '@codemirror/view';
 import type * as Y from 'yjs';
-import { programmaticSyncAnnotation } from '@/features/editor/core/engine/adapters/codemirror.adapter';
+import {
+  computeMinimalTextChange,
+  programmaticSyncAnnotation,
+} from '@/features/editor/core/engine/adapters/codemirror.adapter';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { logger } from '@/shared/lib/logger';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import {
+  allowTrackChangesMutation,
   isLocalSuggestionId,
   resolveSuggestionRange,
   setCommentsEffect,
@@ -16,6 +20,11 @@ import {
   setYDocEffect,
   type TrackChangesViewMode,
 } from '../extensions/state';
+
+const TRACK_CHANGES_SYNC_ANNOTATIONS = [
+  allowTrackChangesMutation.of(true),
+  programmaticSyncAnnotation.of(true),
+];
 
 export interface SuggestionMemento {
   readonly view: EditorView;
@@ -47,7 +56,7 @@ export function mutateSuggestion(
       if (from < to && to <= doc.length) {
         view.dispatch({
           changes: { from, to, insert: '' },
-          annotations: programmaticSyncAnnotation.of(true),
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
         postMutationTo = from;
       }
@@ -55,7 +64,7 @@ export function mutateSuggestion(
       if (from < to && to <= doc.length && currentSlice !== sug.suggestedText) {
         view.dispatch({
           changes: { from, to, insert: sug.suggestedText },
-          annotations: programmaticSyncAnnotation.of(true),
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
         postMutationTo = from + sug.suggestedText.length;
       }
@@ -63,7 +72,7 @@ export function mutateSuggestion(
       if (from <= to && to <= doc.length && currentSlice !== sug.suggestedText) {
         view.dispatch({
           changes: { from, to: from, insert: sug.suggestedText },
-          annotations: programmaticSyncAnnotation.of(true),
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
         postMutationTo = from + sug.suggestedText.length;
       }
@@ -73,7 +82,7 @@ export function mutateSuggestion(
       if (from < to && to <= doc.length && (!sug.suggestedText || currentSlice === sug.suggestedText)) {
         view.dispatch({
           changes: { from, to, insert: '' },
-          annotations: programmaticSyncAnnotation.of(true),
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
         postMutationTo = from;
       }
@@ -81,7 +90,7 @@ export function mutateSuggestion(
       if (from < to && to <= doc.length && currentSlice !== sug.originalText) {
         view.dispatch({
           changes: { from, to, insert: sug.originalText },
-          annotations: programmaticSyncAnnotation.of(true),
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
         postMutationTo = from + sug.originalText.length;
       }
@@ -89,7 +98,7 @@ export function mutateSuggestion(
       if (from === to && from <= doc.length) {
         view.dispatch({
           changes: { from, to: from, insert: sug.originalText },
-          annotations: programmaticSyncAnnotation.of(true),
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
         postMutationTo = from + sug.originalText.length;
       }
@@ -128,7 +137,7 @@ export function revertMemento(
   if (originalText !== undefined && (safeFrom !== safeTo || originalText.length > 0)) {
     view.dispatch({
       changes: { from: safeFrom, to: safeTo, insert: originalText },
-      annotations: programmaticSyncAnnotation.of(true),
+      annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
     });
   }
 
@@ -155,11 +164,11 @@ export function captureSnapshot(
 
 export function restoreSnapshot(snapshot: ReviewRollbackSnapshot): void {
   for (const { view, text } of snapshot.viewDocs) {
-    const currentText = view.state.doc.toString();
-    if (currentText !== text) {
+    const diff = computeMinimalTextChange(view.state.doc.toString(), text);
+    if (diff) {
       view.dispatch({
-        changes: { from: 0, to: currentText.length, insert: text },
-        annotations: programmaticSyncAnnotation.of(true),
+        changes: diff,
+        annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
       });
     }
   }
@@ -199,11 +208,11 @@ export function syncServerDoc(
         : null;
   if (typeof serverText === 'string' && !sessionCoordinator.isRealtimeConnected(docId)) {
     for (const view of targetViews) {
-      const currentText = view.state.doc.toString();
-      if (currentText !== serverText) {
+      const diff = computeMinimalTextChange(view.state.doc.toString(), serverText);
+      if (diff) {
         view.dispatch({
-          changes: { from: 0, to: currentText.length, insert: serverText },
-          annotations: programmaticSyncAnnotation.of(true),
+          changes: diff,
+          annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
         });
       }
     }

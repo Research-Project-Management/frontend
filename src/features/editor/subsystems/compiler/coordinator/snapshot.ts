@@ -1,8 +1,8 @@
 /**
- * compilation-snapshot.provider.ts
+ * snapshot.ts
  *
- * Atomic compilation snapshot assembly, DAG file node registration, diagnostic
- * normalization, and dirty-file payload construction for CompilerCoordinator.
+ * Atomic compilation snapshot assembly, cached DAG file-node registration (O(1) skip
+ * for unchanged files on 500-file projects), diagnostic normalization, and dirty-file payloads.
  */
 
 import {
@@ -19,7 +19,10 @@ import {
   type ProjectCompilationSnapshot,
   type SnapshotProjectFile,
 } from '@/features/editor/domain/document/compilation-snapshot';
-import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
+import {
+  latexDependencyGraph,
+  normalizeLatexPath,
+} from '@/features/editor/domain/latex/dependency-graph';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import type { CompileError } from '@/features/editor/domain/types/compiler.types';
 import {
@@ -32,6 +35,51 @@ import { useCompileStore } from '../store/compiler.store';
 
 const EM_EN_DASH_REGEX = /[\u2014\u2013]/g;
 const BOX_WARNING_MSG_REGEX = /^(Overfull|Underfull)\s*\\[hv]box/i;
+const MAX_DAG_SYNC_CACHE_SIZE = 2000;
+
+interface CachedDagNodeStamp {
+  readonly normalizedPath: string;
+  readonly length: number;
+  readonly contentHash: number;
+}
+
+const dagSyncedStampByDocId = new Map<string, CachedDagNodeStamp>();
+
+function fnv1aContentHash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function updateDagNodeIfChanged(fileId: string, filePath: string, content: string): void {
+  if (!fileId) return;
+  const normPath = normalizeLatexPath(filePath || fileId);
+  const contentHash = fnv1aContentHash(content);
+  const prevStamp = dagSyncedStampByDocId.get(fileId);
+  if (
+    prevStamp &&
+    prevStamp.normalizedPath === normPath &&
+    prevStamp.length === content.length &&
+    prevStamp.contentHash === contentHash &&
+    latexDependencyGraph.getNode(normPath)?.id === fileId
+  ) {
+    return;
+  }
+
+  latexDependencyGraph.updateFileNode(fileId, filePath || fileId, content);
+  if (dagSyncedStampByDocId.size >= MAX_DAG_SYNC_CACHE_SIZE && !dagSyncedStampByDocId.has(fileId)) {
+    const oldest = dagSyncedStampByDocId.keys().next().value;
+    if (oldest !== undefined) dagSyncedStampByDocId.delete(oldest);
+  }
+  dagSyncedStampByDocId.set(fileId, {
+    normalizedPath: normPath,
+    length: content.length,
+    contentHash,
+  });
+}
 
 function sanitizeDash(s?: string): string {
   return s ? s.replace(EM_EN_DASH_REGEX, '-') : '';
@@ -63,12 +111,9 @@ export interface CreateSnapshotOptions {
   resolvedMainFile?: string;
   projectFiles?: SnapshotProjectFile[];
   activeContentOverride?: string;
+  liveEngineBuffersOverride?: Array<{ fileId: string; filePath: string; content: string }>;
 }
 
-/**
- * Collects fileId -> path/title from every page-store source (file hierarchy, current page,
- * active file page) so in-memory models registered without a filePath are not keyed by UUID.
- */
 export function buildPageStoreFilePaths(pageStore: {
   fileHierarchy?: NodeTreeItem[] | null;
   currentPage?: { id?: string; title?: string; path?: string } | null;
@@ -101,59 +146,85 @@ export function createCompilationSnapshot(
 
   const activeDoc = pageStore.getActiveDocument();
   const targetFileId = activeDoc?.id || options.rootFileId;
-  const targetEngine = targetFileId ? getEditorEngineForFile?.(targetFileId) : null;
-  const registeredCount = getAllRegisteredEngines?.()?.size ?? 0;
-  const fallbackActiveContent =
-    registeredCount === 0 && targetFileId === activeDoc?.id ? getActiveEditorContent() : null;
-  const activeContent =
-    options.activeContentOverride ||
-    targetEngine?.getContent?.() ||
-    fallbackActiveContent ||
-    (targetFileId ? lruDocumentCache.getContent(targetFileId) : undefined) ||
-    extractDocumentContentString(activeDoc?.content);
 
   const wsFiles = workspaceCoordinator.getProjectFiles();
   const baseFiles =
     options.projectFiles ||
     (wsFiles && wsFiles.length > 0 ? wsFiles : documentFacade.getOverlayFiles()) ||
     [];
+  const baseFileById = new Map<string, SnapshotProjectFile>();
+  for (const f of baseFiles) {
+    if (f.id) baseFileById.set(f.id, f);
+  }
+
   const lruModels = lruDocumentCache.getAllModels();
   const dirtyFiles = compileStore.getDirtyFiles();
+  const dirtyIdSet = new Set<string>();
+  for (const d of dirtyFiles) dirtyIdSet.add(d.fileId);
   const filePathsById = buildPageStoreFilePaths(pageStore);
 
-  const liveEngineBuffers: Array<{ fileId: string; filePath: string; content: string }> = [];
   const registeredEngines = getAllRegisteredEngines?.();
-  if (registeredEngines && registeredEngines.size > 0) {
-    for (const [fId, eng] of registeredEngines.entries()) {
-      if (!fId) continue;
-      const liveContent = eng?.getContent?.();
-      if (typeof liveContent === 'string') {
+  const registeredCount = registeredEngines?.size ?? 0;
+
+  let sampledTargetEngineContent: string | undefined = options.activeContentOverride;
+  let liveEngineBuffers: Array<{ fileId: string; filePath: string; content: string }>;
+
+  if (options.liveEngineBuffersOverride) {
+    liveEngineBuffers = options.liveEngineBuffersOverride;
+  } else {
+    liveEngineBuffers = [];
+    if (registeredEngines && registeredCount > 0) {
+      for (const [fId, eng] of registeredEngines.entries()) {
+        if (!fId) continue;
         const model = lruDocumentCache.getModel(fId);
-        const wsFile = baseFiles.find((f) => f.id === fId);
-        // Avoid clobbering non-empty persisted content with a transient empty buffer
-        // during zero-remount tab swaps when the file is not locally dirty.
-        const hasNonEmptyFallback = Boolean(
-          (model?.content && model.content.length > 0) ||
-            (wsFile?.content && extractDocumentContentString(wsFile.content).length > 0),
-        );
-        if (liveContent.length === 0 && !lruDocumentCache.isDirty(fId) && hasNonEmptyFallback) {
+        const wsFile = baseFileById.get(fId);
+        const wsContentLen = wsFile?.content ? extractDocumentContentString(wsFile.content).length : 0;
+        const hasNonEmptyFallback = Boolean((model?.content && model.content.length > 0) || wsContentLen > 0);
+        const isDirtyEngine = lruDocumentCache.isDirty(fId) || dirtyIdSet.has(fId);
+
+        let liveContent: string | undefined;
+        if (fId === targetFileId && sampledTargetEngineContent !== undefined) {
+          liveContent = sampledTargetEngineContent;
+        } else if (isDirtyEngine || fId === targetFileId || !hasNonEmptyFallback) {
+          const raw = eng?.getContent?.();
+          if (typeof raw === 'string') {
+            liveContent = raw;
+            if (fId === targetFileId) sampledTargetEngineContent = raw;
+          }
+        } else {
           continue;
         }
-        const fPath =
-          model?.filePath ||
-          wsFile?.path ||
-          wsFile?.title ||
-          filePathsById[fId] ||
-          (fId === activeDoc?.id ? activeDoc?.path || activeDoc?.title : undefined) ||
-          fId;
-        liveEngineBuffers.push({
-          fileId: fId,
-          filePath: fPath,
-          content: liveContent,
-        });
+
+        if (typeof liveContent === 'string') {
+          if (liveContent.length === 0 && !isDirtyEngine && hasNonEmptyFallback) {
+            continue;
+          }
+          const fPath =
+            model?.filePath ||
+            wsFile?.path ||
+            wsFile?.title ||
+            filePathsById[fId] ||
+            (fId === activeDoc?.id ? activeDoc?.path || activeDoc?.title : undefined) ||
+            fId;
+          liveEngineBuffers.push({ fileId: fId, filePath: fPath, content: liveContent });
+        }
       }
     }
   }
+
+  if (sampledTargetEngineContent === undefined && targetFileId) {
+    const targetEngine = getEditorEngineForFile?.(targetFileId);
+    const raw = targetEngine?.getContent?.();
+    if (typeof raw === 'string') sampledTargetEngineContent = raw;
+  }
+
+  const fallbackActiveContent =
+    registeredCount === 0 && targetFileId === activeDoc?.id ? getActiveEditorContent() : null;
+  const activeContent =
+    sampledTargetEngineContent ||
+    fallbackActiveContent ||
+    (targetFileId ? lruDocumentCache.getContent(targetFileId) : undefined) ||
+    extractDocumentContentString(activeDoc?.content);
 
   return assembleCompilationSnapshot({
     baseFiles,
@@ -176,6 +247,7 @@ export function updateDagNodesAndAliases(params: {
   activeTitle: string;
   currentVal: string;
   preferredMainFile?: string;
+  pinnedMainFile?: string | null;
 }) {
   const {
     pageStore,
@@ -184,44 +256,88 @@ export function updateDagNodesAndAliases(params: {
     activeTitle,
     currentVal,
     preferredMainFile,
+    pinnedMainFile,
   } = params;
 
   const allFilePathsById = buildPageStoreFilePaths(pageStore);
-  const allModels = lruDocumentCache.getAllModels();
-  for (const m of allModels) {
-    latexDependencyGraph.updateFileNode(m.fileId, m.filePath || m.fileId, m.content);
+  const wsFiles = workspaceCoordinator.getProjectFiles() || [];
+  const wsFileById = new Map<string, (typeof wsFiles)[number]>();
+  for (const wf of wsFiles) {
+    if (wf.id) wsFileById.set(wf.id, wf);
   }
-  if (activeDoc && activeDoc.content) {
-    const cTitle = activeDoc.title || 'main.tex';
-    const cContent = extractDocumentContentString(activeDoc.content);
-    latexDependencyGraph.updateFileNode(activeDoc.id, cTitle, cContent);
-  }
-  const registeredEngines = getAllRegisteredEngines?.();
-  if (registeredEngines && registeredEngines.size > 0) {
-    const wsFiles = workspaceCoordinator.getProjectFiles() || [];
-    for (const [fId, eng] of registeredEngines.entries()) {
-      if (!fId) continue;
-      const liveText = eng?.getContent?.();
-      if (typeof liveText === 'string') {
-        const model = lruDocumentCache.getModel(fId);
-        const wsFile = wsFiles.find((f) => f.id === fId);
-        const fPath =
-          model?.filePath ||
-          wsFile?.path ||
-          wsFile?.title ||
-          allFilePathsById[fId] ||
-          (fId === effectiveActiveFileId ? activeTitle : fId);
-        latexDependencyGraph.updateFileNode(fId, fPath, liveText);
+  const compileDirtyIds = useCompileStore.getState().dirtyFileIds;
+  const liveEngineBuffers: Array<{ fileId: string; filePath: string; content: string }> = [];
+
+  latexDependencyGraph.withBatchUpdate(() => {
+    for (const wf of wsFiles) {
+      const wfPath = wf.path || wf.title || wf.name;
+      if (!wf.id || !wfPath || (!wfPath.endsWith('.tex') && !wfPath.endsWith('.bib') && wfPath.includes('.'))) {
+        continue;
+      }
+      const wfContent = extractDocumentContentString(wf.content);
+      if (wfContent) {
+        updateDagNodeIfChanged(wf.id, wfPath, wfContent);
       }
     }
-  }
-  if (effectiveActiveFileId) {
-    latexDependencyGraph.updateFileNode(effectiveActiveFileId, activeTitle, currentVal);
-  }
+
+    const allModels = lruDocumentCache.getAllModels();
+    for (const m of allModels) {
+      updateDagNodeIfChanged(m.fileId, m.filePath || allFilePathsById[m.fileId] || m.fileId, m.content);
+    }
+    if (activeDoc && activeDoc.content) {
+      const cTitle = activeDoc.path || activeDoc.title || 'main.tex';
+      const cContent = extractDocumentContentString(activeDoc.content);
+      updateDagNodeIfChanged(activeDoc.id, cTitle, cContent);
+    }
+
+    const registeredEngines = getAllRegisteredEngines?.();
+    if (registeredEngines && registeredEngines.size > 0) {
+      for (const [fId, eng] of registeredEngines.entries()) {
+        if (!fId) continue;
+        const model = lruDocumentCache.getModel(fId);
+        const wsFile = wsFileById.get(fId);
+        const wsContentLen = wsFile?.content ? extractDocumentContentString(wsFile.content).length : 0;
+        const hasNonEmptyFallback = Boolean((model?.content && model.content.length > 0) || wsContentLen > 0);
+        const isDirtyEngine = lruDocumentCache.isDirty(fId) || compileDirtyIds.has(fId);
+
+        let liveText: string | undefined;
+        if (fId === effectiveActiveFileId) {
+          liveText = currentVal;
+        } else if (isDirtyEngine || !hasNonEmptyFallback) {
+          const raw = eng?.getContent?.();
+          if (typeof raw === 'string') liveText = raw;
+        } else {
+          continue;
+        }
+
+        if (typeof liveText === 'string') {
+          if (liveText.length === 0 && !isDirtyEngine && hasNonEmptyFallback) {
+            continue;
+          }
+          const fPath =
+            model?.filePath ||
+            wsFile?.path ||
+            wsFile?.title ||
+            allFilePathsById[fId] ||
+            (fId === effectiveActiveFileId ? activeTitle : fId);
+          liveEngineBuffers.push({ fileId: fId, filePath: fPath, content: liveText });
+          updateDagNodeIfChanged(fId, fPath, liveText);
+        }
+      }
+    }
+
+    if (effectiveActiveFileId) {
+      updateDagNodeIfChanged(effectiveActiveFileId, activeTitle, currentVal);
+    }
+  });
 
   const inferred = latexDependencyGraph.inferRootDocument(
     effectiveActiveFileId,
     preferredMainFile,
+    {
+      pinnedMainFile: Boolean(pinnedMainFile),
+      explicitPinnedMainFile: pinnedMainFile ?? null,
+    },
   );
   const resolvedMainFile = inferred.rootPath;
 
@@ -235,23 +351,21 @@ export function updateDagNodesAndAliases(params: {
     diagnosticsCoordinator.registerAlias(resolvedMainFile, inferred.rootFileId);
   }
   for (const [fId, fPath] of Object.entries(allFilePathsById)) {
-    if (fId && fPath) {
-      diagnosticsCoordinator.registerAlias(fPath, fId);
-    }
+    if (fId && fPath) diagnosticsCoordinator.registerAlias(fPath, fId);
   }
-  const wsFiles = workspaceCoordinator.getProjectFiles() || [];
   for (const wf of wsFiles) {
     const wfPath = wf.path || wf.title;
-    if (wf.id && wfPath) {
-      diagnosticsCoordinator.registerAlias(wfPath, wf.id);
-    }
+    if (wf.id && wfPath) diagnosticsCoordinator.registerAlias(wfPath, wf.id);
   }
 
   return {
     allFilePathsById,
     resolvedMainFile,
     rootFileId: inferred.rootFileId,
+    inferredBy: inferred.inferredBy,
+    scopedFiles: latexDependencyGraph.getReachableDescendants(resolvedMainFile),
     hasCycleWarning: inferred.hasCycleWarning,
+    liveEngineBuffers,
   };
 }
 

@@ -26,6 +26,7 @@ import {
   ListOrdered,
   Search,
   Bot,
+  Type,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { SourceVisualSwitcher } from './SourceVisualSwitcher';
@@ -55,14 +56,15 @@ function ToolbarSeparator({ className }: { className?: string }) {
 }
 
 const iconButtonClass =
-  'relative focus-visible:z-10 size-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:bg-muted shrink-0';
+  'relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden focus-visible:z-10 size-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:bg-muted shrink-0';
 
 export function EditorToolbar({ className, readOnly = false }: EditorToolbarProps) {
   const [containerRef, containerWidth] = useContainerWidth<HTMLDivElement>();
   const actions = useEditorToolbarActions(readOnly);
   const aiEnabled = useSettingsStore((s) => s.aiAssistEnabled);
 
-  const effectiveWidth = containerWidth > 0 ? containerWidth : 600;
+  const effectiveWidth = containerWidth || 360;
+  const isCompactToolbar = effectiveWidth < 460;
   const showMath = effectiveWidth >= 540;
   const showSymbol = effectiveWidth >= 570;
   const showCitation = effectiveWidth >= 700;
@@ -76,7 +78,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
       role="toolbar"
       aria-label="Editor formatting tools"
       className={cn(
-        'h-9 min-h-[36px] px-1.5 flex items-center gap-0.5 border-b border-border bg-surface select-none shrink-0 overflow-x-auto overflow-y-hidden scrollbar-none w-full max-w-full',
+        'h-9 min-h-[36px] px-1.5 flex items-center gap-0.5 border-b border-border bg-surface select-none shrink-0 overflow-x-auto scrollbar-none w-full max-w-full',
         className,
       )}
     >
@@ -105,7 +107,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
         </TooltipContent>
       </Tooltip>
 
-      <ToolbarSeparator />
+      <ToolbarSeparator className={isCompactToolbar ? 'mx-0.5' : undefined} />
 
       {/* ── 2. Paragraph Style Dropdown ── */}
       <DropdownMenu>
@@ -114,10 +116,14 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
             variant="ghost"
             size="sm"
             disabled={readOnly}
-            aria-label="Paragraph style"
-            className="h-7 px-2 gap-1 text-xs font-normal text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:bg-muted shrink-0"
+            aria-label={`Paragraph style: ${actions.currentStyle}`}
+            className="relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden h-7 px-1.5 sm:px-2 gap-1 text-xs font-normal text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:bg-muted shrink-0"
           >
-            <span className="truncate max-w-[80px] text-12">{actions.currentStyle}</span>
+            {isCompactToolbar ? (
+              <Type className="size-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <span className="truncate max-w-[80px] text-12">{actions.currentStyle}</span>
+            )}
             <ChevronDown className="size-3 opacity-60 shrink-0" />
           </Button>
         </DropdownMenuTrigger>
@@ -134,7 +140,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ToolbarSeparator />
+      <ToolbarSeparator className={isCompactToolbar ? 'mx-0.5' : undefined} />
 
       {/* ── 3. Text Formatting (Bold, Italic) ── */}
       <Tooltip delayDuration={300}>
@@ -298,11 +304,11 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
       />
 
       {/* ── 7. Right Side Group ── */}
-      <div className="ml-auto flex items-center gap-1 shrink-0 pl-1">
+      <div className="ml-auto flex items-center gap-0.5 sm:gap-1 shrink-0 pl-1">
         <SourceVisualSwitcher />
-        <ToolbarSeparator />
+        {!isCompactToolbar && <ToolbarSeparator />}
         <EditingModeDropdown />
-        <ToolbarSeparator />
+        {!isCompactToolbar && <ToolbarSeparator />}
         <Tooltip delayDuration={300}>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="sm" onClick={actions.handleFind} className={iconButtonClass} aria-label="Search in file (Ctrl+F)">

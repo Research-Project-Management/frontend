@@ -31,14 +31,19 @@ import {
   getActivePdfViewer,
   NOOP_EDITOR_ENGINE,
 } from './engine-registry';
+import { registerCapabilityGuardMiddleware } from './capability-guard.middleware';
 
 class EditorCommandBusImpl implements IEditorCommandBus {
   private handlers = new Map<string, Set<CommandHandler<EditorCommand, unknown>>>();
   private executors = new Map<string, (command: EditorCommand) => Promise<unknown> | unknown>();
   private globalHandlers = new Set<CommandHandler>();
   private middlewares: CommandBusMiddleware[] = [];
-  private traceHistory: CommandTraceEntry[] = [];
-  private maxHistorySize = 100;
+  private cachedDispatchMiddlewares: CommandDispatchMiddleware[] = [];
+  private cachedExecuteMiddlewares: CommandExecuteMiddleware[] = [];
+  private readonly maxHistorySize = 100;
+  private traceRing: Array<CommandTraceEntry | undefined> = new Array(100);
+  private traceWriteCursor = 0;
+  private traceCount = 0;
   private tracingEnabled = true;
   private bufferedCommands = new Map<string, Array<{ command: EditorCommand; expiresAt: number }>>();
   private maxBufferedPerType = 10;
@@ -46,12 +51,23 @@ class EditorCommandBusImpl implements IEditorCommandBus {
     logger.error(`[CommandBus] Error handling command "${cmd.type}"`, err);
   };
 
+  private rebuildMiddlewareCaches(): void {
+    this.cachedDispatchMiddlewares = this.middlewares
+      .map((m) => m.onDispatch)
+      .filter((fn): fn is CommandDispatchMiddleware => typeof fn === 'function');
+    this.cachedExecuteMiddlewares = this.middlewares
+      .map((m) => m.onExecute)
+      .filter((fn): fn is CommandExecuteMiddleware => typeof fn === 'function');
+  }
+
   public use(middleware: CommandBusMiddleware): () => void {
     this.middlewares.push(middleware);
+    this.rebuildMiddlewareCaches();
     return () => {
       const idx = this.middlewares.indexOf(middleware);
       if (idx !== -1) {
         this.middlewares.splice(idx, 1);
+        this.rebuildMiddlewareCaches();
       }
     };
   }
@@ -61,14 +77,23 @@ class EditorCommandBusImpl implements IEditorCommandBus {
   }
 
   public getTraceHistory(limit?: number): CommandTraceEntry[] {
-    if (limit && limit > 0) {
-      return this.traceHistory.slice(-limit);
+    if (this.traceCount === 0) return [];
+    const count = limit && limit > 0 ? Math.min(limit, this.traceCount) : this.traceCount;
+    const oldestIdx =
+      (this.traceWriteCursor - this.traceCount + this.maxHistorySize) % this.maxHistorySize;
+    const startOffset = this.traceCount - count;
+    const out = new Array<CommandTraceEntry>(count);
+    for (let i = 0; i < count; i++) {
+      const ringIdx = (oldestIdx + startOffset + i) % this.maxHistorySize;
+      out[i] = this.traceRing[ringIdx]!;
     }
-    return [...this.traceHistory];
+    return out;
   }
 
   public clearTraceHistory(): void {
-    this.traceHistory = [];
+    this.traceRing.fill(undefined);
+    this.traceWriteCursor = 0;
+    this.traceCount = 0;
   }
 
   public setErrorReporter(reporter: (error: unknown, command: EditorCommand) => void): void {
@@ -77,9 +102,10 @@ class EditorCommandBusImpl implements IEditorCommandBus {
 
   private recordTrace(entry: CommandTraceEntry): void {
     if (!this.tracingEnabled) return;
-    this.traceHistory.push(entry);
-    if (this.traceHistory.length > this.maxHistorySize) {
-      this.traceHistory.shift();
+    this.traceRing[this.traceWriteCursor] = entry;
+    this.traceWriteCursor = (this.traceWriteCursor + 1) % this.maxHistorySize;
+    if (this.traceCount < this.maxHistorySize) {
+      this.traceCount++;
     }
   }
 
@@ -130,9 +156,7 @@ class EditorCommandBusImpl implements IEditorCommandBus {
   }
 
   public dispatch(command: EditorCommand): void {
-    const dispatchMiddlewares = this.middlewares
-      .map((m) => m.onDispatch)
-      .filter((fn): fn is CommandDispatchMiddleware => typeof fn === 'function');
+    const dispatchMiddlewares = this.cachedDispatchMiddlewares;
 
     const invokeFinalDispatch = (cmd: EditorCommand) => {
       const startTime = performance.now();
@@ -166,9 +190,7 @@ class EditorCommandBusImpl implements IEditorCommandBus {
   }
 
   public async execute<R = void>(command: EditorCommand): Promise<R> {
-    const executeMiddlewares = this.middlewares
-      .map((m) => m.onExecute)
-      .filter((fn): fn is CommandExecuteMiddleware => typeof fn === 'function');
+    const executeMiddlewares = this.cachedExecuteMiddlewares;
 
     const invokeFinalExecute = async <T = R>(cmd: EditorCommand): Promise<T> => {
       const executor = this.executors.get(cmd.type);
@@ -286,7 +308,9 @@ class EditorCommandBusImpl implements IEditorCommandBus {
     this.executors.clear();
     this.globalHandlers.clear();
     this.middlewares = [];
-    this.traceHistory = [];
+    this.cachedDispatchMiddlewares = [];
+    this.cachedExecuteMiddlewares = [];
+    this.clearTraceHistory();
     this.bufferedCommands.clear();
   }
 }
@@ -395,6 +419,7 @@ export function registerDefaultBridges(): void {
   defaultBridgesUnsub = [];
 
   defaultBridgesUnsub.push(
+    registerCapabilityGuardMiddleware(editorCommandBus),
     editorCommandBus.subscribe('editor:insert-text', (cmd) => {
       getEditorEngineOrNoop().insertText(cmd.text);
     }),

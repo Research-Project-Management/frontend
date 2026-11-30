@@ -48,6 +48,7 @@ import {
   sessionCoordinator,
   isPrimaryModKey,
   DEFAULT_MAIN_FILE,
+  lruDocumentCache,
   type DocumentConflict,
 } from '@/features/editor/core';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
@@ -140,14 +141,54 @@ export function EditorArea() {
   const effectiveSecondaryFileId =
     (pageId ? secondaryActiveByProject[pageId] : undefined) ?? secondaryFileId;
 
+  const isSecondaryDeleted = Boolean(
+    effectiveSecondaryFileId && sessionCoordinator.isDocDeleted(effectiveSecondaryFileId),
+  );
+
   const secondaryFile = React.useMemo(() => {
     if (effectiveSecondaryFileId) {
+      if (isSecondaryDeleted) return null;
       if (parentPage && parentPage.id === effectiveSecondaryFileId) return parentPage;
       const found = childFiles.find((f) => f.id === effectiveSecondaryFileId);
       if (found) return found;
+      const cached = lruDocumentCache.getModel(effectiveSecondaryFileId);
+      if (cached) {
+        return {
+          id: effectiveSecondaryFileId,
+          title: cached.filePath || effectiveSecondaryFileId,
+          path: cached.filePath || effectiveSecondaryFileId,
+          content: cached.content,
+        };
+      }
+      return null;
     }
     return childFiles.find((f) => f.id !== displayPage?.id) ?? parentPage ?? displayPage ?? null;
-  }, [effectiveSecondaryFileId, childFiles, parentPage, displayPage]);
+  }, [effectiveSecondaryFileId, isSecondaryDeleted, childFiles, parentPage, displayPage]);
+
+  // If the secondary split file was deleted and no replacement was chosen, close split mode cleanly
+  React.useEffect(() => {
+    if (isLoading || editorSplitMode === 'none') return;
+    if (effectiveSecondaryFileId && (isSecondaryDeleted || (parentPage && !secondaryFile))) {
+      if (pageId) {
+        setSecondaryActiveTab(pageId, null);
+      }
+      setSecondaryFileId(null);
+      setEditorSplitMode('none');
+      setActiveEditorPane('primary');
+    }
+  }, [
+    isLoading,
+    editorSplitMode,
+    effectiveSecondaryFileId,
+    isSecondaryDeleted,
+    parentPage,
+    secondaryFile,
+    pageId,
+    setSecondaryActiveTab,
+    setSecondaryFileId,
+    setEditorSplitMode,
+    setActiveEditorPane,
+  ]);
 
   const allSelectableFiles = React.useMemo(() => {
     const list: Array<{ id: string; title?: string; filename?: string; name?: string }> = [];

@@ -4,7 +4,8 @@
  * Production-grade Tri-State Editor Tab Pool & Tab Governance Domain (1:1 Reader Architecture Parity).
  * Backed by a Doubly Linked List and Hash Map for O(1) MRU access, update, and eviction:
  * - State 1 (Active): Mounted CodeMirrorView(s) (1 primary, or 2 in split pane) + live Yjs binding.
- * - State 2 (Warm Standby): Unmounted from DOM (0 DOM nodes), retains serialized EditorState + history + fold state.
+ * - State 2 (Warm Standby): Unmounted from DOM (0 DOM nodes), retains deduplicated serialized EditorState
+ *   + undo history + fold state bounded by both tab count AND `MAX_WARM_EDITOR_POOL_BYTES` (8 MB).
  * - State 3 (Hibernated): Evicted from warmEditorStatePool, retains lightweight metadata + LRU text/IndexedDB.
  */
 
@@ -34,21 +35,34 @@ export type EditorTab = WorkspaceTab;
 
 export const MAX_EDITOR_TABS = EDITOR_LIMITS.MAX_EDITOR_TABS;
 export const MAX_PERSISTED_EDITOR_PAGES = EDITOR_LIMITS.MAX_PERSISTED_EDITOR_PAGES;
+export const MAX_WARM_EDITOR_POOL_BYTES = 8 * 1024 * 1024; // 8 MB ceiling
 const DEFAULT_WARM_EDITOR_TAB_CAPACITY = 5;
 
 function calculateAdaptiveEditorTabPoolCapacity(deviceMemoryGb?: number): number {
   return resolveHardwareBudget(deviceMemoryGb).warmTabPoolCapacity;
 }
 
+function isWarmSnapshot(val: unknown): val is WarmEditorStateSnapshot {
+  return (
+    val !== null &&
+    typeof val === 'object' &&
+    'fileId' in val &&
+    'content' in val &&
+    typeof (val as { content?: unknown }).content === 'string'
+  );
+}
+
 class LruEditorNode<T> {
   key: string;
   value: T;
+  byteSize: number;
   prev: LruEditorNode<T> | null = null;
   next: LruEditorNode<T> | null = null;
 
-  constructor(key: string, value: T) {
+  constructor(key: string, value: T, byteSize: number) {
     this.key = key;
     this.value = value;
+    this.byteSize = byteSize;
   }
 }
 
@@ -63,20 +77,77 @@ export interface WarmEditorStateSnapshot {
   stateJson: unknown;
   foldedRanges: WarmFoldRange[];
   savedAt: number;
+  estimatedBytes?: number;
 }
 
 /**
- * O(1) MRU/LRU Doubly-Linked Pool for Warm CodeMirror EditorState snapshots.
+ * Allocation-free recursive byte estimator for serialized CodeMirror history/selection JSON.
  */
-class LruEditorTabPool<T = WarmEditorStateSnapshot> {
-  private maxCapacity: number;
-  private map = new Map<string, LruEditorNode<T>>();
+export function estimateSerializedValueBytes(value: unknown, maxDepth = 8): number {
+  if (value === null || value === undefined) return 0;
+  if (typeof value === 'string') return value.length * 2;
+  if (typeof value === 'number' || typeof value === 'boolean') return 8;
+  if (maxDepth <= 0) return 32;
+
+  if (Array.isArray(value)) {
+    let bytes = 24;
+    for (let i = 0; i < value.length; i++) {
+      bytes += estimateSerializedValueBytes(value[i], maxDepth - 1);
+    }
+    return bytes;
+  }
+
+  if (typeof value === 'object') {
+    let bytes = 32;
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      bytes += k.length * 2 + estimateSerializedValueBytes(v, maxDepth - 1);
+    }
+    return bytes;
+  }
+
+  return 16;
+}
+
+export function estimateWarmSnapshotBytes(snapshot: {
+  fileId?: string;
+  content?: string;
+  stateJson?: unknown;
+  foldedRanges?: readonly WarmFoldRange[];
+  estimatedBytes?: number;
+}): number {
+  if (
+    typeof snapshot.estimatedBytes === 'number' &&
+    Number.isFinite(snapshot.estimatedBytes) &&
+    snapshot.estimatedBytes >= 0
+  ) {
+    return snapshot.estimatedBytes;
+  }
+  const contentBytes = (snapshot.content?.length ?? 0) * 2;
+  const keyBytes = (snapshot.fileId?.length ?? 0) * 2;
+  const foldBytes = (snapshot.foldedRanges?.length ?? 0) * 16;
+  const jsonBytes = estimateSerializedValueBytes(snapshot.stateJson);
+  return 64 + keyBytes + contentBytes + foldBytes + jsonBytes;
+}
+
+/**
+ * O(1) MRU/LRU Doubly-Linked Pool for Warm CodeMirror EditorState snapshots,
+ * enforcing both entry-count capacity AND `maxTotalBytes` (8 MB default).
+ */
+export class EditorTabPool<T = WarmEditorStateSnapshot> {
+  private readonly maxCapacity: number;
+  private readonly maxBytes: number;
+  private totalBytes = 0;
+  private readonly map = new Map<string, LruEditorNode<T>>();
   private head: LruEditorNode<T> | null = null;
   private tail: LruEditorNode<T> | null = null;
 
-  constructor(capacity = DEFAULT_WARM_EDITOR_TAB_CAPACITY) {
+  constructor(
+    capacity = DEFAULT_WARM_EDITOR_TAB_CAPACITY,
+    maxTotalBytes = MAX_WARM_EDITOR_POOL_BYTES,
+  ) {
     if (capacity < 1) throw new Error('Capacity must be at least 1');
     this.maxCapacity = capacity;
+    this.maxBytes = Math.max(1024, maxTotalBytes);
   }
 
   get size(): number {
@@ -85,6 +156,21 @@ class LruEditorTabPool<T = WarmEditorStateSnapshot> {
 
   get capacity(): number {
     return this.maxCapacity;
+  }
+
+  get estimatedBytes(): number {
+    return this.totalBytes;
+  }
+
+  get maxTotalBytes(): number {
+    return this.maxBytes;
+  }
+
+  private measureEntryBytes(key: string, value: T): number {
+    if (isWarmSnapshot(value)) {
+      return estimateWarmSnapshotBytes(value);
+    }
+    return key.length * 2 + estimateSerializedValueBytes(value);
   }
 
   public get(key: string): T | undefined {
@@ -107,6 +193,7 @@ class LruEditorTabPool<T = WarmEditorStateSnapshot> {
     if (!node) return false;
     this.removeNode(node);
     this.map.delete(key);
+    this.totalBytes = Math.max(0, this.totalBytes - node.byteSize);
     return true;
   }
 
@@ -114,24 +201,41 @@ class LruEditorTabPool<T = WarmEditorStateSnapshot> {
     this.map.clear();
     this.head = null;
     this.tail = null;
+    this.totalBytes = 0;
   }
 
   public put(key: string, value: T, protectedKeys?: Set<string>): string | null {
+    const entryBytes = this.measureEntryBytes(key, value);
+
+    // Reject single entries larger than the entire byte budget so giant files never blow RAM
+    if (entryBytes > this.maxBytes) {
+      this.delete(key);
+      return key;
+    }
+
     const existing = this.map.get(key);
     if (existing) {
+      this.totalBytes = Math.max(0, this.totalBytes - existing.byteSize) + entryBytes;
       existing.value = value;
+      existing.byteSize = entryBytes;
       this.moveToHead(existing);
-      return null;
+    } else {
+      const newNode = new LruEditorNode(key, value, entryBytes);
+      this.map.set(key, newNode);
+      this.addToHead(newNode);
+      this.totalBytes += entryBytes;
     }
 
-    const newNode = new LruEditorNode(key, value);
-    this.map.set(key, newNode);
-    this.addToHead(newNode);
-
-    if (this.map.size > this.maxCapacity) {
-      return this.evictTail(protectedKeys);
+    let lastEvicted: string | null = null;
+    while (
+      (this.map.size > this.maxCapacity || this.totalBytes > this.maxBytes) &&
+      this.map.size > 1
+    ) {
+      const evicted = this.evictTail(protectedKeys, key);
+      if (!evicted) break;
+      lastEvicted = evicted;
     }
-    return null;
+    return lastEvicted;
   }
 
   public getKeysMruOrder(): string[] {
@@ -186,24 +290,32 @@ class LruEditorTabPool<T = WarmEditorStateSnapshot> {
     this.addToHead(node);
   }
 
-  private evictTail(protectedKeys?: Set<string>): string | null {
+  private evictTail(protectedKeys?: Set<string>, newlyInsertedKey?: string): string | null {
     let curr = this.tail;
     if (protectedKeys && protectedKeys.size > 0) {
-      while (curr && protectedKeys.has(curr.key)) {
+      while (curr && (protectedKeys.has(curr.key) || curr.key === newlyInsertedKey)) {
         curr = curr.prev;
       }
     }
-
+    // Under hard byte-ceiling pressure, fall back to oldest non-inserted node if all were protected
+    if (!curr && this.totalBytes > this.maxBytes) {
+      curr = this.tail;
+      while (curr && curr.key === newlyInsertedKey) {
+        curr = curr.prev;
+      }
+    }
     if (!curr) return null;
 
     this.removeNode(curr);
     this.map.delete(curr.key);
+    this.totalBytes = Math.max(0, this.totalBytes - curr.byteSize);
     return curr.key;
   }
 }
 
-export const warmEditorStatePool = new LruEditorTabPool<WarmEditorStateSnapshot>(
+export const warmEditorStatePool = new EditorTabPool<WarmEditorStateSnapshot>(
   calculateAdaptiveEditorTabPoolCapacity(),
+  MAX_WARM_EDITOR_POOL_BYTES,
 );
 
 export interface EnforceMaxEditorTabsOptions {
@@ -249,11 +361,6 @@ function pickOldestCandidateIndex(
   return bestIdx;
 }
 
-/**
- * Enforces MAX_EDITOR_TABS while strictly protecting root doc, active/secondary tabs,
- * and all dirty unsaved buffers (Zero Data Loss). Evicts unpinned preview tabs first,
- * then the oldest clean unprotected tab by `lastAccessedAt`.
- */
 export function enforceMaxEditorTabs(
   tabs: readonly WorkspaceTab[],
   options: EnforceMaxEditorTabsOptions = {},
@@ -283,10 +390,6 @@ export function enforceMaxEditorTabs(
   return result;
 }
 
-/**
- * Resolves the next active tab ID when closing a tab:
- * prefers right neighbor -> left neighbor -> first remaining tab -> rootPageId -> null.
- */
 export function resolveNextActiveEditorTabOnClose(
   tabs: readonly WorkspaceTab[],
   closedTabId: string,
@@ -317,11 +420,6 @@ export interface EditorTabDisplayLabel {
   fullPath: string;
 }
 
-/**
- * Computes leaf display titles and disambiguates tabs that share the same filename
- * across different folders (e.g. `setup.tex` in `chapters` vs `appendix`), without
- * mutating the canonical stored tab data.
- */
 export function computeEditorTabDisplayLabels(
   tabs: readonly WorkspaceTab[],
 ): Map<string, EditorTabDisplayLabel> {
@@ -355,4 +453,52 @@ export function computeEditorTabDisplayLabels(
   }
 
   return labels;
+}
+
+export const MAX_DELETED_DOC_TOMBSTONES = 500;
+export const DELETED_DOC_TOMBSTONE_TTL_MS = 10 * 60_000;
+
+/**
+ * Pure bounded LRU + TTL tombstone registry preventing evicted/deleted documents
+ * from resurrecting in cache or firing 404 autosave storms on disconnect/unmount.
+ */
+export class DeletedDocTombstoneRegistry {
+  private readonly entries = new Map<string, number>();
+  private readonly maxEntries: number;
+  private readonly ttlMs: number;
+
+  constructor(maxEntries = MAX_DELETED_DOC_TOMBSTONES, ttlMs = DELETED_DOC_TOMBSTONE_TTL_MS) {
+    this.maxEntries = maxEntries;
+    this.ttlMs = ttlMs;
+  }
+
+  public mark(docId: string): void {
+    if (!docId) return;
+    this.entries.delete(docId);
+    this.entries.set(docId, Date.now());
+    while (this.entries.size > this.maxEntries) {
+      const oldestKey = this.entries.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.entries.delete(oldestKey);
+    }
+  }
+
+  public has(docId: string): boolean {
+    if (!docId) return false;
+    const recordedAt = this.entries.get(docId);
+    if (recordedAt === undefined) return false;
+    if (Date.now() - recordedAt > this.ttlMs) {
+      this.entries.delete(docId);
+      return false;
+    }
+    return true;
+  }
+
+  public unmark(docId: string): void {
+    if (docId) this.entries.delete(docId);
+  }
+
+  public clear(): void {
+    this.entries.clear();
+  }
 }

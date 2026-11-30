@@ -21,6 +21,21 @@ export interface FileOutlineSectionProps {
   activeFileName?: string;
 }
 
+interface LazyMutatableEngine {
+  onDocumentDidMutate(handler: (getText: () => string) => void): () => void;
+}
+
+function hasLazyMutationHook(candidate: unknown): candidate is LazyMutatableEngine {
+  return (
+    typeof candidate === 'object' &&
+    candidate !== null &&
+    'onDocumentDidMutate' in candidate &&
+    typeof (candidate as Partial<LazyMutatableEngine>).onDocumentDidMutate === 'function'
+  );
+}
+
+const OUTLINE_IDLE_DEBOUNCE_MS = 180;
+
 export const FileOutlineSection = React.memo(function FileOutlineSection({
   isFileTreeOpen,
   docContent,
@@ -80,12 +95,19 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
     });
 
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-    const unsubContent = engine.onContentChange((latestContent: string) => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        setContent(latestContent);
-      }, 300);
-    });
+    const unsubContent = hasLazyMutationHook(engine)
+      ? engine.onDocumentDidMutate((getText) => {
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            setContent(getText());
+          }, OUTLINE_IDLE_DEBOUNCE_MS);
+        })
+      : engine.onContentChange((latestContent: string) => {
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            setContent(latestContent);
+          }, OUTLINE_IDLE_DEBOUNCE_MS);
+        });
 
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
@@ -103,34 +125,37 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
   }, []);
 
   const startResizeOutline = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
       resizeCleanupRef.current?.();
 
       const startY = e.clientY;
       const startH = outlineHeight;
 
-      const onMouseMove = (ev: MouseEvent) => {
+      const onPointerMove = (ev: PointerEvent) => {
         const deltaY = startY - ev.clientY;
         const newH = Math.min(Math.max(startH + deltaY, 80), 500);
         setOutlineHeight(newH);
       };
 
       const cleanup = () => {
-        document.removeEventListener('mousemove', onMouseMove);
-        document.removeEventListener('mouseup', onMouseUp);
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerup', onPointerUp);
+        document.removeEventListener('pointercancel', onPointerUp);
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
         resizeCleanupRef.current = null;
       };
 
-      const onMouseUp = () => {
+      const onPointerUp = () => {
         cleanup();
       };
 
       resizeCleanupRef.current = cleanup;
-      document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', onMouseUp);
+      document.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerup', onPointerUp);
+      document.addEventListener('pointercancel', onPointerUp);
       document.body.style.cursor = 'row-resize';
       document.body.style.userSelect = 'none';
     },
@@ -225,18 +250,23 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
     enabled: isVirtualized,
   });
 
-  // Active section heading containing the current cursor position (-1 when cursor is in preamble)
+  // O(log S) upper-bound binary search for the active section heading containing cursor line
   const activeSectionIndex = useMemo(() => {
-    if (visibleEntries.length === 0) return -1;
-    let currentIdx = -1;
-    for (let i = 0; i < visibleEntries.length; i++) {
-      if (visibleEntries[i].entry.line <= activeLine) {
-        currentIdx = i;
+    const count = visibleEntries.length;
+    if (count === 0) return -1;
+    let low = 0;
+    let high = count - 1;
+    let best = -1;
+    while (low <= high) {
+      const mid = (low + high) >>> 1;
+      if (visibleEntries[mid].entry.line <= activeLine) {
+        best = mid;
+        low = mid + 1;
       } else {
-        break;
+        high = mid - 1;
       }
     }
-    return currentIdx;
+    return best;
   }, [visibleEntries, activeLine]);
 
   // Scroll active item into view
@@ -353,11 +383,27 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
         !isFileTreeOpen && isOutlineOpen ? 'flex-1 min-h-0' : 'shrink-0',
       )}
     >
-      {/* Invisible row resize handle on top edge when both tree and outline are open */}
+      {/* Accessible row resize handle on top edge when both tree and outline are open */}
       {isOutlineOpen && isFileTreeOpen && (
         <div
-          onMouseDown={startResizeOutline}
-          className="absolute -top-1 inset-x-0 h-2 z-10 cursor-row-resize bg-transparent"
+          role="separator"
+          tabIndex={0}
+          aria-orientation="horizontal"
+          aria-label="Resize file outline"
+          aria-valuenow={Math.round(outlineHeight)}
+          aria-valuemin={80}
+          aria-valuemax={500}
+          onPointerDown={startResizeOutline}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setOutlineHeight((h) => Math.min(500, h + 16));
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setOutlineHeight((h) => Math.max(80, h - 16));
+            }
+          }}
+          className="absolute -top-1 inset-x-0 h-2.5 z-10 cursor-row-resize touch-none bg-transparent before:absolute before:-inset-y-2 before:inset-x-0 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:bg-primary/30"
         />
       )}
 

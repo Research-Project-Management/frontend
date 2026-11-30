@@ -195,6 +195,7 @@ export function hydrateEditorBootstrap(
     permissions: workspace.permissions,
     githubLink: workspace.githubLink ?? null,
   });
+  useSettingsStore.getState().syncServerPermissions(workspace.permissions ?? null);
   pageStore.setRootPageId(workspace.pageId || workspace.rootDocId);
   const normalizedMainFilePath = normalizeVirtualPath(workspace.mainFilePath || '') || null;
   pageStore.setMainDocument({

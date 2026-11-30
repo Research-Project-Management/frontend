@@ -1,19 +1,177 @@
 /**
  * server-rebuild.ts
  *
- * Server Yjs initial sync & HTTP-save-while-disconnected document rebuild helpers.
+ * Pure Yjs initial sync, stale IndexedDB lineage guard, safe post-apply IndexedDB wipe,
+ * and HTTP-save-while-disconnected document rebuild helpers.
+ * Free of UI toast (`sonner`) and Zustand store (`useSettingsStore` / `usePageStore`) couplings.
  */
 
 import * as Y from 'yjs';
+import { IndexeddbPersistence } from 'y-indexeddb';
+import * as syncProtocol from 'y-protocols/sync';
+import * as decoding from 'lib0/decoding';
 import { Awareness } from 'y-protocols/awareness';
 import type { Socket } from 'socket.io-client';
 import { logger } from '@/shared/lib/logger';
 import type { YjsCrossTabBridge } from './cross-tab';
+import { applyTextDiff, encodeYjsSyncStep1 } from './awareness-sync';
 import {
-  applyTextDiff,
-  encodeMergedYjsUpdates,
-  encodeYjsSyncStep1,
-} from './awareness-sync';
+  extractAuthErrorCode,
+  isNonRetryableSyncRejection,
+  type SyncUpdateAckResponse,
+} from './sync-session.machine';
+import { computeBackoffDelayMs } from './outbox-batcher';
+import {
+  buildYjsIdbName,
+  recordOpenedYjsIdb,
+  removeYjsIdbFromManifest,
+  safeDeleteIndexedDatabase,
+} from './yjs-idb-janitor';
+
+export {
+  computeBackoffDelayMs,
+  extractAuthErrorCode,
+  isNonRetryableSyncRejection,
+  type SyncUpdateAckResponse,
+};
+
+let activeYjsDbChecker: ((dbName: string) => boolean) | undefined;
+
+export function registerActiveYjsDbChecker(checker: (dbName: string) => boolean): void {
+  activeYjsDbChecker = checker;
+}
+
+export function createIndexeddbPersistenceForDoc(
+  spaceId: string,
+  pageId: string,
+  doc: Y.Doc,
+): IndexeddbPersistence | null {
+  if (
+    typeof window === 'undefined' ||
+    typeof indexedDB === 'undefined' ||
+    !spaceId ||
+    !pageId
+  ) {
+    return null;
+  }
+  const dbName = buildYjsIdbName(spaceId, pageId);
+  try {
+    const persistence = new IndexeddbPersistence(dbName, doc);
+    recordOpenedYjsIdb(dbName, activeYjsDbChecker);
+    return persistence;
+  } catch (err) {
+    logger.debug('[YjsSocketIOProvider] IndexedDB CRDT persistence unavailable', { error: err });
+    return null;
+  }
+}
+
+export function disposeIndexeddbPersistence(
+  instance: IndexeddbPersistence | null,
+  options?: { wipeData?: boolean; dbName?: string },
+): void {
+  if (!instance) {
+    if (options?.wipeData && options.dbName) {
+      removeYjsIdbFromManifest(options.dbName);
+      safeDeleteIndexedDatabase(options.dbName);
+    }
+    return;
+  }
+  const resolvedDbName = options?.dbName || (instance as { name?: string }).name;
+  if (options?.wipeData) {
+    if (typeof instance.clearData === 'function') {
+      void instance.clearData().catch(() => undefined);
+    } else {
+      void instance.destroy().catch(() => undefined);
+    }
+    if (resolvedDbName) {
+      removeYjsIdbFromManifest(resolvedDbName);
+      safeDeleteIndexedDatabase(resolvedDbName);
+    }
+    return;
+  }
+  void instance.destroy().catch(() => undefined);
+}
+
+export function isIndexeddbUpdateOrigin(
+  origin: unknown,
+  activeInstance: IndexeddbPersistence | null,
+): boolean {
+  if (!origin) return false;
+  if (origin === 'indexeddb' || (activeInstance && origin === activeInstance)) {
+    return true;
+  }
+  return origin instanceof IndexeddbPersistence;
+}
+
+/**
+ * Detects whether `localDoc` holds stale IndexedDB CRDT clocks from an unmerged lineage
+ * (e.g. before a server cold-room eviction, History restore, or Git pull) when no live
+ * local session edits occurred on this provider.
+ */
+export function isStaleLocalLineageVsServer(
+  localDoc: Y.Doc,
+  serverSyncFrame: Uint8Array | ArrayLike<number>,
+): boolean {
+  const localSV = Y.decodeStateVector(Y.encodeStateVector(localDoc));
+  let hasLocalItems = false;
+  for (const clock of localSV.values()) {
+    if (clock > 0) {
+      hasLocalItems = true;
+      break;
+    }
+  }
+  if (!hasLocalItems) return false;
+
+  const rawData =
+    serverSyncFrame instanceof Uint8Array ? serverSyncFrame : new Uint8Array(serverSyncFrame);
+  if (rawData.byteLength === 0) return false;
+
+  const decoder = decoding.createDecoder(rawData);
+  let explicitServerSV: Map<number, number> | null = null;
+  const probeDoc = new Y.Doc();
+  try {
+    while (decoding.hasContent(decoder)) {
+      const msgType = decoding.readVarUint(decoder);
+      if (msgType === syncProtocol.messageYjsSyncStep1) {
+        const svBytes = decoding.readVarUint8Array(decoder);
+        explicitServerSV = Y.decodeStateVector(svBytes);
+      } else if (
+        msgType === syncProtocol.messageYjsSyncStep2 ||
+        msgType === syncProtocol.messageYjsUpdate
+      ) {
+        const updateBytes = decoding.readVarUint8Array(decoder);
+        Y.applyUpdate(probeDoc, updateBytes, 'stale-lineage-probe');
+      } else {
+        break;
+      }
+    }
+
+    const effectiveServerSV =
+      explicitServerSV ?? Y.decodeStateVector(Y.encodeStateVector(probeDoc));
+    let serverHasAuthoritativeState = probeDoc.getText('latex').length > 0;
+    if (!serverHasAuthoritativeState) {
+      for (const clock of effectiveServerSV.values()) {
+        if (clock > 0) {
+          serverHasAuthoritativeState = true;
+          break;
+        }
+      }
+    }
+    if (!serverHasAuthoritativeState) return false;
+
+    for (const [clientId, localClock] of localSV.entries()) {
+      if (localClock > (effectiveServerSV.get(clientId) ?? 0)) {
+        return true;
+      }
+    }
+    return false;
+  } catch (_err) {
+    // Malformed frame falls back to standard sync handling
+    return false;
+  } finally {
+    probeDoc.destroy();
+  }
+}
 
 export interface ServerRebuildContext {
   readonly spaceId: string;
@@ -21,24 +179,31 @@ export interface ServerRebuildContext {
   readonly getSocket: () => Socket | null;
   readonly isDestroyed: () => boolean;
   readonly isResyncInFlight: () => boolean;
-  readonly setResyncInFlight: (inFlight: boolean) => void;
+  readonly onRebuildStarted: () => void;
+  readonly onRebuildFailed: () => void;
   readonly getDoc: () => Y.Doc;
   readonly getYText: () => Y.Text;
   readonly getInitialContent: () => string | undefined;
+  readonly hasUnsavedSessionEdits?: () => boolean;
+  readonly clearStaleIndexedDb?: () => void;
   readonly applySyncFrame: (
     data: Uint8Array | ArrayLike<number>,
     targetDoc: Y.Doc,
     emitStep2Reply: boolean,
   ) => void;
-  readonly completeRebuild: (freshDoc: Y.Doc) => void;
+  readonly completeRebuild: (freshDoc: Y.Doc, options?: { preserveLocalText?: boolean }) => void;
   readonly flushPendingUpdates: () => boolean;
   readonly markSynced: () => void;
 }
 
-export function executeRebuildFromServer(ctx: ServerRebuildContext): void {
+export function executeRebuildFromServer(
+  ctx: ServerRebuildContext,
+  options?: { preserveLocalText?: boolean; clearStaleIndexedDbAfterApply?: boolean },
+): void {
   const socket = ctx.getSocket();
   if (!socket || !socket.connected || ctx.isDestroyed() || ctx.isResyncInFlight()) return;
-  ctx.setResyncInFlight(true);
+  ctx.onRebuildStarted();
+  const preserveLocalText = options?.preserveLocalText ?? true;
 
   const freshDoc = new Y.Doc();
   const step1Data = encodeYjsSyncStep1(freshDoc);
@@ -47,13 +212,15 @@ export function executeRebuildFromServer(ctx: ServerRebuildContext): void {
     'doc:sync:step1',
     { spaceId: ctx.spaceId, docId: ctx.pageId, data: step1Data },
     (res?: { success?: boolean; data?: Uint8Array | ArrayLike<number> | unknown; error?: string }) => {
-      ctx.setResyncInFlight(false);
       if (ctx.isDestroyed()) {
         freshDoc.destroy();
         return;
       }
       if (!res?.success) {
-        logger.warn('[YjsSocketIOProvider] Server rebuild failed; will retry on reconnect', { error: res?.error });
+        ctx.onRebuildFailed();
+        logger.warn('[YjsSocketIOProvider] Server rebuild failed; will retry on reconnect', {
+          error: res?.error,
+        });
         freshDoc.destroy();
         return;
       }
@@ -62,12 +229,20 @@ export function executeRebuildFromServer(ctx: ServerRebuildContext): void {
           ctx.applySyncFrame(res.data as Uint8Array | ArrayLike<number>, freshDoc, false);
         }
       } catch (err) {
-        logger.warn('[YjsSocketIOProvider] Error applying server state during rebuild', { error: err });
+        ctx.onRebuildFailed();
+        logger.warn('[YjsSocketIOProvider] Error applying server state during rebuild', {
+          error: err,
+        });
         freshDoc.destroy();
         return;
       }
 
-      ctx.completeRebuild(freshDoc);
+      // Safe IndexedDB clear order: wipe stale local IndexedDB ONLY AFTER authoritative
+      // server `step1` payload has arrived and been applied cleanly onto `freshDoc`.
+      if (options?.clearStaleIndexedDbAfterApply) {
+        ctx.clearStaleIndexedDb?.();
+      }
+      ctx.completeRebuild(freshDoc, { preserveLocalText });
     },
   );
 }
@@ -80,7 +255,7 @@ export function executeInitiateYjsSync(
   if (!socket || !socket.connected || ctx.isDestroyed()) return;
 
   if (needsServerRebuild) {
-    executeRebuildFromServer(ctx);
+    executeRebuildFromServer(ctx, { preserveLocalText: true });
     return;
   }
 
@@ -99,10 +274,24 @@ export function executeInitiateYjsSync(
       const currentDoc = ctx.getDoc();
       const currentYText = ctx.getYText();
       if (res?.success && res.data) {
+        const frameData = res.data as Uint8Array | ArrayLike<number>;
+        const hasSessionEdits = ctx.hasUnsavedSessionEdits?.() ?? false;
+        if (!hasSessionEdits && isStaleLocalLineageVsServer(currentDoc, frameData)) {
+          logger.info(
+            '[YjsSocketIOProvider] Stale IndexedDB lineage detected; rebuilding cleanly from server',
+          );
+          executeRebuildFromServer(ctx, {
+            preserveLocalText: false,
+            clearStaleIndexedDbAfterApply: true,
+          });
+          return;
+        }
         try {
-          ctx.applySyncFrame(res.data as Uint8Array | ArrayLike<number>, currentDoc, true);
+          ctx.applySyncFrame(frameData, currentDoc, true);
         } catch (err) {
-          logger.warn('[YjsSocketIOProvider] Error processing sync:step2 from server', { error: err });
+          logger.warn('[YjsSocketIOProvider] Error processing sync:step2 from server', {
+            error: err,
+          });
         }
       }
       const initialContent = ctx.getInitialContent();
@@ -122,6 +311,7 @@ export function swapDocAndAwarenessAfterRebuild(params: {
   oldDoc: Y.Doc;
   oldAwareness: Awareness;
   localDocUpdateHandler: ((update: Uint8Array, origin: unknown) => void) | null;
+  preserveLocalText?: boolean;
   flushPendingUpdates: () => boolean;
   rebindListenersAndUser: (newDoc: Y.Doc, newAwareness: Awareness) => void;
   notifyDocReplaced: () => void;
@@ -133,6 +323,7 @@ export function swapDocAndAwarenessAfterRebuild(params: {
     oldDoc,
     oldAwareness,
     localDocUpdateHandler,
+    preserveLocalText = true,
     flushPendingUpdates,
     rebindListenersAndUser,
     notifyDocReplaced,
@@ -148,7 +339,7 @@ export function swapDocAndAwarenessAfterRebuild(params: {
   const newAwareness = new Awareness(freshDoc);
   rebindListenersAndUser(freshDoc, newAwareness);
 
-  if (localText.length > 0 && newYText.toString() !== localText) {
+  if (preserveLocalText && localText.length > 0 && newYText.toString() !== localText) {
     applyTextDiff(newYText, localText, 'local-resync');
   }
   flushPendingUpdates();
@@ -162,43 +353,79 @@ export function swapDocAndAwarenessAfterRebuild(params: {
   }, 0);
 }
 
-export function emitMergedUpdatesBatch(opts: {
-  socket: Socket;
-  spaceId: string;
-  pageId: string;
-  updates: Uint8Array[];
+export function notifyListenerSet<T>(
+  listeners: ReadonlySet<(arg: T) => void>,
+  arg: T,
+  label: string,
+): void {
+  for (const listener of listeners) {
+    try {
+      listener(arg);
+    } catch (err) {
+      logger.warn(`[YjsSocketIOProvider] ${label} listener error`, { error: err });
+    }
+  }
+}
+
+export function applySyncUpdateWithRawFallback(
+  data: Uint8Array | ArrayLike<number>,
+  doc: Y.Doc,
+  applyFrame: (d: Uint8Array | ArrayLike<number>, target: Y.Doc, emitReply: boolean) => void,
+): void {
+  try {
+    applyFrame(data, doc, true);
+  } catch (_err) {
+    try {
+      const raw = data instanceof Uint8Array ? data : new Uint8Array(data);
+      Y.applyUpdate(doc, raw, 'socket.io');
+    } catch (applyErr) {
+      logger.warn('[YjsSocketIOProvider] Error applying incoming sync:update', { error: applyErr });
+    }
+  }
+}
+
+export function applySyncStep2Safely(
+  data: Uint8Array | ArrayLike<number>,
+  doc: Y.Doc,
+  applyFrame: (d: Uint8Array | ArrayLike<number>, target: Y.Doc, emitReply: boolean) => void,
+): void {
+  try {
+    applyFrame(data, doc, false);
+  } catch (err) {
+    logger.warn('[YjsSocketIOProvider] Error applying incoming sync:step2', { error: err });
+  }
+}
+
+export function bindLocalYjsDocUpdateListener(opts: {
+  doc: Y.Doc;
+  prevHandler: ((update: Uint8Array, origin: unknown) => void) | null;
+  getCurrentDoc: () => Y.Doc;
+  getIndexeddbPersistence: () => IndexeddbPersistence | null;
   isDestroyed: () => boolean;
-  onFailureRequeue: (mergedData: Uint8Array) => void;
-  onBatchSucceeded?: () => void;
-  getPendingCount: () => number;
-  onUpdatesAcked?: (pageId: string) => void;
-  role: string;
-  crossTabBridge: YjsCrossTabBridge | null;
-}): void {
-  const mergedData = encodeMergedYjsUpdates(opts.updates);
-  opts.socket.emit(
-    'doc:sync:update',
-    {
-      spaceId: opts.spaceId,
-      docId: opts.pageId,
-      data: mergedData,
-    },
-    (res?: { success?: boolean; error?: string }) => {
-      if (!res?.success && !opts.isDestroyed()) {
-        logger.warn('[YjsSocketIOProvider] Server rejected doc:sync:update or timed out', { error: res?.error });
-        const rawMerged = opts.updates.length === 1 ? opts.updates[0] : Y.mergeUpdates(opts.updates);
-        opts.onFailureRequeue(rawMerged);
-        return;
-      }
-      if (res?.success && !opts.isDestroyed()) {
-        opts.onBatchSucceeded?.();
-        if (opts.getPendingCount() === 0) {
-          opts.onUpdatesAcked?.(opts.pageId);
-          if (opts.role === 'leader') {
-            opts.crossTabBridge?.broadcastLeaderAck(opts.pageId);
-          }
-        }
-      }
-    },
-  );
+  canEnqueueLocal: () => boolean;
+  onInvalidateTextIndex: () => void;
+  onSocketOriginUpdate: (update: Uint8Array) => void;
+  onAcceptedLocalEdit: (update: Uint8Array) => void;
+}): (update: Uint8Array, origin: unknown) => void {
+  if (opts.prevHandler) opts.doc.off('update', opts.prevHandler);
+  const handler = (update: Uint8Array, origin: unknown) => {
+    if (opts.doc !== opts.getCurrentDoc()) return;
+    opts.onInvalidateTextIndex();
+    if (
+      origin === 'local-init' ||
+      origin === 'broadcast-channel' ||
+      isIndexeddbUpdateOrigin(origin, opts.getIndexeddbPersistence()) ||
+      opts.isDestroyed()
+    ) {
+      return;
+    }
+    if (origin === 'socket.io') {
+      opts.onSocketOriginUpdate(update);
+      return;
+    }
+    if (!opts.canEnqueueLocal()) return;
+    opts.onAcceptedLocalEdit(update);
+  };
+  opts.doc.on('update', handler);
+  return handler;
 }

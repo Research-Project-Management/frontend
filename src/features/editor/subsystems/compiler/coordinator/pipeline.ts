@@ -11,7 +11,6 @@
 
 import {
   pagesService,
-  type CompileLatexPayload,
   type CompileLogMeta,
   type CompileOutcome,
   type CompileValidationIssue,
@@ -23,74 +22,12 @@ import { parseCompileErrors, type ParsedCompileError } from '@/features/editor/d
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { logger } from '@/shared/lib/utils';
-import { DEFAULT_COMPILER_ENGINE } from '@/features/editor/domain/types/compiler.types';
 import { type SyncTeXMap } from '../synctex/synctex';
 import {
   createPdfBlobAndUrl,
   type PdfBlobResult,
 } from '../synctex/resolver';
-
-// ── Thumbnail Generator ───────────────────────────────────────────────────────
-
-async function generateThumbnail(pdfBlob: Blob): Promise<string | null> {
-  if (typeof window === 'undefined') return null;
-  let loadingOp: ReturnType<(typeof import('react-pdf'))['pdfjs']['getDocument']> | null = null;
-  let pdf: import('pdfjs-dist').PDFDocumentProxy | null = null;
-  let page: import('pdfjs-dist').PDFPageProxy | null = null;
-  let canvas: HTMLCanvasElement | null = null;
-  try {
-    const { setupPdfWorker } = await import('@/shared/lib/pdfjs-worker');
-    setupPdfWorker();
-    const { pdfjs } = await import('react-pdf');
-    const arrayBuffer = await pdfBlob.arrayBuffer();
-    loadingOp = pdfjs.getDocument({
-      data: new Uint8Array(arrayBuffer),
-    });
-    pdf = await loadingOp.promise;
-    page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 0.6 });
-    canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext('2d')!;
-    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-    return dataUrl.split(',')[1];
-  } catch {
-    return null;
-  } finally {
-    if (page) {
-      try {
-        page.cleanup();
-      } catch (_err) {
-        // Ignore page cleanup error during worker shutdown
-      }
-    }
-    if (pdf) {
-      try {
-        await pdf.cleanup();
-      } catch (_err) {
-        // Ignore document cleanup error during worker shutdown
-      }
-      try {
-        await pdf.destroy();
-      } catch (_err) {
-        // Ignore document destroy error during worker shutdown
-      }
-    }
-    if (loadingOp) {
-      try {
-        await loadingOp.destroy();
-      } catch (_err) {
-        // Ignore loading task destroy error during worker shutdown
-      }
-    }
-    if (canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
-  }
-}
+import { buildCompileRequestPayload, generateFirstPageThumbnail } from './pdf-thumbnail';
 
 // ── Compile Engine Execution Types ────────────────────────────────────────────
 
@@ -267,106 +204,25 @@ export const CompilePipeline = {
     // 3. Compile: Enter compiling phase
     onPhaseChange?.('compiling');
 
-    const isPersistedProject = Boolean(projectId);
-    let payload: CompileLatexPayload;
-
-    if (isPersistedProject) {
-      // DB + Yjs flush on backend is authoritative; only forward overlay for files still dirty.
-      const failedFlushIds = new Set(flushErrors.map((e) => e.fileId));
-      const flushedSet = new Set(flushedFileIds);
-      const overlayFiles: Record<string, string> = {};
-
-      for (const item of dirtyFiles) {
-        const stillDirty =
-          lruDocumentCache.isDirty(item.fileId) ||
-          failedFlushIds.has(item.fileId) ||
-          !flushedSet.has(item.fileId);
-        if (!stillDirty) continue;
-
-        const resolvedPath = item.path || lruDocumentCache.getModel(item.fileId)?.filePath;
-        const latestContent = lruDocumentCache.getContent(item.fileId) ?? item.content;
-        if (resolvedPath) {
-          overlayFiles[resolvedPath] = latestContent;
-        } else {
-          overlayFiles[item.fileId] = latestContent;
-        }
-      }
-
-      for (const model of lruDocumentCache.getDirtyModels()) {
-        const canonicalPath =
-          model.filePath && model.filePath !== model.fileId ? model.filePath : undefined;
-        if (canonicalPath && !(canonicalPath in overlayFiles)) {
-          overlayFiles[canonicalPath] = model.content;
-        } else if (!canonicalPath && !(model.fileId in overlayFiles) && Object.keys(overlayFiles).length === 0) {
-          overlayFiles[model.fileId] = model.content;
-        }
-      }
-
-      payload = {
-        spaceId: projectId || undefined,
-        pageId: pageId || undefined,
-        mainFile: mainFile || undefined,
-        files: Object.keys(overlayFiles).length > 0 ? overlayFiles : undefined,
-        engine: engine ?? DEFAULT_COMPILER_ENGINE,
-        texLiveVersion: opts.texLiveVersion,
-        draft: draft ?? false,
-        useCache: useCache ?? true,
-        forceClean: opts.forceClean,
-        stopOnFirstError: opts.stopOnFirstError,
-        ...(opts.priority ? { priority: opts.priority } : {}),
-        responseMode: 'artifact',
-        ...(opts.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}),
-      };
-    } else {
-      // Ad-hoc / unpersisted compile: resolve inline source and virtual files map
-      let sourceContent = opts.source ?? opts.content;
-      const rawFilesMap: Record<string, string> = { ...(opts.files || {}) };
-
-      for (const item of dirtyFiles) {
-        if (!sourceContent && (item.fileId === pageId || item.fileId === mainFile)) {
-          sourceContent = item.content;
-        }
-        const resolvedPath = item.path || lruDocumentCache.getModel(item.fileId)?.filePath;
-        if (resolvedPath) {
-          rawFilesMap[resolvedPath] = item.content;
-        } else if (!(item.fileId in rawFilesMap) && Object.keys(rawFilesMap).length === 0) {
-          rawFilesMap[item.fileId] = item.content;
-        }
-      }
-
-      // Deduplicate raw UUID aliases if a canonical relative path (with extension or slash) already exists
-      const filesMap: Record<string, string> = {};
-      const rawEntries = Object.entries(rawFilesMap);
-      const hasCanonicalPaths = rawEntries.some(([k]) => k.includes('.') || k.includes('/'));
-      for (const [key, val] of rawEntries) {
-        const isUuidLike =
-          !key.includes('.') &&
-          !key.includes('/') &&
-          (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(key) ||
-            dirtyFiles.some((d) => d.fileId === key && (d.path || lruDocumentCache.getModel(d.fileId)?.filePath)));
-        if (hasCanonicalPaths && isUuidLike && key !== mainFile) {
-          continue;
-        }
-        filesMap[key] = val;
-      }
-
-      payload = {
-        spaceId: projectId || undefined,
-        pageId: pageId || undefined,
-        mainFile: mainFile || undefined,
-        source: sourceContent || undefined,
-        files: Object.keys(filesMap).length > 0 ? filesMap : undefined,
-        engine: engine ?? DEFAULT_COMPILER_ENGINE,
-        texLiveVersion: opts.texLiveVersion,
-        draft: draft ?? false,
-        useCache: useCache ?? true,
-        forceClean: opts.forceClean,
-        stopOnFirstError: opts.stopOnFirstError,
-        ...(opts.priority ? { priority: opts.priority } : {}),
-        responseMode: 'inline',
-        ...(opts.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}),
-      };
-    }
+    const payload = buildCompileRequestPayload({
+      projectId,
+      pageId,
+      mainFile,
+      source: opts.source,
+      content: opts.content,
+      files: opts.files,
+      engine,
+      texLiveVersion: opts.texLiveVersion,
+      draft,
+      useCache,
+      forceClean: opts.forceClean,
+      stopOnFirstError: opts.stopOnFirstError,
+      priority: opts.priority,
+      timeoutMs: opts.timeoutMs,
+      dirtyFiles,
+      flushedFileIds,
+      flushErrors,
+    });
 
     try {
       if (currentSignal.aborted) {
@@ -444,7 +300,7 @@ export const CompilePipeline = {
 
         if (isBuildSuccess && blob && onThumbnailGenerated) {
           const runGen = () => {
-            generateThumbnail(blob).then((base64) => {
+            void generateFirstPageThumbnail(blob).then((base64) => {
               if (base64) onThumbnailGenerated(base64);
             });
           };

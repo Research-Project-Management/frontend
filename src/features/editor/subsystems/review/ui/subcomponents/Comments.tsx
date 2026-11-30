@@ -3,16 +3,13 @@
 /**
  * Comments.tsx
  *
- * Cohesive comment interactions for the Review sidebar:
- * - CommentCard: displays thread, author, line link, status resolve/reopen, options menu
- * - ReplyRow: individual reply entry with delete capability
- * - ReplyForm: quick inline reply submission
- * - NewCommentForm: full comment form with quote preview and @mention textarea
+ * High-scale comment thread cards for the Review sidebar:
+ * - CommentCard: zero-form/zero-mutation mount cost on tab open; mounts `<ReplyForm>`
+ *   and `<CommentEditForm>` lazily only when the user interacts with a specific card.
+ * - ReplyRow: memoized individual reply entry.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useMemo, useState } from 'react';
 import {
   Check,
   Loader2,
@@ -27,36 +24,38 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
-import {
-  useResolveComment,
-  useDeleteComment,
-  useDeleteReply,
-  useAddReply,
-  useCreateComment,
-  useUpdateComment,
-} from '../../hooks/useComments';
-import type { PageComment, CommentReply, CreateReplyInput, CreateCommentInput } from '@/features/editor/domain/types/comment.types';
-import { createReplySchema, createCommentSchema } from '@/features/editor/domain/types/comment.types';
+import type { PageComment, CommentReply } from '@/features/editor/domain/types/comment.types';
 import type { MentionMember } from '@/features/editor/domain/collaboration/mention';
 import { MentionRenderer } from './Badges';
-import { MentionTextarea } from './MentionInput';
 import { formatReviewDate, resolveAuthorDisplay } from '@/features/editor/domain/collaboration/author-display';
-import { useDocumentCollaborationStore } from '@/features/editor/core/store/collaboration.store';
+import {
+  CommentEditForm,
+  NewCommentForm,
+  ReplyForm,
+  type NewCommentFormProps,
+  type ReplyFormProps,
+} from './CommentForms';
 
-// ── Reply Row ───────────────────────────────────────────────────────────────
+export { NewCommentForm, ReplyForm, type NewCommentFormProps, type ReplyFormProps };
 
 interface ReplyRowProps {
   reply: CommentReply;
+  commentId: string;
+  pageId: string;
+  projectId?: string;
   currentUserId?: string;
-  onDelete: (replyId: string) => void;
+  onDeleteReply?: (pageId: string, commentId: string, replyId: string, projectId?: string) => void;
   isPending?: boolean;
   membersMap?: Map<string, MentionMember>;
 }
 
 const ReplyRow = React.memo(function ReplyRow({
   reply,
+  commentId,
+  pageId,
+  projectId,
   currentUserId,
-  onDelete,
+  onDeleteReply,
   isPending = false,
   membersMap,
 }: ReplyRowProps) {
@@ -84,10 +83,10 @@ const ReplyRow = React.memo(function ReplyRow({
             {formatReviewDate(reply.createdAt)}
           </span>
         </div>
-        {isAuthor && (
+        {isAuthor && onDeleteReply && (
           <button
             type="button"
-            onClick={() => onDelete(reply.id)}
+            onClick={() => onDeleteReply(pageId, commentId, reply.id, projectId)}
             disabled={isPending}
             className="opacity-60 sm:opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-0.5 cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
             title="Delete reply"
@@ -104,87 +103,10 @@ const ReplyRow = React.memo(function ReplyRow({
   );
 });
 
-// ── Reply Form ──────────────────────────────────────────────────────────────
-
-interface ReplyFormProps {
-  commentId: string;
-  pageId: string;
-  projectId?: string;
-}
-
-export const ReplyForm = React.memo(function ReplyForm({
-  commentId,
-  pageId,
-  projectId,
-}: ReplyFormProps) {
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { isSubmitting, errors },
-  } = useForm<CreateReplyInput>({
-    resolver: zodResolver(createReplySchema),
-    defaultValues: {
-      content: '',
-      projectId,
-    },
-    mode: 'onSubmit',
-  });
-
-  const addReplyMutation = useAddReply();
-
-  const onSubmit = (data: CreateReplyInput) => {
-    const trimmed = data.content?.trim();
-    if (!trimmed) return;
-    addReplyMutation.mutate(
-      { pageId, commentId, content: trimmed, projectId },
-      {
-        onSuccess: () => {
-          reset({ content: '', projectId });
-        },
-      },
-    );
-  };
-
-  const isPending = isSubmitting || addReplyMutation.isPending;
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="relative mt-2.5">
-      <Controller
-        name="content"
-        control={control}
-        render={({ field }) => (
-          <input
-            {...field}
-            type="text"
-            aria-label="Reply to comment"
-            placeholder="Reply..."
-            disabled={isPending}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmit(onSubmit)();
-              }
-            }}
-            className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-border transition-colors disabled:opacity-50"
-          />
-        )}
-      />
-      {errors.content?.message && (
-        <span className="block mt-1 text-11 text-destructive">
-          {errors.content.message}
-        </span>
-      )}
-    </form>
-  );
-});
-
 const REVIEW_CARD_CONTAINMENT_STYLE: React.CSSProperties = {
   contentVisibility: 'auto',
   containIntrinsicSize: 'auto 140px',
 };
-
-// ── Comment Card ────────────────────────────────────────────────────────────
 
 export interface CommentCardProps {
   comment: PageComment;
@@ -192,6 +114,11 @@ export interface CommentCardProps {
   projectId?: string;
   currentUserId?: string;
   onNavigate?: (line: number) => void;
+  onToggleResolve?: (pageId: string, commentId: string, resolved: boolean, projectId?: string) => void;
+  onDeleteComment?: (pageId: string, commentId: string, projectId?: string) => void;
+  onDeleteReply?: (pageId: string, commentId: string, replyId: string, projectId?: string) => void;
+  isResolving?: boolean;
+  deletingReplyId?: string | null;
   isHighlighted?: boolean;
   members?: MentionMember[];
   membersMap?: Map<string, MentionMember>;
@@ -203,17 +130,17 @@ export const CommentCard = React.memo(function CommentCard({
   projectId,
   currentUserId,
   onNavigate,
+  onToggleResolve,
+  onDeleteComment,
+  onDeleteReply,
+  isResolving = false,
+  deletingReplyId = null,
   isHighlighted = false,
   members = [],
   membersMap,
 }: CommentCardProps) {
-  const resolveMutation = useResolveComment();
-  const deleteMutation = useDeleteComment();
-  const deleteReplyMutation = useDeleteReply();
-  const updateMutation = useUpdateComment();
-
   const [isEditing, setIsEditing] = useState(false);
-  const [editContent, setEditContent] = useState(comment.content);
+  const [isReplyOpen, setIsReplyOpen] = useState(false);
 
   const authorId = comment.author?.id || comment.authorId || comment.createdById || comment.userId;
   const isAuthor = Boolean(currentUserId && authorId === currentUserId);
@@ -236,20 +163,11 @@ export const CommentCard = React.memo(function CommentCard({
     hiddenRepliesCount > 0 ? replies.slice(replies.length - 2) : replies;
 
   const handleToggleStatus = () => {
-    resolveMutation.mutate({
-      pageId,
-      commentId: comment.id,
-      resolved: !isResolved,
-      projectId,
-    });
+    onToggleResolve?.(pageId, comment.id, !isResolved, projectId);
   };
 
   const handleDelete = () => {
-    deleteMutation.mutate({ pageId, commentId: comment.id, projectId });
-  };
-
-  const handleDeleteReply = (replyId: string) => {
-    deleteReplyMutation.mutate({ pageId, commentId: comment.id, replyId, projectId });
+    onDeleteComment?.(pageId, comment.id, projectId);
   };
 
   return (
@@ -272,7 +190,6 @@ export const CommentCard = React.memo(function CommentCard({
         isResolved && 'opacity-70',
       )}
     >
-      {/* Row 1: Header (color dot + author name + resolved badge + resolve button + more menu) */}
       <div className="flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
@@ -293,20 +210,16 @@ export const CommentCard = React.memo(function CommentCard({
           <button
             type="button"
             onClick={handleToggleStatus}
-            disabled={resolveMutation.isPending}
+            disabled={isResolving}
             title={isResolved ? 'Reopen comment' : 'Resolve comment'}
             aria-label={isResolved ? 'Reopen comment' : 'Resolve comment'}
             className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
           >
-            {resolveMutation.isPending && (
+            {isResolving && (
               <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
             )}
-            {!resolveMutation.isPending && isResolved && (
-              <RotateCcw className="size-3.5" />
-            )}
-            {!resolveMutation.isPending && !isResolved && (
-              <Check className="size-3.5" />
-            )}
+            {!isResolving && isResolved && <RotateCcw className="size-3.5" />}
+            {!isResolving && !isResolved && <Check className="size-3.5" />}
           </button>
 
           <DropdownMenu>
@@ -334,10 +247,7 @@ export const CommentCard = React.memo(function CommentCard({
               {isAuthor && (
                 <>
                   <DropdownMenuItem
-                    onClick={() => {
-                      setEditContent(comment.content);
-                      setIsEditing(true);
-                    }}
+                    onClick={() => setIsEditing(true)}
                     className="text-xs hover:bg-muted cursor-pointer"
                   >
                     Edit comment
@@ -355,56 +265,26 @@ export const CommentCard = React.memo(function CommentCard({
         </div>
       </div>
 
-      {/* Row 2: Timestamp */}
       <div className="text-12 font-mono text-muted-foreground mt-0.5 leading-normal">
         {formatReviewDate(comment.createdAt)}
       </div>
 
-      {/* Row 3: Comment Body (or Edit Form) */}
       {isEditing ? (
-        <div className="mt-2 space-y-1.5">
-          <MentionTextarea
-            value={editContent}
-            onChange={setEditContent}
-            members={members}
-            rows={2}
-            className="w-full text-xs p-2 rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-border resize-y"
-            autoFocus
-          />
-          <div className="flex items-center justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIsEditing(false)}
-              className="h-6 min-h-[26px] px-2.5 text-11 rounded-sm border border-border text-muted-foreground hover:text-foreground cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={updateMutation.isPending || !editContent.trim()}
-              onClick={() => {
-                const trimmed = editContent.trim();
-                if (!trimmed) return;
-                updateMutation.mutate(
-                  { pageId, commentId: comment.id, content: trimmed, projectId },
-                  {
-                    onSuccess: () => setIsEditing(false),
-                  },
-                );
-              }}
-              className="h-6 min-h-[26px] px-3 text-11 rounded-sm bg-primary text-primary-foreground font-medium hover:bg-primary/90 cursor-pointer disabled:opacity-50 relative after:absolute after:-inset-1 after:content-['']"
-            >
-              {updateMutation.isPending ? 'Saving...' : 'Save'}
-            </button>
-          </div>
-        </div>
+        <CommentEditForm
+          commentId={comment.id}
+          pageId={pageId}
+          projectId={projectId}
+          initialContent={comment.content}
+          members={members}
+          onCancel={() => setIsEditing(false)}
+          onSaved={() => setIsEditing(false)}
+        />
       ) : (
         <div className="text-13 text-foreground mt-1.5 font-normal leading-relaxed whitespace-pre-wrap break-words">
           <MentionRenderer content={comment.content} />
         </div>
       )}
 
-      {/* Row 4: Replies */}
       {hasReplies && (
         <div className="mt-2.5 pt-2 border-t border-border space-y-2">
           {hiddenRepliesCount > 0 && (
@@ -429,156 +309,38 @@ export const CommentCard = React.memo(function CommentCard({
             <ReplyRow
               key={reply.id}
               reply={reply}
+              commentId={comment.id}
+              pageId={pageId}
+              projectId={projectId}
               currentUserId={currentUserId}
-              onDelete={handleDeleteReply}
-              isPending={deleteReplyMutation.isPending}
+              onDeleteReply={onDeleteReply}
+              isPending={deletingReplyId === reply.id}
               membersMap={membersMap}
             />
           ))}
         </div>
       )}
 
-      {/* Row 5: Isolated Reply Form (only for open threads) */}
-      {!isResolved && (
-        <ReplyForm commentId={comment.id} pageId={pageId} projectId={projectId} />
-      )}
+      {!isResolved &&
+        (isReplyOpen ? (
+          <ReplyForm
+            commentId={comment.id}
+            pageId={pageId}
+            projectId={projectId}
+            autoFocus
+            onCancel={() => setIsReplyOpen(false)}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsReplyOpen(true)}
+            onFocus={() => setIsReplyOpen(true)}
+            aria-label="Reply to comment"
+            className="mt-2.5 flex w-full h-8 items-center px-2.5 rounded-md border border-input bg-background text-xs text-muted-foreground hover:border-border hover:text-foreground transition-colors cursor-text text-left"
+          >
+            Reply...
+          </button>
+        ))}
     </div>
   );
 });
-
-// ── New Comment Form ────────────────────────────────────────────────────────
-
-export interface NewCommentFormProps {
-  pageId: string;
-  projectId?: string;
-  initialLine?: number | null;
-  initialLineEnd?: number | null;
-  members: MentionMember[];
-  onClose: () => void;
-  onSuccess?: () => void;
-}
-
-export function NewCommentForm({
-  pageId,
-  projectId,
-  initialLine,
-  initialLineEnd,
-  members,
-  onClose,
-  onSuccess,
-}: NewCommentFormProps) {
-  const {
-    control,
-    handleSubmit,
-    reset,
-    watch,
-    formState: { isSubmitting, errors },
-  } = useForm<CreateCommentInput>({
-    resolver: zodResolver(createCommentSchema),
-    defaultValues: {
-      content: '',
-      line: initialLine ?? null,
-      lineEnd: initialLineEnd ?? null,
-      projectId,
-      pageId,
-    },
-    mode: 'onSubmit',
-  });
-
-  const content = watch('content') || '';
-  const createMutation = useCreateComment();
-
-  const handlePost = (data: CreateCommentInput) => {
-    const trimmed = data.content?.trim();
-    if (!trimmed || !pageId) return;
-
-    createMutation.mutate(
-      {
-        pageId,
-        content: trimmed,
-        line: data.line ?? undefined,
-        lineEnd: data.lineEnd ?? undefined,
-        projectId: projectId || undefined,
-      },
-      {
-        onSuccess: () => {
-          reset();
-          onSuccess?.();
-          onClose();
-        },
-      },
-    );
-  };
-
-  const isPending = isSubmitting || createMutation.isPending;
-
-  useEffect(() => {
-    useDocumentCollaborationStore.getState().setActiveDraftComment(
-      initialLine != null
-        ? { startLine: initialLine, endLine: initialLineEnd ?? initialLine }
-        : null,
-    );
-    return () => {
-      useDocumentCollaborationStore.getState().setActiveDraftComment(null);
-    };
-  }, [initialLine, initialLineEnd]);
-
-  return (
-    <div className="mx-3 mt-3 rounded-md border border-border bg-card p-3">
-      <form onSubmit={handleSubmit(handlePost)} className="flex flex-col gap-2.5">
-        {/* Textarea with Mention autocomplete & Keyboard shortcuts */}
-        <Controller
-          name="content"
-          control={control}
-          render={({ field }) => (
-            <MentionTextarea
-              value={field.value || ''}
-              onChange={field.onChange}
-              members={members}
-              placeholder="Comment or @ mention someone"
-              rows={3}
-              autoFocus
-              disabled={isPending}
-              onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                  e.preventDefault();
-                  handleSubmit(handlePost)();
-                }
-              }}
-              className="bg-background text-foreground border border-input focus:border-input focus:ring-0 focus-visible:ring-0 focus-visible:outline-none shadow-none text-xs rounded-md"
-            />
-          )}
-        />
-
-        {/* Validation error message */}
-        {errors.content?.message && (
-          <span className="text-11 text-destructive">
-            {errors.content.message}
-          </span>
-        )}
-
-        {/* Form Footer */}
-        <div className="flex items-center justify-end gap-1.5 pt-0.5">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="h-7 px-2.5 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isPending || !content.trim()}
-            className="flex items-center gap-1.5 h-7 rounded-md bg-primary px-3 text-11 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-45 cursor-pointer transition-colors"
-          >
-            {isPending && (
-              <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-            )}
-            Comment
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}

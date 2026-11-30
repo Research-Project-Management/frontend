@@ -67,17 +67,17 @@ export function Topbar() {
   return (
       <nav
         aria-label="Editor toolbar"
-        className="relative flex h-10 items-center justify-between gap-2 px-2.5 py-0.5 bg-background border-b border-border shrink-0 z-30 select-none"
+        className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] h-10 items-center gap-2 px-2.5 py-0.5 bg-background border-b border-border shrink-0 z-30 select-none"
       >
         {/* ── Left: Back / Logo, Full Menubar ── */}
-        <div className="flex items-center min-w-0 shrink-0 gap-1.5">
+        <div className="flex items-center min-w-0 shrink-0 gap-1">
           {/* Mobile sidebar drawer trigger */}
           <button
             type="button"
             onClick={() => editorCommandBus.dispatch({ type: 'sidebar:toggle-panel', panel: 'Files' })}
             title="Open Explorer & Tools"
             aria-label="Open Explorer & Tools"
-            className="md:hidden relative flex items-center justify-center p-1.5 rounded-md text-foreground hover:bg-sidebar-hover transition-colors mr-1 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring after:absolute after:-inset-1.5 after:content-['']"
+            className="md:hidden relative flex items-center justify-center p-1.5 rounded-md text-foreground hover:bg-sidebar-hover transition-colors mr-0.5 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring after:absolute after:-inset-1.5 after:content-['']"
           >
             <PanelLeft className="size-4 shrink-0" />
           </button>
@@ -109,7 +109,7 @@ export function Topbar() {
           </Tooltip>
 
           {/* Desktop Menubar (Overleaf Parity: File, Edit, Insert, View, Format, Help) */}
-          <Menubar className="h-7 border-none bg-transparent p-0 gap-0.5 shadow-none hidden sm:flex text-12">
+          <Menubar className="h-7 border-none bg-transparent p-0 gap-0.5 shadow-none hidden lg:flex text-12">
             <FileMenu />
             <EditMenu />
             <InsertMenu />
@@ -119,13 +119,13 @@ export function Topbar() {
           </Menubar>
         </div>
 
-        {/* ── Center: Project Title Dropdown ── */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center max-w-[180px] sm:max-w-[280px] md:max-w-[380px] lg:max-w-[480px] pointer-events-auto">
+        {/* ── Center: Project Title Dropdown (in-flow below xl: so it never collides with Menubar or History) ── */}
+        <div className="min-w-0 flex items-center justify-center xl:col-start-2 xl:absolute xl:left-1/2 xl:top-1/2 xl:-translate-x-1/2 xl:-translate-y-1/2 xl:max-w-[420px] pointer-events-auto">
           <ProjectTitleDropdown />
         </div>
 
         {/* ── Right: Collaborators, History, Layout ── */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="col-start-3 flex items-center gap-1 sm:gap-1.5 shrink-0 justify-self-end">
           {/* Collaborator Presence Avatar Stack (Overleaf Parity: Before Action Buttons) */}
           <CollaboratorAvatarStack />
 
@@ -135,14 +135,14 @@ export function Topbar() {
             onClick={handleToggleHistory}
             aria-label="History (revisions)"
             className={cn(
-              "flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none",
+              "relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none",
               isHistoryOpen
                 ? "bg-background text-foreground font-semibold"
                 : "text-foreground/80 hover:text-foreground hover:bg-sidebar-hover"
             )}
           >
             <History className="size-3.5 shrink-0" />
-            <span>History</span>
+            <span className="hidden sm:inline">History</span>
           </button>
 
           {/* Re-attach PDF Button (Visible when preview is detached to separate tab) */}

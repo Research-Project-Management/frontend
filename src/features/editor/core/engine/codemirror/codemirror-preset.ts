@@ -32,6 +32,7 @@ import { latexLanguage, lineHighlightField, synctexHighlightTheme } from '@/feat
 import { createLatexAutocompleteExtension } from '@/features/editor/core/engine/extensions/latex-autocomplete';
 import { createLatexSmartPasteExtension } from '@/features/editor/core/engine/extensions/latex-smart-paste';
 import {
+  createDiagnosticsGutter,
   createLatexLinterExtension,
   createLatexErrorLensExtension,
 } from '@/features/editor/subsystems/diagnostics';
@@ -66,6 +67,7 @@ interface CodeMirrorPresetOptions {
   enableCitationHover?: boolean;
   enableAutocomplete?: boolean;
   enableLinter?: boolean;
+  enableDiagnosticsGutter?: boolean;
   filePath?: string;
   enableInlineDiff?: boolean;
   enableFolding?: boolean;
@@ -151,6 +153,7 @@ function createEditorCompartments() {
     highlightActiveLine: new Compartment(),
     autocomplete: new Compartment(),
     linter: new Compartment(),
+    diagnosticsGutter: new Compartment(),
     mathPreview: new Compartment(),
     citationHover: new Compartment(),
     inlineDiff: new Compartment(),
@@ -176,6 +179,10 @@ function getViewCompartments(view?: EditorView | null): EditorCompartmentMap {
   return view?.state.facet(editorCompartmentsFacet) ?? editorCompartments;
 }
 
+function buildReadOnlyExtensions(readOnly: boolean): Extension[] {
+  return [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
+}
+
 /**
  * Generates an immutable Extension[] array for CodeMirror 6 EditorState creation.
  */
@@ -194,6 +201,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     enableAutocomplete = true,
     enableLinter = true,
     filePath,
+    enableDiagnosticsGutter = Boolean(filePath),
     enableInlineDiff = true,
     enableFolding = true,
     enableErrorLens = false,
@@ -237,7 +245,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
       ...searchKeymap,
       ...closeBracketsKeymap,
     ]),
-    compartments.readOnly.of(EditorState.readOnly.of(readOnly)),
+    compartments.readOnly.of(buildReadOnlyExtensions(readOnly)),
     compartments.keybinding.of(
       keybinding === 'vim' || (vimMode && keybinding !== 'emacs')
         ? buildVimKeybindingExtension(compartments)
@@ -264,6 +272,11 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     ),
     compartments.linter.of(
       enableLinter ? createLatexLinterExtension(filePath) : [],
+    ),
+    compartments.diagnosticsGutter.of(
+      enableDiagnosticsGutter
+        ? createDiagnosticsGutter({ filePath, enabled: true })
+        : [],
     ),
     compartments.mathPreview.of(
       !enableVisualMode && enableMathPreview ? latexMathHoverTooltip : [],
@@ -351,6 +364,7 @@ export interface EditorRuntimeConfig {
   enableMathPreview?: boolean;
   enableAutocomplete?: boolean;
   enableLinter?: boolean;
+  enableDiagnosticsGutter?: boolean;
   filePath?: string;
 }
 
@@ -369,7 +383,7 @@ const COMPARTMENT_RECONFIG_STRATEGIES: readonly CompartmentReconfigStrategy[] = 
   {
     key: 'readOnly',
     isDirty: (prev, next) => prev.readOnly !== next.readOnly,
-    build: (next) => EditorState.readOnly.of(next.readOnly),
+    build: (next) => buildReadOnlyExtensions(next.readOnly),
   },
   {
     key: 'visualMode',
@@ -465,6 +479,21 @@ const COMPARTMENT_RECONFIG_STRATEGIES: readonly CompartmentReconfigStrategy[] = 
       (prev.enableLinter ?? true) !== (next.enableLinter ?? true) ||
       ((next.enableLinter ?? true) && prev.filePath !== next.filePath),
     build: (next) => ((next.enableLinter ?? true) ? createLatexLinterExtension(next.filePath) : []),
+  },
+  {
+    key: 'diagnosticsGutter',
+    isDirty: (prev, next) => {
+      const prevEnabled = prev.enableDiagnosticsGutter ?? Boolean(prev.filePath);
+      const nextEnabled = next.enableDiagnosticsGutter ?? Boolean(next.filePath);
+      return (
+        prevEnabled !== nextEnabled ||
+        (nextEnabled && prev.filePath !== next.filePath)
+      );
+    },
+    build: (next) =>
+      (next.enableDiagnosticsGutter ?? Boolean(next.filePath))
+        ? createDiagnosticsGutter({ filePath: next.filePath, enabled: true })
+        : [],
   },
   {
     key: 'smartPaste',

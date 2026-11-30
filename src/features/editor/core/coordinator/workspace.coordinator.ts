@@ -11,10 +11,11 @@ import {
   normalizeVirtualPath,
   splitVirtualPath,
   joinVirtualPath,
-  isUnderVirtualFolder,
-  parseVirtualFolderId,
 } from '@/features/editor/domain/document/document-naming';
-import { clearYjsProviderPool } from '@/features/editor/sdk/realtime';
+import {
+  clearYjsProviderPool,
+  wipeAllOfflineYjsDatabases,
+} from '@/features/editor/sdk/realtime';
 import type {
   WorkspaceCoordinatorPorts,
   WorkspaceNotificationPort,
@@ -39,10 +40,14 @@ import {
   type WorkspaceStructureSyncItem,
 } from './workspace-file-index';
 import {
+  applyRestoredFileToWorkspace,
+  applyRootDocFlagToWorkspaceLists,
   executeCascadePathChange,
   executeEvictDeletedFileResources,
   executeReconcileRemoteFileTreeEvent,
   isRootFileProtectedFromDelete,
+  pauseAutoSaveTimersBeforeDelete,
+  resolveFolderHierarchyTarget,
 } from './workspace-cascade';
 
 export interface CreateFileOptions {
@@ -69,7 +74,7 @@ export interface MoveItemOptions {
 export class WorkspaceCoordinator {
   private initialized = false;
   private projectFiles: WorkspaceProjectItem[] = [];
-  private projectFilesByScope = new Map<string, WorkspaceProjectItem[]>();
+  private readonly projectFilesByScope = new Map<string, WorkspaceProjectItem[]>();
   private servicePort: WorkspaceServicePort = defaultWorkspaceServicePort;
   private notificationPort: WorkspaceNotificationPort = defaultWorkspaceNotificationPort;
   private storePort: WorkspaceStorePort = defaultWorkspaceStorePort;
@@ -152,7 +157,8 @@ export class WorkspaceCoordinator {
       payload,
       effectiveProjectId: this.getActiveProjectId() || '',
       findProjectItem: (id, scope) => this.findProjectItem(id, scope),
-      evictDeletedFileResources: (id, pid) => this.evictDeletedFileResources(id, pid),
+      evictDeletedFileResources: (id, pid, extra) =>
+        this.evictDeletedFileResources(id, pid, extra),
       cascadePathChange: (pid, id, oldP, newP) => this.cascadePathChange(pid, id, oldP, newP),
       setMainFileInStore: (p, rootDocId) => this.storePort.setMainFile(p, rootDocId),
     });
@@ -204,19 +210,18 @@ export class WorkspaceCoordinator {
         type: 'DOC',
       })) as ({ data?: CreatedFileNode } & CreatedFileNode & { path?: string }) | null;
       const newFile = res?.data || res;
-
       if (!newFile) return null;
 
       const resolvedFileId = newFile.docId || newFile.id;
       const resolvedTitle =
         normalizeVirtualPath(newFile.path || newFile.title || '') || newFile.name || name;
-      const resolvedContent = newFile.content || content;
+      sessionCoordinator.unmarkDocDeleted(resolvedFileId);
 
       indexDocumentInWorkspace(
         effectiveProjectId,
         resolvedFileId,
         resolvedTitle,
-        resolvedContent,
+        newFile.content || content,
       );
 
       editorCommandBus.dispatch({
@@ -232,7 +237,6 @@ export class WorkspaceCoordinator {
           path: resolvedTitle,
         });
       }
-
       return newFile;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Create file error', err);
@@ -261,10 +265,17 @@ export class WorkspaceCoordinator {
     });
   }
 
-  public evictDeletedFileResources(fileId: string, optProjectId?: string): void {
+  public evictDeletedFileResources(
+    fileId: string,
+    optProjectId?: string,
+    extra?: { deletedDocIds?: readonly string[]; explicitPath?: string; isFolder?: boolean },
+  ): void {
     const effectiveProjectId = optProjectId || this.getActiveProjectId();
     this.projectFiles = executeEvictDeletedFileResources({
       fileId,
+      extraDeletedIds: extra?.deletedDocIds,
+      explicitPath: extra?.explicitPath,
+      isFolder: extra?.isFolder,
       effectiveProjectId,
       projectFiles: this.projectFiles,
       projectFilesByScope: this.projectFilesByScope,
@@ -281,12 +292,11 @@ export class WorkspaceCoordinator {
       const { folderPath: oldFolderPath } = splitVirtualPath(oldName);
       const { folderPath: newFolderPath, leafName: newLeafName } = splitVirtualPath(newName);
       const effectiveLeafName = newLeafName || newName;
-      const resolvedFullNewPath =
-        newFolderPath
-          ? normalizeVirtualPath(newName)
-          : oldFolderPath
-            ? joinVirtualPath(oldFolderPath, effectiveLeafName)
-            : effectiveLeafName;
+      const resolvedFullNewPath = newFolderPath
+        ? normalizeVirtualPath(newName)
+        : oldFolderPath
+          ? joinVirtualPath(oldFolderPath, effectiveLeafName)
+          : effectiveLeafName;
 
       await this.servicePort.renameNode(effectiveProjectId, itemId, {
         name:
@@ -301,7 +311,6 @@ export class WorkspaceCoordinator {
         type: 'filetree:updated',
         payload: { action: 'rename', itemId, oldName, newName: resolvedFullNewPath, local: true },
       });
-
       return true;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Rename error', err);
@@ -331,37 +340,23 @@ export class WorkspaceCoordinator {
       return false;
     }
 
-    const pausedTimerIds: string[] = [];
-    const timerCandidates = new Set<string>([fileId]);
-    if (fileObj?.docId) timerCandidates.add(fileObj.docId);
-    if (folderPrefix) {
-      for (const m of lruDocumentCache.getAllModels()) {
-        if (isUnderVirtualFolder(m.filePath, folderPrefix)) {
-          timerCandidates.add(m.fileId);
-        }
-      }
-    }
-    for (const cid of timerCandidates) {
-      if (sessionCoordinator.cancelPendingAutoSave(cid)) {
-        pausedTimerIds.push(cid);
-      }
-    }
+    const pausedTimerIds = pauseAutoSaveTimersBeforeDelete(fileId, fileObj, folderPrefix);
 
     try {
       await this.servicePort.deleteNode(effectiveProjectId, fileId);
-      this.evictDeletedFileResources(fileId, effectiveProjectId);
+      this.evictDeletedFileResources(fileId, effectiveProjectId, {
+        explicitPath: folderPrefix || undefined,
+        isFolder: Boolean(fileObj?.isFolder),
+      });
 
       editorCommandBus.dispatch({
         type: 'filetree:updated',
         payload: { action: 'delete', fileId, local: true },
       });
-
       this.notificationPort.notifySuccess('File moved to trash', `delete-file-${fileId}`);
       return true;
     } catch (err: unknown) {
-      for (const cid of pausedTimerIds) {
-        sessionCoordinator.resumeAutoSaveIfDirty(cid);
-      }
+      for (const cid of pausedTimerIds) sessionCoordinator.resumeAutoSaveIfDirty(cid);
       logger.error('[WorkspaceCoordinator] Delete error', err);
       this.notificationPort.notifyError(
         (err as Error)?.message || 'Failed to delete file',
@@ -374,25 +369,9 @@ export class WorkspaceCoordinator {
   public async ensureFolderHierarchyId(
     targetFolderId: string | null | undefined,
   ): Promise<{ id: string | null; path: string }> {
-    if (!targetFolderId) return { id: null, path: '' };
-    const virtualFolderPath = parseVirtualFolderId(targetFolderId);
-    if (virtualFolderPath === null) {
-      const folderObj = this.findProjectItem(targetFolderId);
-      const path = normalizeVirtualPath(
-        folderObj?.path || folderObj?.title || folderObj?.name || '',
-      );
-      return { id: targetFolderId, path };
-    }
-
-    const existingFolder = this.projectFiles.find((pf) => {
-      const pfPath = normalizeVirtualPath(pf.path || pf.title || pf.name || '');
-      return pfPath === virtualFolderPath && !pf.id.startsWith('folder:');
-    });
-    if (existingFolder?.id) {
-      return { id: existingFolder.nodeId || existingFolder.id, path: virtualFolderPath };
-    }
-
-    return { id: null, path: virtualFolderPath };
+    return resolveFolderHierarchyTarget(targetFolderId, this.projectFiles, (id) =>
+      this.findProjectItem(id),
+    );
   }
 
   public async moveItem(options: MoveItemOptions): Promise<boolean> {
@@ -407,7 +386,6 @@ export class WorkspaceCoordinator {
 
       const { id: resolvedTargetFolderId, path: targetFolderPrefix } =
         await this.ensureFolderHierarchyId(targetFolderId);
-
       const { leafName } = splitVirtualPath(oldPath);
       const computedDestPath =
         !resolvedTargetFolderId && targetFolderPrefix && leafName
@@ -420,8 +398,7 @@ export class WorkspaceCoordinator {
       })) as { path?: string; data?: { path?: string } } | null;
 
       const returnedPath = normalizeVirtualPath(moveRes?.data?.path || moveRes?.path || '');
-      const nextPath =
-        returnedPath || (leafName ? joinVirtualPath(targetFolderPrefix, leafName) : '');
+      const nextPath = returnedPath || (leafName ? joinVirtualPath(targetFolderPrefix, leafName) : '');
 
       if (nextPath && oldPath && nextPath !== normalizeVirtualPath(oldPath)) {
         this.cascadePathChange(effectiveProjectId, itemId, oldPath, nextPath);
@@ -438,7 +415,6 @@ export class WorkspaceCoordinator {
           local: true,
         },
       });
-
       return true;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Move error', err);
@@ -453,34 +429,8 @@ export class WorkspaceCoordinator {
   public async restoreFile(fileId: string, optProjectId?: string): Promise<unknown> {
     const effectiveProjectId = optProjectId || this.getActiveProjectId();
     try {
-      const res = (await this.servicePort.restoreFile(
-        fileId,
-        effectiveProjectId || undefined,
-      )) as {
-        page?: { id: string; title?: string; name?: string; content?: unknown; projectId?: string };
-        data?: { id: string; title?: string; name?: string; content?: unknown; projectId?: string };
-        id?: string;
-        title?: string;
-        name?: string;
-        content?: unknown;
-        projectId?: string;
-      } | null;
-      const page = res?.page || res?.data || res;
-
-      if (page) {
-        indexDocumentInWorkspace(
-          page.projectId || effectiveProjectId || '',
-          page.id || fileId,
-          page.title || page.name || 'restored.tex',
-          typeof page.content === 'string' ? page.content : '',
-        );
-      }
-
-      editorCommandBus.dispatch({
-        type: 'filetree:updated',
-        payload: { action: 'restore', fileId, page },
-      });
-
+      const res = await this.servicePort.restoreFile(fileId, effectiveProjectId || undefined);
+      applyRestoredFileToWorkspace(fileId, effectiveProjectId, res);
       this.notificationPort.notifySuccess('File restored', `restore-file-${fileId}`);
       return res;
     } catch (err: unknown) {
@@ -510,40 +460,18 @@ export class WorkspaceCoordinator {
       );
       const resolvedDocId = matchedProjectFile?.docId || matchedProjectFile?.id || fileId;
       this.storePort.setMainFile(resolvedFileName || fileId, resolvedDocId);
-
-      const isMatchingRootItem = (pf: {
-        id: string;
-        nodeId?: string;
-        docId?: string | null;
-      }) =>
-        pf.id === fileId ||
-        pf.nodeId === fileId ||
-        pf.docId === fileId ||
-        pf.id === resolvedDocId ||
-        pf.docId === resolvedDocId;
-
-      if (this.projectFiles.length > 0) {
-        this.projectFiles = this.projectFiles.map((pf) => ({
-          ...pf,
-          isRootDoc: isMatchingRootItem(pf),
-        }));
-      }
-      const scopedFiles = this.projectFilesByScope.get(effectiveProjectId);
-      if (scopedFiles && scopedFiles.length > 0) {
-        this.projectFilesByScope.set(
-          effectiveProjectId,
-          scopedFiles.map((pf) => ({
-            ...pf,
-            isRootDoc: isMatchingRootItem(pf),
-          })),
-        );
-      }
+      this.projectFiles = applyRootDocFlagToWorkspaceLists({
+        fileId,
+        resolvedDocId,
+        effectiveProjectId,
+        projectFiles: this.projectFiles,
+        projectFilesByScope: this.projectFilesByScope,
+      });
 
       editorCommandBus.dispatch({
         type: 'filetree:updated',
         payload: { action: 'set-root', fileId, local: true },
       });
-
       return true;
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Set main document error', err);
@@ -597,13 +525,21 @@ export class WorkspaceCoordinator {
     return this.projectFiles;
   }
 
-  public resetAllState(options: { skipFlush?: boolean; scopeId?: string } = {}): void {
+  public resetAllState(
+    options: { skipFlush?: boolean; scopeId?: string; wipeOfflineStorage?: boolean } = {},
+  ): void {
     this.projectFiles = [];
     this.projectFilesByScope.clear();
     this.lastIndexedProjectKey = '';
     this.lastIndexedFingerprint = '';
     sessionCoordinator.resetSession();
-    clearYjsProviderPool({ skipFlush: options.skipFlush ?? true });
+    clearYjsProviderPool({
+      skipFlush: options.skipFlush ?? true,
+      wipeData: options.wipeOfflineStorage,
+    });
+    if (options.wipeOfflineStorage) {
+      void wipeAllOfflineYjsDatabases();
+    }
     lruDocumentCache.discardAll();
     if (typeof usePageStore?.getState === 'function') {
       usePageStore.getState().resetPageState();

@@ -1,6 +1,11 @@
-import { StateEffect, StateField, Transaction } from '@codemirror/state';
+import { Annotation, StateEffect, StateField, Transaction } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type * as Y from 'yjs';
+import {
+  resolveAnchorSlice,
+  type AnchorResolutionResult,
+  type VerifiedAnchorSlice,
+} from '@/features/editor/domain/document/anchor-resolution';
 import type { PageSuggestion, TrackChangesViewMode } from '@/features/editor/domain/types/suggestion.types';
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import {
@@ -10,7 +15,13 @@ import {
 } from './anchor';
 
 export { decodeYjsAnchor, encodeYjsAnchor, resolveYjsAnchorRange };
-export type { TrackChangesViewMode };
+export type { AnchorResolutionResult, TrackChangesViewMode, VerifiedAnchorSlice };
+
+/**
+ * Explicit transaction annotation bypassing `reviewModeFilter` when applying
+ * authoritative or optimistic suggestion accept/reject splices.
+ */
+export const allowTrackChangesMutation = Annotation.define<boolean>();
 
 const LOCAL_SUGGESTION_PREFIX = 'sug-local-';
 
@@ -40,10 +51,14 @@ export interface RawSuggestion {
   authorName?: string;
   authorEmail?: string;
   fromIndex?: number;
+  fromOffset?: number;
   toIndex?: number;
+  toOffset?: number;
   fromLine?: number;
+  startLine?: number;
   fromColumn?: number;
   toLine?: number;
+  endLine?: number;
   toColumn?: number;
   anchorStart?: string;
   anchorEnd?: string;
@@ -71,6 +86,35 @@ export interface RawComment {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface SuggestionAnchorFields {
+  readonly type: PageSuggestion['type'];
+  readonly originalText: string;
+  readonly suggestedText: string;
+  readonly rawFrom?: number;
+  readonly rawTo?: number;
+  readonly fromLine?: number;
+  readonly fromColumn?: number;
+  readonly toLine?: number;
+  readonly toColumn?: number;
+  readonly anchorStart?: string | null;
+  readonly anchorEnd?: string | null;
+}
+
+export type SuggestionLike = PageSuggestion & {
+  readonly fromOffset?: number;
+  readonly toOffset?: number;
+  readonly startLine?: number;
+  readonly endLine?: number;
+};
+
+export type CommentLike = PageComment & {
+  readonly pageId?: string;
+  readonly projectId?: string;
+  readonly resolved?: boolean;
+  readonly fromIndex?: number;
+  readonly toIndex?: number;
+};
 
 export const setSuggestionsEffect = StateEffect.define<PageSuggestion[]>();
 export const setViewModeEffect = StateEffect.define<TrackChangesViewMode>();
@@ -106,13 +150,110 @@ export interface ReviewExtensionOptions {
   yDoc?: Y.Doc | null;
 }
 
+export function normalizeSuggestionAnchorFields(s: SuggestionLike): SuggestionAnchorFields {
+  return {
+    type: s.type,
+    originalText: s.originalText ?? '',
+    suggestedText: s.suggestedText ?? '',
+    rawFrom: s.fromIndex ?? s.fromOffset,
+    rawTo: s.toIndex ?? s.toOffset,
+    fromLine: s.startLine ?? s.fromLine,
+    fromColumn: s.fromColumn,
+    toLine: s.endLine ?? s.toLine,
+    toColumn: s.toColumn,
+    anchorStart: s.anchorStart,
+    anchorEnd: s.anchorEnd,
+  };
+}
+
+function isPageSuggestionRecord(input: PageSuggestion | RawSuggestion): input is PageSuggestion {
+  return 'author' in input && Boolean(input.author && typeof input.author === 'object');
+}
+
+function isPageCommentRecord(input: PageComment | RawComment): input is PageComment {
+  return 'author' in input && Boolean(input.author && typeof input.author === 'object');
+}
+
+function normalizeSuggestionRecord(raw: PageSuggestion | RawSuggestion): PageSuggestion {
+  if (isPageSuggestionRecord(raw)) {
+    return raw;
+  }
+  const nowIso = new Date().toISOString();
+  const type = raw.type || 'insert';
+  return {
+    id: raw.id,
+    pageId: raw.docId || raw.pageId || '',
+    projectId: raw.projectId || '',
+    groupId: raw.groupId,
+    type,
+    originalText: type === 'delete' ? (raw.text || raw.originalText || '') : (raw.originalText || ''),
+    suggestedText: type === 'insert' ? (raw.text || raw.suggestedText || '') : (raw.suggestedText || ''),
+    status: raw.status || 'pending',
+    createdAt: raw.createdAt || nowIso,
+    updatedAt: raw.updatedAt || raw.createdAt || nowIso,
+    author: {
+      id: raw.authorId || '',
+      name: raw.authorName || 'Collaborator',
+      email: raw.authorEmail || '',
+    },
+    authorId: raw.authorId || '',
+    fromIndex: raw.fromIndex ?? raw.fromOffset,
+    toIndex: raw.toIndex ?? raw.toOffset,
+    fromLine: raw.startLine ?? raw.fromLine ?? 1,
+    fromColumn: raw.fromColumn ?? 1,
+    toLine: raw.endLine ?? raw.toLine ?? 1,
+    toColumn: raw.toColumn ?? 1,
+    anchorStart: raw.anchorStart,
+    anchorEnd: raw.anchorEnd,
+    baseDocRev: raw.baseDocRev,
+  };
+}
+
+function normalizeCommentRecord(
+  raw: PageComment | RawComment,
+  doc: EditorView['state']['doc'],
+): CommentLike {
+  if (isPageCommentRecord(raw)) {
+    return raw;
+  }
+  const nowIso = new Date().toISOString();
+  const pageId = raw.docId || raw.pageId || '';
+  const calcLine =
+    typeof raw.fromIndex === 'number' && doc.length > 0
+      ? doc.lineAt(Math.max(0, Math.min(raw.fromIndex, doc.length))).number
+      : 1;
+  const line = raw.line || calcLine;
+  return {
+    id: raw.id,
+    pageId,
+    projectPageId: pageId,
+    page: pageId,
+    projectId: raw.projectId || '',
+    author: { id: raw.authorId || '', name: raw.authorName || 'Collaborator' },
+    authorId: raw.authorId || '',
+    content: raw.content || '',
+    line,
+    lineEnd: raw.lineEnd || line,
+    anchorStart: raw.anchorStart,
+    anchorEnd: raw.anchorEnd,
+    baseDocRev: raw.baseDocRev,
+    status: raw.status || (raw.resolved ? 'resolved' : 'open'),
+    resolved: Boolean(raw.resolved),
+    fromIndex: raw.fromIndex,
+    toIndex: raw.toIndex,
+    replies: raw.replies || [],
+    createdAt: raw.createdAt || nowIso,
+    updatedAt: raw.updatedAt || nowIso,
+  };
+}
+
 export function getSafeOffset(
   doc: EditorView['state']['doc'],
   lineNum?: number,
   colNum?: number,
   index?: number,
 ): number {
-  if (typeof index === 'number' && !isNaN(index)) {
+  if (typeof index === 'number' && !Number.isNaN(index)) {
     return Math.max(0, Math.min(index, doc.length));
   }
   if (!lineNum || doc.lines === 0) return 0;
@@ -124,7 +265,7 @@ export function getSafeOffset(
 
 export function resolveCommentRange(
   doc: EditorView['state']['doc'],
-  c: PageComment,
+  c: CommentLike,
   yDoc?: Y.Doc | null,
 ): { from: number; to: number; line: number } | null {
   if (doc.lines === 0) return null;
@@ -143,9 +284,8 @@ export function resolveCommentRange(
   }
 
   let lineNum = c.line;
-  const fromIndex = (c as typeof c & { fromIndex?: number }).fromIndex;
-  if (!lineNum && typeof fromIndex === 'number' && doc.length > 0) {
-    lineNum = doc.lineAt(Math.max(0, Math.min(fromIndex, doc.length))).number;
+  if (!lineNum && typeof c.fromIndex === 'number' && doc.length > 0) {
+    lineNum = doc.lineAt(Math.max(0, Math.min(c.fromIndex, doc.length))).number;
   }
   if (!lineNum) return null;
 
@@ -158,95 +298,80 @@ export function resolveCommentRange(
   };
 }
 
+/**
+ * Resolves a suggestion through the verified Anchor Resolution Chain
+ * (`YjsRelative` -> `ExactOffset` -> `LineWindowSubstring`), returning an explicit
+ * `AnchorResolutionResult` (`resolved` | `already_applied` | `ambiguous` | `orphaned`).
+ */
+export function resolveSuggestionAnchor(
+  doc: EditorView['state']['doc'],
+  s: SuggestionLike,
+  yDoc?: Y.Doc | null,
+): AnchorResolutionResult {
+  const fields = normalizeSuggestionAnchorFields(s);
+  const relativeRange =
+    yDoc && fields.anchorStart && fields.anchorEnd
+      ? resolveYjsAnchorRange(doc, yDoc, fields.anchorStart, fields.anchorEnd)
+      : null;
+
+  return resolveAnchorSlice({
+    doc,
+    expectedOriginal: fields.originalText,
+    expectedSuggested: fields.suggestedText,
+    preferSuggestedFirst: fields.type === 'insert',
+    allowZeroWidthInsert: fields.type === 'insert' && fields.originalText.length === 0,
+    searchScope: 'window',
+    relativeRange,
+    rawFromOffset: fields.rawFrom,
+    rawToOffset: fields.rawTo,
+    fromLine: fields.fromLine,
+    fromColumn: fields.fromColumn,
+    toLine: fields.toLine,
+    toColumn: fields.toColumn,
+    windowRadiusLines: 5,
+  });
+}
+
+/**
+ * Projects `resolveSuggestionAnchor` into CodeMirror `{ from, to }` coordinates.
+ * When target text was deleted by a collaborator (`orphaned` / `ambiguous`), returns
+ * a collapsed zero-width `{ from: safeAnchor, to: safeAnchor }` instead of fabricating
+ * `from + fallbackLen` over unrelated LaTeX.
+ */
 export function resolveSuggestionRange(
   doc: EditorView['state']['doc'],
-  s: PageSuggestion,
+  s: SuggestionLike,
   yDoc?: Y.Doc | null,
 ): { from: number; to: number } {
-  if (yDoc && s.anchorStart && s.anchorEnd) {
-    const anchored = resolveYjsAnchorRange(doc, yDoc, s.anchorStart, s.anchorEnd);
-    if (anchored && anchored.from < anchored.to) {
-      return anchored;
+  const result = resolveSuggestionAnchor(doc, s, yDoc);
+  if (result.status === 'resolved' || result.status === 'already_applied') {
+    return { from: result.slice.from, to: result.slice.to };
+  }
+
+  const fields = normalizeSuggestionAnchorFields(s);
+
+  // Legacy unindexed server insert fixtures specifying explicit [fromColumn, toColumn] span
+  if (
+    fields.type === 'insert' &&
+    fields.originalText.length === 0 &&
+    fields.rawFrom === undefined &&
+    fields.rawTo === undefined &&
+    !fields.anchorStart &&
+    !fields.anchorEnd &&
+    fields.fromLine !== undefined &&
+    fields.toLine !== undefined &&
+    fields.fromColumn !== undefined &&
+    fields.toColumn !== undefined
+  ) {
+    const lineFrom = getSafeOffset(doc, fields.fromLine, fields.fromColumn);
+    const lineTo = getSafeOffset(doc, fields.toLine, fields.toColumn);
+    if (lineFrom < lineTo && lineTo - lineFrom === fields.suggestedText.length) {
+      return { from: lineFrom, to: lineTo };
     }
   }
 
-  const cand = s as typeof s & {
-    fromIndex?: number;
-    fromOffset?: number;
-    toIndex?: number;
-    toOffset?: number;
-    startLine?: number;
-    endLine?: number;
-  };
-  const rawFrom = cand.fromIndex ?? cand.fromOffset;
-  const rawTo = cand.toIndex ?? cand.toOffset;
-
-  if (typeof rawFrom === 'number' && !isNaN(rawFrom) && typeof rawTo === 'number' && !isNaN(rawTo) && rawFrom < rawTo) {
-    return {
-      from: Math.max(0, Math.min(rawFrom, doc.length)),
-      to: Math.max(0, Math.min(rawTo, doc.length)),
-    };
-  }
-
-  const anchorFromLine = cand.startLine ?? s.fromLine;
-  const anchorToLine = cand.endLine ?? s.toLine;
-
-  if (anchorFromLine && anchorToLine && s.toColumn !== undefined) {
-    const f = getSafeOffset(doc, anchorFromLine, s.fromColumn, rawFrom);
-    const t = getSafeOffset(doc, anchorToLine, s.toColumn, rawTo);
-    if (f < t) return { from: f, to: t };
-  }
-
-  const candidates =
-    s.type === 'insert'
-      ? [s.suggestedText, s.originalText]
-      : [s.originalText, s.suggestedText];
-
-  if (anchorFromLine && doc.lines > 0) {
-    const safeLineNum = Math.max(1, Math.min(anchorFromLine, doc.lines));
-    const lineObj = doc.line(safeLineNum);
-    for (const text of candidates) {
-      if (text) {
-        const idx = lineObj.text.indexOf(text);
-        if (idx !== -1) {
-          return {
-            from: lineObj.from + idx,
-            to: lineObj.from + idx + text.length,
-          };
-        }
-      }
-    }
-
-    const safeEndLineNum = Math.max(safeLineNum, Math.min(anchorToLine ?? safeLineNum, doc.lines));
-    const minWindowLine = Math.max(1, safeLineNum - 5);
-    const maxWindowLine = Math.min(doc.lines, safeEndLineNum + 5);
-    const windowFrom = doc.line(minWindowLine).from;
-    const windowTo = doc.line(maxWindowLine).to;
-    const windowSlice = doc.sliceString(windowFrom, windowTo);
-
-    for (const text of candidates) {
-      if (text && text.length >= 3) {
-        const idx = windowSlice.indexOf(text);
-        if (idx !== -1) {
-          return {
-            from: windowFrom + idx,
-            to: Math.min(doc.length, windowFrom + idx + text.length),
-          };
-        }
-      }
-    }
-  }
-
-  const from = getSafeOffset(doc, anchorFromLine, s.fromColumn, rawFrom);
-  let to = getSafeOffset(doc, anchorToLine ?? anchorFromLine, s.toColumn, rawTo);
-  if (from === to) {
-    const fallbackLen =
-      (s.type === 'insert' ? s.suggestedText?.length : s.originalText?.length) ||
-      s.suggestedText?.length ||
-      1;
-    to = Math.min(doc.length, from + fallbackLen);
-  }
-  return { from, to };
+  const collapsedAnchor = getSafeOffset(doc, fields.fromLine, fields.fromColumn, fields.rawFrom);
+  return { from: collapsedAnchor, to: collapsedAnchor };
 }
 
 export const reviewStateField = StateField.define<ReviewExtensionConfig>({
@@ -283,65 +408,14 @@ export const reviewStateField = StateField.define<ReviewExtensionConfig>({
         if (effect.value.suggestions) {
           newSuggestions = effect.value.suggestions;
         } else if (effect.value.changes) {
-          newSuggestions = effect.value.changes.map((raw) => {
-            const c = raw as RawSuggestion;
-            return {
-              id: c.id,
-              pageId: c.docId || c.pageId || '',
-              projectId: c.projectId || '',
-              groupId: c.groupId,
-              type: c.type || 'insert',
-              originalText: c.type === 'delete' ? (c.text || '') : (c.originalText || ''),
-              suggestedText: c.type === 'insert' ? (c.text || '') : (c.suggestedText || ''),
-              status: c.status || 'pending',
-              createdAt: c.createdAt || new Date().toISOString(),
-              updatedAt: c.updatedAt || c.createdAt || new Date().toISOString(),
-              author: { id: c.authorId || '', name: c.authorName || 'Collaborator', email: c.authorEmail || '' },
-              authorId: c.authorId || '',
-              fromIndex: c.fromIndex,
-              toIndex: c.toIndex,
-              fromLine: c.fromLine || 1,
-              fromColumn: c.fromColumn || 1,
-              toLine: c.toLine || 1,
-              toColumn: c.toColumn || 1,
-              anchorStart: c.anchorStart,
-              anchorEnd: c.anchorEnd,
-              baseDocRev: c.baseDocRev,
-            } as PageSuggestion;
-          });
+          newSuggestions = effect.value.changes.map(normalizeSuggestionRecord);
         }
 
         let newComments = next.comments;
         if (effect.value.comments) {
-          newComments = effect.value.comments.map((raw) => {
-            const c = raw as RawComment;
-            const hasIndex = typeof c.fromIndex === 'number';
-            const calcLine = hasIndex && tr.state.doc.length > 0
-              ? tr.state.doc.lineAt(Math.min(c.fromIndex!, tr.state.doc.length)).number
-              : 1;
-            return {
-              id: c.id,
-              pageId: c.docId || c.pageId || '',
-              projectPageId: c.docId || c.pageId || '',
-              page: c.docId || c.pageId || '',
-              projectId: c.projectId || '',
-              author: { id: c.authorId || '', name: c.authorName || 'Collaborator' },
-              authorId: c.authorId || '',
-              content: c.content || '',
-              line: c.line || calcLine,
-              lineEnd: c.lineEnd || c.line || calcLine,
-              anchorStart: c.anchorStart,
-              anchorEnd: c.anchorEnd,
-              baseDocRev: c.baseDocRev,
-              status: c.status || (c.resolved ? 'resolved' : 'open'),
-              resolved: !!c.resolved,
-              fromIndex: c.fromIndex,
-              toIndex: c.toIndex,
-              replies: c.replies || [],
-              createdAt: c.createdAt || new Date().toISOString(),
-              updatedAt: c.updatedAt || new Date().toISOString(),
-            } as PageComment;
-          });
+          newComments = effect.value.comments.map((raw) =>
+            normalizeCommentRecord(raw, tr.state.doc),
+          );
         }
 
         next = {
@@ -357,21 +431,29 @@ export const reviewStateField = StateField.define<ReviewExtensionConfig>({
 
     if (tr.docChanged && !suggestionsReplaced && next.suggestions.length > 0) {
       const docLen = tr.newDoc.length;
-      next = {
-        ...next,
-        suggestions: next.suggestions.map((s) => {
-          if (typeof s.fromIndex !== 'number' || typeof s.toIndex !== 'number') {
-            return s;
-          }
-          const rawFrom = tr.changes.mapPos(Math.max(0, Math.min(s.fromIndex, tr.startState.doc.length)), 1);
-          const rawTo = tr.changes.mapPos(Math.max(0, Math.min(s.toIndex, tr.startState.doc.length)), -1);
-          return {
-            ...s,
-            fromIndex: Math.max(0, Math.min(rawFrom, docLen)),
-            toIndex: Math.max(Math.max(0, Math.min(rawFrom, docLen)), Math.min(rawTo, docLen)),
-          };
-        }),
-      };
+      const startLen = tr.startState.doc.length;
+      let didRemapAny = false;
+      const remapped = next.suggestions.map((s) => {
+        if (typeof s.fromIndex !== 'number' || typeof s.toIndex !== 'number') {
+          return s;
+        }
+        const rawFrom = tr.changes.mapPos(Math.max(0, Math.min(s.fromIndex, startLen)), 1);
+        const rawTo = tr.changes.mapPos(Math.max(0, Math.min(s.toIndex, startLen)), -1);
+        const nextFrom = Math.max(0, Math.min(rawFrom, docLen));
+        const nextTo = Math.max(nextFrom, Math.min(rawTo, docLen));
+        if (nextFrom === s.fromIndex && nextTo === s.toIndex) {
+          return s;
+        }
+        didRemapAny = true;
+        return {
+          ...s,
+          fromIndex: nextFrom,
+          toIndex: nextTo,
+        };
+      });
+      if (didRemapAny) {
+        next = { ...next, suggestions: remapped };
+      }
     }
 
     return next;

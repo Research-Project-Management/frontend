@@ -1,9 +1,11 @@
 /**
  * table-matrix.ts
  *
- * Pure domain utilities for LaTeX table generation, reverse-parsing,
+ * Pure domain utilities for LaTeX table generation, balanced-depth reverse-parsing,
  * and CSV/TSV/Excel delimited table import.
  */
+
+import { isEscapedAt, readBalancedGroup, stripLineComment } from './latex-scanner';
 
 export type TableAlignment = 'l' | 'c' | 'r';
 export type TableStyle = 'booktabs' | 'bordered' | 'minimal';
@@ -38,18 +40,24 @@ export interface TableGrid {
   wrapInTableEnv?: boolean;
 }
 
+function isProtectedLatexCell(trimmed: string): boolean {
+  return (
+    (trimmed.startsWith('$') && trimmed.endsWith('$')) ||
+    (trimmed.startsWith('\\(') && trimmed.endsWith('\\)')) ||
+    (trimmed.startsWith('\\[') && trimmed.endsWith('\\]')) ||
+    /^\\begin\{[a-zA-Z0-9*]+\}[\s\S]*\\end\{[a-zA-Z0-9*]+\}$/.test(trimmed)
+  );
+}
+
 function sanitizeTableCell(text: string): string {
   if (!text) return '';
   const trimmed = text.trim();
-  if (trimmed.startsWith('$') && trimmed.endsWith('$')) {
-    return trimmed;
-  }
+  if (isProtectedLatexCell(trimmed)) return trimmed;
   return trimmed.replace(
     /\\([%$#&_{}])|([\\&%$#_{}])/g,
     (match, alreadyEscaped: string | undefined, rawChar: string | undefined) => {
       if (alreadyEscaped) return match;
-      if (rawChar === '\\') return '\\textbackslash{}';
-      return `\\${rawChar}`;
+      return rawChar === '\\' ? '\\textbackslash{}' : `\\${rawChar}`;
     },
   );
 }
@@ -68,15 +76,11 @@ function unescapeTableCell(text: string): string {
     .trim();
 }
 
-function resolveEffectiveBorders(
-  style: TableStyle,
-  borders?: TableBorderConfig,
-): TableBorderConfig {
+function resolveEffectiveBorders(style: TableStyle, borders?: TableBorderConfig): TableBorderConfig {
   if (borders) return borders;
-  if (style === 'bordered') {
-    return { outer: true, innerHorizontal: true, innerVertical: true };
-  }
-  return { outer: false, innerHorizontal: false, innerVertical: false };
+  return style === 'bordered'
+    ? { outer: true, innerHorizontal: true, innerVertical: true }
+    : { outer: false, innerHorizontal: false, innerVertical: false };
 }
 
 function buildRowLatex(
@@ -101,12 +105,8 @@ function buildRowLatex(
         const leftPipe = c === 0 && effectiveBorders.outer ? '|' : '';
         const rightPipe =
           c + span < cols
-            ? effectiveBorders.innerVertical
-              ? '|'
-              : ''
-            : effectiveBorders.outer
-              ? '|'
-              : '';
+            ? effectiveBorders.innerVertical ? '|' : ''
+            : effectiveBorders.outer ? '|' : '';
         cellsOut.push(`\\multicolumn{${span}}{${leftPipe}${align}${rightPipe}}{${cellText}}`);
         c += span;
         continue;
@@ -119,9 +119,6 @@ function buildRowLatex(
   return `    ${cellsOut.join(' & ')} \\\\\n`;
 }
 
-/**
- * Generates clean, production-ready LaTeX table code.
- */
 export function generateLatexTable(grid: TableGrid): string {
   const {
     rows,
@@ -147,164 +144,263 @@ export function generateLatexTable(grid: TableGrid): string {
     !effectiveBorders.innerVertical &&
     !effectiveBorders.innerHorizontal;
 
-  // Build column alignment specifier
   const alignChars = Array.from({ length: cols }, (_, i) => alignments[i] || 'c');
-  const leftPipe = effectiveBorders.outer ? '|' : '';
-  const rightPipe = effectiveBorders.outer ? '|' : '';
+  const outerPipe = effectiveBorders.outer ? '|' : '';
   const innerPipe = effectiveBorders.innerVertical ? '|' : '';
-  const colSpec = `${leftPipe}${alignChars.join(innerPipe)}${rightPipe}`;
+  const colSpec = `${outerPipe}${alignChars.join(innerPipe)}${outerPipe}`;
 
   let body = '';
-
-  // 1. Header row (row index -1 for merge lookup)
   if (hasHeaderRow && headers && headers.length > 0) {
     body += buildRowLatex(headers, -1, cols, alignments, merges, effectiveBorders);
-
-    if (useBooktabsRules) {
-      body += `    \\midrule\n`;
-    } else if (effectiveBorders.innerHorizontal) {
-      body += `    \\hline\n`;
-    }
+    if (useBooktabsRules) body += '    \\midrule\n';
+    else if (effectiveBorders.innerHorizontal) body += '    \\hline\n';
   }
 
-  // 2. Data rows
   const actualRows = Math.max(rows, data.length);
   for (let r = 0; r < actualRows; r++) {
-    const rowData = data[r] || [];
-    body += buildRowLatex(rowData, r, cols, alignments, merges, effectiveBorders);
-
-    if (effectiveBorders.innerHorizontal && r < actualRows - 1) {
-      body += `    \\hline\n`;
-    }
+    body += buildRowLatex(data[r] || [], r, cols, alignments, merges, effectiveBorders);
+    if (effectiveBorders.innerHorizontal && r < actualRows - 1) body += '    \\hline\n';
   }
 
   const tabIndent = wrapInTableEnv ? '  ' : '';
   let tabular = `${tabIndent}\\begin{tabular}{${colSpec}}\n`;
-
-  if (useBooktabsRules) {
-    tabular += `    \\toprule\n`;
-  } else if (effectiveBorders.outer) {
-    tabular += `    \\hline\n`;
-  }
-
+  if (useBooktabsRules) tabular += '    \\toprule\n';
+  else if (effectiveBorders.outer) tabular += '    \\hline\n';
   tabular += body;
-
-  if (useBooktabsRules) {
-    tabular += `    \\bottomrule\n`;
-  } else if (effectiveBorders.outer) {
-    tabular += `    \\hline\n`;
-  }
-
+  if (useBooktabsRules) tabular += '    \\bottomrule\n';
+  else if (effectiveBorders.outer) tabular += '    \\hline\n';
   tabular += `${tabIndent}\\end{tabular}\n`;
 
-  if (!wrapInTableEnv) {
-    return tabular;
-  }
+  if (!wrapInTableEnv) return tabular;
 
-  // Wrap in table float environment
   const trimmedCaption = caption.trim();
   const trimmedLabel = label.trim();
   let result = `\\begin{table}[${placement}]\n`;
-  if (centering) {
-    result += `  \\centering\n`;
-  }
+  if (centering) result += '  \\centering\n';
   if (trimmedCaption) {
     result += `  \\caption{${trimmedCaption}}\n`;
-    if (trimmedLabel) {
-      result += `  \\label{${trimmedLabel}}\n`;
-    }
+    if (trimmedLabel) result += `  \\label{${trimmedLabel}}\n`;
   }
-
-  result += tabular;
-  result += `\\end{table}\n`;
-
-  return result;
+  return `${result}${tabular}\\end{table}\n`;
 }
 
 function extractBalancedArg(text: string, prefixRe: RegExp): string {
   const m = prefixRe.exec(text);
   if (!m) return '';
-  const openIdx = m.index + m[0].length - 1;
-  if (text[openIdx] !== '{') return '';
+  return readBalancedGroup(text, m.index + m[0].length - 1)?.inner.trim() ?? '';
+}
+
+function skipWs(source: string, index: number): number {
+  let k = index;
+  while (k < source.length && /\s/.test(source[k]!)) k++;
+  return k;
+}
+
+function extractTabularSpecAndBody(latex: string): { spec: string; body: string } | null {
+  const beginMatch = /\\begin\{(tabular\*?)\}/.exec(latex);
+  if (!beginMatch) return null;
+  const envName = beginMatch[1]!;
+  let cursor = skipWs(latex, beginMatch.index + beginMatch[0].length);
+
+  if (envName === 'tabular*' && latex[cursor] === '{') {
+    const widthGrp = readBalancedGroup(latex, cursor);
+    if (!widthGrp) return null;
+    cursor = skipWs(latex, widthGrp.closeIndex + 1);
+  }
+  if (latex[cursor] === '[') {
+    const posGrp = readBalancedGroup(latex, cursor);
+    if (!posGrp) return null;
+    cursor = skipWs(latex, posGrp.closeIndex + 1);
+  }
+  if (latex[cursor] !== '{') return null;
+
+  const specGroup = readBalancedGroup(latex, cursor);
+  if (!specGroup) return null;
+  const bodyStart = specGroup.closeIndex + 1;
+
   let depth = 1;
-  let i = openIdx + 1;
-  while (i < text.length && depth > 0) {
-    if (text[i] === '\\') {
+  const envTokenRe = /\\(begin|end)\{(tabular\*?)\}/g;
+  envTokenRe.lastIndex = bodyStart;
+  let tok: RegExpExecArray | null;
+  while ((tok = envTokenRe.exec(latex)) !== null) {
+    if (isEscapedAt(latex, tok.index) || tok[2] !== envName) continue;
+    depth += tok[1] === 'begin' ? 1 : -1;
+    if (depth === 0) {
+      return { spec: specGroup.inner.trim(), body: latex.slice(bodyStart, tok.index) };
+    }
+  }
+  return null;
+}
+
+function parseColumnAlignments(spec: string): {
+  alignments: TableAlignment[];
+  outerVertical: boolean;
+  innerVertical: boolean;
+} {
+  const alignments: TableAlignment[] = [];
+  let sawLeadingPipe = false;
+  let sawInnerPipe = false;
+  let pendingPipeAfterCol = false;
+
+  const recordCol = (align: TableAlignment) => {
+    if (pendingPipeAfterCol) {
+      sawInnerPipe = true;
+      pendingPipeAfterCol = false;
+    }
+    alignments.push(align);
+  };
+
+  const walk = (input: string): void => {
+    let i = 0;
+    while (i < input.length) {
+      const ch = input[i]!;
+      if (/\s/.test(ch)) {
+        i++;
+      } else if (ch === '|') {
+        if (alignments.length === 0) sawLeadingPipe = true;
+        else pendingPipeAfterCol = true;
+        i++;
+      } else if (ch === '@' || ch === '!' || ch === '>' || ch === '<') {
+        const k = skipWs(input, i + 1);
+        const grp = input[k] === '{' ? readBalancedGroup(input, k) : null;
+        i = grp ? grp.closeIndex + 1 : k;
+      } else if (ch === '*') {
+        const k1 = skipWs(input, i + 1);
+        const countGrp = input[k1] === '{' ? readBalancedGroup(input, k1) : null;
+        if (!countGrp) {
+          i = k1;
+          continue;
+        }
+        const k2 = skipWs(input, countGrp.closeIndex + 1);
+        const subGrp = input[k2] === '{' ? readBalancedGroup(input, k2) : null;
+        if (!subGrp) {
+          i = k2;
+          continue;
+        }
+        i = subGrp.closeIndex + 1;
+        const repeat = Math.max(0, Math.min(64, Number.parseInt(countGrp.inner.trim(), 10) || 0));
+        for (let r = 0; r < repeat; r++) walk(subGrp.inner);
+      } else if (ch === 'p' || ch === 'm' || ch === 'b' || ch === 'X') {
+        recordCol('l');
+        const k = skipWs(input, i + 1);
+        const widthGrp = input[k] === '{' ? readBalancedGroup(input, k) : null;
+        i = widthGrp ? widthGrp.closeIndex + 1 : k;
+      } else if (ch === 'l' || ch === 'c' || ch === 'r') {
+        recordCol(ch);
+        i++;
+      } else if (ch === '{') {
+        const skipped = readBalancedGroup(input, i);
+        i = skipped ? skipped.closeIndex + 1 : i + 1;
+      } else {
+        i++;
+      }
+    }
+  };
+
+  walk(spec);
+  return {
+    alignments,
+    outerVertical: sawLeadingPipe || pendingPipeAfterCol,
+    innerVertical: sawInnerPipe,
+  };
+}
+
+function splitAtTopLevel(source: string, mode: 'rows' | 'cells'): string[] {
+  const parts: string[] = [];
+  let segStart = 0;
+  let braceDepth = 0;
+  let envDepth = 0;
+  let i = 0;
+
+  while (i < source.length) {
+    const ch = source[i]!;
+    if (ch === '\\' && !isEscapedAt(source, i)) {
+      if (mode === 'rows' && source[i + 1] === '\\' && braceDepth === 0 && envDepth === 0) {
+        parts.push(source.slice(segStart, i));
+        i += 2;
+        if (source[i] === '*') i++;
+        let k = i;
+        while (k < source.length && (source[k] === ' ' || source[k] === '\t')) k++;
+        if (source[k] === '[') {
+          const optGrp = readBalancedGroup(source, k);
+          if (optGrp) i = optGrp.closeIndex + 1;
+        }
+        segStart = i;
+        continue;
+      }
+      const envMatch = /^\\(begin|end)\s*\{[^}]+\}/.exec(source.slice(i));
+      if (envMatch) {
+        envDepth += envMatch[1] === 'begin' ? 1 : Math.max(-envDepth, -1);
+        i += envMatch[0].length;
+        continue;
+      }
       i += 2;
       continue;
     }
-    if (text[i] === '{') depth++;
-    else if (text[i] === '}') depth--;
+
+    if (mode === 'cells' && ch === '&' && !isEscapedAt(source, i) && braceDepth === 0 && envDepth === 0) {
+      parts.push(source.slice(segStart, i));
+      i++;
+      segStart = i;
+      continue;
+    }
+
+    if (ch === '{' && !isEscapedAt(source, i)) braceDepth++;
+    else if (ch === '}' && !isEscapedAt(source, i)) braceDepth = Math.max(0, braceDepth - 1);
     i++;
   }
-  return depth === 0 ? text.slice(openIdx + 1, i - 1).trim() : '';
+
+  parts.push(source.slice(segStart));
+  return parts;
 }
 
-/**
- * Parses LaTeX table or tabular environment into a structured TableGrid.
- */
+function unwrapPairedMacroArgs(cellText: string, macroName: 'multicolumn' | 'multirow'): {
+  firstArg: string;
+  thirdArg: string;
+} | null {
+  const prefix = new RegExp(`^\\\\${macroName}\\s*\\{`).exec(cellText);
+  if (!prefix) return null;
+  const g1 = readBalancedGroup(cellText, prefix[0].length - 1);
+  if (!g1) return null;
+  const k1 = skipWs(cellText, g1.closeIndex + 1);
+  const g2 = cellText[k1] === '{' ? readBalancedGroup(cellText, k1) : null;
+  if (!g2) return null;
+  const k2 = skipWs(cellText, g2.closeIndex + 1);
+  const g3 = cellText[k2] === '{' ? readBalancedGroup(cellText, k2) : null;
+  if (!g3 || cellText.slice(g3.closeIndex + 1).trim().length > 0) return null;
+  return { firstArg: g1.inner.trim(), thirdArg: g3.inner.trim() };
+}
+
 export function parseLatexTabular(latex: string): TableGrid | null {
   if (!latex || typeof latex !== 'string') return null;
 
-  const tabularMatch = latex.match(
-    /\\begin\{tabular\*?\}(?:\[[^\]]*\])?\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}([\s\S]*?)\\end\{tabular\*?\}/
-  );
+  const extracted = extractTabularSpecAndBody(latex);
+  if (!extracted) return null;
 
-  if (!tabularMatch) return null;
+  const rawAlignSpec = extracted.spec;
+  const rawBody = extracted.body.split('\n').map(stripLineComment).join('\n');
 
-  const rawAlignSpec = tabularMatch[1].trim();
-  const rawBodyWithComments = tabularMatch[2];
-  // Strip LaTeX line comments inside tabular body while preserving escaped \%
-  const rawBody = rawBodyWithComments.replace(/(^|[^\\])%.*$/gm, '$1');
-
-  // Extract caption & label if wrapped in \begin{table} (supports nested braces in \caption)
   const caption = extractBalancedArg(latex, /\\caption\*?(?:\s*\[[^\]]*\])?\s*\{/);
-
-  const labelMatch = latex.match(/\\label\{([^}]+)\}/);
-  const label = labelMatch ? labelMatch[1].trim() : '';
-
-  const placementMatch = latex.match(/\\begin\{table\*?\}(?:\[([^\]]*)\])/);
-  const placement = placementMatch ? placementMatch[1] : 'htbp';
-
+  const label = latex.match(/\\label\{([^}]+)\}/)?.[1]?.trim() ?? '';
+  const placement = latex.match(/\\begin\{table\*?\}(?:\[([^\]]*)\])/)?.[1] ?? 'htbp';
   const centering = /\\centering|\\begin\{center\}/.test(latex);
 
-  // Determine style and column alignments
-  const isBordered = rawAlignSpec.includes('|');
   const hasBooktabs = /\\(toprule|midrule|bottomrule|cmidrule|specialrule)/.test(rawBody);
-  const style: TableStyle = hasBooktabs
-    ? 'booktabs'
-    : isBordered
-    ? 'bordered'
-    : 'minimal';
+  const style: TableStyle = hasBooktabs ? 'booktabs' : rawAlignSpec.includes('|') ? 'bordered' : 'minimal';
 
-  // Extract alignments: strip |, @{}, !{}, >{}, <{}, p{...}
-  const cleanAligns = rawAlignSpec
-    .replace(/\|/g, '')
-    .replace(/[@!<>]\{[^{}]*\}/g, '');
-  const alignments: TableAlignment[] = [];
-  for (const char of cleanAligns) {
-    if (char === 'l' || char === 'c' || char === 'r') {
-      alignments.push(char);
-    }
-  }
-
-  // Split rows by \\ (ignoring optional spacing like \\[...])
-  const rawRows = rawBody.split(/\\\\(?:\s*\[[^\]]*\])?/);
+  const { alignments, outerVertical, innerVertical } = parseColumnAlignments(rawAlignSpec);
+  const rawRows = splitAtTopLevel(rawBody, 'rows');
 
   const parsedRows: string[][] = [];
   const rawMergesByParsedRow: Array<Array<{ col: number; colSpan: number }>> = [];
   let detectedHeader = false;
 
   for (let i = 0; i < rawRows.length; i++) {
-    const rawRow = rawRows[i].trim();
+    const rawRow = rawRows[i]!.trim();
     if (!rawRow) continue;
 
-    // Strip horizontal rules and spacing commands
     const cleanRow = rawRow
-      .replace(/\\toprule/g, '')
-      .replace(/\\midrule/g, '')
-      .replace(/\\bottomrule/g, '')
-      .replace(/\\hline/g, '')
+      .replace(/\\(?:toprule|midrule|bottomrule|hline)/g, '')
       .replace(/\\cline\{[^}]*\}/g, '')
       .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, '')
       .replace(/\\specialrule\{[^}]*\}\{[^}]*\}\{[^}]*\}/g, '')
@@ -314,41 +410,35 @@ export function parseLatexTabular(latex: string): TableGrid | null {
 
     if (!cleanRow) continue;
 
-    // Split cells by unescaped & and expand \multicolumn / unwrap \multirow
-    const rawCells = cleanRow.split(/(?<!\\)&/);
     const cells: string[] = [];
     const rowMerges: Array<{ col: number; colSpan: number }> = [];
-    for (const rawCell of rawCells) {
+
+    for (const rawCell of splitAtTopLevel(cleanRow, 'cells')) {
       let cellText = rawCell.trim();
       let colSpan = 1;
 
-      const multiColMatch = cellText.match(/^\\multicolumn\s*\{\s*(\d+)\s*\}\s*\{[^}]*\}\s*\{([\s\S]*)\}$/);
-      if (multiColMatch) {
-        colSpan = Math.max(1, parseInt(multiColMatch[1], 10) || 1);
-        cellText = multiColMatch[2].trim();
+      const multiCol = unwrapPairedMacroArgs(cellText, 'multicolumn');
+      if (multiCol) {
+        colSpan = Math.max(1, Number.parseInt(multiCol.firstArg, 10) || 1);
+        cellText = multiCol.thirdArg;
+      }
+      const multiRow = unwrapPairedMacroArgs(cellText, 'multirow');
+      if (multiRow) {
+        cellText = multiRow.thirdArg.replace(/\\vspace\{[^}]*\}/g, '').trim();
       }
 
-      const multiRowMatch = cellText.match(/^\\multirow\s*\{\s*\d+\s*\}\s*\{[^}]*\}\s*\{([\s\S]*)\}$/);
-      if (multiRowMatch) {
-        cellText = multiRowMatch[1].replace(/\\vspace\{[^}]*\}/g, '').trim();
-      }
-
-      if (colSpan > 1) {
-        rowMerges.push({ col: cells.length, colSpan });
-      }
+      if (colSpan > 1) rowMerges.push({ col: cells.length, colSpan });
       cells.push(unescapeTableCell(cellText));
-      for (let s = 1; s < colSpan; s++) {
-        cells.push('');
-      }
+      for (let s = 1; s < colSpan; s++) cells.push('');
     }
+
     parsedRows.push(cells);
     rawMergesByParsedRow.push(rowMerges);
 
-    // If the raw row or the next row had midrule/cmidrule/hline after first line, it has a header
     if (
       parsedRows.length === 1 &&
       (/\\(midrule|cmidrule|hline)/.test(rawRow) ||
-        (i + 1 < rawRows.length && /\\(midrule|cmidrule|hline)/.test(rawRows[i + 1])))
+        (i + 1 < rawRows.length && /\\(midrule|cmidrule|hline)/.test(rawRows[i + 1]!)))
     ) {
       detectedHeader = true;
     }
@@ -356,60 +446,32 @@ export function parseLatexTabular(latex: string): TableGrid | null {
 
   if (parsedRows.length === 0) return null;
 
-  const cols = Math.max(
-    alignments.length,
-    ...parsedRows.map((r) => r.length),
-    1
-  );
-
-  // Fill in missing alignments if needed
-  while (alignments.length < cols) {
-    alignments.push('c');
-  }
+  const cols = Math.max(alignments.length, ...parsedRows.map((r) => r.length), 1);
+  while (alignments.length < cols) alignments.push('c');
 
   const hasHeader = Boolean(detectedHeader || (parsedRows.length > 1 && hasBooktabs));
-  let headers: string[] = [];
-  let data: string[][] = [];
   const merges: TableCellMerge[] = [];
+  const padRow = (row: string[]) => Array.from({ length: cols }, (_, c) => row[c] || '');
+
+  const headers = hasHeader ? padRow(parsedRows[0]!) : Array.from({ length: cols }, () => '');
+  const data = (hasHeader ? parsedRows.slice(1) : parsedRows).map(padRow);
 
   if (hasHeader) {
-    headers = Array.from({ length: cols }, (_, c) => parsedRows[0][c] || '');
-    for (const m of rawMergesByParsedRow[0] || []) {
-      merges.push({ row: -1, col: m.col, colSpan: m.colSpan });
-    }
-    data = parsedRows.slice(1).map((row) =>
-      Array.from({ length: cols }, (_, c) => row[c] || '')
-    );
+    for (const m of rawMergesByParsedRow[0] || []) merges.push({ row: -1, col: m.col, colSpan: m.colSpan });
     rawMergesByParsedRow.slice(1).forEach((list, rIdx) => {
-      for (const m of list) {
-        merges.push({ row: rIdx, col: m.col, colSpan: m.colSpan });
-      }
+      for (const m of list) merges.push({ row: rIdx, col: m.col, colSpan: m.colSpan });
     });
   } else {
-    headers = Array.from({ length: cols }, () => '');
-    data = parsedRows.map((row) =>
-      Array.from({ length: cols }, (_, c) => row[c] || '')
-    );
     rawMergesByParsedRow.forEach((list, rIdx) => {
-      for (const m of list) {
-        merges.push({ row: rIdx, col: m.col, colSpan: m.colSpan });
-      }
+      for (const m of list) merges.push({ row: rIdx, col: m.col, colSpan: m.colSpan });
     });
   }
 
-  const trimmedSpec = rawAlignSpec.replace(/[@!<>]\{[^{}]*\}/g, '').trim();
-  const outerVertical = trimmedSpec.startsWith('|') || trimmedSpec.endsWith('|');
-  const innerSpec = trimmedSpec.replace(/^\|+|\|+$/g, '');
-  const innerVertical = innerSpec.includes('|');
   const hasHline = /\\hline/.test(rawBody);
   const borders: TableBorderConfig =
     style === 'bordered'
       ? { outer: true, innerHorizontal: true, innerVertical: true }
-      : {
-          outer: outerVertical || (hasHline && !hasBooktabs),
-          innerHorizontal: hasHline,
-          innerVertical,
-        };
+      : { outer: outerVertical || (hasHline && !hasBooktabs), innerHorizontal: hasHline, innerVertical };
 
   return {
     rows: data.length,
@@ -429,16 +491,11 @@ export function parseLatexTabular(latex: string): TableGrid | null {
   };
 }
 
-/**
- * Parses TSV (Excel/Google Sheets) or CSV text into headers and data grid.
- */
 export function parseDelimitedTextToGrid(
   text: string,
-  hasHeaderRow: boolean = true
+  hasHeaderRow: boolean = true,
 ): { headers: string[]; data: string[][]; cols: number; rows: number } {
-  if (!text || !text.trim()) {
-    return { headers: [], data: [], cols: 0, rows: 0 };
-  }
+  if (!text || !text.trim()) return { headers: [], data: [], cols: 0, rows: 0 };
 
   const sampleLine = text.split(/\r?\n/)[0] || '';
   let delimiter = '\t';
@@ -452,12 +509,10 @@ export function parseDelimitedTextToGrid(
     if (delimiter === ',') {
       const regex = /(?:,|\n|^)("(?:(?:"")*[^"]*)*"|[^",\n]*|(?:\n|$))/g;
       const entries: string[] = [];
-      let match;
+      let match: RegExpExecArray | null;
       while ((match = regex.exec(line)) !== null) {
         let val = match[1] ?? '';
-        if (val.startsWith('"') && val.endsWith('"')) {
-          val = val.slice(1, -1).replace(/""/g, '"');
-        }
+        if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1).replace(/""/g, '"');
         entries.push(val.trim());
         if (match.index + match[0].length >= line.length) break;
       }
@@ -467,29 +522,13 @@ export function parseDelimitedTextToGrid(
   });
 
   const cols = Math.max(...rows.map((r) => r.length), 1);
-
-  // Normalize row lengths
   const normalized = rows.map((r) => {
     const row = [...r];
     while (row.length < cols) row.push('');
     return row;
   });
 
-  let headers: string[] = [];
-  let data: string[][] = [];
-
-  if (hasHeaderRow && normalized.length > 0) {
-    headers = normalized[0];
-    data = normalized.slice(1);
-  } else {
-    headers = Array.from({ length: cols }, () => '');
-    data = normalized;
-  }
-
-  return {
-    headers,
-    data,
-    cols,
-    rows: data.length,
-  };
+  const headers = hasHeaderRow && normalized.length > 0 ? normalized[0]! : Array.from({ length: cols }, () => '');
+  const data = hasHeaderRow && normalized.length > 0 ? normalized.slice(1) : normalized;
+  return { headers, data, cols, rows: data.length };
 }

@@ -2,12 +2,11 @@
  * provider.ts
  *
  * Real-Time Socket.IO & Yjs Collaboration Provider for Flux (Overleaf Parity).
- * Connects CodeMirror 6 (via y-codemirror.next) to Backend PagesGateway (/pages)
- * backed by Redis horizontal room fan-out.
+ * Powered by `SyncSessionMachine` (GoF State) and `OutboxBatcher` (Deep Module).
  */
 
 import * as Y from 'yjs';
-import { IndexeddbPersistence } from 'y-indexeddb';
+import type { IndexeddbPersistence } from 'y-indexeddb';
 import { Awareness, removeAwarenessStates } from 'y-protocols/awareness';
 import { type Socket } from 'socket.io-client';
 import { logger } from '@/shared/lib/logger';
@@ -15,95 +14,62 @@ import { subscribeNetworkStatus } from '@/shared/lib/network';
 import type { IEditorCommandBus } from '@/features/editor/core/bus/command-bus.port';
 import { getAuthorColor } from '@/features/editor/domain/collaboration/author-display';
 import type { CollaborationPresence } from '../pages/types';
+import { type YjsCrossTabBridge, type CrossTabProviderRole } from './cross-tab';
 import {
-  type YjsCrossTabBridge,
-  type CrossTabProviderRole,
-} from './cross-tab';
-import {
-  buildLineStartsIndex,
-  getOffsetFromRowCol,
-  getRowColFromOffset,
-  applyTextDiff,
-  applyBinarySyncFrame,
-  type CollaboratorUser,
-  type ConnectionStatus,
-  type CompileProgressPayload,
-  type DocContentUpdatedPayload,
-  type RemoteCursorSelection,
-  type RemoteCursorData,
-  type RemotePresencePayload,
-  type RemoteCursorPayload,
-  type RemoteUserJoinedPayload,
+  buildLineStartsIndex, applyBinarySyncFrame, notifyRealtimeDocEvicted,
+  type CollaboratorUser, type ConnectionStatus, type DocEvictionReason,
+  type ExternalLineCoordinateResolver, type RemoteCursorSelection,
+  type RemotePresencePayload, type RemoteCursorPayload, type RemoteUserJoinedPayload,
   type YjsSocketIOProviderOptions,
 } from './awareness-sync';
 import {
-  createCrossTabBridgeForProvider,
-  createRealtimeSocketInstance,
-  dispatchInboundServerEventHelper,
-  emitSocketDisconnectAndLeave,
-  registerProviderSocketListeners,
-  resolveCrossTabTransportConfig,
+  createCrossTabBridgeForProvider, createRealtimeSocketInstance, dispatchInboundServerEventHelper,
+  emitSocketDisconnectAndLeave, notifyRealtimeDocSizeLimitExceeded,
+  registerProviderSocketListeners, resolveCrossTabTransportConfig,
+  syncPermanentAuthRejectionToWorkspace,
 } from './inbound-events';
 import {
-  emitMergedUpdatesBatch,
-  executeInitiateYjsSync,
-  swapDocAndAwarenessAfterRebuild,
-  type ServerRebuildContext,
+  applySyncStep2Safely, applySyncUpdateWithRawFallback, bindLocalYjsDocUpdateListener,
+  createIndexeddbPersistenceForDoc, disposeIndexeddbPersistence, executeInitiateYjsSync,
+  extractAuthErrorCode, isNonRetryableSyncRejection, notifyListenerSet,
+  swapDocAndAwarenessAfterRebuild, type ServerRebuildContext,
 } from './server-rebuild';
 import {
-  CursorBroadcastThrottler,
-  extractNextLocalCursor,
-  handleInitialDocPresenceHelper,
-  handleRemoteCursorHelper,
-  handleUserJoinedHelper,
-  handleUserLeftHelper,
-  type CursorPresenceHost,
+  bindLocalAwarenessCursorListener, CursorBroadcastThrottler, extractNextLocalCursor,
+  handleInitialDocPresenceHelper, handleRemoteCursorHelper, handleUserJoinedHelper,
+  handleUserLeftHelper, type CursorPresenceHost,
 } from './cursor-presence';
+import {
+  canEnqueueLocalDocUpdate, canJoinDocRoom, shouldEmitDocLeaveOnDestroy,
+  SyncSessionMachine, type SyncSessionState,
+} from './sync-session.machine';
+import { OutboxBatcher } from './outbox-batcher';
+import { buildYjsIdbName } from './yjs-idb-janitor';
 
-export {
-  buildLineStartsIndex,
-  getOffsetFromRowCol,
-  getRowColFromOffset,
-  applyTextDiff,
-  type CollaboratorUser,
-  type ConnectionStatus,
-  type CompileProgressPayload,
-  type DocContentUpdatedPayload,
-  type RemoteCursorSelection,
-  type RemoteCursorData,
-  type RemotePresencePayload,
-  type RemoteCursorPayload,
-  type RemoteUserJoinedPayload,
-  type YjsSocketIOProviderOptions,
-};
+export * from './awareness-sync';
 
 export class YjsSocketIOProvider {
-  /** Mutable: replaced when rebuilding from the server (see onDocReplaced). */
   public doc: Y.Doc;
   public yText: Y.Text;
   public awareness: Awareness;
   public readonly spaceId: string;
   public readonly pageId: string;
-
   public status: ConnectionStatus = 'connecting';
-  public isSynced: boolean = false;
+  public isSynced = false;
 
   private socket: Socket | null = null;
   private options: YjsSocketIOProviderOptions;
   private commandBus?: IEditorCommandBus;
   private socketToClientIdMap = new Map<string, number>();
   private collaboratorsMap = new Map<string, CollaborationPresence>();
-  private destroyed = false;
   private lastEmittedCoords: { row: number; col: number } | null = null;
-  private pendingUpdates: Uint8Array[] = [];
-  private updateBatchTimer: ReturnType<typeof setTimeout> | null = null;
-  private updateRetryTimer: ReturnType<typeof setTimeout> | null = null;
-  private updateRetryAttempt = 0;
+  private readonly sessionMachine = new SyncSessionMachine();
+  private readonly outbox: OutboxBatcher;
   private readonly cursorThrottler = new CursorBroadcastThrottler();
   private networkUnsubscriber: (() => void) | null = null;
   private cachedText: string | null = null;
   private cachedLineStarts: number[] | null = null;
-  private isEvicted = false;
+  private coordinateResolver: ExternalLineCoordinateResolver | null = null;
   private crossTabBridge: YjsCrossTabBridge | null = null;
   private indexeddbPersistence: IndexeddbPersistence | null = null;
   private currentRole: CrossTabProviderRole = 'standalone';
@@ -114,52 +80,19 @@ export class YjsSocketIOProvider {
   private localAwarenessHandler:
     | ((changes: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => void)
     | null = null;
-  private httpSavedWhileDisconnected = false;
-  private resyncInFlight = false;
   private readonly docReplacedListeners = new Set<(provider: YjsSocketIOProvider) => void>();
 
-  public get isDestroyed(): boolean {
-    return this.destroyed;
-  }
-
-  public get role(): CrossTabProviderRole {
-    return this.currentRole;
-  }
-
-  public get pendingUpdateCount(): number {
-    return this.pendingUpdates.length;
-  }
-
-  public get needsServerRebuild(): boolean {
-    return this.httpSavedWhileDisconnected;
-  }
+  public get isDestroyed(): boolean { return this.sessionMachine.state.phase === 'destroyed'; }
+  public get role(): CrossTabProviderRole { return this.currentRole; }
+  public get pendingUpdateCount(): number { return this.outbox.pendingCount; }
+  public get needsServerRebuild(): boolean { return this.sessionMachine.state.httpSavedWhileDisconnected; }
+  public get syncState(): SyncSessionState { return this.sessionMachine.state; }
 
   private attachIndexeddbPersistence(): void {
-    if (
-      typeof window === 'undefined' ||
-      typeof indexedDB === 'undefined' ||
-      !this.spaceId ||
-      !this.pageId
-    ) {
-      return;
-    }
-    try {
-      const dbName = `flux-yjs:${this.spaceId}:${this.pageId}`;
-      this.indexeddbPersistence = new IndexeddbPersistence(dbName, this.doc);
-    } catch (err) {
-      logger.debug('[YjsSocketIOProvider] IndexedDB CRDT persistence unavailable', {
-        error: err,
-      });
-      this.indexeddbPersistence = null;
-    }
+    this.indexeddbPersistence = createIndexeddbPersistenceForDoc(this.spaceId, this.pageId, this.doc);
   }
 
-  constructor(
-    spaceId: string,
-    pageId: string,
-    doc?: Y.Doc,
-    options: YjsSocketIOProviderOptions = {},
-  ) {
+  constructor(spaceId: string, pageId: string, doc?: Y.Doc, options: YjsSocketIOProviderOptions = {}) {
     this.spaceId = spaceId;
     this.pageId = pageId;
     this.doc = doc || new Y.Doc();
@@ -168,55 +101,65 @@ export class YjsSocketIOProvider {
     this.options = options;
     this.commandBus = options.commandBus;
 
+    this.outbox = new OutboxBatcher({
+      isDisposed: () => this.isDestroyed,
+      canFlush: () =>
+        !this.isDestroyed &&
+        this.currentRole !== 'follower' &&
+        !this.sessionMachine.state.httpSavedWhileDisconnected &&
+        this.sessionMachine.state.phase !== 'rebuilding' &&
+        this.sessionMachine.state.access === 'read-write' &&
+        Boolean(this.socket?.connected),
+      emitBatch: (encodedPayload, onAck) => {
+        this.socket?.emit('doc:sync:update', { spaceId: this.spaceId, docId: this.pageId, data: encodedPayload }, onAck);
+      },
+      onOutboxDrained: () => {
+        this.sessionMachine.dispatch({ type: 'OUTBOX_DRAINED' });
+        this.options.onUpdatesAcked?.(this.pageId);
+        if (this.currentRole === 'leader') this.crossTabBridge?.broadcastLeaderAck(this.pageId);
+      },
+      onPermanentAuthRejection: (code, raw) => {
+        logger.warn('[YjsSocketIOProvider] Dropping non-retryable doc:sync:update rejection', { code: raw?.code ?? code, error: raw?.error });
+        this.handlePermanentAuthRejection(raw ?? { code: code ?? undefined, retryable: false });
+      },
+      onSizeLimitRejection: (error) => {
+        logger.warn('[YjsSocketIOProvider] Dropping oversized doc:sync:update batch', { error });
+        notifyRealtimeDocSizeLimitExceeded(error);
+      },
+      onTransientFailure: (error) => {
+        logger.warn('[YjsSocketIOProvider] Server rejected doc:sync:update or timed out', { error });
+      },
+    });
+
     if (options.user) this.setLocalUser(options.user);
     this.setupLocalAwarenessListener();
     this.setupLocalDocListener();
     this.attachIndexeddbPersistence();
 
-    const { canBroadcast, resolvedLocks, useMultiplexing } = resolveCrossTabTransportConfig(
-      options,
-    );
-
+    const { canBroadcast, resolvedLocks, useMultiplexing } = resolveCrossTabTransportConfig(options);
     if (typeof window !== 'undefined' && spaceId && pageId) {
       if (canBroadcast) {
         if (useMultiplexing) this.currentRole = 'follower';
         this.crossTabBridge = createCrossTabBridgeForProvider({
-          spaceId,
-          pageId,
-          options,
-          locksApi: resolvedLocks,
-          enableMultiplexing: useMultiplexing,
-          isDestroyed: () => this.destroyed,
-          getDoc: () => this.doc,
-          getRole: () => this.currentRole,
-          setRole: (role) => {
-            this.currentRole = role;
-          },
-          getStatus: () => this.status,
-          setStatus: (s) => {
-            this.status = s;
-          },
-          getIsSynced: () => this.isSynced,
-          setIsSynced: (s) => {
-            this.isSynced = s;
-          },
-          getSocket: () => this.socket,
-          connect: () => this.connect(),
-          queueLeaderUpdate: (update) => this.queueLeaderUpdate(update),
+          spaceId, pageId, options, locksApi: resolvedLocks, enableMultiplexing: useMultiplexing,
+          isDestroyed: () => this.isDestroyed, getDoc: () => this.doc,
+          getRole: () => this.currentRole, setRole: (role) => { this.currentRole = role; },
+          getStatus: () => this.status, setStatus: (s) => { this.status = s; },
+          getIsSynced: () => this.isSynced, setIsSynced: (s) => { this.isSynced = s; },
+          getSocket: () => this.socket, connect: () => this.connect(),
+          queueLeaderUpdate: (u) => this.queueLeaderUpdate(u),
           flushPendingUpdates: () => this.flushPendingUpdates(),
           broadcastLeaderPresence: () => this.broadcastLeaderPresence(),
-          clearPendingUpdates: () => {
-            this.pendingUpdates = [];
-          },
+          clearPendingUpdates: () => this.outbox.clear(),
           collaboratorsMap: this.collaboratorsMap,
-          emitStatus: (s) => this.emitStatus(s),
-          emitSynced: () => this.emitSynced(),
-          dispatchInboundServerEvent: (ev, payload) => this.dispatchInboundServerEvent(ev, payload),
+          emitStatus: (s) => this.emitStatus(s), emitSynced: () => this.emitSynced(),
+          dispatchInboundServerEvent: (ev, p) => this.dispatchInboundServerEvent(ev, p),
         });
       } else {
         this.connect();
       }
     } else {
+      this.sessionMachine.dispatch({ type: 'SYNC_COMPLETED' });
       this.status = 'connected';
       this.isSynced = true;
       this.emitStatus('connected');
@@ -225,88 +168,59 @@ export class YjsSocketIOProvider {
   }
 
   private queueLeaderUpdate(update: Uint8Array): void {
-    this.pendingUpdates.push(update);
-    if (this.pendingUpdates.length > 256) {
-      this.pendingUpdates = [Y.mergeUpdates(this.pendingUpdates)];
-    }
-    if (this.socket?.connected && !this.updateBatchTimer) {
-      this.updateBatchTimer = setTimeout(() => {
-        this.updateBatchTimer = null;
-        this.flushPendingUpdates();
-      }, 20);
-    }
+    if (!canEnqueueLocalDocUpdate(this.sessionMachine.state)) return;
+    this.sessionMachine.dispatch({ type: 'LOCAL_DOC_EDITED' });
+    this.outbox.enqueue(update);
   }
 
   private broadcastLeaderPresence(): void {
     if (this.currentRole === 'leader') {
-      this.crossTabBridge?.broadcastLeaderStatus(
-        this.status,
-        this.isSynced,
-        Array.from(this.collaboratorsMap.values()),
-      );
+      this.crossTabBridge?.broadcastLeaderStatus(this.status, this.isSynced, Array.from(this.collaboratorsMap.values()));
     }
   }
 
   public subscribeStatus(listener: (status: ConnectionStatus) => void): () => void {
     this.statusListeners.add(listener);
-    return () => {
-      this.statusListeners.delete(listener);
-    };
+    return () => { this.statusListeners.delete(listener); };
   }
 
   public subscribeSynced(listener: () => void): () => void {
     this.syncedListeners.add(listener);
-    return () => {
-      this.syncedListeners.delete(listener);
-    };
+    return () => { this.syncedListeners.delete(listener); };
   }
 
   public setInitialContent(content?: string): void {
     if (!content) return;
     this.options.initialContent = content;
     if (this.isSynced && this.yText.length === 0) {
-      this.doc.transact(() => {
-        this.yText.insert(0, content);
-      }, 'local-init');
+      this.doc.transact(() => { this.yText.insert(0, content); }, 'local-init');
     }
   }
 
   private emitSynced(): void {
     this.options.onSynced?.();
-    for (const listener of this.syncedListeners) {
-      try {
-        listener();
-      } catch (err) {
-        logger.warn('[YjsSocketIOProvider] Synced listener error', { error: err });
-      }
-    }
+    notifyListenerSet(this.syncedListeners as Set<(arg: undefined) => void>, undefined, 'Synced');
     this.broadcastLeaderPresence();
   }
 
   private emitStatus(status: ConnectionStatus): void {
     this.options.onStatusChange?.(status);
-    for (const listener of this.statusListeners) {
-      try {
-        listener(status);
-      } catch (err) {
-        logger.warn('[YjsSocketIOProvider] Status listener error', { error: err });
-      }
-    }
+    notifyListenerSet(this.statusListeners, status, 'Status');
     this.broadcastLeaderPresence();
   }
 
-  public setCommandBus(bus: IEditorCommandBus): void {
-    this.commandBus = bus;
-  }
+  public setCommandBus(bus: IEditorCommandBus): void { this.commandBus = bus; }
+  public setCoordinateResolver(resolver: ExternalLineCoordinateResolver | null): void { this.coordinateResolver = resolver; }
+  public getCoordinateResolver(): ExternalLineCoordinateResolver | null { return this.coordinateResolver; }
 
   private connect(): void {
     try {
       this.socket = createRealtimeSocketInstance(this.options);
       this.registerSocketEvents();
-
       if (typeof window !== 'undefined' && !this.networkUnsubscriber) {
         this.networkUnsubscriber = subscribeNetworkStatus((online) => {
-          if (online && !this.destroyed && this.socket && !this.socket.connected) {
+          if (online && !this.isDestroyed && this.socket && !this.socket.connected && canJoinDocRoom(this.sessionMachine.state)) {
+            this.sessionMachine.dispatch({ type: 'SOCKET_CONNECTING' });
             this.status = 'connecting';
             this.emitStatus('connecting');
             this.socket.connect();
@@ -315,37 +229,47 @@ export class YjsSocketIOProvider {
       }
     } catch (err) {
       logger.warn('[YjsSocketIOProvider] Failed to initialize Socket.IO client', { error: err });
+      this.sessionMachine.dispatch({ type: 'SOCKET_DISCONNECTED' });
       this.status = 'disconnected';
       this.emitStatus('disconnected');
     }
   }
 
-  private applySyncFrame(
-    data: Uint8Array | ArrayLike<number>,
-    targetDoc: Y.Doc,
-    emitStep2Reply: boolean,
-  ): void {
+  private applySyncFrame(data: Uint8Array | ArrayLike<number>, targetDoc: Y.Doc, emitStep2Reply: boolean): void {
     applyBinarySyncFrame(data, targetDoc, this.socket, this.spaceId, this.pageId, emitStep2Reply);
+  }
+
+  private handlePermanentAuthRejection(errPayload?: unknown): void {
+    const code = extractAuthErrorCode(errPayload);
+    this.sessionMachine.dispatch({ type: 'AUTH_REJECTED', code });
+    this.outbox.halt();
+    syncPermanentAuthRejectionToWorkspace(this.spaceId, code);
   }
 
   private registerSocketEvents(): void {
     if (!this.socket) return;
     registerProviderSocketListeners(this.socket, {
-      spaceId: this.spaceId,
-      pageId: this.pageId,
-      isDestroyed: () => this.destroyed,
-      isEvicted: () => this.isEvicted,
+      spaceId: this.spaceId, pageId: this.pageId,
+      isDestroyed: () => this.isDestroyed,
+      canJoinDocRoom: () => canJoinDocRoom(this.sessionMachine.state),
       onConnected: () => {
+        this.sessionMachine.dispatch({ type: 'SOCKET_CONNECTED' });
         this.status = 'connected';
         this.emitStatus('connected');
       },
-      onInitialDocPresence: (docPresence) => this.handleInitialDocPresence(docPresence),
+      onInitialDocPresence: (p) => this.handleInitialDocPresence(p),
       onInitiateYjsSync: () => this.initiateYjsSync(),
+      onReadOnlyAccess: () => {
+        this.sessionMachine.dispatch({ type: 'ACCESS_UPDATED', access: 'read-only' });
+        this.outbox.halt();
+      },
+      onSocketError: (err) => { if (isNonRetryableSyncRejection(err)) this.handlePermanentAuthRejection(err); },
       onDisconnect: () => {
+        this.sessionMachine.dispatch({ type: 'SOCKET_DISCONNECTED' });
         this.status = 'disconnected';
-        const remoteClientIds = Array.from(this.socketToClientIdMap.values());
-        if (remoteClientIds.length > 0) {
-          removeAwarenessStates(this.awareness, remoteClientIds, 'socket.io');
+        const remoteIds = Array.from(this.socketToClientIdMap.values());
+        if (remoteIds.length > 0) {
+          removeAwarenessStates(this.awareness, remoteIds, 'socket.io');
           this.socketToClientIdMap.clear();
         }
         this.collaboratorsMap.clear();
@@ -353,85 +277,49 @@ export class YjsSocketIOProvider {
         this.emitStatus('disconnected');
       },
       onConnectError: () => {
-        if (this.status !== 'connecting') {
-          this.status = 'connecting';
-          this.emitStatus('connecting');
-        }
+        this.sessionMachine.dispatch({ type: 'CONNECT_ERROR' });
+        if (this.status !== 'connecting') { this.status = 'connecting'; this.emitStatus('connecting'); }
       },
-      onSyncUpdate: (payload) => {
-        try {
-          this.applySyncFrame(payload.data, this.doc, true);
-        } catch (_err) {
-          try {
-            const raw = payload.data instanceof Uint8Array ? payload.data : new Uint8Array(payload.data);
-            Y.applyUpdate(this.doc, raw, 'socket.io');
-          } catch (applyErr) {
-            logger.warn('[YjsSocketIOProvider] Error applying incoming sync:update', { error: applyErr });
-          }
-        }
-      },
-      onSyncStep2: (payload) => {
-        try {
-          this.applySyncFrame(payload.data, this.doc, false);
-        } catch (err) {
-          logger.warn('[YjsSocketIOProvider] Error applying incoming sync:step2', { error: err });
-        }
-      },
-      onRemoteCursor: (data) => this.handleRemoteCursor(data),
-      onUserJoined: (data) => this.handleUserJoined(data),
-      onUserLeft: (data) => this.handleUserLeft(data),
-      onRelayableEvent: (eventName, data) => {
-        this.dispatchInboundServerEvent(eventName, data);
-        if (this.currentRole === 'leader') {
-          this.crossTabBridge?.broadcastRemoteEvent(eventName, data);
-        }
+      onSyncUpdate: (p) => applySyncUpdateWithRawFallback(p.data, this.doc, (d, t, r) => this.applySyncFrame(d, t, r)),
+      onSyncStep2: (p) => applySyncStep2Safely(p.data, this.doc, (d, t, r) => this.applySyncFrame(d, t, r)),
+      onRemoteCursor: (d) => this.handleRemoteCursor(d),
+      onUserJoined: (d) => this.handleUserJoined(d),
+      onUserLeft: (d) => this.handleUserLeft(d),
+      onRelayableEvent: (ev, d) => {
+        this.dispatchInboundServerEvent(ev, d);
+        if (this.currentRole === 'leader') this.crossTabBridge?.broadcastRemoteEvent(ev, d);
       },
     });
   }
 
-  private clearUpdateRetryTimer(): void {
-    if (this.updateRetryTimer) {
-      clearTimeout(this.updateRetryTimer);
-      this.updateRetryTimer = null;
-    }
-  }
-
-  private scheduleFailedUpdateRetry(): void {
-    if (this.destroyed || this.updateRetryTimer) return;
-    const delayMs = Math.min(10_000, 500 * Math.pow(2, this.updateRetryAttempt));
-    this.updateRetryAttempt = Math.min(this.updateRetryAttempt + 1, 6);
-    this.updateRetryTimer = setTimeout(() => {
-      this.updateRetryTimer = null;
-      if (!this.destroyed && this.pendingUpdates.length > 0) {
-        this.flushPendingUpdates();
-      }
-    }, delayMs);
-  }
-
   private dispatchInboundServerEvent(eventName: string, rawData: unknown): void {
+    const haltAndNotifyEvicted = (reason: DocEvictionReason) => {
+      if (reason === 'access-revoked') {
+        this.sessionMachine.dispatch({ type: 'ACCESS_REVOKED' });
+        this.outbox.halt();
+      } else {
+        this.sessionMachine.dispatch({ type: 'DOC_EVICTED_IDLE' });
+        this.outbox.clear();
+      }
+      this.isSynced = false;
+      this.status = 'disconnected';
+      notifyRealtimeDocEvicted(this.pageId, reason);
+      this.options.onEvicted?.(this.pageId, reason);
+      this.emitStatus('disconnected');
+    };
     dispatchInboundServerEventHelper(
       {
-        spaceId: this.spaceId,
-        pageId: this.pageId,
-        isDestroyed: () => this.destroyed,
-        getCommandBus: () => this.commandBus,
-        onDocEvicted: () => {
-          this.isEvicted = true;
-          this.pendingUpdates = [];
-          this.updateRetryAttempt = 0;
-          this.clearUpdateRetryTimer();
-          if (this.updateBatchTimer) {
-            clearTimeout(this.updateBatchTimer);
-            this.updateBatchTimer = null;
-          }
-          this.isSynced = false;
-          this.status = 'disconnected';
-          this.emitStatus('disconnected');
-          this.options.onEvicted?.(this.pageId);
+        spaceId: this.spaceId, pageId: this.pageId,
+        isDestroyed: () => this.isDestroyed, getCommandBus: () => this.commandBus,
+        onAccessUpdated: (access) => {
+          this.sessionMachine.dispatch({ type: 'ACCESS_UPDATED', access });
+          if (access === 'read-only') this.outbox.halt();
+          else this.outbox.resume();
         },
+        onDocEvictedIdle: (evictionKind) => haltAndNotifyEvicted(evictionKind ?? 'evicted'),
+        onAccessRevoked: () => haltAndNotifyEvicted('access-revoked'),
       },
-      eventName,
-      rawData,
+      eventName, rawData,
     );
   }
 
@@ -444,223 +332,123 @@ export class YjsSocketIOProvider {
   }
 
   private setupLocalDocListener(): void {
-    const doc = this.doc;
-    if (this.localDocUpdateHandler) doc.off('update', this.localDocUpdateHandler);
-    this.localDocUpdateHandler = (update: Uint8Array, origin: unknown) => {
-      if (doc !== this.doc) return;
-      this.cachedText = null;
-      this.cachedLineStarts = null;
-      if (origin === 'local-init' || origin === 'broadcast-channel' || this.destroyed) return;
-      if (origin === 'socket.io') {
-        this.crossTabBridge?.broadcastDocUpdate(update, true);
-        return;
-      }
-
-      this.crossTabBridge?.broadcastDocUpdate(update, false);
-      this.pendingUpdates.push(update);
-      if (this.pendingUpdates.length > 256) {
-        this.pendingUpdates = [Y.mergeUpdates(this.pendingUpdates)];
-      }
-      if (this.currentRole === 'follower' || !this.socket?.connected || this.updateBatchTimer) return;
-
-      this.updateBatchTimer = setTimeout(() => {
-        this.updateBatchTimer = null;
-        this.flushPendingUpdates();
-      }, 20);
-    };
-    doc.on('update', this.localDocUpdateHandler);
+    this.localDocUpdateHandler = bindLocalYjsDocUpdateListener({
+      doc: this.doc, prevHandler: this.localDocUpdateHandler,
+      getCurrentDoc: () => this.doc, getIndexeddbPersistence: () => this.indexeddbPersistence,
+      isDestroyed: () => this.isDestroyed,
+      canEnqueueLocal: () => canEnqueueLocalDocUpdate(this.sessionMachine.state),
+      onInvalidateTextIndex: () => { this.cachedText = null; this.cachedLineStarts = null; },
+      onSocketOriginUpdate: (update) => { this.crossTabBridge?.broadcastDocUpdate(update, true); },
+      onAcceptedLocalEdit: (update) => {
+        this.sessionMachine.dispatch({ type: 'LOCAL_DOC_EDITED' });
+        this.crossTabBridge?.broadcastDocUpdate(update, false);
+        if (this.currentRole !== 'follower') this.outbox.enqueue(update);
+      },
+    });
   }
 
   public markHttpSaved(): void {
-    if (this.destroyed) return;
-    if (!this.socket || !this.socket.connected) {
-      this.httpSavedWhileDisconnected = true;
-    }
+    if (!this.isDestroyed && !this.socket?.connected) this.sessionMachine.dispatch({ type: 'HTTP_SAVED_OFFLINE' });
   }
 
   public onDocReplaced(listener: (provider: YjsSocketIOProvider) => void): () => void {
     this.docReplacedListeners.add(listener);
-    return () => {
-      this.docReplacedListeners.delete(listener);
-    };
+    return () => { this.docReplacedListeners.delete(listener); };
+  }
+
+  private handleCompleteRebuild(freshDoc: Y.Doc, preserveLocalText: boolean): void {
+    const oldDoc = this.doc;
+    const oldAwareness = this.awareness;
+    const oldHandler = this.localDocUpdateHandler;
+    if (this.localAwarenessHandler) oldAwareness.off('change', this.localAwarenessHandler);
+    this.localAwarenessHandler = null;
+    disposeIndexeddbPersistence(this.indexeddbPersistence, { wipeData: !preserveLocalText });
+    this.indexeddbPersistence = null;
+    this.outbox.clear();
+    this.localDocUpdateHandler = null;
+    this.cachedText = null;
+    this.cachedLineStarts = null;
+    this.sessionMachine.dispatch({ type: 'REBUILD_COMPLETED' });
+
+    swapDocAndAwarenessAfterRebuild({
+      freshDoc, oldDoc, oldAwareness, localDocUpdateHandler: oldHandler, preserveLocalText,
+      flushPendingUpdates: () => this.flushPendingUpdates(),
+      rebindListenersAndUser: (newDoc, newAwareness) => {
+        this.doc = newDoc;
+        this.yText = newDoc.getText('latex');
+        this.awareness = newAwareness;
+        this.socketToClientIdMap.clear();
+        if (this.options.user) this.setLocalUser(this.options.user);
+        this.setupLocalAwarenessListener();
+        this.setupLocalDocListener();
+        this.attachIndexeddbPersistence();
+      },
+      notifyDocReplaced: () => {
+        this.isSynced = true;
+        notifyListenerSet(this.docReplacedListeners, this, 'doc-replaced');
+        this.emitSynced();
+      },
+      crossTabBridge: this.crossTabBridge, role: this.currentRole,
+    });
   }
 
   private getServerRebuildContext(): ServerRebuildContext {
     return {
-      spaceId: this.spaceId,
-      pageId: this.pageId,
-      getSocket: () => this.socket,
-      isDestroyed: () => this.destroyed,
-      isResyncInFlight: () => this.resyncInFlight,
-      setResyncInFlight: (inFlight) => {
-        this.resyncInFlight = inFlight;
-      },
-      getDoc: () => this.doc,
-      getYText: () => this.yText,
+      spaceId: this.spaceId, pageId: this.pageId,
+      getSocket: () => this.socket, isDestroyed: () => this.isDestroyed,
+      isResyncInFlight: () => this.sessionMachine.state.phase === 'rebuilding',
+      onRebuildStarted: () => { this.sessionMachine.dispatch({ type: 'REBUILD_STARTED' }); },
+      onRebuildFailed: () => { this.sessionMachine.dispatch({ type: 'REBUILD_FAILED' }); },
+      getDoc: () => this.doc, getYText: () => this.yText,
       getInitialContent: () => this.options.initialContent,
-      applySyncFrame: (data, targetDoc, emitStep2Reply) =>
-        this.applySyncFrame(data, targetDoc, emitStep2Reply),
-      completeRebuild: (freshDoc) => {
-        const oldDoc = this.doc;
-        const oldAwareness = this.awareness;
-        const oldHandler = this.localDocUpdateHandler;
-        if (this.localAwarenessHandler) {
-          oldAwareness.off('change', this.localAwarenessHandler);
-          this.localAwarenessHandler = null;
-        }
-        if (this.indexeddbPersistence) {
-          void this.indexeddbPersistence.destroy().catch(() => undefined);
-          this.indexeddbPersistence = null;
-        }
-        this.pendingUpdates = [];
-        this.updateRetryAttempt = 0;
-        this.clearUpdateRetryTimer();
-        if (this.updateBatchTimer) {
-          clearTimeout(this.updateBatchTimer);
-          this.updateBatchTimer = null;
-        }
-        this.localDocUpdateHandler = null;
-        this.cachedText = null;
-        this.cachedLineStarts = null;
-        this.httpSavedWhileDisconnected = false;
-
-        swapDocAndAwarenessAfterRebuild({
-          freshDoc,
-          oldDoc,
-          oldAwareness,
-          localDocUpdateHandler: oldHandler,
-          flushPendingUpdates: () => this.flushPendingUpdates(),
-          rebindListenersAndUser: (newDoc, newAwareness) => {
-            this.doc = newDoc;
-            this.yText = newDoc.getText('latex');
-            this.awareness = newAwareness;
-            this.socketToClientIdMap.clear();
-            if (this.options.user) this.setLocalUser(this.options.user);
-            this.setupLocalAwarenessListener();
-            this.setupLocalDocListener();
-            this.attachIndexeddbPersistence();
-          },
-          notifyDocReplaced: () => {
-            this.isSynced = true;
-            for (const listener of this.docReplacedListeners) {
-              try {
-                listener(this);
-              } catch (err) {
-                logger.warn('[YjsSocketIOProvider] doc-replaced listener error', { error: err });
-              }
-            }
-            this.emitSynced();
-          },
-          crossTabBridge: this.crossTabBridge,
-          role: this.currentRole,
-        });
+      hasUnsavedSessionEdits: () => this.sessionMachine.state.hasUnsavedSessionEdits,
+      clearStaleIndexedDb: () => {
+        disposeIndexeddbPersistence(this.indexeddbPersistence, { wipeData: true });
+        this.indexeddbPersistence = null;
       },
+      applySyncFrame: (data, targetDoc, emitStep2Reply) => this.applySyncFrame(data, targetDoc, emitStep2Reply),
+      completeRebuild: (freshDoc, rebuildOpts) => this.handleCompleteRebuild(freshDoc, rebuildOpts?.preserveLocalText ?? true),
       flushPendingUpdates: () => this.flushPendingUpdates(),
       markSynced: () => {
+        if (this.indexeddbPersistence && !this.indexeddbPersistence.synced && !this.sessionMachine.state.hasUnsavedSessionEdits) {
+          disposeIndexeddbPersistence(this.indexeddbPersistence, { wipeData: true });
+          this.attachIndexeddbPersistence();
+        }
+        this.sessionMachine.dispatch({ type: 'SYNC_COMPLETED' });
         this.isSynced = true;
         this.emitSynced();
       },
     };
   }
 
-  public flushPendingUpdates(): boolean {
-    if (this.updateBatchTimer) {
-      clearTimeout(this.updateBatchTimer);
-      this.updateBatchTimer = null;
-    }
-    this.clearUpdateRetryTimer();
-    if (
-      this.destroyed ||
-      this.currentRole === 'follower' ||
-      this.httpSavedWhileDisconnected ||
-      this.resyncInFlight ||
-      !this.socket ||
-      !this.socket.connected
-    ) {
-      return false;
-    }
-    if (this.pendingUpdates.length === 0) return true;
-
-    const updatesToEmit = this.pendingUpdates;
-    this.pendingUpdates = [];
-    emitMergedUpdatesBatch({
-      socket: this.socket,
-      spaceId: this.spaceId,
-      pageId: this.pageId,
-      updates: updatesToEmit,
-      isDestroyed: () => this.destroyed,
-      onFailureRequeue: (mergedData) => {
-        this.pendingUpdates = [mergedData, ...this.pendingUpdates];
-        this.scheduleFailedUpdateRetry();
-      },
-      onBatchSucceeded: () => {
-        this.updateRetryAttempt = 0;
-      },
-      getPendingCount: () => this.pendingUpdates.length,
-      onUpdatesAcked: this.options.onUpdatesAcked,
-      role: this.currentRole,
-      crossTabBridge: this.crossTabBridge,
-    });
-    return true;
-  }
-
-  private initiateYjsSync(): void {
-    executeInitiateYjsSync(this.getServerRebuildContext(), this.httpSavedWhileDisconnected);
-  }
+  public flushPendingUpdates(): boolean { return this.outbox.flush(); }
+  private initiateYjsSync(): void { executeInitiateYjsSync(this.getServerRebuildContext(), this.sessionMachine.state.httpSavedWhileDisconnected); }
 
   private getCursorPresenceHost(): CursorPresenceHost {
     return {
-      getSocket: () => this.socket,
-      getLocalUserId: () => this.options.user?.id,
-      getDoc: () => this.doc,
-      getYText: () => this.yText,
-      getAwareness: () => this.awareness,
-      socketToClientIdMap: this.socketToClientIdMap,
-      collaboratorsMap: this.collaboratorsMap,
-      getIndexedText: () => this.getIndexedText(),
+      getSocket: () => this.socket, getLocalUserId: () => this.options.user?.id,
+      getDoc: () => this.doc, getYText: () => this.yText, getAwareness: () => this.awareness,
+      socketToClientIdMap: this.socketToClientIdMap, collaboratorsMap: this.collaboratorsMap,
+      getIndexedText: () => this.getIndexedText(), getCoordinateResolver: () => this.coordinateResolver,
       onCollaboratorsChange: this.options.onCollaboratorsChange,
-      getRole: () => this.currentRole,
-      getStatus: () => this.status,
-      getIsSynced: () => this.isSynced,
-      getCrossTabBridge: () => this.crossTabBridge,
+      getRole: () => this.currentRole, getStatus: () => this.status,
+      getIsSynced: () => this.isSynced, getCrossTabBridge: () => this.crossTabBridge,
     };
   }
 
-  private handleInitialDocPresence(docPresence: RemotePresencePayload[]): void {
-    handleInitialDocPresenceHelper(this.getCursorPresenceHost(), docPresence);
-  }
-
-  private handleRemoteCursor(data: RemoteCursorPayload): void {
-    handleRemoteCursorHelper(this.getCursorPresenceHost(), data);
-  }
-
-  private handleUserJoined(data: RemoteUserJoinedPayload): void {
-    handleUserJoinedHelper(this.getCursorPresenceHost(), data);
-  }
-
-  private handleUserLeft(data: { userId?: string; socketId?: string }): void {
-    handleUserLeftHelper(this.getCursorPresenceHost(), data);
-  }
+  private handleInitialDocPresence(docPresence: RemotePresencePayload[]): void { handleInitialDocPresenceHelper(this.getCursorPresenceHost(), docPresence); }
+  private handleRemoteCursor(data: RemoteCursorPayload): void { handleRemoteCursorHelper(this.getCursorPresenceHost(), data); }
+  private handleUserJoined(data: RemoteUserJoinedPayload): void { handleUserJoinedHelper(this.getCursorPresenceHost(), data); }
+  private handleUserLeft(data: { userId?: string; socketId?: string }): void { handleUserLeftHelper(this.getCursorPresenceHost(), data); }
 
   private setupLocalAwarenessListener(): void {
-    const awareness = this.awareness;
-    if (this.localAwarenessHandler) {
-      awareness.off('change', this.localAwarenessHandler);
-    }
-    this.localAwarenessHandler = (
-      { added, updated }: { added: number[]; updated: number[]; removed: number[] },
-      origin: unknown,
-    ) => {
-      if (awareness !== this.awareness || origin === 'socket.io') return;
-      if (added.includes(awareness.clientID) || updated.includes(awareness.clientID)) {
-        this.scheduleEmitLocalCursor();
-      }
-    };
-    awareness.on('change', this.localAwarenessHandler);
+    this.localAwarenessHandler = bindLocalAwarenessCursorListener(
+      this.awareness, this.localAwarenessHandler, () => this.awareness, () => this.scheduleEmitLocalCursor(),
+    );
   }
 
   private scheduleEmitLocalCursor(): void {
-    if (this.destroyed) return;
+    if (this.isDestroyed) return;
     const extracted = extractNextLocalCursor(this.getCursorPresenceHost(), this.lastEmittedCoords);
     if (!extracted) return;
     this.lastEmittedCoords = extracted.nextLastEmittedCoords;
@@ -669,83 +457,42 @@ export class YjsSocketIOProvider {
 
   public sendCursor(row: number, column: number, selection?: RemoteCursorSelection | null): void {
     this.cursorThrottler.send({
-      row,
-      column,
-      selection,
-      isDestroyed: () => this.destroyed,
-      getRole: () => this.currentRole,
-      getCrossTabBridge: () => this.crossTabBridge,
-      getSocket: () => this.socket,
-      spaceId: this.spaceId,
-      pageId: this.pageId,
+      row, column, selection, isDestroyed: () => this.isDestroyed,
+      getRole: () => this.currentRole, getCrossTabBridge: () => this.crossTabBridge,
+      getSocket: () => this.socket, spaceId: this.spaceId, pageId: this.pageId,
     });
   }
 
   public setLocalUser(user: CollaboratorUser): void {
     this.awareness.setLocalStateField('user', {
-      id: user.id,
-      name: user.name || 'Anonymous Researcher',
-      avatar: user.avatar,
+      id: user.id, name: user.name || 'Anonymous Researcher', avatar: user.avatar,
       color: user.color || getAuthorColor(user.id || user.name || 'Anonymous Researcher'),
       role: user.role || 'contributor',
     });
   }
 
-  public destroy(options?: { skipFlush?: boolean }): void {
-    if (this.destroyed) return;
-
-    if (options?.skipFlush) {
-      if (this.updateBatchTimer) {
-        clearTimeout(this.updateBatchTimer);
-        this.updateBatchTimer = null;
-      }
-      this.pendingUpdates = [];
-    } else {
-      this.flushPendingUpdates();
-    }
-
-    this.destroyed = true;
-
+  public destroy(options?: { skipFlush?: boolean; wipeData?: boolean }): void {
+    if (this.isDestroyed) return;
+    const shouldEmitDocLeave = shouldEmitDocLeaveOnDestroy(this.sessionMachine.state);
+    if (options?.skipFlush) this.outbox.clear();
+    else this.flushPendingUpdates();
+    this.sessionMachine.dispatch({ type: 'DESTROYED' });
     this.cursorThrottler.clear();
-    this.clearUpdateRetryTimer();
-    if (this.updateBatchTimer) {
-      clearTimeout(this.updateBatchTimer);
-      this.updateBatchTimer = null;
-    }
-
-    if (this.networkUnsubscriber) {
-      this.networkUnsubscriber();
-      this.networkUnsubscriber = null;
-    }
-
-    if (this.socket) {
-      emitSocketDisconnectAndLeave(
-        this.socket,
-        this.spaceId,
-        this.pageId,
-        this.isEvicted,
-      );
-      this.socket = null;
-    }
-
-    if (this.crossTabBridge) {
-      this.crossTabBridge.dispose();
-      this.crossTabBridge = null;
-    }
-
-    if (this.indexeddbPersistence) {
-      void this.indexeddbPersistence.destroy().catch(() => undefined);
-      this.indexeddbPersistence = null;
-    }
-
-    if (this.localAwarenessHandler) {
-      this.awareness.off('change', this.localAwarenessHandler);
-      this.localAwarenessHandler = null;
-    }
-    if (this.localDocUpdateHandler) {
-      this.doc.off('update', this.localDocUpdateHandler);
-      this.localDocUpdateHandler = null;
-    }
+    this.outbox.dispose();
+    this.networkUnsubscriber?.();
+    this.networkUnsubscriber = null;
+    if (this.socket) emitSocketDisconnectAndLeave(this.socket, this.spaceId, this.pageId, shouldEmitDocLeave);
+    this.socket = null;
+    this.crossTabBridge?.dispose();
+    this.crossTabBridge = null;
+    const dbName = this.spaceId && this.pageId ? buildYjsIdbName(this.spaceId, this.pageId) : undefined;
+    disposeIndexeddbPersistence(this.indexeddbPersistence, { wipeData: options?.wipeData, dbName });
+    this.indexeddbPersistence = null;
+    if (this.localAwarenessHandler) this.awareness.off('change', this.localAwarenessHandler);
+    if (this.localDocUpdateHandler) this.doc.off('update', this.localDocUpdateHandler);
+    this.localAwarenessHandler = null;
+    this.localDocUpdateHandler = null;
+    this.coordinateResolver = null;
     this.awareness.destroy();
     this.doc.destroy();
   }

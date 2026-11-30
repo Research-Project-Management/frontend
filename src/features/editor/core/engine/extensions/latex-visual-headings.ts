@@ -23,6 +23,7 @@ import {
 } from '@codemirror/view';
 import { type Extension } from '@codemirror/state';
 import {
+  MAX_VISUAL_SCAN_LINE_CHARS,
   buildSortedDecorationSet,
   findBeginDocumentLine,
   stripUnescapedLatexComment,
@@ -337,6 +338,7 @@ class VisualHeadingsPlugin {
         if (seenLines.has(l)) continue;
         seenLines.add(l);
         const line = doc.line(l);
+        if (line.length > MAX_VISUAL_SCAN_LINE_CHARS) continue;
         const lineText = stripUnescapedLatexComment(line.text);
         // Fast-path guard: skip regex engines on lines with no active LaTeX commands
         if (lineText.indexOf('\\') === -1) continue;

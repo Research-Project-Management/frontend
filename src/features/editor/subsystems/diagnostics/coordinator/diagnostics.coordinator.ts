@@ -1,14 +1,14 @@
 /**
  * diagnostics.coordinator.ts
  *
- * Interval-Indexed Diagnostics & Compiler Errors Coordinator (Coordinators Layer).
+ * Interval-Indexed Diagnostics & Target-Scoped Compiler Errors Coordinator (Coordinators Layer).
  *
  * Capabilities:
  * - Groups and indexes compiler errors, TeX warnings, badboxes, and static linter findings by file.
+ * - Scopes `ingestCompilerErrors` replacement per compilation target (`main.tex` vs `rebuttal.tex`)
+ *   so compiling a standalone root clears stale diagnostics for that target's files without
+ *   wiping unrelated standalone roots' diagnostics.
  * - Sorts diagnostics per file by line and column for O(log K) binary search queries.
- * - Eliminates cross-file diagnostic leakage (e.g. errors from chapters/ch2.tex being projected onto main.tex).
- * - O(log K) Range / Viewport Querying for instant CodeMirror gutter and hover evaluations.
- * - Provides summary metrics per file and whole-project (errors, warnings, badboxes).
  */
 
 import { logger } from '@/shared/lib/logger';
@@ -19,37 +19,23 @@ import { type WarningFilterOptions, filterDiagnostics } from '@/features/editor/
 import { useSettingsStore, type DocumentSettingsState } from '@/features/editor/core/store/settings.store';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import {
-  type IndexedDiagnosticItem,
-  type FileDiagnosticsSummary,
-  type DiagnosticsTelemetry,
-  type DiagnosticsSnapshot,
-  type DiagnosticsChangeSource,
-  EMPTY_DIAGNOSTICS_SUMMARY,
-  areSummariesEqual,
-  areDiagnosticsEqual,
-  buildIndexedCompilerErrorItem,
-  shiftDiagnosticItemsList,
-  remapDiagnosticItemsWithChangeSet,
-  type ChangeSetLike,
-  type TextDocLike,
-  mergeCompilerAndLinterItems,
-  binarySearchDiagnosticsAtLine,
-  binarySearchDiagnosticsInRange,
-  summarizeDiagnosticItems,
+  type IndexedDiagnosticItem, type FileDiagnosticsSummary, type DiagnosticsTelemetry,
+  type DiagnosticsSnapshot, type DiagnosticsChangeSource, EMPTY_DIAGNOSTICS_SUMMARY,
+  areSummariesEqual, areDiagnosticsEqual, buildIndexedCompilerErrorItem,
+  shiftDiagnosticItemsList, remapDiagnosticItemsWithChangeSet, type ChangeSetLike,
+  type TextDocLike, mergeCompilerAndLinterItems, binarySearchDiagnosticsAtLine,
+  binarySearchDiagnosticsInRange, summarizeDiagnosticItems,
 } from './diagnostics-query-index';
 
 export {
-  EMPTY_DIAGNOSTICS_SUMMARY,
-  type IndexedDiagnosticItem,
-  type FileDiagnosticsSummary,
-  type DiagnosticsTelemetry,
-  type DiagnosticsSnapshot,
-  type DiagnosticsChangeSource,
+  EMPTY_DIAGNOSTICS_SUMMARY, type IndexedDiagnosticItem, type FileDiagnosticsSummary,
+  type DiagnosticsTelemetry, type DiagnosticsSnapshot, type DiagnosticsChangeSource,
 };
 
 export class DiagnosticsCoordinator {
   private static readonly MAX_ALIAS_MAP_SIZE = 500;
   private fileIndex = new Map<string, IndexedDiagnosticItem[]>();
+  private compilerOwnerByFile = new Map<string, string>();
   private linterIndex = new Map<string, IndexedDiagnosticItem[]>();
   private aliasMap = new Map<string, string>();
   private filterOptions: WarningFilterOptions = {};
@@ -72,11 +58,10 @@ export class DiagnosticsCoordinator {
   public clear(): void {
     const wasEmpty = this.fileIndex.size === 0 && this.linterIndex.size === 0;
     this.fileIndex.clear();
+    this.compilerOwnerByFile.clear();
     this.linterIndex.clear();
     this.aliasMap.clear();
-    if (!wasEmpty) {
-      this.notify(undefined, 'clear');
-    }
+    if (!wasEmpty) this.notify(undefined, 'clear');
   }
 
   public setFilterOptions(options: WarningFilterOptions): void {
@@ -86,16 +71,14 @@ export class DiagnosticsCoordinator {
     const samePatterns =
       prevPatterns.length === nextPatterns.length &&
       prevPatterns.every((p, idx) => p === nextPatterns[idx]);
-    const sameWarningFilters =
+    if (
       prev.suppressBadBoxes === options.suppressBadBoxes &&
       prev.suppressFontWarnings === options.suppressFontWarnings &&
       prev.suppressPackageWarnings === options.suppressPackageWarnings &&
-      samePatterns;
-
-    if (sameWarningFilters) {
+      samePatterns
+    ) {
       return;
     }
-
     this.filterOptions = { ...this.filterOptions, ...options };
     this.notify(undefined, 'filter');
   }
@@ -104,10 +87,7 @@ export class DiagnosticsCoordinator {
     if (!fileIdOrPath) return;
     this.telemetry.linterIngested += diagnostics.length;
     const canonicalKey = this.resolveCanonicalKey(fileIdOrPath);
-    const prev = this.linterIndex.get(canonicalKey);
-    if (areDiagnosticsEqual(prev, diagnostics)) {
-      return;
-    }
+    if (areDiagnosticsEqual(this.linterIndex.get(canonicalKey), diagnostics)) return;
     this.linterIndex.set(canonicalKey, [...diagnostics]);
     this.notify(canonicalKey, 'linter');
   }
@@ -123,30 +103,22 @@ export class DiagnosticsCoordinator {
     }
   }
 
-  /**
-   * Optimistically shifts diagnostic line numbers when editing lines (Enter / Backspace),
-   * providing zero-latency line tracking before asynchronous background linter re-runs.
-   */
   public shiftDiagnostics(fileIdOrPath: string, fromLine: number, deltaLines: number): void {
     if (!fileIdOrPath || deltaLines === 0) return;
     const canonicalKey = this.resolveCanonicalKey(fileIdOrPath);
-
     let changed = false;
+
     const compShift = shiftDiagnosticItemsList(this.fileIndex.get(canonicalKey), fromLine, deltaLines);
     if (compShift.changed && compShift.shifted) {
       this.fileIndex.set(canonicalKey, compShift.shifted);
       changed = true;
     }
-
     const linterShift = shiftDiagnosticItemsList(this.linterIndex.get(canonicalKey), fromLine, deltaLines);
     if (linterShift.changed && linterShift.shifted) {
       this.linterIndex.set(canonicalKey, linterShift.shifted);
       changed = true;
     }
-
-    if (changed) {
-      this.notify(canonicalKey, 'shift');
-    }
+    if (changed) this.notify(canonicalKey, 'shift');
   }
 
   public remapDiagnosticsWithChangeSet(
@@ -157,8 +129,8 @@ export class DiagnosticsCoordinator {
   ): void {
     if (!fileIdOrPath) return;
     const canonicalKey = this.resolveCanonicalKey(fileIdOrPath);
-
     let changed = false;
+
     const compRemap = remapDiagnosticItemsWithChangeSet(
       this.fileIndex.get(canonicalKey),
       oldDoc,
@@ -170,7 +142,6 @@ export class DiagnosticsCoordinator {
       this.fileIndex.set(canonicalKey, compRemap.remapped);
       changed = true;
     }
-
     const linterRemap = remapDiagnosticItemsWithChangeSet(
       this.linterIndex.get(canonicalKey),
       oldDoc,
@@ -182,10 +153,7 @@ export class DiagnosticsCoordinator {
       this.linterIndex.set(canonicalKey, linterRemap.remapped);
       changed = true;
     }
-
-    if (changed) {
-      this.notify(canonicalKey, 'shift');
-    }
+    if (changed) this.notify(canonicalKey, 'shift');
   }
 
   private setBoundedAlias(key: string, canonical: string): void {
@@ -193,9 +161,7 @@ export class DiagnosticsCoordinator {
       this.aliasMap.delete(key);
     } else if (this.aliasMap.size >= DiagnosticsCoordinator.MAX_ALIAS_MAP_SIZE) {
       const oldest = this.aliasMap.keys().next().value;
-      if (oldest !== undefined) {
-        this.aliasMap.delete(oldest);
-      }
+      if (oldest !== undefined) this.aliasMap.delete(oldest);
     }
     this.aliasMap.set(key, canonical);
   }
@@ -209,12 +175,8 @@ export class DiagnosticsCoordinator {
   }
 
   private hasIndexedPrefix(prefix: string): boolean {
-    for (const key of this.fileIndex.keys()) {
-      if (key.startsWith(prefix)) return true;
-    }
-    for (const key of this.linterIndex.keys()) {
-      if (key.startsWith(prefix)) return true;
-    }
+    for (const key of this.fileIndex.keys()) if (key.startsWith(prefix)) return true;
+    for (const key of this.linterIndex.keys()) if (key.startsWith(prefix)) return true;
     return false;
   }
 
@@ -243,20 +205,30 @@ export class DiagnosticsCoordinator {
         }
         if (nextKey && nextKey !== key) {
           indexMap.delete(key);
+          if (indexMap === this.fileIndex) {
+            const owner = this.compilerOwnerByFile.get(key);
+            this.compilerOwnerByFile.delete(key);
+            if (owner) {
+              this.compilerOwnerByFile.set(
+                nextKey,
+                owner === normOldFile ? normNewFile : owner,
+              );
+            }
+          }
           const updatedItems = items.map((item) => ({
             ...item,
             file: nextKey,
             normalizedPath: nextKey,
           }));
           const existing = indexMap.get(nextKey);
-          if (existing) {
-            const merged = [...existing, ...updatedItems].sort(
-              (a, b) => a.line - b.line || (a.column ?? 0) - (b.column ?? 0),
-            );
-            indexMap.set(nextKey, merged);
-          } else {
-            indexMap.set(nextKey, updatedItems);
-          }
+          indexMap.set(
+            nextKey,
+            existing
+              ? [...existing, ...updatedItems].sort(
+                  (a, b) => a.line - b.line || (a.column ?? 0) - (b.column ?? 0),
+                )
+              : updatedItems,
+          );
           this.registerAlias(nextKey, key);
           migrated = true;
         }
@@ -271,9 +243,7 @@ export class DiagnosticsCoordinator {
       }
     }
 
-    if (!isFolderPrefix || !migrated) {
-      this.registerAlias(newPath, oldPath);
-    }
+    if (!isFolderPrefix || !migrated) this.registerAlias(newPath, oldPath);
 
     this.prevFileSummaryCache.clear();
     this.prevFolderSummaryCache.clear();
@@ -293,10 +263,10 @@ export class DiagnosticsCoordinator {
     let removed = false;
     for (const indexMap of [this.fileIndex, this.linterIndex]) {
       for (const key of Array.from(indexMap.keys())) {
-        const exactMatch =
-          key === cleanTarget || (!isFolderPrefix && key === normTargetFile);
+        const exactMatch = key === cleanTarget || (!isFolderPrefix && key === normTargetFile);
         if (exactMatch || key.startsWith(targetPrefix)) {
           indexMap.delete(key);
+          if (indexMap === this.fileIndex) this.compilerOwnerByFile.delete(key);
           removed = true;
         }
       }
@@ -328,47 +298,67 @@ export class DiagnosticsCoordinator {
   }
 
   private resolveCanonicalKey(fileIdOrPath: string): string {
-    if (this.aliasMap.has(fileIdOrPath)) {
-      return this.aliasMap.get(fileIdOrPath)!;
-    }
+    if (this.aliasMap.has(fileIdOrPath)) return this.aliasMap.get(fileIdOrPath)!;
     const norm = normalizeLatexPath(fileIdOrPath);
-    if (this.aliasMap.has(norm)) {
-      return this.aliasMap.get(norm)!;
-    }
-    if (this.fileIndex.has(norm)) {
-      return norm;
-    }
+    if (this.aliasMap.has(norm)) return this.aliasMap.get(norm)!;
+    if (this.fileIndex.has(norm)) return norm;
     for (const key of this.fileIndex.keys()) {
-      if (key.endsWith(`/${norm}`) || norm.endsWith(`/${key}`)) {
-        return key;
-      }
+      if (key.endsWith(`/${norm}`) || norm.endsWith(`/${key}`)) return key;
     }
     return norm;
   }
 
-  public ingestCompilerErrors(errors: CompileError[], defaultFile = 'main.tex'): void {
-    this.fileIndex.clear();
-    this.telemetry.totalIngested += errors.length;
-
+  /**
+   * Ingests compiler diagnostics scoped to `defaultFile` (and optional `scopedFiles` reachable
+   * from that root) so compiling `rebuttal.tex` clears stale errors for `rebuttal.tex` without
+   * wiping unrelated standalone roots' diagnostics.
+   */
+  public ingestCompilerErrors(
+    errors: CompileError[],
+    defaultFile = 'main.tex',
+    scopedFiles?: Iterable<string>,
+  ): void {
     const normDefault = normalizeLatexPath(defaultFile);
+    const scopedKeys = new Set<string>([normDefault]);
+    if (scopedFiles) {
+      for (const f of scopedFiles) {
+        if (f) scopedKeys.add(this.resolveCanonicalKey(f));
+      }
+    }
+
+    for (const [existingKey, owner] of Array.from(this.compilerOwnerByFile.entries())) {
+      if (owner === normDefault || scopedKeys.has(existingKey)) {
+        this.fileIndex.delete(existingKey);
+        this.compilerOwnerByFile.delete(existingKey);
+      }
+    }
+    for (const sk of scopedKeys) {
+      this.fileIndex.delete(sk);
+    }
+
+    this.telemetry.totalIngested += errors.length;
+    const touchedKeys = new Set<string>();
 
     for (let i = 0; i < errors.length; i++) {
-      const err = errors[i];
-      if (err.severity === 'info') continue;
-      if (!err.line || err.line < 1) continue;
+      const err = errors[i]!;
+      if (err.severity === 'info' || !err.line || err.line < 1) continue;
 
       const rawFile = err.file ? err.file.trim() : '';
       const canonicalKey = rawFile ? this.resolveCanonicalKey(rawFile) : normDefault;
-      const item = buildIndexedCompilerErrorItem(err, i, canonicalKey, defaultFile);
-
-      if (!this.fileIndex.has(canonicalKey)) {
+      if (!touchedKeys.has(canonicalKey)) {
         this.fileIndex.set(canonicalKey, []);
+        touchedKeys.add(canonicalKey);
       }
-      this.fileIndex.get(canonicalKey)!.push(item);
+      this.compilerOwnerByFile.set(canonicalKey, normDefault);
+      this.fileIndex.get(canonicalKey)!.push(
+        buildIndexedCompilerErrorItem(err, i, canonicalKey, defaultFile),
+      );
     }
 
-    for (const list of this.fileIndex.values()) {
-      list.sort((a, b) => a.line - b.line || (a.column ?? 0) - (b.column ?? 0));
+    for (const key of touchedKeys) {
+      this.fileIndex
+        .get(key)
+        ?.sort((a, b) => a.line - b.line || (a.column ?? 0) - (b.column ?? 0));
     }
 
     this.notify(undefined, 'compiler');
@@ -377,7 +367,6 @@ export class DiagnosticsCoordinator {
   public getDiagnosticsForFile(fileIdOrPath: string, applyFilter = true): IndexedDiagnosticItem[] {
     const key = this.resolveCanonicalKey(fileIdOrPath);
     let combined = this.combinedFileIndexCache.get(key);
-
     if (!combined) {
       combined = mergeCompilerAndLinterItems(
         fileIdOrPath,
@@ -387,7 +376,6 @@ export class DiagnosticsCoordinator {
       );
       this.combinedFileIndexCache.set(key, combined);
     }
-
     return applyFilter ? filterDiagnostics(combined, this.filterOptions) : combined;
   }
 
@@ -434,6 +422,26 @@ export class DiagnosticsCoordinator {
     return summary;
   }
 
+  private aggregateKeysSummary(
+    keys: Iterable<string>,
+    applyFilter: boolean,
+  ): FileDiagnosticsSummary {
+    let errorCount = 0;
+    let warningCount = 0;
+    let infoCount = 0;
+    let total = 0;
+    for (const key of keys) {
+      const s = this.getFileSummary(key, applyFilter);
+      errorCount += s.errorCount;
+      warningCount += s.warningCount;
+      infoCount += s.infoCount;
+      total += s.total;
+    }
+    return total === 0
+      ? EMPTY_DIAGNOSTICS_SUMMARY
+      : { errorCount, warningCount, infoCount, total, totalCount: total };
+  }
+
   public getFolderSummary(folderNameOrPath: string, applyFilter = true): FileDiagnosticsSummary {
     const rawFolder = normalizeVirtualPath(folderNameOrPath.trim().replace(/^["']|["']$/g, ''));
     if (!rawFolder) return this.getProjectSummary(applyFilter);
@@ -443,32 +451,19 @@ export class DiagnosticsCoordinator {
     if (cached) return cached;
 
     const prefix = `${rawFolder}/`;
-    let errorCount = 0;
-    let warningCount = 0;
-    let infoCount = 0;
-    let total = 0;
-
-    const checkedKeys = new Set<string>();
-    const allKeys = new Set([...this.fileIndex.keys(), ...this.linterIndex.keys()]);
-
-    for (const key of allKeys) {
-      if (key.startsWith(prefix) || key === rawFolder) {
-        if (!checkedKeys.has(key)) {
-          checkedKeys.add(key);
-          const fileSummary = this.getFileSummary(key, applyFilter);
-          errorCount += fileSummary.errorCount;
-          warningCount += fileSummary.warningCount;
-          infoCount += fileSummary.infoCount;
-          total += fileSummary.total;
-        }
-      }
+    const matchingKeys = new Set<string>();
+    for (const key of this.fileIndex.keys()) {
+      if (key === rawFolder || key.startsWith(prefix)) matchingKeys.add(key);
+    }
+    for (const key of this.linterIndex.keys()) {
+      if (key === rawFolder || key.startsWith(prefix)) matchingKeys.add(key);
     }
 
-    if (total === 0) {
+    const nextSummary = this.aggregateKeysSummary(matchingKeys, applyFilter);
+    if (nextSummary.total === 0) {
       this.folderSummaryCache.set(cacheKey, EMPTY_DIAGNOSTICS_SUMMARY);
       return EMPTY_DIAGNOSTICS_SUMMARY;
     }
-    const nextSummary: FileDiagnosticsSummary = { errorCount, warningCount, infoCount, total, totalCount: total };
     const prevSummary = this.prevFolderSummaryCache.get(cacheKey);
     const summary = areSummariesEqual(prevSummary, nextSummary) ? prevSummary! : nextSummary;
     this.folderSummaryCache.set(cacheKey, summary);
@@ -483,25 +478,12 @@ export class DiagnosticsCoordinator {
       return cached;
     }
 
-    let errorCount = 0;
-    let warningCount = 0;
-    let infoCount = 0;
-    let total = 0;
-
     const allKeys = new Set([...this.fileIndex.keys(), ...this.linterIndex.keys()]);
-    for (const key of allKeys) {
-      const summary = this.getFileSummary(key, applyFilter);
-      errorCount += summary.errorCount;
-      warningCount += summary.warningCount;
-      infoCount += summary.infoCount;
-      total += summary.total;
-    }
-
-    if (total === 0) {
+    const nextSummary = this.aggregateKeysSummary(allKeys, applyFilter);
+    if (nextSummary.total === 0) {
       this.projectSummaryCache.set(applyFilter, EMPTY_DIAGNOSTICS_SUMMARY);
       return EMPTY_DIAGNOSTICS_SUMMARY;
     }
-    const nextSummary: FileDiagnosticsSummary = { errorCount, warningCount, infoCount, total, totalCount: total };
     const prevSummary = this.prevProjectSummaryCache.get(applyFilter);
     const summary = areSummariesEqual(prevSummary, nextSummary) ? prevSummary! : nextSummary;
     this.projectSummaryCache.set(applyFilter, summary);
@@ -512,15 +494,11 @@ export class DiagnosticsCoordinator {
   public getAllDiagnostics(applyFilter = true): IndexedDiagnosticItem[] {
     const allKeys = new Set([...this.fileIndex.keys(), ...this.linterIndex.keys()]);
     const all: IndexedDiagnosticItem[] = [];
-
-    for (const key of allKeys) {
-      all.push(...this.getDiagnosticsForFile(key, applyFilter));
-    }
-
+    for (const key of allKeys) all.push(...this.getDiagnosticsForFile(key, applyFilter));
     return all.sort((a, b) => {
-      const fileA = a.file || a.normalizedPath || '';
-      const fileB = b.file || b.normalizedPath || '';
-      const fileCompare = fileA.localeCompare(fileB);
+      const fileCompare = (a.file || a.normalizedPath || '').localeCompare(
+        b.file || b.normalizedPath || '',
+      );
       if (fileCompare !== 0) return fileCompare;
       return a.line - b.line || (a.column ?? 0) - (b.column ?? 0);
     });
@@ -528,42 +506,25 @@ export class DiagnosticsCoordinator {
 
   public getDiagnosticsCount(severity?: 'error' | 'warning' | 'info', applyFilter = true): number {
     const all = this.getAllDiagnostics(applyFilter);
-    if (!severity) return all.length;
-    return all.filter((d) => d.severity === severity).length;
+    return severity ? all.filter((d) => d.severity === severity).length : all.length;
   }
 
   public subscribe(callback: (fileKey?: string, source?: DiagnosticsChangeSource) => void): () => void {
     this.listeners.add(callback);
-    return () => {
-      this.listeners.delete(callback);
-    };
+    return () => { this.listeners.delete(callback); };
   }
 
-  public getTelemetry(): DiagnosticsTelemetry {
-    return { ...this.telemetry };
-  }
+  public getTelemetry(): DiagnosticsTelemetry { return { ...this.telemetry }; }
 
   public resetTelemetry(): void {
-    this.telemetry = {
-      totalIngested: 0,
-      linterIngested: 0,
-      binarySearchQueries: 0,
-      queryHits: 0,
-      cacheHits: 0,
-    };
+    this.telemetry = { totalIngested: 0, linterIngested: 0, binarySearchQueries: 0, queryHits: 0, cacheHits: 0 };
   }
 
   public getSnapshot(): DiagnosticsSnapshot {
     const allKeys = new Set([...this.fileIndex.keys(), ...this.linterIndex.keys()]);
     let total = 0;
-    for (const key of allKeys) {
-      total += (this.fileIndex.get(key)?.length || 0) + (this.linterIndex.get(key)?.length || 0);
-    }
-    return {
-      fileCount: allKeys.size,
-      totalDiagnostics: total,
-      summary: this.getProjectSummary(false),
-    };
+    for (const key of allKeys) total += (this.fileIndex.get(key)?.length || 0) + (this.linterIndex.get(key)?.length || 0);
+    return { fileCount: allKeys.size, totalDiagnostics: total, summary: this.getProjectSummary(false) };
   }
 
   private notify(fileKey?: string, source?: DiagnosticsChangeSource): void {
@@ -572,35 +533,24 @@ export class DiagnosticsCoordinator {
     this.folderSummaryCache.clear();
     this.projectSummaryCache.clear();
     for (const listener of this.listeners) {
-      try {
-        listener(fileKey, source);
-      } catch (err) {
-        logger.error('[DiagnosticsCoordinator] Listener error', err);
-      }
+      try { listener(fileKey, source); } catch (err) { logger.error('[DiagnosticsCoordinator] Listener error', err); }
     }
   }
 }
 
 export const diagnosticsCoordinator = new DiagnosticsCoordinator();
 
-const syncFilterOptions = (state: DocumentSettingsState) => {
+const syncFilterOptions = (s: DocumentSettingsState) =>
   diagnosticsCoordinator.setFilterOptions({
-    suppressBadBoxes: state.suppressBadBoxes,
-    suppressFontWarnings: state.suppressFontWarnings,
-    suppressPackageWarnings: state.suppressPackageWarnings,
-    customPatterns: state.customSuppressedWarnings,
+    suppressBadBoxes: s.suppressBadBoxes,
+    suppressFontWarnings: s.suppressFontWarnings,
+    suppressPackageWarnings: s.suppressPackageWarnings,
+    customPatterns: s.customSuppressedWarnings,
   });
-};
 
 syncFilterOptions(useSettingsStore.getState());
 useSettingsStore.subscribe(syncFilterOptions);
 
-editorCommandBus.subscribe('diagnostics:clear', () => {
-  diagnosticsCoordinator.clear();
-});
-editorCommandBus.subscribe('diagnostics:rename-path', (cmd) => {
-  diagnosticsCoordinator.renamePath(cmd.oldPath, cmd.newPath);
-});
-editorCommandBus.subscribe('diagnostics:remove-path', (cmd) => {
-  diagnosticsCoordinator.removePath(cmd.filePath);
-});
+editorCommandBus.subscribe('diagnostics:clear', () => diagnosticsCoordinator.clear());
+editorCommandBus.subscribe('diagnostics:rename-path', (cmd) => diagnosticsCoordinator.renamePath(cmd.oldPath, cmd.newPath));
+editorCommandBus.subscribe('diagnostics:remove-path', (cmd) => diagnosticsCoordinator.removePath(cmd.filePath));

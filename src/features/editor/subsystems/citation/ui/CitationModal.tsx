@@ -66,9 +66,9 @@ export function CitationModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[96vw] sm:max-w-[1200px] h-[720px] max-h-[90vh] p-0 gap-0 overflow-hidden rounded-lg border border-border bg-background flex flex-col"
+        className="w-[calc(100vw-1.5rem)] sm:max-w-[1200px] h-[min(720px,90dvh)] max-h-[90dvh] p-0 gap-0 overflow-hidden rounded-lg border border-border bg-background flex flex-col"
       >
-        <div className="px-5 pt-4 pb-3 border-b border-border flex items-center justify-between shrink-0 bg-background">
+        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-border flex items-center justify-between shrink-0 bg-background">
           <DialogTitle className="text-sm font-semibold text-foreground tracking-tight">
             Add from Library
           </DialogTitle>
@@ -84,7 +84,7 @@ export function CitationModal({
           </DialogClose>
         </div>
 
-        <div className="flex-1 min-h-0 flex overflow-hidden bg-background">
+        <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden bg-background">
           <CitationSidebar
             selectedNav={state.selectedNav}
             onSelectNav={state.setSelectedNav}

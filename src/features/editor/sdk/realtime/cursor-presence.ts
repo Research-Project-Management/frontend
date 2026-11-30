@@ -16,6 +16,7 @@ import {
   removeRemoteCollaborator,
   toCollaborationPresence,
   type ConnectionStatus,
+  type ExternalLineCoordinateResolver,
   type RemoteCursorData,
   type RemoteCursorPayload,
   type RemoteCursorSelection,
@@ -32,6 +33,7 @@ export interface CursorPresenceHost {
   readonly socketToClientIdMap: Map<string, number>;
   readonly collaboratorsMap: Map<string, CollaborationPresence>;
   readonly getIndexedText: () => { text: string; lineStarts: number[] };
+  readonly getCoordinateResolver?: () => ExternalLineCoordinateResolver | null;
   readonly onCollaboratorsChange?: (collaborators: CollaborationPresence[]) => void;
   readonly getRole: () => CrossTabProviderRole;
   readonly getStatus: () => ConnectionStatus;
@@ -53,7 +55,6 @@ export function handleRemoteCursorHelper(
   host: CursorPresenceHost,
   data: RemoteCursorPayload,
 ): void {
-  const { text, lineStarts } = host.getIndexedText();
   applyRemoteCursorAwareness({
     data,
     localSocketId: host.getSocket()?.id,
@@ -63,8 +64,8 @@ export function handleRemoteCursorHelper(
     awareness: host.getAwareness(),
     socketToClientIdMap: host.socketToClientIdMap,
     collaboratorsMap: host.collaboratorsMap,
-    text,
-    lineStarts,
+    coordinateResolver: host.getCoordinateResolver?.() ?? null,
+    getIndexedText: host.getIndexedText,
     onCollaboratorsChange: host.onCollaboratorsChange,
   });
 }
@@ -131,15 +132,38 @@ export function extractNextLocalCursor(
   host: CursorPresenceHost,
   lastEmittedCoords: { row: number; col: number } | null,
 ) {
-  const { text, lineStarts } = host.getIndexedText();
   return extractLocalCursorCoords({
     awareness: host.getAwareness(),
     doc: host.getDoc(),
     yText: host.getYText(),
-    text,
-    lineStarts,
+    coordinateResolver: host.getCoordinateResolver?.() ?? null,
+    getIndexedText: host.getIndexedText,
     lastEmittedCoords,
   });
+}
+
+export function bindLocalAwarenessCursorListener(
+  awareness: Awareness,
+  prevHandler:
+    | ((changes: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => void)
+    | null,
+  getCurrentAwareness: () => Awareness,
+  onLocalCursorChanged: () => void,
+): (changes: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => void {
+  if (prevHandler) {
+    awareness.off('change', prevHandler);
+  }
+  const nextHandler = (
+    { added, updated }: { added: number[]; updated: number[]; removed: number[] },
+    origin: unknown,
+  ) => {
+    if (awareness !== getCurrentAwareness() || origin === 'socket.io') return;
+    if (added.includes(awareness.clientID) || updated.includes(awareness.clientID)) {
+      onLocalCursorChanged();
+    }
+  };
+  awareness.on('change', nextHandler);
+  return nextHandler;
 }
 
 export class CursorBroadcastThrottler {

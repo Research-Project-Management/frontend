@@ -35,7 +35,8 @@ import {
 import { toast } from 'sonner';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { isMacPlatform } from '@/features/editor/domain/constants/editor.constants';
 import { formatBibtexContent } from '@/features/editor/domain/latex/bib-parser';
@@ -43,7 +44,7 @@ import type { LatexFormatType } from '@/features/editor/domain/types/ports/edito
 
 export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
   const { engine } = useEditorInstance();
-  const isLocked = useSettingsStore((s) => s.isLocked);
+  const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const editorMode = useSettingsStore((s) => s.editorMode);
   const activeFileTitle = usePageStore(
     (s) => s.activeFilePage?.title || s.currentPage?.title || '',

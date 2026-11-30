@@ -17,6 +17,7 @@ import {
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { SEARCH_RESULTS_VIRTUAL_THRESHOLD } from '@/features/editor/domain/constants/editor.constants';
+import { extractMatchedHitSnippet } from '@/features/editor/domain/search/matched-hit-snippet';
 
 export interface MatchEntry {
   line: number;
@@ -142,60 +143,65 @@ export function SearchResultsList({
     </button>
   );
 
-  const renderMatchRowContent = (file: FileSearchResult, match: MatchEntry) => (
-    <>
-      <button
-        type="button"
-        onClick={() =>
-          onNavigate(
-            file.fileId,
-            file.fileName,
-            match.line,
-            match.matchStart,
-            match.matchEnd,
-          )
-        }
-        className="flex flex-1 min-w-0 cursor-pointer items-start gap-2.5 px-3 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-primary/5 outline-none focus-visible:bg-muted"
-      >
-        <span className="text-muted-foreground/70 w-7 text-right shrink-0 font-mono text-11 pt-0.5">
-          {match.line}
-        </span>
-        <span className="truncate font-mono text-xs text-foreground/80 leading-snug">
-          {match.text.slice(0, match.matchStart)}
-          <span className="bg-warning/25 text-foreground font-semibold rounded-sm px-0.5">
-            {match.text.slice(match.matchStart, match.matchEnd)}
+  const renderMatchRowContent = (file: FileSearchResult, match: MatchEntry) => {
+    const snippet = extractMatchedHitSnippet(match.text, match.matchStart, match.matchEnd);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            onNavigate(
+              file.fileId,
+              file.fileName,
+              match.line,
+              match.matchStart,
+              match.matchEnd,
+            )
+          }
+          className="flex flex-1 min-w-0 cursor-pointer items-start gap-2.5 px-3 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-primary/5 outline-none focus-visible:bg-muted"
+        >
+          <span className="text-muted-foreground/70 w-7 text-right shrink-0 font-mono text-11 pt-0.5">
+            {match.line}
           </span>
-          {match.text.slice(match.matchEnd)}
-        </span>
-      </button>
-      {showReplace && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              aria-label="Replace this occurrence"
-              onClick={(e) => {
-                e.stopPropagation();
-                onReplaceSingle(
-                  file.fileId,
-                  match.line,
-                  match.matchStart,
-                  match.matchEnd,
-                  file.fileName,
-                );
-              }}
-              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 mr-2 px-1.5 py-0.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer"
-            >
-              Replace
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-            Replace this occurrence
-          </TooltipContent>
-        </Tooltip>
-      )}
-    </>
-  );
+          <span className="truncate font-mono text-xs text-foreground/80 leading-snug">
+            {snippet.truncatedStart ? '…' : ''}
+            {snippet.prefix}
+            <span className="bg-warning/25 text-foreground font-semibold rounded-sm px-0.5">
+              {snippet.match}
+            </span>
+            {snippet.suffix}
+            {snippet.truncatedEnd ? '…' : ''}
+          </span>
+        </button>
+        {showReplace && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="Replace this occurrence"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReplaceSingle(
+                    file.fileId,
+                    match.line,
+                    match.matchStart,
+                    match.matchEnd,
+                    file.fileName,
+                  );
+                }}
+                className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 mr-2 px-1.5 py-0.5 rounded text-10 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer"
+              >
+                Replace
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6} className="text-xs">
+              Replace this occurrence
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </>
+    );
+  };
 
   if (!effectiveQuery) {
     return (

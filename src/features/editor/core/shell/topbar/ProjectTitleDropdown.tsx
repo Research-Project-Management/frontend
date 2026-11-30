@@ -162,7 +162,7 @@ function ProjectTitleDropdown() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="group flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold text-foreground/90 hover:bg-sidebar-hover hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none max-w-[180px] sm:max-w-[260px] md:max-w-[320px]"
+            className="group flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold text-foreground/90 hover:bg-sidebar-hover hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none min-w-0 max-w-full sm:max-w-[260px] md:max-w-[320px]"
             title={displayTitle}
             aria-label={`Page: ${displayTitle}`}
           >

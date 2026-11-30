@@ -3,7 +3,7 @@
  *
  * Unified Document Session Coordinator:
  * - Finite State Machine tracking document lifecycle (autosave, realtime Yjs, OCC conflicts).
- * - Server-authoritative with hot RAM LRU cache (zero offline shadow DB).
+ * - Bounded Deleted-Doc Tombstone Guard preventing 404 retry storms on remote eviction/delete.
  */
 
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -18,14 +18,14 @@ import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-
 import { docs as pagesDocs, updater as pagesUpdater } from '@/features/editor/sdk/pages/docs.client';
 import {
   clearYjsProviderPool,
-  evictYjsProviderByDocId,
   getActiveYjsProvider,
+  onRealtimeDocEvicted,
 } from '@/features/editor/sdk/realtime';
 import { usePageStore } from '../store/editor.store';
 import { useSettingsStore } from '../store/settings.store';
 import { warmEditorStatePool } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
 import { getIsOnline } from '@/shared/lib/network';
-import { editorCommandBus, getEditorEngineForFile } from '../bus/command-bus';
+import { editorCommandBus } from '../bus/command-bus';
 import { documentFacade } from './document.facade';
 import { visibilityCoordinator } from './visibility.coordinator';
 import {
@@ -34,52 +34,31 @@ import {
   type ConflictListener,
 } from './document-conflict.coordinator';
 import {
-  shouldUseRealtimePersistence,
-  clearWorkspaceTabDirty,
-  flushViaRealtimeYjsStrategy,
-  flushViaRestCasStrategy,
-  handleDocumentPersisted,
-  executeResolveConflictHelper,
-  executeFlushAllDirtyModelsHelper,
-  clearDeletedFileSessionResources,
-  finalizeTabCloseEviction,
-  executeSwitchTabDeactivate,
-  executeRemoteContentUpdatedHelper,
-  type DocumentPersistencePort,
-  type SessionPersistenceHost,
+  DeletedDocTombstoneRegistry, shouldUseRealtimePersistence, applyServerDocSnapshotHelper,
+  clearWorkspaceTabDirty, clearPendingRealtimeFlushVersion, flushViaRealtimeYjsStrategy,
+  flushViaRestCasStrategy, handleDocumentPersisted, executeResolveConflictHelper,
+  executeFlushAllDirtyModelsHelper, clearDeletedFileSessionResources, finalizeTabCloseEviction,
+  executeSwitchTabDeactivate, executeRemoteContentUpdatedHelper,
+  type DocumentPersistencePort, type SessionPersistenceHost,
 } from './session-persistence.strategy';
 
 export { shouldUseRealtimePersistence };
-export type {
-  DocumentSessionState,
-  DocumentConflict,
-  ConflictListener,
-  DocumentPersistencePort,
-};
-
-interface FlushResult {
-  fileId: string;
-  success: boolean;
-  error?: unknown;
-}
+export type { DocumentSessionState, DocumentConflict, ConflictListener, DocumentPersistencePort };
 
 interface FlushAllResult {
-  total: number;
-  succeeded: number;
-  failed: number;
-  results: FlushResult[];
+  total: number; succeeded: number; failed: number;
+  results: Array<{ fileId: string; success: boolean; error?: unknown }>;
 }
 
 export interface DocumentSessionOptions {
   persistenceAdapter?: DocumentPersistencePort;
-  autoSaveDelay?: number;
-  autoCompileDelay?: number;
+  autoSaveDelay?: number; autoCompileDelay?: number;
   getProjectId?: () => string | undefined;
   isAutoCompileEnabled?: () => boolean;
 }
 
-const DEFAULT_AUTOSAVE_DELAY = 800; // ms
-const DEFAULT_AUTOCOMPILE_DELAY = 1500; // ms
+const DEFAULT_AUTOSAVE_DELAY = 800;
+const DEFAULT_AUTOCOMPILE_DELAY = 1500;
 const MAX_FSM_CONTEXTS = 200;
 const STRUCTURAL_DIRECTIVE_REGEX =
   /\\(?:documentclass|input|include|subfile|import|bibliography|addbibresource)/;
@@ -90,22 +69,28 @@ export class SessionCoordinator {
   private readonly saveIdleHandles = new Map<string, number>();
   private compileTimer: NodeJS.Timeout | null = null;
   private readonly dagDebounceTimers = new Map<string, NodeJS.Timeout>();
-  private lastCompiledContentMap = new Map<string, string>();
+  private readonly lastCompiledContentMap = new Map<string, string>();
   private isFlushingAll = false;
   private beforeUnloadInitialized = false;
   private readonly inFlightFileFlushes = new Map<string, Promise<boolean>>();
-
   private readonly fsmContexts = new Map<string, SessionFsmContext>();
   private readonly options: DocumentSessionOptions;
   private readonly realtimeConnected = new Map<string, boolean>();
   private readonly conflicts = new DocumentConflictCoordinator();
+  private readonly deletedDocTombstones = new DeletedDocTombstoneRegistry();
 
   constructor(options: DocumentSessionOptions = {}) {
     this.options = options;
     this.customPersistenceAdapter = options.persistenceAdapter;
-
-    this.initVisibilityFlushHandler();
-    this.initCommandSubscriptions();
+    visibilityCoordinator.registerFlushHandler(async () => {
+      await this.flushAllPending();
+    });
+    editorCommandBus.subscribe('document:content-updated', (cmd) =>
+      this.handleRemoteContentUpdated(cmd.docId, cmd.content),
+    );
+    editorCommandBus.subscribe('document:persisted', (cmd) =>
+      handleDocumentPersisted(this.createPersistenceHost(), cmd),
+    );
   }
 
   private get persistenceAdapter(): DocumentPersistencePort {
@@ -117,19 +102,23 @@ export class SessionCoordinator {
       persistenceAdapter: this.persistenceAdapter,
       conflicts: this.conflicts,
       autoSaveDelay: this.options.autoSaveDelay ?? DEFAULT_AUTOSAVE_DELAY,
-      transitionFsm: (fileId, event) => {
-        this.transitionFsm(fileId, event);
-      },
-      resolveEffectiveProjectId: (modelProjectId) =>
-        this.resolveEffectiveProjectId(modelProjectId),
+      transitionFsm: (fileId, event) => this.transitionFsm(fileId, event),
+      resolveEffectiveProjectId: (pid) => this.resolveEffectiveProjectId(pid),
       isRealtimeConnected: (fileId) => this.isRealtimeConnected(fileId),
+      isDocDeleted: (fileId) => this.isDocDeleted(fileId),
+      markDocDeleted: (fileId) => this.markDocDeleted(fileId),
       scheduleAutoSave: (fileId, delayMs) => this.scheduleAutoSave(fileId, delayMs),
     };
   }
 
-  public getFsmState(fileId: string): DocumentSessionState {
-    return this.getOrCreateFsmContext(fileId).state;
+  public markDocDeleted(docId: string): void {
+    if (!docId) return;
+    this.deletedDocTombstones.mark(docId);
+    this.evictDeletedFile(docId);
   }
+  public isDocDeleted(docId: string): boolean { return Boolean(docId && this.deletedDocTombstones.has(docId)); }
+  public unmarkDocDeleted(docId: string): void { if (docId) this.deletedDocTombstones.unmark(docId); }
+  public getFsmState(fileId: string): DocumentSessionState { return this.getOrCreateFsmContext(fileId).state; }
 
   private getOrCreateFsmContext(fileId: string): SessionFsmContext {
     let ctx = this.fsmContexts.get(fileId);
@@ -148,56 +137,53 @@ export class SessionCoordinator {
     fileId: string,
     event: Parameters<typeof sessionFsmTransition>[1],
   ): SessionFsmContext {
-    const prev = this.getOrCreateFsmContext(fileId);
-    const next = sessionFsmTransition(prev, event);
+    const next = sessionFsmTransition(this.getOrCreateFsmContext(fileId), event);
     this.fsmContexts.set(fileId, next);
     return next;
   }
 
   private resolveEffectiveProjectId(modelProjectId?: string): string {
-    if (modelProjectId && modelProjectId.trim()) return modelProjectId;
+    if (modelProjectId?.trim()) return modelProjectId;
     const fromOpt = this.options.getProjectId?.();
-    if (fromOpt && fromOpt.trim()) return fromOpt;
+    if (fromOpt?.trim()) return fromOpt;
     const ps = usePageStore.getState();
     return ps.spaceId || ps.projectId || ps.rootPageId || '';
   }
 
   public setRealtimeConnected(fileId: string, connected: boolean): void {
-    this.realtimeConnected.set(fileId, connected);
-    if (connected) {
+    if (this.isDocDeleted(fileId)) {
+      this.realtimeConnected.delete(fileId);
       this.cancelPendingAutoSave(fileId);
-    } else {
-      this.resumeAutoSaveIfDirty(fileId);
+      return;
     }
+    this.realtimeConnected.set(fileId, connected);
+    if (connected) this.cancelPendingAutoSave(fileId);
+    else this.resumeAutoSaveIfDirty(fileId);
   }
 
   public isRealtimeConnected(fileId: string): boolean {
+    if (this.isDocDeleted(fileId)) return false;
     const model = lruDocumentCache.getModel(fileId);
     const projectId = this.resolveEffectiveProjectId(model?.projectId);
     const provider = getActiveYjsProvider(fileId, projectId || undefined);
     const providerConnected = Boolean(
       this.realtimeConnected.get(fileId) || (provider && !provider.isDestroyed && provider.isSynced),
     );
-    const providerSynced = provider ? provider.isSynced : true;
     return shouldUseRealtimePersistence({
       hasYText: Boolean(model?.yText),
       isOnline: getIsOnline(),
       isProviderConnected: providerConnected,
-      isProviderSynced: providerSynced,
+      isProviderSynced: provider ? provider.isSynced : true,
     });
   }
 
   public onConflict(listener: ConflictListener): () => void {
     return this.conflicts.onConflict(listener);
   }
-
   public getConflict(fileId: string): DocumentConflict | undefined {
     return this.conflicts.getConflict(fileId);
   }
-
-  public getConflicts(): DocumentConflict[] {
-    return this.conflicts.getConflicts();
-  }
+  public getConflicts(): DocumentConflict[] { return this.conflicts.getConflicts(); }
 
   public resolveConflict(
     fileId: string,
@@ -214,56 +200,36 @@ export class SessionCoordinator {
   }
 
   private reindex(fileId: string, content: string): void {
-    const model = lruDocumentCache.getModel(fileId);
-    const filePath = model?.filePath || fileId;
+    const filePath = lruDocumentCache.getModel(fileId)?.filePath || fileId;
     latexSymbolsIndex.indexFile(fileId, filePath, content);
-    if (STRUCTURAL_DIRECTIVE_REGEX.test(content)) {
+    if (content.indexOf('\\') !== -1 && STRUCTURAL_DIRECTIVE_REGEX.test(content)) {
       latexDependencyGraph.parseAndRegister(filePath, content, fileId);
     }
   }
 
-  private initCommandSubscriptions(): void {
-    editorCommandBus.subscribe('document:content-updated', (cmd) => {
-      this.handleRemoteContentUpdated(cmd.docId, cmd.content);
-    });
-    editorCommandBus.subscribe('document:persisted', (cmd) => {
-      handleDocumentPersisted(this.createPersistenceHost(), cmd);
-    });
-  }
-
   public handleRemoteContentUpdated(fileId: string, remoteContent: string): void {
+    if (this.isDocDeleted(fileId)) return;
     executeRemoteContentUpdatedHelper({
       fileId,
       remoteContent,
       isRealtimeConnected: (fid) => this.isRealtimeConnected(fid),
-      transitionRemoteEdit: (fid, v) =>
-        this.transitionFsm(fid, { type: 'REMOTE_EDIT', version: v }),
-      transitionConflictDetected: (fid) =>
-        this.transitionFsm(fid, { type: 'CONFLICT_DETECTED' }),
+      transitionRemoteEdit: (fid, v) => this.transitionFsm(fid, { type: 'REMOTE_EDIT', version: v }),
+      transitionConflictDetected: (fid) => this.transitionFsm(fid, { type: 'CONFLICT_DETECTED' }),
       reindex: (fid, c) => this.reindex(fid, c),
       conflicts: this.conflicts,
-    });
-  }
-
-  private initVisibilityFlushHandler(): void {
-    visibilityCoordinator.registerFlushHandler(async () => {
-      await this.flushAllPending();
     });
   }
 
   public initBeforeUnloadProtection(): () => void {
     if (typeof window === 'undefined' || this.beforeUnloadInitialized) return () => {};
     this.beforeUnloadInitialized = true;
-
     const handler = (e: BeforeUnloadEvent) => {
-      if (this.hasDirtyDocuments()) {
-        e.preventDefault();
-        e.returnValue = '';
-        void this.flushAllPending();
-        return '';
-      }
+      if (!this.hasDirtyDocuments()) return;
+      e.preventDefault();
+      e.returnValue = '';
+      void this.flushAllPending();
+      return '';
     };
-
     window.addEventListener('beforeunload', handler);
     return () => {
       window.removeEventListener('beforeunload', handler);
@@ -279,12 +245,14 @@ export class SessionCoordinator {
       customAutoSaveDelay?: number;
       skipAutoCompile?: boolean;
       hasStructuralChange?: boolean;
+      mayTouchDirectives?: boolean;
       origin?: 'local' | 'remote';
     },
+    meta?: { mayTouchDirectives?: boolean },
   ): void {
+    if (!fileId || this.isDocDeleted(fileId)) return;
     const isRealtime = options?.isRealtimeActive ?? this.isRealtimeConnected(fileId);
     const isRemote = options?.origin === 'remote';
-
     if (isRemote) {
       lruDocumentCache.applyRemoteContent(fileId, content);
       const v = lruDocumentCache.getContentVersion(fileId) || 0;
@@ -295,47 +263,47 @@ export class SessionCoordinator {
       const v = lruDocumentCache.getContentVersion(fileId) || 0;
       this.transitionFsm(fileId, { type: 'LOCAL_EDIT', version: v });
     }
-
-    const currentModel = lruDocumentCache.getModel(fileId);
-    const filePath = currentModel?.filePath || fileId;
+    const filePath = lruDocumentCache.getModel(fileId)?.filePath || fileId;
     latexSymbolsIndex.indexFile(fileId, filePath, content);
 
-    const shouldCheckDag = options?.hasStructuralChange ?? true;
-    if (shouldCheckDag && STRUCTURAL_DIRECTIVE_REGEX.test(content)) {
-      const existingDagTimer = this.dagDebounceTimers.get(fileId);
-      if (existingDagTimer) clearTimeout(existingDagTimer);
+    const mayTouchDirectives = meta?.mayTouchDirectives ?? options?.mayTouchDirectives;
+    if (
+      mayTouchDirectives !== false &&
+      (options?.hasStructuralChange ?? true) &&
+      content.indexOf('\\') !== -1 &&
+      STRUCTURAL_DIRECTIVE_REGEX.test(content)
+    ) {
+      const prevTimer = this.dagDebounceTimers.get(fileId);
+      if (prevTimer) clearTimeout(prevTimer);
       this.dagDebounceTimers.set(
         fileId,
         setTimeout(() => {
           this.dagDebounceTimers.delete(fileId);
-          latexDependencyGraph.parseAndRegister(filePath, content);
+          if (!this.isDocDeleted(fileId)) latexDependencyGraph.parseAndRegister(filePath, content);
         }, 400),
       );
     }
-
     if (isRemote) return;
-
     if (!isRealtime) {
       this.scheduleAutoSave(
         fileId,
         options?.customAutoSaveDelay ?? this.options.autoSaveDelay ?? DEFAULT_AUTOSAVE_DELAY,
       );
     }
-
-    if (!options?.skipAutoCompile) {
-      this.scheduleAutoCompile(fileId);
-    }
+    if (!options?.skipAutoCompile) this.scheduleAutoCompile(fileId);
   }
 
   public async flushFile(fileId: string): Promise<boolean> {
-    const existingFlush = this.inFlightFileFlushes.get(fileId);
-    if (existingFlush) return existingFlush;
-
-    const flushPromise = this.executeFlushFile(fileId).finally(() => {
-      this.inFlightFileFlushes.delete(fileId);
-    });
-    this.inFlightFileFlushes.set(fileId, flushPromise);
-    return flushPromise;
+    if (this.isDocDeleted(fileId)) {
+      this.cancelPendingAutoSave(fileId);
+      clearPendingRealtimeFlushVersion(fileId);
+      return true;
+    }
+    const existing = this.inFlightFileFlushes.get(fileId);
+    if (existing) return existing;
+    const p = this.executeFlushFile(fileId).finally(() => this.inFlightFileFlushes.delete(fileId));
+    this.inFlightFileFlushes.set(fileId, p);
+    return p;
   }
 
   private cancelSaveIdleHandle(fileId: string): boolean {
@@ -351,56 +319,43 @@ export class SessionCoordinator {
   private cancelAllSaveIdleHandles(): void {
     if (this.saveIdleHandles.size === 0) return;
     if (typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
-      for (const handle of this.saveIdleHandles.values()) {
-        window.cancelIdleCallback(handle);
-      }
+      for (const h of this.saveIdleHandles.values()) window.cancelIdleCallback(h);
     }
     this.saveIdleHandles.clear();
   }
 
   private async executeFlushFile(fileId: string): Promise<boolean> {
-    const timer = this.saveTimers.get(fileId);
-    if (timer) {
-      clearTimeout(timer);
-      this.saveTimers.delete(fileId);
+    this.cancelPendingAutoSave(fileId);
+    if (this.isDocDeleted(fileId)) {
+      clearPendingRealtimeFlushVersion(fileId);
+      return true;
     }
-    this.cancelSaveIdleHandle(fileId);
-
     const model = lruDocumentCache.getModel(fileId);
-    if (!model || !model.isDirty) return true;
-
+    if (!model?.isDirty) return true;
     const host = this.createPersistenceHost();
-    if (this.isRealtimeConnected(fileId)) {
-      return flushViaRealtimeYjsStrategy(host, fileId, model.projectId);
-    }
-    return flushViaRestCasStrategy(host, fileId, model);
+    return this.isRealtimeConnected(fileId)
+      ? flushViaRealtimeYjsStrategy(host, fileId, model.projectId)
+      : flushViaRestCasStrategy(host, fileId, model);
   }
 
   public hasDirtyDocuments(): boolean {
-    if (
+    return (
       this.saveTimers.size > 0 ||
       this.saveIdleHandles.size > 0 ||
-      this.inFlightFileFlushes.size > 0
-    ) {
-      return true;
-    }
-    return lruDocumentCache.getDirtyFileIds().length > 0;
+      this.inFlightFileFlushes.size > 0 ||
+      lruDocumentCache.getDirtyFileIds().length > 0
+    );
   }
 
   public async flushAllPending(): Promise<FlushAllResult> {
     if (this.isFlushingAll) return { total: 0, succeeded: 0, failed: 0, results: [] };
     this.isFlushingAll = true;
-
-    for (const timer of this.saveTimers.values()) clearTimeout(timer);
-    this.saveTimers.clear();
-    this.cancelAllSaveIdleHandles();
-
-    const dirtyModels = lruDocumentCache.getDirtyModels();
+    this.cancelAllPendingAutoSaves();
+    const dirtyModels = lruDocumentCache.getDirtyModels().filter((m) => !this.isDocDeleted(m.fileId));
     if (dirtyModels.length === 0) {
       this.isFlushingAll = false;
       return { total: 0, succeeded: 0, failed: 0, results: [] };
     }
-
     try {
       return await executeFlushAllDirtyModelsHelper({
         dirtyModels,
@@ -411,10 +366,6 @@ export class SessionCoordinator {
     }
   }
 
-  /**
-   * Deep flush barrier before any server-side read/mutation (search, replace-all, zip export).
-   * Hides the 2-tier persistence ordering constraint (client dirty buffers -> backend updater flush).
-   */
   public async syncBeforeServerRead(spaceOrPageId?: string | null): Promise<void> {
     if (!this.hasDirtyDocuments()) return;
     const flushRes = await this.flushAllPending().catch(() => null);
@@ -440,50 +391,29 @@ export class SessionCoordinator {
       this.saveTimers.delete(fileId);
       cancelled = true;
     }
-    if (this.cancelSaveIdleHandle(fileId)) {
-      cancelled = true;
-    }
+    if (this.cancelSaveIdleHandle(fileId)) cancelled = true;
     return cancelled;
   }
 
   public cancelAllPendingAutoSaves(): void {
-    for (const timer of this.saveTimers.values()) {
-      clearTimeout(timer);
-    }
+    for (const timer of this.saveTimers.values()) clearTimeout(timer);
     this.saveTimers.clear();
     this.cancelAllSaveIdleHandles();
   }
 
-  /**
-   * Atomically resets local session timers, Yjs CRDT providers (without flushing stale
-   * buffers over newly restored/pulled server state), overlay read-model caches, and
-   * in-memory LRU models after an external whole-tree mutation (History restore, GitHub pull).
-   */
   public resetForExternalTreeSync(
     scopeIds?: string | ReadonlyArray<string | null | undefined>,
   ): void {
     this.resetSession();
     clearYjsProviderPool({ skipFlush: true });
-    const scopes =
-      typeof scopeIds === 'string'
-        ? [scopeIds]
-        : Array.isArray(scopeIds)
-          ? scopeIds
-          : [];
+    const scopes = typeof scopeIds === 'string' ? [scopeIds] : Array.isArray(scopeIds) ? scopeIds : [];
     for (const scopeId of scopes) {
-      if (scopeId) {
-        documentFacade.clearProjectCache(scopeId);
-      }
+      if (scopeId) documentFacade.clearProjectCache(scopeId);
     }
     lruDocumentCache.discardAll();
     editorCommandBus.dispatch({ type: 'filetree:updated' });
   }
 
-  /**
-   * Atomically reconciles a single authoritative server document snapshot across
-   * pending autosave timers, Yjs provider pool, LRU cache, FSM, symbols/DAG index,
-   * and any mounted CodeMirror engine(s).
-   */
   public applyServerDocSnapshot(params: {
     docId?: string | null;
     filePath?: string | null;
@@ -491,72 +421,37 @@ export class SessionCoordinator {
     rev?: number;
     evictYjs?: boolean;
   }): void {
-    const { docId, filePath, content, rev, evictYjs = true } = params;
-    const targetIds = new Set<string>();
-    if (docId) targetIds.add(docId);
-    if (filePath) {
-      const cachedByPath = lruDocumentCache.findByPath(filePath);
-      if (cachedByPath) targetIds.add(cachedByPath.fileId);
-    }
-
-    let updatedMountedEngine = false;
-    for (const id of targetIds) {
-      this.cancelPendingAutoSave(id);
-      this.conflicts.clearConflict(id);
-      if (evictYjs) {
-        evictYjsProviderByDocId(id, { skipFlush: true });
-      }
-      lruDocumentCache.clearServerRev(id);
-      if (typeof rev === 'number') {
-        lruDocumentCache.setServerRev(id, rev);
-      }
-      lruDocumentCache.updateContent(id, content, false);
-      lruDocumentCache.markClean(id);
-      const version = lruDocumentCache.getContentVersion(id) || 0;
-      this.transitionFsm(id, { type: 'REMOTE_EDIT', version });
-      this.reindex(id, content);
-
-      const engine = getEditorEngineForFile(id);
-      if (engine) {
-        engine.setContent(content);
-        updatedMountedEngine = true;
-      }
-    }
-
-    if (!updatedMountedEngine && (docId || filePath)) {
-      editorCommandBus.dispatch({
-        type: 'document:content-updated',
-        docId: (docId || filePath)!,
-        content,
-      });
-    }
+    applyServerDocSnapshotHelper({
+      ...params,
+      unmarkDocDeleted: (id) => this.unmarkDocDeleted(id),
+      cancelPendingAutoSave: (id) => void this.cancelPendingAutoSave(id),
+      conflicts: this.conflicts,
+      transitionRemoteEdit: (id, version) => this.transitionFsm(id, { type: 'REMOTE_EDIT', version }),
+      reindex: (id, content) => this.reindex(id, content),
+    });
   }
 
   public resumeAutoSaveIfDirty(fileId: string): void {
-    const model = lruDocumentCache.getModel(fileId);
-    if (model?.isDirty) {
+    if (!this.isDocDeleted(fileId) && lruDocumentCache.getModel(fileId)?.isDirty) {
       this.scheduleAutoSave(fileId, this.options.autoSaveDelay ?? DEFAULT_AUTOSAVE_DELAY);
     }
   }
 
   public markRealtimeSynced(fileId: string, syncedContent?: string): void {
+    if (this.isDocDeleted(fileId)) return;
     this.cancelPendingAutoSave(fileId);
     const model = lruDocumentCache.getModel(fileId);
-    if (!model) return;
-    const expectedText = syncedContent ?? model.content;
-    if (lruDocumentCache.markCleanIfUnchanged(fileId, expectedText)) {
+    if (model && lruDocumentCache.markCleanIfUnchanged(fileId, syncedContent ?? model.content)) {
       lruDocumentCache.markClean(fileId);
       clearWorkspaceTabDirty(fileId, model.projectId);
-      const currentVersion = lruDocumentCache.getContentVersion(fileId) || 0;
-      this.transitionFsm(fileId, {
-        type: 'SAVE_SUCCESS',
-        savedVersion: currentVersion,
-        currentVersion,
-      });
+      const v = lruDocumentCache.getContentVersion(fileId) || 0;
+      this.transitionFsm(fileId, { type: 'SAVE_SUCCESS', savedVersion: v, currentVersion: v });
     }
   }
 
   public evictDeletedFile(fileId: string): void {
+    if (!fileId) return;
+    this.deletedDocTombstones.mark(fileId);
     this.cancelPendingAutoSave(fileId);
     const dagTimer = this.dagDebounceTimers.get(fileId);
     if (dagTimer) {
@@ -576,80 +471,64 @@ export class SessionCoordinator {
   public closeTab(fileId: string): void {
     this.transitionFsm(fileId, { type: 'EVICT' });
     finalizeTabCloseEviction({
-      fileId,
-      hasInFlightFlush: this.inFlightFileFlushes.has(fileId),
-      flushFile: (fid) => this.flushFile(fid),
-      conflicts: this.conflicts,
-      lastCompiledContentMap: this.lastCompiledContentMap,
-      realtimeConnected: this.realtimeConnected,
+      fileId, hasInFlightFlush: this.inFlightFileFlushes.has(fileId),
+      flushFile: (fid) => this.flushFile(fid), conflicts: this.conflicts,
+      lastCompiledContentMap: this.lastCompiledContentMap, realtimeConnected: this.realtimeConnected,
     });
   }
 
   public resetSession(): void {
-    for (const timer of this.saveTimers.values()) clearTimeout(timer);
-    this.saveTimers.clear();
-    this.cancelAllSaveIdleHandles();
-    if (this.compileTimer) {
-      clearTimeout(this.compileTimer);
-      this.compileTimer = null;
-    }
+    this.cancelAllPendingAutoSaves();
+    if (this.compileTimer) { clearTimeout(this.compileTimer); this.compileTimer = null; }
     for (const timer of this.dagDebounceTimers.values()) clearTimeout(timer);
     this.dagDebounceTimers.clear();
     this.fsmContexts.clear();
     this.lastCompiledContentMap.clear();
     this.realtimeConnected.clear();
+    this.deletedDocTombstones.clear();
+    clearPendingRealtimeFlushVersion();
     warmEditorStatePool.clear();
     this.conflicts.clearAll();
   }
 
   private scheduleAutoSave(fileId: string, delayMs: number): void {
-    if (this.isRealtimeConnected(fileId)) return;
-    const existing = this.saveTimers.get(fileId);
-    if (existing) clearTimeout(existing);
-    this.cancelSaveIdleHandle(fileId);
-
+    if (this.isDocDeleted(fileId) || this.isRealtimeConnected(fileId)) return;
+    this.cancelPendingAutoSave(fileId);
     const timer = setTimeout(() => {
       this.saveTimers.delete(fileId);
+      if (this.isDocDeleted(fileId)) return;
       if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-        const idleHandle = window.requestIdleCallback(
+        const handle = window.requestIdleCallback(
           () => {
             this.saveIdleHandles.delete(fileId);
-            void this.flushFile(fileId);
+            if (!this.isDocDeleted(fileId)) void this.flushFile(fileId);
           },
           { timeout: 1000 },
         );
-        this.saveIdleHandles.set(fileId, idleHandle);
+        this.saveIdleHandles.set(fileId, handle);
       } else {
         void this.flushFile(fileId);
       }
     }, delayMs);
-
     this.saveTimers.set(fileId, timer);
   }
 
   private scheduleAutoCompile(fileId: string): void {
-    const isAutoCompile = this.options.isAutoCompileEnabled
+    if (this.isDocDeleted(fileId)) return;
+    const enabled = this.options.isAutoCompileEnabled
       ? this.options.isAutoCompileEnabled()
       : useSettingsStore.getState().autoCompile;
-    if (!isAutoCompile) return;
-
-    const currentContent = lruDocumentCache.getModel(fileId)?.content;
-    const prevCompiled = this.lastCompiledContentMap.get(fileId);
-    if (
-      prevCompiled !== undefined &&
-      currentContent !== undefined &&
-      prevCompiled === currentContent
-    ) {
-      return;
-    }
+    if (!enabled) return;
+    const current = lruDocumentCache.getModel(fileId)?.content;
+    const prev = this.lastCompiledContentMap.get(fileId);
+    if (prev !== undefined && current !== undefined && prev === current) return;
 
     if (this.compileTimer) clearTimeout(this.compileTimer);
-
     this.compileTimer = setTimeout(() => {
       this.compileTimer = null;
+      if (this.isDocDeleted(fileId)) return;
       const model = lruDocumentCache.getModel(fileId);
-      if (!model) return;
-      if (model.content === this.lastCompiledContentMap.get(fileId)) return;
+      if (!model || model.content === this.lastCompiledContentMap.get(fileId)) return;
       this.lastCompiledContentMap.set(fileId, model.content);
       editorCommandBus.dispatch({ type: 'compiler:trigger', reason: 'auto' });
     }, this.options.autoCompileDelay ?? DEFAULT_AUTOCOMPILE_DELAY);
@@ -657,3 +536,7 @@ export class SessionCoordinator {
 }
 
 export const sessionCoordinator = new SessionCoordinator();
+
+onRealtimeDocEvicted((docId, reason) => {
+  if (reason === 'evicted') sessionCoordinator.markDocDeleted(docId);
+});

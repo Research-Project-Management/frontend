@@ -3,6 +3,10 @@
  *
  * Mediator / Adapter Pattern: Encapsulates Cross-Window BroadcastChannel
  * synchronization between the Main Editor Window and the Detached PDF Preview Window.
+ *
+ * Lazily opens `BroadcastChannel` only when detached preview is active or requested,
+ * guards scope checks with shallow `(projectId, pageId)` equality, and disposes cleanly
+ * on `resetEditorWorkspace`.
  */
 
 import { logger } from '@/shared/lib/logger';
@@ -31,20 +35,40 @@ export interface DetachedPreviewNavigationCallbacks {
   }) => void;
 }
 
+const activePreviewBridges = new Set<DetachedPreviewBridge>();
+
+export function disposeDetachedPreviewBridges(): void {
+  for (const bridge of Array.from(activePreviewBridges)) {
+    bridge.dispose();
+  }
+}
+
 export class DetachedPreviewBridge {
   private broadcastChannel: BroadcastChannel | null = null;
   private isCustomChannel = false;
   private currentChannelName: string | null = null;
+  private lastScopePairKey: string | null = null;
   private pageStoreUnsub: (() => void) | null = null;
+  private workspaceStoreUnsub: (() => void) | null = null;
   private readonly busUnsubscribers: Array<() => void> = [];
 
-  constructor(private readonly callbacks: DetachedPreviewNavigationCallbacks) {}
+  constructor(private readonly callbacks: DetachedPreviewNavigationCallbacks) {
+    activePreviewBridges.add(this);
+  }
 
   public getChannel(): BroadcastChannel | null {
     return this.broadcastChannel;
   }
 
   public setChannel(channel: BroadcastChannel | null): void {
+    activePreviewBridges.add(this);
+    if (this.broadcastChannel && this.broadcastChannel !== channel && !this.isCustomChannel) {
+      try {
+        this.broadcastChannel.close();
+      } catch (_err) {
+        // Ignore close error on replaced BroadcastChannel
+      }
+    }
     this.broadcastChannel = channel;
     this.isCustomChannel = channel !== null;
     this.currentChannelName = channel?.name ?? null;
@@ -56,20 +80,45 @@ export class DetachedPreviewBridge {
   public resolveActiveTargetId(): string | null {
     const pageStore = usePageStore.getState();
     const scope = resolveEditorScopeFromState(pageStore);
+    return pageStore.parentPageId || scope.rootPageId || scope.effectiveScopeId || null;
+  }
+
+  private computeScopePairKey(): string {
+    const s = usePageStore.getState();
+    const proj = s.projectId || s.spaceId || '';
+    const page = s.parentPageId || s.rootPageId || s.currentPage?.id || '';
+    return `${proj}::${page}`;
+  }
+
+  private shouldMaintainChannel(): boolean {
+    if (this.isCustomChannel) return true;
+    if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return false;
     return (
-      pageStore.parentPageId ||
-      scope.rootPageId ||
-      scope.effectiveScopeId ||
-      null
+      window.location.pathname.includes('/preview') ||
+      Boolean(useWorkspaceStore.getState().isPdfDetached) ||
+      Boolean(useCompileStore.getState().isViewerPoppedOut)
     );
   }
 
-  public syncScopedChannel(): void {
+  public syncScopedChannel(forceOpen = false): void {
     if (
       this.isCustomChannel ||
       typeof window === 'undefined' ||
       !('BroadcastChannel' in window)
     ) {
+      return;
+    }
+
+    if (!forceOpen && !this.shouldMaintainChannel()) {
+      if (this.broadcastChannel) {
+        try {
+          this.broadcastChannel.close();
+        } catch (_err) {
+          // Ignore close error on inactive BroadcastChannel
+        }
+        this.broadcastChannel = null;
+        this.currentChannelName = null;
+      }
       return;
     }
 
@@ -93,19 +142,37 @@ export class DetachedPreviewBridge {
       this.attachChannelListeners();
     } catch (err) {
       this.currentChannelName = null;
-      logger.warn(
-        '[DetachedPreviewBridge] BroadcastChannel initialization failed',
-        { error: err },
-      );
+      logger.warn('[DetachedPreviewBridge] BroadcastChannel initialization failed', { error: err });
     }
   }
 
   public initChannelIfSupported(): void {
-    this.syncScopedChannel();
+    activePreviewBridges.add(this);
+    if (this.shouldMaintainChannel()) {
+      this.syncScopedChannel(true);
+    }
     if (!this.pageStoreUnsub && typeof window !== 'undefined') {
+      this.lastScopePairKey = this.computeScopePairKey();
       this.pageStoreUnsub = usePageStore.subscribe(() => {
-        this.syncScopedChannel();
+        const nextPairKey = this.computeScopePairKey();
+        if (nextPairKey === this.lastScopePairKey) return;
+        this.lastScopePairKey = nextPairKey;
+        if (this.broadcastChannel || this.shouldMaintainChannel()) {
+          this.syncScopedChannel();
+        }
       });
+    }
+    if (!this.workspaceStoreUnsub && typeof window !== 'undefined') {
+      this.workspaceStoreUnsub = useWorkspaceStore.subscribe(
+        (s) => s.isPdfDetached,
+        (isDetached) => {
+          if (isDetached) {
+            this.syncScopedChannel(true);
+          } else if (!this.isCustomChannel && !this.shouldMaintainChannel()) {
+            this.syncScopedChannel(false);
+          }
+        },
+      );
     }
   }
 
@@ -119,12 +186,18 @@ export class DetachedPreviewBridge {
 
   public postMessage(message: { type: string; payload?: unknown; targetId?: string }): void {
     if (!this.isCustomChannel) {
-      this.syncScopedChannel();
+      if (!this.broadcastChannel && !this.shouldMaintainChannel()) {
+        return;
+      }
+      this.syncScopedChannel(true);
     }
     this.broadcastChannel?.postMessage(message);
   }
 
   private postCompilerSyncState(synctexOverride?: SyncTeXMap | null, coerceIdleToDone = false): void {
+    if (!this.isCustomChannel && !this.broadcastChannel && !this.shouldMaintainChannel()) {
+      return;
+    }
     const compileState = useCompileStore.getState();
     const synctexMap = synctexOverride ?? synctexMapRegistry.get();
     const compileStatus =
@@ -149,9 +222,7 @@ export class DetachedPreviewBridge {
       const msgTarget = (event.data as { targetId?: unknown } | undefined)?.targetId;
       if (typeof msgTarget === 'string' && msgTarget.length > 0) {
         const activeTarget = this.resolveActiveTargetId();
-        if (activeTarget && msgTarget !== activeTarget) {
-          return;
-        }
+        if (activeTarget && msgTarget !== activeTarget) return;
       }
 
       const { type, payload } = event.data || {};
@@ -186,6 +257,7 @@ export class DetachedPreviewBridge {
   }
 
   public registerCommandBusBridges(): void {
+    activePreviewBridges.add(this);
     for (const unsub of this.busUnsubscribers.splice(0)) {
       try {
         unsub();
@@ -196,6 +268,7 @@ export class DetachedPreviewBridge {
 
     this.busUnsubscribers.push(
       editorCommandBus.subscribe('synctex:forward', (cmd) => {
+        if (!this.isCustomChannel && !this.broadcastChannel && !this.shouldMaintainChannel()) return;
         const activeDoc = usePageStore.getState().getActiveDocument();
         const activePath = activeDoc?.path || activeDoc?.title;
         this.postMessage({
@@ -209,31 +282,19 @@ export class DetachedPreviewBridge {
         });
       }),
       editorCommandBus.subscribe('viewer:jump-to-line', (cmd) => {
-        this.postMessage({
-          type: 'viewer:jump-to-line',
-          payload: { line: cmd.line },
-        });
+        this.postMessage({ type: 'viewer:jump-to-line', payload: { line: cmd.line } });
       }),
       editorCommandBus.subscribe('viewer:goto-page', (cmd) => {
-        this.postMessage({
-          type: 'viewer:goto-page',
-          payload: { page: cmd.page },
-        });
+        this.postMessage({ type: 'viewer:goto-page', payload: { page: cmd.page } });
       }),
       editorCommandBus.subscribe('sync:editor-scrolled', (cmd) => {
         this.postMessage({
           type: 'sync:editor-scrolled',
-          payload: {
-            line: cmd.line,
-            totalLines: cmd.totalLines,
-            fraction: cmd.fraction,
-          },
+          payload: { line: cmd.line, totalLines: cmd.totalLines, fraction: cmd.fraction },
         });
       }),
       editorCommandBus.subscribe('compiler:finished', (cmd) => {
-        if (cmd.success) {
-          this.postCompilerSyncState(undefined, true);
-        }
+        if (cmd.success) this.postCompilerSyncState(undefined, true);
       }),
       editorCommandBus.subscribe('synctex:map-updated', (cmd) => {
         if (!this.isDetachedPreviewWindow() && cmd.map) {
@@ -260,36 +321,44 @@ export class DetachedPreviewBridge {
         const projectId = scope.projectId || null;
         const isPersonal = scope.spaceKind === 'personal';
         if (!this.isCustomChannel) {
-          this.syncScopedChannel();
+          this.syncScopedChannel(true);
         }
         if (typeof window !== 'undefined') {
           if (isPersonal && pageId) {
-            const url = buildPageScopeHref(pageId, {
-              spaceKind: 'personal',
-              subpath: 'preview',
-            });
-            window.open(url, '_blank');
+            window.open(
+              buildPageScopeHref(pageId, { spaceKind: 'personal', subpath: 'preview' }),
+              '_blank',
+            );
           } else if (projectId) {
-            const url = buildPageScopeHref(pageId || projectId, {
-              spaceKind: 'project',
-              projectId,
-              subpath: 'preview',
-            });
-            window.open(url, '_blank');
+            window.open(
+              buildPageScopeHref(pageId || projectId, {
+                spaceKind: 'project',
+                projectId,
+                subpath: 'preview',
+              }),
+              '_blank',
+            );
           }
         }
       }),
       editorCommandBus.subscribe('preview:attach', () => {
+        if (this.broadcastChannel) {
+          this.broadcastChannel.postMessage({ type: 'preview:attached' });
+        }
         useWorkspaceStore.getState().setPdfDetached(false);
         useCompileStore.getState().setIsViewerPoppedOut(false);
-        this.postMessage({ type: 'preview:attached' });
+        this.syncScopedChannel(false);
       }),
     );
   }
 
   public dispose(): void {
+    activePreviewBridges.delete(this);
     this.pageStoreUnsub?.();
     this.pageStoreUnsub = null;
+    this.workspaceStoreUnsub?.();
+    this.workspaceStoreUnsub = null;
+    this.lastScopePairKey = null;
     for (const unsub of this.busUnsubscribers.splice(0)) {
       try {
         unsub();

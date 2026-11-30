@@ -4,12 +4,13 @@
  * In-Memory Consistent Project Compilation Snapshot Domain Model (Pure Domain Layer).
  * Location: `features/editor/domain/document/compilation-snapshot.ts`
  *
- * Architecture inspired by Zed & Overleaf CLSI:
- * - Solves the Compilation Race Condition: Instead of performing blocking HTTP PUT flushes
- *   to database before compiling, we assemble an immutable in-memory snapshot of all project
- *   files across open tabs, dirty buffers, and LRU cache in 0ms.
- * - Guarantees the LaTeX compiler engine receives consistent content at timestamp T.
- * - Pure Domain logic: Zero dependencies on UI stores, command bus, or coordinators.
+ * Architecture & GoF Virtual Proxy:
+ * - Stores each file's text strictly ONCE in `canonicalFilesByPath: Record<string, string>`
+ *   (`fileCount = Object.keys(canonicalFilesByPath).length = F`) alongside `idToPath`.
+ * - Wraps `files` in a lightweight ES `Proxy` so `files[path]` and `files[fileId]` both resolve
+ *   in O(1), while `Object.keys`, `Object.entries`, and `JSON.stringify` enumerate ONLY
+ *   `canonicalFilesByPath` (1x memory and 1x network payload bytes, zero UUID duplication).
+ * - Pure Domain logic: zero dependencies on UI stores, command bus, or coordinators.
  */
 
 import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-graph';
@@ -76,10 +77,58 @@ export interface AssembleSnapshotParams {
   filePathsById?: Record<string, string>;
 }
 
+const hasOwn = (obj: object, key: PropertyKey): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 /**
- * Builds a fileId -> human path map from every available source (explicit map, project files
- * from the page store, current page, active doc). Used to avoid keying content by UUID.
+ * GoF Virtual Proxy over `canonicalFilesByPath`: resolves both canonical paths and `fileId`
+ * aliases in O(1) while enumerating/serializing (`ownKeys`, `JSON.stringify`, `Object.entries`)
+ * strictly the 1x canonical path keys.
  */
+function createCanonicalFilesProxy(
+  canonicalFilesByPath: Record<string, string>,
+  idToPath: Record<string, string>,
+): Record<string, string> {
+  return new Proxy(canonicalFilesByPath, {
+    get(target, prop, receiver) {
+      if (typeof prop === 'string') {
+        if (hasOwn(target, prop)) return target[prop];
+        const mappedPath = idToPath[prop];
+        if (mappedPath !== undefined && hasOwn(target, mappedPath)) {
+          return target[mappedPath];
+        }
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+    has(target, prop) {
+      if (typeof prop === 'string') {
+        if (hasOwn(target, prop)) return true;
+        const mappedPath = idToPath[prop];
+        if (mappedPath !== undefined && hasOwn(target, mappedPath)) return true;
+      }
+      return Reflect.has(target, prop);
+    },
+    set(target, prop, value: string) {
+      if (typeof prop === 'string') {
+        const mappedPath = idToPath[prop];
+        if (mappedPath !== undefined && !hasOwn(target, prop)) {
+          target[mappedPath] = value;
+          return true;
+        }
+        target[prop] = value;
+        return true;
+      }
+      return Reflect.set(target, prop, value);
+    },
+    ownKeys(target) {
+      return Reflect.ownKeys(target);
+    },
+    getOwnPropertyDescriptor(target, prop) {
+      return Reflect.getOwnPropertyDescriptor(target, prop);
+    },
+  });
+}
+
 function buildFilePathIndex(params: AssembleSnapshotParams): Map<string, string> {
   const index = new Map<string, string>();
   const add = (id: string | null | undefined, path: string | null | undefined) => {
@@ -95,10 +144,6 @@ function buildFilePathIndex(params: AssembleSnapshotParams): Map<string, string>
   return index;
 }
 
-/**
- * Resolves a project-relative path for a fileId, preferring an explicit path when it is not a
- * raw UUID/id, falling back to `pathIndex`, then `fallbackPath`.
- */
 function resolveSnapshotFilePath(
   fileId: string | null | undefined,
   explicitPath: string | null | undefined,
@@ -115,46 +160,41 @@ function resolveSnapshotFilePath(
 
 /**
  * Pure function that merges base project files, LRU in-memory buffers, dirty edits,
- * and the active editor buffer into an atomic, consistent compilation snapshot.
- *
- * Precedence Order (Lowest to Highest):
- * 1. Base Project Files (Server / Store state)
- * 2. Current Page fallback
- * 3. LRU In-Memory Document Cache Models
- * 4. Dirty Files Map
- * 5. Active Editor View Buffer (Real-time keystroke content)
+ * and live editor buffers into a 1x canonical compilation snapshot.
  */
 export function assembleCompilationSnapshot(params: AssembleSnapshotParams): ProjectCompilationSnapshot {
   const timestamp = Date.now();
-  const filesMap: Record<string, string> = {};
+  const canonicalFilesByPath: Record<string, string> = {};
+  const idToPath: Record<string, string> = Object.create(null) as Record<string, string>;
   const dirtyFileIdsSet = new Set<string>();
   const pathIndex = buildFilePathIndex(params);
 
-  // 1. Base project files (paths already indexed in pathIndex; skip unloaded empty stubs)
+  const putCanonical = (canonicalPath: string, content: string, fileId?: string | null) => {
+    canonicalFilesByPath[canonicalPath] = content;
+    if (fileId && fileId !== canonicalPath) {
+      idToPath[fileId] = canonicalPath;
+    }
+  };
+
+  // 1. Base project files (skip unloaded empty stubs)
   if (params.baseFiles && params.baseFiles.length > 0) {
     for (const file of params.baseFiles) {
       const content = extractDocumentContentString(file.content);
       if (!content) continue;
       const path = resolveSnapshotFilePath(file.id, file.path || file.title || file.name, pathIndex);
-      filesMap[path] = content;
-      if (file.id && file.id !== path) {
-        filesMap[file.id] = content;
-      }
+      putCanonical(path, content, file.id);
     }
   }
 
-  // 2. Current page fallback if baseFiles is empty
-  if (Object.keys(filesMap).length === 0 && params.currentPage) {
+  // 2. Current page fallback if baseFiles yielded zero entries
+  if (Object.keys(canonicalFilesByPath).length === 0 && params.currentPage) {
     const fallbackPath = resolveSnapshotFilePath(
       params.currentPage.id,
       params.currentPage.path || params.currentPage.title || params.currentPage.name,
       pathIndex,
     );
     const content = extractDocumentContentString(params.currentPage.content);
-    filesMap[fallbackPath] = content;
-    if (params.currentPage.id && params.currentPage.id !== fallbackPath) {
-      filesMap[params.currentPage.id] = content;
-    }
+    putCanonical(fallbackPath, content, params.currentPage.id);
   }
 
   // 3. Overlay LRU cache models (in-memory buffers for recently edited tabs)
@@ -162,13 +202,8 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
     for (const model of params.lruModels) {
       if (typeof model.content === 'string') {
         const path = resolveSnapshotFilePath(model.fileId, model.filePath, pathIndex);
-        filesMap[path] = model.content;
-        if (model.fileId && model.fileId !== path) {
-          filesMap[model.fileId] = model.content;
-        }
-        if (model.isDirty) {
-          dirtyFileIdsSet.add(model.fileId);
-        }
+        putCanonical(path, model.content, model.fileId);
+        if (model.isDirty) dirtyFileIdsSet.add(model.fileId);
       }
     }
   }
@@ -177,11 +212,11 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
   if (params.dirtyFiles && params.dirtyFiles.length > 0) {
     for (const dirty of params.dirtyFiles) {
       dirtyFileIdsSet.add(dirty.fileId);
-      const mappedPath = pathIndex.get(dirty.fileId);
+      const explicitDirtyPath =
+        dirty.filePath && dirty.filePath !== dirty.fileId ? dirty.filePath : null;
+      const mappedPath = explicitDirtyPath || pathIndex.get(dirty.fileId) || idToPath[dirty.fileId];
       if (mappedPath) {
-        const normPath = normalizeLatexPath(mappedPath);
-        filesMap[normPath] = dirty.content;
-        filesMap[dirty.fileId] = dirty.content;
+        putCanonical(normalizeLatexPath(mappedPath), dirty.content, dirty.fileId);
       } else if (
         params.activeDoc &&
         dirty.fileId === params.activeDoc.id &&
@@ -192,22 +227,22 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
           params.activeDoc.path || params.activeDoc.title || params.activeDoc.name,
           pathIndex,
         );
-        filesMap[normPath] = dirty.content;
-        filesMap[dirty.fileId] = dirty.content;
+        putCanonical(normPath, dirty.content, dirty.fileId);
       }
     }
   }
 
-  // 4b. Overlay all mounted CodeMirror engine buffers (handles multi-pane split editors)
+  // 4b. Overlay mounted CodeMirror engine buffers (primary + secondary split-pane)
   if (params.liveEngineBuffers && params.liveEngineBuffers.length > 0) {
     for (const liveBuf of params.liveEngineBuffers) {
-      if (typeof liveBuf.content === 'string') {
-        const mappedPath = pathIndex.get(liveBuf.fileId);
-        if (mappedPath) {
-          const normPath = normalizeLatexPath(mappedPath);
-          filesMap[normPath] = liveBuf.content;
-        }
-        filesMap[liveBuf.fileId] = liveBuf.content;
+      if (typeof liveBuf.content !== 'string') continue;
+      const explicitBufPath =
+        liveBuf.filePath && liveBuf.filePath !== liveBuf.fileId ? liveBuf.filePath : null;
+      const mappedPath = explicitBufPath || pathIndex.get(liveBuf.fileId) || idToPath[liveBuf.fileId];
+      if (mappedPath) {
+        putCanonical(normalizeLatexPath(mappedPath), liveBuf.content, liveBuf.fileId);
+      } else {
+        putCanonical(liveBuf.fileId, liveBuf.content, liveBuf.fileId);
       }
     }
   }
@@ -224,16 +259,16 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
       typeof params.activeContent === 'string'
         ? params.activeContent
         : extractDocumentContentString(params.activeDoc.content);
-    filesMap[activeFilePath] = liveText;
+    putCanonical(activeFilePath, liveText, params.activeDoc.id);
   } else if (typeof params.activeContent === 'string') {
-    filesMap[activeFilePath] = params.activeContent;
+    putCanonical(activeFilePath, params.activeContent);
   }
 
   const mainFile = normalizeLatexPath(params.resolvedMainFile || activeFilePath || 'main.tex');
-  const source = filesMap[mainFile] ?? filesMap[activeFilePath] ?? '';
+  const filesProxy = createCanonicalFilesProxy(canonicalFilesByPath, idToPath);
+  const source = filesProxy[mainFile] ?? filesProxy[activeFilePath] ?? '';
   const dirtyFileIds = Array.from(dirtyFileIdsSet);
-
-  // Deterministic revision ID based on timestamp + dirty state count
+  const fileCount = Object.keys(canonicalFilesByPath).length;
   const revisionId = `snap_${timestamp}_${dirtyFileIds.length}`;
 
   return {
@@ -241,8 +276,8 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
     timestamp,
     mainFile,
     source,
-    files: filesMap,
+    files: filesProxy,
     dirtyFileIds,
-    fileCount: Object.keys(filesMap).length,
+    fileCount,
   };
 }

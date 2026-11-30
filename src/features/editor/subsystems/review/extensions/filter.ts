@@ -1,13 +1,20 @@
 import { EditorState, Transaction } from '@codemirror/state';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { programmaticSyncAnnotation } from '@/features/editor/core/engine/adapters/codemirror.adapter';
 import { getCachedUser } from '@/features/auth/services/auth.service';
 import {
+  allowTrackChangesMutation,
   createLocalSuggestionId,
   resolveSuggestionRange,
   reviewStateField,
   setSuggestionsEffect,
 } from './state';
+import {
+  findNearbyProjectedSuggestions,
+  resolvedReviewAnchorsField,
+  upsertLocalSuggestionEffect,
+} from './anchor-projection';
 
 function emitLocalRecorded(pageId: string, suggestion: PageSuggestion): void {
   queueMicrotask(() => {
@@ -20,8 +27,36 @@ function emitLocalRecorded(pageId: string, suggestion: PageSuggestion): void {
   });
 }
 
+function shiftIndexedSuggestionsAfter(
+  list: readonly PageSuggestion[],
+  pivotOffset: number,
+  delta: number,
+  replaceById?: PageSuggestion | null,
+): PageSuggestion[] {
+  const out = new Array<PageSuggestion>(list.length);
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (replaceById && s.id === replaceById.id) {
+      out[i] = replaceById;
+    } else if (typeof s.fromIndex === 'number' && typeof s.toIndex === 'number') {
+      const nextFrom = s.fromIndex >= pivotOffset ? s.fromIndex + delta : s.fromIndex;
+      const nextTo = s.toIndex >= pivotOffset ? s.toIndex + delta : s.toIndex;
+      out[i] =
+        nextFrom !== s.fromIndex || nextTo !== s.toIndex
+          ? { ...s, fromIndex: nextFrom, toIndex: nextTo }
+          : s;
+    } else {
+      out[i] = s;
+    }
+  }
+  return out;
+}
+
 export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transaction) => {
   if (!tr.docChanged) return tr;
+  if (tr.annotation(allowTrackChangesMutation) || tr.annotation(programmaticSyncAnnotation)) {
+    return tr;
+  }
   const config = tr.startState.field(reviewStateField, false);
   if (!config || !config.reviewMode) return tr;
   const pageId = config.pageId || '';
@@ -55,7 +90,8 @@ export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transactio
   if (changeCount !== 1) return tr;
 
   const startDoc = tr.startState.doc;
-  const existing = [...config.suggestions];
+  const projectedAnchors = tr.startState.field(resolvedReviewAnchorsField, false);
+  const existing = config.suggestions;
   const nowIso = new Date().toISOString();
 
   const cachedUser = getCachedUser();
@@ -75,36 +111,54 @@ export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transactio
     const delta = insertedText.length;
 
     let coalesced: PageSuggestion | null = null;
-    const nextSuggestions: PageSuggestion[] = existing.map((s) => {
-      const range = resolveSuggestionRange(startDoc, s);
-      if (
-        !coalesced &&
-        s.status === 'pending' &&
-        s.type === 'insert' &&
-        isLocalAuthor(s) &&
-        range.to === fromA
-      ) {
-        const updated: PageSuggestion = {
-          ...s,
-          suggestedText: (s.suggestedText || '') + insertedText,
-          fromIndex: range.from,
-          toIndex: range.to + delta,
-          toLine: endLineObj.number,
-          toColumn: toB - endLineObj.from + 1,
-          updatedAt: nowIso,
-        };
-        coalesced = updated;
-        return updated;
+    let nextSuggestions: PageSuggestion[];
+
+    if (projectedAnchors) {
+      const nearby = findNearbyProjectedSuggestions(projectedAnchors, fromA, fromA);
+      for (const entry of nearby) {
+        const s = entry.suggestion;
+        if (s.status === 'pending' && s.type === 'insert' && isLocalAuthor(s) && entry.to === fromA) {
+          coalesced = {
+            ...s,
+            suggestedText: (s.suggestedText || '') + insertedText,
+            fromIndex: entry.from,
+            toIndex: entry.to + delta,
+            toLine: endLineObj.number,
+            toColumn: toB - endLineObj.from + 1,
+            updatedAt: nowIso,
+          };
+          break;
+        }
       }
-      if (range.from >= fromA) {
-        return {
-          ...s,
-          fromIndex: range.from + delta,
-          toIndex: range.to + delta,
-        };
-      }
-      return s;
-    });
+      nextSuggestions = shiftIndexedSuggestionsAfter(existing, fromA, delta, coalesced);
+    } else {
+      nextSuggestions = existing.map((s) => {
+        const range = resolveSuggestionRange(startDoc, s);
+        if (
+          !coalesced &&
+          s.status === 'pending' &&
+          s.type === 'insert' &&
+          isLocalAuthor(s) &&
+          range.to === fromA
+        ) {
+          const updated: PageSuggestion = {
+            ...s,
+            suggestedText: (s.suggestedText || '') + insertedText,
+            fromIndex: range.from,
+            toIndex: range.to + delta,
+            toLine: endLineObj.number,
+            toColumn: toB - endLineObj.from + 1,
+            updatedAt: nowIso,
+          };
+          coalesced = updated;
+          return updated;
+        }
+        if (range.from >= fromA) {
+          return { ...s, fromIndex: range.from + delta, toIndex: range.to + delta };
+        }
+        return s;
+      });
+    }
 
     if (!coalesced) {
       coalesced = {
@@ -131,7 +185,13 @@ export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transactio
     emitLocalRecorded(pageId, coalesced);
     return [
       tr,
-      { effects: [...tr.effects, setSuggestionsEffect.of(nextSuggestions)] },
+      {
+        effects: [
+          ...tr.effects,
+          setSuggestionsEffect.of(nextSuggestions),
+          upsertLocalSuggestionEffect.of(coalesced),
+        ],
+      },
     ];
   }
 
@@ -142,35 +202,70 @@ export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transactio
     const endLineObj = startDoc.lineAt(toA);
 
     let coalesced: PageSuggestion | null = null;
-    const nextSuggestions: PageSuggestion[] = existing.map((s) => {
-      const range = resolveSuggestionRange(startDoc, s);
-      if (
-        !coalesced &&
-        s.status === 'pending' &&
-        s.type === 'delete' &&
-        isLocalAuthor(s) &&
-        (range.from === toA || range.to === fromA)
-      ) {
-        const mergedFrom = Math.min(range.from, fromA);
-        const mergedTo = Math.max(range.to, toA);
-        const mStartLine = startDoc.lineAt(mergedFrom);
-        const mEndLine = startDoc.lineAt(mergedTo);
-        const updated: PageSuggestion = {
-          ...s,
-          originalText: startDoc.sliceString(mergedFrom, mergedTo),
-          fromIndex: mergedFrom,
-          toIndex: mergedTo,
-          fromLine: mStartLine.number,
-          fromColumn: mergedFrom - mStartLine.from + 1,
-          toLine: mEndLine.number,
-          toColumn: mergedTo - mEndLine.from + 1,
-          updatedAt: nowIso,
-        };
-        coalesced = updated;
-        return updated;
+    let nextSuggestions: PageSuggestion[];
+
+    if (projectedAnchors) {
+      const nearby = findNearbyProjectedSuggestions(projectedAnchors, fromA, toA);
+      for (const entry of nearby) {
+        const s = entry.suggestion;
+        if (
+          s.status === 'pending' &&
+          s.type === 'delete' &&
+          isLocalAuthor(s) &&
+          (entry.from === toA || entry.to === fromA)
+        ) {
+          const mergedFrom = Math.min(entry.from, fromA);
+          const mergedTo = Math.max(entry.to, toA);
+          const mStartLine = startDoc.lineAt(mergedFrom);
+          const mEndLine = startDoc.lineAt(mergedTo);
+          coalesced = {
+            ...s,
+            originalText: startDoc.sliceString(mergedFrom, mergedTo),
+            fromIndex: mergedFrom,
+            toIndex: mergedTo,
+            fromLine: mStartLine.number,
+            fromColumn: mergedFrom - mStartLine.from + 1,
+            toLine: mEndLine.number,
+            toColumn: mergedTo - mEndLine.from + 1,
+            updatedAt: nowIso,
+          };
+          break;
+        }
       }
-      return s;
-    });
+      nextSuggestions = coalesced
+        ? existing.map((s) => (s.id === coalesced!.id ? coalesced! : s))
+        : existing.slice();
+    } else {
+      nextSuggestions = existing.map((s) => {
+        const range = resolveSuggestionRange(startDoc, s);
+        if (
+          !coalesced &&
+          s.status === 'pending' &&
+          s.type === 'delete' &&
+          isLocalAuthor(s) &&
+          (range.from === toA || range.to === fromA)
+        ) {
+          const mergedFrom = Math.min(range.from, fromA);
+          const mergedTo = Math.max(range.to, toA);
+          const mStartLine = startDoc.lineAt(mergedFrom);
+          const mEndLine = startDoc.lineAt(mergedTo);
+          const updated: PageSuggestion = {
+            ...s,
+            originalText: startDoc.sliceString(mergedFrom, mergedTo),
+            fromIndex: mergedFrom,
+            toIndex: mergedTo,
+            fromLine: mStartLine.number,
+            fromColumn: mergedFrom - mStartLine.from + 1,
+            toLine: mEndLine.number,
+            toColumn: mergedTo - mEndLine.from + 1,
+            updatedAt: nowIso,
+          };
+          coalesced = updated;
+          return updated;
+        }
+        return s;
+      });
+    }
 
     if (!coalesced) {
       coalesced = {
@@ -197,7 +292,11 @@ export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transactio
     emitLocalRecorded(pageId, coalesced);
     return {
       selection: { anchor: fromA },
-      effects: [...tr.effects, setSuggestionsEffect.of(nextSuggestions)],
+      effects: [
+        ...tr.effects,
+        setSuggestionsEffect.of(nextSuggestions),
+        upsertLocalSuggestionEffect.of(coalesced),
+      ],
     };
   }
 
@@ -275,7 +374,11 @@ export const reviewModeFilter = EditorState.transactionFilter.of((tr: Transactio
     return {
       changes: { from: toA, to: toA, insert: insertedText },
       selection: { anchor: toA + insertedText.length },
-      effects: [...tr.effects, setSuggestionsEffect.of(nextSuggestions)],
+      effects: [
+        ...tr.effects,
+        setSuggestionsEffect.of(nextSuggestions),
+        upsertLocalSuggestionEffect.of([deleteSug, insertSug]),
+      ],
     };
   }
 

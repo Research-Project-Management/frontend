@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Folder, Library, RefreshCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { CollectionNode } from '../hooks/useCitationModal';
@@ -16,6 +16,24 @@ export interface CitationSidebarProps {
   onSyncCollection: (collectionId: string) => void;
 }
 
+function flattenCollections(
+  nodes: CollectionNode[],
+  byCollectionCounts?: Record<string, number>,
+  depth = 0,
+): Array<{ id: string; label: string }> {
+  const out: Array<{ id: string; label: string }> = [];
+  for (const node of nodes) {
+    const count = byCollectionCounts?.[node.id];
+    const prefix = depth > 0 ? `${'  '.repeat(depth)}↳ ` : '';
+    const suffix = typeof count === 'number' ? ` (${count})` : '';
+    out.push({ id: node.id, label: `${prefix}${node.name}${suffix}` });
+    if (node.children && node.children.length > 0) {
+      out.push(...flattenCollections(node.children, byCollectionCounts, depth + 1));
+    }
+  }
+  return out;
+}
+
 export function CitationSidebar({
   selectedNav,
   onSelectNav,
@@ -28,6 +46,11 @@ export function CitationSidebar({
 }: CitationSidebarProps) {
   const selectedCollectionId =
     selectedNav && selectedNav !== 'library' ? selectedNav : null;
+
+  const mobileOptions = useMemo(
+    () => flattenCollections(collections, byCollectionCounts),
+    [collections, byCollectionCounts],
+  );
 
   const renderNode = (node: CollectionNode, depth = 0) => {
     const isActive = selectedNav === node.id;
@@ -68,7 +91,44 @@ export function CitationSidebar({
   const isLibraryActive = selectedNav === 'library';
 
   return (
-    <aside className="hidden sm:flex w-[200px] shrink-0 flex-col border-r border-border bg-muted/20 select-none">
+    <>
+      {/* Mobile collection selector (< sm) */}
+      <div className="flex sm:hidden items-center gap-2 px-3 py-2 border-b border-border bg-muted/20 shrink-0 select-none">
+        <select
+          aria-label="Select library collection"
+          value={selectedNav || 'library'}
+          onChange={(e) => onSelectNav(e.target.value)}
+          className="flex-1 min-w-0 h-8 px-2.5 rounded-md border border-border bg-background text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+        >
+          <option value="library">All Library ({libraryCount})</option>
+          {mobileOptions.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
+        {selectedCollectionId && canSyncCollection && (
+          <button
+            type="button"
+            disabled={isSyncingCollection}
+            onClick={() => onSyncCollection(selectedCollectionId)}
+            aria-label="Sync collection"
+            className="h-8 px-2.5 shrink-0 flex items-center justify-center gap-1.5 rounded-md border border-border bg-background text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw
+              className={cn(
+                'size-3 shrink-0',
+                isSyncingCollection && 'animate-spin motion-reduce:animate-none',
+              )}
+            />
+            <span>Sync</span>
+          </button>
+        )}
+      </div>
+
+      {/* Desktop/Tablet sidebar (>= sm) */}
+      <aside className="hidden sm:flex sm:w-[180px] lg:w-[200px] shrink-0 flex-col border-r border-border bg-muted/20 select-none">
       <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-4">
         <div className="space-y-0.5">
           <button
@@ -116,6 +176,7 @@ export function CitationSidebar({
           </button>
         </div>
       )}
-    </aside>
+      </aside>
+    </>
   );
 }

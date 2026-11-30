@@ -2,26 +2,35 @@
  * subsystems/spelling/extensions/extension.ts
  *
  * CodeMirror 6 live spell-check extension composition root.
- * Accepts optional injected seams (`checkWords`, `learnWord`, `getProjectId`, `cache`)
- * for headless testing, defaulting to production SDK/store adapters.
+ *
+ * Complexity & GoF Architecture:
+ * - Initial scan populates `SpellingCache`'s Word-Level Flyweight Verdict Cache (`validWords` +
+ *   bounded LRU `misspelledMap`).
+ * - Keystrokes remap existing decorations via `ChangeSet` in O(log D) and accumulate `[dirtyFrom, dirtyTo]`.
+ * - Subsequent 500ms debounce ticks expand `[dirtyFrom, dirtyTo]` to enclosing paragraph /
+ *   environment boundaries, extract words ONLY from `[windowFrom, windowTo]` (`O(|\Delta_{\text{para}}|)`),
+ *   query the backend API ONLY for unknown word types (`O(U_{\text{unknown}})`), and splice `[windowFrom, windowTo]`.
  */
 
-import type { Extension } from '@codemirror/state';
+import type { Extension, Text } from '@codemirror/state';
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { toast } from 'sonner';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import type { SpellingReport } from '@/features/editor/sdk/pages/spelling.client';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
-import { extractLatexWords } from '../model/word-extractor';
 import {
-  SpellingCache,
-  hashSpellingInput,
-  spellingCache,
-} from '../model/cache';
+  LATEX_MATH_ENVS,
+  LATEX_VERBATIM_ENVS,
+  scanLatexRegions,
+  stripLineComment,
+} from '@/features/editor/domain/latex/latex-scanner';
+import { extractLatexWords, type ExtractedWord } from '../model/word-extractor';
+import { SpellingCache, hashSpellingInput, spellingCache } from '../model/cache';
 import {
   type SpellErrorRange,
   setErrorsEffect,
+  spliceWindowErrorsEffect,
   unignoreWordEffect,
   clearErrorsEffect,
   spellingStateField,
@@ -30,6 +39,10 @@ import {
 import { createSpellingContextMenu } from './context-menu';
 
 const MAX_WORDS_PER_CHECK = 5000;
+const PARA_EXPAND_MAX_LINES = 80;
+const ENV_LOOKBACK_MAX_LINES = 200;
+const ENV_TAG_RE = /\\(begin|end)\s*\{([^}]+)\}/g;
+const BIB_OPEN_RE = /^\s*@[a-zA-Z]+\s*[{(]/;
 
 export function normalizeSpellLanguage(language?: string | null): string {
   const trimmed = language?.trim();
@@ -48,47 +61,173 @@ export interface SpellingExtensionOptions {
 }
 
 function defaultGetSpaceId(explicitSpaceId?: string): string {
-  if (explicitSpaceId?.trim()) {
-    return explicitSpaceId.trim();
-  }
+  if (explicitSpaceId?.trim()) return explicitSpaceId.trim();
   const scope = resolveEditorScopeFromState(usePageStore.getState());
   return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
 }
 
-async function computeSpellErrorRanges(
-  text: string,
-  targetProjectId: string,
-  language: string,
-  checkWords: (projectId: string, words: string[], language: string) => Promise<SpellingReport>,
-): Promise<SpellErrorRange[] | null> {
-  const tokens = extractLatexWords(text);
-  if (tokens.length === 0) return [];
+/**
+ * Expands `[dirtyFrom, dirtyTo]` to enclosing blank-line paragraph & environment boundaries
+ * using B-tree `doc.iterLines` so window extraction never slices inside verbatim/math/BibTeX.
+ */
+function expandDirtyParagraphWindow(
+  doc: Text,
+  dirtyFrom: number,
+  dirtyTo: number,
+): { readonly windowFrom: number; readonly windowTo: number } {
+  const docLen = doc.length;
+  const safeFrom = Math.max(0, Math.min(dirtyFrom, docLen));
+  const safeTo = Math.max(safeFrom, Math.min(dirtyTo, docLen));
+  const hitStartLine = doc.lineAt(safeFrom).number;
+  const hitEndLine = doc.lineAt(safeTo).number;
 
-  const uniqueWords = Array.from(new Set(tokens.map((t) => t.word))).slice(
-    0,
-    MAX_WORDS_PER_CHECK,
-  );
-  const report = await checkWords(targetProjectId, uniqueWords, language);
-  if (!report || !Array.isArray(report.errors)) return null;
+  // 1. Expand upward & downward to nearest blank lines within `PARA_EXPAND_MAX_LINES`
+  const upMinLine = Math.max(1, hitStartLine - PARA_EXPAND_MAX_LINES);
+  const upLines: string[] = [];
+  const upIter = doc.iterLines(upMinLine, hitStartLine + 1);
+  while (!upIter.next().done) upLines.push(upIter.value);
+  let paraStartLine = hitStartLine;
+  for (let i = upLines.length - 1; i >= 0; i--) {
+    const lineNum = upMinLine + i;
+    if (lineNum < hitStartLine && upLines[i]!.trim().length === 0) break;
+    paraStartLine = lineNum;
+  }
 
-  const suggestionsByWord = new Map<string, string[]>();
-  for (const err of report.errors) {
-    if (err.word) {
-      suggestionsByWord.set(err.word, err.suggestions || []);
+  const downMaxLine = Math.min(doc.lines, hitEndLine + PARA_EXPAND_MAX_LINES);
+  const downIter = doc.iterLines(hitEndLine, downMaxLine + 1);
+  let paraEndLine = hitEndLine;
+  let curLine = hitEndLine;
+  while (!downIter.next().done) {
+    if (curLine > hitEndLine && downIter.value.trim().length === 0) break;
+    paraEndLine = curLine;
+    curLine++;
+  }
+
+  // 2. Snap `paraStartLine` backward if inside an open math/verbatim environment or `@entry{`
+  if (paraStartLine > 1) {
+    const lookbackStart = Math.max(1, paraStartLine - ENV_LOOKBACK_MAX_LINES);
+    const lbIter = doc.iterLines(lookbackStart, paraStartLine);
+    let activeBlockStartLine: number | null = null;
+    let activeEnv: string | null = null;
+    let inBracketMath = false;
+    let bibBraceDepth = 0;
+    let lNum = lookbackStart;
+
+    while (!lbIter.next().done) {
+      const raw = lbIter.value;
+      const clean = raw.includes('%') ? stripLineComment(raw) : raw;
+      if (bibBraceDepth === 0 && BIB_OPEN_RE.test(clean)) {
+        activeBlockStartLine = lNum;
+      }
+      if (activeBlockStartLine !== null && bibBraceDepth >= 0 && clean.includes('@') || bibBraceDepth > 0) {
+        for (let k = 0; k < clean.length; k++) {
+          const ch = clean[k];
+          if (ch === '\\') { k++; continue; }
+          if (ch === '{' || ch === '(') bibBraceDepth++;
+          else if (ch === '}' || ch === ')') bibBraceDepth = Math.max(0, bibBraceDepth - 1);
+        }
+        if (bibBraceDepth === 0 && !BIB_OPEN_RE.test(clean) && !activeEnv && !inBracketMath) {
+          activeBlockStartLine = null;
+        }
+      }
+      if (clean.includes('\\')) {
+        if (!inBracketMath && clean.includes('\\[') && !clean.includes('\\]')) {
+          inBracketMath = true;
+          if (activeBlockStartLine === null) activeBlockStartLine = lNum;
+        } else if (inBracketMath && clean.includes('\\]')) {
+          inBracketMath = false;
+          if (!activeEnv && bibBraceDepth === 0) activeBlockStartLine = null;
+        }
+        ENV_TAG_RE.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = ENV_TAG_RE.exec(clean)) !== null) {
+          const env = m[2]!.trim();
+          if (!LATEX_VERBATIM_ENVS.has(env) && !LATEX_MATH_ENVS.has(env)) continue;
+          if (m[1] === 'begin' && !activeEnv) {
+            activeEnv = env;
+            if (activeBlockStartLine === null) activeBlockStartLine = lNum;
+          } else if (m[1] === 'end' && activeEnv === env) {
+            activeEnv = null;
+            if (!inBracketMath && bibBraceDepth === 0) activeBlockStartLine = null;
+          }
+        }
+      }
+      lNum++;
+    }
+    if (activeBlockStartLine !== null && activeBlockStartLine < paraStartLine) {
+      paraStartLine = activeBlockStartLine;
     }
   }
 
+  let windowFrom = doc.line(paraStartLine).from;
+  let windowTo = doc.line(paraEndLine).to;
+
+  // 3. If the window ends inside an unclosed verbatim/math region, extend forward to its close
+  const probeRegions = scanLatexRegions(doc.sliceString(windowFrom, windowTo));
+  if (probeRegions.length > 0 && probeRegions[probeRegions.length - 1]!.unclosed && paraEndLine < doc.lines) {
+    const extLine = Math.min(doc.lines, paraEndLine + ENV_LOOKBACK_MAX_LINES);
+    windowTo = doc.line(extLine).to;
+  }
+
+  return { windowFrom, windowTo };
+}
+
+async function resolveWordErrorRangesWithFlyweight(params: {
+  tokens: readonly ExtractedWord[];
+  offset: number;
+  docLength: number;
+  targetProjectId: string;
+  language: string;
+  requestEpoch: number;
+  cache: SpellingCache;
+  checkWords: (projectId: string, words: string[], language: string) => Promise<SpellingReport>;
+}): Promise<SpellErrorRange[] | null> {
+  const { tokens, offset, docLength, targetProjectId, language, requestEpoch, cache, checkWords } = params;
+  if (tokens.length === 0) return [];
+
+  const suggestionsByWord = new Map<string, string[]>();
+  const unknownSet = new Set<string>();
+
+  for (const token of tokens) {
+    if (suggestionsByWord.has(token.word) || unknownSet.has(token.word)) continue;
+    const verdict = cache.lookupWordVerdict(targetProjectId, language, token.word);
+    if (verdict.kind === 'misspelled') {
+      suggestionsByWord.set(token.word, verdict.suggestions);
+    } else if (verdict.kind === 'unknown' && unknownSet.size < MAX_WORDS_PER_CHECK) {
+      unknownSet.add(token.word);
+    }
+  }
+
+  if (unknownSet.size > 0) {
+    const unknownWords = Array.from(unknownSet);
+    const batchKey = hashSpellingInput(targetProjectId, language, unknownWords.join('\u0001'));
+    const fetchedMap = await cache.checkUnknownBatchSingleflight(batchKey, async () => {
+      const report = await checkWords(targetProjectId, unknownWords, language);
+      if (!report || !Array.isArray(report.errors)) return null;
+      return cache.recordWordVerdicts(
+        targetProjectId,
+        language,
+        requestEpoch,
+        unknownWords,
+        report.errors,
+      );
+    });
+    if (!fetchedMap) return null;
+    for (const [w, sugs] of fetchedMap) {
+      suggestionsByWord.set(w, sugs);
+    }
+  }
+
+  if (suggestionsByWord.size === 0) return [];
+
   const ranges: SpellErrorRange[] = [];
-  if (suggestionsByWord.size > 0) {
-    const docLength = text.length;
-    for (const token of tokens) {
-      const suggestions = suggestionsByWord.get(token.word);
-      if (suggestions === undefined) continue;
-      const from = Math.max(0, Math.min(docLength, token.from));
-      const to = Math.max(from, Math.min(docLength, token.to));
-      if (from < to) {
-        ranges.push({ from, to, word: token.word, suggestions });
-      }
+  for (const token of tokens) {
+    const suggestions = suggestionsByWord.get(token.word);
+    if (suggestions === undefined) continue;
+    const from = Math.max(0, Math.min(docLength, offset + token.from));
+    const to = Math.max(from, Math.min(docLength, offset + token.to));
+    if (from < to) {
+      ranges.push({ from, to, word: token.word, suggestions });
     }
   }
   return ranges;
@@ -105,7 +244,10 @@ function createSpellingPlugin(config: {
   return ViewPlugin.fromClass(
     class {
       private debounceTimer: ReturnType<typeof setTimeout> | null = null;
-      private lastCheckedHash: string | null = null;
+      private completedFullScanEpoch: number | null = null;
+      private completedProjectId: string | null = null;
+      private dirtyFrom: number | null = null;
+      private dirtyTo: number | null = null;
       private isDestroyed = false;
       private readonly unsubscribeCache: () => void;
 
@@ -115,7 +257,9 @@ function createSpellingPlugin(config: {
           if (removedWord) {
             this.view.dispatch({ effects: unignoreWordEffect.of(removedWord) });
           }
-          this.lastCheckedHash = null;
+          this.completedFullScanEpoch = null;
+          this.dirtyFrom = null;
+          this.dirtyTo = null;
           this.scheduleCheck(this.view, 50);
         });
 
@@ -123,9 +267,16 @@ function createSpellingPlugin(config: {
       }
 
       update(update: ViewUpdate) {
-        if (update.docChanged) {
-          this.scheduleCheck(update.view, 500);
+        if (!update.docChanged) return;
+        if (this.dirtyFrom !== null && this.dirtyTo !== null) {
+          this.dirtyFrom = update.changes.mapPos(this.dirtyFrom, -1);
+          this.dirtyTo = update.changes.mapPos(this.dirtyTo, 1);
         }
+        update.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+          this.dirtyFrom = this.dirtyFrom === null ? fromB : Math.min(this.dirtyFrom, fromB);
+          this.dirtyTo = this.dirtyTo === null ? toB : Math.max(this.dirtyTo, toB);
+        });
+        this.scheduleCheck(update.view, 500);
       }
 
       destroy() {
@@ -143,58 +294,127 @@ function createSpellingPlugin(config: {
 
       private async runCheck(view: EditorView) {
         if (this.isDestroyed) return;
-
-        const text = view.state.doc.toString();
-        if (!text.trim()) {
-          this.lastCheckedHash = '';
+        const docAtStart = view.state.doc;
+        if (docAtStart.length === 0) {
+          this.dirtyFrom = null;
+          this.dirtyTo = null;
           view.dispatch({ effects: clearErrorsEffect.of() });
           return;
         }
 
         const targetProjectId = getProjectId();
         if (!targetProjectId) return;
+        const requestEpoch = cache.getEpoch();
 
-        const cacheKey = hashSpellingInput(targetProjectId, language, text);
-        if (this.lastCheckedHash === cacheKey) return;
+        const canRunIncremental =
+          this.completedFullScanEpoch === requestEpoch &&
+          this.completedProjectId === targetProjectId &&
+          this.dirtyFrom !== null &&
+          this.dirtyTo !== null;
 
+        if (canRunIncremental) {
+          const { windowFrom, windowTo } = expandDirtyParagraphWindow(
+            docAtStart,
+            this.dirtyFrom!,
+            this.dirtyTo!,
+          );
+          if (windowTo - windowFrom < docAtStart.length * 0.65 || docAtStart.length <= 4_096) {
+            const windowSlice = docAtStart.sliceString(windowFrom, windowTo);
+            const windowTokens = extractLatexWords(windowSlice);
+            let windowErrors: SpellErrorRange[] | null = null;
+            try {
+              windowErrors = await resolveWordErrorRangesWithFlyweight({
+                tokens: windowTokens,
+                offset: windowFrom,
+                docLength: docAtStart.length,
+                targetProjectId,
+                language,
+                requestEpoch,
+                cache,
+                checkWords,
+              });
+            } catch (_err) {
+              return;
+            }
+            if (
+              !windowErrors ||
+              this.isDestroyed ||
+              cache.getEpoch() !== requestEpoch ||
+              view.state.doc !== docAtStart
+            ) {
+              return;
+            }
+            this.dirtyFrom = null;
+            this.dirtyTo = null;
+            view.dispatch({
+              effects: spliceWindowErrorsEffect.of({
+                windowFrom,
+                windowTo,
+                errors: windowErrors,
+              }),
+            });
+            return;
+          }
+        }
+
+        // Full-document scan (initial hydration or dictionary epoch reset)
+        const fullText = docAtStart.toString();
+        if (!fullText.trim()) {
+          this.completedFullScanEpoch = requestEpoch;
+          this.completedProjectId = targetProjectId;
+          this.dirtyFrom = null;
+          this.dirtyTo = null;
+          view.dispatch({ effects: clearErrorsEffect.of() });
+          return;
+        }
+
+        const cacheKey = hashSpellingInput(targetProjectId, language, fullText);
         const cachedRanges = cache.get(cacheKey);
         if (cachedRanges) {
-          this.lastCheckedHash = cacheKey;
+          this.completedFullScanEpoch = requestEpoch;
+          this.completedProjectId = targetProjectId;
+          this.dirtyFrom = null;
+          this.dirtyTo = null;
           view.dispatch({
             effects:
-              cachedRanges.length > 0
-                ? setErrorsEffect.of(cachedRanges)
-                : clearErrorsEffect.of(),
+              cachedRanges.length > 0 ? setErrorsEffect.of(cachedRanges) : clearErrorsEffect.of(),
           });
           return;
         }
 
-        const requestEpoch = cache.getEpoch();
         let rawRanges: SpellErrorRange[] | null = null;
         try {
           rawRanges = await cache.getOrCompute(cacheKey, requestEpoch, () =>
-            computeSpellErrorRanges(text, targetProjectId, language, checkWords),
+            resolveWordErrorRangesWithFlyweight({
+              tokens: extractLatexWords(fullText),
+              offset: 0,
+              docLength: fullText.length,
+              targetProjectId,
+              language,
+              requestEpoch,
+              cache,
+              checkWords,
+            }),
           );
         } catch (_err) {
-          // Graceful fallback on transient spell-check network failure
           return;
         }
 
-        if (!rawRanges || this.isDestroyed || cache.getEpoch() !== requestEpoch) return;
+        if (
+          !rawRanges ||
+          this.isDestroyed ||
+          cache.getEpoch() !== requestEpoch ||
+          view.state.doc !== docAtStart
+        ) {
+          return;
+        }
 
-        const currentHash = hashSpellingInput(
-          targetProjectId,
-          language,
-          view.state.doc.toString(),
-        );
-        if (currentHash !== cacheKey) return;
-
-        this.lastCheckedHash = cacheKey;
+        this.completedFullScanEpoch = requestEpoch;
+        this.completedProjectId = targetProjectId;
+        this.dirtyFrom = null;
+        this.dirtyTo = null;
         view.dispatch({
-          effects:
-            rawRanges.length > 0
-              ? setErrorsEffect.of(rawRanges)
-              : clearErrorsEffect.of(),
+          effects: rawRanges.length > 0 ? setErrorsEffect.of(rawRanges) : clearErrorsEffect.of(),
         });
       }
     },
@@ -202,9 +422,7 @@ function createSpellingPlugin(config: {
 }
 
 export function createSpellingExtension(options: SpellingExtensionOptions = {}): Extension[] {
-  if (options.enabled === false) {
-    return [];
-  }
+  if (options.enabled === false) return [];
 
   const language = normalizeSpellLanguage(options.language);
   const cache = options.cache ?? spellingCache;
@@ -223,16 +441,13 @@ export function createSpellingExtension(options: SpellingExtensionOptions = {}):
     const activeProjectId = getProjectId();
     if (!activeProjectId) return;
     const dictLabel = activeProjectId === 'personal' ? 'personal dictionary' : 'project dictionary';
-
     try {
       await learnWord(activeProjectId, word);
       cache.invalidate(undefined, activeProjectId);
       toast.success(`Added "${word}" to ${dictLabel}`, { id: `spell-dict-${word}` });
     } catch (_err) {
       cache.invalidate(word, activeProjectId);
-      toast.error(`Failed to save "${word}" to ${dictLabel}`, {
-        id: `spell-dict-${word}`,
-      });
+      toast.error(`Failed to save "${word}" to ${dictLabel}`, { id: `spell-dict-${word}` });
     }
   };
 

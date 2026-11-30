@@ -113,6 +113,7 @@ export function aggregateCollaboratorPresences(
 
   interface InternalEntry extends AggregatedCollaboratorUser {
     orderIndex: number;
+    socketIdSet: Set<string>;
   }
 
   const userMap = new Map<string, InternalEntry>();
@@ -127,7 +128,12 @@ export function aggregateCollaboratorPresences(
     const pSocketId = p.socketId || (p.id !== rawUserId ? p.id : undefined);
 
     if (!existing) {
-      const socketIds = pSocketId ? [pSocketId] : [];
+      const socketIdSet = new Set<string>();
+      const socketIds: string[] = [];
+      if (pSocketId) {
+        socketIdSet.add(pSocketId);
+        socketIds.push(pSocketId);
+      }
       userMap.set(rawUserId, {
         ...p,
         id: rawUserId,
@@ -135,13 +141,15 @@ export function aggregateCollaboratorPresences(
         color: p.color || getAuthorColor(rawUserId),
         tabCount: 1,
         socketIds,
+        socketIdSet,
         isSelf,
         lastActiveAt: p.lastActiveAt,
         orderIndex: insertOrder++,
       });
     } else {
       existing.tabCount += 1;
-      if (pSocketId && !existing.socketIds.includes(pSocketId)) {
+      if (pSocketId && !existing.socketIdSet.has(pSocketId)) {
+        existing.socketIdSet.add(pSocketId);
         existing.socketIds.push(pSocketId);
       }
 
@@ -177,5 +185,5 @@ export function aggregateCollaboratorPresences(
       }
       return a.orderIndex - b.orderIndex; // Stable original input order
     })
-    .map(({ orderIndex: _orderIndex, ...user }) => user);
+    .map(({ orderIndex: _orderIndex, socketIdSet: _socketIdSet, ...user }) => user);
 }

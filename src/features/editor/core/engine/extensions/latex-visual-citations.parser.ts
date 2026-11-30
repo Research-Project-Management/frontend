@@ -5,6 +5,7 @@
  * for CodeMirror Visual Mode badge widgets.
  */
 
+import { isEscapedAt, stripLineComment } from '@/features/editor/domain/latex/latex-scanner';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { cleanInlineLatexText, findMatchingBrace } from './latex-visual-headings';
 
@@ -97,15 +98,51 @@ const HREF_PREFIX_REGEX = /\\href\*?(?:\[[^\]]*\])?\{/g;
 const URL_PREFIX_REGEX = /\\url\*?\{/g;
 const FOOTNOTE_PREFIX_REGEX = /\\footnote(?:\[[^\]]*\])?\{/g;
 
-function isInsideLatexLineComment(text: string, index: number): boolean {
-  const lineStart = index > 0 ? text.lastIndexOf('\n', index - 1) + 1 : 0;
-  for (let i = lineStart; i < index; i++) {
-    if (text[i] === '%') {
-      let backslashes = 0;
-      for (let j = i - 1; j >= lineStart && text[j] === '\\'; j--) {
-        backslashes++;
-      }
-      if (backslashes % 2 === 0) return true;
+interface LineCommentBound {
+  readonly lineStart: number;
+  readonly lineEnd: number;
+  readonly commentStart: number;
+}
+
+/**
+ * Computes the unescaped `%` comment start ONCE per line in `O(L)` time via `stripLineComment`
+ * / `isEscapedAt` so `scanVisualCitationBadges` never rescans `0..match.index` per match (`O(L^2)` -> `O(L)`).
+ */
+function buildLineCommentBounds(text: string): readonly LineCommentBound[] {
+  if (!text.includes('%')) return [];
+  const bounds: LineCommentBound[] = [];
+  let lineStart = 0;
+  const len = text.length;
+  while (lineStart <= len) {
+    const nl = text.indexOf('\n', lineStart);
+    const lineEnd = nl === -1 ? len : nl;
+    const rawLine = text.slice(lineStart, lineEnd);
+    const stripped = stripLineComment(rawLine);
+    bounds.push({
+      lineStart,
+      lineEnd,
+      commentStart: stripped.length < rawLine.length ? lineStart + stripped.length : -1,
+    });
+    if (nl === -1) break;
+    lineStart = nl + 1;
+  }
+  return bounds;
+}
+
+function isIndexInLineComment(bounds: readonly LineCommentBound[], index: number, text: string): boolean {
+  if (isEscapedAt(text, index)) return true;
+  if (bounds.length === 0) return false;
+  let lo = 0;
+  let hi = bounds.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const b = bounds[mid]!;
+    if (index < b.lineStart) {
+      hi = mid - 1;
+    } else if (index > b.lineEnd) {
+      lo = mid + 1;
+    } else {
+      return b.commentStart !== -1 && index >= b.commentStart;
     }
   }
   return false;
@@ -117,113 +154,125 @@ export function scanVisualCitationBadges(
   selection: { from: number; to: number },
 ): ScannedVisualBadge[] {
   const badges: ScannedVisualBadge[] = [];
+  if (!text.includes('\\')) return badges;
+  const commentBounds = buildLineCommentBounds(text);
   const overlapsSelection = (from: number, to: number) =>
     selection.from <= to && selection.to >= from;
 
   // 1. Citations
-  CITE_REGEX.lastIndex = 0;
-  let citeMatch: RegExpExecArray | null;
-  while ((citeMatch = CITE_REGEX.exec(text)) !== null) {
-    if (isInsideLatexLineComment(text, citeMatch.index)) continue;
-    const matchFrom = lineFrom + citeMatch.index;
-    const matchTo = matchFrom + citeMatch[0].length;
-    if (overlapsSelection(matchFrom, matchTo)) continue;
+  if (text.includes('cite') || text.includes('Cite')) {
+    CITE_REGEX.lastIndex = 0;
+    let citeMatch: RegExpExecArray | null;
+    while ((citeMatch = CITE_REGEX.exec(text)) !== null) {
+      if (isIndexInLineComment(commentBounds, citeMatch.index, text)) continue;
+      const matchFrom = lineFrom + citeMatch.index;
+      const matchTo = matchFrom + citeMatch[0].length;
+      if (overlapsSelection(matchFrom, matchTo)) continue;
 
-    const keys = citeMatch[1]
-      .split(',')
-      .map((k) => k.trim())
-      .filter(Boolean);
-    badges.push({ kind: 'cite', from: matchFrom, to: matchTo, keys, rawText: citeMatch[0] });
+      const keys = citeMatch[1]!
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean);
+      badges.push({ kind: 'cite', from: matchFrom, to: matchTo, keys, rawText: citeMatch[0] });
+    }
   }
 
   // 2. Cross-references
-  REF_REGEX.lastIndex = 0;
-  let refMatch: RegExpExecArray | null;
-  while ((refMatch = REF_REGEX.exec(text)) !== null) {
-    if (isInsideLatexLineComment(text, refMatch.index)) continue;
-    const matchFrom = lineFrom + refMatch.index;
-    const matchTo = matchFrom + refMatch[0].length;
-    if (overlapsSelection(matchFrom, matchTo)) continue;
+  if (text.includes('ref') || text.includes('Ref')) {
+    REF_REGEX.lastIndex = 0;
+    let refMatch: RegExpExecArray | null;
+    while ((refMatch = REF_REGEX.exec(text)) !== null) {
+      if (isIndexInLineComment(commentBounds, refMatch.index, text)) continue;
+      const matchFrom = lineFrom + refMatch.index;
+      const matchTo = matchFrom + refMatch[0].length;
+      if (overlapsSelection(matchFrom, matchTo)) continue;
 
-    const isEq = refMatch[0].replace(/^~/, '').startsWith('\\eqref');
-    const label = refMatch[1].trim();
-    badges.push({ kind: 'ref', from: matchFrom, to: matchTo, label, rawText: refMatch[0], isEq });
+      const isEq = refMatch[0].replace(/^~/, '').startsWith('\\eqref');
+      const label = refMatch[1]!.trim();
+      badges.push({ kind: 'ref', from: matchFrom, to: matchTo, label, rawText: refMatch[0], isEq });
+    }
   }
 
   // 3. Hyperlinks (\href{url}{label})
-  HREF_PREFIX_REGEX.lastIndex = 0;
-  let hrefMatch: RegExpExecArray | null;
-  while ((hrefMatch = HREF_PREFIX_REGEX.exec(text)) !== null) {
-    if (isInsideLatexLineComment(text, hrefMatch.index)) continue;
-    const openUrlBrace = hrefMatch.index + hrefMatch[0].length - 1;
-    const closeUrlBrace = findMatchingBrace(text, openUrlBrace);
-    if (closeUrlBrace === null) continue;
+  if (text.includes('\\href')) {
+    HREF_PREFIX_REGEX.lastIndex = 0;
+    let hrefMatch: RegExpExecArray | null;
+    while ((hrefMatch = HREF_PREFIX_REGEX.exec(text)) !== null) {
+      if (isIndexInLineComment(commentBounds, hrefMatch.index, text)) continue;
+      const openUrlBrace = hrefMatch.index + hrefMatch[0].length - 1;
+      const closeUrlBrace = findMatchingBrace(text, openUrlBrace);
+      if (closeUrlBrace === null) continue;
 
-    let labelOpenBrace = closeUrlBrace + 1;
-    while (labelOpenBrace < text.length && /\s/.test(text[labelOpenBrace]!)) {
-      labelOpenBrace++;
+      let labelOpenBrace = closeUrlBrace + 1;
+      while (labelOpenBrace < text.length && /\s/.test(text[labelOpenBrace]!)) {
+        labelOpenBrace++;
+      }
+      if (text[labelOpenBrace] !== '{') continue;
+
+      const closeLabelBrace = findMatchingBrace(text, labelOpenBrace);
+      if (closeLabelBrace === null) continue;
+
+      const matchFrom = lineFrom + hrefMatch.index;
+      const matchTo = lineFrom + closeLabelBrace + 1;
+      HREF_PREFIX_REGEX.lastIndex = closeLabelBrace + 1;
+      if (overlapsSelection(matchFrom, matchTo)) continue;
+
+      const url = text.slice(openUrlBrace + 1, closeUrlBrace).trim();
+      const rawLabel = text.slice(labelOpenBrace + 1, closeLabelBrace);
+      const label = cleanInlineLatexText(rawLabel) || url;
+      const rawText = text.slice(hrefMatch.index, closeLabelBrace + 1);
+      const editOffsetInRaw = labelOpenBrace + 1 - hrefMatch.index;
+
+      badges.push({ kind: 'link', from: matchFrom, to: matchTo, url, label, rawText, editOffsetInRaw });
     }
-    if (text[labelOpenBrace] !== '{') continue;
-
-    const closeLabelBrace = findMatchingBrace(text, labelOpenBrace);
-    if (closeLabelBrace === null) continue;
-
-    const matchFrom = lineFrom + hrefMatch.index;
-    const matchTo = lineFrom + closeLabelBrace + 1;
-    HREF_PREFIX_REGEX.lastIndex = closeLabelBrace + 1;
-    if (overlapsSelection(matchFrom, matchTo)) continue;
-
-    const url = text.slice(openUrlBrace + 1, closeUrlBrace).trim();
-    const rawLabel = text.slice(labelOpenBrace + 1, closeLabelBrace);
-    const label = cleanInlineLatexText(rawLabel) || url;
-    const rawText = text.slice(hrefMatch.index, closeLabelBrace + 1);
-    const editOffsetInRaw = labelOpenBrace + 1 - hrefMatch.index;
-
-    badges.push({ kind: 'link', from: matchFrom, to: matchTo, url, label, rawText, editOffsetInRaw });
   }
 
   // 4. Standalone URLs (\url{url})
-  URL_PREFIX_REGEX.lastIndex = 0;
-  let urlMatch: RegExpExecArray | null;
-  while ((urlMatch = URL_PREFIX_REGEX.exec(text)) !== null) {
-    if (isInsideLatexLineComment(text, urlMatch.index)) continue;
-    const openBrace = urlMatch.index + urlMatch[0].length - 1;
-    const closeBrace = findMatchingBrace(text, openBrace);
-    if (closeBrace === null) continue;
+  if (text.includes('\\url')) {
+    URL_PREFIX_REGEX.lastIndex = 0;
+    let urlMatch: RegExpExecArray | null;
+    while ((urlMatch = URL_PREFIX_REGEX.exec(text)) !== null) {
+      if (isIndexInLineComment(commentBounds, urlMatch.index, text)) continue;
+      const openBrace = urlMatch.index + urlMatch[0].length - 1;
+      const closeBrace = findMatchingBrace(text, openBrace);
+      if (closeBrace === null) continue;
 
-    const matchFrom = lineFrom + urlMatch.index;
-    const matchTo = lineFrom + closeBrace + 1;
-    URL_PREFIX_REGEX.lastIndex = closeBrace + 1;
-    if (overlapsSelection(matchFrom, matchTo)) continue;
+      const matchFrom = lineFrom + urlMatch.index;
+      const matchTo = lineFrom + closeBrace + 1;
+      URL_PREFIX_REGEX.lastIndex = closeBrace + 1;
+      if (overlapsSelection(matchFrom, matchTo)) continue;
 
-    const url = text.slice(openBrace + 1, closeBrace).trim();
-    const rawText = text.slice(urlMatch.index, closeBrace + 1);
-    const editOffsetInRaw = openBrace + 1 - urlMatch.index;
+      const url = text.slice(openBrace + 1, closeBrace).trim();
+      const rawText = text.slice(urlMatch.index, closeBrace + 1);
+      const editOffsetInRaw = openBrace + 1 - urlMatch.index;
 
-    badges.push({ kind: 'link', from: matchFrom, to: matchTo, url, label: url, rawText, editOffsetInRaw });
+      badges.push({ kind: 'link', from: matchFrom, to: matchTo, url, label: url, rawText, editOffsetInRaw });
+    }
   }
 
   // 5. Footnotes (\footnote{...})
-  FOOTNOTE_PREFIX_REGEX.lastIndex = 0;
-  let fnMatch: RegExpExecArray | null;
-  while ((fnMatch = FOOTNOTE_PREFIX_REGEX.exec(text)) !== null) {
-    if (isInsideLatexLineComment(text, fnMatch.index)) continue;
-    const openBrace = fnMatch.index + fnMatch[0].length - 1;
-    const closeBrace = findMatchingBrace(text, openBrace);
-    if (closeBrace === null) continue;
+  if (text.includes('\\footnote')) {
+    FOOTNOTE_PREFIX_REGEX.lastIndex = 0;
+    let fnMatch: RegExpExecArray | null;
+    while ((fnMatch = FOOTNOTE_PREFIX_REGEX.exec(text)) !== null) {
+      if (isIndexInLineComment(commentBounds, fnMatch.index, text)) continue;
+      const openBrace = fnMatch.index + fnMatch[0].length - 1;
+      const closeBrace = findMatchingBrace(text, openBrace);
+      if (closeBrace === null) continue;
 
-    const matchFrom = lineFrom + fnMatch.index;
-    const matchTo = lineFrom + closeBrace + 1;
-    FOOTNOTE_PREFIX_REGEX.lastIndex = closeBrace + 1;
-    if (overlapsSelection(matchFrom, matchTo)) continue;
+      const matchFrom = lineFrom + fnMatch.index;
+      const matchTo = lineFrom + closeBrace + 1;
+      FOOTNOTE_PREFIX_REGEX.lastIndex = closeBrace + 1;
+      if (overlapsSelection(matchFrom, matchTo)) continue;
 
-    const rawBody = text.slice(openBrace + 1, closeBrace);
-    const cleaned = cleanInlineLatexText(rawBody);
-    const preview = cleaned.length > 120 ? `${cleaned.slice(0, 117)}...` : cleaned;
-    const rawText = text.slice(fnMatch.index, closeBrace + 1);
-    const editOffsetInRaw = openBrace + 1 - fnMatch.index;
+      const rawBody = text.slice(openBrace + 1, closeBrace);
+      const cleaned = cleanInlineLatexText(rawBody);
+      const preview = cleaned.length > 120 ? `${cleaned.slice(0, 117)}...` : cleaned;
+      const rawText = text.slice(fnMatch.index, closeBrace + 1);
+      const editOffsetInRaw = openBrace + 1 - fnMatch.index;
 
-    badges.push({ kind: 'footnote', from: matchFrom, to: matchTo, preview, rawText, editOffsetInRaw });
+      badges.push({ kind: 'footnote', from: matchFrom, to: matchTo, preview, rawText, editOffsetInRaw });
+    }
   }
 
   return badges;

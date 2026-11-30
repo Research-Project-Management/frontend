@@ -309,22 +309,36 @@ export function useReviewState() {
     [selectFile],
   );
 
+  const acceptMutate = acceptMutation.mutate;
+  const rejectMutate = rejectMutation.mutate;
+
+  const pendingSuggestionId = acceptMutation.isPending
+    ? (acceptMutation.variables?.suggestionId ?? null)
+    : rejectMutation.isPending
+      ? (rejectMutation.variables?.suggestionId ?? null)
+      : null;
+  const pendingSuggestionAction: 'accept' | 'reject' | null = acceptMutation.isPending
+    ? 'accept'
+    : rejectMutation.isPending
+      ? 'reject'
+      : null;
+
   const handleAcceptSuggestion = useCallback(
     (suggestionId: string) => {
       if (pageId) {
-        acceptMutation.mutate({ pageId, suggestionId });
+        acceptMutate({ pageId, suggestionId });
       }
     },
-    [pageId, acceptMutation],
+    [pageId, acceptMutate],
   );
 
   const handleRejectSuggestion = useCallback(
     (suggestionId: string) => {
       if (pageId) {
-        rejectMutation.mutate({ pageId, suggestionId });
+        rejectMutate({ pageId, suggestionId });
       }
     },
-    [pageId, rejectMutation],
+    [pageId, rejectMutate],
   );
 
   return {
@@ -362,6 +376,8 @@ export function useReviewState() {
     rejectMutation,
     acceptAllMutation,
     rejectAllMutation,
+    pendingSuggestionId,
+    pendingSuggestionAction,
     handleAcceptSuggestion,
     handleRejectSuggestion,
     handleNavigateToLine,

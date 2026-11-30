@@ -97,6 +97,7 @@ export {
 
 export {
   useSettingsStore,
+  normalizeSpellCheckLanguage,
 } from './store/settings.store';
 export type {
   TrackChangesViewMode,

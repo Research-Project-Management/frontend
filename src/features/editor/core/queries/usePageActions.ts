@@ -19,16 +19,22 @@ import {
   sessionCoordinator,
   usePageStore,
   useWorkspaceStore,
-  useSettingsStore,
   editorCommandBus,
 } from '@/features/editor/core';
+import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { updateActiveYjsDocContent } from '@/features/editor/sdk/realtime';
 import { pageKeys, invalidateFileTreeQueries } from './document.queries';
 import { toast } from 'sonner';
 
+function assertDocumentMutable(): void {
+  if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) {
+    throw new Error('Document is locked');
+  }
+}
+
 export function usePageActions() {
-  const isLocked = useSettingsStore((s) => s.isLocked);
   const setCurrentPage = usePageStore((s) => s.setCurrentPage);
   const queryClient = useQueryClient();
 
@@ -44,7 +50,7 @@ export function usePageActions() {
       skipInvalidation?: boolean;
       silent?: boolean;
     }) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       return await pagesService.docs.createChildFile({ parentPageId, title, content });
     },
     onSuccess: (newFile, variables) => {
@@ -64,7 +70,7 @@ export function usePageActions() {
 
   const setMainFileMutation = useMutation({
     mutationFn: async (params: string | { pageId: string; fileId: string; projectId?: string }) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       const fileId = typeof params === 'string' ? params : params.fileId;
       const targetId = typeof params === 'string' ? undefined : (params.pageId || params.projectId);
       return await workspaceCoordinator.setMainFile(fileId, targetId);
@@ -86,7 +92,7 @@ export function usePageActions() {
 
   const updateContentMutation = useMutation({
     mutationFn: async ({ pageId, content }: { pageId: string; content: string }) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       setCurrentPage((prev) => (prev && prev.id === pageId ? { ...prev, content } : prev));
       lruDocumentCache.updateContent(pageId, content, true);
       const updatedYjs = updateActiveYjsDocContent(pageId, content);
@@ -133,6 +139,7 @@ export function usePageActions() {
 
   const updateThumbnailMutation = useMutation({
     mutationFn: async ({ pageId, dataUrl }: { pageId: string; dataUrl: string }) => {
+      assertDocumentMutable();
       return await pagesService.docs.updateThumbnail(pageId, dataUrl);
     },
   });
@@ -147,7 +154,7 @@ export function usePageActions() {
       };
     },
     mutationFn: async ({ pageId, title }: { pageId: string; title: string; oldTitle?: string }) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       const pageStore = usePageStore.getState();
       if (pageStore.activeFilePage?.id === pageId) {
         pageStore.setActiveFilePage({ ...pageStore.activeFilePage, title });
@@ -202,7 +209,7 @@ export function usePageActions() {
 
   const deletePageMutation = useMutation({
     mutationFn: async (pageId: string) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       const ok = await workspaceCoordinator.deleteFile(pageId);
       if (!ok) {
         throw new Error('Failed to delete file');
@@ -220,7 +227,7 @@ export function usePageActions() {
 
   const restorePageMutation = useMutation({
     mutationFn: async (pageId: string) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       return await workspaceCoordinator.restoreFile(pageId);
     },
     onSuccess: (_, pageId) => {
@@ -234,7 +241,7 @@ export function usePageActions() {
 
   const duplicatePageMutation = useMutation({
     mutationFn: async (pageId: string) => {
-      if (isLocked) throw new Error('Document is locked');
+      assertDocumentMutable();
       return await pagesService.docs.duplicate(pageId);
     },
     onSuccess: () => {

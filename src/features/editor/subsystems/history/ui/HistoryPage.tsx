@@ -9,12 +9,13 @@
  * - Right: Chronological timeline (All history / Labels) with Shift+click range comparison.
  */
 
-import React, { useEffect, useMemo, useCallback } from 'react';
+import React, { useEffect, useMemo, useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { RotateCcw, Loader2, ArrowLeft, Download } from 'lucide-react';
+import { RotateCcw, Loader2, ArrowLeft, Download, Files, History } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib/utils';
 
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
@@ -125,6 +126,7 @@ export function HistoryPage({
   }, [editorScope.spaceKind, editorScope.projectId, isPersonalSpace, pageId, router]);
 
   const state = useHistoryState(initialVersion);
+  const [mobileDrawer, setMobileDrawer] = useState<'files' | 'versions' | null>(null);
 
   const actions = useHistoryActions({
     open: true,
@@ -226,11 +228,16 @@ export function HistoryPage({
       ) {
         return;
       }
+      if (mobileDrawer !== null) {
+        e.preventDefault();
+        setMobileDrawer(null);
+        return;
+      }
       handleBackToEditor();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleBackToEditor]);
+  }, [handleBackToEditor, mobileDrawer]);
 
   const targetTimeLabel = formatShortTime(targetVersionMeta?.createdAt);
   const baseTimeLabel = formatShortTime(baseVersionMeta?.createdAt);
@@ -336,77 +343,158 @@ export function HistoryPage({
         </div>
       )}
 
-      {/* Main 3-Column Body */}
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden min-h-0">
-        <FileTreeSidebar
-          files={sidebarFiles}
-          activeFilePath={state.activeFile}
-          onSelectFile={state.setActiveFile}
-          isLoading={actions.isLoadingSnapshot && sidebarFiles.length === 0}
-          error={actions.snapshotError}
-          onRetry={() => void actions.refetchSnapshot()}
-        />
-
-        {activeFileHasDiff ? (
-          <DiffPane
-            diffData={actions.diffData}
-            isLoadingDiff={actions.isLoadingDiff}
-            error={actions.diffError}
-            onRetry={() => void actions.refetchDiff()}
-            activeFilePath={state.activeFile}
-            selectedBaseVersion={actions.effectiveBaseVersion}
-            selectedTargetVersion={state.targetVersion}
-            onRestoreSingleFile={(v) => actions.restoreFile.mutate(v)}
-            isRestoringSingleFile={actions.restoreFile.isPending}
-            confirmingFileRestore={state.confirmFileRestore}
-            setConfirmingFileRestore={state.setConfirmFileRestore}
-            canRestoreFile={canEditHistory}
-          />
-        ) : (
-          <SnapshotFileView
-            snapshot={actions.snapshot}
-            isLoading={actions.isLoadingSnapshot}
-            error={actions.snapshotError}
-            onRetry={() => void actions.refetchSnapshot()}
-            activeFile={state.activeFile}
-            version={state.targetVersion}
-            versionLabel={
-              targetVersionMeta?.labels?.[0]?.label?.trim()
-                ? `"${targetVersionMeta.labels[0].label.trim()}"`
-                : targetTimeLabel
+      {/* Compact Tablet/Mobile Toggle Bar (< lg: avoids stacking 460px of sidebars above DiffPane) */}
+      <div className="flex lg:hidden items-center justify-between gap-2 px-3 h-9 border-b border-border bg-panel shrink-0 select-none">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={mobileDrawer === 'files'}
+            onClick={() =>
+              setMobileDrawer((prev) => (prev === 'files' ? null : 'files'))
             }
-            isRestoring={actions.restoreFile.isPending}
-            confirmRestore={state.confirmFileRestore}
-            onConfirmRestoreChange={state.setConfirmFileRestore}
-            onRestoreFile={(v) => actions.restoreFile.mutate(v)}
-            canRestoreFile={canEditHistory}
+            className={cn(
+              'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-11 font-medium shrink-0 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              mobileDrawer === 'files'
+                ? 'bg-background text-foreground border-border'
+                : 'bg-surface text-foreground/85 border-border/70 hover:bg-muted',
+            )}
+          >
+            <Files className="size-3.5 shrink-0" />
+            <span>Files ({sidebarFiles.length})</span>
+          </button>
+          {state.activeFile && (
+            <span className="font-mono text-11 text-muted-foreground truncate min-w-0">
+              {state.activeFile.replace(/^\//, '')}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={mobileDrawer === 'versions'}
+          onClick={() =>
+            setMobileDrawer((prev) => (prev === 'versions' ? null : 'versions'))
+          }
+          className={cn(
+            'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-11 font-medium shrink-0 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            mobileDrawer === 'versions'
+              ? 'bg-background text-foreground border-border'
+              : 'bg-surface text-foreground/85 border-border/70 hover:bg-muted',
+          )}
+        >
+          <History className="size-3.5 shrink-0" />
+          <span>Versions ({actions.versions.length})</span>
+        </button>
+      </div>
+
+      {/* Main 3-Column Body (Desktop >= lg; Overlay Drawers on < lg) */}
+      <div className="relative flex flex-1 overflow-hidden min-h-0">
+        {mobileDrawer !== null && (
+          <div
+            onClick={() => setMobileDrawer(null)}
+            aria-hidden="true"
+            className="lg:hidden absolute inset-0 z-30 bg-black/40"
           />
         )}
 
-        <TimelineSidebar
-          versions={actions.versions}
-          isLoadingVersions={actions.isLoadingVersions}
-          error={actions.versionsError}
-          onRetry={() => void actions.refetchVersions()}
-          filter={state.filter}
-          setFilter={state.setFilter}
-          selectedTargetVersion={state.targetVersion}
-          customBaseVersion={state.customBaseVersion}
-          onSelectVersion={(v, shiftKey) => state.selectVersion(v, shiftKey)}
-          onCompareFromVersion={(v) => state.compareFromVersion(v, actions.versions)}
-          onClearCustomCompare={state.clearCustomCompare}
-          onAddLabel={(version, label) => actions.addLabel.mutateAsync({ version, label })}
-          onDeleteLabel={(labelId) => actions.deleteLabel.mutate(labelId)}
-          onDownloadVersion={(v) => void actions.downloadZip(v)}
-          onRestoreVersion={(v) => {
-            if (!canRestoreFullVersion) return;
-            state.requestRestoreVersion(v);
-          }}
-          canRestoreVersion={canRestoreFullVersion}
-          restoreDisabledReason={restoreDisabledReason}
-          canManageLabels={canEditHistory}
-          isAddingLabelLoading={actions.addLabel.isPending}
-        />
+        <div
+          className={cn(
+            'h-full shrink-0',
+            mobileDrawer === 'files'
+              ? 'flex lg:flex absolute lg:relative inset-y-0 left-0 z-40 lg:z-auto w-[min(280px,calc(100vw-3rem))] lg:w-auto border-r border-border lg:border-r-0 shadow-raised-200 lg:shadow-none'
+              : 'hidden lg:flex',
+          )}
+        >
+          <FileTreeSidebar
+            files={sidebarFiles}
+            activeFilePath={state.activeFile}
+            onSelectFile={(path) => {
+              state.setActiveFile(path);
+              setMobileDrawer(null);
+            }}
+            isLoading={actions.isLoadingSnapshot && sidebarFiles.length === 0}
+            error={actions.snapshotError}
+            onRetry={() => void actions.refetchSnapshot()}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          {activeFileHasDiff ? (
+            <DiffPane
+              diffData={actions.diffData}
+              isLoadingDiff={actions.isLoadingDiff}
+              error={actions.diffError}
+              onRetry={() => void actions.refetchDiff()}
+              activeFilePath={state.activeFile}
+              selectedBaseVersion={actions.effectiveBaseVersion}
+              selectedTargetVersion={state.targetVersion}
+              onRestoreSingleFile={(v) => actions.restoreFile.mutate(v)}
+              isRestoringSingleFile={actions.restoreFile.isPending}
+              confirmingFileRestore={state.confirmFileRestore}
+              setConfirmingFileRestore={state.setConfirmFileRestore}
+              canRestoreFile={canEditHistory}
+            />
+          ) : (
+            <SnapshotFileView
+              snapshot={actions.snapshot}
+              isLoading={actions.isLoadingSnapshot}
+              error={actions.snapshotError}
+              onRetry={() => void actions.refetchSnapshot()}
+              activeFile={state.activeFile}
+              version={state.targetVersion}
+              versionLabel={
+                targetVersionMeta?.labels?.[0]?.label?.trim()
+                  ? `"${targetVersionMeta.labels[0].label.trim()}"`
+                  : targetTimeLabel
+              }
+              isRestoring={actions.restoreFile.isPending}
+              confirmRestore={state.confirmFileRestore}
+              onConfirmRestoreChange={state.setConfirmFileRestore}
+              onRestoreFile={(v) => actions.restoreFile.mutate(v)}
+              canRestoreFile={canEditHistory}
+            />
+          )}
+        </div>
+
+        <div
+          className={cn(
+            'h-full shrink-0',
+            mobileDrawer === 'versions'
+              ? 'flex lg:flex absolute lg:relative inset-y-0 right-0 z-40 lg:z-auto w-[min(320px,calc(100vw-2.5rem))] lg:w-auto border-l border-border lg:border-l-0 shadow-raised-200 lg:shadow-none'
+              : 'hidden lg:flex',
+          )}
+        >
+          <TimelineSidebar
+            versions={actions.versions}
+            isLoadingVersions={actions.isLoadingVersions}
+            error={actions.versionsError}
+            onRetry={() => void actions.refetchVersions()}
+            filter={state.filter}
+            setFilter={state.setFilter}
+            selectedTargetVersion={state.targetVersion}
+            customBaseVersion={state.customBaseVersion}
+            onSelectVersion={(v, shiftKey) => {
+              state.selectVersion(v, shiftKey);
+              if (!shiftKey) {
+                setMobileDrawer(null);
+              }
+            }}
+            onCompareFromVersion={(v) => state.compareFromVersion(v, actions.versions)}
+            onClearCustomCompare={state.clearCustomCompare}
+            onAddLabel={(version, label) => actions.addLabel.mutateAsync({ version, label })}
+            onDeleteLabel={(labelId) => actions.deleteLabel.mutate(labelId)}
+            onDownloadVersion={(v) => void actions.downloadZip(v)}
+            onRestoreVersion={(v) => {
+              if (!canRestoreFullVersion) return;
+              state.requestRestoreVersion(v);
+              setMobileDrawer(null);
+            }}
+            canRestoreVersion={canRestoreFullVersion}
+            restoreDisabledReason={restoreDisabledReason}
+            canManageLabels={canEditHistory}
+            isAddingLabelLoading={actions.addLabel.isPending}
+          />
+        </div>
       </div>
     </div>
   );

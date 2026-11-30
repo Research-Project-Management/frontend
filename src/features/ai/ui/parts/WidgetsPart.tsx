@@ -277,13 +277,17 @@ function EditorPatchesCard({
 
   if (patches.length === 0) return null;
 
+  const hasLiveCoauthorConflict = patches.some((p) =>
+    p.warnings?.some((w) => w.includes('live_coauthor_conflict')),
+  );
+
   const summaryLabel =
     uniqueFiles.length === 1
       ? uniqueFiles[0].filePath
       : `${uniqueFiles.length} files changed`;
 
   return (
-    <div className="rounded-lg border border-border/80 bg-background overflow-hidden text-xs my-2 shadow-2xs">
+    <div className="rounded-lg border border-border/80 bg-background overflow-hidden text-xs my-2">
       {/* Golden Standard Summary Row */}
       <div className="flex items-center justify-between gap-3 px-3 py-2 select-none">
         <button
@@ -316,13 +320,23 @@ function EditorPatchesCard({
               Live preview
             </span>
           )}
+
+          {hasLiveCoauthorConflict && (
+            <span
+              className="ml-1 inline-flex items-center gap-1 rounded-sm bg-warning/10 px-1.5 py-px text-10 font-medium text-warning shrink-0"
+              title="A collaborator is actively editing near the patched lines. Expand to inspect before applying."
+            >
+              <AlertTriangle className="size-2.5 shrink-0" aria-hidden="true" />
+              <span>Co-author editing</span>
+            </span>
+          )}
         </button>
 
         {onReviewEditorPatch && (
           <button
             type="button"
             onClick={() => onReviewEditorPatch(uniqueFiles[0]?.firstPatch || patches[0])}
-            className="inline-flex items-center gap-1.5 rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shadow-2xs shrink-0"
+            className="inline-flex items-center gap-1.5 rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
             title="Review changes in Code Editor"
           >
             <FileText className="size-3 text-muted-foreground" aria-hidden="true" />

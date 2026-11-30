@@ -5,6 +5,7 @@ import type {
   HitlInterrupt,
   ResponseWidget,
   SourceItem,
+  TodoItem,
   ToolSpillMeta,
 } from './message';
 
@@ -19,12 +20,34 @@ export type AiStreamEvent =
       widgets?: ResponseWidget[];
     }
   | {
+      type: 'block-start';
+      index: number;
+      blockType: 'text' | 'reasoning';
+      seq?: number;
+    }
+  | {
+      type: 'block-end';
+      index: number;
+      blockType: 'text' | 'reasoning';
+      text?: string;
+      seq?: number;
+    }
+  | {
       type: 'text-delta';
       delta: string;
+      index?: number;
+      seq?: number;
     }
   | {
       type: 'reasoning-delta';
       delta: string;
+      index?: number;
+      seq?: number;
+    }
+  | {
+      type: 'todo-update';
+      todos: TodoItem[];
+      seq?: number;
     }
   | {
       type: 'agent-handoff';
@@ -46,12 +69,15 @@ export type AiStreamEvent =
   | {
       type: 'tool-start';
       tool: string;
+      callId?: string;
       agent?: string;
       input?: Record<string, unknown>;
+      seq?: number;
     }
   | {
       type: 'tool-end';
       tool: string;
+      callId?: string;
       agent?: string;
       status: 'done' | 'error';
       output?: Record<string, unknown>;
@@ -61,6 +87,7 @@ export type AiStreamEvent =
       count?: number;
       action?: string;
       widgets?: ResponseWidget[];
+      seq?: number;
     }
   | {
       type: 'hitl-interrupt';

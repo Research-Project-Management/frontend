@@ -12,6 +12,7 @@ import * as sharedApi from '@/shared/lib/api';
 import {
   AI_SELECTED_MODEL_KEY,
   fluxTransport,
+  getStoredModelId,
   setStoredModelId,
 } from '@/features/ai/transport/flux';
 import { ModelSelector } from '@/features/ai/ui/composer/ModelSelector';
@@ -38,22 +39,30 @@ describe('ModelSelector', () => {
     cleanup();
   });
 
-  it('loads catalog options, persists chosen model, and attaches context.model_id on stream', async () => {
+  it('renders clean single-line options, persists chosen model, and sends canonical modelId on stream & resume', async () => {
     const listSpy = vi.spyOn(fluxTransport, 'listModels').mockResolvedValueOnce([
       {
         id: 'auto',
-        label: 'Auto (Tối ưu)',
+        label: 'Auto',
         provider: 'Flux Gateway',
         tier: 'auto',
-        description: 'Tự động chọn model tối ưu theo từng bước',
+        context_window: 128_000,
         is_default: true,
       },
       {
-        id: 'deepseek-v3.2',
-        label: 'DeepSeek V3.2',
+        id: 'deepseek-v4-flash',
+        label: 'DeepSeek V4 Flash',
         provider: 'DeepSeek',
-        tier: 'balanced',
-        description: 'Gọi tool chính xác, tiết kiệm chi phí',
+        tier: 'fast',
+        context_window: 128_000,
+        is_default: false,
+      },
+      {
+        id: 'claude-sonnet-4-6',
+        label: 'Claude Sonnet 4.6',
+        provider: 'Anthropic',
+        tier: 'pro',
+        context_window: 200_000,
         is_default: false,
       },
     ]);
@@ -68,24 +77,25 @@ describe('ModelSelector', () => {
     expect(trigger.textContent).toContain('Auto');
 
     fireEvent.pointerDown(trigger);
-    const option = await screen.findByText('DeepSeek V3.2');
+    const option = await screen.findByText('DeepSeek V4 Flash');
     fireEvent.click(option);
 
     await waitFor(() => {
-      expect(trigger.textContent).toContain('DeepSeek V3.2');
+      expect(trigger.textContent).toContain('DeepSeek V4 Flash');
       expect(window.localStorage.getItem(AI_SELECTED_MODEL_KEY)).toBe(
-        'deepseek-v3.2',
+        'deepseek-v4-flash',
       );
     });
 
-    const fakeStream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.close();
-      },
-    });
+    const makeStream = () =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.close();
+        },
+      });
     const fetchSpy = vi
       .spyOn(sharedApi, 'apiRawFetch')
-      .mockResolvedValue(new Response(fakeStream, { status: 200 }));
+      .mockImplementation(async () => new Response(makeStream(), { status: 200 }));
 
     await fluxTransport.stream({
       messages: [{ role: 'user', content: 'Hello' }],
@@ -96,12 +106,29 @@ describe('ModelSelector', () => {
       '/api/ai/chat',
       'POST',
       expect.objectContaining({
-        context: { model_id: 'deepseek-v3.2' },
+        modelId: 'deepseek-v4-flash',
+        context: undefined,
       }),
       expect.any(Object),
     );
 
-    // Switching back to auto omits model_id
+    await fluxTransport.resume({
+      chatId: 'chat-1',
+      decision: { approved: true },
+      spaceId: 'sp-1',
+    });
+
+    expect(fetchSpy).toHaveBeenLastCalledWith(
+      '/api/ai/chat/resume',
+      'POST',
+      expect.objectContaining({
+        chatId: 'chat-1',
+        modelId: 'deepseek-v4-flash',
+      }),
+      expect.any(Object),
+    );
+
+    // Switching back to auto omits modelId
     setStoredModelId('auto');
     await fluxTransport.stream({
       messages: [{ role: 'user', content: 'Auto again' }],
@@ -112,10 +139,38 @@ describe('ModelSelector', () => {
       '/api/ai/chat',
       'POST',
       expect.objectContaining({
+        modelId: undefined,
         context: undefined,
       }),
       expect.any(Object),
     );
+  });
+
+  it('resets unlisted localStorage model selection back to auto when catalog loads', async () => {
+    window.localStorage.setItem(AI_SELECTED_MODEL_KEY, 'removed-model-id');
+    vi.spyOn(sharedApi, 'apiGet').mockResolvedValueOnce({
+      models: [
+        {
+          id: 'auto',
+          label: 'Auto',
+          provider: 'Flux Gateway',
+          tier: 'auto',
+          context_window: 128_000,
+          is_default: true,
+        },
+        {
+          id: 'gemini-2.5-flash',
+          label: 'Gemini 2.5 Flash',
+          provider: 'Google',
+          tier: 'fast',
+          context_window: 1_000_000,
+          is_default: false,
+        },
+      ],
+    });
+
+    await fluxTransport.listModels();
+    expect(getStoredModelId()).toBe('auto');
   });
 
   it('displays read-only Personal key indicator when BYOK is active in user settings cache', () => {

@@ -42,6 +42,8 @@ export const TOOL_META: Record<string, ToolMeta> = {
   inspect_citations: { label: 'Inspecting Citations', icon: BookOpen, category: 'read' },
   validate_citations: { label: 'Validating Bibliography', icon: AlertTriangle, category: 'analyze' },
   lint_pages: { label: 'Checking LaTeX', icon: Settings2, category: 'analyze' },
+  compile_page: { label: 'Compiling LaTeX', icon: Settings2, category: 'analyze' },
+  get_word_count: { label: 'Counting Words', icon: BarChart3, category: 'analyze' },
   list_review_comments: { label: 'Reading Comments', icon: MessageSquare, category: 'read' },
   scan_citation_gaps: { label: 'Scanning Citation Gaps', icon: BookOpen, category: 'analyze' },
   audit_page_structure: { label: 'Auditing Structure', icon: FileText, category: 'analyze' },

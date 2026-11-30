@@ -8,6 +8,8 @@ export interface RawSseFrame {
 
 const VALID_EVENT_TYPES = new Set<AiStreamEvent['type']>([
   'meta',
+  'block-start',
+  'block-end',
   'text-delta',
   'reasoning-delta',
   'agent-handoff',
@@ -16,6 +18,7 @@ const VALID_EVENT_TYPES = new Set<AiStreamEvent['type']>([
   'tool-start',
   'tool-end',
   'hitl-interrupt',
+  'todo-update',
   'editor-patch-preview',
   'error',
   'done',

@@ -413,11 +413,11 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
       await engine.send('Turn 2 question');
       unsub();
 
-      // Verify we observed multiple streaming updates and historical messages kept exact identity
+      // Verify streaming updates were emitted (coalesced per frame) and historical messages kept exact identity
       const assistantSnapshots = streamingSnapshots.filter(
         (s) => s.messages.length === 4,
       );
-      expect(assistantSnapshots.length).toBeGreaterThanOrEqual(2);
+      expect(assistantSnapshots.length).toBeGreaterThanOrEqual(1);
 
       for (const snap of assistantSnapshots) {
         expect(snap.messages[0]).toBe(turn1UserRef);

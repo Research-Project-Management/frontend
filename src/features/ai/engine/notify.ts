@@ -9,13 +9,21 @@ function shortFileName(filePath?: string | null): string {
   return parts[parts.length - 1] || clean;
 }
 
-function conciseError(err: unknown, fallback: string): string {
+export function formatAiError(err: unknown, fallback: string): string {
   if (!(err instanceof Error)) return fallback;
-  const raw = err.message.trim();
-  if (!raw || raw.length > 72 || /^AI request failed:/i.test(raw)) {
+  const cleaned = err.message
+    .replace(/^AI (?:request|resume) failed:\s*(?:\d+\b)?\s*/i, '')
+    .replace(/^HTTP \d+:?\s*/i, '')
+    .trim();
+  if (
+    !cleaned ||
+    cleaned.length > 72 ||
+    /^\d{3}$/.test(cleaned) ||
+    /^No response body$/i.test(cleaned)
+  ) {
     return fallback;
   }
-  return raw;
+  return cleaned;
 }
 
 /**
@@ -24,8 +32,8 @@ function conciseError(err: unknown, fallback: string): string {
  * Rules:
  * 1. Never fire a toast when inline UI already communicates the state (e.g. `Copied` button
  *    checkmark, active CodeMirror inline diff widget, attached source chips, inline chat rename,
- *    or inline stream error alert).
- * 2. Keep copy concise (2–5 words), actionable, and deduplicated via stable `id`s.
+ *    chat deletion, conversation rewind, or inline stream error alert).
+ * 2. Keep copy concise in a single declarative clause (no exclamation marks) and deduplicated via stable `id`s.
  */
 export const aiNotify = {
   readOnly(): void {
@@ -33,52 +41,54 @@ export const aiNotify = {
   },
 
   editorNotReady(detail?: string): void {
-    toast.error(detail || 'Editor not ready', { id: 'ai-editor-unavailable' });
-  },
-
-  alreadyInPreamble(): void {
-    toast.info('Already in preamble', { id: 'ai-preamble-noop' });
-  },
-
-  preambleUpdated(): void {
-    toast.success('Added to preamble', { id: 'ai-edit-applied' });
-  },
-
-  codeApplied(): void {
-    toast.success('Applied to document', { id: 'ai-edit-applied' });
-  },
-
-  openingFile(filePath?: string | null): void {
-    toast.info(`Opening ${shortFileName(filePath)}…`, { id: 'ai-open-file' });
-  },
-
-  fileNotOpen(filePath?: string | null): void {
-    toast.error(`Cannot open ${shortFileName(filePath)}`, { id: 'ai-open-file' });
-  },
-
-  anchorChanged(filePath?: string | null): void {
-    toast.error(`Target lines changed in ${shortFileName(filePath)}`, {
-      id: 'ai-patch-anchor',
+    toast.error(detail || 'Open a LaTeX file in the editor first', {
+      id: 'ai-editor-unavailable',
     });
   },
 
+  alreadyInPreamble(): void {
+    toast.info('Package already in preamble', { id: 'ai-preamble-noop' });
+  },
+
+  preambleUpdated(): void {
+    // Inline editor update already provides immediate visual feedback
+  },
+
+  codeApplied(): void {
+    // Inline editor update already provides immediate visual feedback
+  },
+
+  openingFile(_filePath?: string | null): void {
+    // Tab switch already provides immediate visual feedback
+  },
+
+  fileNotOpen(filePath?: string | null): void {
+    toast.error(`Could not find ${shortFileName(filePath)} in this project`, {
+      id: 'ai-open-file',
+    });
+  },
+
+  anchorChanged(filePath?: string | null): void {
+    toast.error(
+      `Original text changed in ${shortFileName(filePath)} — ask AI for an updated edit`,
+      { id: 'ai-anchor-changed' },
+    );
+  },
+
   patchesApplied(applied: number, failed: number): void {
-    if (applied > 0 && failed === 0) {
-      toast.success(
-        applied === 1 ? 'Applied edit' : `Applied ${applied} edits`,
-        { id: 'ai-patches-result' },
-      );
+    if (failed === 0) {
       return;
     }
     if (applied > 0 && failed > 0) {
-      toast.warning(`Applied ${applied} · ${failed} need review`, {
-        id: 'ai-patches-result',
-      });
+      toast.warning(
+        `Applied ${applied} of ${applied + failed} edits — review remaining changes in editor`,
+        { id: 'ai-batch-partial' },
+      );
       return;
     }
-    if (failed > 0) {
-      toast.error('Target changed — review per hunk', {
-        id: 'ai-patches-result',
+    if (applied === 0) {
+      toast.error('Document changed — review each edit in the editor', {
+        id: 'ai-batch-failed',
       });
     }
   },
@@ -87,40 +97,29 @@ export const aiNotify = {
     toast.error('Copy failed', { id: 'ai-copy' });
   },
 
-  chatDeleted(): void {
-    toast.success('Chat deleted', { id: 'ai-chat-deleted' });
-  },
-
-  rewound(): void {
-    toast.success('Conversation rewound', { id: 'ai-chat-rewound' });
-  },
-
   uploadsPending(isProcessing: boolean): void {
     toast.info(
-      isProcessing ? 'Indexing files — wait a moment' : 'Uploading files — wait a moment',
+      isProcessing
+        ? 'Wait for file indexing to finish'
+        : 'Wait for file upload to finish',
       { id: 'ai-uploads-pending' },
     );
   },
 
   uploadFailed(fileName: string, err?: unknown): void {
-    toast.error(conciseError(err, `Could not upload ${shortFileName(fileName)}`), {
+    toast.error(formatAiError(err, `Could not upload ${shortFileName(fileName)}`), {
       id: `ai-upload-${fileName}`,
     });
-  },
-
-  voiceUnavailable(): void {
-    toast.info('Voice input unavailable', { id: 'ai-voice' });
   },
 
   emptyCollection(name: string): void {
     toast.info(`No papers in "${name}"`, { id: 'ai-collection' });
   },
 
-  collectionSelected(count: number): void {
-    toast.success(
-      `Selected ${count} ${count === 1 ? 'paper' : 'papers'}`,
-      { id: 'ai-collection' },
-    );
+  collectionCapReached(limit = 20): void {
+    toast.warning(`Attached first ${limit} papers from collection`, {
+      id: 'ai-collection-cap',
+    });
   },
 
   invalidImage(): void {
@@ -128,10 +127,10 @@ export const aiNotify = {
   },
 
   tableGenerated(): void {
-    toast.success('Table generated', { id: 'ai-table-gen' });
+    // Generated LaTeX preview in modal already provides immediate visual feedback
   },
 
   error(fallback: string, err?: unknown, id = 'ai-error'): void {
-    toast.error(conciseError(err, fallback), { id });
+    toast.error(formatAiError(err, fallback), { id });
   },
 } as const;

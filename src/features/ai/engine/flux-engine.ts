@@ -213,14 +213,42 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
         const p = state.message.parts[i];
         return p?.type === 'agent-handoff' && (!ev.agent || p.to.includes(ev.agent));
       });
-      if (idx === undefined) return state;
+      const nextStopReason =
+        ev.stopReason && ev.stopReason !== 'completed'
+          ? ev.stopReason
+          : state.message.stopReason;
+      const nextErrorSource = ev.errorSource ?? state.message.errorSource;
+
+      if (idx === undefined) {
+        if (nextStopReason === state.message.stopReason && nextErrorSource === state.message.errorSource) {
+          return state;
+        }
+        return {
+          ...state,
+          message: {
+            ...state.message,
+            stopReason: nextStopReason,
+            errorSource: nextErrorSource,
+          },
+        };
+      }
       const existing = state.message.parts[idx];
       if (existing?.type !== 'agent-handoff') return state;
       const nextParts = [...state.message.parts];
-      nextParts[idx] = { ...existing, status: ev.status === 'error' ? 'error' : 'done' };
+      nextParts[idx] = {
+        ...existing,
+        status: ev.status === 'error' ? 'error' : 'done',
+        stopReason: ev.stopReason,
+        errorSource: ev.errorSource,
+      };
       return {
         ...state,
-        message: { ...state.message, parts: nextParts },
+        message: {
+          ...state.message,
+          parts: nextParts,
+          stopReason: nextStopReason,
+          errorSource: nextErrorSource,
+        },
         activeHandoffIndices: state.activeHandoffIndices.filter((i) => i !== idx),
       };
     }
@@ -268,6 +296,8 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
             status: ev.status === 'error' ? 'error' : 'done',
             output: ev.output,
             error: ev.error,
+            spilled: ev.spilled,
+            advisory: ev.advisory,
           };
         }
       } else {
@@ -280,6 +310,8 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
           status: ev.status === 'error' ? 'error' : 'done',
           output: ev.output,
           error: ev.error,
+          spilled: ev.spilled,
+          advisory: ev.advisory,
         });
       }
 

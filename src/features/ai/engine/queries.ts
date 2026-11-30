@@ -11,10 +11,12 @@ import { aiNotify } from './notify';
 import {
   fluxTransport,
   getStoredModelId,
+  hasAuthToken,
   normalizeSpaceId,
   setStoredModelId,
   subscribeStoredModelId,
   type AiModelInfo,
+  type UserAiSettingsEnvelope,
 } from '../transport/flux';
 import {
   deleteSession,
@@ -172,6 +174,31 @@ export function useAiModelsQuery() {
     staleTime: 5 * 60_000,
     retry: false,
   });
+}
+
+export interface AiByokStatus {
+  isActive: boolean;
+  provider?: string;
+  model?: string;
+}
+
+/** Read user BYOK status from the shared `['user', 'settings']` query cache. */
+export function useAiByokStatus(): AiByokStatus {
+  const { data } = useQuery<UserAiSettingsEnvelope>({
+    queryKey: ['user', 'settings'],
+    queryFn: () => fluxTransport.getUserSettings(),
+    enabled: hasAuthToken(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const byok = data?.settings?.editorConfig?.aiByok;
+  const isActive = Boolean(byok?.enabled && (byok.hasApiKey ?? true));
+  return {
+    isActive,
+    provider: byok?.provider,
+    model: byok?.model,
+  };
 }
 
 const getServerModelSnapshot = () => 'auto';

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiRawFetch } from '@/shared/lib/api';
+import { apiGet, apiPost, apiRawFetch, hasAuthToken } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
 import type { AiStreamEvent } from '../types/event';
 import type {
@@ -31,6 +31,23 @@ export interface AiModelInfo {
   description: string;
   is_default: boolean;
 }
+
+export interface UserAiByokConfig {
+  enabled?: boolean;
+  provider?: string;
+  model?: string;
+  hasApiKey?: boolean;
+}
+
+export interface UserAiSettingsEnvelope {
+  settings?: {
+    editorConfig?: {
+      aiByok?: UserAiByokConfig;
+    };
+  };
+}
+
+export { hasAuthToken };
 
 export const AI_SELECTED_MODEL_KEY = 'flux:ai:selected-model';
 const modelSubscribers = new Set<() => void>();
@@ -389,6 +406,10 @@ export class FluxHttpTransport implements AiTransportPort {
   async listModels(): Promise<AiModelInfo[]> {
     const res = await apiGet<{ models?: AiModelInfo[] }>('/api/ai/models');
     return Array.isArray(res.models) ? res.models : [];
+  }
+
+  async getUserSettings(): Promise<UserAiSettingsEnvelope> {
+    return apiGet<UserAiSettingsEnvelope>('/api/users/settings');
   }
 }
 

@@ -94,9 +94,10 @@ export function UploadedTab({
         <div className="flex items-center gap-1.5 border border-border rounded-md px-2 h-8 flex-1 bg-background">
           <Search className="size-3.5 text-muted-foreground shrink-0" />
           <input
+            aria-label="Search uploaded files"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search uploaded AI documents..."
+            placeholder="Search uploaded files…"
             className="w-full bg-transparent text-12 outline-none"
           />
         </div>
@@ -116,9 +117,9 @@ export function UploadedTab({
           <span>
             {isUploading
               ? uploadingFiles[0]?.stage === 'processing'
-                ? 'Uploading...'
+                ? 'Indexing…'
                 : `${uploadingFiles[0]?.progress ?? 0}%`
-              : 'Upload'}
+              : 'Upload file'}
           </span>
         </Button>
       </div>
@@ -197,12 +198,19 @@ export function UploadedTab({
                   className={cn(
                     'flex items-center gap-3 px-3 py-2 rounded-md border cursor-pointer transition-colors',
                     isChecked
-                      ? 'border-ai/40 bg-ai/5'
+                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 border-transparent'
                       : 'border-transparent hover:bg-muted/60',
                   )}
                 >
-                  <Checkbox checked={isChecked} />
-                  <IconComp className={cn('size-4 shrink-0', meta.iconClassName)} />
+                  <Checkbox
+                    checked={isChecked}
+                    className="pointer-events-none"
+                    aria-label={`Select ${entry.name}`}
+                  />
+                  <IconComp
+                    className={cn('size-4 shrink-0', meta.iconClassName)}
+                    aria-hidden="true"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-12 font-medium text-foreground truncate">
                       {entry.name}
@@ -210,7 +218,6 @@ export function UploadedTab({
                     <p className="text-10 text-muted-foreground">
                       {meta.typeLabel}
                       {meta.sizeText ? ` • ${meta.sizeText}` : ''}
-                      {doc.chunk_count ? ` • ${doc.chunk_count} chunks` : ''}
                     </p>
                   </div>
                   <div

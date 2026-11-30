@@ -39,20 +39,20 @@ const READINESS_META: Record<
   { label: string; title: string; className: string }
 > = {
   indexed: {
-    label: 'Full-text',
+    label: 'Full-text indexed',
     title: 'Full text is indexed for fast Q&A',
     className:
       'bg-success/10 text-success border-success/20',
   },
   pdf: {
-    label: 'PDF',
-    title: 'PDF attached; will be auto-indexed on demand when asked',
+    label: 'PDF attached',
+    title: 'PDF attached — indexed automatically when queried',
     className:
       'bg-primary/10 text-primary border-primary/20',
   },
   metadata: {
-    label: 'Metadata',
-    title: 'Metadata & notes only (no PDF full-text)',
+    label: 'Metadata & notes',
+    title: 'Metadata & notes only (no PDF full text)',
     className: 'bg-muted text-muted-foreground border-border/70',
   },
 };
@@ -98,7 +98,9 @@ export function LibraryTab({
         return;
       }
       onAttachMany(entries);
-      aiNotify.collectionSelected(entries.length);
+      if (entries.length >= 20) {
+        aiNotify.collectionCapReached(20);
+      }
     } catch (err) {
       aiNotify.error(`Could not load "${node.name}"`, err, 'ai-collection');
     } finally {
@@ -238,7 +240,7 @@ export function LibraryTab({
               aria-label="Filter library papers"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search title, author, year, DOI, tag..."
+              placeholder="Search title, author, year, DOI, or tag…"
               className="h-8 text-12 border-0 shadow-none focus-visible:ring-0 px-0"
             />
           </div>

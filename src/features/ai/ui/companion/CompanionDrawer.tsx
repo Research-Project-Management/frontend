@@ -106,6 +106,12 @@ function CompanionDrawerInner() {
   );
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const [promptToFill, setPromptToFill] = useState('');
+  const [draftRevision, setDraftRevision] = useState(0);
+
+  const handleSelectPrompt = useCallback((prompt: string) => {
+    setPromptToFill(prompt);
+    setDraftRevision((rev) => rev + 1);
+  }, []);
 
   const threadKey = activeChatId || 'draft:companion';
   const thread = useAiThread({
@@ -703,7 +709,7 @@ function CompanionDrawerInner() {
                 error={thread.error}
                 messagesEndRef={messagesEndRef}
                 scrollContainerRef={scrollContainerRef}
-                onSelectPrompt={setPromptToFill}
+                onSelectPrompt={handleSelectPrompt}
                 onResumeHitl={handleResumeHitl}
                 onRetry={handleRetry}
                 isReaderContext={isPaperReader}
@@ -718,19 +724,23 @@ function CompanionDrawerInner() {
                 }
                 placeholder={
                   isPaperReader
-                    ? 'Ask about this paper, methods, or findings...'
-                    : 'How can I help you today?'
+                    ? 'Ask about this paper, methods, or findings…'
+                    : 'Ask about your project, library papers, or drafts…'
                 }
                 showDisclaimer
                 initialValue={promptToFill}
+                draftRevision={draftRevision}
                 sources={turnCtx.sources}
                 uploadingFiles={turnCtx.uploadingFiles}
                 isUploading={turnCtx.isUploading}
                 onUploadFiles={turnCtx.uploadFiles}
                 onRemoveSource={turnCtx.removeSource}
+                onToggleSource={turnCtx.toggleSource}
                 onOpenPicker={setPickerTab}
                 webSearchEnabled={turnCtx.webSearchEnabled}
+                webSearchSites={turnCtx.webSearchSites}
                 onWebSearchChange={turnCtx.setWebSearchEnabled}
+                onWebSearchSitesChange={turnCtx.setWebSearchSites}
                 isReaderContext={isPaperReader}
                 readerPaper={isPaperReader ? readerPaper : null}
                 openReaderPapers={isPaperReader ? openReaderPapers : []}

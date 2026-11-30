@@ -1,8 +1,11 @@
 import type {
+  AgentErrorSource,
+  AgentStopReason,
   EditorPatchItem,
   HitlInterrupt,
   ResponseWidget,
   SourceItem,
+  ToolSpillMeta,
 } from './message';
 
 export type AiStreamEvent =
@@ -35,9 +38,10 @@ export type AiStreamEvent =
   | {
       type: 'agent-done';
       agent?: string;
-      status?: 'done' | 'error';
+      status: 'done' | 'error';
+      stopReason?: AgentStopReason;
+      errorSource?: AgentErrorSource;
       error?: string;
-      success?: boolean;
     }
   | {
       type: 'tool-start';
@@ -49,10 +53,11 @@ export type AiStreamEvent =
       type: 'tool-end';
       tool: string;
       agent?: string;
-      status?: 'done' | 'error';
+      status: 'done' | 'error';
       output?: Record<string, unknown>;
       error?: string;
-      success?: boolean;
+      spilled?: ToolSpillMeta;
+      advisory?: string;
       count?: number;
       action?: string;
       widgets?: ResponseWidget[];

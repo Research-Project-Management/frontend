@@ -10,6 +10,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
+import { formatAiError } from '../../engine/notify';
 import type { EditorPatchItem, FluxMessage, HitlDecision } from '../../types/message';
 import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts, type MessageCodeActions } from '../parts/MessageParts';
@@ -24,27 +25,25 @@ export interface CompanionSuggestionItem {
 const SUGGESTIONS: readonly CompanionSuggestionItem[] = [
   {
     id: '1',
-    text: 'Create a Page in the Wiki with work logs for each member in the last month',
+    text: 'Summarize overdue and high-priority work items across this project',
     prompt:
-      'Create a Page in the Wiki with work logs for each member in the last month',
+      'Summarize overdue and high-priority work items across this project',
   },
   {
     id: '2',
-    text: 'Create a Sticky with details of all Urgent work items across this workspace',
+    text: 'Search my Library for recent papers on this topic and compare methods',
     prompt:
-      'Create a Sticky with details of all Urgent work items across this workspace',
+      'Search my Library for recent papers on this topic and compare methods',
   },
   {
     id: '3',
-    text: 'Synthesize recent papers from the Project Library and summarize key evidence',
-    prompt:
-      'Synthesize recent papers from the Project Library and summarize key evidence',
+    text: 'Audit project workload balance and unassigned work items',
+    prompt: 'Audit project workload balance and unassigned work items',
   },
   {
     id: '4',
-    text: 'Draft research work items and milestone targets for the current Cycle',
-    prompt:
-      'Draft research work items and milestone targets for the current Cycle',
+    text: 'Find recent arXiv papers and summarize key baselines',
+    prompt: 'Find recent arXiv papers and summarize key baselines',
   },
 ];
 
@@ -69,9 +68,9 @@ const READER_SUGGESTIONS: readonly CompanionSuggestionItem[] = [
   },
   {
     id: 'r4',
-    text: 'Synthesize my highlights and annotations on this paper into structured literature notes',
+    text: "Compare this paper's claims against its reported baselines and limitations",
     prompt:
-      'Synthesize my highlights and annotations on this paper into structured literature notes',
+      "Compare this paper's claims against its reported baselines and limitations",
   },
 ];
 
@@ -255,7 +254,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
                     className="size-3 animate-spin motion-reduce:animate-none text-ai shrink-0"
                     aria-hidden="true"
                   />
-                  <span>Thinking...</span>
+                  <span>Thinking…</span>
                 </div>
               </div>
             </div>
@@ -269,7 +268,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
               <div className="flex items-center gap-1.5 min-w-0">
                 <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">
-                  {error.message || 'Failed to get AI response.'}
+                  {formatAiError(error, 'Could not get a response — try again.')}
                 </span>
               </div>
               <Button

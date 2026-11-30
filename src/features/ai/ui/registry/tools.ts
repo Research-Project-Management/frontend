@@ -66,15 +66,15 @@ export const TOOL_META: Record<string, ToolMeta> = {
   trash_items: { label: 'Trashing Papers', icon: Trash2, category: 'delete' },
   merge_duplicates: { label: 'Merging Duplicates', icon: FolderKanban, category: 'delete' },
 
-  // Project Agent (Tasks, Projects, Members & Analytics)
-  list_work_items: { label: 'Listing Tasks', icon: ListTodo, category: 'read' },
-  get_my_work_items: { label: 'Fetching My Tasks', icon: ListTodo, category: 'read' },
-  get_work_item: { label: 'Inspecting Task', icon: ListTodo, category: 'read' },
+  // Project Agent (Work Items, Projects, Members & Analytics)
+  list_work_items: { label: 'Listing Work Items', icon: ListTodo, category: 'read' },
+  get_my_work_items: { label: 'Fetching My Work Items', icon: ListTodo, category: 'read' },
+  get_work_item: { label: 'Inspecting Work Item', icon: ListTodo, category: 'read' },
   summarize_member_work_items: { label: 'Summarizing Workload', icon: BarChart3, category: 'analyze' },
-  create_work_item: { label: 'Creating Task', icon: Plus, category: 'create' },
-  update_work_item: { label: 'Updating Task', icon: Pencil, category: 'update' },
-  assign_work_item: { label: 'Assigning Task', icon: User, category: 'update' },
-  delete_work_item: { label: 'Deleting Task', icon: Trash2, category: 'delete' },
+  create_work_item: { label: 'Creating Work Item', icon: Plus, category: 'create' },
+  update_work_item: { label: 'Updating Work Item', icon: Pencil, category: 'update' },
+  assign_work_item: { label: 'Assigning Work Item', icon: User, category: 'update' },
+  delete_work_item: { label: 'Deleting Work Item', icon: Trash2, category: 'delete' },
   add_work_item_comment: { label: 'Adding Comment', icon: MessageSquare, category: 'create' },
   list_projects: { label: 'Listing Projects', icon: FolderKanban, category: 'read' },
   get_project_overview: { label: 'Project Overview', icon: BarChart3, category: 'read' },
@@ -90,6 +90,10 @@ export const TOOL_META: Record<string, ToolMeta> = {
   get_workload_distribution: { label: 'Workload Analysis', icon: BarChart3, category: 'analyze' },
   get_overdue_report: { label: 'Overdue Report', icon: AlertTriangle, category: 'analyze' },
   audit_project_health: { label: 'Auditing Project Health', icon: Shield, category: 'analyze' },
+
+  // RAG & Web Search
+  search_documents: { label: 'Searching Documents', icon: Search, category: 'read' },
+  web_search: { label: 'Searching Web', icon: Search, category: 'read' },
 };
 
 export const CATEGORY_SURFACE: Record<ToolCategory, string> = {

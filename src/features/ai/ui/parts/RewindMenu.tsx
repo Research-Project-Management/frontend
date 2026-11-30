@@ -2,7 +2,12 @@
 
 import React, { useState } from 'react';
 import { History, Loader2, RotateCcw } from 'lucide-react';
-import { aiNotify } from '../../engine/notify';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/shared/components/ui/popover';
+import { formatAiError } from '../../engine/notify';
 import { fluxTransport } from '../../engine/queries';
 
 export interface RewindCheckpointItem {
@@ -49,26 +54,25 @@ export function RewindMenu({
   const [items, setItems] = useState<RewindCheckpointItem[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleToggle = async () => {
-    if (disabled) return;
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    setOpen(true);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (disabled && nextOpen) return;
+    setOpen(nextOpen);
+    if (!nextOpen) return;
+
     setLoading(true);
     setErrorMsg('');
-    try {
-      const res = await fluxTransport.listCheckpoints(chatId, spaceId, 20);
-      setItems(dedupeByTurnBoundary(res.checkpoints ?? []));
-    } catch (err) {
-      setItems([]);
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Failed to load checkpoints',
-      );
-    } finally {
-      setLoading(false);
-    }
+    void fluxTransport
+      .listCheckpoints(chatId, spaceId, 20)
+      .then((res) => {
+        setItems(dedupeByTurnBoundary(res.checkpoints ?? []));
+      })
+      .catch((err: unknown) => {
+        setItems([]);
+        setErrorMsg(formatAiError(err, 'Could not load checkpoints.'));
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   };
 
   const handleRewind = async (ckpt: RewindCheckpointItem) => {
@@ -81,37 +85,36 @@ export function RewindMenu({
         ckpt.checkpoint_id,
         spaceId,
       );
-      aiNotify.rewound();
       setOpen(false);
       onRewound?.(res.message_count);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Failed to rewind conversation',
-      );
+    } catch (err: unknown) {
+      setErrorMsg(formatAiError(err, 'Could not rewind conversation.'));
     } finally {
       setRewindingId(null);
     }
   };
 
   return (
-    <div className="relative inline-block text-xs">
-      <button
-        type="button"
-        disabled={disabled}
-        aria-expanded={open}
-        aria-label="Rewind conversation"
-        onClick={() => {
-          void handleToggle();
-        }}
-        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors cursor-pointer rounded px-2 py-1 hover:bg-muted/60"
-      >
-        <History className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>Rewind</span>
-      </button>
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label="Rewind conversation"
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors cursor-pointer rounded px-2 py-1 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ai"
+        >
+          <History className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Rewind</span>
+        </button>
+      </PopoverTrigger>
 
-      {open && (
-        <div className="absolute right-0 mt-1 w-72 z-30 rounded-md border border-border bg-card shadow-md p-2 space-y-1.5">
-          <div className="flex items-center justify-between px-1 pb-1 border-b border-border/50">
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        className="w-72 p-2 space-y-1.5 text-xs"
+      >
+        <div className="px-1 pb-1.5 border-b border-border/50 space-y-0.5">
+          <div className="flex items-center justify-between">
             <span className="text-11 font-semibold text-foreground">
               Conversation checkpoints
             </span>
@@ -122,64 +125,63 @@ export function RewindMenu({
               />
             )}
           </div>
-
-          {errorMsg && (
-            <p className="px-1 py-0.5 text-11 text-destructive">{errorMsg}</p>
-          )}
-
-          {!loading && !errorMsg && items.length === 0 && (
-            <p className="px-1 py-2 text-11 text-muted-foreground">
-              No prior checkpoints found.
-            </p>
-          )}
-
-          {items.length > 0 && (
-            <ul className="max-h-60 overflow-y-auto space-y-1">
-              {items.map((ckpt) => {
-                const isBusy = rewindingId === ckpt.checkpoint_id;
-                return (
-                  <li key={ckpt.checkpoint_id}>
-                    <button
-                      type="button"
-                      disabled={Boolean(rewindingId)}
-                      onClick={() => {
-                        void handleRewind(ckpt);
-                      }}
-                      className="w-full text-left flex items-start justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/70 disabled:opacity-50 transition-colors cursor-pointer"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs text-foreground">
-                          {ckpt.preview ||
-                            `Turn (${ckpt.message_count} messages)`}
-                        </p>
-                        <p className="text-11 text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                          <span>{ckpt.message_count} msgs</span>
-                          {ckpt.route && (
-                            <span className="font-mono text-11 text-muted-foreground/80">
-                              {ckpt.route}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1 shrink-0 text-11 text-muted-foreground mt-0.5">
-                        {isBusy ? (
-                          <Loader2
-                            className="size-3 text-ai animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <RotateCcw className="size-3" aria-hidden="true" />
-                        )}
-                        <span>Rewind</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <p className="text-10 text-muted-foreground">
+            Restores conversation to this point
+          </p>
         </div>
-      )}
-    </div>
+
+        {errorMsg && (
+          <p className="px-1 py-0.5 text-11 text-destructive">{errorMsg}</p>
+        )}
+
+        {!loading && !errorMsg && items.length === 0 && (
+          <p className="px-1 py-2 text-11 text-muted-foreground">
+            No earlier checkpoints in this conversation.
+          </p>
+        )}
+
+        {items.length > 0 && (
+          <ul className="max-h-60 overflow-y-auto space-y-1">
+            {items.map((ckpt) => {
+              const isBusy = rewindingId === ckpt.checkpoint_id;
+              return (
+                <li key={ckpt.checkpoint_id}>
+                  <button
+                    type="button"
+                    disabled={Boolean(rewindingId)}
+                    onClick={() => {
+                      void handleRewind(ckpt);
+                    }}
+                    className="w-full text-left flex items-start justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/70 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs text-foreground">
+                        {ckpt.preview ||
+                          `Turn (${ckpt.message_count} messages)`}
+                      </p>
+                      <p className="text-11 text-muted-foreground mt-0.5">
+                        {ckpt.message_count}{' '}
+                        {ckpt.message_count === 1 ? 'message' : 'messages'}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 shrink-0 text-11 text-muted-foreground mt-0.5">
+                      {isBusy ? (
+                        <Loader2
+                          className="size-3 text-ai animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <RotateCcw className="size-3" aria-hidden="true" />
+                      )}
+                      <span>Restore</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -63,7 +63,7 @@ export function AttachmentBar({
               <p className="font-medium truncate">{up.name}</p>
               <p className="text-11 text-muted-foreground">
                 {isProcessing
-                  ? 'Processing document...'
+                  ? 'Indexing…'
                   : `Uploading: ${up.progress}%`}
               </p>
             </TooltipContent>
@@ -79,11 +79,11 @@ export function AttachmentBar({
         const readiness = getLibraryReadiness(src);
         const readinessLabel =
           readiness === 'indexed'
-            ? 'Ready to read'
+            ? 'Full-text indexed'
             : readiness === 'pdf'
               ? 'PDF attached'
               : readiness === 'metadata'
-                ? 'Summary & notes'
+                ? 'Metadata & notes'
                 : meta.typeLabel;
         const canToggle = Boolean(onToggleSource) && !compact;
 
@@ -157,7 +157,7 @@ export function AttachmentBar({
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
-                Remove document
+                Remove source
               </TooltipContent>
             </Tooltip>
           </div>

@@ -128,13 +128,14 @@ export function ProjectsPage() {
   const [isTagModalOpen, setIsTagModalOpen] = useState(false);
 
   useEffect(() => {
+    let saved: ViewMode | null = null;
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PROJECTS_VIEW_MODE) as ViewMode | null;
-      if (saved === 'grid' || saved === 'list') {
-        setViewMode(saved);
-      }
-    } catch {
-      // Fallback in environments without localStorage access
+      saved = localStorage.getItem(STORAGE_KEYS.PROJECTS_VIEW_MODE) as ViewMode | null;
+    } catch (_err) {
+      /* ignore localStorage access errors in restricted browsers */
+    }
+    if (saved === 'grid' || saved === 'list') {
+      setViewMode(saved);
     }
   }, []);
 
@@ -147,8 +148,8 @@ export function ProjectsPage() {
     setViewMode(mode);
     try {
       localStorage.setItem(STORAGE_KEYS.PROJECTS_VIEW_MODE, mode);
-    } catch {
-      // Fallback
+    } catch (_err) {
+      /* ignore localStorage write errors in restricted browsers */
     }
   };
 
@@ -385,7 +386,7 @@ export function ProjectsPage() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto p-6 min-w-0">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 min-w-0">
         {/* Loading state */}
         {isLoading && <ProjectCardSkeleton />}
 
@@ -446,7 +447,7 @@ export function ProjectsPage() {
                       <div className="flex items-center gap-2 min-w-0">
                         <Link
                           href={`/projects/${projectId}/work-items`}
-                          className="font-semibold text-13 text-foreground hover:underline transition-colors truncate block shrink-0"
+                          className="font-semibold text-13 text-foreground hover:underline transition-colors truncate block min-w-0"
                         >
                           {project.name}
                         </Link>

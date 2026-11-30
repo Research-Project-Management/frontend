@@ -77,7 +77,7 @@ export const ItemRowActions = React.memo(function ItemRowActions({
         'flex items-center justify-end transition-opacity duration-150',
         isOpen
           ? 'opacity-100'
-          : 'opacity-0 max-md:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100',
+          : 'opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100',
       )}
     >
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>

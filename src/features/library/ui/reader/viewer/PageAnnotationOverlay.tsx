@@ -106,7 +106,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
   if (!annotations || annotations.length === 0) return null;
 
   const isEraser = isEraserProp ?? activeTool === 'eraser';
-  const recordMouseDown = (e: React.MouseEvent<HTMLElement>) => {
+  const recordMouseDown = (e: { clientX: number; clientY: number }) => {
     mouseDownPosRef.current = { x: e.clientX, y: e.clientY };
   };
   const handleAnnotationInteraction = (
@@ -133,7 +133,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
   };
 
   const startRectDrag = (
-    e: React.MouseEvent<HTMLElement>,
+    e: React.PointerEvent<HTMLElement>,
     ann: ReaderAnnotation,
     rectIdx: number,
     initialRect: AnnotationRect,
@@ -157,7 +157,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
     let latestRect: AnnotationRect = { ...initialRect };
     let moved = false;
 
-    const handleWindowMouseMove = (moveEvt: MouseEvent) => {
+    const handleWindowPointerMove = (moveEvt: PointerEvent) => {
       const dx = (moveEvt.clientX - startMouseX) / bounds.width;
       const dy = (moveEvt.clientY - startMouseY) / bounds.height;
       if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) {
@@ -207,14 +207,15 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
     };
 
     const cleanupListeners = () => {
-      window.removeEventListener('mousemove', handleWindowMouseMove);
-      window.removeEventListener('mouseup', handleWindowMouseUp);
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerup', handleWindowPointerUp);
+      window.removeEventListener('pointercancel', handleWindowPointerUp);
       if (dragCleanupRef.current === cleanupListeners) {
         dragCleanupRef.current = null;
       }
     };
 
-    const handleWindowMouseUp = () => {
+    const handleWindowPointerUp = () => {
       cleanupListeners();
       setDraggingRectState(null);
       if (!moved) return;
@@ -240,8 +241,9 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
 
     dragCleanupRef.current?.();
     dragCleanupRef.current = cleanupListeners;
-    window.addEventListener('mousemove', handleWindowMouseMove);
-    window.addEventListener('mouseup', handleWindowMouseUp);
+    window.addEventListener('pointermove', handleWindowPointerMove);
+    window.addEventListener('pointerup', handleWindowPointerUp);
+    window.addEventListener('pointercancel', handleWindowPointerUp);
   };
 
   return (
@@ -452,7 +454,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
                         'pointer-events-auto',
                         isEraser ? 'cursor-crosshair hover:opacity-40' : isRect && onUpdateAnnotation ? 'cursor-move' : 'cursor-pointer',
                       ),
-                  isRect && 'border-2 rounded-sm',
+                  isRect && 'border-2 rounded-sm touch-none',
                   isUnderline && 'border-b-2 rounded-none',
                   isStrike && "rounded-none after:content-[''] after:absolute after:left-0 after:right-0 after:top-1/2 after:-translate-y-1/2 after:border-t-2 after:border-current",
                   isPulsing && (isRect ? 'ring-1 ring-primary/60 z-30' : 'z-30'),
@@ -466,7 +468,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
                   backgroundColor: isUnderline || isStrike ? (isPulsing ? `${colorHex}18` : 'transparent') : isRect ? `${colorHex}25` : colorHex,
                   opacity: isRect ? 0.95 : 1,
                 }}
-                onMouseDown={passiveUnderline ? undefined : (e) => {
+                onPointerDown={passiveUnderline ? undefined : (e) => {
                   if (isRect && !isEraser && onUpdateAnnotation) startRectDrag(e, ann, rIdx, r, 'move');
                   else recordMouseDown(e);
                 }}
@@ -477,7 +479,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
                 {passiveUnderline && (
                   <span
                     className="absolute left-0 right-0 -bottom-[2px] h-[6px] pointer-events-auto cursor-pointer"
-                    onMouseDown={recordMouseDown}
+                    onPointerDown={recordMouseDown}
                     onClick={(e) => handleAnnotationInteraction(e, ann)}
                     onMouseEnter={handleHoverEnter}
                     onMouseLeave={() => setHoveredCommentAnn(null)}
@@ -495,10 +497,10 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
                   </span>
                   {!isEraser && onUpdateAnnotation && (
                     <>
-                      <span role="presentation" onMouseDown={(e) => startRectDrag(e, ann, rIdx, r, 'nw')} className="absolute -top-1 -left-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 cursor-nwse-resize z-30" />
-                      <span role="presentation" onMouseDown={(e) => startRectDrag(e, ann, rIdx, r, 'ne')} className="absolute -top-1 -right-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 cursor-nesw-resize z-30" />
-                      <span role="presentation" onMouseDown={(e) => startRectDrag(e, ann, rIdx, r, 'sw')} className="absolute -bottom-1 -left-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 cursor-nesw-resize z-30" />
-                      <span role="presentation" onMouseDown={(e) => startRectDrag(e, ann, rIdx, r, 'se')} className="absolute -bottom-1 -right-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 cursor-nwse-resize z-30" />
+                      <span role="presentation" onPointerDown={(e) => startRectDrag(e, ann, rIdx, r, 'nw')} className="absolute -top-1 -left-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 [@media(hover:none)]:opacity-100 cursor-nwse-resize touch-none before:absolute before:-inset-2 md:before:hidden z-30" />
+                      <span role="presentation" onPointerDown={(e) => startRectDrag(e, ann, rIdx, r, 'ne')} className="absolute -top-1 -right-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 [@media(hover:none)]:opacity-100 cursor-nesw-resize touch-none before:absolute before:-inset-2 md:before:hidden z-30" />
+                      <span role="presentation" onPointerDown={(e) => startRectDrag(e, ann, rIdx, r, 'sw')} className="absolute -bottom-1 -left-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 [@media(hover:none)]:opacity-100 cursor-nesw-resize touch-none before:absolute before:-inset-2 md:before:hidden z-30" />
+                      <span role="presentation" onPointerDown={(e) => startRectDrag(e, ann, rIdx, r, 'se')} className="absolute -bottom-1 -right-1 size-2.5 rounded-full bg-background border border-foreground opacity-0 group-hover/rect:opacity-100 [@media(hover:none)]:opacity-100 cursor-nwse-resize touch-none before:absolute before:-inset-2 md:before:hidden z-30" />
                     </>
                   )}
                 </>
@@ -887,7 +889,7 @@ export function AnnotationQuickEditCard({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-11 text-muted-foreground">
               <div className="flex items-center gap-1">
-                <Tag className="size-3 text-orange-500" />
+                <Tag className="size-3 text-warning" />
                 <span>{tagsList.length} Tags</span>
               </div>
               <button

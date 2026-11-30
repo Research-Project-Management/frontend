@@ -44,7 +44,7 @@ export default function TopBar({
           className={cn(
             "relative flex items-center transition-colors duration-300 ease-in-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring",
             isSearchExpanded || searchQuery
-              ? "w-64 border border-border bg-background"
+              ? "w-40 sm:w-64 border border-border bg-background"
               : "w-8 hover:bg-muted cursor-pointer"
           )}
           onClick={() => {
@@ -71,6 +71,7 @@ export default function TopBar({
           />
           <Input
             ref={inputRef}
+            aria-label="Search stickies"
             placeholder="Search stickies..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -91,7 +92,7 @@ export default function TopBar({
                 onSearchChange("");
                 setIsSearchExpanded(false);
               }}
-              className="absolute right-2.5 text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground transition-colors cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X className="size-3.5 text-foreground shrink-0" />
             </button>

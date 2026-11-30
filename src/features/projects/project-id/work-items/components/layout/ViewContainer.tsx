@@ -2,8 +2,7 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { Archive } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { EmptyState } from '@/features/projects/project-id/work-items/components/views/EmptyState';
 import { BoardView } from '@/features/projects/project-id/work-items/components/views/BoardView';
 import { ListView } from '@/features/projects/project-id/work-items/components/views/ListView';
@@ -24,7 +23,7 @@ const TimelineView = dynamic(
   { ssr: false, loading: ViewFallback }
 );
 
-import type { ViewContainerProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { ViewContainerProps } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { ViewContainerProps };
 
@@ -32,6 +31,8 @@ export function ViewContainer({
   viewMode,
   isArchivedEmpty,
   isProjectEmpty,
+  hasActiveFilters = false,
+  onClearAllFilters,
   onDisableArchived,
   onCreateItemFromEmpty,
   isReadOnly,
@@ -43,6 +44,7 @@ export function ViewContainer({
   displayOptions,
   currentUserId,
   members,
+  labels,
   labelMap,
   selectedIds,
   onToggleSelect,
@@ -59,28 +61,20 @@ export function ViewContainer({
   onQuickUpdateItemFromCard,
   onAssignExistingItemsToDate,
   updateDisplayProperty,
+  onDisplayOptionsChange,
 }: ViewContainerProps) {
   if (isArchivedEmpty) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center animate-in fade-in zoom-in-95 duration-200">
-        <div className="w-16 h-16 rounded-md bg-muted flex items-center justify-center mb-4">
-          <Archive className="w-8 h-8 text-foreground shrink-0" />
-        </div>
-        <h3 className="text-lg font-semibold text-foreground mb-1">
-          No archived work items
-        </h3>
-        <p className="text-sm text-foreground/70 max-w-sm mb-6">
-          When work items are archived, they will appear here safely stored away from active views.
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onDisableArchived}
-          className="gap-2 rounded-md h-8 px-3 text-13 font-medium bg-background border border-border text-foreground hover:bg-muted shadow-none cursor-pointer"
-        >
-          <span>Back to active items</span>
-        </Button>
-      </div>
+      <PlaneEmptyState
+        variant="archive"
+        title="No archived work items"
+        description="Archived work items appear here so active views stay focused."
+        action={{
+          label: 'Back to active items',
+          onClick: onDisableArchived,
+        }}
+        className="flex-1 min-h-[400px]"
+      />
     );
   }
 
@@ -93,14 +87,26 @@ export function ViewContainer({
     );
   }
 
+  if (hasActiveFilters && activeFilteredItems.length === 0 && viewMode !== 'calendar') {
+    return (
+      <EmptyState
+        hasFilters={true}
+        onClearFilters={onClearAllFilters}
+        isReadOnly={isReadOnly}
+      />
+    );
+  }
+
   return (
     <WorkspaceViewTransition className="flex-1 flex flex-col min-h-0">
       {viewMode === 'list' && (
         <ListView
+          items={activeFilteredItems}
           projectId={projectId}
           itemsByColumnId={itemsByColumnId}
           columns={visibleColumns}
           projectStates={columns}
+          labelMap={labelMap}
           currentUserId={currentUserId}
           onAddItem={onOpenAddDialog}
           onEditItem={onOpenEditDialog}
@@ -124,9 +130,12 @@ export function ViewContainer({
           items={activeFilteredItems}
           columns={columns}
           projectId={projectId}
+          members={members}
+          displayOptions={displayOptions}
           onAddItem={onOpenAddDialog}
           onOpenItemDetail={onOpenEditDialog}
           onAssignExistingItems={onAssignExistingItemsToDate}
+          onUpdateItem={onQuickUpdateItem}
           isReadOnly={isReadOnly}
         />
       )}
@@ -140,6 +149,8 @@ export function ViewContainer({
           currentUserId={currentUserId}
           projectId={projectId}
           members={members}
+          labels={labels}
+          labelMap={labelMap}
           onAddItem={onOpenAddDialog}
           onEditItem={onOpenEditDialog}
           onDeleteItem={onDeleteItem}
@@ -153,6 +164,16 @@ export function ViewContainer({
           onSelectAll={onSelectAll}
           isReadOnly={isReadOnly}
           onToggleDisplayProperty={updateDisplayProperty}
+          onUpdateSort={
+            onDisplayOptionsChange
+              ? (orderBy, orderDirection) =>
+                  onDisplayOptionsChange({
+                    ...displayOptions,
+                    orderBy,
+                    orderDirection,
+                  })
+              : undefined
+          }
         />
       )}
       {viewMode === 'timeline' && (
@@ -164,6 +185,8 @@ export function ViewContainer({
           currentUserId={currentUserId}
           projectId={projectId}
           members={members}
+          labels={labels}
+          labelMap={labelMap}
           onAddItem={onOpenAddDialog}
           onEditItem={onOpenEditDialog}
           onDeleteItem={onDeleteItem}

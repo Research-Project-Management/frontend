@@ -462,7 +462,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
               "absolute top-1.5 right-1.5 flex items-center gap-1 z-10 select-none transition-opacity duration-150",
               copied
                 ? "opacity-100"
-                : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto max-md:opacity-100 max-md:pointer-events-auto",
+                : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto",
             )}
           >
             <Tooltip>

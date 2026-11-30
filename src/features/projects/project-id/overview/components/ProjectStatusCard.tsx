@@ -111,14 +111,9 @@ export function ProjectStatusCard({
       <div className="rounded-lg border border-border bg-card p-4 sm:p-5 flex flex-col gap-3.5 transition-colors">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="size-6 rounded-md bg-muted flex items-center justify-center text-muted-foreground shrink-0">
-              <Clock className="size-3.5" />
-            </div>
-            <h2 className="text-13 font-semibold tracking-tight text-foreground">
-              Project Health & Status
-            </h2>
-          </div>
+          <h2 className="text-13 font-semibold tracking-tight text-foreground">
+            Status
+          </h2>
 
           <div className="flex items-center gap-2">
             {updatesList && updatesList.length > 1 && (
@@ -145,34 +140,29 @@ export function ProjectStatusCard({
               className="h-7 px-2.5 text-12 font-medium border-border hover:bg-muted text-foreground cursor-pointer"
             >
               <Plus className="size-3 mr-1" />
-              <span>Update Status</span>
+              <span>Post update</span>
             </Button>
           </div>
         </div>
 
         {/* Current Status Content */}
         {currentUpdate && config ? (
-          <div className="rounded-md bg-muted/30 p-3.5 flex flex-col gap-2.5">
+          <div className="rounded-md bg-muted/30 p-3.5 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className={`px-2 py-0.5 text-11 font-medium gap-1.5 ${config.badgeClass}`}
-                >
-                  <span className={`size-1.5 rounded-full ${config.indicatorDot}`} />
-                  <span>{config.label}</span>
-                </Badge>
-                <span className="text-12 text-muted-foreground">
-                  {config.sublabel}
-                </span>
-              </div>
+              <Badge
+                variant="outline"
+                className={`px-2 py-0.5 text-11 font-medium gap-1.5 rounded-sm ${config.badgeClass}`}
+              >
+                <span className={`size-1.5 rounded-full ${config.indicatorDot}`} />
+                <span>{config.label}</span>
+              </Badge>
 
-              <div className="flex items-center gap-2 text-12 text-muted-foreground">
+              <div className="flex items-center gap-2 text-11 text-muted-foreground">
                 <span className="font-mono">
                   {formatRelativeTime(currentUpdate.createdAt)}
                 </span>
                 {currentUpdate.author?.name && (
-                  <span>by {currentUpdate.author.name}</span>
+                  <span>· {currentUpdate.author.name}</span>
                 )}
               </div>
             </div>
@@ -184,24 +174,8 @@ export function ProjectStatusCard({
             )}
           </div>
         ) : (
-          <div className="rounded-md border border-dashed border-border/80 bg-muted/10 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-13 font-medium text-foreground">
-                No status update posted yet
-              </span>
-              <span className="text-12 text-muted-foreground">
-                Keep your team aligned by posting a quick update on current project health and milestones.
-              </span>
-            </div>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setIsModalOpen(true)}
-              className="h-8 px-3 text-12 font-medium shrink-0 cursor-pointer"
-            >
-              <Plus className="size-3.5 mr-1.5" />
-              <span>Post first update</span>
-            </Button>
+          <div className="rounded-md border border-dashed border-border/80 bg-muted/10 px-4 py-3 text-12 text-muted-foreground">
+            No status updates yet.
           </div>
         )}
 

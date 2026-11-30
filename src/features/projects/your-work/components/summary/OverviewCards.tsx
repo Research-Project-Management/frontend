@@ -46,7 +46,7 @@ export const OverviewCards = React.memo<OverviewCardsProps>(function OverviewCar
       <h2 className="text-13 font-semibold text-foreground tracking-tight mb-2.5">
         Overview
       </h2>
-      <div className="grid gap-3.5 sm:grid-cols-3">
+      <div className="grid gap-3.5 @sm:grid-cols-3">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

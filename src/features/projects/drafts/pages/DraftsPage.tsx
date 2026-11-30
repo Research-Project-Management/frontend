@@ -24,7 +24,7 @@ import {
 import { DraftsIcon } from '@/shared/components/icons';
 import { Button } from '@/shared/components/ui/button';
 import type { WorkItemDraft } from '../types/draft.types';
-import type { Priority } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { Priority } from '@/features/projects/project-id/work-items/types/item.types';
 
 const EditorModal = dynamic(
   () => import('../components/modals/EditorModal').then((m) => m.EditorModal),

@@ -36,7 +36,7 @@ export default function Stickies() {
   };
 
   return (
-    <div className="w-full">
+    <div className="@container w-full">
       <div className="flex items-center justify-between mb-4 px-1">
         <h2 className="text-16 font-semibold tracking-tight text-foreground select-none">
           Stickies
@@ -67,7 +67,7 @@ export default function Stickies() {
                         e.preventDefault();
                         setSearchQuery('');
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-2 after:content-['']"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-2 after:content-['']"
                     >
                       <X className="size-3.5 shrink-0" />
                     </button>
@@ -79,7 +79,7 @@ export default function Stickies() {
                         e.preventDefault();
                         setIsSearchExpanded(false);
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-2 after:content-['']"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-2 after:content-['']"
                     >
                       <X className="size-3.5 shrink-0" />
                     </button>
@@ -91,7 +91,7 @@ export default function Stickies() {
                 aria-label="Search stickies"
                 type="button"
                 onClick={() => setIsSearchExpanded(true)}
-                className='flex items-center justify-center text-foreground hover:bg-muted rounded-md p-1 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-[""]'
+                className='relative flex items-center justify-center text-foreground hover:bg-muted rounded-md p-1 transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-1.5 after:content-[""]'
                 title="Search stickies"
               >
                 <Search className='size-3.5 text-foreground shrink-0' />
@@ -102,7 +102,7 @@ export default function Stickies() {
             type="button"
             onClick={handleAdd}
             disabled={isCreating}
-            className="relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors disabled:opacity-50 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none rounded-sm touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
+            className="relative flex items-center gap-1.5 text-12 font-medium text-primary hover:underline transition-colors disabled:opacity-50 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none rounded-sm touch-manipulation [@media(pointer:fine)]:after:hidden after:absolute after:-inset-1.5 after:content-['']"
           >
             {isCreating ? (
               <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-primary shrink-0" />
@@ -115,7 +115,7 @@ export default function Stickies() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3.5">
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
@@ -132,7 +132,7 @@ export default function Stickies() {
         </div>
       ) : (
         <div className="relative">
-          <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3.5 ${hasMore ? 'max-h-[560px] overflow-hidden' : ''}`}>
+          <div className={`grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-3.5 ${hasMore ? 'max-h-[560px] overflow-hidden' : ''}`}>
             {preview.map((note) => (
               <div key={note.id} className="h-[250px] flex flex-col">
                 <Card

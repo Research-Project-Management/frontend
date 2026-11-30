@@ -17,7 +17,7 @@ import {
   CornerDownRight,
   FolderInput,
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -202,9 +202,9 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
     >
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="sm:max-w-lg p-0 gap-0 overflow-hidden bg-popover text-popover-foreground border border-border rounded-lg"
+        className="sm:max-w-lg max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden bg-popover text-popover-foreground border border-border rounded-md shadow-raised-200"
       >
-        <DialogHeader className="px-5 py-4 pr-10 border-b border-border">
+        <DialogHeader className="px-4 sm:px-5 py-4 pr-10 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <div className="size-8 rounded-md bg-muted text-primary flex items-center justify-center shrink-0">
               <FolderInput className="size-4 shrink-0" />
@@ -213,19 +213,20 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
               <DialogTitle className="text-sm font-semibold truncate text-foreground">
                 {titleText}
               </DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                 Select a destination folder
-              </p>
+              </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         {/* Navigation & Breadcrumb Toolbar */}
-        <div className="px-5 py-2.5 bg-background border-b border-border flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto py-0.5 text-xs">
+        <div className="px-4 sm:px-5 py-2.5 bg-background border-b border-border flex items-center justify-between gap-2 min-w-0 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar py-0.5 text-xs">
             {breadcrumbs.length > 1 && (
               <button
                 type="button"
+                aria-label="Go back"
                 onClick={handleBackOneStep}
                 className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer mr-1"
                 title="Go back"
@@ -271,9 +272,10 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
 
         {/* Inline New Folder Input */}
         {isCreatingFolder && (
-          <div className="px-5 py-2.5 bg-accent border-b border-border/40 flex items-center gap-2 animate-in fade-in-0 duration-150">
+          <div className="px-4 sm:px-5 py-2.5 bg-accent border-b border-border/40 flex items-center gap-2 animate-in fade-in-0 duration-150 shrink-0">
             <FolderPlus className="size-4 text-primary shrink-0" />
             <Input
+              aria-label="New folder name"
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="New folder name"
@@ -312,15 +314,24 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
         )}
 
         {/* Folder List / Explorer Area */}
-        <div className="p-3 max-h-64 min-h-[220px] overflow-y-auto space-y-1">
+        <div className="p-3 flex-1 min-h-[180px] max-h-[50dvh] overflow-y-auto space-y-1">
           {/* Option: Current Browsed Folder Root Level */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => {
               setSelectedFolderId(currentFolderId);
               setSelectedFolderName(breadcrumbs[breadcrumbs.length - 1].name);
             }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedFolderId(currentFolderId);
+                setSelectedFolderName(breadcrumbs[breadcrumbs.length - 1].name);
+              }
+            }}
             className={cn(
-              'flex items-center justify-between px-3 py-2 rounded-md text-xs cursor-pointer border transition-all duration-150 select-none',
+              'flex items-center justify-between px-3 py-2 rounded-md text-xs cursor-pointer border transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               selectedFolderId === currentFolderId
                 ? 'bg-muted border-primary text-primary font-medium'
                 : 'border-transparent hover:bg-muted text-foreground',
@@ -367,6 +378,9 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
                 return (
                   <div
                     key={folder.id}
+                    role="button"
+                    tabIndex={isForbidden ? -1 : 0}
+                    aria-disabled={isForbidden}
                     onClick={() => {
                       if (!isForbidden) {
                         setSelectedFolderId(folder.id);
@@ -378,8 +392,19 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
                         handleEnterFolder(folder);
                       }
                     }}
+                    onKeyDown={(e) => {
+                      if (isForbidden) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedFolderId(folder.id);
+                        setSelectedFolderName(folder.filename);
+                      } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        handleEnterFolder(folder);
+                      }
+                    }}
                     className={cn(
-                      'flex items-center justify-between px-3 py-2 rounded-md text-xs group transition-all duration-150 border select-none',
+                      'flex items-center justify-between px-3 py-2 rounded-md text-xs group transition-all duration-150 border select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isForbidden && 'opacity-40 pointer-events-none bg-muted border-transparent',
                       isSelected
                         ? 'bg-muted border-primary text-primary font-medium'
@@ -409,12 +434,13 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
                       {isSelected && <Check className="size-4 text-primary shrink-0" />}
                       <button
                         type="button"
+                        aria-label={`Browse into ${folder.filename}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleEnterFolder(folder);
                         }}
                         disabled={isForbidden}
-                        className="p-1 rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer"
+                        className="p-1 rounded-md hover:bg-muted text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         title={`Browse into ${folder.filename}`}
                       >
                         <ChevronRight className="size-3.5 shrink-0" />
@@ -428,7 +454,7 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
         </div>
 
         {/* Footer with Destination Preview and Confirm Action */}
-        <DialogFooter className="px-5 py-3.5 bg-background border-t border-border flex sm:items-center sm:justify-between gap-3">
+        <DialogFooter className="px-4 sm:px-5 py-3.5 bg-background border-t border-border flex flex-wrap sm:items-center sm:justify-between gap-3 shrink-0">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground truncate min-w-0">
             <CornerDownRight className="size-3.5 text-primary shrink-0" />
             <span className="shrink-0">Destination:</span>

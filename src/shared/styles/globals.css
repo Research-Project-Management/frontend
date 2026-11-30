@@ -1034,7 +1034,14 @@
 .react-pdf__Page {
   position: relative !important;
   margin: 0 auto;
-  background-color: #ffffff !important;
+  background-color: var(--canvas) !important;
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
 }
 
 .react-pdf__Page__canvas {

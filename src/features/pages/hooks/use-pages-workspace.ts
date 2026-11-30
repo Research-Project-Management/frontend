@@ -14,6 +14,16 @@ import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from '@/shared/hooks/use-medi
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
 
+function readDesktopSidebarPref(): boolean {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE);
+  } catch (_err) {
+    // ignore storage errors in restricted environments
+  }
+  return saved !== null ? saved === 'true' : true;
+}
+
 export function usePagesWorkspace(propSpaceId?: string) {
   const router = useRouter();
   const pathname = usePathname();
@@ -46,22 +56,11 @@ export function usePagesWorkspace(propSpaceId?: string) {
 
   useEffect(() => {
     setMounted(true);
-    const isMobile = window.innerWidth < 1024;
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE);
-    } catch (_err) {
-      // ignore storage errors
-    }
-    if (saved !== null) {
-      setIsSidebarVisible(isMobile ? false : saved === 'true');
-      return;
-    }
-
-    setIsSidebarVisible(!isMobile);
+    const isTabletViewport = window.matchMedia(MEDIA_QUERY_TABLET).matches;
+    setIsSidebarVisible(isTabletViewport ? false : readDesktopSidebarPref());
 
     return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
-      setIsSidebarVisible(!matches);
+      setIsSidebarVisible(matches ? false : readDesktopSidebarPref());
     });
   }, []);
 

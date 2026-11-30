@@ -121,11 +121,11 @@ export function Topbar({
 
   return (
     <header
-      className="flex items-center justify-between px-3 sm:px-4 h-11 border-b border-border bg-transparent sticky top-0 z-10 shrink-0 select-none overflow-x-auto scrollbar-none min-w-0"
-      style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
+      className="relative flex items-center justify-between gap-2 px-2.5 sm:px-4 h-11 border-b border-border bg-transparent sticky top-0 z-10 shrink-0 select-none min-w-0"
+      style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
     >
       {/* Left: Active Page / View Icon & Title */}
-      <div className="flex items-center gap-2 min-w-0 shrink-0">
+      <div className="flex items-center gap-2 min-w-0 flex-1">
         {activeFilter === 'all' && selectedLabel ? (
           <>
             <Tag
@@ -159,17 +159,17 @@ export function Topbar({
       </div>
 
       {/* Right: Collapsible Search, Label Filter, Segmented View Switcher & Add Document CTA */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ml-auto">
-        {/* Collapsible Search matching Sticky Topbar style: default is an icon button, click to open */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto">
+        {/* Collapsible Search: expands as clean full-bar overlay on < sm so "Add page" is never pushed off-screen */}
         <div
           role="search"
           tabIndex={isSearching ? -1 : 0}
           aria-label="Search pages"
           className={cn(
-            'relative flex items-center transition-all duration-300 ease-in-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+            'flex items-center transition-[width,background-color,border-color] duration-150 ease-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
             isSearching
-              ? 'w-48 sm:w-64 border border-border bg-background'
-              : 'w-8 hover:bg-muted cursor-pointer'
+              ? 'max-sm:absolute max-sm:inset-y-1.5 max-sm:right-2.5 max-sm:left-[max(0.75rem,var(--header-offset,0px))] max-sm:z-20 max-sm:w-auto sm:relative sm:w-56 md:w-64 border border-border bg-background'
+              : 'relative w-8 hover:bg-muted cursor-pointer'
           )}
           onClick={() => {
             if (!isSearchExpanded) {
@@ -187,12 +187,13 @@ export function Topbar({
         >
           <Search
             className={cn(
-              'absolute top-1/2 -translate-y-1/2 size-3.5 transition-all duration-300 ease-in-out z-10 text-muted-foreground shrink-0',
+              'absolute top-1/2 -translate-y-1/2 size-3.5 transition-[left,transform,color] duration-150 ease-out z-10 text-muted-foreground shrink-0',
               isSearching ? 'left-2.5 translate-x-0' : 'left-1/2 -translate-x-1/2 group-hover:text-foreground'
             )}
           />
           <Input
             ref={inputRef}
+            aria-label="Search pages"
             placeholder="Search pages..."
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
@@ -204,7 +205,7 @@ export function Topbar({
               }
             }}
             className={cn(
-              'h-full text-13 py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground transition-opacity duration-200 pl-8 pr-8 text-foreground',
+              'h-full text-13 py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground transition-opacity duration-150 pl-8 pr-8 text-foreground',
               isSearching ? 'opacity-100' : 'opacity-0 pointer-events-none'
             )}
             autoFocus={isSearchExpanded}
@@ -219,7 +220,7 @@ export function Topbar({
                 onSearchChange?.('');
                 setIsSearchExpanded(false);
               }}
-              className="absolute right-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer p-0.5 rounded-md relative touch-manipulation sm:after:hidden after:absolute after:-inset-2 after:content-[''] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="absolute right-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer p-0.5 rounded-md touch-manipulation sm:after:hidden after:absolute after:-inset-2 after:content-[''] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X className="size-3.5 shrink-0" />
             </button>
@@ -268,6 +269,7 @@ export function Topbar({
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground shrink-0 pointer-events-none" />
                   <input
                     type="text"
+                    aria-label="Search labels"
                     placeholder="Search labels..."
                     value={filterSearch}
                     onChange={(e) => setFilterSearch(e.target.value)}
@@ -412,7 +414,7 @@ export function Topbar({
           <DropdownMenuTrigger asChild>
             <Button
               size="sm"
-              className="h-8 rounded-md px-3 text-12 font-medium cursor-pointer shadow-none relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-8 rounded-md px-2.5 sm:px-3 text-12 font-medium cursor-pointer shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Add page
             </Button>

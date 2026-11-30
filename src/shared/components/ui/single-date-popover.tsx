@@ -37,10 +37,14 @@ export function SingleDatePopover({
   isReadOnly = false,
   children,
 }: SingleDatePopoverProps) {
-  const selectedDate = useMemo(() => (date ? new Date(date) : undefined), [date]);
+  const selectedDate = useMemo(() => {
+    if (!date) return undefined;
+    const parsed = new Date(date);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+  }, [date]);
 
   const formattedLabel = useMemo(() => {
-    if (!selectedDate || Number.isNaN(selectedDate.getTime())) {
+    if (!selectedDate) {
       return label;
     }
     return formatDate(selectedDate);
@@ -82,6 +86,7 @@ export function SingleDatePopover({
             className="shrink-0"
             mode="single"
             selected={selectedDate}
+            defaultMonth={selectedDate}
             onSelect={(selectedDay) => {
               if (selectedDay) {
                 const year = selectedDay.getFullYear();
@@ -91,25 +96,9 @@ export function SingleDatePopover({
               } else {
                 onSelectDate('');
               }
-              onOpenChange(false);
             }}
           />
         </div>
-        {date && (
-          <div className="px-2 py-1.5 border-t border-border flex justify-end">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-11 text-foreground hover:bg-muted cursor-pointer rounded-md"
-              onClick={() => {
-                onSelectDate('');
-                onOpenChange(false);
-              }}
-            >
-              Clear
-            </Button>
-          </div>
-        )}
       </PopoverContent>
     </Popover>
   );

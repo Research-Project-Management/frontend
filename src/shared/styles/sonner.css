@@ -13,7 +13,7 @@
 [data-sonner-toaster] {
   position: fixed !important;
   right: 16px !important;
-  bottom: 16px !important;
+  bottom: 4.25rem !important;
   left: auto !important;
   top: auto !important;
   width: 350px !important;
@@ -38,8 +38,15 @@
 }
 
 [data-sonner-toaster][data-y-position="bottom"] {
-  bottom: 16px !important;
+  bottom: 4.25rem !important;
   top: auto !important;
+}
+
+@media (max-width: 767px) {
+  [data-sonner-toaster],
+  [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom)) !important;
+  }
 }
 
 [data-sonner-toaster] [data-sonner-toast] {
@@ -60,7 +67,6 @@
   display: flex !important;
   align-items: flex-start !important;
   gap: 10px !important;
-  position: relative !important;
   box-sizing: border-box !important;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease, box-shadow 0.2s ease !important;
   transition-property: transform, opacity, box-shadow !important;
@@ -102,8 +108,8 @@
 [data-sonner-toaster] [data-sonner-toast] [data-title] {
   color: var(--foreground) !important;
   font-weight: 500 !important;
-  font-size: 13px !important;
-  line-height: 18px !important;
+  font-size: 0.8125rem !important;
+  line-height: 1.125rem !important;
   letter-spacing: -0.011em !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -111,8 +117,8 @@
 
 [data-sonner-toaster] [data-sonner-toast] [data-description] {
   color: var(--muted-foreground) !important;
-  font-size: 12px !important;
-  line-height: 16px !important;
+  font-size: 0.75rem !important;
+  line-height: 1rem !important;
   letter-spacing: normal !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -164,7 +170,7 @@
 /* Action and Cancel Buttons inside Toast */
 [data-sonner-toaster] [data-sonner-toast] [data-button] {
   font-family: var(--font-sans) !important;
-  font-size: 11px !important;
+  font-size: 0.6875rem !important;
   font-weight: 500 !important;
   line-height: 1 !important;
   height: 24px !important;

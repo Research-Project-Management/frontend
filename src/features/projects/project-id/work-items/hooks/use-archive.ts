@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { workItemApi } from '@/features/projects/project-id/work-items/api/work-item.api';
-import type { Item } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { resolveItemId } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
+import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
+import { resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
 import { invalidateItemRelatedQueries } from './use-query';
 import { itemToast } from './use-crud';
 

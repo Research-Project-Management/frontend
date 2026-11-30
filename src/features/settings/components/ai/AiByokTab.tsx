@@ -130,9 +130,9 @@ export function AiByokTab() {
   }, [mutateByok, byokProvider, byokModel, byokBaseUrl]);
 
   return (
-    <div className="w-full max-w-[780px] mx-auto py-8 px-6 pb-20">
+    <div className="w-full max-w-[780px] mx-auto py-6 px-4 sm:py-8 sm:px-6 pb-20">
       <div className="space-y-1">
-        <div className="pb-3 border-b border-border flex items-start justify-between gap-4">
+        <div className="pb-3 border-b border-border flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <KeyRound className="size-4 text-foreground" />
@@ -172,8 +172,8 @@ export function AiByokTab() {
           </div>
 
           {/* Provider Preset */}
-          <div className="flex items-center justify-between py-3.5 gap-4">
-            <div className="flex flex-col min-w-0 pr-2">
+          <div className="flex flex-col items-stretch sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2.5 sm:gap-4">
+            <div className="flex flex-col min-w-0 sm:pr-2">
               <span className="text-13 font-medium text-foreground">Provider</span>
               <span className="text-12 text-muted-foreground mt-0.5">
                 Choose your AI provider, or select Custom for any OpenAI-compatible endpoint.
@@ -182,7 +182,7 @@ export function AiByokTab() {
             <Select value={byokProvider} onValueChange={handleProviderChange}>
               <SelectTrigger
                 aria-label="Select AI Provider"
-                className="w-[220px] h-8 text-12 bg-background border border-border rounded-md shrink-0 cursor-pointer"
+                className="w-full sm:w-[220px] h-8 text-12 bg-background border border-border rounded-md shrink-0 cursor-pointer"
               >
                 <SelectValue placeholder="Select Provider" />
               </SelectTrigger>
@@ -197,8 +197,8 @@ export function AiByokTab() {
           </div>
 
           {/* Model Identifier */}
-          <div className="flex items-center justify-between py-3.5 gap-4">
-            <div className="flex flex-col min-w-0 pr-2">
+          <div className="flex flex-col items-stretch sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2.5 sm:gap-4">
+            <div className="flex flex-col min-w-0 sm:pr-2">
               <span className="text-13 font-medium text-foreground">Model</span>
               <span className="text-12 text-muted-foreground mt-0.5">
                 Model ID used for AI responses (e.g. gpt-4o, claude-3.7-sonnet).
@@ -209,14 +209,14 @@ export function AiByokTab() {
               onChange={(e) => setByokModel(e.target.value)}
               placeholder="gpt-4o"
               aria-label="Model"
-              className="w-[220px] h-8 text-12 bg-background"
+              className="w-full sm:w-[220px] h-8 text-12 bg-background"
             />
           </div>
 
           {/* Base URL (only shown for Custom OpenAI-Compatible) */}
           {byokProvider === 'custom' && (
-            <div className="flex items-center justify-between py-3.5 gap-4">
-              <div className="flex flex-col min-w-0 pr-2">
+            <div className="flex flex-col items-stretch sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2.5 sm:gap-4">
+              <div className="flex flex-col min-w-0 sm:pr-2">
                 <span className="text-13 font-medium text-foreground">API Base URL</span>
                 <span className="text-12 text-muted-foreground mt-0.5">
                   Endpoint URL for your OpenAI-compatible provider (must start with https://).
@@ -227,14 +227,14 @@ export function AiByokTab() {
                 onChange={(e) => setByokBaseUrl(e.target.value)}
                 placeholder="https://api.openai.com/v1"
                 aria-label="API Base URL"
-                className="w-[220px] h-8 text-12 bg-background"
+                className="w-full sm:w-[220px] h-8 text-12 bg-background"
               />
             </div>
           )}
 
           {/* API Key Input */}
-          <div className="flex items-center justify-between py-3.5 gap-4">
-            <div className="flex flex-col min-w-0 pr-2">
+          <div className="flex flex-col items-stretch sm:flex-row sm:items-center sm:justify-between py-3.5 gap-2.5 sm:gap-4">
+            <div className="flex flex-col min-w-0 sm:pr-2">
               <span className="text-13 font-medium text-foreground">API Key</span>
               <span className="text-12 text-muted-foreground mt-0.5">
                 {savedByok?.hasApiKey
@@ -253,7 +253,7 @@ export function AiByokTab() {
               }
               aria-label="Personal AI API Key"
               autoComplete="off"
-              className="w-[220px] h-8 text-12 bg-background font-mono"
+              className="w-full sm:w-[220px] h-8 text-12 bg-background font-mono"
             />
           </div>
 

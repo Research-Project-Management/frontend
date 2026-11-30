@@ -29,13 +29,28 @@ import {
 } from 'date-fns';
 import { Button } from '@/shared/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/shared/components/ui/command';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
+import { Input } from '@/shared/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/components/ui/dialog';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import type { Column, Item } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { PRIORITY_CONFIG } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { resolveStateId, resolveStateColor, formatDate } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import type { Column, DisplayOptions, Item, ProjectMember } from '@/features/projects/project-id/work-items/types/item.types';
+import { PRIORITY_CONFIG } from '@/features/projects/project-id/work-items/types/item.types';
+import {
+  ItemHelpers,
+  compareItems,
+  resolveStateId,
+  resolveStateColor,
+  formatDate,
+} from '@/features/projects/project-id/work-items/utils/item';
 import {
   DndContext,
   closestCorners,
@@ -56,13 +71,18 @@ interface CalendarCardProps {
   card: Item;
   isReadOnly?: boolean;
   columns?: Column[];
+  members?: ProjectMember[];
 }
 
-const CalendarCard = memo(function CalendarCard({ card, columns }: CalendarCardProps) {
+const CalendarCard = memo(function CalendarCard({ card, columns, members = [] }: CalendarCardProps) {
   const priorityConfig = PRIORITY_CONFIG[card.priority || 'none'];
-  const stateColumn = columns?.find((c) => c.id === card.columnId);
-  const columnColor = resolveStateColor(stateColumn || card.columnId);
-  const colTitle = stateColumn?.title || stateColumn?.name || card.columnId;
+  const stateColumn = columns?.find(
+    (c) => c.id === card.columnId || resolveStateId(c) === card.columnId,
+  );
+  const columnColor = resolveStateColor(stateColumn, card.state?.color);
+  const colTitle = stateColumn?.title || stateColumn?.name || card.state?.name || card.columnId;
+  const resolvedAssignees = ItemHelpers.resolveAssignees(card, members);
+  const primaryAssignee = resolvedAssignees[0] || card.assignee;
 
   return (
     <div className="rounded-md border border-border bg-card p-3 space-y-2 text-xs w-72 shadow-overlay">
@@ -100,15 +120,15 @@ const CalendarCard = memo(function CalendarCard({ card, columns }: CalendarCardP
           </div>
         )}
 
-        {card.assignee && (
+        {primaryAssignee && (
           <div className="flex items-center gap-1">
             <Avatar className="size-4 shrink-0">
-              {card.assignee.avatar && <AvatarImage src={card.assignee.avatar} />}
+              {primaryAssignee.avatar && <AvatarImage src={primaryAssignee.avatar} />}
               <AvatarFallback className="text-9">
-                {card.assignee.name ? card.assignee.name.charAt(0) : 'U'}
+                {primaryAssignee.name ? primaryAssignee.name.charAt(0).toUpperCase() : 'U'}
               </AvatarFallback>
             </Avatar>
-            <span>{card.assignee.name || 'Unassigned'}</span>
+            <span className="truncate max-w-[96px]">{primaryAssignee.name || 'Assigned'}</span>
           </div>
         )}
       </div>
@@ -120,14 +140,17 @@ type CalendarViewProps = {
   items?: Item[];
   columns: Column[];
   projectId: string;
+  members?: ProjectMember[];
+  displayOptions?: DisplayOptions;
   onAddItem: (columnId: string, title?: string, dueDate?: string) => void;
   onOpenItemDetail: (item: Item) => void;
   onAssignExistingItems?: (ids: string[], dueDate: string, quiet?: boolean, startDate?: string | null) => void;
+  onUpdateItem?: (itemId: string, data: Partial<Item>) => void;
   isAddingItem?: boolean;
   isReadOnly?: boolean;
 };
 
-import type { CalendarLayoutMode } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { CalendarLayoutMode } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { CalendarLayoutMode };
 
@@ -169,14 +192,19 @@ const NOOP = () => {};
 export const CalendarView = memo(function CalendarView({
   items: propItems = EMPTY_ARRAY,
   columns,
-  projectId,
+  members = EMPTY_ARRAY,
+  displayOptions,
   onAddItem,
   onOpenItemDetail,
   onAssignExistingItems: propOnAssignExistingItems,
+  onUpdateItem,
   isAddingItem,
   isReadOnly,
 }: CalendarViewProps) {
-  const items = propItems;
+  const items = useMemo(() => {
+    const showChildren = displayOptions?.showChildWorkItems ?? false;
+    return showChildren ? propItems : propItems.filter((it) => !ItemHelpers.isChildItem(it));
+  }, [propItems, displayOptions?.showChildWorkItems]);
   const onAssignExistingItems = propOnAssignExistingItems || NOOP;
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [layoutMode, setLayoutMode] = useState<CalendarLayoutMode>("month");
@@ -218,7 +246,6 @@ export const CalendarView = memo(function CalendarView({
     const singleDay = new Map<string, Item[]>();
 
     items.forEach((item) => {
-      // Linear / Jira modern calendar paradigm: schedule task on its Due Date (or Start Date if no Due Date)
       const dueKey = getCalendarDateKey(item.dueDate);
       const startKey = getCalendarDateKey(item.startDate);
       const targetKey = dueKey || startKey;
@@ -229,8 +256,16 @@ export const CalendarView = memo(function CalendarView({
       }
     });
 
+    if (displayOptions?.orderBy) {
+      for (const list of singleDay.values()) {
+        list.sort((a, b) =>
+          compareItems(a, b, displayOptions.orderBy, displayOptions.orderDirection, columns),
+        );
+      }
+    }
+
     return singleDay;
-  }, [items]);
+  }, [items, displayOptions?.orderBy, displayOptions?.orderDirection, columns]);
 
   const calendarWeeks = useMemo(() => {
     const weeks: Date[][] = [];
@@ -309,7 +344,8 @@ export const CalendarView = memo(function CalendarView({
     if (!trimmedTitle) return;
 
     const dateKeyToSubmit = quickAddDateKey;
-    const columnIdToSubmit = columns.length > 0 ? resolveStateId(columns[0]) : "";
+    const defaultCol = columns.find((c) => c.isDefault) || columns[0];
+    const columnIdToSubmit = defaultCol ? resolveStateId(defaultCol) : "";
     setQuickAddDateKey(null);
     setQuickAddTitle("");
 
@@ -350,49 +386,93 @@ export const CalendarView = memo(function CalendarView({
   const handleSubmitExistingItems = useCallback(() => {
     if (!existingDialogDateKey || selectedExistingItemIds.length === 0) return;
 
-    onAssignExistingItems(
-      selectedExistingItemIds,
-      createCalendarDueDate(existingDialogDateKey),
-    );
+    const targetIso = createCalendarDueDate(existingDialogDateKey);
+    const invertedIds: string[] = [];
+    const normalIds: string[] = [];
+
+    for (const id of selectedExistingItemIds) {
+      const candidate = existingItemCandidates.find((it) => it.id === id);
+      const startKey = getCalendarDateKey(candidate?.startDate);
+      if (startKey && startKey > existingDialogDateKey) {
+        invertedIds.push(id);
+      } else {
+        normalIds.push(id);
+      }
+    }
+
+    if (normalIds.length > 0) {
+      onAssignExistingItems(normalIds, targetIso);
+    }
+    if (invertedIds.length > 0) {
+      onAssignExistingItems(invertedIds, targetIso, normalIds.length > 0, targetIso);
+    }
     handleCloseExistingDialog();
-  }, [existingDialogDateKey, selectedExistingItemIds, onAssignExistingItems, handleCloseExistingDialog]);
+  }, [existingDialogDateKey, selectedExistingItemIds, existingItemCandidates, onAssignExistingItems, handleCloseExistingDialog]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
+    if (isReadOnly) return;
     const item = event.active.data.current?.item;
     if (item) {
       setActiveItem(item);
       setDraggedWidth(event.active.rect.current.initial?.width ?? null);
     }
-  }, []);
+  }, [isReadOnly]);
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     setActiveItem(null);
     setDraggedWidth(null);
     const { active, over } = event;
-    if (!over) return;
+    if (!over || isReadOnly) return;
 
     const itemId = String(active.id);
     const dateKey = String(over.id);
+    if (!DATE_KEY_PATTERN.test(dateKey)) return;
 
     const item = items.find((t) => t.id === itemId);
     if (!item) return;
 
-    const currentDueDateKey = getCalendarDateKey(item.dueDate);
-    const isMovingForward = currentDueDateKey && dateKey > currentDueDateKey;
+    const currentDueKey = getCalendarDateKey(item.dueDate);
+    const currentStartKey = getCalendarDateKey(item.startDate);
+    const anchorKey = currentDueKey || currentStartKey;
 
-    if (isMovingForward) {
-      // Design: if moving forward, preserve start date
+    if (anchorKey === dateKey) return;
+
+    const parseKeyNoon = (key: string): Date => {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+    };
+
+    if (currentStartKey && currentDueKey && anchorKey) {
+      const deltaDays = Math.round(
+        (parseKeyNoon(dateKey).getTime() - parseKeyNoon(anchorKey).getTime()) / 86400000,
+      );
+      if (deltaDays === 0) return;
+      const shiftedStartKey = format(addDays(parseKeyNoon(currentStartKey), deltaDays), DATE_KEY_FORMAT);
       onAssignExistingItems(
         [itemId],
         createCalendarDueDate(dateKey),
         true,
-        item.startDate,
+        createCalendarDueDate(shiftedStartKey),
       );
-    } else {
-      // Design: if moving backward, only keep the end date (clear start date)
-      onAssignExistingItems([itemId], createCalendarDueDate(dateKey), true, null);
+      return;
     }
-  }, [onAssignExistingItems, items]);
+
+    if (currentStartKey && !currentDueKey) {
+      if (onUpdateItem) {
+        onUpdateItem(itemId, { startDate: createCalendarDueDate(dateKey) });
+      } else {
+        onAssignExistingItems(
+          [itemId],
+          createCalendarDueDate(dateKey),
+          true,
+          createCalendarDueDate(dateKey),
+        );
+      }
+      return;
+    }
+
+    onAssignExistingItems([itemId], createCalendarDueDate(dateKey), true);
+  }, [onAssignExistingItems, onUpdateItem, items, isReadOnly]);
 
   return (
     <DndContext
@@ -546,6 +626,8 @@ export const CalendarView = memo(function CalendarView({
                           onCloseQuickAdd={handleCloseQuickAdd}
                           isAddingItem={isAddingItem}
                           columns={columns}
+                          members={members}
+                          displayOptions={displayOptions}
                           isReadOnly={isReadOnly}
                         />
                       );
@@ -570,101 +652,96 @@ export const CalendarView = memo(function CalendarView({
                 Search and select existing work items to schedule on this date.
               </DialogDescription>
             </DialogHeader>
-            {/* Search bar */}
-            <div className="px-2 pt-6 pb-2">
-              <div className="relative flex items-center">
-                <Search className="absolute left-4 size-5 text-foreground shrink-0" strokeWidth={1.75} />
-                <input
-                  type="text"
-                  value={existingSearch}
-                  onChange={(event) => setExistingSearch(event.target.value)}
-                  placeholder="Type to search"
-                  autoFocus
-                  className="h-10 w-full pl-13 pr-3 text-13 font-medium text-foreground outline-none transition-colors placeholder:font-normal placeholder:text-muted-foreground focus:border-border"
-                />
-              </div>
-            </div>
+            <Command shouldFilter={false} className="rounded-none bg-popover text-popover-foreground">
+              <CommandInput
+                value={existingSearch}
+                onValueChange={setExistingSearch}
+                placeholder="Type to search work items..."
+                autoFocus
+                className="h-10 text-13"
+              />
 
-            {/* Selected chips */}
-            {selectedExistingItemIds.length > 0 && (
-              <div className="mt-1.5 flex min-h-9 flex-wrap items-center gap-2 px-5 py-2">
-                {selectedExistingItemIds.map((itemId) => {
-                  const selectedItem = existingItemCandidates.find(
-                    (item) => item.id === itemId,
-                  );
-                  if (!selectedItem) return null;
-                  return (
-                    <button
-                      key={itemId}
-                      type="button"
-                      onClick={() => handleToggleExistingItem(itemId)}
-                      className="group inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                      title={selectedItem.title || "Untitled"}
-                    >
-                      <span className="max-w-45 truncate">
-                        {selectedItem.title || "Untitled"}
-                      </span>
-                      <X className="size-3 text-foreground shrink-0" />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Item list */}
-            <div className="max-h-80 overflow-y-auto px-1 py-2">
-              {filteredExistingItemCandidates.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center text-foreground">
-                  <Search className="size-8 mb-2 opacity-20 shrink-0" strokeWidth={1.5} />
-                  <p className="text-sm font-medium">No work items found</p>
-                </div>
-              ) : (
-                filteredExistingItemCandidates.map((item) => {
-                  const checked = selectedExistingItemIds.includes(item.id);
-
-                  return (
-                    <div key={item.id} className="px-2">
+              {/* Selected chips */}
+              {selectedExistingItemIds.length > 0 && (
+                <div className="flex min-h-9 flex-wrap items-center gap-1.5 px-3 py-2 border-b border-border">
+                  {selectedExistingItemIds.map((itemId) => {
+                    const selectedItem = existingItemCandidates.find(
+                      (item) => item.id === itemId,
+                    );
+                    if (!selectedItem) return null;
+                    return (
                       <button
+                        key={itemId}
                         type="button"
-                        onClick={() => handleToggleExistingItem(item.id)}
-                        className="group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors hover:bg-muted"
+                        onClick={() => handleToggleExistingItem(itemId)}
+                        className="group inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
+                        title={selectedItem.title || "Untitled"}
                       >
-                        <Checkbox
-                          checked={checked}
-                          aria-label={`Select ${item.title}`}
-                          className="size-4 shrink-0 rounded-sm border-border bg-background data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        />
-                        <div className="flex flex-1 items-center gap-2.5 min-w-0">
-                          {(() => {
-                            const col = columns.find(c => c.id === item.columnId);
-                            if (!col) return null;
-                            return (
+                        <span className="max-w-45 truncate">
+                          {selectedItem.title || "Untitled"}
+                        </span>
+                        <X className="size-3 text-foreground shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Item list */}
+              <CommandList className="max-h-80 p-1">
+                {filteredExistingItemCandidates.length === 0 ? (
+                  <CommandEmpty className="py-10 text-center text-xs text-muted-foreground">
+                    No work items found
+                  </CommandEmpty>
+                ) : (
+                  <CommandGroup>
+                    {filteredExistingItemCandidates.map((item) => {
+                      const checked = selectedExistingItemIds.includes(item.id);
+                      const col = columns.find((c) => c.id === item.columnId);
+
+                      return (
+                        <CommandItem
+                          key={item.id}
+                          value={item.id}
+                          onSelect={() => handleToggleExistingItem(item.id)}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left cursor-pointer",
+                            checked && "bg-primary/10 ring-1 ring-inset ring-primary/30"
+                          )}
+                        >
+                          <Checkbox
+                            checked={checked}
+                            aria-label={`Select ${item.title}`}
+                            className="size-4 shrink-0 rounded-sm border-border bg-background data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground pointer-events-none"
+                          />
+                          <div className="flex flex-1 items-center gap-2.5 min-w-0">
+                            {col && (
                               <span className="shrink-0 text-xs font-medium text-foreground bg-muted px-1.5 py-0.5 rounded-md truncate max-w-[80px]">
                                 {col.title}
                               </span>
-                            );
-                          })()}
-                          <span className="min-w-0 flex-1 truncate text-13 font-medium text-foreground">
-                            {item.title}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onOpenItemDetail(item);
-                          }}
-                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 md:before:hidden"
-                          aria-label="Open item detail"
-                        >
-                          <ChevronRight className="size-3.5 shrink-0" />
-                        </button>
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                            )}
+                            <span className="min-w-0 flex-1 truncate text-13 font-medium text-foreground">
+                              {item.title}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onOpenItemDetail(item);
+                            }}
+                            className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1 md:before:hidden cursor-pointer"
+                            aria-label="Open item detail"
+                          >
+                            <ChevronRight className="size-3.5 shrink-0" />
+                          </button>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                )}
+              </CommandList>
+            </Command>
 
             {/* Footer */}
               <div className="mt-1 flex items-center justify-between px-5 py-4">
@@ -725,7 +802,12 @@ export const CalendarView = memo(function CalendarView({
               <div className="relative flex items-center gap-2 px-3 py-1.5 text-xs font-medium leading-tight text-foreground">
                 <span
                   className="absolute left-0 top-1/2 h-5.5 w-0.5 -translate-y-1/2 rounded-r-full"
-                  style={{ backgroundColor: resolveStateColor(activeItem.columnId) }}
+                  style={{
+                    backgroundColor: resolveStateColor(
+                      columns.find((c) => c.id === activeItem.columnId || resolveStateId(c) === activeItem.columnId),
+                      activeItem.state?.color,
+                    ),
+                  }}
                 />
                 <span className="min-w-0 flex-1 truncate">
                   {activeItem.title}
@@ -762,6 +844,8 @@ interface CalendarDayCellProps {
   onCloseQuickAdd: () => void;
   isAddingItem?: boolean;
   columns: Column[];
+  members?: ProjectMember[];
+  displayOptions?: DisplayOptions;
   isReadOnly?: boolean;
   quickAddTitle?: string;
 }
@@ -773,7 +857,6 @@ const CalendarDayCell = memo(({
   isQuickAdding,
   isCurrentMonth,
   isThisToday,
-  dayTextClass,
   dayCellMinHeight,
   layoutMode,
   onOpenItemDetail,
@@ -787,6 +870,8 @@ const CalendarDayCell = memo(({
   onCloseQuickAdd,
   isAddingItem,
   columns,
+  members,
+  displayOptions,
   isReadOnly,
   quickAddTitle = '',
 }: CalendarDayCellProps) => {
@@ -853,6 +938,8 @@ const CalendarDayCell = memo(({
               onOpenItemDetail={onOpenItemDetail}
               isReadOnly={isReadOnly}
               columns={columns}
+              members={members}
+              displayOptions={displayOptions}
             />
           ))}
         </div>
@@ -869,11 +956,12 @@ const CalendarDayCell = memo(({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
+                aria-label={`Add work item on ${dateKey}`}
                 onClick={() => handleOpenAddItemMenu(dateKey)}
                 className={cn(
                   dayItems.length > 0 ? "mt-1" : "mt-0",
-                  "flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-11 font-medium text-foreground transition-colors hover:bg-muted cursor-pointer",
-                  "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto data-[state=open]:opacity-100 data-[state=open]:pointer-events-auto"
+                  "flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-11 font-medium text-foreground transition-colors hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto data-[state=open]:opacity-100 data-[state=open]:pointer-events-auto"
                 )}
               >
                 <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.75} />
@@ -906,28 +994,27 @@ const CalendarDayCell = memo(({
 
         {isQuickAdding && (
           <div className="mt-1 flex flex-col gap-1.5">
-            <div className="relative flex w-full items-center rounded-md border border-border bg-background focus-within:border-ring">
-              <input
-                type="text"
-                autoFocus
-                value={quickAddTitle}
-                onChange={(event) => onSetQuickAddTitle(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    onQuickAddSubmit();
-                  }
+            <Input
+              type="text"
+              autoFocus
+              aria-label="New work item title"
+              value={quickAddTitle}
+              onChange={(event) => onSetQuickAddTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  onQuickAddSubmit();
+                }
 
-                  if (event.key === "Escape") {
-                    event.preventDefault();
-                    onCloseQuickAdd();
-                  }
-                }}
-                placeholder="Title..."
-                className="h-6.5 min-w-0 flex-1 bg-transparent px-2 text-11 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
-                disabled={isAddingItem}
-              />
-            </div>
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  onCloseQuickAdd();
+                }
+              }}
+              placeholder="Title..."
+              className="h-7 px-2 text-11 bg-background border-border shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+              disabled={isAddingItem}
+            />
             <div className="flex items-center gap-1.5">
               <Button
                 type="button"
@@ -960,15 +1047,23 @@ const CalendarItem = memo(({
   onOpenItemDetail,
   isReadOnly,
   columns,
+  members,
+  displayOptions,
 }: {
   item: Item;
   onOpenItemDetail: (item: Item) => void;
   isReadOnly?: boolean;
   columns?: Column[];
+  members?: ProjectMember[];
+  displayOptions?: DisplayOptions;
 }) => {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const columnColor = resolveStateColor(item.columnId);
+  const stateColumn = columns?.find(
+    (c) => c.id === item.columnId || resolveStateId(c) === item.columnId,
+  );
+  const columnColor = resolveStateColor(stateColumn, item.state?.color);
+  const showId = displayOptions?.properties?.id !== false;
 
   const startKey = getCalendarDateKey(item.startDate);
   const dueKey = getCalendarDateKey(item.dueDate);
@@ -1026,7 +1121,7 @@ const CalendarItem = memo(({
               style={{ backgroundColor: columnColor }}
             />
             <div className="flex w-full items-center gap-1.5 min-w-0 pl-1">
-              {item.identifier && (
+              {showId && item.identifier && (
                 <span className="font-mono text-10 font-semibold text-muted-foreground shrink-0">
                   {item.identifier}
                 </span>
@@ -1053,7 +1148,7 @@ const CalendarItem = memo(({
           onOpenAutoFocus={(e: Event) => e.preventDefault()}
         >
           <div className="pointer-events-none">
-            <CalendarCard card={item} isReadOnly={isReadOnly} columns={columns} />
+            <CalendarCard card={item} isReadOnly={isReadOnly} columns={columns} members={members} />
           </div>
         </PopoverContent>
       </Popover>

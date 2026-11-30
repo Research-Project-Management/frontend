@@ -5,7 +5,7 @@ import {
   type CreateStateInput,
   type UpdateStateInput,
   type ReorderStateItem,
-} from "@/features/projects/project-id/work-items/api/work-item.api";
+} from "@/features/projects/project-id/work-items/services/item.service";
 import type { WorkItemState } from "../types/state.types";
 import { DEFAULT_WORK_ITEM_STATES } from "../types/state.types";
 

@@ -155,7 +155,7 @@ export function Item({
               <button
                 type="button"
                 aria-label="Member options"
-                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background hover:shadow-2xs opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 md:before:hidden"
+                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 max-md:opacity-100 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               >
                 <MoreHorizontal className="size-4 shrink-0" />
               </button>

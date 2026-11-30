@@ -2,19 +2,19 @@
 
 import { useRef, useMemo, useEffect } from 'react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { useUpload } from "@/shared/hooks/use-upload";
+import { useUpload } from '@/shared/hooks/use-upload';
 import { useUpdateProfile } from '../../hooks/use-profile';
 import { toast } from 'sonner';
 import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { getErrorMessage } from "@/shared/lib/utils";
+import { getErrorMessage } from '@/shared/lib/utils';
 import { useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { updateProfileSchema } from '../../types/profile.schema';
 import type { UpdateProfileFormValues } from '../../types/profile.types';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/ui/form';
-import { Loader2, AlertTriangle, Lock, Image as ImageIcon } from 'lucide-react';
+import { Loader2, AlertTriangle, Lock, Image as ImageIcon, Camera } from 'lucide-react';
 import { useUserCover } from '../../hooks/use-user-cover';
 import { CoverModal } from '@/shared/components/ui/cover-modal';
 
@@ -72,33 +72,30 @@ export function ProfileTab() {
   });
 
   const handleAvatarUpload = async (file: File) => {
+    let finalUrl: string | undefined;
     try {
-      const finalUrl = await uploadFile(file, { prefix: 'workspace/avatars' });
-      form.setValue('avatar', finalUrl, { shouldDirty: true });
-      const currentValues = form.getValues();
-      const currentName = `${currentValues.firstName || ''} ${currentValues.lastName || ''}`.trim();
-      const computedName = (
-        currentValues.displayName?.trim() ||
-        currentName ||
-        user?.name ||
-        ''
-      );
-      updateProfileMutation.mutate({
-        name: computedName,
-        avatar: finalUrl,
-      });
+      finalUrl = await uploadFile(file, { prefix: 'workspace/avatars' });
     } catch (err: unknown) {
       toast.error(getErrorMessage(err) || 'Failed to upload avatar');
+      return;
     }
+
+    form.setValue('avatar', finalUrl, { shouldDirty: true });
+    const currentValues = form.getValues();
+    const currentName = `${currentValues.firstName || ''} ${currentValues.lastName || ''}`.trim();
+    const computedName = currentValues.displayName?.trim() || currentName || user?.name || '';
+    updateProfileMutation.mutate({
+      name: computedName,
+      avatar: finalUrl,
+    });
   };
 
   const onSubmit = (values: UpdateProfileFormValues) => {
-    const computedName = (
+    const computedName =
       values.displayName?.trim() ||
       `${values.firstName.trim()} ${values.lastName?.trim() || ''}`.trim() ||
       user?.name ||
-      ''
-    );
+      '';
     updateProfileMutation.mutate({
       name: computedName,
       avatar: values.avatar || null,
@@ -121,23 +118,24 @@ export function ProfileTab() {
   };
 
   const handleUploadCustomCover = async (file: File) => {
+    let url: string | undefined;
     try {
-      const url = await uploadFile(file, { prefix: 'user/covers' });
-      setCover(url);
-      toast.success('Background uploaded');
-    } catch {
-      const localUrl = URL.createObjectURL(file);
-      setCover(localUrl);
+      url = await uploadFile(file, { prefix: 'user/covers' });
+    } catch (_err) {
+      /* Fallback to local object URL when remote cover upload fails */
+      setCover(URL.createObjectURL(file));
+      return;
     }
+    setCover(url);
+    toast.success('Background uploaded');
   };
 
   if (isLoading || !user) return null;
 
   return (
-    <div className="w-full max-w-3xl mx-auto p-6 md:p-8 space-y-6">
+    <div className="w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8 space-y-6">
       {/* ── Section 1: Visual Banner & Identity ── */}
-      <div className="relative w-full rounded-lg border border-border overflow-hidden bg-muted h-48 sm:h-56 flex flex-col justify-end p-5">
-        {/* Background Cover Image or Default Gradient */}
+      <div className="relative w-full rounded-lg border border-border overflow-hidden bg-muted min-h-48 sm:h-56 flex flex-col justify-end p-4 sm:p-5">
         {cover ? (
           <img
             src={cover}
@@ -145,30 +143,41 @@ export function ProfileTab() {
             className="absolute inset-0 size-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/25 via-primary/10 to-primary/20" />
+          <div className="absolute inset-0 bg-muted" />
         )}
 
-        {/* Subtle overlay for text contrast */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
 
-        {/* Content over Banner */}
         <div className="relative z-10 flex items-end justify-between gap-4 flex-wrap sm:flex-nowrap">
-          {/* Left: Avatar & Info */}
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={isUploading || updateProfileMutation.isPending}
-              className="cursor-pointer group relative block shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 before:absolute before:-inset-2 md:before:hidden"
+              className="cursor-pointer group relative block shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               title="Upload new picture"
               aria-label="Upload new profile picture"
             >
               <div className="size-16 sm:size-18 rounded-full border-2 border-white/85 bg-background flex items-center justify-center overflow-hidden">
                 <ProfileAvatarDisplay control={form.control} fallbackName={user.name || ''} />
               </div>
-              <div className="absolute inset-0 rounded-full bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-12 text-white font-medium">
-                {isUploading ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none text-white" /> : 'Edit'}
+              <div className="absolute inset-0 rounded-full bg-black/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center text-12 text-white font-medium">
+                {isUploading ? (
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none text-white" />
+                ) : (
+                  'Edit'
+                )}
               </div>
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm"
+              >
+                {isUploading ? (
+                  <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <Camera className="size-3" />
+                )}
+              </span>
             </button>
 
             <div className="min-w-0 text-white">
@@ -181,7 +190,6 @@ export function ProfileTab() {
             </div>
           </div>
 
-          {/* Right: Change Cover Modal Button */}
           <CoverModal
             currentCover={cover}
             onSelectCover={handleSelectCover}
@@ -190,7 +198,7 @@ export function ProfileTab() {
           >
             <button
               type="button"
-              className="h-8 px-3 rounded-md border border-white/20 bg-background/90 hover:bg-background text-foreground text-12 font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 backdrop-blur-xs relative before:absolute before:-inset-1.5 md:before:hidden"
+              className="h-8 px-3 rounded-md border border-white/20 bg-background/90 hover:bg-background text-foreground text-12 font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
             >
               <ImageIcon className="size-3.5 text-foreground shrink-0" />
               <span>Change cover</span>
@@ -199,10 +207,12 @@ export function ProfileTab() {
         </div>
 
         <input
+          id="profile-avatar-upload"
           type="file"
           ref={fileRef}
           className="hidden"
           accept="image/*"
+          aria-label="Upload profile picture file"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) handleAvatarUpload(file);
@@ -275,11 +285,15 @@ export function ProfileTab() {
             />
 
             <div className="space-y-1.5 pt-1">
-              <label className="text-12 font-medium text-foreground flex items-center gap-1.5">
+              <label
+                htmlFor="profile-email-address"
+                className="text-12 font-medium text-foreground flex items-center gap-1.5"
+              >
                 <span>Email address</span>
                 <Lock className="size-3 text-muted-foreground shrink-0" />
               </label>
               <Input
+                id="profile-email-address"
                 value={user.email}
                 disabled
                 className="h-8 text-13 bg-muted/60 text-muted-foreground cursor-not-allowed select-none"
@@ -293,7 +307,7 @@ export function ProfileTab() {
               <Button
                 type="submit"
                 size="sm"
-                className="h-8 px-4 text-13 font-medium cursor-pointer shadow-none relative before:absolute before:-inset-1.5 md:before:hidden"
+                className="h-8 px-4 text-13 font-medium cursor-pointer shadow-none relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                 disabled={!form.formState.isDirty || updateProfileMutation.isPending}
               >
                 {updateProfileMutation.isPending ? (
@@ -318,16 +332,24 @@ export function ProfileTab() {
             <h3 className="text-13 font-semibold text-destructive">Deactivate Account</h3>
           </div>
           <p className="text-11 text-muted-foreground max-w-lg">
-            Permanently remove your personal workspace and revoke access to all collaborative research projects.
+            Permanently remove your personal workspace and revoke access to all collaborative research projects. Contact your workspace administrator to deactivate this account.
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-12 font-medium text-destructive border-destructive/30 hover:bg-destructive/10 shrink-0 cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
+        <span
+          title="Contact workspace administrator to deactivate account"
+          className="inline-flex shrink-0 self-start sm:self-center cursor-not-allowed"
         >
-          Deactivate account
-        </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled
+            title="Contact workspace administrator to deactivate account"
+            className="h-8 text-12 font-medium text-destructive border-destructive/30 shrink-0"
+          >
+            Deactivate account
+          </Button>
+        </span>
       </div>
     </div>
   );

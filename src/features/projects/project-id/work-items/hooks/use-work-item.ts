@@ -7,9 +7,9 @@ import type {
   ProjectMember,
   Priority,
   Label,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { DEFAULT_STATES } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { normalizeStates, resolveItemId } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { DEFAULT_STATES } from '@/features/projects/project-id/work-items/types/item.types';
+import { normalizeStates, resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
 
 // Re-export all sub-hooks and schemas
 export * from './use-query';
@@ -37,7 +37,7 @@ import {
 import type {
   UseProjectOptions,
   UseItemSelectionOptions,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { UseProjectOptions, UseItemSelectionOptions };
 
@@ -61,8 +61,14 @@ export function useItemSelection(options: UseItemSelectionOptions = {}) {
   const selectAll = useCallback(
     (allIds: string[]) => {
       setSelectedIds((prev) => {
-        const isAllSelected = allIds.length > 0 && prev.length === allIds.length;
-        const next = isAllSelected ? [] : allIds;
+        if (allIds.length === 0) {
+          onSelectionChange?.([]);
+          return [];
+        }
+        const areAllSelected = allIds.every((id) => prev.includes(id));
+        const next = areAllSelected
+          ? prev.filter((id) => !allIds.includes(id))
+          : Array.from(new Set([...prev, ...allIds]));
         onSelectionChange?.(next);
         return next;
       });
@@ -89,44 +95,6 @@ export function useItemSelection(options: UseItemSelectionOptions = {}) {
     isSelected,
     selectedCount: selectedIds.length,
     hasSelection: selectedIds.length > 0,
-  };
-}
-
-/**
- * Lightweight Quick-Create Context Hook.
- * Only fetches project details + states and mounts a single `useCreateItem` mutation,
- * avoiding the 4 queries + 7 mutations of the full `useProject` workspace hook.
- */
-export function useQuickCreate(projectId: string) {
-  const detailsQ = useProjectDetails(projectId);
-  const statesQ = useProjectStates(projectId);
-  const createMut = useCreateItem();
-
-  const project = useMemo(() => {
-    const projectData = detailsQ.data;
-    if (!projectData) return undefined;
-    return ('project' in projectData && projectData.project ? projectData.project : projectData) as Project | undefined;
-  }, [detailsQ.data]);
-
-  const projectColumns = (project as { workItemColumns?: unknown[] } | undefined)?.workItemColumns;
-  const columns = useMemo(() => {
-    if (Array.isArray(statesQ.data) && statesQ.data.length > 0) {
-      return normalizeStates(statesQ.data);
-    }
-    if (Array.isArray(projectColumns) && projectColumns.length > 0) {
-      return normalizeStates(projectColumns);
-    }
-    return [...DEFAULT_STATES];
-  }, [statesQ.data, projectColumns]);
-
-  const members = useMemo(() => (project?.members ?? []) as ProjectMember[], [project?.members]);
-
-  return {
-    project,
-    columns,
-    members,
-    isSaving: createMut.isPending,
-    create: createMut.mutateAsync,
   };
 }
 

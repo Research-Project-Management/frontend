@@ -184,11 +184,11 @@ ${targetRunsForLatex
           if (!open) setPreviewArtifactName(null);
         }}
       >
-        <DialogContent className="max-w-[920px] w-[92vw] max-h-[85vh] p-0 flex flex-col overflow-hidden border border-border bg-background shadow-raised-200">
+        <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[920px] max-h-[90dvh] p-0 flex flex-col overflow-hidden rounded-md border border-border bg-background shadow-raised-200">
           <DialogHeader className="px-4 py-3 border-b border-border bg-muted/20 shrink-0">
             <div className="flex items-center justify-between pr-6">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-md bg-muted flex items-center justify-center border border-border">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-8 rounded-md bg-muted flex items-center justify-center border border-border shrink-0">
                   {isCsvPreview ? (
                     <FileSpreadsheet
                       className="size-4 text-foreground"
@@ -206,8 +206,8 @@ ${targetRunsForLatex
                     />
                   )}
                 </div>
-                <div>
-                  <DialogTitle className="text-13 font-semibold font-mono text-foreground">
+                <div className="min-w-0">
+                  <DialogTitle className="text-13 font-semibold font-mono text-foreground truncate">
                     {previewArtifactName}
                   </DialogTitle>
                   <p className="text-11 text-muted-foreground">
@@ -218,10 +218,10 @@ ${targetRunsForLatex
             </div>
           </DialogHeader>
 
-          <div className="flex-1 overflow-auto p-4 bg-background">
+          <div className="flex-1 min-h-0 overflow-auto p-4 bg-background">
             {isCsvPreview ? (
-              <div className="border border-border rounded-md overflow-hidden">
-                <table className="w-full text-12 border-collapse text-left font-mono">
+              <div className="border border-border rounded-md overflow-x-auto">
+                <table className="w-full min-w-[640px] text-12 border-collapse text-left font-mono">
                   <thead className="bg-muted/60 border-b border-border">
                     <tr className="h-8">
                       <th className="px-3 border-r border-border">sample_id</th>
@@ -348,29 +348,35 @@ ${targetRunsForLatex
                   vinai/phobert-large · 24 layers · 1024 hidden · 16 heads
                 </div>
                 <div className="border-t border-border pt-2 space-y-1 text-11">
-                  <div className="flex justify-between">
-                    <span>embeddings.word_embeddings.weight</span>
-                    <span className="text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      embeddings.word_embeddings.weight
+                    </span>
+                    <span className="text-muted-foreground shrink-0">
                       64001 × 1024 · float16
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
                       encoder.layer.0..23.attention.self.syntactic_gate
                     </span>
-                    <span className="text-muted-foreground">
+                    <span className="text-muted-foreground shrink-0">
                       16 × 512 × 512 · float16
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>classifier.dense.weight</span>
-                    <span className="text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      classifier.dense.weight
+                    </span>
+                    <span className="text-muted-foreground shrink-0">
                       1024 × 1024 · float32
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>classifier.out_proj.weight</span>
-                    <span className="text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      classifier.out_proj.weight
+                    </span>
+                    <span className="text-muted-foreground shrink-0">
                       3 × 1024 · float32
                     </span>
                   </div>
@@ -383,166 +389,171 @@ ${targetRunsForLatex
 
       {/* 2. Log Experiment Run Modal */}
       <Dialog open={isLogRunModalOpen} onOpenChange={setLogRunModalOpen}>
-        <DialogContent className="max-w-[520px] p-5 border border-border bg-background shadow-raised-200">
-          <DialogHeader>
+        <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[520px] max-h-[90dvh] flex flex-col p-5 overflow-hidden rounded-md border border-border bg-background shadow-raised-200">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2 text-15 font-semibold text-foreground">
               <Activity className="size-4 text-foreground" strokeWidth={1.5} />
               <span>Log Experiment Run</span>
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleCreateRun} className="space-y-3 mt-2 text-13">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-run-name"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Run Name
-                </label>
-                <Input
-                  id="exp-run-name"
-                  value={runName}
-                  onChange={(e) => setRunName(e.target.value)}
-                  className="h-8 text-12 font-mono"
-                />
+          <form
+            onSubmit={handleCreateRun}
+            className="flex flex-col flex-1 min-h-0 mt-2 text-13"
+          >
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-run-name"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Run Name
+                  </label>
+                  <Input
+                    id="exp-run-name"
+                    value={runName}
+                    onChange={(e) => setRunName(e.target.value)}
+                    className="h-8 text-12 font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-study-group"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Experiment Group
+                  </label>
+                  <select
+                    id="exp-study-group"
+                    value={expId}
+                    onChange={(e) => setExpId(e.target.value)}
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                  >
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-study-group"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Experiment Group
-                </label>
-                <select
-                  id="exp-study-group"
-                  value={expId}
-                  onChange={(e) => setExpId(e.target.value)}
-                  className="h-8 w-full rounded-md border border-border bg-background px-2 text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                >
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-backbone"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Model
+                  </label>
+                  <Input
+                    id="exp-backbone"
+                    value={backbone}
+                    onChange={(e) => setBackbone(e.target.value)}
+                    className="h-8 text-12 font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-dataset"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Dataset
+                  </label>
+                  <select
+                    id="exp-dataset"
+                    value={datasetName}
+                    onChange={(e) => setDatasetName(e.target.value)}
+                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-12 font-mono text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                  >
+                    {datasets.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        {d.name} · {d.version}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-lr"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Learning Rate
+                  </label>
+                  <Input
+                    id="exp-lr"
+                    value={lr}
+                    onChange={(e) => setLr(e.target.value)}
+                    className="h-8 text-12 font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-batch-size"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Batch Size
+                  </label>
+                  <Input
+                    id="exp-batch-size"
+                    value={batchSize}
+                    onChange={(e) => setBatchSize(e.target.value)}
+                    className="h-8 text-12 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-f1"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Test F1
+                  </label>
+                  <Input
+                    id="exp-f1"
+                    value={f1Val}
+                    onChange={(e) => setF1Val(e.target.value)}
+                    className="h-8 text-12 font-mono tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-bleu"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    BLEU Score
+                  </label>
+                  <Input
+                    id="exp-bleu"
+                    value={bleuVal}
+                    onChange={(e) => setBleuVal(e.target.value)}
+                    className="h-8 text-12 font-mono tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="exp-loss"
+                    className="text-12 font-medium text-foreground"
+                  >
+                    Eval Loss
+                  </label>
+                  <Input
+                    id="exp-loss"
+                    value={lossVal}
+                    onChange={(e) => setLossVal(e.target.value)}
+                    className="h-8 text-12 font-mono tabular-nums"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-backbone"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Model
-                </label>
-                <Input
-                  id="exp-backbone"
-                  value={backbone}
-                  onChange={(e) => setBackbone(e.target.value)}
-                  className="h-8 text-12 font-mono"
-                />
-              </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-dataset"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Dataset
-                </label>
-                <select
-                  id="exp-dataset"
-                  value={datasetName}
-                  onChange={(e) => setDatasetName(e.target.value)}
-                  className="h-8 w-full rounded-md border border-border bg-background px-2 text-12 font-mono text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                >
-                  {datasets.map((d) => (
-                    <option key={d.id} value={d.name}>
-                      {d.name} · {d.version}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-lr"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Learning Rate
-                </label>
-                <Input
-                  id="exp-lr"
-                  value={lr}
-                  onChange={(e) => setLr(e.target.value)}
-                  className="h-8 text-12 font-mono"
-                />
-              </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-batch-size"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Batch Size
-                </label>
-                <Input
-                  id="exp-batch-size"
-                  value={batchSize}
-                  onChange={(e) => setBatchSize(e.target.value)}
-                  className="h-8 text-12 font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 pt-1">
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-f1"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Test F1
-                </label>
-                <Input
-                  id="exp-f1"
-                  value={f1Val}
-                  onChange={(e) => setF1Val(e.target.value)}
-                  className="h-8 text-12 font-mono tabular-nums"
-                />
-              </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-bleu"
-                  className="text-12 font-medium text-foreground"
-                >
-                  BLEU Score
-                </label>
-                <Input
-                  id="exp-bleu"
-                  value={bleuVal}
-                  onChange={(e) => setBleuVal(e.target.value)}
-                  className="h-8 text-12 font-mono tabular-nums"
-                />
-              </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor="exp-loss"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Eval Loss
-                </label>
-                <Input
-                  id="exp-loss"
-                  value={lossVal}
-                  onChange={(e) => setLossVal(e.target.value)}
-                  className="h-8 text-12 font-mono tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+            <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-border shrink-0">
               <Button
                 type="button"
                 variant="outline"
@@ -553,7 +564,7 @@ ${targetRunsForLatex
                 Cancel
               </Button>
               <Button type="submit" size="sm" className="h-8 px-3 text-12">
-                Save Run
+                Log Run
               </Button>
             </div>
           </form>
@@ -562,15 +573,15 @@ ${targetRunsForLatex
 
       {/* 3. LaTeX Table Modal */}
       <Dialog open={isLatexModalOpen} onOpenChange={setLatexModalOpen}>
-        <DialogContent className="max-w-[680px] p-5 border border-border bg-background shadow-raised-200">
-          <DialogHeader>
+        <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[680px] max-h-[90dvh] flex flex-col p-5 overflow-hidden rounded-md border border-border bg-background shadow-raised-200">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2 text-15 font-semibold text-foreground">
               <BookOpen className="size-4 text-foreground" strokeWidth={1.5} />
               <span>Export LaTeX Table</span>
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3 mt-1">
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-3 mt-1">
             <p className="text-12 text-muted-foreground">
               Booktabs table with best metrics formatted in{' '}
               <code className="font-mono text-foreground">
@@ -584,40 +595,40 @@ ${targetRunsForLatex
                 {latexCode}
               </pre>
             </div>
+          </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setLatexModalOpen(false)}
-                className="h-8 px-3 text-12"
-              >
-                Close
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={async () => {
-                  const ok = await copyToClipboard(latexCode);
-                  if (ok) {
-                    setCopiedLatex(true);
-                    setTimeout(() => setCopiedLatex(false), 1800);
-                    toast.success('Copied LaTeX table');
-                  } else {
-                    toast.error('Copy failed');
-                  }
-                }}
-                className="h-8 px-3 text-12 gap-1.5"
-              >
-                {copiedLatex ? (
-                  <Check className="size-3.5" strokeWidth={1.5} />
-                ) : (
-                  <Copy className="size-3.5" strokeWidth={1.5} />
-                )}
-                <span>Copy Code</span>
-              </Button>
-            </div>
+          <div className="flex items-center justify-end gap-2 pt-3 mt-2 border-t border-border shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setLatexModalOpen(false)}
+              className="h-8 px-3 text-12"
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={async () => {
+                const ok = await copyToClipboard(latexCode);
+                if (ok) {
+                  setCopiedLatex(true);
+                  setTimeout(() => setCopiedLatex(false), 1800);
+                  toast.success('Copied LaTeX table');
+                } else {
+                  toast.error('Copy failed');
+                }
+              }}
+              className="h-8 px-3 text-12 gap-1.5"
+            >
+              {copiedLatex ? (
+                <Check className="size-3.5" strokeWidth={1.5} />
+              ) : (
+                <Copy className="size-3.5" strokeWidth={1.5} />
+              )}
+              <span>Copy Code</span>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

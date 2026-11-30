@@ -40,7 +40,7 @@ export default function NavigationBar({
     <nav
       aria-label="Your Work Sub Navigation"
       className={cn(
-        'flex items-center gap-1 border-b border-border px-6 bg-background select-none shrink-0 h-10 min-h-10',
+        'flex items-center gap-1 border-b border-border overflow-x-auto no-scrollbar px-4 sm:px-6 bg-background select-none shrink-0 h-10 min-h-10',
         className,
       )}
     >

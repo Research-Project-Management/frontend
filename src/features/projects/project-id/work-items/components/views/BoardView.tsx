@@ -28,6 +28,8 @@ import {
   Tag,
   ChevronDown,
   CheckSquare,
+  Paperclip,
+  Link2,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
@@ -38,17 +40,16 @@ import { useKanban, useCard } from '@/features/projects/project-id/work-items/ho
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { RangeDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
-import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import {
   ItemHelpers,
   MemberHelpers,
   resolveColumnId,
-  getItemBucketKey,
+  getItemBucketKeys,
   resolveColumnColor,
-  resolveStateColor,
   PRIORITY_THEME_COLORS,
   GROUP_DEFAULT_COLORS,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/utils/item';
 import {
   type Item,
   type DisplayOptions,
@@ -56,15 +57,15 @@ import {
   type ItemHandlers,
   type Priority,
   type ProjectMember,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import type {
   ItemCardLabel,
   CardProps,
   ColumnProps,
   BoardViewProps,
   SwimlaneDef,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { formatDateDisplay, EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { formatDateDisplay, EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
 
 export type { ItemCardLabel, CardProps, ColumnProps, BoardViewProps, SwimlaneDef };
 
@@ -162,8 +163,11 @@ export const CardUI = React.memo(function CardUI({
     return ItemHelpers.resolveAssignees(card, members);
   }, [card, members]);
 
+  const statePool = projectStates && projectStates.length > 0 ? projectStates : columns;
+
   const { state, actions } = useCard({
     card,
+    columns: statePool,
     labelMap,
     currentUserId,
     currentUserAvatar,
@@ -177,6 +181,7 @@ export const CardUI = React.memo(function CardUI({
 
   const {
     dates,
+    counts,
     labels,
     assignee,
   } = state;
@@ -209,18 +214,22 @@ export const CardUI = React.memo(function CardUI({
   };
 
   const {
-    resolvedState: matchedState,
     colTitle,
     currentColor,
     stateGroup,
+    linksCount,
     isCompleted: isDone,
     isCancelled,
   } = itemMeta;
 
   const priorityKey = (card.priority || 'none').toLowerCase() as Priority;
 
-  // Formatted date range (unified single badge, never separated)
-  const formattedDateRange = ItemHelpers.formatDateRange(card.startDate, card.dueDate);
+  // Formatted date range (unified single badge, supporting optional startDate-only display)
+  const formattedDateRange =
+    ItemHelpers.formatDateRange(card.startDate, card.dueDate) ||
+    (displayOptions?.properties?.startDate && card.startDate
+      ? ItemHelpers.formatDate(card.startDate)
+      : '');
   const isOverdue = dates.isOverdue;
 
   // Sub-items
@@ -228,10 +237,17 @@ export const CardUI = React.memo(function CardUI({
   const childWorkItemTotal = childWorkItems.length;
   const childWorkItemDone = childWorkItems.filter((st: unknown) => {
     const s = st as { completed?: boolean; stateGroup?: string; state?: { group?: string }; columnId?: string };
-    return Boolean(s.completed || s.stateGroup === 'completed' || s.state?.group === 'completed' || s.columnId === 'done');
+    return ItemHelpers.isCompleted(s, statePool);
   }).length;
 
   const showSubItems = displayOptions?.properties?.childWorkItemCount !== false && childWorkItemTotal > 0;
+  const showAttachments = Boolean(displayOptions?.properties?.attachmentCount) && counts.attachments > 0;
+  const totalLinkAndRelCount = linksCount + (Array.isArray(card.relations) ? card.relations.length : 0);
+  const showLinks = Boolean(displayOptions?.properties?.link) && totalLinkAndRelCount > 0;
+  const showStateIcon =
+    displayOptions?.properties?.state !== false &&
+    Boolean(displayOptions?.groupBy && displayOptions.groupBy !== 'state');
+  const resolvedIdentifier = ItemHelpers.resolveIdentifier(card);
 
   return (
     <div
@@ -246,27 +262,36 @@ export const CardUI = React.memo(function CardUI({
       }}
       aria-label={`Work item: ${card.title}`}
       className={cn(
-        'group relative min-w-0 rounded-md border border-border bg-card p-3.5 shadow-none hover:border-border-hover dark:hover:border-border transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none',
+        'group relative min-w-0 rounded-md border border-border bg-card p-3 shadow-none hover:border-border-hover dark:hover:border-border transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none',
         isDragging && 'opacity-40',
-        isSelected && 'ring-1 ring-ring border-ring bg-muted/40'
+        isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 border-primary/30'
       )}
     >
-      {/* Row 1: Identifier | Options Menu */}
+      {/* Row 1: Identifier | Assignee + Options Menu */}
       <div className="flex items-center justify-between gap-1.5 min-w-0">
         <div
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
           className="flex items-center gap-1.5 min-w-0 overflow-hidden"
         >
+          {showStateIcon && (
+            <StatusIcon
+              id={card.columnId}
+              title={colTitle}
+              group={stateGroup}
+              color={currentColor}
+              className="size-3.5 shrink-0"
+            />
+          )}
           {/* Identifier */}
-          {(card.identifier || card.sequenceNumber) && (displayOptions?.properties?.id !== false) && (
+          {resolvedIdentifier && (displayOptions?.properties?.id !== false) && (
             <span className="font-mono text-11 font-medium text-muted-foreground tracking-tight shrink-0 tabular-nums">
-              {card.identifier || `ISSUE-${card.sequenceNumber}`}
+              {resolvedIdentifier}
             </span>
           )}
         </div>
 
-        {/* Right: Options Menu */}
+        {/* Right: Hover Options Menu */}
         {!isReadOnly && (
           <div
             onClick={(e) => e.stopPropagation()}
@@ -278,7 +303,7 @@ export const CardUI = React.memo(function CardUI({
                   variant="ghost"
                   size="icon"
                   aria-label={`Options for ${card.title}`}
-                  className="relative size-5.5 text-foreground hover:bg-muted transition-colors rounded-sm flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                  className="relative size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-all rounded-sm flex items-center justify-center cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                 >
                   <MoreHorizontal className="size-3.5 shrink-0" />
                 </Button>
@@ -308,7 +333,7 @@ export const CardUI = React.memo(function CardUI({
                 {onDelete && (
                   <DropdownMenuItem
                     onClick={remove}
-                    className="text-foreground focus:bg-muted rounded-md cursor-pointer"
+                    className="text-destructive focus:text-destructive focus:bg-destructive/10 rounded-md cursor-pointer"
                   >
                     <Trash2 className="mr-2 size-3.5 shrink-0" />
                     Delete
@@ -331,11 +356,10 @@ export const CardUI = React.memo(function CardUI({
         {card.title}
       </p>
 
-      {/* Row 3: Unified Footer (Priority, Dates, Labels, Modules, Indicators | Assignee) */}
-      <div className="mt-2.5 flex items-center justify-between gap-1.5 min-w-0">
-        {/* Left: Metadata badges */}
-        <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
-          {/* 1. Priority */}
+      {/* Row 3: Compact Metadata Footer + Bottom-Right Assignee */}
+      <div className="mt-2.5 flex items-end justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-x-1 gap-y-1.5 flex-wrap min-w-0 flex-1">
+          {/* 1. Priority (icon-only ghost trigger) */}
           {displayOptions?.properties?.priority !== false && (
             <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
               <PriorityPicker
@@ -344,15 +368,12 @@ export const CardUI = React.memo(function CardUI({
                 priority={priorityKey as Priority}
                 setPriority={(p) => onUpdateItem?.(card.id, { priority: p })}
                 isReadOnly={isReadOnly}
-                actionBtnClass={cn(
-                  'h-5 px-1.5 text-10 font-normal rounded-sm border transition-colors shadow-none flex items-center gap-1 cursor-pointer shrink-0',
-                  PRIORITY_THEME_CLASSES[priorityKey] || PRIORITY_THEME_CLASSES.none
-                )}
+                actionBtnClass="size-5 p-0 has-[>svg]:px-0 gap-0 border-0 bg-transparent hover:bg-muted rounded-sm shadow-none flex items-center justify-center cursor-pointer shrink-0 [&>span]:hidden"
               />
             </div>
           )}
 
-          {/* 2. Date */}
+          {/* 2. Date (borderless muted text; destructive when overdue) */}
           {displayOptions?.properties?.dueDate !== false && formattedDateRange && (
             <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
               <RangeDatePicker
@@ -369,70 +390,104 @@ export const CardUI = React.memo(function CardUI({
                   });
                 }}
                 actionBtnClass={cn(
-                  'h-5 px-1.5 text-10 font-mono tabular-nums font-normal rounded-sm border flex items-center justify-center transition-colors cursor-pointer gap-1 shrink-0',
-                  isOverdue
-                    ? 'border-border bg-muted/60 text-foreground hover:bg-muted'
-                    : 'border-border bg-muted/20 text-foreground hover:bg-muted'
+                  'h-5 px-1 has-[>svg]:px-1 text-11 font-mono tabular-nums font-normal rounded-sm border-0 bg-transparent hover:bg-muted flex items-center justify-center transition-colors cursor-pointer gap-1 shrink-0 shadow-none',
+                  isOverdue ? 'text-destructive' : 'text-muted-foreground hover:text-foreground'
                 )}
               />
             </div>
           )}
 
-          {/* 3. Labels (compact pills: max 2 + counter pill to prevent any lone drop) */}
-          {displayOptions?.properties?.labels !== false && labels.length > 0 && (
-            <>
-              {labels.slice(0, 2).map((lbl: { id?: string; name?: string; color?: string; title?: string }) => {
-                const lblName = lbl.title || lbl.name || lbl.id || '';
-                const lblColor = lbl.color || GROUP_DEFAULT_COLORS.label;
-                return (
-                  <button
-                    key={lbl.id || lblName}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setLabelOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 h-5 px-1.5 rounded-sm border border-border bg-muted/20 text-10 text-foreground font-normal hover:bg-muted transition-colors shrink-0 cursor-pointer"
-                    title={`Label: ${lblName}`}
-                  >
-                    <span
-                      className="size-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: lblColor }}
-                    />
-                    <span className="truncate max-w-[85px]">{lblName}</span>
-                  </button>
-                );
-              })}
-              {labels.length > 2 && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLabelOpen(true);
-                  }}
-                  className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-muted/20 text-10 font-mono text-muted-foreground shrink-0 hover:bg-muted cursor-pointer"
-                  title={labels.slice(2).map((l: { title?: string; name?: string }) => l.title || l.name).join(', ')}
-                >
-                  +{labels.length - 2}
-                </button>
+          {/* 3. Labels (soft rounded-full chips, max 2 + overflow) */}
+          {displayOptions?.properties?.labels !== false && (labels.length > 0 || !isReadOnly) && (
+            <div
+              className={cn(
+                'inline-flex items-center gap-1 shrink-0',
+                labels.length === 0 && 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity'
               )}
-            </>
+              onClick={(e) => e.stopPropagation()}
+            >
+              <LabelPicker
+                open={labelOpen}
+                onOpenChange={setLabelOpen}
+                labels={ItemHelpers.uniqueLabels(card.labels)}
+                setLabels={(updater) => {
+                  const current = ItemHelpers.uniqueLabels(card.labels);
+                  const next = typeof updater === 'function' ? updater(current) : updater;
+                  onUpdateItem?.(card.id, { labels: next });
+                }}
+                isReadOnly={isReadOnly}
+                iconOnly
+                actionBtnClass="size-5 p-0 has-[>svg]:px-0 rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden shadow-none"
+              >
+                {labels.length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={isReadOnly}
+                    className="inline-flex items-center gap-1 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring rounded-sm outline-none"
+                    title="Edit labels"
+                  >
+                    {labels.slice(0, 2).map((lbl: { id?: string; name?: string; color?: string; title?: string }) => {
+                      const lblName = lbl.title || lbl.name || lbl.id || '';
+                      const lblColor = lbl.color || GROUP_DEFAULT_COLORS.label;
+                      return (
+                        <LabelChip
+                          key={lbl.id || lblName}
+                          name={lblName}
+                          color={lblColor}
+                          maxWidthClass="max-w-[96px]"
+                        />
+                      );
+                    })}
+                    {labels.length > 2 && (
+                      <span
+                        className="inline-flex items-center h-5 px-1.5 rounded-sm bg-muted/70 text-10 font-mono text-muted-foreground shrink-0 hover:bg-muted tabular-nums"
+                        title={labels.slice(2).map((l: { title?: string; name?: string }) => l.title || l.name).join(', ')}
+                      >
+                        +{labels.length - 2}
+                      </span>
+                    )}
+                  </button>
+                ) : undefined}
+              </LabelPicker>
+            </div>
           )}
 
           {/* 5. Subitem Indicator */}
           {showSubItems && (
             <div
-              className="inline-flex items-center gap-1 px-1.5 h-5 rounded-sm text-10 text-foreground border border-border bg-muted/20 shrink-0"
+              className="inline-flex items-center gap-1 px-1 h-5 text-11 text-muted-foreground shrink-0"
               title={`${childWorkItemDone}/${childWorkItemTotal} sub-items`}
             >
-              <CheckSquare className="size-2.5 shrink-0" />
-              <span className="tabular-nums font-mono text-10">{childWorkItemDone}/{childWorkItemTotal}</span>
+              <CheckSquare className="size-3 shrink-0" />
+              <span className="tabular-nums font-mono text-11">{childWorkItemDone}/{childWorkItemTotal}</span>
             </div>
           )}
 
-          {/* Quick Add Date if empty - visible on hover */}
+          {/* 6. Attachment Count Indicator */}
+          {showAttachments && (
+            <div
+              className="inline-flex items-center gap-1 px-1 h-5 text-11 text-muted-foreground shrink-0"
+              title={`${counts.attachments} attachments`}
+            >
+              <Paperclip className="size-3 shrink-0" />
+              <span className="tabular-nums font-mono text-11">{counts.attachments}</span>
+            </div>
+          )}
+
+          {/* 7. Links & Relations Indicator */}
+          {showLinks && (
+            <div
+              className="inline-flex items-center gap-1 px-1 h-5 text-11 text-muted-foreground shrink-0"
+              title={`${totalLinkAndRelCount} links / relations`}
+            >
+              <Link2 className="size-3 shrink-0" />
+              <span className="tabular-nums font-mono text-11">{totalLinkAndRelCount}</span>
+            </div>
+          )}
+
+          {/* Quick Add Date if empty - visible on hover / touch */}
           {displayOptions?.properties?.dueDate !== false && !formattedDateRange && !isReadOnly && (
-            <div className="shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+            <div className="shrink-0 sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
               <RangeDatePicker
                 open={dateOpen}
                 onOpenChange={setDateOpen}
@@ -446,80 +501,75 @@ export const CardUI = React.memo(function CardUI({
                     dueDate: payload.dueDate,
                   });
                 }}
-                actionBtnClass="size-5 p-0 rounded-sm border border-border bg-transparent hover:bg-muted text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden"
-              />
-            </div>
-          )}
-
-          {/* Quick Add Label - only visible on hover if no labels exist yet */}
-          {displayOptions?.properties?.labels !== false && labels.length === 0 && !isReadOnly && (
-            <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
-              <LabelPicker
-                open={labelOpen}
-                onOpenChange={setLabelOpen}
-                labels={ItemHelpers.uniqueLabels(card.labels)}
-                setLabels={(updater) => {
-                  const current = ItemHelpers.uniqueLabels(card.labels);
-                  const next = typeof updater === 'function' ? updater(current) : updater;
-                  onUpdateItem?.(card.id, { labels: next });
-                }}
-                iconOnly
-                actionBtnClass="size-5 p-0 rounded-sm border border-border bg-transparent hover:bg-muted text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden"
+                actionBtnClass="size-5 p-0 has-[>svg]:px-0 rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden shadow-none"
               />
             </div>
           )}
         </div>
 
-        {/* Right: Assignee Avatar */}
-        {displayOptions?.properties?.assignee !== false && (
+        {/* Bottom-Right: Assignee Avatar */}
+        {displayOptions?.properties?.assignee !== false && (resolvedAssignees.length > 0 || !isReadOnly) && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0 ml-auto flex items-center self-center"
+            className="shrink-0 ml-auto flex items-center"
           >
-            {resolvedAssignees.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => setMemberOpen(true)}
-                disabled={isReadOnly}
-                className="relative cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all rounded-full shrink-0 before:absolute before:-inset-1 md:before:hidden"
-                title={`${resolvedAssignees.length} assignees`}
-              >
-                <AvatarStack users={resolvedAssignees} size="xs" max={2} />
-              </button>
-            ) : resolvedAssignees.length === 1 ? (
-              <button
-                type="button"
-                onClick={() => setMemberOpen(true)}
-                disabled={isReadOnly}
-                className="relative size-5 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 md:before:hidden"
-                title={resolvedAssignees[0].name || 'Assignee'}
-              >
-                <Avatar className="size-full shrink-0">
-                  <AvatarImage src={resolvedAssignees[0].avatar || undefined} />
-                  <AvatarFallback className="text-9 font-medium bg-muted text-foreground">
-                    {(resolvedAssignees[0].name || 'U').charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            ) : !isReadOnly ? (
-              <button
-                type="button"
-                onClick={() => setMemberOpen(true)}
-                className="relative size-5 rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center justify-center cursor-pointer transition-colors sm:opacity-0 sm:group-hover:opacity-100 before:absolute before:-inset-1 md:before:hidden"
-                title="Assign member"
-              >
-                <User className="size-3 shrink-0" />
-              </button>
-            ) : null}
-
             <MemberPicker
               open={memberOpen}
               onOpenChange={setMemberOpen}
               members={members}
               assigneeId={ItemHelpers.resolveAssigneeId(card) || null}
-              setAssigneeId={(mId) => onUpdateItem?.(card.id, { assigneeId: mId || null })}
-              actionBtnClass="hidden"
-            />
+              assigneeIds={ItemHelpers.resolveAssigneeIds(card)}
+              setAssigneeIds={(ids) =>
+                onUpdateItem?.(card.id, {
+                  assigneeIds: ids,
+                  assigneeId: ids[0] ?? null,
+                })
+              }
+              isMulti={true}
+              isReadOnly={isReadOnly}
+            >
+              {resolvedAssignees.length > 1 ? (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label={`Assignees (${resolvedAssignees.length})`}
+                  className="relative cursor-pointer hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-opacity rounded-full shrink-0"
+                  title={`${resolvedAssignees.length} assignees`}
+                >
+                  <AvatarStack
+                    users={resolvedAssignees}
+                    size="sm"
+                    max={2}
+                    className="[&_[data-slot=avatar]]:ring-card [&>span]:ring-card"
+                  />
+                </button>
+              ) : resolvedAssignees.length === 1 ? (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label={`Assignee: ${resolvedAssignees[0].name || 'Assignee'}`}
+                  className="relative size-5 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all"
+                  title={resolvedAssignees[0].name || 'Assignee'}
+                >
+                  <Avatar className="size-full shrink-0">
+                    <AvatarImage src={resolvedAssignees[0].avatar || undefined} />
+                    <AvatarFallback className="text-9 font-medium bg-muted text-foreground">
+                      {(resolvedAssignees[0].name || 'U').charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  aria-label="Assign member"
+                  className="relative size-5 rounded-full bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer transition-all sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                  title="Assign member"
+                >
+                  <User className="size-3 shrink-0" />
+                </button>
+              )}
+            </MemberPicker>
           </div>
         )}
       </div>
@@ -527,8 +577,10 @@ export const CardUI = React.memo(function CardUI({
   );
 });
 
-export const Card = React.memo(function Card(props: CardProps) {
-  const { card } = props;
+export const Card = React.memo(function Card(
+  props: CardProps & { sortableId?: string; columnId?: string; laneId?: string }
+) {
+  const { card, sortableId, columnId, laneId } = props;
   const {
     attributes,
     listeners,
@@ -537,10 +589,12 @@ export const Card = React.memo(function Card(props: CardProps) {
     transition,
     isDragging,
   } = useSortable({
-    id: card.id,
+    id: sortableId || card.id,
     data: {
       type: 'Item',
       item: card,
+      columnId,
+      laneId,
     },
     disabled: props.isReadOnly,
   });
@@ -603,7 +657,10 @@ export const Column = React.memo(function Column({
     },
   });
 
-  const cardIds = useMemo(() => cards.map((c) => c.id), [cards]);
+  const cardIds = useMemo(
+    () => cards.map((c) => `${effectiveDroppableId}@@${c.id}`),
+    [cards, effectiveDroppableId],
+  );
   const selectedIdsSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const cardListRef = useRef<HTMLDivElement>(null);
@@ -673,7 +730,8 @@ export const Column = React.memo(function Column({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-foreground cursor-pointer rounded-md hover:bg-background/80 transition-colors relative before:absolute before:-inset-2 md:before:hidden"
+            aria-label="Expand column"
+            className="size-7 text-foreground cursor-pointer rounded-md hover:bg-background/80 transition-colors relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             onClick={() => setIsCollapsed(false)}
             title="Expand column"
           >
@@ -684,7 +742,8 @@ export const Column = React.memo(function Column({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 text-foreground cursor-pointer rounded-md hover:bg-background/80 transition-colors relative before:absolute before:-inset-2 md:before:hidden"
+              aria-label="Add work item"
+              className="size-7 text-foreground cursor-pointer rounded-md hover:bg-background/80 transition-colors relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               onClick={() => {
                 setIsCollapsed(false);
                 setIsQuickAdding(true);
@@ -704,7 +763,7 @@ export const Column = React.memo(function Column({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col w-[320px] shrink-0 h-full min-h-[350px] rounded-md bg-muted/40 dark:bg-muted/15 border border-border transition-colors overflow-hidden',
+        'flex flex-col w-[min(320px,calc(100vw-2rem))] shrink-0 h-full min-h-[350px] rounded-md bg-muted/40 dark:bg-muted/15 border border-border transition-colors overflow-hidden',
         isOver && 'bg-muted/60'
       )}
     >
@@ -718,9 +777,9 @@ export const Column = React.memo(function Column({
             color={columnColor}
             className="size-4 shrink-0"
           />
-          <h3 className="text-xs font-semibold text-foreground truncate">
+          <h2 className="text-xs font-semibold text-foreground truncate">
             {column.title || column.name}
-          </h3>
+          </h2>
           <span className="text-xs font-normal text-foreground ml-0.5 tabular-nums">
             {cards.length}
           </span>
@@ -730,7 +789,8 @@ export const Column = React.memo(function Column({
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 text-foreground hover:bg-muted cursor-pointer transition-colors rounded-md relative before:absolute before:-inset-2 md:before:hidden"
+            aria-label="Collapse column"
+            className="size-6 text-foreground hover:bg-muted cursor-pointer transition-colors rounded-md relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             onClick={() => setIsCollapsed(true)}
             title="Collapse column"
           >
@@ -741,7 +801,8 @@ export const Column = React.memo(function Column({
             <Button
               variant="ghost"
               size="icon"
-              className="size-6 text-foreground hover:bg-muted cursor-pointer transition-colors rounded-md relative before:absolute before:-inset-2 md:before:hidden"
+              aria-label="Add work item"
+              className="size-6 text-foreground hover:bg-muted cursor-pointer transition-colors rounded-md relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
               onClick={() => setIsQuickAdding(true)}
               title="Add work item"
             >
@@ -811,7 +872,7 @@ export const Column = React.memo(function Column({
                 if (!card) return null;
                 return (
                   <div
-                    key={card.id}
+                    key={`${effectiveDroppableId}@@${card.id}`}
                     ref={(el) => cardVirtualizer.measureElement(el)}
                     data-index={virtualRow.index}
                     style={{
@@ -825,6 +886,9 @@ export const Column = React.memo(function Column({
                   >
                     <Card
                       card={card}
+                      sortableId={`${effectiveDroppableId}@@${card.id}`}
+                      columnId={columnId}
+                      laneId={laneId}
                       columns={columns}
                       projectStates={projectStates}
                       displayOptions={displayOptions}
@@ -850,8 +914,11 @@ export const Column = React.memo(function Column({
           ) : (
             cards.map((card) => (
               <Card
-                key={card.id}
+                key={`${effectiveDroppableId}@@${card.id}`}
                 card={card}
+                sortableId={`${effectiveDroppableId}@@${card.id}`}
+                columnId={columnId}
+                laneId={laneId}
                 columns={columns}
                 projectStates={projectStates}
                 displayOptions={displayOptions}
@@ -914,10 +981,13 @@ export const BoardView = React.memo(function BoardView({
   selectedIds = EMPTY_ARRAY,
   onToggleSelect,
 }: BoardViewProps) {
-  const items = propItems;
+  const items = useMemo(() => {
+    const showChildren = displayOptions?.showChildWorkItems ?? false;
+    return showChildren ? propItems : propItems.filter((it) => !ItemHelpers.isChildItem(it));
+  }, [propItems, displayOptions?.showChildWorkItems]);
   const itemsByColumnId = propItemsByColumnId;
   const subGroupBy = displayOptions?.subGroupBy || 'none';
-  const VALID_SWIMLANE_OPTIONS = ['priority', 'assignee', 'labels'] as const;
+  const VALID_SWIMLANE_OPTIONS = ['priority', 'assignee', 'labels', 'createdBy'] as const;
   const isSwimlanesActive = Boolean(
     subGroupBy &&
     subGroupBy !== 'none' &&
@@ -1037,20 +1107,26 @@ export const BoardView = React.memo(function BoardView({
       let count = 0;
       let completedCount = 0;
 
+      const seenIds = new Set<string>();
       items.forEach((t: Item) => {
-        const itemLaneId = getItemBucketKey(t, subGroupBy) || 'none';
-
-        if (itemLaneId === lane.id) {
-          count++;
-          if (ItemHelpers.isCompleted(t, columns)) {
-            completedCount++;
+        const itemLaneIds = getItemBucketKeys(t, subGroupBy, labelMap);
+        if (itemLaneIds.includes(lane.id)) {
+          if (!seenIds.has(t.id)) {
+            seenIds.add(t.id);
+            count++;
+            if (ItemHelpers.isCompleted(t, projectStates || columns)) {
+              completedCount++;
+            }
           }
-          const colId = getItemBucketKey(t, displayOptions?.groupBy) || t.columnId || columnIds[0] || 'backlog';
-          const list = laneMap.get(colId);
-          if (list) {
-            list.push(t);
-          } else {
-            laneMap.set(colId, [t]);
+          const colKeys = getItemBucketKeys(t, displayOptions?.groupBy, labelMap);
+          for (const colKey of colKeys) {
+            const colId = colKey || t.columnId || columnIds[0] || 'backlog';
+            const list = laneMap.get(colId);
+            if (list) {
+              list.push(t);
+            } else {
+              laneMap.set(colId, [t]);
+            }
           }
         }
       });
@@ -1069,7 +1145,7 @@ export const BoardView = React.memo(function BoardView({
     }
 
     return result;
-  }, [isSwimlanesActive, subGroupBy, members, columns, items, labelMap, displayOptions?.showEmptyGroups, displayOptions?.groupBy]);
+  }, [isSwimlanesActive, subGroupBy, members, columns, projectStates, items, labelMap, displayOptions?.showEmptyGroups, displayOptions?.groupBy]);
 
   const { state: kanbanState, actions: kanbanActions } = useKanban({
     items,
@@ -1181,7 +1257,7 @@ export const BoardView = React.memo(function BoardView({
                   {/* Swimlane Columns Grid */}
                   {!isCollapsed && (
                     <div className="flex items-stretch gap-3 p-2.5 overflow-x-auto min-w-max pb-2 kanban-scrollbar">
-                      {columns.map((col) => {
+                      {visibleColumns.map((col) => {
                         const colId = resolveColumnId(col);
                         const columnCards = lane.itemsByColumn.get(colId) || [];
                         return (
@@ -1257,7 +1333,7 @@ export const BoardView = React.memo(function BoardView({
           createPortal(
             <DragOverlay dropAnimation={dropAnimationConfig}>
               {activeItem ? (
-                <div className="w-[320px] rotate-1 cursor-grabbing opacity-90">
+                <div className="w-[min(320px,calc(100vw-2rem))] cursor-grabbing opacity-95 shadow-overlay rounded-md">
                   <CardUI
                     card={activeItem}
                     columns={columns}

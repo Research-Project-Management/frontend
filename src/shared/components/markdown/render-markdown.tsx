@@ -155,7 +155,7 @@ const markdownComponents: Components = {
   },
   table({ children }) {
     return (
-      <div className="my-2.5 w-full overflow-x-auto rounded-lg border border-border bg-card/40 text-foreground not-prose shadow-2xs">
+      <div className="my-2.5 w-full overflow-x-auto rounded-lg border border-border bg-card/40 text-foreground not-prose shadow-none">
         <table className="w-full min-w-full border-collapse text-12 text-left">{children}</table>
       </div>
     );
@@ -200,7 +200,7 @@ const markdownComponents: Components = {
   },
   code({ className, children }) {
     return (
-      <code className={`${className ?? ""} rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground [pre_&]:bg-transparent [pre_&]:p-0 [pre_&]:rounded-none`}>
+      <code className={`${className ?? ""} rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground [overflow-wrap:anywhere] [pre_&]:bg-transparent [pre_&]:p-0 [pre_&]:rounded-none [pre_&]:[overflow-wrap:normal]`}>
         {children}
       </code>
     );
@@ -342,7 +342,7 @@ export function formatInline(text: string): React.ReactNode {
       parts.push(
         <code
           key={`c${key++}`}
-          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground"
+          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground [overflow-wrap:anywhere] [pre_&]:[overflow-wrap:normal]"
         >
           {codeMatch[1]}
         </code>,

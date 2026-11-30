@@ -212,87 +212,95 @@ function LabelInlineForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 w-full">
-      <div className="flex items-center gap-2.5 w-full">
-        {/* Color Picker Popover */}
-        <Popover open={isColorOpen} onOpenChange={setIsColorOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="relative size-8 rounded-md border border-input bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-              title="Choose color"
-            >
-              <span
-                className="size-3.5 rounded-full ring-1 ring-border/30 shrink-0"
-                style={{ backgroundColor: color }}
-              />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto p-2.5 bg-popover border-border shadow-overlay">
-            <div className="grid grid-cols-6 gap-2">
-              {COLOR_PALETTE.map((c) => (
-                <button
-                  key={c.hex}
-                  type="button"
-                  onClick={() => {
-                    setColor(c.hex);
-                    setIsColorOpen(false);
-                  }}
-                  className={cn(
-                    "relative size-6 rounded-full transition-transform hover:scale-110 cursor-pointer flex items-center justify-center ring-offset-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden",
-                    color.toLowerCase() === c.hex.toLowerCase() && "ring-2 ring-primary ring-offset-2 scale-105"
-                  )}
-                  style={{ backgroundColor: c.hex }}
-                  title={c.name}
-                >
-                  {color.toLowerCase() === c.hex.toLowerCase() && (
-                    <Check className="size-3 text-white stroke-[3]" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+          {/* Color Picker Popover */}
+          <Popover open={isColorOpen} onOpenChange={setIsColorOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Choose label color"
+                className="relative size-8 rounded-md border border-input bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                title="Choose color"
+              >
+                <span
+                  className="size-3.5 rounded-full ring-1 ring-border/30 shrink-0"
+                  style={{ backgroundColor: color }}
+                />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-auto p-2.5 bg-popover border-border shadow-overlay">
+              <div className="grid grid-cols-6 gap-2">
+                {COLOR_PALETTE.map((c) => (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    aria-label={c.name}
+                    onClick={() => {
+                      setColor(c.hex);
+                      setIsColorOpen(false);
+                    }}
+                    className={cn(
+                      "relative size-6 rounded-full transition-transform hover:scale-110 cursor-pointer flex items-center justify-center ring-offset-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden",
+                      color.toLowerCase() === c.hex.toLowerCase() && "ring-2 ring-primary ring-offset-2 scale-105"
+                    )}
+                    style={{ backgroundColor: c.hex }}
+                    title={c.name}
+                  >
+                    {color.toLowerCase() === c.hex.toLowerCase() && (
+                      <Check className="size-3 text-white stroke-[3]" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
 
-        {/* Title Input */}
-        <Input
-          autoFocus
-          placeholder={placeholder}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              onCancel();
-            }
-          }}
-          maxLength={255}
-          className="flex-1 h-8 text-13 bg-background border-input rounded-md px-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        />
+          {/* Title Input */}
+          <Input
+            autoFocus
+            aria-label="Label name"
+            placeholder={placeholder}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                onCancel();
+              }
+            }}
+            maxLength={255}
+            className="flex-1 min-w-0 h-8 text-13 bg-background border-input rounded-md px-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </div>
 
-        {/* Cancel Button */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          className="relative h-8 px-3 text-12 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-        >
-          Cancel
-        </Button>
+        <div className="flex items-center justify-end gap-2 shrink-0">
+          {/* Cancel Button */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onCancel}
+            className="relative h-8 px-3 text-12 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+          >
+            Cancel
+          </Button>
 
-        {/* Submit Button */}
-        <Button
-          type="submit"
-          size="sm"
-          disabled={!name.trim() || isSubmitting}
-          className="relative h-8 px-3.5 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-        >
-          {submitLabel}
-        </Button>
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!name.trim() || isSubmitting}
+            className="relative h-8 px-3.5 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+          >
+            {submitLabel}
+          </Button>
+        </div>
       </div>
 
       {/* Description Input */}
       <Input
+        aria-label="Label description"
         placeholder="Guidelines or description for using this label (optional)..."
         value={description}
         onChange={(e) => setDescription(e.target.value)}
@@ -388,10 +396,11 @@ export default function LabelPage() {
         description,
         type: activeTab,
       });
-      setIsCreating(false);
-    } catch {
-      // Handled by mutation onError
+    } catch (_err) {
+      /* handled by mutation onError */
+      return;
     }
+    setIsCreating(false);
   };
 
   const handleUpdateLabel = async (
@@ -419,20 +428,22 @@ export default function LabelPage() {
         description: description || null,
         type: activeTab,
       });
-      setEditingLabelId(null);
-    } catch {
-      // Handled by mutation onError
+    } catch (_err) {
+      /* handled by mutation onError */
+      return;
     }
+    setEditingLabelId(null);
   };
 
   const confirmDelete = async () => {
     if (!deletingLabel) return;
     try {
       await deleteMutation.mutateAsync(deletingLabel.id);
-      setDeletingLabel(null);
-    } catch {
-      // Handled by mutation onError
+    } catch (_err) {
+      /* handled by mutation onError */
+      return;
     }
+    setDeletingLabel(null);
   };
 
   // ── Drag & Drop Reordering ──────────────────────────────────────────────
@@ -463,8 +474,8 @@ export default function LabelPage() {
       }));
       try {
         await reorderMutation.mutateAsync(itemsToReorder);
-      } catch {
-        // Handled
+      } catch (_err) {
+        /* handled by mutation onError */
       }
       setLocalLabels(null);
     }
@@ -539,9 +550,10 @@ export default function LabelPage() {
           {/* ── Toolbar: Search & Add Label Button ── */}
           <PageToolbar
             left={
-              <div className="relative w-64 sm:w-72">
+              <div className="relative w-full sm:w-64">
                 <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground shrink-0" />
                 <Input
+                  aria-label={`Search ${currentTabConfig.label.toLowerCase()} labels`}
                   placeholder={`Search ${currentTabConfig.label.toLowerCase()} labels...`}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

@@ -93,7 +93,7 @@ export function StorageFilterPopover() {
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-64 sm:w-72 p-2.5 rounded-xl border border-border bg-popover text-popover-foreground z-50 select-none animate-in fade-in-0 zoom-in-95 shadow-xl"
+        className="w-64 sm:w-72 p-2.5 rounded-md border border-border bg-popover text-popover-foreground z-50 select-none animate-in fade-in-0 zoom-in-95 shadow-overlay"
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-border">
@@ -108,8 +108,9 @@ export function StorageFilterPopover() {
           </div>
           {isActive && (
             <button
+              type="button"
               onClick={resetFilters}
-              className="flex items-center gap-1 text-10 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none"
+              className="flex items-center gap-1 text-10 font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <RotateCcw className="size-2.5 shrink-0" />
               Reset all
@@ -117,7 +118,7 @@ export function StorageFilterPopover() {
           )}
         </div>
 
-        <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-0.5">
+        <div className="space-y-2.5 max-h-[min(360px,70dvh)] overflow-y-auto pr-0.5">
           {/* 1. File Type Section */}
           <div>
             <button
@@ -159,7 +160,7 @@ export function StorageFilterPopover() {
                         }
                       }}
                       className={cn(
-                        'flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-colors',
+                        'flex items-center gap-2 px-2 py-1.5 rounded-md text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isChecked
                           ? 'bg-accent text-foreground font-medium'
                           : 'hover:bg-muted text-foreground'
@@ -184,7 +185,7 @@ export function StorageFilterPopover() {
             <button
               type="button"
               onClick={() => setIsSortOpen(!isSortOpen)}
-              className="flex items-center justify-between w-full py-1 text-xs font-semibold text-foreground hover:text-foreground cursor-pointer outline-none"
+              className="flex items-center justify-between w-full py-1 text-xs font-semibold text-foreground hover:text-foreground cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <div className="flex items-center gap-1.5">
                 <ArrowUpDown className="size-3 text-muted-foreground shrink-0" />
@@ -208,7 +209,7 @@ export function StorageFilterPopover() {
                       type="button"
                       onClick={() => setSortBy(opt.value)}
                       className={cn(
-                        'flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-colors',
+                        'flex items-center justify-between w-full px-2 py-1.5 rounded-md text-xs text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
                           ? 'bg-accent text-foreground font-medium'
                           : 'hover:bg-muted text-foreground'

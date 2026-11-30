@@ -45,8 +45,8 @@ export function SummaryPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto p-6">
-        <div className="grid gap-3.5 sm:grid-cols-3">
+      <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
+        <div className="grid gap-3.5 @sm:grid-cols-3">
           <Skeleton className="h-20 rounded-md" />
           <Skeleton className="h-20 rounded-md" />
           <Skeleton className="h-20 rounded-md" />
@@ -54,7 +54,7 @@ export function SummaryPage() {
         {/* Workload: 5 State Groups */}
         <div>
           <Skeleton className="h-4 w-20 mb-3" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 @sm:grid-cols-3 @lg:grid-cols-5 gap-3">
             <Skeleton className="h-18 rounded-md" />
             <Skeleton className="h-18 rounded-md" />
             <Skeleton className="h-18 rounded-md" />
@@ -63,7 +63,7 @@ export function SummaryPage() {
           </div>
         </div>
         {/* Distribution cards */}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @lg:grid-cols-2">
           <Skeleton className="h-44 rounded-md" />
           <Skeleton className="h-44 rounded-md" />
         </div>
@@ -73,7 +73,7 @@ export function SummaryPage() {
 
   if (isError) {
     return (
-      <div className="max-w-6xl mx-auto p-6">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6">
         <PlaneErrorState
           title="Unable to load summary workload"
           description="An issue occurred while loading your work summary. Other features remain unaffected."
@@ -85,14 +85,14 @@ export function SummaryPage() {
 
   if (isEmpty || (workItems.length === 0 && activities.length === 0)) {
     return (
-      <div className="max-w-6xl mx-auto p-6">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6">
         <EmptyState variant="summary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-6">
+    <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
       {/* 1. Overview: 3 Cards */}
       <OverviewCards
         createdCount={created.length}
@@ -106,7 +106,7 @@ export function SummaryPage() {
       />
 
       {/* 3. Breakdown Graphs: Priority on Left, State on Right */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <PriorityBreakdown
           priorityBreakdown={priorityBreakdown}
           totalAssigned={assigned.length}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/item';
 import { formatBytes } from '@/shared/utils/format';
 
 describe('Work-Item Information Formatting Standards', () => {

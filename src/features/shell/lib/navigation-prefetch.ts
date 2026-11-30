@@ -15,7 +15,7 @@ import {
   prefetchProjectWorkspace,
   stateKeys,
 } from '@/features/projects/project-id/work-items/hooks/use-query';
-import { workItemApi } from '@/features/projects/project-id/work-items/api/work-item.api';
+import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { getYourWork } from '@/features/projects/your-work/services/your-work.service';
 import { OverviewService } from '@/features/projects/project-id/overview/services/overview.service';
 import {

@@ -1,18 +1,28 @@
 'use client';
 
-import React, { useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useRef, useEffect, useMemo, useCallback, useState } from 'react';
 import {
+  ArrowLeft,
   Hash,
   Info,
   MoreVertical,
   Loader2,
-  ChevronRight,
   PanelLeft,
   MessageSquare,
+  Link2,
+  Trash2,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useChatStore } from '../store/chat.store';
-import { useInfiniteMessages, useSendMessage, useAddReaction } from '../hooks/use-chat-queries';
+import {
+  useInfiniteMessages,
+  useSendMessage,
+  useAddReaction,
+  CHAT_QUERY_KEYS,
+} from '../hooks/use-chat-queries';
+import { chatService } from '../services/chat.service';
 import { useChatSocket } from '../realtime/useChatRealtime';
 import { MessageItem } from './MessageItem';
 import { ChatInput } from './ChatInput';
@@ -22,6 +32,13 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import {
   Tooltip,
   TooltipContent,
@@ -32,16 +49,25 @@ interface ChatWindowProps {
   conversation: ConversationItem | null;
   backHref?: string;
   showSidebarToggle?: boolean;
+  canManageChannels?: boolean;
+  onMobileBack?: () => void;
+  mobileChannelSwitcher?: React.ReactNode;
 }
 
-export function ChatWindow({ conversation, backHref, showSidebarToggle = true }: ChatWindowProps) {
-  const effectiveBackHref =
-    backHref ||
-    (conversation?.type === 'project_channel' && conversation?.projectId
-      ? `/projects/${conversation.projectId}/work-items`
-      : undefined);
+export function ChatWindow({
+  conversation,
+  showSidebarToggle = true,
+  canManageChannels = false,
+  onMobileBack,
+  mobileChannelSwitcher,
+}: ChatWindowProps) {
   const { user } = useAuth();
-  const { typingUsers, setReplyingToMessage, isSidebarOpen, toggleSidebar } = useChatStore();
+  const {
+    typingUsers,
+    setReplyingToMessage,
+    isSidebarOpen,
+    toggleSidebar,
+  } = useChatStore();
 
   const conversationId = conversation?.id || null;
 
@@ -198,11 +224,25 @@ export function ChatWindow({ conversation, backHref, showSidebarToggle = true }:
 
   if (!conversation) {
     return (
-      <div className="flex-1 flex flex-col h-full overflow-hidden select-none">
+      <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden select-none">
         {/* Topbar: Standard height h-11 with border-b matching LibraryTopbar & ProjectTopbar */}
-        <header className="h-11 shrink-0 border-b border-border px-3 sm:px-4 flex items-center justify-between bg-transparent select-none">
+        <header
+          className="h-11 shrink-0 border-b border-border px-3 sm:px-4 flex items-center justify-between bg-transparent select-none"
+          style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
+        >
           <div className="flex items-center gap-2 min-w-0">
-            {!isSidebarOpen && (
+            {onMobileBack && (
+              <button
+                type="button"
+                onClick={onMobileBack}
+                aria-label="Back to conversations"
+                className="relative inline-flex items-center gap-1 h-7 px-2 rounded-md text-12 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+              >
+                <ArrowLeft className="size-3.5 shrink-0" />
+                <span>Back</span>
+              </button>
+            )}
+            {showSidebarToggle && !isSidebarOpen && (
               <div className="flex items-center gap-1.5 -ml-1 mr-0.5 shrink-0">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -247,12 +287,27 @@ export function ChatWindow({ conversation, backHref, showSidebarToggle = true }:
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden">
+    <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
       {/* Topbar: Standard height h-11 with border-b matching LibraryTopbar & ProjectTopbar */}
-      <header className="h-11 shrink-0 border-b border-border px-3 sm:px-4 flex items-center justify-between bg-transparent select-none">
+      <header
+        className="h-11 shrink-0 border-b border-border px-3 sm:px-4 flex items-center justify-between bg-transparent select-none"
+        style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
+      >
         <div className="flex items-center gap-2 truncate min-w-0 mr-2">
+          {onMobileBack && (
+            <button
+              type="button"
+              onClick={onMobileBack}
+              aria-label="Back to conversations"
+              className="relative inline-flex items-center gap-1 h-7 px-2 rounded-md text-12 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+            >
+              <ArrowLeft className="size-3.5 shrink-0" />
+              <span>Back</span>
+            </button>
+          )}
+
           {/* Sidebar Toggle when collapsed */}
-          {!isSidebarOpen && (
+          {showSidebarToggle && !isSidebarOpen && (
             <div className="flex items-center gap-1.5 -ml-1 mr-0.5 shrink-0">
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -275,8 +330,14 @@ export function ChatWindow({ conversation, backHref, showSidebarToggle = true }:
             </div>
           )}
 
+          {/* Mobile/Tablet Channel Switcher (< 1024px) when provided */}
+          {mobileChannelSwitcher}
+
           {/* Breadcrumbs Navigation matching Flux style */}
-          <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-13 font-medium min-w-0 truncate">
+          <nav
+            aria-label="Breadcrumbs"
+            className={mobileChannelSwitcher ? 'hidden lg:flex items-center gap-1.5 text-13 font-medium min-w-0 truncate' : 'flex items-center gap-1.5 text-13 font-medium min-w-0 truncate'}
+          >
             <div className="flex items-center gap-1.5 font-heading font-semibold text-13 text-foreground truncate min-w-0">
               {conversation.type === 'project_channel' ? (
                 <>
@@ -288,10 +349,10 @@ export function ChatWindow({ conversation, backHref, showSidebarToggle = true }:
                   <Avatar className="size-5 rounded-md shrink-0">
                     <AvatarImage src={conversation.avatar || undefined} />
                     <AvatarFallback className="rounded-md text-10 font-medium bg-muted text-foreground">
-                      {conversation.name.slice(0, 2).toUpperCase()}
+                      {(conversation.name || 'G').slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="truncate">{conversation.name}</span>
+                  <span className="truncate">{conversation.name || 'Group'}</span>
                 </>
               ) : (
                 <>
@@ -299,40 +360,16 @@ export function ChatWindow({ conversation, backHref, showSidebarToggle = true }:
                     <Avatar className="size-5 rounded-full">
                       <AvatarImage src={conversation.avatar || conversation.otherUser?.avatar || undefined} />
                       <AvatarFallback className="text-10 font-medium bg-muted text-foreground">
-                        {conversation.name.slice(0, 2).toUpperCase()}
+                        {(conversation.name || conversation.otherUser?.name || 'U').slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <span className="absolute bottom-0 right-0 size-1.5 rounded-full bg-success ring-1 ring-background" />
                   </div>
-                  <span className="truncate">{conversation.name}</span>
+                  <span className="truncate">{conversation.name || conversation.otherUser?.name || 'Direct message'}</span>
                 </>
               )}
             </div>
           </nav>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <Tooltip delayDuration={150}>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-                aria-label="Conversation details"
-              >
-                <Info className="size-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Conversation details</TooltipContent>
-          </Tooltip>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-            aria-label="More options"
-          >
-            <MoreVertical className="size-3.5" />
-          </Button>
         </div>
       </header>
 

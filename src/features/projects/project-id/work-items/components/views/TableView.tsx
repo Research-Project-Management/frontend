@@ -1,12 +1,7 @@
 'use client';
 
-import React, { useState, useMemo, useRef, useCallback } from 'react';
-import {
-  Tag,
-  User,
-  Plus,
-  FileText,
-} from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Tag, User, Plus, FileText } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import {
@@ -26,14 +21,22 @@ import {
   compareItems,
   formatTableDate,
   isDateOverdue,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+  DEFAULT_VISIBLE_PROPERTIES,
+  DEFAULT_COLUMN_WIDTHS,
+} from '@/features/projects/project-id/work-items/utils/item';
 import type {
   Item,
   Priority,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+  OrderByOption,
+  ItemCardLabel,
+  TablePropertyKey,
+  DisplayPropertyKey,
+  TableSortField,
+  TableSortOrder,
+  TableViewProps,
+} from '@/features/projects/project-id/work-items/types/item.types';
 
-// Subcomponents, types, and constants
-export * from '@/features/projects/project-id/work-items/types/work-item.types';
+export * from '@/features/projects/project-id/work-items/types/item.types';
 export { formatTableDate, isDateOverdue };
 export * from './table/HeaderRow';
 export * from './table/RowItem';
@@ -41,30 +44,64 @@ export * from './table/GroupRowList';
 export * from './table/InlineAddRow';
 export * from './table/HorizontalScrollbar';
 
-import { type TablePropertyKey, type DisplayPropertyKey, type TableSortField, type TableSortOrder, type TableViewProps } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { DEFAULT_VISIBLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/work-item.utils';
 import { HeaderRow, GroupHeader } from './table/HeaderRow';
 import { GroupRowList } from './table/GroupRowList';
 import { InlineAddRow } from './table/InlineAddRow';
 
-export function renderPriorityIcon(priority?: Priority, className?: string) {
-  const p = priority || 'none';
-  switch (p) {
-    case 'urgent':
-      return <UrgentPriorityBoxIcon className={cn('size-3.5 shrink-0', className)} />;
-    case 'high':
-      return <HighPriorityBoxIcon className={cn('size-3.5 shrink-0', className)} />;
-    case 'medium':
-      return <MediumPriorityBoxIcon className={cn('size-3.5 shrink-0', className)} />;
-    case 'low':
-      return <LowPriorityBoxIcon className={cn('size-3.5 shrink-0', className)} />;
-    case 'none':
-    default:
-      return <NonePriorityBoxIcon className={cn('size-3.5 shrink-0', className)} />;
-  }
+type EffectiveTableSort = TableSortField | 'manual';
+
+const DIRECT_SORT_FIELDS = new Set<string>([
+  'identifier', 'title', 'state', 'priority', 'dueDate', 'startDate', 'manual',
+]);
+
+function mapOrderByToSortField(orderBy?: OrderByOption): EffectiveTableSort {
+  if (orderBy === 'createdAt') return 'createdOn';
+  if (orderBy === 'updatedAt') return 'updatedOn';
+  return orderBy && DIRECT_SORT_FIELDS.has(orderBy) ? (orderBy as EffectiveTableSort) : 'identifier';
 }
 
-// ── Main TableView Component ──────────────────────────────────────────────────
+function mapSortFieldToOrderBy(field: TableSortField): OrderByOption {
+  if (field === 'createdOn') return 'createdAt';
+  if (field === 'updatedOn') return 'updatedAt';
+  return field;
+}
+
+const PROPERTY_DISPLAY_KEY_MAP: Record<TablePropertyKey, DisplayPropertyKey> = {
+  state: 'state',
+  priority: 'priority',
+  assignees: 'assignee',
+  startDate: 'startDate',
+  dueDate: 'dueDate',
+  labels: 'labels',
+  subItemCount: 'childWorkItemCount',
+  attachment: 'attachmentCount',
+  link: 'link',
+  createdOn: 'createdOn',
+  createdBy: 'createdBy',
+  updatedOn: 'updatedOn',
+};
+
+function renderMemberAvatar(name: string, avatar?: string) {
+  return (
+    <Avatar className="size-4 shrink-0">
+      <AvatarImage src={avatar} />
+      <AvatarFallback className="text-9 font-medium bg-muted">
+        {name.charAt(0).toUpperCase()}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+export function renderPriorityIcon(priority?: Priority, className?: string) {
+  const cls = cn('size-3.5 shrink-0', className);
+  switch (priority || 'none') {
+    case 'urgent': return <UrgentPriorityBoxIcon className={cls} />;
+    case 'high': return <HighPriorityBoxIcon className={cls} />;
+    case 'medium': return <MediumPriorityBoxIcon className={cls} />;
+    case 'low': return <LowPriorityBoxIcon className={cls} />;
+    default: return <NonePriorityBoxIcon className={cls} />;
+  }
+}
 
 export function TableView({
   items = [],
@@ -74,6 +111,8 @@ export function TableView({
   displayOptions,
   projectId = '',
   members = [],
+  labels = [],
+  labelMap,
   onAddItem,
   onEditItem,
   onDeleteItem,
@@ -82,75 +121,32 @@ export function TableView({
   isReadOnly = false,
   selectedIds: propSelectedIds,
   onToggleSelect: rawOnToggleSelect,
+  onSelectAll,
   onToggleDisplayProperty,
+  onUpdateSort,
 }: TableViewProps) {
-  // ── A. Column Visibility (Synchronized with displayOptions.properties) ─────
   const visibleProperties = useMemo<Record<TablePropertyKey, boolean>>(() => {
     const p = (displayOptions?.properties || {}) as Record<string, unknown>;
-
+    const pick = (val: unknown, fallback: boolean) => (val !== undefined ? Boolean(val) : fallback);
     return {
-      state: p.state !== undefined ? Boolean(p.state) : DEFAULT_VISIBLE_PROPERTIES.state,
-      priority: p.priority !== undefined ? Boolean(p.priority) : DEFAULT_VISIBLE_PROPERTIES.priority,
-      assignees:
-        (p.assignees ?? p.assignee) !== undefined
-          ? Boolean(p.assignees ?? p.assignee)
-          : DEFAULT_VISIBLE_PROPERTIES.assignees,
-      startDate:
-        (p.startDate ?? p.start_date) !== undefined
-          ? Boolean(p.startDate ?? p.start_date)
-          : DEFAULT_VISIBLE_PROPERTIES.startDate,
-      dueDate:
-        (p.dueDate ?? p.due_date) !== undefined
-          ? Boolean(p.dueDate ?? p.due_date)
-          : DEFAULT_VISIBLE_PROPERTIES.dueDate,
-      labels: p.labels !== undefined ? Boolean(p.labels) : DEFAULT_VISIBLE_PROPERTIES.labels,
-      subItemCount:
-        (p.subItemCount ?? p.sub_issue_count ?? p.childWorkItemCount) !== undefined
-          ? Boolean(p.subItemCount ?? p.sub_issue_count ?? p.childWorkItemCount)
-          : DEFAULT_VISIBLE_PROPERTIES.subItemCount,
-      attachment:
-        (p.attachment ?? p.attachment_count ?? p.attachmentCount ?? p.attach) !== undefined
-          ? Boolean(p.attachment ?? p.attachment_count ?? p.attachmentCount ?? p.attach)
-          : DEFAULT_VISIBLE_PROPERTIES.attachment,
-      link: p.link !== undefined ? Boolean(p.link) : DEFAULT_VISIBLE_PROPERTIES.link,
-      createdOn:
-        (p.createdOn ?? p.created_on) !== undefined
-          ? Boolean(p.createdOn ?? p.created_on)
-          : DEFAULT_VISIBLE_PROPERTIES.createdOn,
-      createdBy:
-        (p.createdBy ?? p.created_by) !== undefined
-          ? Boolean(p.createdBy ?? p.created_by)
-          : DEFAULT_VISIBLE_PROPERTIES.createdBy,
-      updatedOn:
-        (p.updatedOn ?? p.updated_on) !== undefined
-          ? Boolean(p.updatedOn ?? p.updated_on)
-          : DEFAULT_VISIBLE_PROPERTIES.updatedOn,
+      state: pick(p.state, DEFAULT_VISIBLE_PROPERTIES.state),
+      priority: pick(p.priority, DEFAULT_VISIBLE_PROPERTIES.priority),
+      assignees: pick(p.assignee ?? p.assignees, DEFAULT_VISIBLE_PROPERTIES.assignees),
+      startDate: pick(p.startDate ?? p.start_date, DEFAULT_VISIBLE_PROPERTIES.startDate),
+      dueDate: pick(p.dueDate ?? p.due_date, DEFAULT_VISIBLE_PROPERTIES.dueDate),
+      labels: pick(p.labels, DEFAULT_VISIBLE_PROPERTIES.labels),
+      subItemCount: pick(p.childWorkItemCount ?? p.subItemCount ?? p.sub_issue_count, DEFAULT_VISIBLE_PROPERTIES.subItemCount),
+      attachment: pick(p.attachmentCount ?? p.attachment ?? p.attachment_count ?? p.attach, DEFAULT_VISIBLE_PROPERTIES.attachment),
+      link: pick(p.link, DEFAULT_VISIBLE_PROPERTIES.link),
+      createdOn: pick(p.createdOn ?? p.created_on, DEFAULT_VISIBLE_PROPERTIES.createdOn),
+      createdBy: pick(p.createdBy ?? p.created_by, DEFAULT_VISIBLE_PROPERTIES.createdBy),
+      updatedOn: pick(p.updatedOn ?? p.updated_on, DEFAULT_VISIBLE_PROPERTIES.updatedOn),
     };
   }, [displayOptions?.properties]);
 
   const handleToggleProperty = useCallback(
     (key: TablePropertyKey) => {
-      const nextVal = !visibleProperties[key];
-      if (onToggleDisplayProperty) {
-        const keyMap: Partial<Record<TablePropertyKey, DisplayPropertyKey>> = {
-          state: 'state',
-          priority: 'priority',
-          assignees: 'assignee',
-          startDate: 'startDate',
-          dueDate: 'dueDate',
-          labels: 'labels',
-          subItemCount: 'childWorkItemCount',
-          attachment: 'attachmentCount',
-          link: 'link',
-          createdOn: 'createdOn',
-          createdBy: 'createdBy',
-          updatedOn: 'updatedOn',
-        };
-        const displayKey = keyMap[key];
-        if (displayKey) {
-          onToggleDisplayProperty(displayKey, nextVal);
-        }
-      }
+      onToggleDisplayProperty?.(PROPERTY_DISPLAY_KEY_MAP[key], !visibleProperties[key]);
     },
     [visibleProperties, onToggleDisplayProperty]
   );
@@ -158,6 +154,20 @@ export function TableView({
   // ── B. Multi-Select Handling ───────────────────────────────────────────────
   const [localSelectedIds, setLocalSelectedIds] = useState<string[]>([]);
   const selectedIds = propSelectedIds ?? localSelectedIds;
+  const showChildWorkItems = displayOptions?.showChildWorkItems ?? true;
+
+  const allVisibleIds = useMemo(
+    () =>
+      items
+        .filter((it) => showChildWorkItems || !ItemHelpers.isChildItem(it))
+        .map((it) => it.id),
+    [items, showChildWorkItems]
+  );
+
+  const allSelected =
+    allVisibleIds.length > 0 && allVisibleIds.every((id) => selectedIds.includes(id));
+  const indeterminate =
+    !allSelected && allVisibleIds.some((id) => selectedIds.includes(id));
 
   const handleToggleSelect = useCallback(
     (id: string) => {
@@ -172,59 +182,100 @@ export function TableView({
     [rawOnToggleSelect]
   );
 
-  // ── D. Sorting ─────────────────────────────────────────────────────────────
-  const [sortField, setSortField] = useState<TableSortField>('identifier');
-  const [sortOrder, setSortOrder] = useState<TableSortOrder>('asc');
-
-  const handleSort = useCallback(
-    (field: TableSortField) => {
-      if (sortField === field) {
-        setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-      } else {
-        setSortField(field);
-        setSortOrder('asc');
-      }
-    },
-    [sortField]
-  );
-
-  const sortItemsList = useCallback(
-    (list: Item[]) => {
-      if (!sortField) return [...list];
-      const copy = [...list];
-      copy.sort((itemA, itemB) =>
-        compareItems(itemA, itemB, sortField, sortOrder),
+  const handleToggleSelectAll = useCallback(() => {
+    if (onSelectAll) {
+      (onSelectAll as (ids?: string[]) => void)(allVisibleIds);
+    } else {
+      setLocalSelectedIds((prev) =>
+        allVisibleIds.every((id) => prev.includes(id)) ? [] : allVisibleIds
       );
-      return copy;
-    },
-    [sortField, sortOrder]
-  );
-
-  // ── E. Grouping Logic ──────────────────────────────────────────────────────
-  const effectiveGroupBy = displayOptions?.groupBy ?? 'none';
-  const isGrouped = Boolean(effectiveGroupBy && effectiveGroupBy !== 'none');
-
-  // Group expansion state
-  const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(new Set());
-
-  const toggleGroupCollapse = useCallback((groupKey: string) => {
-    setCollapsedGroupKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupKey)) {
-        next.delete(groupKey);
-      } else {
-        next.add(groupKey);
-      }
-      return next;
-    });
-  }, []);
+    }
+  }, [onSelectAll, allVisibleIds]);
 
   const stateList = useMemo(
     () => (projectStates && projectStates.length > 0 ? projectStates : columns),
     [projectStates, columns]
   );
 
-  // Dynamic Groups Generation based on effectiveGroupBy
+  // ── D. Sorting (Synchronized with displayOptions.orderBy / orderDirection) ─
+  const [sortField, setSortField] = useState<EffectiveTableSort>(() =>
+    displayOptions?.orderBy ? mapOrderByToSortField(displayOptions.orderBy) : 'identifier'
+  );
+  const [sortOrder, setSortOrder] = useState<TableSortOrder>(
+    () => displayOptions?.orderDirection ?? 'asc'
+  );
+
+  useEffect(() => {
+    if (displayOptions?.orderBy) {
+      setSortField(mapOrderByToSortField(displayOptions.orderBy));
+    }
+    if (displayOptions?.orderDirection) {
+      setSortOrder(displayOptions.orderDirection);
+    }
+  }, [displayOptions?.orderBy, displayOptions?.orderDirection]);
+
+  const handleSort = useCallback(
+    (field: TableSortField) => {
+      let nextField: TableSortField = field;
+      let nextOrder: TableSortOrder = 'asc';
+      if (sortField === field) {
+        if (field === 'title' && sortOrder === 'desc') {
+          nextField = 'identifier';
+          nextOrder = 'asc';
+        } else {
+          nextOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+        }
+      }
+      setSortField(nextField);
+      setSortOrder(nextOrder);
+      onUpdateSort?.(mapSortFieldToOrderBy(nextField), nextOrder);
+    },
+    [sortField, sortOrder, onUpdateSort]
+  );
+
+  const sortItemsList = useCallback(
+    (list: Item[]) => {
+      const copy = [...list];
+      copy.sort((itemA, itemB) =>
+        compareItems(itemA, itemB, sortField, sortOrder, stateList)
+      );
+      return copy;
+    },
+    [sortField, sortOrder, stateList]
+  );
+
+  // ── E. Grouping Logic ──────────────────────────────────────────────────────
+  const effectiveGroupBy = displayOptions?.groupBy ?? 'none';
+  const isGrouped = Boolean(effectiveGroupBy && effectiveGroupBy !== 'none');
+  const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(new Set());
+
+  const toggleGroupCollapse = useCallback((groupKey: string) => {
+    setCollapsedGroupKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) next.delete(groupKey);
+      else next.add(groupKey);
+      return next;
+    });
+  }, []);
+
+  const resolvedLabelMap = useMemo(() => {
+    const map = new Map<string, ItemCardLabel>();
+    if (labelMap) {
+      for (const [k, v] of labelMap.entries()) map.set(k, v);
+    }
+    for (const l of labels) {
+      if (l?.id && !map.has(l.id)) {
+        map.set(l.id, { id: l.id, name: l.name, color: l.color });
+      }
+    }
+    for (const item of items) {
+      for (const l of ItemHelpers.resolveLabels(item, map)) {
+        if (l.id && !map.has(l.id)) map.set(l.id, l);
+      }
+    }
+    return map;
+  }, [labelMap, labels, items]);
+
   const groups = useMemo(() => {
     if (!isGrouped) return [];
 
@@ -236,148 +287,127 @@ export function TableView({
         { key: 'low', title: 'Low' },
         { key: 'none', title: 'No priority' },
       ];
-
-      return priorityConfigs.map((p) => {
-        const groupItems =
-          itemsByColumnId instanceof Map && itemsByColumnId.has(p.key)
-            ? itemsByColumnId.get(p.key) || []
-            : items.filter((item) => (item.priority || 'none').toLowerCase() === p.key.toLowerCase());
-        return {
-          key: p.key,
-          title: p.title,
-          color: undefined,
-          icon: renderPriorityIcon(p.key),
-          items: sortItemsList(groupItems),
-        };
-      });
+      return priorityConfigs.map((p) => ({
+        key: p.key,
+        title: p.title,
+        color: undefined,
+        icon: renderPriorityIcon(p.key),
+        items: sortItemsList(
+          items.filter((item) => (item.priority || 'none').toLowerCase() === p.key)
+        ),
+      }));
     }
 
     if (effectiveGroupBy === 'assignee') {
-      const memberGroups = (members || []).map((m) => {
+      const knownIds = new Set<string>();
+      const memberGroups: Array<{
+        key: string;
+        title: string;
+        color?: string;
+        icon: React.ReactNode;
+        items: Item[];
+      }> = [];
+      for (const m of members) {
         const userId = MemberHelpers.resolveUserId(m);
+        if (!userId || knownIds.has(userId)) continue;
+        knownIds.add(userId);
         const name = MemberHelpers.resolveDisplayName(m, 'Member');
-        const avatar = MemberHelpers.resolveAvatar(m);
-        const groupItems =
-          itemsByColumnId instanceof Map && itemsByColumnId.has(userId)
-            ? itemsByColumnId.get(userId) || []
-            : items.filter(
-                (item) => ItemHelpers.resolveAssigneeId(item) === userId
-              );
-        return {
+        memberGroups.push({
           key: userId,
           title: name,
-          color: undefined,
-          icon: (
-            <Avatar className="size-4 shrink-0">
-              <AvatarImage src={avatar} />
-              <AvatarFallback className="text-9 font-medium bg-muted">
-                {name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+          icon: renderMemberAvatar(name, MemberHelpers.resolveAvatar(m)),
+          items: sortItemsList(
+            items.filter((it) => ItemHelpers.resolveAssigneeIds(it).includes(userId))
           ),
-          items: sortItemsList(groupItems),
-        };
-      });
-
-      const unassignedItems =
-        itemsByColumnId instanceof Map && itemsByColumnId.has('__unassigned__')
-          ? itemsByColumnId.get('__unassigned__') || []
-          : items.filter((item) => !ItemHelpers.resolveAssigneeId(item));
+        });
+      }
+      for (const it of items) {
+        for (const userId of ItemHelpers.resolveAssigneeIds(it)) {
+          if (knownIds.has(userId)) continue;
+          knownIds.add(userId);
+          const resolved = ItemHelpers.resolveAssignees(it, members).find((u) => u.id === userId);
+          const name = resolved?.name || 'Member';
+          memberGroups.push({
+            key: userId,
+            title: name,
+            icon: renderMemberAvatar(name, resolved?.avatar || undefined),
+            items: sortItemsList(
+              items.filter((cand) => ItemHelpers.resolveAssigneeIds(cand).includes(userId))
+            ),
+          });
+        }
+      }
       memberGroups.push({
         key: '__unassigned__',
         title: 'Unassigned',
-        color: undefined,
         icon: <User className="size-3.5 shrink-0 text-muted-foreground" />,
-        items: sortItemsList(unassignedItems),
+        items: sortItemsList(
+          items.filter((it) => ItemHelpers.resolveAssigneeIds(it).length === 0)
+        ),
       });
-
       return memberGroups;
     }
 
     if (effectiveGroupBy === 'createdBy') {
-      const authorGroups = (members || []).map((m) => {
+      const knownAuthorIds = new Set<string>();
+      const authorGroups = (members || []).reduce<
+        Array<{ key: string; title: string; color?: string; icon: React.ReactNode; items: Item[] }>
+      >((acc, m) => {
         const userId = MemberHelpers.resolveUserId(m);
+        if (!userId || knownAuthorIds.has(userId)) return acc;
+        knownAuthorIds.add(userId);
         const name = MemberHelpers.resolveDisplayName(m, 'Member');
-        const avatar = MemberHelpers.resolveAvatar(m);
-        const groupItems =
-          itemsByColumnId instanceof Map && itemsByColumnId.has(userId)
-            ? itemsByColumnId.get(userId) || []
-            : items.filter((item) => (ItemHelpers.resolveAuthorId(item) || '') === userId);
-        return {
+        acc.push({
           key: userId,
           title: name,
-          color: undefined,
-          icon: (
-            <Avatar className="size-4 shrink-0">
-              <AvatarImage src={avatar} />
-              <AvatarFallback className="text-9 font-medium bg-muted">
-                {name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+          icon: renderMemberAvatar(name, MemberHelpers.resolveAvatar(m)),
+          items: sortItemsList(
+            items.filter((it) => (ItemHelpers.resolveAuthorId(it) || '') === userId)
           ),
-          items: sortItemsList(groupItems),
-        };
-      });
+        });
+        return acc;
+      }, []);
 
-      const unknownAuthorItems =
-        itemsByColumnId instanceof Map && itemsByColumnId.has('__unknown_author__')
-          ? itemsByColumnId.get('__unknown_author__') || []
-          : items.filter((item) => !ItemHelpers.resolveAuthorId(item));
+      const unknownAuthorItems = items.filter((it) => {
+        const authorId = ItemHelpers.resolveAuthorId(it);
+        return !authorId || !knownAuthorIds.has(authorId);
+      });
       if (unknownAuthorItems.length > 0) {
         authorGroups.push({
           key: '__unknown_author__',
           title: 'Unknown Author',
-          color: undefined,
           icon: <User className="size-3.5 shrink-0 text-muted-foreground" />,
           items: sortItemsList(unknownAuthorItems),
         });
       }
-
       return authorGroups;
     }
 
     if (effectiveGroupBy === 'labels') {
-      const labelMap = new Map<string, { id: string; name: string; color?: string }>();
-      items.forEach((item) => {
-        if (Array.isArray(item.labels)) {
-          item.labels.forEach((l: string | { id?: string; name?: string; title?: string; color?: string }) => {
-            const id = typeof l === 'string' ? l : l.id || l.name;
-            const name = (typeof l === 'string' ? l : l.name || l.title || l.id) || '';
-            const color = typeof l === 'object' ? l.color : undefined;
-            if (id && !labelMap.has(id)) {
-              labelMap.set(id, { id, name, color });
-            }
-          });
-        }
-      });
-
-      const labelGroups = Array.from(labelMap.values()).map((l) => {
-        const groupItems = items.filter((item) => {
-          if (!Array.isArray(item.labels)) return false;
-          return item.labels.some((il: string | { id?: string; name?: string }) => (typeof il === 'string' ? il : il.id || il.name) === l.id);
-        });
-        return {
-          key: l.id,
-          title: l.name,
-          color: l.color,
-          icon: l.color ? (
-            <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: l.color }} />
-          ) : (
-            <Tag className="size-3.5 shrink-0 text-muted-foreground" />
-          ),
-          items: sortItemsList(groupItems),
-        };
-      });
-
-      const noLabelItems = items.filter((item) => !Array.isArray(item.labels) || item.labels.length === 0);
+      const labelGroups = Array.from(resolvedLabelMap.values()).map((l) => ({
+        key: l.id,
+        title: l.name,
+        color: l.color,
+        icon: l.color ? (
+          <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: l.color }} />
+        ) : (
+          <Tag className="size-3.5 shrink-0 text-muted-foreground" />
+        ),
+        items: sortItemsList(
+          items.filter((it) =>
+            ItemHelpers.resolveLabels(it, resolvedLabelMap).some((il) => il.id === l.id)
+          )
+        ),
+      }));
       labelGroups.push({
         key: '__no_label__',
         title: 'No label',
         color: undefined,
         icon: <Tag className="size-3.5 shrink-0 text-muted-foreground" />,
-        items: sortItemsList(noLabelItems),
+        items: sortItemsList(
+          items.filter((it) => ItemHelpers.resolveLabels(it, resolvedLabelMap).length === 0)
+        ),
       });
-
       return labelGroups;
     }
 
@@ -385,7 +415,7 @@ export function TableView({
     return stateList.map((col) => {
       const colId = resolveColumnId(col);
       const groupItems =
-        itemsByColumnId instanceof Map
+        itemsByColumnId instanceof Map && itemsByColumnId.has(colId)
           ? itemsByColumnId.get(colId) || []
           : (itemsByColumnId as Record<string, Item[]>)?.[colId] ??
             items.filter((i) => {
@@ -411,30 +441,24 @@ export function TableView({
         items: sortItemsList(groupItems),
       };
     });
-  }, [isGrouped, effectiveGroupBy, items, itemsByColumnId, stateList, members, sortItemsList]);
+  }, [isGrouped, effectiveGroupBy, items, itemsByColumnId, stateList, members, resolvedLabelMap, sortItemsList]);
 
-  // Flat sorted items when not grouped
-  const flatSortedItems = useMemo(() => {
-    if (isGrouped) return [];
-    return sortItemsList(items);
-  }, [isGrouped, items, sortItemsList]);
+  const flatSortedItems = useMemo(
+    () => (isGrouped ? [] : sortItemsList(items)),
+    [isGrouped, items, sortItemsList]
+  );
 
-  // ── F. Sub-items Tree & Hierarchy (Plane.so style) ─────────────────────────
+  // ── F. Sub-items Tree & Hierarchy ──────────────────────────────────────────
   const [collapsedParentIds, setCollapsedParentIds] = useState<Set<string>>(new Set());
 
   const toggleExpandChildren = useCallback((parentId: string) => {
     setCollapsedParentIds((prev) => {
       const next = new Set(prev);
-      if (next.has(parentId)) {
-        next.delete(parentId);
-      } else {
-        next.add(parentId);
-      }
+      if (next.has(parentId)) next.delete(parentId);
+      else next.add(parentId);
       return next;
     });
   }, []);
-
-  const showChildWorkItems = displayOptions?.showChildWorkItems ?? true;
 
   const buildTreeRows = useCallback(
     (sortedList: Item[]) =>
@@ -454,6 +478,24 @@ export function TableView({
 
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
+  const sharedRowListProps = {
+    scrollRef: tableScrollRef,
+    columns,
+    projectStates: projectStates || columns,
+    labelMap: resolvedLabelMap,
+    visibleProperties,
+    selectedIds,
+    onToggleSelect: handleToggleSelect,
+    onEditItem,
+    onDeleteItem,
+    onDuplicateItem,
+    onUpdateItem,
+    members,
+    projectId,
+    isReadOnly,
+    toggleExpandChildren,
+  };
+
   return (
     <div className="flex flex-col flex-1 w-full overflow-hidden bg-background">
       <div
@@ -461,18 +503,19 @@ export function TableView({
         className="flex-1 overflow-auto select-none bg-background relative min-h-0 interactive-scrollbar"
       >
         <div role="table" aria-label="Work items table" className="w-full min-w-max flex flex-col">
-          {/* Main Sticky Header */}
           <div role="rowgroup">
             <HeaderRow
               visibleProperties={visibleProperties}
               onToggleProperty={handleToggleProperty}
-              sortField={sortField}
+              sortField={sortField === 'manual' ? undefined : sortField}
               sortOrder={sortOrder}
               onSort={handleSort}
+              allSelected={allSelected}
+              indeterminate={indeterminate}
+              onToggleSelectAll={items.length > 0 ? handleToggleSelectAll : undefined}
             />
           </div>
 
-          {/* Zero items state */}
           {items.length === 0 && (
             <div className="py-20 flex flex-col items-center justify-center text-center">
               <div className="size-10 rounded-md bg-muted flex items-center justify-center mb-3">
@@ -496,15 +539,11 @@ export function TableView({
             </div>
           )}
 
-          {/* Grouped Mode */}
           {isGrouped && items.length > 0 && (
             <div role="rowgroup" className="flex flex-col">
               {groups.map((group) => {
-                if (group.items.length === 0 && !displayOptions?.showEmptyGroups) {
-                  return null;
-                }
+                if (group.items.length === 0 && !displayOptions?.showEmptyGroups) return null;
                 const isExpanded = !collapsedGroupKeys.has(group.key);
-
                 return (
                   <div key={group.key} className="flex flex-col">
                     <GroupHeader
@@ -515,24 +554,11 @@ export function TableView({
                       isExpanded={isExpanded}
                       onToggle={() => toggleGroupCollapse(group.key)}
                     />
-
                     {isExpanded && (
                       <GroupRowList
                         rows={buildTreeRows(group.items)}
-                        scrollRef={tableScrollRef}
-                        columns={columns}
-                        projectStates={projectStates || columns}
-                        visibleProperties={visibleProperties}
-                        selectedIds={selectedIds}
-                        onToggleSelect={handleToggleSelect}
-                        onEditItem={onEditItem}
-                        onDeleteItem={onDeleteItem}
-                        onDuplicateItem={onDuplicateItem}
-                        onUpdateItem={onUpdateItem}
-                        members={members}
-                        projectId={projectId}
-                        isReadOnly={isReadOnly}
-                        toggleExpandChildren={toggleExpandChildren}
+                        groupKey={group.key}
+                        {...sharedRowListProps}
                       />
                     )}
                   </div>
@@ -541,26 +567,9 @@ export function TableView({
             </div>
           )}
 
-          {/* Flat Mode */}
           {!isGrouped && items.length > 0 && (
             <div role="rowgroup" className="flex flex-col">
-              <GroupRowList
-                rows={flatTreeRows}
-                scrollRef={tableScrollRef}
-                columns={columns}
-                projectStates={projectStates || columns}
-                visibleProperties={visibleProperties}
-                selectedIds={selectedIds}
-                onToggleSelect={handleToggleSelect}
-                onEditItem={onEditItem}
-                onDeleteItem={onDeleteItem}
-                onDuplicateItem={onDuplicateItem}
-                onUpdateItem={onUpdateItem}
-                members={members}
-                projectId={projectId}
-                isReadOnly={isReadOnly}
-                toggleExpandChildren={toggleExpandChildren}
-              />
+              <GroupRowList rows={flatTreeRows} {...sharedRowListProps} />
             </div>
           )}
         </div>

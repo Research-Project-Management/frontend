@@ -42,11 +42,7 @@ export const useRegister = () => {
         queryClient.setQueryData(authKeys.session(), registeredUser);
       }
 
-      toast.success(
-        registeredUser?.name
-          ? `Account created! Welcome to Flux, ${registeredUser.name}!`
-          : 'Account created! Welcome to Flux!'
-      );
+      toast.success('Account created');
 
       const params =
         typeof window !== 'undefined'
@@ -82,13 +78,9 @@ export const useRegister = () => {
 
   // Redirect if already authenticated
   useEffect(() => {
-    let isMounted = true;
     if (!isAuthLoading && user) {
       router.replace('/home');
     }
-    return () => {
-      isMounted = false;
-    };
   }, [isAuthLoading, user, router]);
 
   const handleOAuthLogin = (provider: 'google' | 'github') => {

@@ -56,7 +56,7 @@ export function InlineAddRow({
         className="flex items-center h-9 border-b border-border bg-background hover:bg-muted/40 transition-colors duration-0 w-full cursor-pointer select-none group/table-add-bottom shrink-0"
       >
         <div
-          className="sticky left-0 flex items-center h-full px-3 transition-colors"
+          className="sticky left-0 flex items-center h-full px-3 transition-colors max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw]"
           style={{ minWidth: `${titleWidth}px` }}
         >
           <button
@@ -65,10 +65,10 @@ export function InlineAddRow({
               e.stopPropagation();
               setIsAdding(true);
             }}
-            className="flex items-center gap-2 h-full text-13 text-muted-foreground hover:text-foreground font-normal transition-colors cursor-pointer text-left outline-none focus-visible:outline-none"
+            className="flex items-center gap-2 h-full text-13 text-muted-foreground hover:text-foreground font-normal transition-colors cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm truncate"
           >
             <Plus className="size-3.5 shrink-0 text-muted-foreground group-hover/table-add-bottom:text-foreground transition-colors" />
-            <span>New work item</span>
+            <span className="truncate">New work item</span>
           </button>
         </div>
         <div className="flex-1 h-full" />
@@ -83,7 +83,7 @@ export function InlineAddRow({
       className="flex items-center h-9 border-b border-border bg-background transition-colors duration-0 w-full shrink-0"
     >
       <div
-        className="sticky left-0 flex items-center gap-2 h-full px-2.5 bg-background z-10 border-r border-border"
+        className="sticky left-0 flex items-center gap-1.5 sm:gap-2 h-full px-2.5 bg-background z-10 border-r border-border max-sm:!w-[min(320px,calc(100vw-1rem))] max-sm:!min-w-[160px] max-sm:!max-w-[92vw]"
         style={{ width: `${titleWidth}px`, minWidth: `${titleWidth}px` }}
       >
         <Plus className="size-3.5 text-muted-foreground shrink-0" />
@@ -95,7 +95,7 @@ export function InlineAddRow({
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="New work item"
-          className="flex-1 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal px-1"
+          className="flex-1 min-w-0 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none font-normal px-1"
         />
         <div className="flex items-center gap-1.5 shrink-0">
           <Button

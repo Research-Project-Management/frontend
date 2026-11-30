@@ -10,6 +10,8 @@ export interface ProfileSidebarProps {
   userData?: UserProfileData;
   projects?: ProjectWorkloadBreakdown[];
   className?: string;
+  variant?: 'inline' | 'sheet';
+  headerAction?: React.ReactNode;
   onEditProfile?: () => void;
   selectedProjectId?: string | null;
   onSelectProject?: (projectId: string | null) => void;
@@ -19,6 +21,8 @@ export function ProfileSidebar({
   userData,
   projects = [],
   className,
+  variant = 'inline',
+  headerAction,
   onEditProfile,
   selectedProjectId,
   onSelectProject,
@@ -46,15 +50,16 @@ export function ProfileSidebar({
   // Format joined date: e.g. "Mar 04, 2026"
   const formattedJoinedDate = React.useMemo(() => {
     if (!userData?.createdAt) return 'Recently';
+    const date = new Date(userData.createdAt);
+    if (Number.isNaN(date.getTime())) return 'Recently';
     try {
-      const date = new Date(userData.createdAt);
-      if (isNaN(date.getTime())) return 'Recently';
       return new Intl.DateTimeFormat('en-US', {
         month: 'short',
         day: '2-digit',
         year: 'numeric',
       }).format(date);
-    } catch {
+    } catch (_err) {
+      /* fallback when Intl formatting fails on malformed locale/timestamp */
       return 'Recently';
     }
   }, [userData?.createdAt]);
@@ -62,7 +67,10 @@ export function ProfileSidebar({
   return (
     <aside
       className={cn(
-        'w-full md:w-[280px] lg:w-[300px] shrink-0 border-l border-border bg-background flex flex-col select-none overflow-y-auto',
+        variant === 'inline'
+          ? 'hidden lg:flex lg:w-[280px] xl:w-[300px] shrink-0 border-l border-border'
+          : 'flex w-full h-full',
+        'bg-background flex-col select-none overflow-y-auto',
         className,
       )}
     >
@@ -80,16 +88,19 @@ export function ProfileSidebar({
           <div className="absolute inset-0 bg-[radial-gradient(#52525b_1px,transparent_1px)] [background-size:3px_3px] opacity-40" />
         </div>
 
-        {/* Edit profile button */}
-        <button
-          type="button"
-          onClick={onEditProfile}
-          className="absolute top-3 right-3 size-7 rounded-md bg-background hover:bg-muted text-foreground border border-border flex items-center justify-center transition-colors z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-          title="Edit profile"
-          aria-label="Edit profile"
-        >
-          <Pencil className="size-3.5 shrink-0" />
-        </button>
+        {/* Top-right banner controls */}
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onEditProfile}
+            className="relative size-7 rounded-md bg-background hover:bg-muted text-foreground border border-border flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+            title="Edit profile"
+            aria-label="Edit profile"
+          >
+            <Pencil className="size-3.5 shrink-0" />
+          </button>
+          {headerAction}
+        </div>
 
         {/* Overlapping Avatar - Square with rounded-lg overlapping banner without being clipped */}
         <div className="absolute -bottom-7 left-5 size-14 rounded-lg border-2 border-background overflow-hidden bg-muted flex items-center justify-center text-foreground font-semibold text-lg z-20">

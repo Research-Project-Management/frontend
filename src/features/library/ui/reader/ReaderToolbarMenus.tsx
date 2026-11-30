@@ -64,7 +64,7 @@ export const ToolbarIconButton = React.memo(function ToolbarIconButton({
           aria-label={ariaLabel}
           data-active={active || undefined}
           className={cn(
-            "size-7 flex items-center justify-center rounded-md transition-colors cursor-pointer relative before:absolute before:-inset-2 md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:opacity-30 disabled:hover:bg-transparent text-foreground hover:bg-muted",
+            "size-7 flex items-center justify-center rounded-md transition-colors cursor-pointer relative before:absolute before:-inset-[3px] md:before:hidden outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:opacity-30 disabled:hover:bg-transparent text-foreground hover:bg-muted",
             active && "bg-muted text-foreground font-medium",
             className,
           )}

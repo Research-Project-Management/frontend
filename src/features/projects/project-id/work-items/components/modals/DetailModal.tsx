@@ -1,10 +1,24 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
+import { Progress } from '@/shared/components/ui/progress';
+import { Textarea } from '@/shared/components/ui/textarea';
 import {
   MoreHorizontal,
   X,
@@ -19,18 +33,20 @@ import {
   ArchiveRestore,
   Bell,
   BellOff,
-  ChevronRight,
-  ChevronDown,
-  Maximize2,
-  Minimize2,
-  PanelRight,
+  Flag,
   Link2,
-  ArrowRight,
   Loader2,
-} from "lucide-react";
-import { useParams } from "next/navigation";
+  Plus,
+  Paperclip,
+  ListTree,
+  Network,
+  FileText,
+  BookOpen,
+  Upload,
+} from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { cn } from "@/shared/lib/utils";
+import { cn } from '@/shared/lib/utils';
 
 import type {
   Item,
@@ -38,19 +54,20 @@ import type {
   Priority,
   Relation,
   SubItem,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+  DetailModalProps,
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   resolveColumnId,
   resolveStateId,
   ItemHelpers,
-} from "@/features/projects/project-id/work-items/utils/work-item.utils";
+} from '@/features/projects/project-id/work-items/utils/item';
 import {
   useComments,
   useAddComment,
   useUpdateComment,
   useReactComment,
   useDeleteComment,
-} from "@/features/projects/project-id/work-items/hooks/use-comment";
+} from '@/features/projects/project-id/work-items/hooks/use-comment';
 import {
   useCreateSubItem,
   useConvertSubItemToRoot,
@@ -58,30 +75,32 @@ import {
   useCopyItemText,
   useUpdateItem,
   useDeleteItem,
-} from "@/features/projects/project-id/work-items/hooks/use-work-item";
-import { useActivityLogs } from "@/features/projects/project-id/work-items/hooks/use-work-item";
-import { useItemAttachments } from "@/features/projects/project-id/work-items/hooks/use-attachment";
+  useActivityLogs,
+  useLabelsQuery,
+  useSubscribeItemMutation,
+  useUnsubscribeItemMutation,
+} from '@/features/projects/project-id/work-items/hooks/use-work-item';
+import {
+  useItemAttachments,
+  useInvalidateItemAttachments,
+} from '@/features/projects/project-id/work-items/hooks/use-attachment';
 import {
   useRelations,
   useAddRelationMutation,
   useRemoveRelationMutation,
-} from "@/features/projects/project-id/work-items/hooks/use-relation";
-import { useArchiveItem, useRestoreItem } from "@/features/projects/project-id/work-items/hooks/use-archive";
-import {
-  useSubscribeItemMutation,
-  useUnsubscribeItemMutation,
-} from "@/features/projects/project-id/work-items/hooks/use-work-item";
+} from '@/features/projects/project-id/work-items/hooks/use-relation';
+import { useArchiveItem, useRestoreItem } from '@/features/projects/project-id/work-items/hooks/use-archive';
 
-import { Activities } from "./Activities";
-import { Attachments, type AttachCenterData } from "./Attachments";
-import { StatePicker } from "@/features/projects/project-id/work-items/components/pickers/StatePicker";
-import { MemberPicker } from "@/features/projects/project-id/work-items/components/pickers/MemberPicker";
-import { LabelPicker } from "@/features/projects/project-id/work-items/components/pickers/LabelPicker";
-import { RangeDatePicker } from "@/features/projects/project-id/work-items/components/pickers/DatePicker";
-import { PriorityPicker } from "@/features/projects/project-id/work-items/components/pickers/PriorityPicker";
-import { ParentPicker } from "@/features/projects/project-id/work-items/components/pickers/ParentPicker";
-import { Relations } from "./Relations";
-import type { DetailModalProps } from "@/features/projects/project-id/work-items/types/work-item.types";
+import { Activities } from './Activities';
+import { Attachments, type AttachCenterData } from './Attachments';
+import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
+import { MemberPicker } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
+import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
+import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
+import { ParentPicker } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
+import { useMilestonesQuery } from '@/features/projects/project-id/milestones/hooks/use-milestones';
+import { Relations } from './Relations';
 import {
   EMPTY_ATTACHMENTS,
   normalizeAttachments,
@@ -89,9 +108,23 @@ import {
   buildActivityEntries,
   formatMetaDate,
   getTimeAgo,
-} from "@/features/projects/project-id/work-items/utils/modal.utils";
+} from '@/features/projects/project-id/work-items/utils/modal';
 
 export type { DetailModalProps };
+
+function autoResizeTextarea(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  if (el.scrollHeight > 0) {
+    el.style.height = `${el.scrollHeight}px`;
+  }
+}
+
+const pillBtnClass =
+  'h-7 px-2.5 text-12 font-medium rounded-md border border-border bg-background hover:bg-muted text-foreground inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-none shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring';
+
+const inspectorBtnClass =
+  'h-8 px-2.5 text-12 font-normal rounded-md bg-background hover:bg-muted text-foreground border border-border flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-none outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 export function DetailModal({
   open,
@@ -104,75 +137,95 @@ export function DetailModal({
   onSave,
   onDelete,
   onDuplicate,
+  onSelectItem,
   isReadOnly = false,
 }: DetailModalProps) {
-  const availableItems = propAvailableItems || [];
+  const availableItems = useMemo(() => propAvailableItems ?? [], [propAvailableItems]);
   const { projectId: routeProjectId } = useParams() as { projectId?: string };
   const currentProjectId = routeProjectId || project?.id || card?.projectId;
   const { user: currentUser } = useAuth();
   const copyItemText = useCopyItemText();
   const convertSubItemToRoot = useConvertSubItemToRoot();
   const { notifySubItemAdded } = useSubItemNotification();
+  const invalidateAttachments = useInvalidateItemAttachments();
 
   const firstColumnId = resolveStateId(columns[0]);
 
-  // Layout View Mode: 'side_peek' | 'modal' | 'full_screen'
-  const [viewMode, setViewMode] = useState<'side_peek' | 'modal' | 'full_screen'>('side_peek');
-
-  // Collapsible Sections
-  const [showProperties, setShowProperties] = useState(true);
-
   // Core fields
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [columnId, setColumnId] = useState(firstColumnId);
   const [relations, setRelations] = useState<Relation[]>(card?.relations || []);
-  const [priority, setPriority] = useState<Priority>(card?.priority || "none");
-  const [dueDate, setDueDate] = useState("");
-  const [startDate, setStartDate] = useState("");
+  const [priority, setPriority] = useState<Priority>(card?.priority || 'none');
+  const [dueDate, setDueDate] = useState('');
+  const [startDate, setStartDate] = useState('');
   const [labels, setLabels] = useState<string[]>([]);
   const [assigneeId, setAssigneeId] = useState<string | null>(null);
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [milestoneId, setMilestoneId] = useState<string | null>(
+    card?.milestoneId ?? null,
+  );
+  const { data: milestonesData } = useMilestonesQuery(currentProjectId || '');
+  const projectMilestones = milestonesData?.milestones ?? [];
   const [parentId, setParentId] = useState<string | null>(card?.parentId || null);
-  const [commentText, setCommentText] = useState("");
-  const [showDetailActivity, setShowDetailActivity] = useState(false);
-  const [timeSpent, setTimeSpent] = useState<number | null>(() => {
-    return typeof card?.timeSpent === 'number' ? card.timeSpent : null;
-  });
+  const [commentText, setCommentText] = useState('');
   const [isAutosaving, setIsAutosaving] = useState(false);
   const [copiedIdentifier, setCopiedIdentifier] = useState(false);
+  const [copiedGit, setCopiedGit] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const titleTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement>(null);
   const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const subItemInputRef = useRef<HTMLInputElement>(null);
+  const triggerFileUploadRef = useRef<(() => void) | null>(null);
+
   const [subItems, setSubItems] = useState<SubItem[]>([]);
-  const [newSubItemTitle, setNewSubItemTitle] = useState("");
+  const [newSubItemTitle, setNewSubItemTitle] = useState('');
+  const [isAddingSubItem, setIsAddingSubItem] = useState(false);
+  const [openRelationModal, setOpenRelationModal] = useState(false);
+  const [attachDialogType, setAttachDialogType] = useState<'page' | 'paper' | 'link' | null>(null);
+
   const [completed, setCompleted] = useState(false);
   const [attachments, setAttachments] = useState<AttachCenterData>(EMPTY_ATTACHMENTS);
   const attachmentsRef = useRef<AttachCenterData>(EMPTY_ATTACHMENTS);
-  useEffect(() => { attachmentsRef.current = attachments; }, [attachments]);
+  useEffect(() => {
+    attachmentsRef.current = attachments;
+  }, [attachments]);
   const [commentCaretPosition, setCommentCaretPosition] = useState(0);
-  const initialSnapshotRef = useRef("");
-  const autosaveSignatureRef = useRef("");
+
+  const initialSnapshotRef = useRef('');
+  const autosaveSignatureRef = useRef('');
   const autosaveReadyRef = useRef(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevOpenRef = useRef(false);
   const prevCardIdRef = useRef<string | null>(null);
 
-  // Popover States
+  // Picker Popover States
   const [openStatePopover, setOpenStatePopover] = useState(false);
   const [openPriorityPopover, setOpenPriorityPopover] = useState(false);
   const [openMemberPopover, setOpenMemberPopover] = useState(false);
   const [openLabelPopover, setOpenLabelPopover] = useState(false);
-  const [openDatePopover, setOpenDatePopover] = useState(false);
+  const [openStartDatePopover, setOpenStartDatePopover] = useState(false);
+  const [openDueDatePopover, setOpenDueDatePopover] = useState(false);
   const [openParentPopover, setOpenParentPopover] = useState(false);
-  const [copiedGit, setCopiedGit] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const workItemId = card?.id || null;
   const currentUserId = currentUser?.id || null;
-  const isCurrentUserAssignee = Boolean(currentUserId && (assigneeId === currentUserId || assigneeIds.includes(currentUserId)));
+  const isCurrentUserAssignee = Boolean(
+    currentUserId && (assigneeId === currentUserId || assigneeIds.includes(currentUserId)),
+  );
   const canComment = Boolean(workItemId);
-  const { data: itemComments = [] } = useComments(open && workItemId ? workItemId : "");
-  const { data: itemActivity = [], error: activityError, isLoading: activityLoading } = useActivityLogs(open && workItemId ? workItemId : "");
-  const { data: fetchedAttachments } = useItemAttachments(open && workItemId ? workItemId : "");
-  const { data: fetchedRelationsData } = useRelations(open && workItemId ? workItemId : "");
+
+  const { data: itemComments = [] } = useComments(open && workItemId ? workItemId : '');
+  const {
+    data: itemActivity = [],
+    error: activityError,
+    isLoading: activityLoading,
+  } = useActivityLogs(open && workItemId ? workItemId : '');
+  const { data: fetchedAttachments } = useItemAttachments(open && workItemId ? workItemId : '');
+  const { data: fetchedRelationsData } = useRelations(open && workItemId ? workItemId : '');
+
   const createCommentMutation = useAddComment();
   const updateCommentMutation = useUpdateComment();
   const reactCommentMutation = useReactComment();
@@ -187,15 +240,20 @@ export function DetailModal({
   const subscribeMutation = useSubscribeItemMutation();
   const unsubscribeMutation = useUnsubscribeItemMutation();
 
-  const rawCard = card as (Item & {
-    archivedAt?: string | null;
-    creator?: { name?: string };
-    createdByName?: string;
-    subscribers?: string[];
-    completedAt?: string;
-  }) | null | undefined;
+  const rawCard = card as
+    | (Item & {
+        archivedAt?: string | null;
+        creator?: { name?: string };
+        createdByName?: string;
+        subscribers?: string[];
+        completedAt?: string;
+        parentWorkItem?: Partial<Item> & { id?: string; title?: string; identifier?: string };
+      })
+    | null
+    | undefined;
 
   const isArchived = Boolean(rawCard?.archivedAt);
+  const preservedTimeSpent = typeof card?.timeSpent === 'number' ? card.timeSpent : null;
 
   const subscriberList = useMemo(() => {
     const raw = rawCard?.subscriberIds || rawCard?.subscribers;
@@ -203,20 +261,30 @@ export function DetailModal({
   }, [rawCard]);
   const isSubscribed = Boolean(currentUserId && subscriberList.includes(currentUserId));
 
-  // Author & timestamps for metadata display
-  const authorName = rawCard?.author?.name || rawCard?.creator?.name || rawCard?.createdByName || currentUser?.name || 'Member';
-  const createdAtFormatted = formatMetaDate(rawCard?.createdAt) || formatMetaDate(new Date().toISOString());
+  const authorName =
+    rawCard?.author?.name ||
+    rawCard?.creator?.name ||
+    rawCard?.createdByName ||
+    currentUser?.name ||
+    'Member';
+  const createdAtFormatted = formatMetaDate(rawCard?.createdAt);
   const updatedAtFormatted = formatMetaDate(rawCard?.updatedAt);
   const descriptionLastEdited = getTimeAgo(rawCard?.updatedAt || rawCard?.createdAt);
 
-  const handleToggleSubscribe = async () => {
-    if (!workItemId || !currentProjectId || !currentUserId) return;
-    if (isSubscribed) {
-      await unsubscribeMutation.mutateAsync({ projectId: currentProjectId, workItemId });
-    } else {
-      await subscribeMutation.mutateAsync({ projectId: currentProjectId, workItemId });
+  const displayIdentifier = useMemo(
+    () => card?.identifier || ItemHelpers.resolveIdentifier(card),
+    [card],
+  );
+
+  const parentItem = useMemo<Item | null>(() => {
+    if (!parentId) return null;
+    const fromAvailable = availableItems.find((i) => i.id === parentId);
+    if (fromAvailable) return fromAvailable;
+    if (rawCard?.parentWorkItem && rawCard.parentWorkItem.id === parentId) {
+      return rawCard.parentWorkItem as Item;
     }
-  };
+    return null;
+  }, [parentId, availableItems, rawCard]);
 
   const defaultUnstartedColumnId = useMemo(() => {
     if (!Array.isArray(columns) || columns.length === 0) return 'todo';
@@ -230,66 +298,11 @@ export function DetailModal({
 
   const defaultCompletedColumnId = useMemo(() => {
     if (!Array.isArray(columns) || columns.length === 0) return 'done';
-    const completed =
+    const doneCol =
       columns.find((c) => c.group === 'completed') ||
       columns[columns.length - 1];
-    return completed ? resolveColumnId(completed) : 'done';
+    return doneCol ? resolveColumnId(doneCol) : 'done';
   }, [columns]);
-
-  const handleArchiveItem = async () => {
-    if (!workItemId) return;
-    await archiveItemMutation.mutateAsync(workItemId);
-    onOpenChange(false);
-  };
-
-  const handleRestoreItem = async () => {
-    if (!workItemId) return;
-    await restoreItemMutation.mutateAsync(workItemId);
-  };
-
-  const handleConvertSubItem = async (sub: SubItem, sIdx: number) => {
-    try {
-      await convertSubItemToRoot.mutateAsync({
-        id: sub.id,
-        itemId: sub.id,
-        workItemId: sub.id,
-        projectId: currentProjectId,
-      });
-      const updated = subItems.filter((_, i) => i !== sIdx);
-      setSubItems(updated);
-    } catch {}
-  };
-
-  // Keyboard Escape listener
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (
-          openStatePopover ||
-          openPriorityPopover ||
-          openMemberPopover ||
-          openLabelPopover ||
-          openDatePopover ||
-          openParentPopover
-        ) {
-          return;
-        }
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    open,
-    openStatePopover,
-    openPriorityPopover,
-    openMemberPopover,
-    openLabelPopover,
-    openDatePopover,
-    openParentPopover,
-    onOpenChange,
-  ]);
 
   useEffect(() => {
     if (!open) {
@@ -310,49 +323,49 @@ export function DetailModal({
     prevCardIdRef.current = currentId;
 
     const effectiveAssigneeIds = card
-      ? (Array.isArray(card.assigneeIds) && card.assigneeIds.length > 0
+      ? Array.isArray(card.assigneeIds) && card.assigneeIds.length > 0
         ? card.assigneeIds
         : Array.isArray(card.assignees) && card.assignees.length > 0
-        ? card.assignees.map((a: { id?: string }) => a.id).filter(Boolean)
-        : card.assigneeId
-        ? [card.assigneeId]
-        : card.assignee?.id
-        ? [card.assignee.id]
-        : [])
+          ? card.assignees.map((a: { id?: string }) => a.id).filter((id): id is string => Boolean(id))
+          : card.assigneeId
+            ? [card.assigneeId]
+            : card.assignee?.id
+              ? [card.assignee.id]
+              : []
       : [];
 
     if (card) {
-      setTitle(card.title ?? "");
-      setDescription(card.description || card.content || "");
-      setTimeSpent(typeof card?.timeSpent === 'number' ? card.timeSpent : null);
+      setTitle(card.title ?? '');
+      setDescription(card.description || card.content || '');
       setColumnId(card.columnId || firstColumnId);
       setRelations(card.relations || []);
-      setPriority(card.priority || "none");
+      setPriority(card.priority || 'none');
       setLabels(ItemHelpers.uniqueLabels(card.labels));
-      setDueDate(card.dueDate || "");
-      setStartDate(card.startDate || "");
+      setDueDate(card.dueDate || '');
+      setStartDate(card.startDate || '');
+      setMilestoneId(card.milestoneId ?? null);
       setParentId(card.parentId || null);
       setSubItems(
         Array.isArray(card.childWorkItems) && card.childWorkItems.length > 0
           ? card.childWorkItems
           : Array.isArray(card.subItems)
-          ? card.subItems
-          : []
+            ? card.subItems
+            : [],
       );
       setCompleted(card.completed || false);
       setAttachments(normalizeAttachments(card.attachments));
       setAssigneeIds(effectiveAssigneeIds);
       setAssigneeId(effectiveAssigneeIds[0] ?? null);
     } else {
-      setTitle("");
-      setDescription("");
-      setTimeSpent(null);
+      setTitle('');
+      setDescription('');
       setColumnId(firstColumnId);
       setRelations([]);
-      setPriority("none");
+      setPriority('none');
       setLabels([]);
-      setDueDate("");
-      setStartDate("");
+      setDueDate('');
+      setStartDate('');
+      setMilestoneId(null);
       setAssigneeId(null);
       setAssigneeIds([]);
       setParentId(null);
@@ -361,63 +374,84 @@ export function DetailModal({
       setAttachments(EMPTY_ATTACHMENTS);
     }
 
-    setCommentText("");
+    setCommentText('');
     setCommentCaretPosition(0);
-    setShowDetailActivity(false);
+    setNewSubItemTitle('');
+    setIsAddingSubItem(false);
+    setOpenRelationModal(false);
+    setAttachDialogType(null);
+
     initialSnapshotRef.current = ItemHelpers.createSnapshot({
-      title: card?.title || "",
-      content: card?.description || card?.content || "",
+      title: card?.title || '',
+      content: card?.description || card?.content || '',
       columnId: card?.columnId || firstColumnId,
       relations: card?.relations || [],
-      priority: card?.priority || "none",
-      dueDate: card?.dueDate || "",
-      startDate: card?.startDate || "",
+      priority: card?.priority || 'none',
+      dueDate: card?.dueDate || '',
+      startDate: card?.startDate || '',
       labels: Array.isArray(card?.labels)
-        ? ItemHelpers.uniqueLabels(card.labels as (string | { id?: string; name?: string; color?: string; [key: string]: unknown })[])
+        ? ItemHelpers.uniqueLabels(
+            card.labels as (string | { id?: string; name?: string; color?: string; [key: string]: unknown })[],
+          )
         : [],
       assigneeId: effectiveAssigneeIds[0] ?? null,
       assigneeIds: effectiveAssigneeIds,
-      parentId: card?.parentId || null,
+      parentId: card?.parentId ?? null,
       completed: card?.completed || false,
       attachments: normalizeAttachments(card?.attachments),
-      timeSpent: typeof card?.timeSpent === 'number' ? card.timeSpent : null,
+      timeSpent: preservedTimeSpent,
     });
     autosaveSignatureRef.current = initialSnapshotRef.current;
     autosaveReadyRef.current = false;
-  }, [open, card, firstColumnId]);
+  }, [open, card, firstColumnId, preservedTimeSpent]);
 
   useEffect(() => {
-    if (fetchedAttachments) {
-      const normalized = normalizeAttachments(fetchedAttachments);
-      setAttachments(normalized);
-      if (initialSnapshotRef.current) {
-        try {
-          const parsed = JSON.parse(initialSnapshotRef.current) as Record<string, unknown>;
-          parsed.attachments = normalized;
-          initialSnapshotRef.current = JSON.stringify(parsed);
-          autosaveSignatureRef.current = initialSnapshotRef.current;
-        } catch {}
+    if (!open || !card || card.id !== prevCardIdRef.current) return;
+    if (Array.isArray(card.childWorkItems)) {
+      setSubItems(card.childWorkItems);
+    }
+  }, [open, card]);
+
+  useEffect(() => {
+    if (!open) return;
+    autoResizeTextarea(titleTextareaRef.current);
+  }, [open, title]);
+
+  useEffect(() => {
+    if (!fetchedAttachments) return;
+    const normalized = normalizeAttachments(fetchedAttachments);
+    setAttachments(normalized);
+    if (initialSnapshotRef.current) {
+      let parsed: Record<string, unknown> | null = null;
+      try {
+        parsed = JSON.parse(initialSnapshotRef.current) as Record<string, unknown>;
+      } catch (_err) {
+        // Ignore malformed snapshot JSON
+      }
+      if (parsed) {
+        parsed.attachments = normalized;
+        initialSnapshotRef.current = JSON.stringify(parsed);
+        autosaveSignatureRef.current = initialSnapshotRef.current;
       }
     }
   }, [fetchedAttachments]);
 
   useEffect(() => {
-    if (fetchedRelationsData) {
-      const rawList: Relation[] = Array.isArray(fetchedRelationsData)
-        ? fetchedRelationsData
-        : Array.isArray((fetchedRelationsData as { relations?: Relation[] }).relations)
+    if (!fetchedRelationsData) return;
+    const rawList: Relation[] = Array.isArray(fetchedRelationsData)
+      ? fetchedRelationsData
+      : Array.isArray((fetchedRelationsData as { relations?: Relation[] }).relations)
         ? (fetchedRelationsData as { relations: Relation[] }).relations
         : [];
-      const mappedRelations: Relation[] = rawList.map((r: Relation) => ({
-        id: r.id,
-        type: r.type,
-        targetId: r.targetWorkItemId || r.targetId || r.targetWorkItem?.id,
-        targetWorkItemId: r.targetWorkItemId || r.targetWorkItem?.id,
-        targetTitle: r.targetWorkItem?.title || r.targetTitle,
-        targetIdentifier: r.targetWorkItem?.identifier || r.targetIdentifier,
-      }));
-      setRelations(mappedRelations);
-    }
+    const mappedRelations: Relation[] = rawList.map((r: Relation) => ({
+      id: r.id,
+      type: r.type,
+      targetId: r.targetWorkItemId || r.targetId || r.targetWorkItem?.id,
+      targetWorkItemId: r.targetWorkItemId || r.targetWorkItem?.id,
+      targetTitle: r.targetWorkItem?.title || r.targetTitle,
+      targetIdentifier: r.targetWorkItem?.identifier || r.targetIdentifier,
+    }));
+    setRelations(mappedRelations);
   }, [fetchedRelationsData]);
 
   const currentPayload = useMemo<ItemMutationInput>(() => {
@@ -430,13 +464,14 @@ export function DetailModal({
       priority,
       dueDate: dueDate || null,
       startDate: startDate || null,
+      milestoneId: milestoneId ?? null,
       labels,
       assigneeId: assigneeIds[0] ?? assigneeId ?? null,
       assigneeIds,
       completed,
       attachments,
-      parentId: parentId || undefined,
-      timeSpent: timeSpent !== null && !isNaN(timeSpent) ? timeSpent : null,
+      parentId: parentId ?? null,
+      timeSpent: preservedTimeSpent,
     };
   }, [
     title,
@@ -445,6 +480,7 @@ export function DetailModal({
     relations,
     priority,
     dueDate,
+    milestoneId,
     startDate,
     labels,
     assigneeId,
@@ -452,7 +488,7 @@ export function DetailModal({
     completed,
     attachments,
     parentId,
-    timeSpent,
+    preservedTimeSpent,
   ]);
 
   const hasUnsavedChanges = useMemo(() => {
@@ -460,11 +496,52 @@ export function DetailModal({
     return ItemHelpers.createSnapshot(currentPayload) !== initialSnapshotRef.current;
   }, [open, currentPayload]);
 
-  const safeSave = useCallback((payload: ItemMutationInput) => {
-    if (isReadOnly) return;
-    if (!workItemId && !payload.title?.trim()) return;
-    onSave(payload);
-  }, [isReadOnly, workItemId, onSave]);
+  const safeSave = useCallback(
+    (payload: ItemMutationInput, explicitItemId?: string) => {
+      if (isReadOnly) return;
+      const targetId = explicitItemId ?? (workItemId || undefined);
+      if (!targetId && !payload.title?.trim()) return;
+      onSave(payload, targetId);
+    },
+    [isReadOnly, workItemId, onSave],
+  );
+
+  const latestSaveContextRef = useRef({
+    workItemId,
+    isReadOnly,
+    hasUnsavedChanges,
+    currentPayload,
+  });
+  useEffect(() => {
+    latestSaveContextRef.current = {
+      workItemId,
+      isReadOnly,
+      hasUnsavedChanges,
+      currentPayload,
+    };
+  }, [workItemId, isReadOnly, hasUnsavedChanges, currentPayload]);
+
+  const flushPendingSave = useCallback(() => {
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    const ctx = latestSaveContextRef.current;
+    if (!ctx.workItemId || ctx.isReadOnly || !ctx.hasUnsavedChanges) {
+      setIsAutosaving(false);
+      return;
+    }
+    const payloadSnapshot = ItemHelpers.createSnapshot(ctx.currentPayload);
+    if (payloadSnapshot === autosaveSignatureRef.current || !ctx.currentPayload.title?.trim()) {
+      setIsAutosaving(false);
+      return;
+    }
+    autosaveSignatureRef.current = payloadSnapshot;
+    initialSnapshotRef.current = payloadSnapshot;
+    const { relations: _relations, attachments: _attachments, ...fieldPayload } = ctx.currentPayload;
+    onSave(fieldPayload, ctx.workItemId);
+    setIsAutosaving(false);
+  }, [onSave]);
 
   useEffect(() => {
     if (!open || isReadOnly || !workItemId) return;
@@ -486,20 +563,78 @@ export function DetailModal({
     }
 
     setIsAutosaving(true);
+    const activeId = workItemId;
     const timer = setTimeout(() => {
+      autosaveTimerRef.current = null;
+      if (!currentPayload.title?.trim()) {
+        setIsAutosaving(false);
+        return;
+      }
       autosaveSignatureRef.current = payloadSnapshot;
       initialSnapshotRef.current = payloadSnapshot;
-      // Exclude relations and attachments from field autosave for existing items to prevent race conditions with dedicated mutations
       const { relations: _relations, attachments: _attachments, ...fieldPayload } = currentPayload;
-      safeSave(fieldPayload);
+      safeSave(fieldPayload, activeId);
       setIsAutosaving(false);
     }, 400);
+    autosaveTimerRef.current = timer;
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (autosaveTimerRef.current === timer) {
+        autosaveTimerRef.current = null;
+      }
+    };
   }, [open, hasUnsavedChanges, currentPayload, isReadOnly, safeSave, workItemId]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
+    flushPendingSave();
     onOpenChange(false);
+  }, [flushPendingSave, onOpenChange]);
+
+  const handleNavigateToItem = useCallback(
+    (targetItem: Item) => {
+      if (!onSelectItem || !targetItem?.id || targetItem.id === workItemId) return;
+      flushPendingSave();
+      onSelectItem(targetItem);
+    },
+    [onSelectItem, workItemId, flushPendingSave],
+  );
+
+  const handleToggleSubscribe = async () => {
+    if (!workItemId || !currentProjectId || !currentUserId) return;
+    if (isSubscribed) {
+      await unsubscribeMutation.mutateAsync({ projectId: currentProjectId, workItemId });
+    } else {
+      await subscribeMutation.mutateAsync({ projectId: currentProjectId, workItemId });
+    }
+  };
+
+  const handleArchiveItem = async () => {
+    if (!workItemId) return;
+    flushPendingSave();
+    await archiveItemMutation.mutateAsync(workItemId);
+    onOpenChange(false);
+  };
+
+  const handleRestoreItem = async () => {
+    if (!workItemId) return;
+    await restoreItemMutation.mutateAsync(workItemId);
+  };
+
+  const handleConvertSubItem = async (sub: SubItem, sIdx: number) => {
+    if (!sub.id || String(sub.id).startsWith('sub_')) return;
+    try {
+      await convertSubItemToRoot.mutateAsync({
+        id: sub.id,
+        itemId: sub.id,
+        workItemId: sub.id,
+        projectId: currentProjectId,
+      });
+    } catch (_err) {
+      // Mutation error toast is handled by useConvertSubItemToRoot
+      return;
+    }
+    setSubItems((prev) => prev.filter((_, i) => i !== sIdx));
   };
 
   const handleColumnChange = (newColId: string) => {
@@ -524,17 +659,16 @@ export function DetailModal({
   };
 
   const handleCopyIdentifier = () => {
-    if (card?.identifier) {
-      copyItemText(card.identifier, `Copied identifier: ${card.identifier}`);
-      setCopiedIdentifier(true);
-      setTimeout(() => setCopiedIdentifier(false), 2000);
-    }
+    if (!displayIdentifier) return;
+    copyItemText(displayIdentifier, `Copied identifier: ${displayIdentifier}`);
+    setCopiedIdentifier(true);
+    setTimeout(() => setCopiedIdentifier(false), 2000);
   };
 
   const handleCopyGitBranch = () => {
     const branchName = ItemHelpers.formatGitBranch({
       title: title || card?.title,
-      identifier: card?.identifier,
+      identifier: displayIdentifier || undefined,
     });
     copyItemText(branchName, `Copied git branch: ${branchName}`);
     setCopiedGit(true);
@@ -542,48 +676,50 @@ export function DetailModal({
   };
 
   const handleCopyLink = () => {
-    if (typeof window !== 'undefined') {
-      const origin = window.location.origin;
-      const permalink = currentProjectId
-        ? `${origin}/projects/${currentProjectId}/work-items?itemId=${card?.identifier || card?.id || ''}`
-        : window.location.href;
-      copyItemText(permalink, 'Copied link to clipboard');
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }
+    if (typeof window === 'undefined') return;
+    const origin = window.location.origin;
+    const permalink = currentProjectId
+      ? `${origin}/projects/${currentProjectId}/work-items?itemId=${displayIdentifier || card?.id || ''}`
+      : window.location.href;
+    copyItemText(permalink, 'Copied link to clipboard');
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  // Sub-item quick actions
   const handleAddSubItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSubItemTitle.trim()) return;
     const itemTitle = newSubItemTitle.trim();
-    setNewSubItemTitle("");
+    setNewSubItemTitle('');
 
     if (workItemId) {
+      let res: ({ subItem?: SubItem; workItem?: SubItem; item?: SubItem } & Partial<SubItem>) | null = null;
       try {
-        const res = (await createSubItemMutation.mutateAsync({
+        res = (await createSubItemMutation.mutateAsync({
           id: workItemId,
           itemId: workItemId,
-          workItemId: workItemId,
+          workItemId,
           projectId: currentProjectId,
           title: itemTitle,
           columnId: defaultUnstartedColumnId,
         })) as { subItem?: SubItem; workItem?: SubItem; item?: SubItem } & Partial<SubItem>;
-        const created = (res?.subItem || res?.workItem || res?.item || res) as Partial<SubItem>;
-        const newSub: SubItem = {
-          id: created.id || `sub_${Date.now()}`,
-          title: created.title || itemTitle,
-          identifier: created.identifier,
-          columnId: created.columnId || defaultUnstartedColumnId,
-          completed: created.completed || false,
-          rank: created.rank || subItems.length,
-          assigneeId: created.assigneeId || null,
-          assignee: created.assignee || null,
-          dueDate: created.dueDate || null,
-        };
-        setSubItems((prev) => [...prev, newSub]);
-      } catch {}
+      } catch (_err) {
+        // Mutation error toast is handled by useCreateSubItem
+        return;
+      }
+      const created = (res?.subItem || res?.workItem || res?.item || res || {}) as Partial<SubItem>;
+      const newSub: SubItem = {
+        id: created.id || `sub_${Date.now()}`,
+        title: created.title || itemTitle,
+        identifier: created.identifier,
+        columnId: created.columnId || defaultUnstartedColumnId,
+        completed: created.completed || false,
+        rank: created.rank || subItems.length,
+        assigneeId: created.assigneeId || null,
+        assignee: created.assignee || null,
+        dueDate: created.dueDate || null,
+      };
+      setSubItems((prev) => [...prev, newSub]);
     } else {
       const newSub: SubItem = {
         id: `sub_${Date.now()}`,
@@ -595,19 +731,24 @@ export function DetailModal({
       setSubItems((prev) => [...prev, newSub]);
       notifySubItemAdded();
     }
+    requestAnimationFrame(() => subItemInputRef.current?.focus());
   };
 
   const updateAttachmentsAndSave = useCallback(
     (updater: (prev: AttachCenterData) => AttachCenterData) => {
-      const updated = updater(attachmentsRef.current); attachmentsRef.current = updated;
+      const updated = updater(attachmentsRef.current);
+      attachmentsRef.current = updated;
       setAttachments(updated);
       const nextPayload = { ...currentPayload, attachments: updated };
       const nextSnap = ItemHelpers.createSnapshot(nextPayload);
       initialSnapshotRef.current = nextSnap;
       autosaveSignatureRef.current = nextSnap;
-      safeSave(nextPayload);
+      safeSave(nextPayload, workItemId || undefined);
+      if (workItemId) {
+        invalidateAttachments(workItemId);
+      }
     },
-    [currentPayload, safeSave],
+    [currentPayload, safeSave, workItemId, invalidateAttachments],
   );
 
   const {
@@ -615,7 +756,8 @@ export function DetailModal({
     handleDetachPage,
     handleAttachPaper,
     handleDetachPaper,
-    handleAttachFile, handleAttachFiles,
+    handleAttachFile,
+    handleAttachFiles,
     handleDetachFile,
     handleAttachLink,
     handleDetachLink,
@@ -626,11 +768,10 @@ export function DetailModal({
     [updateAttachmentsAndSave],
   );
 
-  // Comment Actions
   const handleSaveComment = (text: string) => {
     if (!workItemId || !text.trim()) return;
     createCommentMutation.mutate({ id: workItemId, itemId: workItemId, workItemId, content: text.trim() });
-    setCommentText("");
+    setCommentText('');
   };
 
   const handleUpdateComment = (commentId: string, content: string) => {
@@ -648,186 +789,205 @@ export function DetailModal({
     reactCommentMutation.mutate({ id: workItemId, itemId: workItemId, workItemId, commentId, emoji });
   };
 
+  const doneSubItemsCount = useMemo(
+    () =>
+      subItems.filter((s: SubItem) =>
+        Boolean(s.completed || s.stateGroup === 'completed' || s.state?.group === 'completed' || s.columnId === 'done'),
+      ).length,
+    [subItems],
+  );
+
   const progressRollup = useMemo(() => {
     return ItemHelpers.calculateProgressRollup(subItems);
   }, [subItems]);
 
-  const visibleActivities = useMemo(
-    () => buildActivityEntries(itemComments, itemActivity),
-    [itemComments, itemActivity],
+  const totalAttachmentsCount = useMemo(
+    () => ItemHelpers.countAttachments(attachments),
+    [attachments],
   );
 
-  // Modern Action Button Style
-  const actionBtnClass =
-    'h-8 px-2.5 text-12 font-medium rounded-md bg-background hover:bg-muted text-foreground border border-border flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 relative before:absolute before:-inset-1 md:before:hidden';
+  const visibleActivities = useMemo(
+    () => buildActivityEntries(itemComments, itemActivity, currentUserId),
+    [itemComments, itemActivity, currentUserId],
+  );
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const { data: projectLabelsData } = useLabelsQuery(currentProjectId, 'work_item', {
+    enabled: Boolean(currentProjectId) && open,
+  });
+  const resolvedLabels = useMemo(() => {
+    const list = Array.isArray(projectLabelsData)
+      ? projectLabelsData
+      : (projectLabelsData as { labels?: Array<{ id: string; name: string; color?: string | null }> } | undefined)
+          ?.labels ?? [];
+    const byId = new Map(list.map((l) => [l.id, l]));
+    return labels
+      .map((entry: string | { id?: string; name?: string; color?: string | null }) => {
+        if (typeof entry === 'string') return byId.get(entry) ?? null;
+        return entry?.id ? (byId.get(entry.id) ?? entry) : null;
+      })
+      .filter((l): l is { id: string; name: string; color?: string | null } => Boolean(l && l.name));
+  }, [projectLabelsData, labels]);
 
-  if (!open || !mounted) return null;
+  const showSubItemsCard = subItems.length > 0 || isAddingSubItem;
 
-  // View Mode container classes
-  const isSidePeek = viewMode === 'side_peek';
-  const isFullScreen = viewMode === 'full_screen';
-  const isModal = viewMode === 'modal';
-
-  const modalContent = (
-    <>
-      {/* Backdrop for Side Peek & Modal */}
-      {!isFullScreen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-150"
-          onClick={handleClose}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Main Drawer / Modal Container */}
-      <div
-        className={cn(
-          "z-50 bg-background text-foreground flex flex-col overflow-hidden border-border",
-          isSidePeek && "fixed inset-y-0 right-0 w-full sm:w-[680px] md:w-[760px] lg:w-[840px] xl:w-[900px] border-l shadow-raised-200 animate-in slide-in-from-right duration-200",
-          isFullScreen && "fixed inset-0 w-full h-full animate-in fade-in duration-150",
-          isModal && "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-w-[900px] max-h-[88vh] rounded-lg border shadow-raised-200 animate-in zoom-in-95 duration-150"
-        )}
-        role="dialog"
-        aria-modal="true"
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          handleClose();
+        } else {
+          onOpenChange(true);
+        }
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="w-[calc(100vw-1.5rem)] sm:w-[94vw] max-w-[calc(100vw-1.5rem)] sm:max-w-[1100px] h-[90dvh] sm:h-[min(86dvh,820px)] p-0 gap-0 rounded-md border border-border overflow-hidden bg-background flex flex-col shadow-raised-200"
       >
+        <DialogTitle className="sr-only">{title || 'Work item details'}</DialogTitle>
+        <DialogDescription className="sr-only">
+          Edit work item title, description, properties, sub-items, relations, attachments, and activity
+        </DialogDescription>
+
         {/* Top Header Bar */}
-        <div className="flex items-center justify-between px-3.5 sm:px-4 py-2 border-b border-border bg-background shrink-0 min-h-[46px]">
-          {/* Left Controls: Collapse, View Mode, Breadcrumb */}
-          <div className="flex items-center gap-1 min-w-0">
-            {/* Close / Collapse Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 rounded-md text-foreground hover:bg-muted cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-              onClick={handleClose}
-              title={isSidePeek ? "Close side drawer (Esc)" : "Close (Esc)"}
-            >
-              {isSidePeek ? (
-                <ArrowRight className="size-4 shrink-0" />
-              ) : (
-                <X className="size-4 shrink-0" />
-              )}
-            </Button>
+        <div className="flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 h-12 border-b border-border bg-background shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+            {project?.name && (
+              <>
+                <span className="truncate max-w-[96px] sm:max-w-[160px] text-12 text-muted-foreground select-none">
+                  {project.name}
+                </span>
+                <span className="text-12 text-muted-foreground/50 select-none shrink-0">/</span>
+              </>
+            )}
 
-            {/* View Mode Toggle: Fullscreen */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 rounded-md text-foreground hover:bg-muted cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-              onClick={() => setViewMode(isFullScreen ? 'side_peek' : 'full_screen')}
-              title={isFullScreen ? "Exit full screen" : "Full screen"}
-            >
-              {isFullScreen ? (
-                <Minimize2 className="size-3.5 shrink-0" />
-              ) : (
-                <Maximize2 className="size-3.5 shrink-0" />
-              )}
-            </Button>
+            {parentItem && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateToItem(parentItem)}
+                  disabled={!onSelectItem}
+                  title={`Open parent: ${parentItem.title || ''}`}
+                  className={cn(
+                    'truncate max-w-[96px] sm:max-w-[150px] px-1.5 py-0.5 rounded font-mono text-11 text-muted-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    onSelectItem && 'hover:text-foreground hover:bg-muted cursor-pointer',
+                  )}
+                >
+                  {parentItem.identifier || ItemHelpers.resolveIdentifier(parentItem) || parentItem.title}
+                </button>
+                <span className="text-12 text-muted-foreground/50 select-none shrink-0">/</span>
+              </>
+            )}
 
-            {/* View Mode Toggle: Side Peek vs Modal */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "size-7 rounded-md text-foreground hover:bg-muted cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring",
-                isSidePeek && "bg-muted"
-              )}
-              onClick={() => setViewMode(isSidePeek ? 'modal' : 'side_peek')}
-              title={isSidePeek ? "Switch to center modal" : "Switch to side drawer"}
-            >
-              <PanelRight className="size-3.5 shrink-0" />
-            </Button>
-
-            <div className="h-3.5 w-px bg-border mx-1 shrink-0" />
-
-            {/* Identifier Pill */}
-            {card?.identifier && (
+            {displayIdentifier && (
               <button
                 type="button"
                 onClick={handleCopyIdentifier}
-                className="font-mono text-11 font-medium text-foreground px-2 py-0.5 rounded-sm border border-border bg-muted hover:bg-muted/80 transition-colors cursor-pointer flex items-center gap-1 shrink-0 truncate max-w-[140px] relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-                title="Click to copy identifier"
+                title="Copy identifier"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-muted/60 hover:bg-muted font-mono text-11 font-medium text-foreground transition-colors cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                {copiedIdentifier ? (
-                  <Check className="size-3 text-foreground shrink-0" />
-                ) : null}
-                <span>{card.identifier}</span>
+                <span>{displayIdentifier}</span>
+                {copiedIdentifier && <Check className="size-3 text-foreground shrink-0" />}
               </button>
             )}
 
             {isArchived && (
-              <span className="px-1.5 py-0.5 rounded-md text-10 font-medium bg-muted text-foreground border border-border shrink-0">
+              <span className="px-1.5 py-0.5 rounded-sm text-10 font-medium bg-muted text-muted-foreground border border-border shrink-0">
                 Archived
               </span>
             )}
           </div>
 
-          {/* Right Controls: Subscribe, Copy Branch, Copy Link, More Actions */}
           <div className="flex items-center gap-1 shrink-0">
-            {/* Subscribe toggle button */}
-            {currentUserId && workItemId && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleToggleSubscribe}
-                className="h-8 px-2.5 text-12 text-foreground hover:bg-muted cursor-pointer flex items-center gap-1.5 relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-                title={isSubscribed ? "Unsubscribe from notifications" : "Subscribe to notifications"}
-              >
-                {isSubscribed ? (
-                  <BellOff className="size-3.5 text-foreground shrink-0" />
-                ) : (
-                  <Bell className="size-3.5 shrink-0 text-foreground" />
-                )}
-                <span className="hidden md:inline text-11">
-                  {isSubscribed ? "Subscribed" : "Subscribe"}
-                </span>
-              </Button>
+            {isAutosaving && (
+              <span className="inline-flex items-center gap-1 px-2 text-11 text-muted-foreground select-none">
+                <Loader2 className="size-3 animate-spin shrink-0" />
+                <span className="hidden sm:inline">Saving...</span>
+              </span>
             )}
 
-            {/* Copy Link */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleCopyLink}
-              className="size-7 rounded-md text-foreground hover:bg-muted cursor-pointer shrink-0 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-              title={copiedLink ? "Copied link!" : "Copy link to work item"}
-              aria-label="Copy link to work item"
-            >
-              {copiedLink ? <Check className="size-3.5 text-foreground shrink-0" /> : <Link2 className="size-3.5 shrink-0" />}
-            </Button>
-
-            {/* More actions dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-7 rounded-md text-foreground hover:bg-muted cursor-pointer outline-none shrink-0 relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+                  className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none shrink-0 focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label="More actions"
                 >
-                  <MoreHorizontal className="size-3.5 shrink-0" />
+                  <MoreHorizontal className="size-4 shrink-0" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52 rounded-md border border-border p-1 z-100 bg-popover shadow-overlay">
-                <DropdownMenuItem onClick={handleCopyGitBranch} className="rounded-md py-1.5 text-xs text-foreground cursor-pointer">
-                  <GitBranch className="mr-2 size-3.5 shrink-0 text-foreground" />
-                  <span>{copiedGit ? "Copied branch!" : "Copy git branch"}</span>
+                <DropdownMenuItem
+                  onClick={handleCopyLink}
+                  className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                >
+                  {copiedLink ? (
+                    <Check className="mr-2 size-3.5 shrink-0 text-foreground" />
+                  ) : (
+                    <Link2 className="mr-2 size-3.5 shrink-0 text-foreground" />
+                  )}
+                  <span>{copiedLink ? 'Copied link!' : 'Copy link'}</span>
                 </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={handleCopyGitBranch}
+                  className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                >
+                  {copiedGit ? (
+                    <Check className="mr-2 size-3.5 shrink-0 text-foreground" />
+                  ) : (
+                    <GitBranch className="mr-2 size-3.5 shrink-0 text-foreground" />
+                  )}
+                  <span>{copiedGit ? 'Copied branch!' : 'Copy git branch'}</span>
+                </DropdownMenuItem>
+
+                {workItemId && currentProjectId && currentUserId && (
+                  <DropdownMenuItem
+                    onClick={handleToggleSubscribe}
+                    disabled={subscribeMutation.isPending || unsubscribeMutation.isPending}
+                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                  >
+                    {isSubscribed ? (
+                      <BellOff className="mr-2 size-3.5 shrink-0 text-foreground" />
+                    ) : (
+                      <Bell className="mr-2 size-3.5 shrink-0 text-foreground" />
+                    )}
+                    <span>{isSubscribed ? 'Unsubscribe' : 'Subscribe'}</span>
+                  </DropdownMenuItem>
+                )}
+
+                {currentUserId && !isReadOnly && (
+                  <DropdownMenuItem
+                    onClick={isCurrentUserAssignee ? handleLeaveItem : handleJoinItem}
+                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                  >
+                    {isCurrentUserAssignee ? (
+                      <UserMinus className="mr-2 size-3.5 shrink-0 text-foreground" />
+                    ) : (
+                      <UserPlus className="mr-2 size-3.5 shrink-0 text-foreground" />
+                    )}
+                    <span>{isCurrentUserAssignee ? 'Leave work item' : 'Join work item'}</span>
+                  </DropdownMenuItem>
+                )}
+
                 {!isReadOnly && onDuplicate && (
-                  <DropdownMenuItem onClick={onDuplicate} className="rounded-md py-1.5 text-xs text-foreground cursor-pointer">
+                  <DropdownMenuItem
+                    onClick={onDuplicate}
+                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                  >
                     <Copy className="mr-2 size-3.5 shrink-0 text-foreground" />
                     <span>Duplicate</span>
                   </DropdownMenuItem>
                 )}
+
                 {!isReadOnly && workItemId && (
                   <DropdownMenuItem
                     onClick={isArchived ? handleRestoreItem : handleArchiveItem}
-                    className="rounded-md py-1.5 text-xs text-foreground cursor-pointer"
+                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
                   >
                     {isArchived ? (
                       <>
@@ -842,322 +1002,241 @@ export function DetailModal({
                     )}
                   </DropdownMenuItem>
                 )}
-                {currentUserId && (
-                  <DropdownMenuItem
-                    onClick={isCurrentUserAssignee ? handleLeaveItem : handleJoinItem}
-                    className="rounded-md py-1.5 text-xs text-foreground cursor-pointer"
-                  >
-                    {isCurrentUserAssignee ? (
-                      <UserMinus className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    ) : (
-                      <UserPlus className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    )}
-                    <span>{isCurrentUserAssignee ? "Leave work item" : "Join work item"}</span>
-                  </DropdownMenuItem>
-                )}
+
                 {!isReadOnly && onDelete && (
-                  <DropdownMenuItem
-                    onClick={onDelete}
-                    className="rounded-md py-1.5 text-xs text-foreground hover:bg-muted cursor-pointer"
-                  >
-                    <Trash2 className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    <span>Delete work item</span>
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuSeparator className="my-1" />
+                    <DropdownMenuItem
+                      onClick={onDelete}
+                      className="rounded-md py-1.5 text-12 text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
+                    >
+                      <Trash2 className="mr-2 size-3.5 shrink-0 text-destructive" />
+                      <span>Delete work item</span>
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 focus-visible:ring-1 focus-visible:ring-ring"
+              onClick={handleClose}
+              title="Close (Esc)"
+              aria-label="Close details"
+            >
+              <X className="size-4 shrink-0" />
+            </Button>
           </div>
         </div>
 
-        {/* Scrollable Main Body Content */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0">
-          <div className="px-4 sm:px-7 py-4 sm:py-6 space-y-6 max-w-4xl mx-auto">
-            
-            {/* Title Section */}
-            <div className="space-y-1">
-              <input
+        {/* Two-Pane Body: Left Workspace Stream + Right Properties Inspector */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-border overflow-y-auto lg:overflow-hidden">
+          {/* LEFT WORKSPACE STREAM */}
+          <div className="shrink-0 lg:shrink lg:flex-1 min-w-0 lg:overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4 bg-background">
+            {/* 1. Title & Description (CreateModal editor style) */}
+            <div className="space-y-3">
+              <Textarea
+                ref={titleTextareaRef}
+                rows={1}
                 value={title}
                 maxLength={255}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  autoResizeTextarea(e.currentTarget);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    descriptionTextareaRef.current?.focus();
+                  }
+                }}
                 placeholder="Work item title"
                 aria-label="Work item title"
                 disabled={isReadOnly}
-                className="w-full text-16 sm:text-lg font-semibold text-foreground outline-none bg-transparent placeholder:text-muted-foreground/60 border-none p-0 focus:ring-0 tracking-tight"
+                className="w-full min-h-0 resize-none overflow-hidden rounded-md border border-transparent hover:border-border focus:border-border bg-transparent focus:bg-background px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring tracking-tight transition-colors"
               />
-            </div>
 
-            {/* Properties Section - Academic Library Inspector Style */}
-            <div className="border-b border-border/60 pb-3">
-              <button
-                type="button"
-                onClick={() => setShowProperties((prev) => !prev)}
-                className="flex items-center justify-between w-full h-8 select-none transition-colors group cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
-              >
-                <span className="text-12 font-medium text-foreground tracking-tight">Properties</span>
-                <div className="flex items-center gap-1">
-                  {showProperties ? (
-                    <ChevronDown className="size-3.5 text-foreground shrink-0" />
-                  ) : (
-                    <ChevronRight className="size-3.5 text-foreground shrink-0" />
-                  )}
-                </div>
-              </button>
-              {showProperties && (
-                <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                  {/* Left Column: Workflow State */}
-                  <div className="space-y-2">
-                    {/* Status */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Status</span>
-                      <div className="flex items-center min-w-0">
-                        <StatePicker
-                          open={openStatePopover}
-                          onOpenChange={setOpenStatePopover}
-                          columnId={columnId}
-                          setColumnId={handleColumnChange}
-                          columns={columns}
-                          actionBtnClass={actionBtnClass}
-                          isReadOnly={isReadOnly}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Priority */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Priority</span>
-                      <div className="flex items-center min-w-0">
-                        <PriorityPicker
-                          open={openPriorityPopover}
-                          onOpenChange={setOpenPriorityPopover}
-                          priority={priority}
-                          setPriority={(p) => {
-                            setPriority(p);
-                            safeSave({ ...currentPayload, priority: p });
-                          }}
-                          actionBtnClass={actionBtnClass}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Assignees */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Assignees</span>
-                      <div className="flex items-center min-w-0">
-                        <MemberPicker
-                          open={openMemberPopover}
-                          onOpenChange={setOpenMemberPopover}
-                          assigneeId={assigneeId}
-                          setAssigneeId={(id) => {
-                            setAssigneeId(id);
-                            safeSave({ ...currentPayload, assigneeId: id });
-                          }}
-                          assigneeIds={assigneeIds}
-                          setAssigneeIds={(ids) => {
-                            setAssigneeIds(ids);
-                            setAssigneeId(ids[0] ?? null);
-                            safeSave({
-                              ...currentPayload,
-                              assigneeIds: ids,
-                              assigneeId: ids[0] ?? null,
-                            });
-                          }}
-                          isMulti={true}
-                          members={members}
-                          actionBtnClass={actionBtnClass}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Dates */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Dates</span>
-                      <div className="flex items-center min-w-0">
-                        <RangeDatePicker
-                          open={openDatePopover}
-                          onOpenChange={setOpenDatePopover}
-                          startDate={startDate}
-                          dueDate={dueDate}
-                          onApplyDates={(data) => {
-                            setStartDate(data.startDate || "");
-                            setDueDate(data.dueDate || "");
-                            safeSave({
-                              ...currentPayload,
-                              startDate: data.startDate,
-                              dueDate: data.dueDate,
-                            });
-                          }}
-                          actionBtnClass={actionBtnClass}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column: Hierarchy & Attributes */}
-                  <div className="space-y-2">
-                    {/* Parent Item */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Parent</span>
-                      <div className="flex items-center min-w-0">
-                        <ParentPicker
-                          open={openParentPopover}
-                          currentItemId={workItemId}
-                          onOpenChange={setOpenParentPopover}
-                          parentId={parentId}
-                          setParentId={(pId) => {
-                            setParentId(pId);
-                            safeSave({ ...currentPayload, parentId: pId || undefined });
-                          }}
-                          items={availableItems}
-                          actionBtnClass={actionBtnClass}
-                          isReadOnly={isReadOnly}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Labels */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Labels</span>
-                      <div className="flex items-center min-w-0">
-                        <LabelPicker
-                          open={openLabelPopover}
-                          onOpenChange={setOpenLabelPopover}
-                          labels={labels}
-                          setLabels={(l) => {
-                            const updated = typeof l === 'function' ? l(labels) : l;
-                            setLabels(updated);
-                            safeSave({ ...currentPayload, labels: updated });
-                          }}
-                          actionBtnClass={actionBtnClass}
-                          isReadOnly={isReadOnly}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Time Spent */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8">
-                      <span className="text-muted-foreground text-11 font-medium select-none">Time Spent</span>
-                      <div className="flex items-center gap-1.5">
-                        <Input
-                          type="number"
-                          min={0}
-                          step={0.5}
-                          aria-label="Time spent in hours"
-                          disabled={isReadOnly}
-                          value={timeSpent ?? ''}
-                          placeholder="0"
-                          onChange={(e) => {
-                            const val = e.target.value === '' ? null : parseFloat(e.target.value);
-                            setTimeSpent(val);
-                            safeSave({ ...currentPayload, timeSpent: val });
-                          }}
-                          className="h-8 w-20 text-xs px-2 text-right font-mono text-foreground bg-background border-border"
-                        />
-                        <span className="text-11 text-muted-foreground select-none">hrs</span>
-                      </div>
-                    </div>
-
-                    {/* Audit Info */}
-                    <div className="grid grid-cols-[84px_1fr] items-center gap-2 h-8 text-11 text-muted-foreground">
-                      <span className="font-medium select-none">Audit</span>
-                      <div className="flex items-center gap-1.5 text-foreground truncate min-w-0">
-                        <span className="truncate">Created by <span className="font-medium">{authorName}</span></span>
-                        {createdAtFormatted && (
-                          <span className="font-mono text-10 text-muted-foreground tabular-nums shrink-0">• {createdAtFormatted}</span>
-                        )}
-                        {updatedAtFormatted && (
-                          <span className="font-mono text-10 text-muted-foreground tabular-nums shrink-0">• Updated {updatedAtFormatted}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Description Section */}
-            <div className="space-y-2">
-              <textarea
+              <Textarea
+                ref={descriptionTextareaRef}
                 value={description}
                 aria-label="Work item description"
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                }}
-                placeholder="Add a detailed description..."
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Add description, notes, or acceptance criteria..."
                 disabled={isReadOnly}
-                rows={3}
-                className="w-full resize-none rounded-md border border-border bg-background p-3 text-13 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring transition-colors leading-relaxed min-h-[90px]"
+                rows={5}
+                className="w-full resize-y rounded-md border border-border bg-background p-3.5 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[128px]"
               />
-
-              {/* Description Footer with Plane Last Edited Info & Auto-save Status */}
-              <div className="flex items-center justify-between text-11 text-muted-foreground pt-0.5">
-                <span>
-                  Last edited by <span className="font-medium text-foreground">{authorName}</span> {descriptionLastEdited}
-                </span>
-
-                <div className="flex items-center gap-1.5 text-11 select-none">
-                  {isAutosaving ? (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Loader2 className="size-3 animate-spin text-muted-foreground shrink-0" />
-                      <span>Saving...</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground/80">
-                      <Check className="size-3 text-muted-foreground shrink-0" />
-                      <span>Saved</span>
-                    </span>
-                  )}
-                </div>
-              </div>
             </div>
 
-            {/* Sub-items Section */}
-            <div className="space-y-2.5 pt-1 border-b border-border/60 pb-4">
-              <div className="flex items-center justify-between h-8">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-12 font-medium text-foreground tracking-tight">Sub-items</span>
-                  {subItems.length > 0 && (
-                    <span className="text-11 font-mono font-medium text-foreground px-1.5 py-0.5 rounded bg-muted tabular-nums">
-                      {subItems.filter((s: SubItem) => s.completed || s.columnId === 'done').length}/{subItems.length}
-                    </span>
+            {/* 2. Quick-Add Action Pill Toolbar (matching CreateModal pillBtnClass) */}
+            {!isReadOnly && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingSubItem(true);
+                    requestAnimationFrame(() => subItemInputRef.current?.focus());
+                  }}
+                  className={cn(
+                    pillBtnClass,
+                    showSubItemsCard && 'bg-muted/60',
+                  )}
+                >
+                  <ListTree className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span>{subItems.length > 0 ? `Sub-items (${doneSubItemsCount}/${subItems.length})` : 'Add sub-item'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenRelationModal(true)}
+                  className={cn(
+                    pillBtnClass,
+                    relations.length > 0 && 'bg-muted/60',
+                  )}
+                >
+                  <Network className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span>{relations.length > 0 ? `Relations (${relations.length})` : 'Add relation'}</span>
+                </button>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className={cn(
+                        pillBtnClass,
+                        totalAttachmentsCount > 0 && 'bg-muted/60',
+                      )}
+                    >
+                      <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span>{totalAttachmentsCount > 0 ? `Attach (${totalAttachmentsCount})` : 'Attach'}</span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="start"
+                    className="w-48 rounded-md border border-border p-1 bg-popover shadow-overlay z-110"
+                  >
+                    <DropdownMenuItem
+                      onSelect={() => setAttachDialogType('page')}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <FileText className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>Editor page</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setAttachDialogType('paper')}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <BookOpen className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>Research paper</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => triggerFileUploadRef.current?.()}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <Upload className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>Upload file</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setAttachDialogType('link')}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <Link2 className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>External link</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+
+            {/* 3. Linked Work Sections (Progressive Disclosure: rendered ONLY when populated or adding) */}
+            {showSubItemsCard && (
+              <div className="rounded-md border border-border bg-background overflow-hidden">
+                <div className="flex items-center justify-between gap-3 px-3 h-8 bg-muted/25 border-b border-border/70">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-12 font-medium text-foreground tracking-tight">Sub-items</span>
+                    {subItems.length > 0 && (
+                      <>
+                        <span className="text-11 font-mono text-muted-foreground tabular-nums">
+                          {doneSubItemsCount}/{subItems.length}
+                        </span>
+                        <Progress value={progressRollup} className="h-1 w-16 hidden sm:block" />
+                      </>
+                    )}
+                  </div>
+
+                  {!isReadOnly && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Add sub-item"
+                      title="Add sub-item"
+                      onClick={() => {
+                        setIsAddingSubItem(true);
+                        requestAnimationFrame(() => subItemInputRef.current?.focus());
+                      }}
+                      className="size-6 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <Plus className="size-3.5 shrink-0" />
+                    </Button>
                   )}
                 </div>
+
                 {subItems.length > 0 && (
-                  <span className="text-11 font-mono font-medium text-foreground tabular-nums">
-                    {progressRollup}% done
-                  </span>
-                )}
-              </div>
+                  <div className="divide-y divide-border/50 p-1">
+                    {subItems.map((sub: SubItem, sIdx: number) => {
+                      const isSubDone = Boolean(
+                        sub.completed ||
+                          sub.stateGroup === 'completed' ||
+                          sub.state?.group === 'completed' ||
+                          sub.columnId === 'done',
+                      );
+                      const isSubCancelled = Boolean(
+                        sub.columnId === 'cancelled' ||
+                          sub.stateGroup === 'cancelled' ||
+                          sub.state?.group === 'cancelled',
+                      );
+                      const isPersistedSub = Boolean(sub.id && !String(sub.id).startsWith('sub_'));
+                      const canOpenSub = Boolean(onSelectItem && isPersistedSub);
 
-              {/* Progress Bar */}
-              {subItems.length > 0 && (
-                <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary rounded-full transition-all duration-200 ease-out"
-                    style={{ width: `${progressRollup}%` }}
-                  />
-                </div>
-              )}
+                      const handleOpenSub = () => {
+                        if (!canOpenSub) return;
+                        const resolvedTarget =
+                          availableItems.find((i) => i.id === sub.id) ||
+                          ({
+                            ...sub,
+                            id: sub.id,
+                            title: sub.title,
+                            columnId: sub.columnId || defaultUnstartedColumnId,
+                            projectId: currentProjectId,
+                          } as Item);
+                        handleNavigateToItem(resolvedTarget);
+                      };
 
-              {/* Sub-items List */}
-              {subItems.length > 0 && (
-                <div className="divide-y divide-border rounded-md border border-border bg-background overflow-hidden">
-                  {subItems.map((sub: SubItem, sIdx: number) => {
-                    const isSubDone = Boolean(sub.completed || sub.stateGroup === 'completed' || sub.state?.group === 'completed' || sub.columnId === 'done');
-                    const isSubCancelled = Boolean(sub.columnId === 'cancelled' || sub.stateGroup === 'cancelled' || sub.state?.group === 'cancelled');
-                    return (
-                      <div key={sub.id || sIdx} className="flex items-center justify-between px-3 py-2 text-xs hover:bg-muted/50 transition-colors group">
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <button
-                            type="button"
-                            disabled={isReadOnly}
-                            onClick={() => {
-                              const nextCompleted = !isSubDone;
-                              const nextColumnId = nextCompleted ? defaultCompletedColumnId : defaultUnstartedColumnId;
-                              const updated = subItems.map((s, i) =>
-                                i === sIdx ? { ...s, completed: nextCompleted, columnId: nextColumnId } : s
-                              );
-                              setSubItems(updated);
-                                if (sub.id && !String(sub.id).startsWith('sub_')) {
+                      return (
+                        <div
+                          key={sub.id || sIdx}
+                          className="flex items-center justify-between gap-2 px-2 h-8 rounded text-xs hover:bg-muted/50 transition-colors group"
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <Checkbox
+                              checked={isSubDone}
+                              disabled={isReadOnly}
+                              onCheckedChange={(checked) => {
+                                const nextCompleted = Boolean(checked);
+                                const nextColumnId = nextCompleted
+                                  ? defaultCompletedColumnId
+                                  : defaultUnstartedColumnId;
+                                const updated = subItems.map((s, i) =>
+                                  i === sIdx
+                                    ? { ...s, completed: nextCompleted, columnId: nextColumnId }
+                                    : s,
+                                );
+                                setSubItems(updated);
+                                if (isPersistedSub) {
                                   updateSubItemMutation.mutate({
                                     id: sub.id,
                                     projectId: currentProjectId,
@@ -1166,42 +1245,73 @@ export function DetailModal({
                                   });
                                 }
                               }}
-                              aria-label={`Mark sub-item ${sub.title || 'untitled'} as ${isSubDone ? 'incomplete' : 'complete'}`}
-                              className={cn(
-                                'size-4 rounded-md border flex items-center justify-center transition-colors cursor-pointer relative before:absolute before:-inset-2.5 md:before:hidden',
-                                isSubDone ? 'bg-primary border-primary text-primary-foreground' : 'border-border hover:border-foreground'
-                              )}
-                            >
-                              {isSubDone && <Check className="size-3 shrink-0" />}
-                            </button>
-                            <span className={cn("font-medium text-xs", isSubCancelled ? 'line-through text-muted-foreground' : isSubDone ? 'text-muted-foreground' : 'text-foreground')}>
-                              {sub.title}
-                            </span>
+                              aria-label={`Mark sub-item ${sub.title || 'untitled'} as ${
+                                isSubDone ? 'incomplete' : 'complete'
+                              }`}
+                              className="size-4 rounded-sm border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground cursor-pointer shrink-0"
+                            />
+
+                            {sub.identifier && (
+                              <span className="font-mono text-11 text-muted-foreground shrink-0 tabular-nums">
+                                {sub.identifier}
+                              </span>
+                            )}
+
+                            {canOpenSub ? (
+                              <button
+                                type="button"
+                                onClick={handleOpenSub}
+                                className={cn(
+                                  'text-13 truncate text-left hover:underline decoration-border underline-offset-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
+                                  isSubCancelled || isSubDone
+                                    ? 'text-muted-foreground'
+                                    : 'text-foreground',
+                                )}
+                              >
+                                {sub.title}
+                              </button>
+                            ) : (
+                              <span
+                                className={cn(
+                                  'text-13 truncate',
+                                  isSubCancelled || isSubDone
+                                    ? 'text-muted-foreground'
+                                    : 'text-foreground',
+                                )}
+                              >
+                                {sub.title}
+                              </span>
+                            )}
                           </div>
 
                           {!isReadOnly && (
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button
-                                type="button"
-                                onClick={() => handleConvertSubItem(sub, sIdx)}
-                                className="p-1 text-foreground cursor-pointer transition-colors rounded-md hover:bg-muted relative before:absolute before:-inset-2 md:before:hidden"
-                                title="Convert to independent work item"
-                                aria-label="Convert to independent work item"
-                              >
-                                <ArrowUpRight className="size-3.5 shrink-0" />
-                              </button>
+                            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
+                              {isPersistedSub && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleConvertSubItem(sub, sIdx)}
+                                  className="relative inline-flex size-6 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors rounded-md hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                                  title="Convert to independent work item"
+                                  aria-label={`Convert sub-item ${sub.title} to work item`}
+                                >
+                                  <ArrowUpRight className="size-3.5 shrink-0" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
                                   const updated = subItems.filter((_, i) => i !== sIdx);
                                   setSubItems(updated);
-                                  if (sub.id && !String(sub.id).startsWith('sub_')) {
-                                    deleteSubItemMutation.mutate({ id: sub.id, projectId: currentProjectId });
+                                  if (isPersistedSub) {
+                                    deleteSubItemMutation.mutate({
+                                      id: sub.id,
+                                      projectId: currentProjectId,
+                                    });
                                   }
                                 }}
-                                className="p-1 text-foreground cursor-pointer transition-colors rounded-md hover:bg-muted relative before:absolute before:-inset-2 md:before:hidden"
+                                className="relative inline-flex size-6 items-center justify-center text-muted-foreground hover:text-destructive cursor-pointer transition-colors rounded-md hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                                 title="Delete sub-item"
-                                aria-label="Delete sub-item"
+                                aria-label={`Delete sub-item ${sub.title}`}
                               >
                                 <X className="size-3.5 shrink-0" />
                               </button>
@@ -1213,83 +1323,119 @@ export function DetailModal({
                   </div>
                 )}
 
-                {/* Inline Add Sub-item Form */}
-                {!isReadOnly && (
-                  <form onSubmit={handleAddSubItem} className="flex items-center gap-2">
+                {!isReadOnly && isAddingSubItem && (
+                  <form
+                    onSubmit={handleAddSubItem}
+                    className={cn(
+                      'flex items-center gap-1.5 p-2 bg-muted/15',
+                      subItems.length > 0 && 'border-t border-border/60',
+                    )}
+                  >
                     <Input
+                      ref={subItemInputRef}
                       id="sub-item-quick-input"
                       value={newSubItemTitle}
                       onChange={(e) => setNewSubItemTitle(e.target.value)}
-                      placeholder="+ Add sub-item..."
-                      className="h-8 text-13 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          setNewSubItemTitle('');
+                          setIsAddingSubItem(false);
+                        }
+                      }}
+                      placeholder="Sub-item title..."
+                      className="h-8 text-13 bg-background border-border shadow-none px-2.5 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
                     />
-                    {newSubItemTitle.trim() && (
-                      <Button type="submit" size="sm" className="h-8 text-12 shrink-0 px-3 relative before:absolute before:-inset-1 md:before:hidden bg-primary text-primary-foreground hover:bg-primary-hover">
-                        Add
-                      </Button>
-                    )}
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!newSubItemTitle.trim()}
+                      className="h-8 text-12 px-3 bg-primary text-primary-foreground hover:bg-primary-hover shadow-none shrink-0"
+                    >
+                      Add
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setNewSubItemTitle('');
+                        setIsAddingSubItem(false);
+                      }}
+                      className="h-8 text-12 px-2.5 text-muted-foreground hover:text-foreground shadow-none shrink-0"
+                    >
+                      Done
+                    </Button>
                   </form>
                 )}
               </div>
+            )}
 
-              {/* Relations Section */}
-              <Relations
-                relations={relations}
-                currentItemId={workItemId || undefined}
-                availableItems={availableItems}
-                onAddRelation={(newRel) => {
-                  const prevRelations = relations;
-                  const updated = [...relations, newRel];
-                  setRelations(updated);
-                  const target = newRel.targetId || newRel.targetWorkItemId;
-                  if (workItemId && target) {
-                    addRelationMutation.mutate(
-                      {
-                        id: workItemId,
-                        itemId: workItemId,
-                        workItemId,
-                        type: newRel.type,
-                        targetId: target,
-                        targetWorkItemId: target,
-                      },
-                      {
-                        onError: () => setRelations(prevRelations),
-                      },
-                    );
-                  } else {
-                    onSave({ ...currentPayload, relations: updated });
-                  }
-                }}
-                onRemoveRelation={(relId, targetItemId) => {
-                  const prevRelations = relations;
-                  const updated = relations.filter((r) => r.id !== relId);
-                  setRelations(updated);
-                  if (workItemId) {
-                    removeRelationMutation.mutate(
-                      {
-                        id: workItemId,
-                        itemId: workItemId,
-                        workItemId,
-                        relationId: relId,
-                        targetId: targetItemId,
-                        targetWorkItemId: targetItemId,
-                      },
-                      {
-                        onError: () => setRelations(prevRelations),
-                      },
-                    );
-                  } else {
-                    onSave({ ...currentPayload, relations: updated });
-                  }
-                }}
+            <Relations
+              relations={relations}
+              currentItemId={workItemId || undefined}
+              availableItems={availableItems}
+              columns={columns}
+              openModal={openRelationModal}
+              onOpenModalChange={setOpenRelationModal}
+              hideWhenEmpty={true}
+              onSelectItem={handleNavigateToItem}
+              onAddRelation={(newRel) => {
+                const prevRelations = relations;
+                const updated = [...relations, newRel];
+                setRelations(updated);
+                const target = newRel.targetId || newRel.targetWorkItemId;
+                if (workItemId && target) {
+                  addRelationMutation.mutate(
+                    {
+                      id: workItemId,
+                      itemId: workItemId,
+                      workItemId,
+                      type: newRel.type,
+                      targetId: target,
+                      targetWorkItemId: target,
+                    },
+                    {
+                      onError: () => setRelations(prevRelations),
+                    },
+                  );
+                } else {
+                  safeSave({ ...currentPayload, relations: updated });
+                }
+              }}
+              onRemoveRelation={(relId, targetItemId) => {
+                const prevRelations = relations;
+                const updated = relations.filter((r) => r.id !== relId);
+                setRelations(updated);
+                if (workItemId) {
+                  removeRelationMutation.mutate(
+                    {
+                      id: workItemId,
+                      itemId: workItemId,
+                      workItemId,
+                      relationId: relId,
+                      targetId: targetItemId,
+                      targetWorkItemId: targetItemId,
+                    },
+                    {
+                      onError: () => setRelations(prevRelations),
+                    },
+                  );
+                } else {
+                  safeSave({ ...currentPayload, relations: updated });
+                }
+              }}
               isReadOnly={isReadOnly}
             />
 
-            {/* Attachments Section */}
             <Attachments
               attachments={attachments}
               itemId={workItemId || undefined}
               projectId={currentProjectId}
+              hideWhenEmpty={true}
+              openDialogType={attachDialogType}
+              onOpenDialogTypeChange={setAttachDialogType}
+              triggerFileUploadRef={triggerFileUploadRef}
               onRenameAttachment={handleRenameAttachment}
               onRemoveAttachment={handleRemoveAttachment}
               onAttachPage={handleAttachPage}
@@ -1304,7 +1450,7 @@ export function DetailModal({
               isReadOnly={isReadOnly}
             />
 
-            {/* Activity & Comments Timeline with Filter Tabs */}
+            {/* 4. Activity & Comments */}
             <div className="pt-4 border-t border-border">
               <Activities
                 commentText={commentText}
@@ -1314,28 +1460,294 @@ export function DetailModal({
                 onUpdateComment={handleUpdateComment}
                 onDeleteComment={handleDeleteComment}
                 onReactComment={handleReactComment}
-                attachmentLinks={(attachments.files || []).map((item) => ({ name: item.name, url: item.url }))}
+                attachmentLinks={(attachments.files || []).map((item) => ({
+                  name: item.name,
+                  url: item.url,
+                }))}
                 commentCaretPosition={commentCaretPosition}
                 onCommentCaretChange={setCommentCaretPosition}
                 canComment={canComment}
                 isSavingComment={createCommentMutation.isPending}
                 isUpdatingComment={updateCommentMutation.isPending}
-                showDetailActivity={showDetailActivity}
-                setShowDetailActivity={setShowDetailActivity}
                 activityLoading={activityLoading}
                 activityError={Boolean(activityError)}
                 activities={visibleActivities}
                 isReadOnly={isReadOnly}
               />
             </div>
-
           </div>
-        </div>
-      </div>
-    </>
-  );
 
-  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
+          {/* RIGHT METADATA INSPECTOR (LibraryInspector + CreateModal style) */}
+          <aside className="w-full lg:w-[300px] xl:w-[320px] shrink-0 bg-muted/20 lg:overflow-y-auto flex flex-col justify-between">
+            <div className="p-4 sm:p-5 space-y-3.5">
+              <h3 className="text-12 font-semibold text-foreground tracking-tight select-none">
+                Properties
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-2.5 text-xs">
+                {/* Status */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Status</span>
+                  <div className="flex items-center min-w-0">
+                    <StatePicker
+                      open={openStatePopover}
+                      onOpenChange={setOpenStatePopover}
+                      columnId={columnId}
+                      setColumnId={handleColumnChange}
+                      columns={columns}
+                      actionBtnClass={inspectorBtnClass}
+                      isReadOnly={isReadOnly}
+                    />
+                  </div>
+                </div>
+
+                {/* Priority */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Priority</span>
+                  <div className="flex items-center min-w-0">
+                    <PriorityPicker
+                      open={openPriorityPopover}
+                      onOpenChange={setOpenPriorityPopover}
+                      priority={priority}
+                      setPriority={(p) => {
+                        setPriority(p);
+                        safeSave({ ...currentPayload, priority: p });
+                      }}
+                      actionBtnClass={inspectorBtnClass}
+                    />
+                  </div>
+                </div>
+
+                {/* Assignees */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Assignees</span>
+                  <div className="flex items-center min-w-0">
+                    <MemberPicker
+                      open={openMemberPopover}
+                      onOpenChange={setOpenMemberPopover}
+                      assigneeId={assigneeId}
+                      setAssigneeId={(id) => {
+                        setAssigneeId(id);
+                        safeSave({ ...currentPayload, assigneeId: id });
+                      }}
+                      assigneeIds={assigneeIds}
+                      setAssigneeIds={(ids) => {
+                        setAssigneeIds(ids);
+                        setAssigneeId(ids[0] ?? null);
+                        safeSave({
+                          ...currentPayload,
+                          assigneeIds: ids,
+                          assigneeId: ids[0] ?? null,
+                        });
+                      }}
+                      isMulti={true}
+                      members={members}
+                      actionBtnClass={inspectorBtnClass}
+                    />
+                  </div>
+                </div>
+
+                {/* Start date */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Start date</span>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <SingleDatePicker
+                      label="Set date"
+                      date={startDate}
+                      onSelectDate={(d) => {
+                        setStartDate(d);
+                        safeSave({ ...currentPayload, startDate: d || null });
+                      }}
+                      open={openStartDatePopover}
+                      onOpenChange={setOpenStartDatePopover}
+                      actionBtnClass={inspectorBtnClass}
+                      isReadOnly={isReadOnly}
+                    />
+                    {startDate && !isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStartDate('');
+                          safeSave({ ...currentPayload, startDate: null });
+                        }}
+                        title="Clear start date"
+                        aria-label="Clear start date"
+                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Due date */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Due date</span>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <SingleDatePicker
+                      label="Set date"
+                      date={dueDate}
+                      onSelectDate={(d) => {
+                        setDueDate(d);
+                        safeSave({ ...currentPayload, dueDate: d || null });
+                      }}
+                      open={openDueDatePopover}
+                      onOpenChange={setOpenDueDatePopover}
+                      actionBtnClass={inspectorBtnClass}
+                      isReadOnly={isReadOnly}
+                    />
+                    {dueDate && !isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDueDate('');
+                          safeSave({ ...currentPayload, dueDate: null });
+                        }}
+                        title="Clear due date"
+                        aria-label="Clear due date"
+                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Parent */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Parent</span>
+                  <div className="flex items-center min-w-0">
+                    <ParentPicker
+                      open={openParentPopover}
+                      currentItemId={workItemId}
+                      onOpenChange={setOpenParentPopover}
+                      parentId={parentId}
+                      setParentId={(pId) => {
+                        setParentId(pId);
+                        safeSave({ ...currentPayload, parentId: pId ?? null }, workItemId || undefined);
+                      }}
+                      items={availableItems}
+                      actionBtnClass={inspectorBtnClass}
+                      isReadOnly={isReadOnly}
+                    />
+                  </div>
+                </div>
+
+                {/* Milestone */}
+                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
+                  <span className="text-muted-foreground text-12 select-none">Milestone</span>
+                  <div className="flex items-center min-w-0">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild disabled={isReadOnly}>
+                        <button
+                          type="button"
+                          className={cn(
+                            inspectorBtnClass,
+                            'max-w-full justify-start gap-1.5',
+                            !milestoneId && 'text-muted-foreground',
+                          )}
+                        >
+                          <Flag className="size-3.5 shrink-0" />
+                          <span className="truncate">
+                            {projectMilestones.find((m) => m.id === milestoneId)?.name ?? 'None'}
+                          </span>
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-56 p-1">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setMilestoneId(null);
+                            safeSave({ ...currentPayload, milestoneId: null }, workItemId || undefined);
+                          }}
+                          className="flex items-center justify-between text-12 cursor-pointer rounded-md"
+                        >
+                          <span className="text-muted-foreground">None</span>
+                          {!milestoneId && <Check className="size-3.5 shrink-0" />}
+                        </DropdownMenuItem>
+                        {projectMilestones.map((m) => (
+                          <DropdownMenuItem
+                            key={m.id}
+                            onClick={() => {
+                              setMilestoneId(m.id);
+                              safeSave({ ...currentPayload, milestoneId: m.id }, workItemId || undefined);
+                            }}
+                            className="flex items-center justify-between gap-2 text-12 cursor-pointer rounded-md"
+                          >
+                            <span className="truncate">{m.name}</span>
+                            {milestoneId === m.id && <Check className="size-3.5 shrink-0" />}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+
+                {/* Labels */}
+                <div className="grid grid-cols-[84px_1fr] items-start gap-2 min-h-8 sm:col-span-2 lg:col-span-1">
+                  <span className="text-muted-foreground text-12 select-none leading-8">Labels</span>
+                  <div className="flex items-center flex-wrap gap-1.5 min-w-0 min-h-8">
+                    <LabelPicker
+                      open={openLabelPopover}
+                      onOpenChange={setOpenLabelPopover}
+                      labels={labels}
+                      setLabels={(l) => {
+                        const updated = typeof l === 'function' ? l(labels) : l;
+                        setLabels(updated);
+                        safeSave({ ...currentPayload, labels: updated });
+                      }}
+                      actionBtnClass={inspectorBtnClass}
+                      isReadOnly={isReadOnly}
+                    >
+                      {resolvedLabels.length > 0 ? (
+                        <button
+                          type="button"
+                          disabled={isReadOnly}
+                          aria-label="Edit labels"
+                          className="group/labels inline-flex items-center flex-wrap gap-1.5 py-1 rounded-md bg-transparent cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        >
+                          {resolvedLabels.map((lbl) => (
+                            <LabelChip
+                              key={lbl.id}
+                              name={lbl.name}
+                              color={lbl.color}
+                              size="md"
+                              maxWidthClass="max-w-[160px]"
+                              className="group-hover/labels:brightness-95 dark:group-hover/labels:brightness-110"
+                            />
+                          ))}
+                          {!isReadOnly && (
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex items-center justify-center size-6 rounded-sm border border-dashed border-border text-muted-foreground group-hover/labels:text-foreground group-hover/labels:bg-muted transition-colors"
+                            >
+                              <Plus className="size-3 shrink-0" />
+                            </span>
+                          )}
+                        </button>
+                      ) : undefined}
+                    </LabelPicker>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Concise Audit Metadata Footer */}
+            {workItemId && (
+              <div className="px-4 sm:px-5 py-3.5 border-t border-border text-11 text-muted-foreground space-y-0.5 select-none">
+                <p>
+                  Created by <span className="text-foreground font-medium">{authorName}</span>
+                </p>
+                {createdAtFormatted && <p>{createdAtFormatted}</p>}
+                {updatedAtFormatted && descriptionLastEdited && (
+                  <p>Updated {descriptionLastEdited}</p>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export default DetailModal;

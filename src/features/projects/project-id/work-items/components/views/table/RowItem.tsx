@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { Input } from '@/shared/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,27 +29,29 @@ import { StatusIcon } from '@/shared/components/icons';
 import { useCopyItemText } from '@/features/projects/project-id/work-items/hooks/use-work-item';
 import {
   ItemHelpers,
-  resolveColumnId,
+  MemberHelpers,
   formatTableDate,
-  isDateOverdue,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/utils/item';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
-import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
 import type {
   Item,
   Column,
   ProjectMember,
   Priority,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import { type TablePropertyKey } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+  ItemCardLabel,
+} from '@/features/projects/project-id/work-items/types/item.types';
+import { type TablePropertyKey } from '@/features/projects/project-id/work-items/types/item.types';
+import { TABLE_PROPERTIES, DEFAULT_COLUMN_WIDTHS } from '@/features/projects/project-id/work-items/utils/item';
 
 export interface RowItemProps {
   item: Item;
   columns: Column[];
   projectStates?: Column[];
+  labelMap?: Map<string, ItemCardLabel>;
   visibleProperties: Record<TablePropertyKey, boolean>;
   columnWidths?: Record<string, number>;
   isSelected: boolean;
@@ -69,6 +73,7 @@ export const RowItem = React.memo(function RowItem({
   item,
   columns,
   projectStates,
+  labelMap,
   visibleProperties,
   columnWidths,
   isSelected,
@@ -142,6 +147,7 @@ export const RowItem = React.memo(function RowItem({
     resolvedAssignee?.avatar || memberMatch?.avatar || resolvedAssignees[0]?.avatar || undefined;
 
   // Popover state toggles
+  const [stateOpen, setStateOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [assigneeOpen, setAssigneeOpen] = useState(false);
   const [dueDateOpen, setDueDateOpen] = useState(false);
@@ -156,12 +162,26 @@ export const RowItem = React.memo(function RowItem({
 
   const titleWidth = columnWidths?.title || DEFAULT_COLUMN_WIDTHS.title;
 
-  // Sub-items count
+  // Sub-items count & metadata
   const childCount =
     item.childWorkItemCount ?? item.childWorkItems?.length ?? 0;
-  const { attachmentsCount, isCancelled } = itemMeta;
+  const { attachmentsCount, linksCount, isCancelled, isCompleted } = itemMeta;
+  const resolvedLabels = useMemo(
+    () => ItemHelpers.resolveLabels(item, labelMap),
+    [item, labelMap]
+  );
+  const authorId = ItemHelpers.resolveAuthorId(item);
+  const authorMember = authorId
+    ? members.find((m) => MemberHelpers.resolveUserId(m) === authorId)
+    : undefined;
+  const authorDisplayName =
+    item.author?.name ||
+    (item as { createdBy?: { name?: string }; created_by_name?: string }).createdBy?.name ||
+    (item as { created_by_name?: string }).created_by_name ||
+    (authorMember ? MemberHelpers.resolveDisplayName(authorMember, '') : '') ||
+    '-';
 
-  const isOverdue = isDateOverdue(item.dueDate, item.completed);
+  const isOverdue = ItemHelpers.isItemOverdue(item, stateList);
   const formattedDue = formatTableDate(item.dueDate);
   const formattedStart = formatTableDate(item.startDate);
   const formattedCreated = formatTableDate(item.createdAt);
@@ -208,7 +228,7 @@ export const RowItem = React.memo(function RowItem({
       aria-label={`Work item: ${item.title}`}
       className={cn(
         'group/row flex items-center h-9 border-b border-border hover:bg-muted/40 transition-colors duration-0 cursor-pointer text-13 select-none w-full relative outline-none focus-visible:ring-1 focus-visible:ring-ring',
-        isSelected && 'bg-muted ring-1 ring-inset ring-border font-medium'
+        isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
       )}
     >
       {/* 1. Identifier + Title Column (Frozen / Sticky Left, Expands Responsively) */}
@@ -220,8 +240,8 @@ export const RowItem = React.memo(function RowItem({
           left: 0,
         }}
         className={cn(
-          'sticky left-0 z-10 flex items-center px-3 h-full border-r border-border transition-colors bg-background group-hover/row:bg-muted min-w-0',
-          isSelected && 'bg-muted group-hover/row:bg-muted',
+          'sticky left-0 z-10 flex items-center px-3 h-full border-r border-border transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
+          isSelected && 'bg-primary/10 group-hover/row:bg-primary/15',
           isSubItem && 'pl-5'
         )}
         onClick={(e) => {
@@ -232,6 +252,24 @@ export const RowItem = React.memo(function RowItem({
           }
         }}
       >
+        {/* Row Selection Checkbox */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={cn(
+            'mr-2 flex items-center shrink-0 transition-opacity',
+            isSelected
+              ? 'opacity-100'
+              : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+          )}
+        >
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={() => onToggleSelect(item.id)}
+            aria-label={`Select ${item.identifier || item.title}`}
+            className="size-3.5 rounded-sm"
+          />
+        </div>
+
         {/* Subitem connector indicator */}
         {isSubItem && (
           <CornerDownRight className="size-3 text-muted-foreground/60 shrink-0 mr-1.5" />
@@ -281,14 +319,14 @@ export const RowItem = React.memo(function RowItem({
         {/* Title Content */}
         {isEditingTitle ? (
           <div className="flex-1 mr-2" onClick={(e) => e.stopPropagation()}>
-            <input
+            <Input
               ref={inputRef}
               value={titleValue}
               onChange={(e) => setTitleValue(e.target.value)}
               onBlur={handleSaveTitle}
               onKeyDown={handleKeyDownTitle}
               aria-label="Edit title"
-              className="w-full bg-background border border-ring px-1.5 py-0.5 rounded-md text-xs text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-6 w-full bg-background border-ring px-1.5 py-0 rounded-md text-xs text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </div>
         ) : (
@@ -296,25 +334,12 @@ export const RowItem = React.memo(function RowItem({
             <span
               className={cn(
                 'truncate font-normal text-xs',
-                isCancelled ? 'line-through text-muted-foreground' : item.completed ? 'text-muted-foreground' : 'text-foreground'
+                isCancelled ? 'line-through text-muted-foreground' : isCompleted ? 'text-muted-foreground' : 'text-foreground'
               )}
               title={item.title}
             >
               {item.title}
             </span>
-            {!isReadOnly && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsEditingTitle(true);
-                }}
-                className="opacity-0 group-hover/row:opacity-100 p-0.5 text-foreground hover:text-foreground transition-opacity shrink-0 cursor-pointer relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
-                title="Edit title"
-              >
-                <Pencil className="size-3" />
-              </button>
-            )}
           </div>
         )}
       </div>
@@ -322,7 +347,6 @@ export const RowItem = React.memo(function RowItem({
       {/* ── 2. Dynamic Property Cells ────────────────────────────────────────── */}
       {activeProperties.map((p) => {
         const propWidth = columnWidths?.[p.key] || DEFAULT_COLUMN_WIDTHS[p.key] || p.minWidth || 144;
-        const isLabels = p.key === 'labels';
 
         return (
           <div
@@ -330,17 +354,25 @@ export const RowItem = React.memo(function RowItem({
             role="cell"
             style={{
               minWidth: `${propWidth}px`,
-              flex: isLabels ? `1.6 1 ${propWidth}px` : `1 1 ${propWidth}px`,
+              flex: `1 1 ${propWidth}px`,
             }}
             className="flex items-center h-full px-2 overflow-hidden border-r border-border whitespace-nowrap"
             onClick={(e) => e.stopPropagation()}
           >
               {/* STATE CELL */}
               {p.key === 'state' && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild disabled={isReadOnly}>
+                <div className="w-full">
+                  <StatePicker
+                    open={stateOpen}
+                    onOpenChange={setStateOpen}
+                    columnId={item.columnId}
+                    columns={stateList}
+                    isReadOnly={isReadOnly}
+                    setColumnId={(cId) => onUpdateItem?.({ id: item.id, columnId: cId })}
+                  >
                     <button
                       type="button"
+                      disabled={isReadOnly}
                       className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-muted/80 text-foreground transition-colors w-full text-left truncate whitespace-nowrap cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
                     >
                       <StatusIcon
@@ -354,37 +386,8 @@ export const RowItem = React.memo(function RowItem({
                         {currentColumn?.title || currentColumn?.name || 'Backlog'}
                       </span>
                     </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-44 p-1 text-xs z-100 rounded-md shadow-overlay">
-                    {stateList.map((col) => {
-                      const cId = resolveColumnId(col);
-                      const isCurrent = cId === item.columnId;
-                      const cTitle = col.title || col.name || 'Column';
-                      const cColor = col.color || col.accentColor || '#6B7280';
-                      const cGroup = col.group || col.slug || cTitle;
-
-                      return (
-                        <DropdownMenuItem
-                          key={cId}
-                          onClick={() => onUpdateItem?.({ id: item.id, columnId: cId })}
-                          className={cn(
-                            'flex items-center gap-2 cursor-pointer py-1.5 text-xs rounded-md',
-                            isCurrent && 'bg-muted font-medium'
-                          )}
-                        >
-                          <StatusIcon
-                            id={cId}
-                            title={cTitle}
-                            group={cGroup}
-                            color={cColor}
-                            className="size-3.5 shrink-0"
-                          />
-                          <span className="truncate">{cTitle}</span>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  </StatePicker>
+                </div>
               )}
 
               {/* PRIORITY CELL */}
@@ -406,54 +409,10 @@ export const RowItem = React.memo(function RowItem({
               {/* ASSIGNEES CELL */}
               {p.key === 'assignees' && (
                 <div className="relative w-full">
-                  {resolvedAssignees.length > 1 ? (
-                    <button
-                      type="button"
-                      onClick={() => !isReadOnly && setAssigneeOpen(true)}
-                      disabled={isReadOnly}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
-                    >
-                      <AvatarStack users={resolvedAssignees} size="xs" max={3} />
-                      <span className="text-11 font-mono text-foreground">
-                        +{resolvedAssignees.length}
-                      </span>
-                    </button>
-                  ) : assigneeName ? (
-                    <button
-                      type="button"
-                      onClick={() => !isReadOnly && setAssigneeOpen(true)}
-                      disabled={isReadOnly}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
-                    >
-                      <Avatar className="size-4 shrink-0">
-                        <AvatarImage src={assigneeAvatar} />
-                        <AvatarFallback className="text-9 font-medium bg-muted">
-                          {assigneeName.charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-xs text-foreground truncate">{assigneeName}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => !isReadOnly && setAssigneeOpen(true)}
-                      disabled={isReadOnly}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-foreground hover:text-foreground hover:bg-muted/80 transition-colors w-full text-left cursor-pointer group/assign focus-visible:ring-1 focus-visible:ring-ring outline-none"
-                    >
-                      <div className="size-4 rounded-md border border-border flex items-center justify-center group-hover/assign:border-foreground/60">
-                        <Plus className="size-2.5 text-foreground" />
-                      </div>
-                      <span className="text-11 transition-opacity">
-                        Assign
-                      </span>
-                    </button>
-                  )}
-
                   <MemberPicker
                     open={assigneeOpen}
                     onOpenChange={setAssigneeOpen}
                     assigneeId={assigneeId ?? null}
-                    setAssigneeId={(id) => onUpdateItem?.({ id: item.id, assigneeId: id })}
                     assigneeIds={
                       Array.isArray(item.assigneeIds)
                         ? item.assigneeIds
@@ -470,9 +429,46 @@ export const RowItem = React.memo(function RowItem({
                     }
                     isMulti={true}
                     members={members}
-                    actionBtnClass="hidden"
                     isReadOnly={isReadOnly}
-                  />
+                  >
+                    {resolvedAssignees.length > 1 ? (
+                      <button
+                        type="button"
+                        disabled={isReadOnly}
+                        className="flex items-center gap-2 px-2 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                      >
+                        <AvatarStack users={resolvedAssignees} size="sm" max={3} />
+                        <span className="text-11 text-muted-foreground truncate tabular-nums">
+                          {resolvedAssignees.length} assignees
+                        </span>
+                      </button>
+                    ) : assigneeName ? (
+                      <button
+                        type="button"
+                        disabled={isReadOnly}
+                        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                      >
+                        <Avatar className="size-4 shrink-0">
+                          <AvatarImage src={assigneeAvatar} />
+                          <AvatarFallback className="text-9 font-medium bg-muted">
+                            {assigneeName.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-xs text-foreground truncate">{assigneeName}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isReadOnly}
+                        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors w-full text-left cursor-pointer group/assign focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                      >
+                        <div className="size-4 rounded-md border border-border flex items-center justify-center group-hover/assign:border-foreground/60">
+                          <Plus className="size-2.5 text-foreground" />
+                        </div>
+                        <span className="text-11 transition-opacity">Assign</span>
+                      </button>
+                    )}
+                  </MemberPicker>
                 </div>
               )}
 
@@ -489,12 +485,12 @@ export const RowItem = React.memo(function RowItem({
                     label={formattedDue || 'Due date'}
                     isReadOnly={isReadOnly}
                     actionBtnClass={cn(
-                      'h-7 px-2 text-11 font-mono tabular-nums border-0 shadow-none justify-start w-full cursor-pointer text-foreground hover:bg-muted/80 whitespace-nowrap',
+                      'h-7 px-2 text-11 font-mono tabular-nums border-0 bg-transparent shadow-none justify-start w-full cursor-pointer hover:bg-muted/80 whitespace-nowrap',
                       formattedDue
                         ? isOverdue
-                          ? 'bg-muted/60 font-medium'
-                          : 'bg-transparent'
-                        : 'bg-transparent'
+                          ? 'text-destructive font-medium'
+                          : 'text-muted-foreground hover:text-foreground'
+                        : 'text-muted-foreground'
                     )}
                   />
                 </div>
@@ -503,71 +499,46 @@ export const RowItem = React.memo(function RowItem({
               {/* LABELS CELL */}
               {p.key === 'labels' && (
                 <div className="relative w-full">
-                  <button
-                    type="button"
-                    onClick={() => !isReadOnly && setLabelOpen(true)}
-                    disabled={isReadOnly}
-                    className="flex items-center gap-1 px-1.5 py-1 rounded-md text-xs hover:bg-muted/80 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
-                  >
-                    {Array.isArray(item.labels) && item.labels.length > 0 ? (
-                      <div className="flex items-center gap-1 overflow-hidden w-full">
-                        {item.labels.slice(0, 2).map((labelItem: string | { id?: string; name?: string; color?: string; title?: string }, idx: number) => {
-                          const labelText =
-                            typeof labelItem === 'string'
-                              ? labelItem
-                              : labelItem?.name || labelItem?.title || labelItem?.id || '';
-                          const labelColor =
-                            typeof labelItem === 'object' ? labelItem?.color : undefined;
-
-                          return (
-                            <span
-                              key={(typeof labelItem === 'object' ? labelItem?.id : labelItem) || idx}
-                              style={labelColor ? { borderColor: `${labelColor}40` } : undefined}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-11 font-normal bg-muted/60 text-foreground border border-border truncate max-w-[130px]"
-                              title={labelText}
-                            >
-                              {labelColor && (
-                                <span
-                                  className="size-1.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: labelColor }}
-                                />
-                              )}
-                              <span className="truncate">{labelText}</span>
-                            </span>
-                          );
-                        })}
-                        {item.labels.length > 2 && (
-                          <span className="text-11 font-mono text-foreground tabular-nums shrink-0">
-                            +{item.labels.length - 2}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-foreground">-</span>
-                    )}
-                  </button>
-
                   <LabelPicker
                     open={labelOpen}
                     onOpenChange={setLabelOpen}
-                    labels={
-                      Array.isArray(item.labels)
-                        ? item.labels.map((l) => (typeof l === 'string' ? l : l.id || '')).filter(Boolean)
-                        : []
-                    }
+                    labels={resolvedLabels.map((l) => l.id)}
                     setLabels={(newLabelsAction: string[] | ((prev: string[]) => string[])) => {
-                      const current = Array.isArray(item.labels)
-                        ? item.labels.map((l) => (typeof l === 'string' ? l : l.id || '')).filter(Boolean)
-                        : [];
+                      const current = resolvedLabels.map((l) => l.id);
                       const updated =
                         typeof newLabelsAction === 'function'
                           ? newLabelsAction(current)
                           : newLabelsAction;
                       onUpdateItem?.({ id: item.id, labels: updated });
                     }}
-                    actionBtnClass="hidden"
                     isReadOnly={isReadOnly}
-                  />
+                  >
+                    <button
+                      type="button"
+                      disabled={isReadOnly}
+                      className="flex items-center gap-1 px-1.5 py-1 rounded-md text-xs hover:bg-muted/60 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+                    >
+                      {resolvedLabels.length > 0 ? (
+                        <div className="flex items-center gap-1 overflow-hidden w-full">
+                          {resolvedLabels.slice(0, 2).map((lbl) => (
+                            <LabelChip
+                              key={lbl.id}
+                              name={lbl.name}
+                              color={lbl.color}
+                              maxWidthClass="max-w-[120px]"
+                            />
+                          ))}
+                          {resolvedLabels.length > 2 && (
+                            <span className="inline-flex items-center h-5 px-1.5 rounded-sm bg-muted/70 text-10 font-mono text-muted-foreground tabular-nums shrink-0">
+                              +{resolvedLabels.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </button>
+                  </LabelPicker>
                 </div>
               )}
 
@@ -597,8 +568,8 @@ export const RowItem = React.memo(function RowItem({
 
               {/* CREATED BY CELL */}
               {p.key === 'createdBy' && (
-                <span className="text-xs text-foreground px-2 truncate">
-                  {item.author?.name || (item as { created_by_name?: string }).created_by_name || '-'}
+                <span className="text-xs text-foreground px-2 truncate" title={authorDisplayName}>
+                  {authorDisplayName}
                 </span>
               )}
 
@@ -635,7 +606,14 @@ export const RowItem = React.memo(function RowItem({
 
               {/* LINK CELL */}
               {p.key === 'link' && (
-                <span className="text-11 font-mono text-foreground px-2 truncate tabular-nums">-</span>
+                <button
+                  type="button"
+                  onClick={() => onEditItem(item)}
+                  className="flex items-center gap-1.5 px-2 py-1 rounded-md text-11 font-mono tabular-nums text-foreground hover:bg-muted/80 transition-colors"
+                >
+                  <Link2 className="size-3.5 shrink-0" />
+                  <span>{linksCount > 0 ? linksCount : '-'}</span>
+                </button>
               )}
             </div>
           );
@@ -652,7 +630,7 @@ export const RowItem = React.memo(function RowItem({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
+              className="relative size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
               title="More actions"
               aria-label="More actions"
             >

@@ -106,8 +106,8 @@ export default function Preview() {
     if (!resolvedUrl) return;
     try {
       await downloadFileAuthorized(resolvedUrl, item.filename);
-    } catch {
-      // ignore
+    } catch (_err) {
+      // Download failure toast is handled upstream by file-client
     }
   };
 
@@ -161,11 +161,11 @@ export default function Preview() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end md:static md:z-auto md:bg-transparent md:backdrop-blur-none"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end xl:static xl:z-auto xl:bg-transparent xl:backdrop-blur-none"
       onClick={() => setSelectedItem(null)}
     >
       <div
-        className="w-full sm:w-[380px] md:w-[320px] shrink-0 h-full border-l border-border bg-background flex flex-col overflow-hidden animate-in slide-in-from-right duration-200 ease-out shadow-2xl md:shadow-none"
+        className="w-full max-w-[100vw] sm:w-[380px] xl:w-[320px] shrink-0 h-[100dvh] xl:h-full border-l border-border bg-background flex flex-col overflow-hidden animate-in slide-in-from-right duration-200 ease-out shadow-raised-200 xl:shadow-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ─── Header ──────────────────────────────────────────────────── */}
@@ -192,9 +192,10 @@ export default function Preview() {
           </div>
 
           <button
+            type="button"
             onClick={() => setSelectedItem(null)}
             aria-label="Close preview"
-            className="mt-0.5 shrink-0 size-8 md:size-6 flex items-center justify-center rounded-md hover:bg-muted transition-colors text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+            className="mt-0.5 shrink-0 size-8 xl:size-6 flex items-center justify-center rounded-md hover:bg-muted transition-colors text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
           >
             <X className="size-4 shrink-0" />
           </button>
@@ -256,11 +257,19 @@ export default function Preview() {
             )
           ) : isScientificText ? (
             <div
+              role="button"
+              tabIndex={0}
               onClick={() => openScientificViewer(item)}
-              className="flex flex-col items-center gap-2.5 py-6 px-4 cursor-pointer hover:bg-muted/40 rounded-lg transition-all group"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openScientificViewer(item);
+                }
+              }}
+              className="flex flex-col items-center gap-2.5 py-6 px-4 cursor-pointer hover:bg-muted/40 rounded-md transition-all group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="Click to view data table & source code"
             >
-              <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+              <div className="size-12 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
                 {ext === 'csv' || ext === 'tsv' ? (
                   <FileSpreadsheet className="size-6" />
                 ) : (
@@ -292,10 +301,11 @@ export default function Preview() {
         </div>
 
         {/* Quick actions toolbar */}
-        <div className="flex gap-1.5 px-3 py-2 border-b border-border bg-muted/10">
+        <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-border bg-muted/10">
           <button
+            type="button"
             onClick={handleDownload}
-            className="flex-1 flex items-center justify-center gap-1.5 h-7 rounded-md text-xs text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 h-7 px-2 rounded-md text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             title="Download file"
           >
             <Download className="size-3.5 shrink-0" />
@@ -304,8 +314,9 @@ export default function Preview() {
 
           {!item.isFolder && (
             <button
+              type="button"
               onClick={() => openVersionModal(item)}
-              className="flex-1 flex items-center justify-center gap-1.5 h-7 rounded-md text-xs text-foreground hover:bg-muted transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 h-7 px-2 rounded-md text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="Version history & upload new version"
             >
               <History className="size-3.5 shrink-0 text-muted-foreground" />
@@ -315,8 +326,9 @@ export default function Preview() {
 
           {isScientificText && (
             <button
+              type="button"
               onClick={() => openScientificViewer(item)}
-              className="flex-1 flex items-center justify-center gap-1.5 h-7 rounded-md text-xs text-primary font-medium bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 h-7 px-2 rounded-md text-xs text-primary font-medium bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="View dataset & code"
             >
               <Table2 className="size-3.5 shrink-0" />
@@ -326,8 +338,9 @@ export default function Preview() {
 
           {(isPdf || isImage) && (
             <button
+              type="button"
               onClick={() => void handleExpandInNewTab()}
-              className="flex-1 flex items-center justify-center gap-1.5 h-7 rounded-md text-xs text-foreground hover:bg-muted transition-colors cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 h-7 px-2 rounded-md text-xs text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="Open in new tab"
             >
               <Maximize2 className="size-3.5 shrink-0" />
@@ -372,6 +385,7 @@ export default function Preview() {
             )}
           </div>
           <Textarea
+            aria-label="File description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description for this file..."

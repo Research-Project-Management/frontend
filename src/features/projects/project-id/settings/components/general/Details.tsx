@@ -26,6 +26,7 @@ interface GeneralDetailsProps {
   name: string;
   identifier: string;
   description: string;
+  institution?: string;
   researchField?: string;
   createdAt?: string;
   // Timeline & Priority
@@ -45,6 +46,7 @@ interface GeneralDetailsProps {
   onNameChange: (val: string) => void;
   onIdentifierChange: (val: string) => void;
   onDescriptionChange: (val: string) => void;
+  onInstitutionChange?: (val: string) => void;
   onResearchFieldChange?: (val: string) => void;
   onPriorityChange?: (val: ProjectPriority) => void;
   onStartDateChange?: (val: string | null) => void;
@@ -53,18 +55,25 @@ interface GeneralDetailsProps {
 }
 
 function formatCreatedDate(dateStr?: string): string {
-  if (!dateStr) return 'Aug 15, 2026';
+  if (!dateStr) return '—';
   try {
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return 'Aug 15, 2026';
+    if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     });
   } catch {
-    return 'Aug 15, 2026';
+    return '—';
   }
+}
+
+function toLocalIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function formatDateLabel(dateStr: string | null | undefined, fallback: string): string {
@@ -83,6 +92,7 @@ export function GeneralDetails({
   name,
   identifier,
   description,
+  institution = '',
   researchField = '',
   createdAt,
   priority = 'none',
@@ -95,6 +105,7 @@ export function GeneralDetails({
   onNameChange,
   onIdentifierChange,
   onDescriptionChange,
+  onInstitutionChange,
   onResearchFieldChange,
   onPriorityChange,
   onStartDateChange,
@@ -190,15 +201,27 @@ export function GeneralDetails({
           </div>
         </div>
 
-        {/* Topic */}
-        <div className="space-y-1.5">
-          <Label className="text-12 font-medium text-foreground">Topic</Label>
-          <Input
-            value={researchField}
-            onChange={(e) => onResearchFieldChange?.(e.target.value)}
-            placeholder="Enter project topic..."
-            className="h-8 text-13 rounded-md border-border bg-background px-2.5 focus-visible:ring-1 focus-visible:ring-ring"
-          />
+        {/* Topic & Institution */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label className="text-12 font-medium text-foreground">Topic</Label>
+            <Input
+              value={researchField}
+              onChange={(e) => onResearchFieldChange?.(e.target.value)}
+              placeholder="Enter project topic..."
+              className="h-8 text-13 rounded-md border-border bg-background px-2.5 focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-12 font-medium text-foreground">Institution / Affiliation</Label>
+            <Input
+              value={institution}
+              onChange={(e) => onInstitutionChange?.(e.target.value)}
+              maxLength={150}
+              placeholder="e.g., HCMUT — AI & Systems Lab"
+              className="h-8 text-13 rounded-md border-border bg-background px-2.5 focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </div>
         </div>
 
         {/* Description */}
@@ -362,11 +385,11 @@ export function GeneralDetails({
                 <Calendar
                   mode="single"
                   selected={startDate ? new Date(startDate) : undefined}
+                  defaultMonth={startDate ? new Date(startDate) : undefined}
                   onSelect={(date) => {
                     if (onStartDateChange) {
-                      onStartDateChange(date ? date.toISOString().split('T')[0] : null);
+                      onStartDateChange(date ? toLocalIsoDate(date) : null);
                     }
-                    setOpenStartDatePopover(false);
                   }}
                   className="p-3 text-xs"
                 />
@@ -412,11 +435,11 @@ export function GeneralDetails({
                 <Calendar
                   mode="single"
                   selected={targetDate ? new Date(targetDate) : undefined}
+                  defaultMonth={targetDate ? new Date(targetDate) : undefined}
                   onSelect={(date) => {
                     if (onTargetDateChange) {
-                      onTargetDateChange(date ? date.toISOString().split('T')[0] : null);
+                      onTargetDateChange(date ? toLocalIsoDate(date) : null);
                     }
-                    setOpenTargetDatePopover(false);
                   }}
                   className="p-3 text-xs"
                 />

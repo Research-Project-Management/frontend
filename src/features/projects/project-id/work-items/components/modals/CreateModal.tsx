@@ -10,7 +10,9 @@ import {
   DialogFooter,
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import { Switch } from "@/shared/components/ui/switch";
+import { Textarea } from "@/shared/components/ui/textarea";
 import { Form } from "@/shared/components/ui/form";
 import { Loader2, Paperclip } from 'lucide-react';
 import { useParams } from 'next/navigation';
@@ -22,14 +24,14 @@ import type {
   ItemMutationInput,
   Priority,
   ProjectMember,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   resolveColumnId,
   resolveStateId,
   normalizeStates,
   ItemHelpers,
   DEFAULT_STATES,
-} from '@/features/projects/project-id/work-items/utils/work-item.utils';
+} from '@/features/projects/project-id/work-items/utils/item';
 import { useWatch } from 'react-hook-form';
 import {
   useItemForm,
@@ -43,20 +45,18 @@ import {
   Attachments,
   type AttachCenterData,
 } from './Attachments';
-import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
 import { MemberPicker } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { ParentPicker } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
-import { ProjectPicker } from '@/features/projects/project-id/work-items/components/pickers/ProjectPicker';
-import type { CreateModalProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { CreateModalProps } from '@/features/projects/project-id/work-items/types/item.types';
 import {
   EMPTY_ATTACHMENTS as DEFAULT_EMPTY_ATTACHMENTS,
   normalizeAttachments,
   createAttachmentHandlers,
-} from '@/features/projects/project-id/work-items/utils/modal.utils';
+} from '@/features/projects/project-id/work-items/utils/modal';
 
 export type { CreateModalProps };
 
@@ -79,69 +79,41 @@ export function CreateModal({
   const { projectId: routeProjectId } = useParams() as {
     projectId?: string;
   };
-  const { projects = [] } = useProjects();
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [openProjectPopover, setOpenProjectPopover] = useState(false);
 
-  // Derived effective project ID without useEffect sync (rerender-derived-state-no-effect)
-  const effectiveProjectId = selectedProjectId || initialData?.projectId || project?.id || routeProjectId || '';
-
-  const activeProject = useMemo(() => {
-    if (effectiveProjectId) {
-      const found = projects.find((p) => p.id === effectiveProjectId);
-      if (found) return found;
-    }
-    return project || (projects.length > 0 ? projects[0] : null);
-  }, [effectiveProjectId, projects, project]);
-
-  const currentProjectId = activeProject?.id || effectiveProjectId;
-  const isDifferentProject = Boolean(selectedProjectId && selectedProjectId !== (project?.id || routeProjectId));
+  const currentProjectId = initialData?.projectId || project?.id || routeProjectId || '';
 
   const { data: remoteStates } = useProjectStates(currentProjectId);
   const { data: remoteDetails } = useProjectDetails(currentProjectId);
   const { data: remoteItemsData } = useProjectItems(currentProjectId);
 
   const effectiveColumns = useMemo<Column[]>(() => {
-    if (isDifferentProject && Array.isArray(remoteStates) && remoteStates.length > 0) {
-      return normalizeStates(remoteStates);
-    }
     if (columns && columns.length > 0) return columns;
     if (Array.isArray(remoteStates) && remoteStates.length > 0) {
       return normalizeStates(remoteStates);
     }
     return [...DEFAULT_STATES];
-  }, [isDifferentProject, remoteStates, columns]);
+  }, [remoteStates, columns]);
 
   const effectiveMembers = useMemo<ProjectMember[]>(() => {
-    if (isDifferentProject && remoteDetails) {
-      const proj = ('project' in remoteDetails && remoteDetails.project ? remoteDetails.project : remoteDetails) as { members?: ProjectMember[] } | undefined;
-      return (proj?.members || []) as ProjectMember[];
-    }
     if (members && members.length > 0) return members;
     if (remoteDetails) {
-      const proj = ('project' in remoteDetails && remoteDetails.project ? remoteDetails.project : remoteDetails) as { members?: ProjectMember[] } | undefined;
-      return (proj?.members || []) as ProjectMember[];
+      const proj = (
+        'project' in remoteDetails && remoteDetails.project
+          ? remoteDetails.project
+          : remoteDetails
+      ) as { members?: ProjectMember[] } | undefined;
+      return proj?.members || [];
     }
     return [];
-  }, [isDifferentProject, remoteDetails, members]);
+  }, [remoteDetails, members]);
 
   const effectiveAvailableItems = useMemo<Item[]>(() => {
-    const extractItems = (data: unknown): Item[] => {
-      if (!data) return [];
-      if (Array.isArray(data)) return data as Item[];
-      const obj = data as { items?: Item[]; workItems?: Item[] };
-      return obj.items || obj.workItems || [];
-    };
-
-    if (isDifferentProject && remoteItemsData) {
-      return extractItems(remoteItemsData);
-    }
     if (availableItems && availableItems.length > 0) return availableItems;
-    if (remoteItemsData) {
-      return extractItems(remoteItemsData);
-    }
-    return [];
-  }, [isDifferentProject, remoteItemsData, availableItems]);
+    if (!remoteItemsData) return [];
+    if (Array.isArray(remoteItemsData)) return remoteItemsData as Item[];
+    const obj = remoteItemsData as { items?: Item[]; workItems?: Item[] };
+    return obj.items || obj.workItems || [];
+  }, [remoteItemsData, availableItems]);
 
   const defaultColumnId = useMemo(() => {
     if (initialData?.columnId) return initialData.columnId;
@@ -349,7 +321,7 @@ export function CreateModal({
       title: trimmedTitle,
       content: formData.description.trim(),
       description: formData.description.trim(),
-      projectId: activeProject?.id || currentProjectId || undefined,
+      projectId: currentProjectId || undefined,
       columnId: formData.columnId || defaultColumnId || 'backlog',
       priority: formData.priority,
       dueDate: formData.dueDate || null,
@@ -368,17 +340,17 @@ export function CreateModal({
       createMore: formData.createMore,
     };
 
-    try {
-      await onSubmit(payload);
+    const submittedOk = await Promise.resolve(onSubmit(payload)).then(
+      () => true,
+      () => false,
+    );
+    if (!submittedOk) return;
 
-      if (formData.createMore) {
-        resetForm(false);
-        titleInputRef.current?.focus();
-      } else {
-        onOpenChange(false);
-      }
-    } catch {
-      // Error handled by mutation hook; preserve input
+    if (formData.createMore) {
+      resetForm(false);
+      titleInputRef.current?.focus();
+    } else {
+      onOpenChange(false);
     }
   };
 
@@ -392,7 +364,7 @@ export function CreateModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-full max-w-[1100px] sm:max-w-[1100px] p-0 gap-0 rounded-md border border-border overflow-hidden bg-background flex flex-col max-h-[90vh] sm:min-h-[580px] shadow-raised-200"
+        className="w-full max-w-[1100px] sm:max-w-[1100px] p-0 gap-0 rounded-md border border-border overflow-hidden bg-background flex flex-col max-h-[90dvh] shadow-raised-200"
         style={{ width: 'min(1100px, 96vw)', maxWidth: '1100px' }}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -412,50 +384,30 @@ export function CreateModal({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 px-4 sm:px-6 pt-3 pb-5 space-y-3.5">
-            {/* Project Selector Trigger & Popover */}
-            <div className="flex items-center gap-2 pb-0.5">
-              <ProjectPicker
-                open={openProjectPopover}
-                onOpenChange={setOpenProjectPopover}
-                project={activeProject || undefined}
-                projects={projects}
-                onSelectProject={(proj) => {
-                  setSelectedProjectId(proj.id);
-                  setParentId(null);
-                  setAssignees([]);
-                }}
-                disabled={isSubmitting}
-              />
-            </div>
-
+          <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 px-4 sm:px-6 pt-3.5 pb-4 space-y-3">
             {/* Title Box */}
             <div className="space-y-1">
-              <div
+              <Input
+                {...titleRegisterRest}
+                ref={(node) => {
+                  titleFormRef(node);
+                  (titleInputRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
+                }}
+                aria-label="Work item title"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit();
+                  }
+                }}
+                placeholder="Title"
+                autoFocus
+                disabled={isSubmitting}
                 className={cn(
-                  'rounded-md border border-border bg-background px-3.5 py-2.5 transition-colors focus-within:border-ring',
-                  errors.title && 'border-destructive focus-within:border-destructive ring-1 ring-destructive'
+                  'h-10 px-3.5 text-13 font-normal bg-background border-border shadow-none focus-visible:ring-1 focus-visible:ring-ring',
+                  errors.title && 'border-destructive focus-visible:ring-destructive'
                 )}
-              >
-                <input
-                  {...titleRegisterRest}
-                  ref={(node) => {
-                    titleFormRef(node);
-                    (titleInputRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
-                  }}
-                  aria-label="Work item title"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSubmit();
-                    }
-                  }}
-                  placeholder="Title"
-                  autoFocus
-                  disabled={isSubmitting}
-                  className="w-full text-13 font-normal text-foreground outline-none bg-transparent placeholder:text-muted-foreground border-none p-0 focus:ring-0"
-                />
-              </div>
+              />
               {errors.title && (
                 <p className="text-11 text-destructive font-medium px-1">
                   {errors.title.message || 'Title is required'}
@@ -464,16 +416,14 @@ export function CreateModal({
             </div>
 
             {/* Description Box */}
-            <div className="rounded-md border border-border bg-background p-3.5 transition-colors focus-within:border-ring">
-              <textarea
-                {...register('description')}
-                aria-label="Work item description"
-                placeholder="Click to add description"
-                disabled={isSubmitting}
-                rows={8}
-                className="w-full resize-none text-13 text-foreground placeholder:text-muted-foreground outline-none bg-transparent border-none p-0 focus:ring-0 leading-relaxed min-h-[220px]"
-              />
-            </div>
+            <Textarea
+              {...register('description')}
+              aria-label="Work item description"
+              placeholder="Click to add description"
+              disabled={isSubmitting}
+              rows={5}
+              className="w-full resize-none rounded-md border border-border bg-background p-3.5 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[120px] sm:min-h-[220px]"
+            />
 
           {/* Property Pills Toolbar (10 Pills) */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap py-0.5">

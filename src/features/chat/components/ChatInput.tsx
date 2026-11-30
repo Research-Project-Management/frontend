@@ -98,13 +98,13 @@ export function ChatInput({
       // 1. Client-side File Size Limit Validation
       if (isImg && file.size > CHAT_UPLOAD_LIMITS.MAX_IMAGE_BYTES) {
         setErrorMessage(
-          `Ảnh "${file.name}" (${formatBytes(file.size)}) vượt quá giới hạn tối đa 20MB.`,
+          `File exceeds 20MB limit (${file.name}, ${formatBytes(file.size)}).`,
         );
         continue;
       }
       if (!isImg && file.size > CHAT_UPLOAD_LIMITS.MAX_FILE_BYTES) {
         setErrorMessage(
-          `Tệp "${file.name}" (${formatBytes(file.size)}) vượt quá giới hạn tối đa 50MB.`,
+          `File exceeds 50MB limit (${file.name}, ${formatBytes(file.size)}).`,
         );
         continue;
       }
@@ -270,8 +270,8 @@ export function ChatInput({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        'bg-background p-3 space-y-2 transition-colors relative',
-        isDragging && 'bg-primary/5 ring-2 ring-primary/30 rounded-lg',
+        'bg-background px-3 sm:px-4 md:pr-14 pt-1 pb-3 space-y-2 transition-colors relative',
+        isDragging && 'bg-primary/5 ring-2 ring-primary/30 rounded-md',
       )}
     >
       {/* Hidden file inputs */}
@@ -310,9 +310,11 @@ export function ChatInput({
             </span>
           </div>
           <Button
+            type="button"
             variant="ghost"
             size="icon"
-            className="size-5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
+            aria-label="Cancel reply"
+            className="relative size-5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             onClick={() => setReplyingToMessage(null)}
           >
             <X className="size-3" />
@@ -387,8 +389,9 @@ export function ChatInput({
               <button
                 type="button"
                 onClick={() => handleRemoveAttachment(item.id)}
-                className="absolute top-1.5 right-1.5 size-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer"
+                className="absolute top-1.5 right-1.5 size-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
                 title="Remove attachment"
+                aria-label={`Remove ${item.file.name}`}
               >
                 <X className="size-3" />
               </button>
@@ -397,60 +400,13 @@ export function ChatInput({
         </div>
       )}
 
-      {/* Input Row */}
-      <div className="flex items-end gap-1.5 bg-background border border-border rounded-md p-1.5 focus-within:ring-1 focus-within:ring-ring shadow-2xs transition-colors">
-        {/* Attachment Options */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => fileInputRef.current?.click()}
-            className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
-            title="Attach file (max 50MB)"
-          >
-            <Paperclip className="size-4" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => imageInputRef.current?.click()}
-            className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
-            title="Attach image (max 20MB)"
-          >
-            <ImageIcon className="size-4" />
-          </Button>
-
-          {/* Emoji Popover */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
-                title="Add emoji"
-              >
-                <Smile className="size-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-2 grid grid-cols-5 gap-1 bg-background border border-border shadow-raised-200 rounded-md">
-              {COMMON_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  onClick={() => handleAddEmoji(emoji)}
-                  className="size-7 flex items-center justify-center text-sm rounded hover:bg-muted transition-colors cursor-pointer"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-        </div>
-
-        {/* Textarea */}
+      {/* 2-Tier Composer (Slack / Linear style) */}
+      <div className="flex flex-col rounded-md border border-border bg-card focus-within:border-ring/70 transition-colors">
+        {/* Top Tier: Textarea */}
         <textarea
           ref={textareaRef}
           rows={1}
+          aria-label="Write a message"
           value={content}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
@@ -459,37 +415,89 @@ export function ChatInput({
           placeholder={
             isDragging
               ? 'Drop files here to upload...'
-              : 'Type a message or paste images...'
+              : 'Write a message...'
           }
-          className="flex-1 max-h-32 min-h-6 bg-transparent text-13 text-foreground placeholder:text-muted-foreground resize-none focus:outline-none py-1 px-1 leading-normal"
+          className="w-full max-h-36 min-h-9 bg-transparent text-13 text-foreground placeholder:text-muted-foreground resize-none focus:outline-none px-3 pt-2.5 pb-1.5 leading-relaxed"
         />
 
-        <span className="text-11 font-mono text-muted-foreground/60 hidden md:inline select-none self-center pb-0.5">
-          <kbd className="px-1 py-0.5 rounded bg-muted border border-border text-11 text-muted-foreground font-mono">
-            ↵
-          </kbd>
-        </span>
+        {/* Bottom Tier: Actions + Send */}
+        <div className="flex items-center justify-between px-2 pb-2 pt-0.5">
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => fileInputRef.current?.click()}
+              className="relative size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+              title="Attach file (max 50MB)"
+              aria-label="Attach file"
+            >
+              <Paperclip className="size-3.5" />
+            </Button>
 
-        {/* Send Button */}
-        <Button
-          size="icon"
-          disabled={
-            (!content.trim() &&
-              pendingAttachments.filter((i) => i.status === 'ready').length ===
-                0) ||
-            isAnyUploading ||
-            isSending
-          }
-          onClick={handleSubmit}
-          className="size-7 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover shrink-0 shadow-none transition-transform active:scale-95 disabled:opacity-50"
-          title="Send message (Enter)"
-        >
-          {isAnyUploading || isSending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Send className="size-3.5" />
-          )}
-        </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => imageInputRef.current?.click()}
+              className="relative size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+              title="Attach image (max 20MB)"
+              aria-label="Attach image"
+            >
+              <ImageIcon className="size-3.5" />
+            </Button>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="relative size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+                  title="Add emoji"
+                  aria-label="Add emoji"
+                >
+                  <Smile className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-auto p-2 grid grid-cols-5 gap-1 bg-popover border border-border shadow-overlay rounded-md">
+                {COMMON_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`Insert emoji ${emoji}`}
+                    onClick={() => handleAddEmoji(emoji)}
+                    className="size-7 flex items-center justify-center text-sm rounded-sm hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <Button
+            type="button"
+            size="icon"
+            disabled={
+              (!content.trim() &&
+                pendingAttachments.filter((i) => i.status === 'ready').length ===
+                  0) ||
+              isAnyUploading ||
+              isSending
+            }
+            onClick={handleSubmit}
+            className="relative size-7 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover shrink-0 shadow-none transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 cursor-pointer before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
+            title="Send (Enter)"
+            aria-label="Send message"
+          >
+            {isAnyUploading || isSending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Send className="size-3.5" />
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -34,7 +34,7 @@ export default function NavigationBar({
     <nav
       aria-label="Storage Sub Navigation"
       className={cn(
-        'flex items-center gap-1 border-b border-border px-6 bg-background select-none shrink-0 h-10 min-h-10 overflow-x-auto no-scrollbar',
+        'flex items-center gap-1 border-b border-border px-4 sm:px-6 bg-background select-none shrink-0 h-10 min-h-10 overflow-x-auto no-scrollbar',
         className,
       )}
     >

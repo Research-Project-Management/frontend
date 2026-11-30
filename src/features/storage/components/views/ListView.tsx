@@ -102,6 +102,7 @@ export const ListView = React.memo(function ListView({
             <div
               role="button"
               tabIndex={0}
+              aria-label={allSelected ? 'Deselect all items' : 'Select all items'}
               onClick={handleHeaderCheckboxClick}
               onKeyDown={(e) => {
                 if (e.key === ' ' || e.key === 'Enter') {
@@ -178,6 +179,7 @@ export const ListView = React.memo(function ListView({
                       <div
                         role="checkbox"
                         aria-checked={isSelected}
+                        aria-label={`Select ${item.filename}`}
                         tabIndex={0}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -201,7 +203,7 @@ export const ListView = React.memo(function ListView({
                           tabIndex={-1}
                           aria-hidden="true"
                           className={`size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none ${
-                            !isMultiSelected ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' : ''
+                            !isMultiSelected ? 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 group-focus-within:opacity-100' : ''
                           }`}
                         />
                       </div>
@@ -249,7 +251,7 @@ export const ListView = React.memo(function ListView({
                     {item.isFolder ? '-' : formatFileSize(item.size)}
                   </div>
 
-                  <div className="col-span-2 flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="col-span-2 flex justify-end opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     {!isReadOnly && (
                       <ItemActions
                         item={item}
@@ -271,12 +273,20 @@ export const ListView = React.memo(function ListView({
                       <div
                         role="checkbox"
                         aria-checked={isMultiSelected}
+                        aria-label={`Select ${item.filename}`}
                         tabIndex={0}
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleSelect(item.id);
                         }}
-                        className="flex items-center justify-center shrink-0 cursor-pointer rounded-xs"
+                        onKeyDown={(e) => {
+                          if (e.key === ' ' || e.key === 'Enter') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleSelect(item.id);
+                          }
+                        }}
+                        className="flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Checkbox
                           checked={isMultiSelected}

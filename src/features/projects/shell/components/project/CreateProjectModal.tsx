@@ -60,11 +60,12 @@ export const PROJECT_PRIORITY_OPTIONS: Array<{
 
 function formatDateLabel(dateStr: string | null | undefined, fallback: string): string {
   if (!dateStr) return fallback;
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return fallback;
   try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return fallback;
     return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(d);
-  } catch {
+  } catch (_err) {
+    /* fallback when Intl date formatting fails */
     return fallback;
   }
 }
@@ -152,6 +153,7 @@ export function CreateProjectModal({
       name: '',
       identifier: '',
       description: '',
+      institution: '',
       avatar: getRandomProjectEmoji(),
       cover: DEFAULT_COVER,
       priority: 'none',
@@ -174,6 +176,7 @@ export function CreateProjectModal({
   const avatar = useWatch({ control, name: 'avatar' });
   const cover = useWatch({ control, name: 'cover' });
   const description = useWatch({ control, name: 'description' });
+  const institution = useWatch({ control, name: 'institution' }) || '';
   const priority = useWatch({ control, name: 'priority' }) || 'none';
   const startDate = useWatch({ control, name: 'startDate' });
   const targetDate = useWatch({ control, name: 'targetDate' });
@@ -181,6 +184,7 @@ export function CreateProjectModal({
   const setCover = (val: string) => setValue('cover', val, { shouldDirty: true });
   const setAvatar = (val: string) => setValue('avatar', val, { shouldDirty: true });
   const setDescription = (val: string) => setValue('description', val, { shouldDirty: true });
+  const setInstitution = (val: string) => setValue('institution', val, { shouldDirty: true });
   const setPriority = (val: ProjectPriority) => setValue('priority', val, { shouldDirty: true });
   const setStartDate = (val: string | null) => setValue('startDate', val, { shouldDirty: true });
   const setTargetDate = (val: string | null) => setValue('targetDate', val, { shouldDirty: true });
@@ -242,17 +246,20 @@ export function CreateProjectModal({
   };
 
   const handleUploadCustomCover = async (file: File) => {
+    setIsUploadingCover(true);
+    let url: string | null = null;
     try {
-      setIsUploadingCover(true);
-      const url = await uploadGenericFile(file);
-      setValue('cover', url, { shouldDirty: true });
-      toast.success('Cover uploaded');
-    } catch {
+      url = await uploadGenericFile(file);
+    } catch (_err) {
+      /* fallback to temporary local object URL if remote upload fails */
       const localUrl = URL.createObjectURL(file);
       setValue('cover', localUrl, { shouldDirty: true });
-    } finally {
       setIsUploadingCover(false);
+      return;
     }
+    setValue('cover', url, { shouldDirty: true });
+    toast.success('Cover uploaded');
+    setIsUploadingCover(false);
   };
 
   // Refresh default avatar to a new random emoji whenever modal opens with clean form
@@ -311,6 +318,7 @@ export function CreateProjectModal({
         avatar: values.avatar,
         cover: values.cover,
         description: values.description.trim() || undefined,
+        institution: values.institution?.trim() || undefined,
         priority: values.priority,
         startDate: values.startDate ? new Date(values.startDate).toISOString() : undefined,
         targetDate: values.targetDate ? new Date(values.targetDate).toISOString() : undefined,
@@ -376,7 +384,7 @@ export function CreateProjectModal({
     <Dialog open={isModalOpen} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[94vw] sm:max-w-[780px] md:max-w-[820px] p-0 overflow-hidden rounded-lg border border-border bg-background gap-0 z-50 duration-150 shadow-raised-200"
+        className="w-[94vw] sm:max-w-[780px] md:max-w-[820px] max-h-[90dvh] flex flex-col p-0 overflow-hidden rounded-md border border-border bg-background gap-0 z-50 duration-150 shadow-raised-200"
       >
         <DialogTitle className="sr-only">
           {step === 1 ? 'Create Project' : 'Projects and work items'}
@@ -390,11 +398,12 @@ export function CreateProjectModal({
         {step === 1 ? (
           /* ── STEP 1: CREATE PROJECT ─────────────────────────────────────── */
           <Form {...form}>
-            <form onSubmit={handleSubmit(onSubmitStep1, onInvalidStep1)} className="flex flex-col">
+            <form onSubmit={handleSubmit(onSubmitStep1, onInvalidStep1)} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto">
             {/* Cover Banner Section (Symmetric margins to modal edge) */}
             <div className="relative mx-3 mt-3 sm:mx-4 sm:mt-3.5">
               {/* Inset Banner Image Container with rounded corners & overflow-hidden */}
-              <div className="relative h-44 sm:h-52 w-full rounded-lg overflow-hidden bg-muted border border-border/40">
+              <div className="relative h-36 sm:h-52 w-full rounded-md overflow-hidden bg-muted border border-border/40">
                 <img
                   src={cover}
                   alt="Project Cover"
@@ -449,13 +458,14 @@ export function CreateProjectModal({
             {/* Form Fields Body (Indented symmetrically so left edge aligns perfectly with hanging avatar button) */}
             <div className="px-5 sm:px-6 pt-8 sm:pt-9 pb-4 space-y-3.5">
               {/* Row 1: Project Name (Left) + Project ID (Right) */}
-              <div className="flex items-start gap-3.5">
-                <div className="flex-1 space-y-1">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3.5">
+                <div className="flex-1 w-full space-y-1">
                   <Input
                     ref={(e) => {
                       register('name').ref(e);
                       nameInputRef.current = e;
                     }}
+                    aria-label="Project name"
                     value={name}
                     onChange={handleNameChange}
                     placeholder="Project name"
@@ -470,13 +480,14 @@ export function CreateProjectModal({
                   )}
                 </div>
 
-                <div className="w-44 sm:w-52 shrink-0 space-y-1">
+                <div className="w-full sm:w-52 shrink-0 space-y-1">
                   <div className="relative">
                     <Input
                       ref={(e) => {
                         register('identifier').ref(e);
                         identifierInputRef.current = e;
                       }}
+                      aria-label="Project ID"
                       value={identifier}
                       onChange={handleIdentifierChange}
                       placeholder="Project ID"
@@ -490,7 +501,8 @@ export function CreateProjectModal({
                       <TooltipTrigger asChild>
                         <button
                           type="button"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-help p-0.5 outline-none"
+                          aria-label="Project ID help"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-help p-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
                         >
                           <Info className="size-4 shrink-0" />
                         </button>
@@ -510,7 +522,19 @@ export function CreateProjectModal({
                 </div>
               </div>
 
-              {/* Row 2: Description */}
+              {/* Row 2: Institution / Affiliation (Optional) */}
+              <div>
+                <Input
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  maxLength={150}
+                  placeholder="Institution / Lab (optional)"
+                  aria-label="Institution or affiliation"
+                  className="h-9 text-13 rounded-md border border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-primary placeholder:text-muted-foreground"
+                />
+              </div>
+
+              {/* Row 3: Description */}
               <div>
                 <Textarea
                   value={description}
@@ -667,9 +691,10 @@ export function CreateProjectModal({
                 </div>
 
               </div>
+            </div>
 
             {/* Footer */}
-            <div className="border-t border-border px-5 sm:px-6 py-3 bg-background flex items-center justify-end gap-2">
+            <div className="border-t border-border px-5 sm:px-6 py-3 bg-background flex items-center justify-end gap-2 shrink-0">
               <Button
                 type="button"
                 variant="outline"
@@ -696,9 +721,9 @@ export function CreateProjectModal({
         </Form>
         ) : (
           /* ── STEP 2: PROJECTS AND WORK ITEMS ────────────────────────────── */
-          <div className="flex flex-col">
+          <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
             {/* Header */}
-            <div className="px-5 sm:px-6 pt-4 sm:pt-5 pb-3">
+            <div className="px-5 sm:px-6 pt-4 sm:pt-5 pb-3 shrink-0">
               <h2 className="text-18 sm:text-20 font-semibold text-foreground tracking-tight">
                 Projects and work items
               </h2>
@@ -708,7 +733,7 @@ export function CreateProjectModal({
             </div>
 
             {/* Module Cards List */}
-            <div className="px-5 sm:px-6 pb-4 space-y-2 max-h-[420px] overflow-y-auto custom-scrollbar">
+            <div className="flex-1 min-h-0 px-5 sm:px-6 pb-4 space-y-2 overflow-y-auto custom-scrollbar">
               {PROJECT_MODULE_OPTIONS.map((mod) => {
                 const isActive = activeModules.includes(mod.id);
                 return (
@@ -734,7 +759,7 @@ export function CreateProjectModal({
             </div>
 
             {/* Step 2 Footer */}
-            <div className="border-t border-border px-5 sm:px-6 py-3 bg-background flex items-center justify-between gap-3">
+            <div className="border-t border-border px-5 sm:px-6 py-3 bg-background flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2 text-13 text-foreground font-medium truncate min-w-0">
                 <span className="text-muted-foreground">Congrats!</span>
                 <ProjectAvatar avatar={avatar} name={name} size="sm" />
@@ -744,7 +769,7 @@ export function CreateProjectModal({
                 <span className="text-muted-foreground">created.</span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
                 <Button
                   type="button"
                   variant="outline"

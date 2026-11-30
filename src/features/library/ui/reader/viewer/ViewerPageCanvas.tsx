@@ -36,7 +36,7 @@ export function DocumentPageSkeleton({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 p-8 bg-background select-none mx-auto',
+        'flex flex-col gap-3 p-8 bg-canvas select-none mx-auto',
         animated && 'animate-pulse',
       )}
       style={{ width: w, height: h }}

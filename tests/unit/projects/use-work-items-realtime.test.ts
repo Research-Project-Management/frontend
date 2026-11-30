@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   useRealtimeItems,
   WORK_ITEMS_SOCKET_EVENTS,
-} from '@/features/projects/project-id/work-items/realtime/useWorkItemsRealtime';
+} from '@/features/projects/project-id/work-items/hooks/use-realtime';
 import { socketPool } from '@/shared/realtime/socket-pool';
 
 type Listener = (...args: unknown[]) => void;
@@ -208,11 +208,16 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
     expect(onStateReordered).toHaveBeenCalledTimes(1);
     expect(onWorkItemDeleted).toHaveBeenCalledWith('wi-99');
 
+    socket.emit.mockClear();
+
     act(() => {
       socket.trigger(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, { projectId: 'proj-1' });
     });
 
-    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+    expect(socket.emit).toHaveBeenCalledWith(WORK_ITEMS_SOCKET_EVENTS.LEAVE, {
+      projectId: 'proj-1',
+    });
+    expect(socket.disconnect).not.toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['work-items', 'proj-1'] });
   });
 });

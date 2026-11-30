@@ -27,10 +27,11 @@ import {
   type Filters,
   PRIORITY_CONFIG,
   STATE_GROUP_CONFIG,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
+} from '@/features/projects/project-id/work-items/types/item.types';
 import type { AssigneeFilterOption } from '@/features/projects/project-id/work-items/hooks/use-topbar';
-import { resolveStateId } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import { resolveStateId } from '@/features/projects/project-id/work-items/utils/item';
 import { StatusIcon } from '@/shared/components/icons';
+import { LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import {
   TextLinesIcon,
   ItemsIcon,
@@ -41,8 +42,8 @@ import {
   PriorityLowIcon,
   PriorityNoneIcon,
 } from './FilterDropdown';
-import type { FilterPillsBarProps } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { DUE_DATE_LABELS, DUE_DATE_QUICK_OPTIONS } from '@/features/projects/project-id/work-items/utils/filter-engine.utils';
+import type { FilterPillsBarProps } from '@/features/projects/project-id/work-items/types/item.types';
+import { DUE_DATE_LABELS, DUE_DATE_QUICK_OPTIONS } from '@/features/projects/project-id/work-items/utils/filter';
 
 export type { FilterPillsBarProps };
 
@@ -300,17 +301,8 @@ export function FilterPillsBar({
           return (
             <FilterPill
               key={`lbl-${lbl}`}
-              icon={
-                color ? (
-                  <span
-                    className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: color }}
-                  />
-                ) : (
-                  <Tag className="size-3 text-foreground shrink-0" />
-                )
-              }
-              label={displayName}
+              icon={<Tag className="size-3 text-foreground shrink-0" />}
+              label={<LabelChip name={displayName} color={color} maxWidthClass="max-w-36" />}
               onRemove={() => onRemoveFilter?.('labels', lbl)}
               removeAriaLabel={`Remove label ${displayName} filter`}
             />

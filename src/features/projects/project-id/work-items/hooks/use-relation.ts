@@ -2,9 +2,9 @@
 
 import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { workItemApi } from '@/features/projects/project-id/work-items/api/work-item.api';
-import type { Item, RelationType } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { extractNormalizedEdges, wouldCauseCycle } from '@/features/projects/project-id/work-items/utils/cpm-graph.utils';
+import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
+import type { Item, RelationType } from '@/features/projects/project-id/work-items/types/item.types';
+import { extractNormalizedEdges, wouldCauseCycle } from '@/features/projects/project-id/work-items/utils/cpm';
 import { itemToast } from './use-crud';
 
 export const relationKeys = {

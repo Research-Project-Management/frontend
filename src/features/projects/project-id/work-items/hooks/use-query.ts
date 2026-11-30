@@ -5,7 +5,7 @@ import {
   workItemApi,
   AVAILABLE_LABEL_COLORS,
   DEFAULT_LABEL_COLOR,
-} from '@/features/projects/project-id/work-items/api/work-item.api';
+} from '@/features/projects/project-id/work-items/services/item.service';
 import {
   projectKeys,
   fetchProject,
@@ -49,15 +49,11 @@ export const useActivityLogs = (id: string) =>
   useQuery({
     queryKey: historyKeys.activity(id),
     queryFn: async () => {
-      try {
-        const res = await workItemApi.history.getActivityLogs(id);
-        if (Array.isArray(res)) return res;
-        if (res && 'activities' in res && Array.isArray(res.activities)) return res.activities;
-        if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-        return [];
-      } catch {
-        return [];
-      }
+      const res = await workItemApi.history.getActivityLogs(id);
+      if (Array.isArray(res)) return res;
+      if (res && 'activities' in res && Array.isArray(res.activities)) return res.activities;
+      if (res && 'data' in res && Array.isArray(res.data)) return res.data;
+      return [];
     },
     enabled: Boolean(id),
   });
@@ -182,7 +178,6 @@ export function invalidateItemRelatedQueries(
   queryClient: ReturnType<typeof useQueryClient>,
   projectId?: string,
 ) {
-  queryClient.invalidateQueries({ queryKey: ['work-items'] });
   if (projectId) {
     queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     queryClient.invalidateQueries({ queryKey: ['project-state-counts', projectId] });
@@ -191,6 +186,7 @@ export function invalidateItemRelatedQueries(
     queryClient.invalidateQueries({ queryKey: ['work-items-analytics', projectId] });
     queryClient.invalidateQueries({ queryKey: ['work-item-cpm', projectId] });
   } else {
+    queryClient.invalidateQueries({ queryKey: ['work-items'] });
     queryClient.invalidateQueries({ queryKey: ['project-state-counts'] });
     queryClient.invalidateQueries({ queryKey: ['project-overview'] });
     queryClient.invalidateQueries({ queryKey: ['project-analytics-dist'] });

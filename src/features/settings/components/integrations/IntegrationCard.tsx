@@ -38,14 +38,12 @@ export const IntegrationCard = React.memo(function IntegrationCard({ item, onCon
   const needsReconnect = item.needsReconnect;
 
   return (
-    <div className="flex flex-row items-center justify-between p-4 py-3.5 gap-0 rounded-lg border border-border bg-background hover:bg-muted/30 transition-colors">
-      <div className="flex items-center gap-3.5 min-w-0 flex-1 mr-4">
-        {/* App Icon occupies the full icon boundary directly without outer box */}
-        <Icon className="size-11 shrink-0" />
+    <div className="flex flex-col items-stretch sm:flex-row sm:items-center justify-between p-4 py-3.5 gap-3 sm:gap-4 rounded-lg border border-border bg-background hover:bg-muted/30 transition-colors">
+      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+        <Icon className="size-10 sm:size-11 shrink-0" />
 
-        {/* Title and Description */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-14 font-semibold text-foreground truncate">
               {item.name}
             </h3>
@@ -68,18 +66,17 @@ export const IntegrationCard = React.memo(function IntegrationCard({ item, onCon
               </Badge>
             )}
           </div>
-          <p className="text-13 text-foreground font-normal mt-0.5 truncate">
+          <p className="text-13 text-muted-foreground font-normal mt-0.5 sm:truncate">
             {item.description}
           </p>
         </div>
       </div>
 
-      {/* Action link using global Button */}
       <Button
         variant="ghost"
         size="sm"
         onClick={() => onConfigure(item)}
-        className="h-8 px-2.5 text-13 font-medium text-foreground hover:text-foreground hover:bg-muted shrink-0 relative before:absolute before:-inset-1.5 md:before:hidden"
+        className="h-8 px-2.5 text-13 font-medium text-foreground hover:text-foreground hover:bg-muted shrink-0 self-end sm:self-center relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
       >
         <span>Configure</span>
         <ArrowRight className="size-3.5" />

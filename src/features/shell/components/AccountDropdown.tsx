@@ -22,7 +22,6 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { resolveFileUrl } from "@/shared/lib/file-client";
 import { useUserCover } from '@/features/settings/hooks/use-user-cover';
 import { useUpload } from "@/shared/hooks/use-upload";
-import { useWorkspaceContextStore } from '../store/workspace-context.store';
 import dynamic from 'next/dynamic';
 
 const CoverModal = dynamic(
@@ -41,7 +40,6 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
   const { user, isLoading, logout } = useAuth();
   const { cover, setCover } = useUserCover();
   const { uploadFile, isUploading } = useUpload();
-  const setPersonalSpace = useWorkspaceContextStore((s) => s.setPersonalSpace);
   const [mounted, setMounted] = useState(false);
   const [isCoverModalOpen, setIsCoverModalOpen] = useState(false);
 
@@ -63,14 +61,16 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
   };
 
   const handleUploadCustomCover = async (file: File) => {
+    let url: string | undefined;
     try {
-      const url = await uploadFile(file, { prefix: 'user/covers' });
-      setCover(url);
-      toast.success('Background uploaded');
-    } catch {
-      const localUrl = URL.createObjectURL(file);
-      setCover(localUrl);
+      url = await uploadFile(file, { prefix: 'user/covers' });
+    } catch (_err) {
+      /* Fallback to local object URL when remote cover upload fails */
+      setCover(URL.createObjectURL(file));
+      return;
     }
+    setCover(url);
+    toast.success('Background uploaded');
   };
 
   if (!mounted || isLoading) {
@@ -119,7 +119,7 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
       )}
 
       <DropdownMenu>
-        <DropdownMenuTrigger className="relative flex items-center justify-center size-8 rounded-md transition-colors hover:bg-background/80 outline-none focus-visible:ring-1 focus-visible:ring-primary data-[state=open]:bg-background cursor-pointer before:absolute before:-inset-1.5 md:before:hidden">
+        <DropdownMenuTrigger className="relative flex items-center justify-center size-8 rounded-md transition-colors hover:bg-background/80 outline-none focus-visible:ring-1 focus-visible:ring-primary data-[state=open]:bg-background cursor-pointer before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden">
           <Avatar className="size-7 rounded-full shrink-0 border border-border/60">
             {user.avatar ? (
               <AvatarImage
@@ -148,7 +148,7 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
                   className="size-full object-cover"
                 />
               ) : (
-                <div className="size-full bg-gradient-to-r from-blue-500/30 via-indigo-500/20 to-purple-500/30" />
+                <div className="size-full bg-muted" />
               )}
               <div className="absolute inset-0 bg-black/25 pointer-events-none" />
 
@@ -156,7 +156,7 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
               <button
                 type="button"
                 onClick={() => setIsCoverModalOpen(true)}
-                className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/55 hover:bg-black/75 text-white text-11 font-medium transition-colors cursor-pointer opacity-85 hover:opacity-100 backdrop-blur-xs outline-none"
+                className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/55 hover:bg-black/75 text-white text-11 font-medium transition-colors cursor-pointer opacity-85 hover:opacity-100 backdrop-blur-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Change background"
               >
                 <ImageIcon className="size-3 shrink-0" />

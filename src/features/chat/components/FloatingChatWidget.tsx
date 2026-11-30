@@ -27,10 +27,23 @@ import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useChatStore } from '../store/chat.store';
+import { useAiCompanionStore } from '@/features/ai/engine/shell';
+import { useIsMobile } from '@/shared/hooks/use-media-query';
+
+function isDedicatedAiOrEditorRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname === '/ai' || pathname.startsWith('/ai/') || pathname === '/chat') return true;
+  if (/^\/pages\/[^/]+(\/|$)/.test(pathname)) return true;
+  return /^\/projects\/[^/]+\/(?:pages\/[^/]+|drafts\/[^/]+|editor|preview)(\/|$)/.test(pathname);
+}
 
 export default function FloatingChatWidget() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const isMobile = useIsMobile();
+  const aiDrawerOpen = useAiCompanionStore((s) => s.isOpen);
+  const aiDrawerWidth = useAiCompanionStore((s) => s.width);
+  const isAiDrawerVisible = aiDrawerOpen && !isDedicatedAiOrEditorRoute(pathname);
 
   const { isFloatingChatOpen, setFloatingChatOpen } = useChatStore();
   const isOpen = isFloatingChatOpen;
@@ -114,7 +127,16 @@ export default function FloatingChatWidget() {
         <div
           role="dialog"
           aria-label="Quick Chat"
-          className="fixed bottom-[72px] right-4 md:bottom-[76px] md:right-5 z-50 w-80 sm:w-[350px] h-[480px] max-h-[calc(100vh-6rem)] rounded-lg border border-border bg-background shadow-raised-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-150"
+          style={
+            !isMobile
+              ? {
+                  right: isAiDrawerVisible
+                    ? `min(${aiDrawerWidth + 24}px, calc(100vw - min(350px, 100vw - 1.5rem) - 0.75rem))`
+                    : '20px',
+                }
+              : undefined
+          }
+          className="fixed bottom-[72px] right-3 md:bottom-[76px] z-50 w-[min(350px,calc(100vw-1.5rem))] h-[480px] max-h-[calc(100dvh-5.5rem)] rounded-md border border-border bg-background shadow-raised-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-150"
         >
           {/* Header */}
           <div className={cn(
@@ -254,13 +276,14 @@ export default function FloatingChatWidget() {
                     <Link
                       href={selectedConversation ? `/chat?id=${selectedConversation.id}` : '/chat'}
                       onClick={() => setIsOpen(false)}
-                      aria-label="Toàn màn hình"
-                      className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors"
+                      title="Full screen"
+                      aria-label="Full screen"
+                      className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <Maximize2 className="size-3.5" />
                     </Link>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Toàn màn hình</TooltipContent>
+                  <TooltipContent side="bottom">Full screen</TooltipContent>
                 </Tooltip>
                 <Tooltip delayDuration={150}>
                   <TooltipTrigger asChild>
@@ -269,12 +292,13 @@ export default function FloatingChatWidget() {
                       size="icon"
                       className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
                       onClick={() => setIsOpen(false)}
-                      aria-label="Thu gọn"
+                      title="Minimize"
+                      aria-label="Minimize"
                     >
                       <X className="size-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Thu gọn</TooltipContent>
+                  <TooltipContent side="bottom">Minimize</TooltipContent>
                 </Tooltip>
               </div>
             )}
@@ -497,7 +521,7 @@ function FloatingConversationView({
                   className={cn(
                     'px-2.5 py-1.5 rounded-md text-12 leading-relaxed whitespace-pre-wrap break-words',
                     isSelf
-                      ? 'bg-background border border-border text-foreground shadow-2xs'
+                      ? 'bg-background border border-border text-foreground'
                       : 'bg-muted border border-border/50 text-foreground',
                   )}
                 >
@@ -513,12 +537,13 @@ function FloatingConversationView({
       <div className="p-2 border-t border-border bg-background flex items-center gap-1.5 shrink-0">
         <input
           type="text"
+          aria-label="Type a message"
           value={content}
           onChange={handleChange}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           placeholder="Type a message..."
-          className="flex-1 h-8 px-2.5 text-12 font-normal rounded-md bg-background border border-border shadow-2xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
+          className="flex-1 h-8 px-2.5 text-12 font-normal rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
           autoFocus
         />
         <Tooltip delayDuration={150}>

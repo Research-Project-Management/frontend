@@ -1,5 +1,5 @@
 import type { YourWorkItem } from '../schemas/your-work.schema';
-import { inferStateGroup as inferCanonicalStateGroup } from '@/features/projects/project-id/work-items/utils/work-item.utils';
+import { inferStateGroup as inferCanonicalStateGroup } from '@/features/projects/project-id/work-items/utils/item';
 
 export type StateGroup =
   | 'backlog'
@@ -56,7 +56,7 @@ export const STATE_GROUP_CONFIG: Record<
   cancelled: {
     label: 'Cancelled',
     color: 'bg-state-cancelled',
-    hex: '#EF4444',
+    hex: '#9CA3AF',
     description: 'Items abandoned or rejected',
   },
 };

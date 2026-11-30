@@ -21,37 +21,43 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
   const [isSuccess, setIsSuccess] = useState(false);
 
   const handleJoin = async () => {
+    let res: { projectId?: string } | undefined;
     try {
-      const res = await joinMutation.mutateAsync({ code: token });
-      setIsSuccess(true);
-      toast.success('Joined project');
-      setTimeout(() => {
-        if (res?.projectId) {
-          router.replace(`/projects/${res.projectId}`);
-        } else {
-          router.replace('/home');
-        }
-      }, 1000);
+      res = await joinMutation.mutateAsync({ code: token });
     } catch (err: unknown) {
       const message =
         getErrorMessage(err) ||
         'Failed to accept invitation. The code may be expired or already used.';
       toast.error(message);
+      return;
     }
+
+    setIsSuccess(true);
+    toast.success('Joined project');
+    setTimeout(() => {
+      if (res?.projectId) {
+        router.replace(`/projects/${res.projectId}`);
+      } else {
+        router.replace('/home');
+      }
+    }, 1000);
   };
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-dvh w-full flex items-center justify-center bg-background" suppressHydrationWarning>
+      <main
+        className="min-h-dvh w-full flex items-center justify-center bg-background"
+        suppressHydrationWarning
+      >
         <Loader2 className="size-8 animate-spin motion-reduce:animate-none text-primary shrink-0" />
         <span className="sr-only">Checking authorization...</span>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-dvh w-full flex flex-col items-center justify-center bg-background px-4 py-8">
-      <div className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center space-y-6">
+    <main className="min-h-dvh w-full flex flex-col items-center justify-center bg-background px-4 py-8">
+      <div className="w-full max-w-md rounded-lg border border-border bg-card p-5 sm:p-8 text-center space-y-6">
         <div className="size-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
           {isSuccess ? (
             <CheckCircle2 className="size-7 shrink-0 text-success" />
@@ -73,12 +79,22 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           </p>
         </div>
 
+        {joinMutation.isError && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-13 text-destructive text-left"
+          >
+            {getErrorMessage(joinMutation.error) ||
+              'Failed to accept invitation. The code may be expired or already used.'}
+          </div>
+        )}
+
         {user ? (
           <div className="pt-2 flex flex-col gap-2.5">
             <Button
               onClick={handleJoin}
               disabled={joinMutation.isPending || isSuccess}
-              className="w-full h-10 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="w-full h-10 max-md:h-11 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               {joinMutation.isPending ? (
                 <Loader2 className="size-4 animate-spin motion-reduce:animate-none shrink-0" />
@@ -93,21 +109,28 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
             <Button
               variant="ghost"
               onClick={() => router.replace('/home')}
-              className="w-full h-8 text-12 text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring"
+              className="w-full h-8 max-md:h-11 text-12 text-muted-foreground hover:text-foreground cursor-pointer focus-visible:ring-1 focus-visible:ring-ring"
             >
               Back to Workspace
             </Button>
           </div>
         ) : (
           <div className="pt-2 flex flex-col gap-2.5">
-            <Button asChild className="w-full h-10 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring">
+            <Button
+              asChild
+              className="w-full h-10 max-md:h-11 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               <Link href={`/login?redirect=${encodeURIComponent(`/invite/${token}`)}`}>
                 <LogIn className="size-4 shrink-0" />
                 <span>Sign in to accept</span>
               </Link>
             </Button>
 
-            <Button asChild variant="outline" className="w-full h-10 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring">
+            <Button
+              asChild
+              variant="outline"
+              className="w-full h-10 max-md:h-11 gap-2 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               <Link href={`/register?redirect=${encodeURIComponent(`/invite/${token}`)}`}>
                 <span>Create an account</span>
               </Link>
@@ -115,7 +138,7 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

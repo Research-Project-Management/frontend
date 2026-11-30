@@ -48,6 +48,7 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { FilterFunnelIcon } from '@/shared/components/icons';
+import { useIsTablet } from '@/shared/hooks/use-media-query';
 import {
   useExperimentsUIStore,
   type ExperimentsViewId,
@@ -102,6 +103,7 @@ export function ExperimentsTopbar() {
   const addExperimentGroup = useExperimentsUIStore((s) => s.addExperimentGroup);
   const setLogRunModalOpen = useExperimentsUIStore((s) => s.setLogRunModalOpen);
   const setLatexModalOpen = useExperimentsUIStore((s) => s.setLatexModalOpen);
+  const isTablet = useIsTablet();
 
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -236,8 +238,11 @@ export function ExperimentsTopbar() {
                   variant="ghost"
                   size="icon"
                   onClick={toggleSidebar}
+                  aria-expanded={isSidebarOpen}
+                  aria-label={
+                    isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'
+                  }
                   className="relative size-8 rounded-md text-foreground hover:bg-muted cursor-pointer transition-colors select-none shrink-0 before:absolute before:-inset-1.5 md:before:hidden"
-                  aria-label="Expand sidebar"
                 >
                   <PanelLeft
                     className="size-4 text-foreground shrink-0"
@@ -378,14 +383,14 @@ export function ExperimentsTopbar() {
       {/* Right Section: SubMode Toggle + Search + Filter + Display + New/Empty Trash + Inspector Toggle */}
       <div className="flex items-center gap-2 shrink-0">
         {isRunsView && (
-          <div className="hidden sm:flex items-center h-8 p-0.5 rounded-md border border-border bg-muted/40">
+          <div className="flex items-center h-8 p-0.5 rounded-md border border-border bg-muted/40 shrink-0 shadow-none">
             <button
               type="button"
               onClick={() => setSubMode('table')}
               className={cn(
-                'h-full px-2 rounded-xs inline-flex items-center gap-1.5 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                'h-full px-2 rounded-md inline-flex items-center gap-1.5 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-none',
                 subMode === 'table'
-                  ? 'bg-background text-foreground font-medium shadow-xs'
+                  ? 'bg-background text-foreground font-medium shadow-none'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -396,9 +401,9 @@ export function ExperimentsTopbar() {
               type="button"
               onClick={() => setSubMode('charts')}
               className={cn(
-                'h-full px-2 rounded-xs inline-flex items-center gap-1.5 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                'h-full px-2 rounded-md inline-flex items-center gap-1.5 text-12 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-none',
                 subMode === 'charts'
-                  ? 'bg-background text-foreground font-medium shadow-xs'
+                  ? 'bg-background text-foreground font-medium shadow-none'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -751,7 +756,7 @@ export function ExperimentsTopbar() {
             <DropdownMenuTrigger asChild>
               <Button
                 size="sm"
-                className="h-8 px-3 rounded-lg cursor-pointer font-medium text-13 shadow-none inline-flex items-center justify-center"
+                className="h-8 px-3 rounded-md cursor-pointer font-medium text-13 shadow-none inline-flex items-center justify-center"
               >
                 <span>New</span>
               </Button>
@@ -760,7 +765,7 @@ export function ExperimentsTopbar() {
               align="end"
               sideOffset={4}
               onCloseAutoFocus={(e) => e.preventDefault()}
-              className="w-56 p-1.5 rounded-lg border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
+              className="w-56 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
             >
               <DropdownMenuItem
                 onClick={() => setLogRunModalOpen(true)}
@@ -776,7 +781,6 @@ export function ExperimentsTopbar() {
               <DropdownMenuItem
                 onClick={() => {
                   setActiveView('raw-corpus');
-                  toast.success('Switched to Raw Corpus');
                 }}
                 className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
               >
@@ -827,8 +831,8 @@ export function ExperimentsTopbar() {
           </DropdownMenu>
         )}
 
-        {/* Inspector Toggle Button when collapsed */}
-        {!isInspectorOpen && (
+        {/* Inspector Toggle Button on < 1024px or when collapsed on desktop */}
+        {(isTablet || !isInspectorOpen) && (
           <div className="flex items-center gap-1 ml-0.5 -mr-1 sm:-mr-2">
             <div className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
             <Tooltip>
@@ -838,8 +842,11 @@ export function ExperimentsTopbar() {
                   variant="ghost"
                   size="icon"
                   onClick={toggleInspector}
+                  aria-expanded={isInspectorOpen}
+                  aria-label={
+                    isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'
+                  }
                   className="relative size-8 rounded-md text-foreground hover:bg-muted cursor-pointer transition-colors select-none shrink-0 before:absolute before:-inset-1.5 md:before:hidden"
-                  aria-label="Expand inspector"
                 >
                   <PanelRight
                     className="size-4 text-foreground shrink-0"
@@ -848,7 +855,7 @@ export function ExperimentsTopbar() {
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" align="end" sideOffset={6}>
-                Expand inspector
+                {isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
               </TooltipContent>
             </Tooltip>
           </div>

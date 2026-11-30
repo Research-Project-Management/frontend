@@ -6,16 +6,10 @@ import {
   FolderKanban,
   FileText,
   BookOpen,
-  MessageSquare,
-  ArrowUpRight,
-  Settings,
-  Layers,
   HardDrive,
-  TrendingUp,
-  Microscope,
+  ChevronRight,
 } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
-import { Button } from '@/shared/components/ui/button';
 import type { ProjectOverviewData } from '../types/overview.types';
 import { WorkItemProgressCard } from './WorkItemProgressCard';
 import { ProjectStatusCard } from './ProjectStatusCard';
@@ -39,198 +33,41 @@ export function CleanProjectOverview({ data }: CleanProjectOverviewProps) {
 
   return (
     <div className="max-w-6xl mx-auto w-full flex flex-col gap-6 py-2 px-1">
-      {/* 1. PROJECT HERO / HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border/60">
+      {/* 1. PROJECT HEADER */}
+      <div className="flex items-start justify-between gap-4 pb-4 border-b border-border/60">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="size-12 rounded-xl border border-border bg-muted/40 flex items-center justify-center text-foreground font-semibold text-lg select-none shrink-0 overflow-hidden shadow-2xs">
+          <div className="size-11 rounded-lg border border-border bg-muted/40 flex items-center justify-center text-foreground font-semibold text-lg select-none shrink-0 overflow-hidden">
             {project.avatar ? (
-              <span className="text-2xl">{project.avatar}</span>
+              <span className="text-xl">{project.avatar}</span>
             ) : (
-              <FolderKanban className="size-6 text-muted-foreground" strokeWidth={1.5} />
+              <FolderKanban className="size-5 text-muted-foreground" strokeWidth={1.5} />
             )}
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-20 font-semibold tracking-tight text-foreground truncate">
+              <h1 className="text-18 font-semibold tracking-tight text-foreground truncate">
                 {project.name}
               </h1>
               <Badge
                 variant="outline"
-                className="h-5 px-1.5 text-11 font-mono font-medium text-muted-foreground bg-muted/30 border-border/80"
+                className="h-5 px-1.5 text-11 font-mono font-medium text-muted-foreground bg-muted/30 border-border/80 rounded-sm"
               >
                 {project.identifier}
               </Badge>
             </div>
             {project.description ? (
-              <p className="text-13 text-muted-foreground truncate max-w-2xl mt-0.5">
+              <p className="text-13 text-muted-foreground line-clamp-2 max-w-2xl mt-0.5">
                 {project.description}
               </p>
             ) : null}
           </div>
         </div>
-
-        {/* Quick Project Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-8 px-2.5 text-12 font-medium border-border hover:bg-muted"
-          >
-            <Link href={`/projects/${project.id}/work-items`}>
-              <Layers className="size-3.5 mr-1.5 text-muted-foreground" />
-              <span>Work Items</span>
-            </Link>
-          </Button>
-
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-8 px-2.5 text-12 font-medium border-border hover:bg-muted"
-          >
-            <Link href={`/projects/${project.id}/experiments`}>
-              <Microscope className="size-3.5 mr-1.5 text-muted-foreground" />
-              <span>Experiments</span>
-            </Link>
-          </Button>
-
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-8 px-2.5 text-12 font-medium border-border hover:bg-muted"
-          >
-            <Link href={`/projects/${project.id}/analytics`}>
-              <TrendingUp className="size-3.5 mr-1.5 text-muted-foreground" />
-              <span>Analytics</span>
-            </Link>
-          </Button>
-
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-8 px-2.5 text-12 font-medium border-border hover:bg-muted"
-          >
-            <Link href={`/projects/${project.id}/messages`}>
-              <MessageSquare className="size-3.5 mr-1.5 text-muted-foreground" />
-              <span>Chat</span>
-            </Link>
-          </Button>
-
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="h-8 size-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <Link href={`/projects/${project.id}/settings`}>
-              <Settings className="size-4" />
-              <span className="sr-only">Project Settings</span>
-            </Link>
-          </Button>
-        </div>
       </div>
 
-      {/* 2. RESEARCH ASSETS BAR (Pages & Manuscripts, Storage & Lab Data, Literature & Citations, Analytics) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* Manuscripts & Pages */}
-        <Link
-          href={`/projects/${project.id}/pages`}
-          className="group flex items-center justify-between p-3.5 rounded-lg border border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30 transition-all shadow-2xs"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-9 rounded-md bg-success/10 border border-success/20 flex items-center justify-center text-success shrink-0 group-hover:scale-105 transition-transform">
-              <FileText className="size-4" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-13 font-semibold text-foreground group-hover:text-primary transition-colors">
-                Manuscripts & Docs
-              </span>
-              <span className="text-11 text-muted-foreground truncate font-mono">
-                {pagesCount > 0 ? `${pagesCount} LaTeX documents` : 'No documents yet'}
-              </span>
-            </div>
-          </div>
-          <ArrowUpRight className="size-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-        </Link>
-
-        {/* Research Experiments & Datasets */}
-        <Link
-          href={`/projects/${project.id}/experiments`}
-          className="group flex items-center justify-between p-3.5 rounded-lg border border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30 transition-all shadow-2xs"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-9 rounded-md bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0 group-hover:scale-105 transition-transform">
-              <Microscope className="size-4" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-13 font-semibold text-foreground group-hover:text-primary transition-colors">
-                Experiments & Data
-              </span>
-              <span className="text-11 text-muted-foreground truncate font-mono">
-                {filesCount > 0 ? `${filesCount} runs & datasets` : 'Model runs & datasets'}
-              </span>
-            </div>
-          </div>
-          <ArrowUpRight className="size-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-        </Link>
-
-        {/* References & Citations */}
-        <Link
-          href="/library"
-          className="group flex items-center justify-between p-3.5 rounded-lg border border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30 transition-all shadow-2xs"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-9 rounded-md bg-warning/10 border border-warning/20 flex items-center justify-center text-warning shrink-0 group-hover:scale-105 transition-transform">
-              <BookOpen className="size-4" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-13 font-semibold text-foreground group-hover:text-primary transition-colors">
-                Literature & Citations
-              </span>
-              <span className="text-11 text-muted-foreground truncate font-mono">
-                {libraryCount > 0 ? `${libraryCount} indexed references` : 'Curate citations'}
-              </span>
-            </div>
-          </div>
-          <ArrowUpRight className="size-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-        </Link>
-
-        {/* Analytics & Research Velocity */}
-        <Link
-          href={`/projects/${project.id}/analytics`}
-          className="group flex items-center justify-between p-3.5 rounded-lg border border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30 transition-all shadow-2xs"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-9 rounded-md bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-600 dark:text-violet-400 shrink-0 group-hover:scale-105 transition-transform">
-              <TrendingUp className="size-4" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-13 font-semibold text-foreground group-hover:text-primary transition-colors">
-                Analytics & Velocity
-              </span>
-              <span className="text-11 text-muted-foreground truncate">
-                Metrics & team velocity
-              </span>
-            </div>
-          </div>
-          <ArrowUpRight className="size-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-        </Link>
-      </div>
-
-      {/* 3. TWO-COLUMN MAIN CONTENT (Work Items Progress & Health on Left, Properties & Team on Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-1">
-        {/* Left Column (8 cols): Progress, Health, and Activity */}
-        <div className="lg:col-span-8 flex flex-col gap-6">
-          {/* Work Item Progress Card */}
-          <WorkItemProgressCard
-            projectId={project.id}
-            metrics={metrics}
-          />
-
-          {/* Project Status & Health Card */}
+      {/* 2. TWO-COLUMN MAIN CONTENT (Reflows via @container when CompanionDrawer opens) */}
+      <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6">
+        {/* Left Column (8 cols): Status -> Progress -> Activity */}
+        <div className="@3xl:col-span-8 flex flex-col gap-5 min-w-0">
           <ProjectStatusCard
             projectId={project.id}
             currentUpdate={currentUpdate}
@@ -238,16 +75,70 @@ export function CleanProjectOverview({ data }: CleanProjectOverviewProps) {
             onModalOpenChange={setIsStatusModalOpen}
           />
 
-          {/* Recent Activity Feed */}
+          <WorkItemProgressCard
+            projectId={project.id}
+            metrics={metrics}
+          />
+
           <RecentActivityList activities={recentActivities} />
         </div>
 
-        {/* Right Column (4 cols): Project Properties & Team Members */}
-        <div className="lg:col-span-4 flex flex-col gap-6">
+        {/* Right Column (4 cols): Properties & Assets */}
+        <div className="@3xl:col-span-4 flex flex-col gap-5 min-w-0">
           <ProjectPropertiesSidebar
             project={project}
             currentUpdate={currentUpdate}
           />
+
+          {/* Compact Resources Card */}
+          <div className="rounded-lg border border-border bg-card p-4 flex flex-col gap-2">
+            <h3 className="text-13 font-semibold tracking-tight text-foreground px-1">
+              Resources
+            </h3>
+            <div className="flex flex-col divide-y divide-border/50">
+              <Link
+                href={`/projects/${project.id}/pages`}
+                className="flex items-center justify-between py-2 px-1 text-12 text-foreground hover:text-primary transition-colors group"
+              >
+                <span className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground">
+                  <FileText className="size-3.5 shrink-0" />
+                  <span>Pages</span>
+                </span>
+                <span className="flex items-center gap-1 font-mono text-11 text-muted-foreground">
+                  {pagesCount}
+                  <ChevronRight className="size-3.5 opacity-60" />
+                </span>
+              </Link>
+
+              <Link
+                href="/library"
+                className="flex items-center justify-between py-2 px-1 text-12 text-foreground hover:text-primary transition-colors group"
+              >
+                <span className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground">
+                  <BookOpen className="size-3.5 shrink-0" />
+                  <span>Library</span>
+                </span>
+                <span className="flex items-center gap-1 font-mono text-11 text-muted-foreground">
+                  {libraryCount}
+                  <ChevronRight className="size-3.5 opacity-60" />
+                </span>
+              </Link>
+
+              <Link
+                href={`/projects/${project.id}/experiments`}
+                className="flex items-center justify-between py-2 px-1 text-12 text-foreground hover:text-primary transition-colors group"
+              >
+                <span className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground">
+                  <HardDrive className="size-3.5 shrink-0" />
+                  <span>Files</span>
+                </span>
+                <span className="flex items-center gap-1 font-mono text-11 text-muted-foreground">
+                  {filesCount}
+                  <ChevronRight className="size-3.5 opacity-60" />
+                </span>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 

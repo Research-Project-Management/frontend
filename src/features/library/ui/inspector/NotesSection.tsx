@@ -497,7 +497,7 @@ function NotesSectionContent({
                           <button
                             type="button"
                             onClick={() => handleStartEdit(n)}
-                            className="opacity-0 group-hover/note:opacity-100 max-md:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-opacity"
+                            className="opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-opacity"
                             aria-label="Edit note"
                           >
                             <Pencil className="size-3 shrink-0" />
@@ -530,7 +530,7 @@ function NotesSectionContent({
                                 }),
                               );
                             }}
-                            className="opacity-0 group-hover/note:opacity-100 max-md:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-destructive cursor-pointer transition-opacity"
+                            className="opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-destructive cursor-pointer transition-opacity"
                             aria-label="Delete note"
                           >
                             <MinusCircle className="size-3.5 shrink-0" />

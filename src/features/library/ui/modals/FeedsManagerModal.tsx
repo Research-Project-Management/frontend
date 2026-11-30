@@ -240,9 +240,9 @@ export default function FeedsManagerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl w-[95vw] h-[82vh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border rounded-lg shadow-raised-200">
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-5xl h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border rounded-md shadow-raised-200">
         {/* Header */}
-        <DialogHeader className="px-4 py-3 pr-12 border-b border-border flex flex-row items-center justify-between shrink-0 m-0">
+        <DialogHeader className="px-4 py-3 pr-12 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2 shrink-0 m-0">
           <div className="flex items-center min-w-0">
             <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
               Journal &amp; Preprint RSS Feeds
@@ -252,7 +252,7 @@ export default function FeedsManagerModal({
             </DialogDescription>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {collections.length > 0 && (
               <div className="flex items-center gap-1.5 text-11">
                 <span className="text-muted-foreground hidden sm:inline">
@@ -303,7 +303,7 @@ export default function FeedsManagerModal({
         {/* Body: Left Feed Subscriptions + Right Feed Articles */}
         <div className="flex-1 min-h-0 flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-border overflow-hidden">
           {/* Left Pane: Subscribed Feeds */}
-          <div className="w-full md:w-64 shrink-0 flex flex-col bg-muted/20 p-2.5 gap-2 overflow-y-auto">
+          <div className="w-full max-h-[32dvh] md:max-h-none md:w-64 shrink-0 flex flex-col bg-muted/20 p-2.5 gap-2 overflow-y-auto">
             <div className="flex items-center justify-between px-1">
               <span className="text-12 font-medium text-foreground">
                 Subscribed Feeds ({feeds.length})
@@ -416,7 +416,7 @@ export default function FeedsManagerModal({
                         e.stopPropagation();
                         void handleRemoveFeed(f.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 size-5 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-6 sm:size-5 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                       aria-label={`Remove feed ${f.name}`}
                     >
                       <Trash2 className="size-3" />

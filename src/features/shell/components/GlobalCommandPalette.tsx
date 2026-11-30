@@ -27,6 +27,7 @@ import {
 } from '@/shared/components/ui/command';
 import { cn } from '@/shared/lib/utils';
 import { useTheme, type Theme } from '@/shared/providers/theme-provider';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 
 const NAVIGATION_ITEMS = [
   { label: 'Home', href: '/home', icon: Home, keywords: ['dashboard', 'overview'] },
@@ -64,8 +65,15 @@ export function GlobalCommandPalette() {
       }
     };
 
+    const unsubscribeQuickSearch = onAppEvent(APP_EVENTS.OPEN_QUICK_SEARCH, () => {
+      setOpen(true);
+    });
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      unsubscribeQuickSearch();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   if (!open) return null;

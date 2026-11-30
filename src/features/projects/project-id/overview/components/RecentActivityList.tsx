@@ -27,23 +27,14 @@ export function RecentActivityList({ activities }: RecentActivityListProps) {
     <div className="rounded-lg border border-border bg-card p-4 sm:p-5 flex flex-col gap-3.5 transition-colors">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="size-6 rounded-md bg-muted flex items-center justify-center text-muted-foreground shrink-0">
-            <Activity className="size-3.5" />
-          </div>
-          <h2 className="text-13 font-semibold tracking-tight text-foreground">
-            Recent Activity
-          </h2>
-        </div>
+        <h2 className="text-13 font-semibold tracking-tight text-foreground">
+          Activity
+        </h2>
       </div>
 
       {activities.length === 0 ? (
-        <div className="py-8 text-center text-12 text-muted-foreground flex flex-col items-center justify-center gap-1">
-          <Activity className="size-5 text-muted-foreground/40 mb-1" />
-          <span>No recent activities recorded yet</span>
-          <span className="text-11 text-muted-foreground/70">
-            Changes to work items, pages, and milestones will stream here automatically.
-          </span>
+        <div className="py-6 text-center text-12 text-muted-foreground">
+          No recent activity.
         </div>
       ) : (
         <div className="flex flex-col divide-y divide-border/40">

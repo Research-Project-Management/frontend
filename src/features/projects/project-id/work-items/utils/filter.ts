@@ -1,45 +1,17 @@
-/**
- * work-item-filter-engine.ts
- *
- * Server-Driven Filter Query Serializer & Lightweight Optimistic Filter Predicate.
- *
- * Replaces the legacy 994-line in-browser 32-bit Uint32Array FastBitset + InvertedIndexStore
- * Shadow Backend with:
- * 1. `serializeFiltersToQuery`: Canonical serializer mapping UI `Filters` and `DisplayOptions`
- *    to backend `QueryWorkItemDto` query parameters (`GET /api/projects/:projectId/work-items`).
- * 2. `matchesWorkItemFilter`: Lightweight, stateless predicate for instant optimistic filtering
- *    on already-loaded work items without allocating bitsets or inverted index stores in RAM.
- */
-
-import type {
-  Item,
-  Column,
-  Filters,
-  DisplayOptions,
-} from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { FilterQuery } from '@/features/projects/project-id/work-items/types/work-item.types';
-import { ItemHelpers, resolveStateId, inferStateGroup } from './work-item.utils';
+import type { Item, Column, Filters, DisplayOptions, FilterQuery } from '@/features/projects/project-id/work-items/types/item.types';
+import { ItemHelpers, resolveStateId, inferStateGroup } from './item';
 
 export type { FilterQuery };
 
 export const DUE_DATE_LABELS: Record<string, string> = {
-  all: 'All',
-  overdue: 'Overdue',
-  today: 'Due today',
-  this_week: 'Due this week',
-  this_month: 'Due this month',
-  '15_days': 'Due in 15 days',
-  '30_days': 'Due in 30 days',
-  no_date: 'No due date',
+  all: 'All', overdue: 'Overdue', today: 'Due today', this_week: 'Due this week',
+  this_month: 'Due this month', '15_days': 'Due in 15 days', '30_days': 'Due in 30 days', no_date: 'No due date',
 };
 
 export const DUE_DATE_QUICK_OPTIONS: Array<{ id: string; label: string }> = [
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'today', label: 'Due today' },
-  { id: 'this_week', label: 'Due this week' },
-  { id: 'this_month', label: 'Due this month' },
-  { id: '15_days', label: '15 days from now' },
-  { id: '30_days', label: '30 days from now' },
+  { id: 'overdue', label: 'Overdue' }, { id: 'today', label: 'Due today' },
+  { id: 'this_week', label: 'Due this week' }, { id: 'this_month', label: 'Due this month' },
+  { id: '15_days', label: '15 days from now' }, { id: '30_days', label: '30 days from now' },
   { id: 'no_date', label: 'No due date' },
 ];
 
@@ -307,11 +279,8 @@ export function filterItems(
         : []),
   ].filter(Boolean);
 
-  const filtersRecord = filters as unknown as Record<string, string[] | undefined>;
   const activeWorkItemFilterIds = [
     ...(filters.work_items || []),
-    ...(filtersRecord.sub_work_items || []),
-    ...(filtersRecord.item || []),
     ...(filters.items || []),
   ].filter(Boolean);
 

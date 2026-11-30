@@ -5,12 +5,11 @@ import { useParams } from 'next/navigation';
 import {
   Archive,
   RotateCcw,
-  CheckSquare,
-  Square,
   Search,
   FileText,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
@@ -139,12 +138,12 @@ export function ProjectArchivesPage() {
     <div className="flex flex-col h-full bg-background overflow-hidden select-none">
       {/* ── Top Header (Matching Your Work & Storage pattern) ── */}
       <header
-        className="flex items-center justify-between px-6 h-11 border-b border-border bg-background sticky top-0 z-20 shrink-0 select-none min-w-0"
-        style={{ paddingLeft: 'max(1.5rem, var(--header-offset, 0px))' }}
+        className="flex items-center justify-between gap-2 px-4 sm:px-6 h-11 border-b border-border bg-background sticky top-0 z-20 shrink-0 select-none min-w-0"
+        style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <Archive className="size-4 text-foreground shrink-0" />
-          <h1 className="text-13 font-semibold text-foreground tracking-tight">
+          <h1 className="text-13 font-semibold text-foreground tracking-tight truncate">
             Archives
           </h1>
         </div>
@@ -155,10 +154,11 @@ export function ProjectArchivesPage() {
             <Search className="size-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" />
             <input
               type="text"
+              aria-label="Search project archives"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search project archives..."
-              className="h-8 w-44 sm:w-56 pl-8 pr-2.5 rounded-md border border-border bg-background text-12 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
+              placeholder="Search archives..."
+              className="h-8 w-36 sm:w-56 pl-8 pr-2.5 rounded-md border border-border bg-background text-12 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
             />
           </div>
         </div>
@@ -167,8 +167,8 @@ export function ProjectArchivesPage() {
       {/* ── Subheader Navigation Tabs (Matching Your Work NavigationBar) ── */}
       <nav
         aria-label="Project Archives Navigation"
-        className="flex items-center justify-between border-b border-border px-6 bg-background select-none shrink-0 h-10 min-h-10"
-        style={{ paddingLeft: 'max(1.5rem, var(--header-offset, 0px))' }}
+        className="flex items-center justify-between gap-2 border-b border-border px-4 sm:px-6 bg-background select-none shrink-0 h-10 min-h-10 overflow-x-auto no-scrollbar"
+        style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
       >
         <div className="flex items-center gap-1 h-full">
           {tabs.map((tab) => {
@@ -227,7 +227,7 @@ export function ProjectArchivesPage() {
       </nav>
 
       {/* ── Main Content ── */}
-      <main className="flex-1 overflow-y-auto p-6 max-w-6xl w-full mx-auto">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl w-full mx-auto">
         {isLoading ? (
           <WorkspaceRowListSkeleton
             variant="work-items"
@@ -256,22 +256,22 @@ export function ProjectArchivesPage() {
               />
             </div>
           ) : (
-            <div className="border border-border rounded-lg bg-card overflow-hidden divide-y divide-border">
+            <div className="border border-border rounded-md bg-card overflow-hidden divide-y divide-border">
               <div className="flex items-center justify-between px-4 py-2 bg-muted/30 text-12 font-medium text-muted-foreground select-none">
                 <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    type="button"
-                    onClick={handleToggleSelectAllWorkItems}
-                    className="cursor-pointer text-muted-foreground hover:text-foreground"
+                  <Checkbox
+                    checked={
+                      filteredWorkItems.length > 0 &&
+                      selectedWorkItemIds.size === filteredWorkItems.length
+                        ? true
+                        : selectedWorkItemIds.size > 0
+                          ? 'indeterminate'
+                          : false
+                    }
+                    onCheckedChange={handleToggleSelectAllWorkItems}
                     aria-label="Toggle select all work items"
-                  >
-                    {selectedWorkItemIds.size === filteredWorkItems.length &&
-                    filteredWorkItems.length > 0 ? (
-                      <CheckSquare className="size-4 text-primary" />
-                    ) : (
-                      <Square className="size-4" />
-                    )}
-                  </button>
+                    className="size-4 rounded-sm shrink-0"
+                  />
                   <span>Work item</span>
                 </div>
                 <div className="flex items-center gap-6 shrink-0">
@@ -288,22 +288,16 @@ export function ProjectArchivesPage() {
                     key={item.id}
                     className={cn(
                       'flex items-center justify-between px-4 py-2.5 min-h-11 hover:bg-muted/40 transition-colors gap-3',
-                      isSelected && 'bg-muted/50',
+                      isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30',
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSelectWorkItem(item.id)}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground shrink-0"
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => handleToggleSelectWorkItem(item.id)}
                         aria-label={`Select ${item.title}`}
-                      >
-                        {isSelected ? (
-                          <CheckSquare className="size-4 text-primary" />
-                        ) : (
-                          <Square className="size-4" />
-                        )}
-                      </button>
+                        className="size-4 rounded-sm shrink-0"
+                      />
                       <div className="flex items-center gap-2 min-w-0">
                         {item.identifier && (
                           <span className="text-11 font-mono text-muted-foreground shrink-0">
@@ -358,22 +352,22 @@ export function ProjectArchivesPage() {
             />
           </div>
         ) : (
-          <div className="border border-border rounded-lg bg-card overflow-hidden divide-y divide-border">
+          <div className="border border-border rounded-md bg-card overflow-hidden divide-y divide-border">
             <div className="flex items-center justify-between px-4 py-2 bg-muted/30 text-12 font-medium text-muted-foreground select-none">
               <div className="flex items-center gap-3 min-w-0">
-                <button
-                  type="button"
-                  onClick={handleToggleSelectAllPages}
-                  className="cursor-pointer text-muted-foreground hover:text-foreground"
+                <Checkbox
+                  checked={
+                    filteredPages.length > 0 &&
+                    selectedPageIds.size === filteredPages.length
+                      ? true
+                      : selectedPageIds.size > 0
+                        ? 'indeterminate'
+                        : false
+                  }
+                  onCheckedChange={handleToggleSelectAllPages}
                   aria-label="Toggle select all pages"
-                >
-                  {selectedPageIds.size === filteredPages.length &&
-                  filteredPages.length > 0 ? (
-                    <CheckSquare className="size-4 text-primary" />
-                  ) : (
-                    <Square className="size-4" />
-                  )}
-                </button>
+                  className="size-4 rounded-sm shrink-0"
+                />
                 <span>Page title</span>
               </div>
               <div className="flex items-center gap-6 shrink-0">
@@ -389,22 +383,16 @@ export function ProjectArchivesPage() {
                   key={page.id}
                   className={cn(
                     'flex items-center justify-between px-4 py-2.5 min-h-11 hover:bg-muted/40 transition-colors gap-3',
-                    isSelected && 'bg-muted/50',
+                    isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30',
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSelectPage(page.id)}
-                      className="cursor-pointer text-muted-foreground hover:text-foreground shrink-0"
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => handleToggleSelectPage(page.id)}
                       aria-label={`Select ${page.title}`}
-                    >
-                      {isSelected ? (
-                        <CheckSquare className="size-4 text-primary" />
-                      ) : (
-                        <Square className="size-4" />
-                      )}
-                    </button>
+                      className="size-4 rounded-sm shrink-0"
+                    />
                     <FileText className="size-3.5 text-muted-foreground shrink-0" />
                     <span className="text-13 font-medium text-foreground truncate">
                       {page.title || 'Untitled Page'}

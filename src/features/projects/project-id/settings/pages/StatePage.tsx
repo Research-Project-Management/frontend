@@ -247,7 +247,7 @@ export default function StatePage() {
               return (
                 <div
                   key={groupKey}
-                  className="rounded-xl border border-border bg-background p-3.5 sm:p-4 space-y-2.5 transition-colors"
+                  className="rounded-md border border-border bg-background p-3.5 sm:p-4 space-y-2.5 transition-colors"
                 >
                   {/* Group Header: Arrow toggle + Icon + Name on left; ONLY Plus button on right */}
                   <div className="flex items-center justify-between">
@@ -283,64 +283,87 @@ export default function StatePage() {
                   {/* Group Content (collapsible) */}
                   {!isCollapsed && (
                     <div className="space-y-2 pt-1">
-                      {/* Inline State Creation Card (Image 4) */}
+                      {/* Inline State Creation Card */}
                       {isAdding && (
-                        <div className="rounded-lg border border-border bg-background p-3 space-y-2.5">
-                          {/* Top row: Color picker trigger + State name input */}
+                        <div className="rounded-md border border-border bg-background p-3 space-y-2.5">
+                          {/* Top row: Color picker trigger + State name input + Actions stacked on mobile */}
                           <div className="space-y-1">
-                            <div className="flex items-center gap-2.5">
-                              <Popover open={isColorPickerOpen} onOpenChange={setIsColorPickerOpen}>
-                                <PopoverTrigger asChild>
-                                  <button
-                                    type="button"
-                                    className="relative size-7 rounded-md shrink-0 border border-border/70 hover:scale-105 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                                    style={{ backgroundColor: inlineColor }}
-                                    aria-label="Pick state color"
-                                  />
-                                </PopoverTrigger>
-                                <PopoverContent className="w-48 p-2.5 shadow-overlay" align="start">
-                                  <div className="grid grid-cols-4 gap-2">
-                                    {STATE_PALETTE.map((c) => {
-                                      const isSelected = inlineColor?.toLowerCase() === c.value.toLowerCase();
-                                      return (
-                                        <button
-                                          key={c.id}
-                                          type="button"
-                                          onClick={() => {
-                                            setInlineColor(c.value);
-                                            setIsColorPickerOpen(false);
-                                          }}
-                                          className="relative size-7 rounded-md flex items-center justify-center border border-border cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                                          style={{ backgroundColor: c.value }}
-                                          aria-label={c.label}
-                                        >
-                                          {isSelected && <Check className="size-3.5 text-white" />}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </PopoverContent>
-                              </Popover>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                                <Popover open={isColorPickerOpen} onOpenChange={setIsColorPickerOpen}>
+                                  <PopoverTrigger asChild>
+                                    <button
+                                      type="button"
+                                      className="relative size-8 rounded-md shrink-0 border border-border/70 hover:scale-105 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                      style={{ backgroundColor: inlineColor }}
+                                      aria-label="Pick state color"
+                                    />
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-48 p-2.5 shadow-overlay" align="start">
+                                    <div className="grid grid-cols-4 gap-2">
+                                      {STATE_PALETTE.map((c) => {
+                                        const isSelected = inlineColor?.toLowerCase() === c.value.toLowerCase();
+                                        return (
+                                          <button
+                                            key={c.id}
+                                            type="button"
+                                            onClick={() => {
+                                              setInlineColor(c.value);
+                                              setIsColorPickerOpen(false);
+                                            }}
+                                            className="relative size-7 rounded-md flex items-center justify-center border border-border cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                            style={{ backgroundColor: c.value }}
+                                            aria-label={c.label}
+                                          >
+                                            {isSelected && <Check className="size-3.5 text-white" />}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </PopoverContent>
+                                </Popover>
 
-                              <Input
-                                ref={inlineInputRef}
-                                value={inlineName}
-                                onChange={(e) => {
-                                  setInlineName(e.target.value);
-                                  if (inlineError) setInlineError('');
-                                }}
-                                placeholder="State name"
-                                autoFocus
-                                className={`h-8 text-13 font-medium bg-background ${
-                                  inlineError
-                                    ? 'border-destructive focus-visible:ring-1 focus-visible:ring-destructive'
-                                    : 'border-border/80 focus-visible:ring-1 focus-visible:ring-ring'
-                                }`}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleCreateInline(groupKey);
-                                  if (e.key === 'Escape') setAddingGroup(null);
-                                }}
-                              />
+                                <Input
+                                  ref={inlineInputRef}
+                                  aria-label="State name"
+                                  value={inlineName}
+                                  onChange={(e) => {
+                                    setInlineName(e.target.value);
+                                    if (inlineError) setInlineError('');
+                                  }}
+                                  placeholder="State name"
+                                  autoFocus
+                                  className={`flex-1 min-w-0 h-8 text-13 font-medium bg-background ${
+                                    inlineError
+                                      ? 'border-destructive focus-visible:ring-1 focus-visible:ring-destructive'
+                                      : 'border-border/80 focus-visible:ring-1 focus-visible:ring-ring'
+                                  }`}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleCreateInline(groupKey);
+                                    if (e.key === 'Escape') setAddingGroup(null);
+                                  }}
+                                />
+                              </div>
+
+                              <div className="flex items-center justify-end gap-2 shrink-0">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setAddingGroup(null)}
+                                  className="relative h-8 px-3 text-12 font-medium rounded-md border-border/80 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => handleCreateInline(groupKey)}
+                                  className="relative h-8 px-3.5 text-12 font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                >
+                                  {isMutating ? 'Creating...' : 'Create'}
+                                </Button>
+                              </div>
                             </div>
                             {inlineError && (
                               <p className="text-11 text-destructive font-normal pl-9">
@@ -349,8 +372,9 @@ export default function StatePage() {
                             )}
                           </div>
 
-                          {/* Middle row: Description textarea */}
+                          {/* Description textarea */}
                           <textarea
+                            aria-label="State description"
                             value={inlineDescription}
                             onChange={(e) => setInlineDescription(e.target.value)}
                             placeholder="Describe this state for your members"
@@ -360,27 +384,6 @@ export default function StatePage() {
                               if (e.key === 'Escape') setAddingGroup(null);
                             }}
                           />
-
-                          {/* Bottom row: Cancel & Create action buttons */}
-                          <div className="flex items-center justify-end gap-2 pt-0.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setAddingGroup(null)}
-                              className="relative h-8 px-3 text-12 font-medium rounded-md border-border/80 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => handleCreateInline(groupKey)}
-                              className="relative h-8 px-3.5 text-12 font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                            >
-                              {isMutating ? 'Creating...' : 'Create'}
-                            </Button>
-                          </div>
                         </div>
                       )}
 
@@ -397,62 +400,85 @@ export default function StatePage() {
                             return (
                               <div
                                 key={s.id}
-                                className="rounded-lg border border-border bg-background p-3 space-y-2.5"
+                                className="rounded-md border border-border bg-background p-3 space-y-2.5"
                               >
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-2.5">
-                                    <Popover open={isEditColorPickerOpen} onOpenChange={setIsEditColorPickerOpen}>
-                                      <PopoverTrigger asChild>
-                                        <button
-                                          type="button"
-                                          className="relative size-7 rounded-md shrink-0 border border-border/70 hover:scale-105 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                                          style={{ backgroundColor: editColor }}
-                                          aria-label="Pick state color"
-                                        />
-                                      </PopoverTrigger>
-                                      <PopoverContent className="w-48 p-2.5 shadow-overlay" align="start">
-                                        <div className="grid grid-cols-4 gap-2">
-                                          {STATE_PALETTE.map((c) => {
-                                            const isSelected = editColor?.toLowerCase() === c.value.toLowerCase();
-                                            return (
-                                              <button
-                                                key={c.id}
-                                                type="button"
-                                                onClick={() => {
-                                                  setEditColor(c.value);
-                                                  setIsEditColorPickerOpen(false);
-                                                }}
-                                                className="relative size-7 rounded-md flex items-center justify-center border border-border cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                                                style={{ backgroundColor: c.value }}
-                                                aria-label={c.label}
-                                              >
-                                                {isSelected && <Check className="size-3.5 text-white" />}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </PopoverContent>
-                                    </Popover>
+                                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                                      <Popover open={isEditColorPickerOpen} onOpenChange={setIsEditColorPickerOpen}>
+                                        <PopoverTrigger asChild>
+                                          <button
+                                            type="button"
+                                            className="relative size-8 rounded-md shrink-0 border border-border/70 hover:scale-105 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                            style={{ backgroundColor: editColor }}
+                                            aria-label="Pick state color"
+                                          />
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-48 p-2.5 shadow-overlay" align="start">
+                                          <div className="grid grid-cols-4 gap-2">
+                                            {STATE_PALETTE.map((c) => {
+                                              const isSelected = editColor?.toLowerCase() === c.value.toLowerCase();
+                                              return (
+                                                <button
+                                                  key={c.id}
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setEditColor(c.value);
+                                                    setIsEditColorPickerOpen(false);
+                                                  }}
+                                                  className="relative size-7 rounded-md flex items-center justify-center border border-border cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                                  style={{ backgroundColor: c.value }}
+                                                  aria-label={c.label}
+                                                >
+                                                  {isSelected && <Check className="size-3.5 text-white" />}
+                                                </button>
+                                              );
+                                            })}
+                                          </div>
+                                        </PopoverContent>
+                                      </Popover>
 
-                                    <Input
-                                      ref={editInputRef}
-                                      value={editName}
-                                      onChange={(e) => {
-                                        setEditName(e.target.value);
-                                        if (editError) setEditError('');
-                                      }}
-                                      placeholder="State name"
-                                      autoFocus
-                                      className={`h-8 text-13 font-medium bg-background ${
-                                        editError
-                                          ? 'border-destructive focus-visible:ring-1 focus-visible:ring-destructive'
-                                          : 'border-border/80 focus-visible:ring-1 focus-visible:ring-ring'
-                                      }`}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') handleSaveEdit(s.id);
-                                        if (e.key === 'Escape') setEditingStateId(null);
-                                      }}
-                                    />
+                                      <Input
+                                        ref={editInputRef}
+                                        aria-label="State name"
+                                        value={editName}
+                                        onChange={(e) => {
+                                          setEditName(e.target.value);
+                                          if (editError) setEditError('');
+                                        }}
+                                        placeholder="State name"
+                                        autoFocus
+                                        className={`flex-1 min-w-0 h-8 text-13 font-medium bg-background ${
+                                          editError
+                                            ? 'border-destructive focus-visible:ring-1 focus-visible:ring-destructive'
+                                            : 'border-border/80 focus-visible:ring-1 focus-visible:ring-ring'
+                                        }`}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') handleSaveEdit(s.id);
+                                          if (e.key === 'Escape') setEditingStateId(null);
+                                        }}
+                                      />
+                                    </div>
+
+                                    <div className="flex items-center justify-end gap-2 shrink-0">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setEditingStateId(null)}
+                                        className="relative h-8 px-3 text-12 font-medium rounded-md border-border/80 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => handleSaveEdit(s.id)}
+                                        className="relative h-8 px-3.5 text-12 font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                                      >
+                                        {isMutating ? 'Saving...' : 'Save'}
+                                      </Button>
+                                    </div>
                                   </div>
                                   {editError && (
                                     <p className="text-11 text-destructive font-normal pl-9">
@@ -462,32 +488,13 @@ export default function StatePage() {
                                 </div>
 
                                 <textarea
+                                  aria-label="State description"
                                   value={editDescription}
                                   onChange={(e) => setEditDescription(e.target.value)}
                                   placeholder="Describe this state for your members"
                                   rows={2}
                                   className="w-full px-3 py-2 text-13 rounded-md border border-border/80 bg-background text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
                                 />
-
-                                <div className="flex items-center justify-end gap-2 pt-0.5">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setEditingStateId(null)}
-                                    className="relative h-8 px-3 text-12 font-medium rounded-md border-border/80 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                                  >
-                                    Cancel
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() => handleSaveEdit(s.id)}
-                                    className="relative h-8 px-3.5 text-12 font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                                  >
-                                    {isMutating ? 'Saving...' : 'Save'}
-                                  </Button>
-                                </div>
                               </div>
                             );
                           }
@@ -581,6 +588,7 @@ export default function StatePage() {
                   Please choose a destination state to safely move them to:
                 </p>
                 <select
+                  aria-label="Destination workflow state"
                   value={fallbackStateId}
                   onChange={(e) => setFallbackStateId(e.target.value)}
                   className="w-full h-8 px-2.5 text-13 font-medium rounded-md border border-border bg-background text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"

@@ -36,13 +36,16 @@ export function ProjectTagsBar({
 
   if (labels.length === 0) {
     return (
-      <div className="flex items-center gap-2 px-6 py-2 border-b border-border/60 bg-muted/40 text-12 text-muted-foreground select-none">
+      <div
+        className="flex flex-wrap items-center gap-2 px-4 sm:px-6 py-2 border-b border-border/60 bg-muted/40 text-12 text-muted-foreground select-none"
+        style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
+      >
         <Tag className="size-3 shrink-0 text-muted-foreground" />
-        <span>Organize your manuscripts with tags & folders:</span>
+        <span>Organize your manuscripts with tags &amp; folders:</span>
         <button
           type="button"
           onClick={onNewTagClick}
-          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-12 font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer border border-primary/20 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-12 font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer border border-primary/20 relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <Plus className="size-3" />
           <span>New Tag</span>

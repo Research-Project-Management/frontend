@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
 import {
   MOCK_EXPERIMENT_RUNS,
   MOCK_DATASETS,
@@ -141,6 +142,11 @@ interface ExperimentsUIState {
   toggleProtocolStep: (protocolId: string, stepNumber: number) => void;
 }
 
+const isTabletViewport = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(MEDIA_QUERY_TABLET).matches;
+
 export const useExperimentsUIStore = create<ExperimentsUIState>((set) => ({
   activeView: 'exp-01',
   setActiveView: (view) => set({ activeView: view }),
@@ -149,14 +155,40 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set) => ({
   setSubMode: (mode) => set({ subMode: mode }),
 
   isSidebarOpen: true,
-  setSidebarOpen: (open) => set({ isSidebarOpen: open }),
-  toggleSidebar: () => set((s) => ({ isSidebarOpen: !s.isSidebarOpen })),
+  setSidebarOpen: (open) =>
+    set((s) =>
+      open && isTabletViewport()
+        ? { isSidebarOpen: true, isInspectorOpen: false }
+        : s.isSidebarOpen === open
+          ? s
+          : { isSidebarOpen: open },
+    ),
+  toggleSidebar: () =>
+    set((s) => {
+      const next = !s.isSidebarOpen;
+      return next && isTabletViewport()
+        ? { isSidebarOpen: true, isInspectorOpen: false }
+        : { isSidebarOpen: next };
+    }),
   sidebarWidth: 240,
   setSidebarWidth: (width) => set({ sidebarWidth: Math.min(400, Math.max(200, width)) }),
 
   isInspectorOpen: true,
-  setInspectorOpen: (open) => set({ isInspectorOpen: open }),
-  toggleInspector: () => set((s) => ({ isInspectorOpen: !s.isInspectorOpen })),
+  setInspectorOpen: (open) =>
+    set((s) =>
+      open && isTabletViewport()
+        ? { isInspectorOpen: true, isSidebarOpen: false }
+        : s.isInspectorOpen === open
+          ? s
+          : { isInspectorOpen: open },
+    ),
+  toggleInspector: () =>
+    set((s) => {
+      const next = !s.isInspectorOpen;
+      return next && isTabletViewport()
+        ? { isInspectorOpen: true, isSidebarOpen: false }
+        : { isInspectorOpen: next };
+    }),
   inspectorWidth: 320,
   setInspectorWidth: (width) => set({ inspectorWidth: Math.min(560, Math.max(260, width)) }),
   activeInspectorTab: 'overview',

@@ -28,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
+import { useIsTablet } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
 
 export type PagesFilterTab = 'all' | 'archived' | 'uncategorized' | 'trash';
@@ -80,8 +81,18 @@ export function PagesSidebar({
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(LABEL_COLOR_PRESETS[0]);
 
+  const isTablet = useIsTablet();
   const isPersonalSpace = isPersonal;
   const allPagesLabel = isPersonalSpace ? 'My pages' : 'All pages';
+
+  const closeSidebarOnTablet = () => {
+    if (!isTablet) return;
+    if (onToggleCollapse) {
+      onToggleCollapse();
+    } else {
+      emitAppEvent(APP_EVENTS.TOGGLE_PAGES_SIDEBAR);
+    }
+  };
 
   const handleCreateNewTag = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +111,7 @@ export function PagesSidebar({
   };
 
   return (
-    <aside className="flex flex-col h-full w-full shrink-0 overflow-hidden bg-transparent select-none">
+    <div className="flex flex-col h-full w-full shrink-0 overflow-hidden bg-transparent select-none">
       {/* 1. Topbar Header matching Library & Projects (h-11) */}
       <div className="h-11 px-2.5 flex items-center shrink-0">
         <div className="flex items-center justify-between h-8 px-1 font-semibold text-sm tracking-tight text-foreground select-none w-full">
@@ -119,7 +130,7 @@ export function PagesSidebar({
                   }
                 }}
                 aria-label="Collapse sidebar"
-                className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+                className="relative rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0 before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
               >
                 <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
               </button>
@@ -141,9 +152,10 @@ export function PagesSidebar({
               onClick={() => {
                 onSelectFilter('all');
                 if (selectedLabelIds.length > 0) onClearLabels?.();
+                closeSidebarOnTablet();
               }}
               className={cn(
-                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left',
+                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none select-none cursor-pointer text-left',
                 activeFilter === 'all' && selectedLabelIds.length === 0
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-foreground hover:bg-muted font-normal'
@@ -158,9 +170,10 @@ export function PagesSidebar({
               onClick={() => {
                 onSelectFilter('archived');
                 if (selectedLabelIds.length > 0) onClearLabels?.();
+                closeSidebarOnTablet();
               }}
               className={cn(
-                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left',
+                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none select-none cursor-pointer text-left',
                 activeFilter === 'archived' && selectedLabelIds.length === 0
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-foreground hover:bg-muted font-normal'
@@ -175,9 +188,10 @@ export function PagesSidebar({
               onClick={() => {
                 onSelectFilter('trash');
                 if (selectedLabelIds.length > 0) onClearLabels?.();
+                closeSidebarOnTablet();
               }}
               className={cn(
-                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left',
+                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none select-none cursor-pointer text-left',
                 activeFilter === 'trash' && selectedLabelIds.length === 0
                   ? 'bg-muted text-foreground font-medium'
                   : 'text-foreground hover:bg-muted font-normal'
@@ -248,9 +262,10 @@ export function PagesSidebar({
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
-                    side="right"
+                    side={isTablet ? 'bottom' : 'right'}
                     align="start"
                     sideOffset={8}
+                    collisionPadding={12}
                     className="w-60 p-3 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay select-none"
                   >
                     <form onSubmit={handleCreateNewTag} className="flex flex-col gap-2.5">
@@ -259,6 +274,7 @@ export function PagesSidebar({
                       </span>
                       <input
                         type="text"
+                        aria-label="Label name"
                         placeholder="Label name..."
                         value={newTagName}
                         onChange={(e) => setNewTagName(e.target.value)}
@@ -320,9 +336,10 @@ export function PagesSidebar({
                         onSelectFilter('all');
                       }
                       onToggleLabel?.(label.id);
+                      closeSidebarOnTablet();
                     }}
                     className={cn(
-                      'group flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none cursor-pointer transition-colors text-left',
+                      'group flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none cursor-pointer text-left',
                       isSelected
                         ? 'bg-muted text-foreground font-medium'
                         : 'text-foreground hover:bg-muted font-normal'
@@ -347,9 +364,10 @@ export function PagesSidebar({
                 onClick={() => {
                   if (selectedLabelIds.length > 0) onClearLabels?.();
                   onSelectFilter(activeFilter === 'uncategorized' ? 'all' : 'uncategorized');
+                  closeSidebarOnTablet();
                 }}
                 className={cn(
-                  'group flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none cursor-pointer transition-colors text-left italic',
+                  'group flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 outline-none cursor-pointer text-left italic',
                   activeFilter === 'uncategorized'
                     ? 'bg-muted text-foreground font-medium'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted font-normal'
@@ -361,7 +379,7 @@ export function PagesSidebar({
           </CollapsibleContent>
         </Collapsible>
       </div>
-    </aside>
+    </div>
   );
 }
 

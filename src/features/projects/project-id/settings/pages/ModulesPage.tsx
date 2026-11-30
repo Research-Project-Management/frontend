@@ -3,7 +3,7 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { LayoutGrid, MessageSquare, BarChart3, Archive, Microscope } from 'lucide-react';
+import { Flag, LayoutGrid, MessageSquare, Microscope } from 'lucide-react';
 import { WorkItemsIcon, WikiIcon } from '@/shared/components/icons';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
@@ -23,10 +23,10 @@ const MODULES: ModuleDef[] = [
     locked: true,
   },
   {
-    id: 'pages',
-    label: 'Pages',
-    desc: 'Collaborative documents, notes and manuscripts',
-    icon: WikiIcon,
+    id: 'milestones',
+    label: 'Milestones',
+    desc: 'Track research phases and target submission dates',
+    icon: Flag,
   },
   {
     id: 'chat',
@@ -35,22 +35,16 @@ const MODULES: ModuleDef[] = [
     icon: MessageSquare,
   },
   {
+    id: 'pages',
+    label: 'Pages',
+    desc: 'Collaborative documents, notes and manuscripts',
+    icon: WikiIcon,
+  },
+  {
     id: 'experiments',
-    label: 'Experiments',
+    label: 'Labs',
     desc: 'Model training runs, benchmarks, and dataset management',
     icon: Microscope,
-  },
-  {
-    id: 'analytics',
-    label: 'Analytics',
-    desc: 'Project workload, velocity trends, and state distributions',
-    icon: BarChart3,
-  },
-  {
-    id: 'archives',
-    label: 'Archives',
-    desc: 'Project-scoped archived work items and manuscript pages',
-    icon: Archive,
   },
 ];
 

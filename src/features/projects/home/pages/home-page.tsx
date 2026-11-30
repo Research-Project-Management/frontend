@@ -115,7 +115,7 @@ export default function HomePage() {
         />
       )}
 
-      <main className="flex-1 overflow-y-auto no-scrollbar">
+      <main className="@container flex-1 overflow-y-auto no-scrollbar">
         <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 md:py-10 flex flex-col gap-10">
           {/* Greeting Section */}
           <div className="flex flex-col items-center justify-center text-center space-y-2 mt-6 mb-8">

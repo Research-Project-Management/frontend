@@ -5,7 +5,7 @@ import type { Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { NAMESPACES } from '@/shared/realtime/config';
 import { socketPool } from '@/shared/realtime/socket-pool';
-import type { UseRealtimeItemsOptions } from '@/features/projects/project-id/work-items/types/work-item.types';
+import type { UseRealtimeItemsOptions } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { UseRealtimeItemsOptions };
 
@@ -31,27 +31,21 @@ interface WorkItemSocketPayload {
 export function useRealtimeItems({
   projectId,
   enabled = true,
-  onWorkItemCreated,
-  onWorkItemUpdated,
   onWorkItemDeleted,
   onStateReordered,
 }: UseRealtimeItemsOptions) {
   const queryClient = useQueryClient();
   const callbacksRef = useRef({
-    onWorkItemCreated,
-    onWorkItemUpdated,
     onWorkItemDeleted,
     onStateReordered,
   });
 
   useEffect(() => {
     callbacksRef.current = {
-      onWorkItemCreated,
-      onWorkItemUpdated,
       onWorkItemDeleted,
       onStateReordered,
     };
-  }, [onWorkItemCreated, onWorkItemUpdated, onWorkItemDeleted, onStateReordered]);
+  }, [onWorkItemDeleted, onStateReordered]);
 
   useEffect(() => {
     if (!enabled || !projectId || typeof window === 'undefined') return;
@@ -93,27 +87,14 @@ export function useRealtimeItems({
         pendingInvalidateStates = true;
       }
 
-      const targetId = payload?.workItemId || payload?.entityId;
-      if (targetId && targetId !== projectId) {
-        pendingTargetIds.add(targetId);
-      }
+      let needsRefreshOnVisible = false;
 
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-      }
-
-      debounceTimer = setTimeout(() => {
-        debounceTimer = null;
-        if (typeof document !== 'undefined' && document.hidden) {
-          pendingInvalidateStates = false;
-          pendingTargetIds.clear();
-          return;
-        }
-
+      const flushInvalidations = () => {
         const invalidateStates = pendingInvalidateStates;
         const targetIds = Array.from(pendingTargetIds);
         pendingInvalidateStates = false;
         pendingTargetIds.clear();
+        needsRefreshOnVisible = false;
 
         queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
 
@@ -127,7 +108,35 @@ export function useRealtimeItems({
           queryClient.invalidateQueries({ queryKey: ['work-item-comments', id] });
           queryClient.invalidateQueries({ queryKey: ['work-item-activity', id] });
         }
+      };
+
+      const targetId = payload?.workItemId || payload?.entityId;
+      if (targetId && targetId !== projectId) {
+        pendingTargetIds.add(targetId);
+      }
+
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
+
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        if (typeof document !== 'undefined' && document.hidden) {
+          needsRefreshOnVisible = true;
+          return;
+        }
+        flushInvalidations();
       }, 300);
+
+      if (typeof document !== 'undefined') {
+        const onVisible = () => {
+          if (!document.hidden && needsRefreshOnVisible) {
+            flushInvalidations();
+            document.removeEventListener('visibilitychange', onVisible);
+          }
+        };
+        document.addEventListener('visibilitychange', onVisible, { once: true });
+      }
     };
 
     const joinProjectRoom = () => {
@@ -175,7 +184,9 @@ export function useRealtimeItems({
       }
       pendingInvalidateStates = false;
       pendingTargetIds.clear();
-      socket.disconnect();
+      if (socket.connected) {
+        socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
+      }
       queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
     };
 

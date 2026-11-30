@@ -1,19 +1,15 @@
 'use client';
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { CornerDownRight, Check, Trash2, Plus } from 'lucide-react';
+import { CornerDownRight, Trash2, Plus } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { Input } from '@/shared/components/ui/input';
 import { StatusIcon } from '@/shared/components/icons';
-import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/work-item.utils';
-import type { Item, Column } from '@/features/projects/project-id/work-items/types/work-item.types';
-import type { ChildItemRowProps } from '@/features/projects/project-id/work-items/types/work-item.types';
+import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
+import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/item';
+import type { Item, ChildItemRowProps } from '@/features/projects/project-id/work-items/types/item.types';
 
 export const ChildItemRow = ({
   childItem,
@@ -27,9 +23,20 @@ export const ChildItemRow = ({
   onUpdateChildItem,
   onDeleteChildItem,
 }: ChildItemRowProps) => {
+  const [stateOpen, setStateOpen] = useState(false);
   const child = childItem as typeof childItem & { stateGroup?: string; state?: { group?: string } };
-  const isDone = Boolean(child.completed || child.stateGroup === 'completed' || child.state?.group === 'completed' || child.columnId === 'done' || child.columnId === 'completed');
-  const isCancelled = Boolean(child.stateGroup === 'cancelled' || child.state?.group === 'cancelled' || child.columnId === 'cancelled');
+  const isDone = Boolean(
+    child.completed ||
+      child.stateGroup === 'completed' ||
+      child.state?.group === 'completed' ||
+      child.columnId === 'done' ||
+      child.columnId === 'completed'
+  );
+  const isCancelled = Boolean(
+    child.stateGroup === 'cancelled' ||
+      child.state?.group === 'cancelled' ||
+      child.columnId === 'cancelled'
+  );
   const stateList = projectStates && projectStates.length > 0 ? projectStates : columns;
   const currentCol = stateList.find((c) => resolveColumnId(c) === childItem.columnId);
   const colTitle = currentCol?.title || currentCol?.name || childItem.columnId || 'Todo';
@@ -56,7 +63,10 @@ export const ChildItemRow = ({
   const subAssignee = useMemo(() => {
     if (childItem.assignee) return childItem.assignee;
     if (childItem.assigneeId && Array.isArray(members)) {
-      const found = members.find((m: { id?: string; userId?: string; user?: { id?: string } }) => (m.userId || m.user?.id || m.id) === childItem.assigneeId);
+      const found = members.find(
+        (m: { id?: string; userId?: string; user?: { id?: string } }) =>
+          (m.userId || m.user?.id || m.id) === childItem.assigneeId
+      );
       if (found) {
         return {
           id: childItem.assigneeId,
@@ -68,32 +78,43 @@ export const ChildItemRow = ({
     return null;
   }, [childItem.assignee, childItem.assigneeId, members]);
 
-  return (
-    <div className="group/sub relative h-7.5 pl-12 sm:pl-14 pr-2 sm:pr-2.5 flex items-center justify-between hover:bg-muted/50 select-none text-12 transition-colors duration-0 border-b border-border">
-      {/* Left Tree Branch & Checkbox & Title */}
-      <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
-        <CornerDownRight className="size-3 text-foreground shrink-0 -ml-5" />
+  const openDetail = () => {
+    onEditItem({
+      id: childItem.id,
+      title: childItem.title,
+      identifier: childItem.identifier,
+      columnId: childItem.columnId || defaultUnstartedId,
+      completed: isDone,
+      rank: childItem.rank ?? index,
+      assigneeId: childItem.assigneeId ?? null,
+      assignee: subAssignee,
+      dueDate: childItem.dueDate ?? null,
+      parentId: parentItem.id,
+      parentWorkItemId: parentItem.id,
+      projectId: parentItem.projectId,
+    } as Item);
+  };
 
-        <button
-          type="button"
+  return (
+    <div className="group/sub relative h-8 pl-12 sm:pl-14 pr-2 sm:pr-2.5 flex items-center justify-between hover:bg-muted/50 select-none text-12 transition-colors duration-0 border-b border-border">
+      {/* Left Tree Branch & Radix Checkbox & Title */}
+      <div className="flex items-center gap-2 min-w-0 flex-1 mr-3">
+        <CornerDownRight className="size-3 text-muted-foreground shrink-0 -ml-5" />
+
+        <Checkbox
+          checked={isDone}
           disabled={isReadOnly}
-          onClick={(e) => {
-            e.stopPropagation();
+          onCheckedChange={(checked) => {
+            const nextDone = Boolean(checked);
             onUpdateChildItem?.(parentItem, childItem, index, {
-              completed: !isDone,
-              columnId: !isDone ? defaultCompletedId : defaultUnstartedId,
+              completed: nextDone,
+              columnId: nextDone ? defaultCompletedId : defaultUnstartedId,
             });
           }}
+          onClick={(e) => e.stopPropagation()}
           aria-label={`Mark sub-item as ${isDone ? 'incomplete' : 'complete'}`}
-          className={cn(
-            'size-3.5 rounded-sm border flex items-center justify-center transition-colors cursor-pointer shrink-0',
-            isDone
-              ? 'bg-foreground border-foreground text-background'
-              : 'border-border hover:border-foreground'
-          )}
-        >
-          {isDone && <Check className="size-2.5 shrink-0 stroke-[3]" />}
-        </button>
+          className="size-3.5 rounded-sm shrink-0"
+        />
 
         {childItem.identifier && (
           <span className="font-mono text-11 font-medium text-muted-foreground shrink-0 tabular-nums">
@@ -104,44 +125,20 @@ export const ChildItemRow = ({
         <span
           role="button"
           tabIndex={0}
-          onClick={() => {
-            onEditItem({
-              id: childItem.id,
-              title: childItem.title,
-              identifier: childItem.identifier,
-              columnId: childItem.columnId || defaultUnstartedId,
-              completed: isDone,
-              rank: childItem.rank ?? index,
-              assigneeId: childItem.assigneeId ?? null,
-              assignee: subAssignee,
-              dueDate: childItem.dueDate ?? null,
-              parentId: parentItem.id,
-              parentWorkItemId: parentItem.id,
-              projectId: parentItem.projectId,
-            } as Item);
-          }}
+          onClick={openDetail}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              onEditItem({
-                id: childItem.id,
-                title: childItem.title,
-                identifier: childItem.identifier,
-                columnId: childItem.columnId || defaultUnstartedId,
-                completed: isDone,
-                rank: childItem.rank ?? index,
-                assigneeId: childItem.assigneeId ?? null,
-                assignee: subAssignee,
-                dueDate: childItem.dueDate ?? null,
-                parentId: parentItem.id,
-                parentWorkItemId: parentItem.id,
-                projectId: parentItem.projectId,
-              } as Item);
+              openDetail();
             }
           }}
           className={cn(
-            'truncate cursor-pointer transition-colors text-12 font-normal',
-            isCancelled ? 'line-through text-muted-foreground' : isDone ? 'text-muted-foreground' : 'text-foreground'
+            'truncate cursor-pointer transition-colors text-12 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs',
+            isCancelled
+              ? 'line-through text-muted-foreground'
+              : isDone
+                ? 'text-muted-foreground'
+                : 'text-foreground'
           )}
           title={childItem.title}
         >
@@ -149,51 +146,35 @@ export const ChildItemRow = ({
         </span>
       </div>
 
-      {/* Right Properties: Status dropdown + Delete action */}
-      <div className="flex items-center gap-2 shrink-0">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild disabled={isReadOnly}>
-            <button
-              type="button"
-              className="h-5 px-2 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1 shrink-0 transition-colors cursor-pointer outline-none"
-            >
-              <StatusIcon
-                title={colTitle}
-                group={currentCol?.group || currentCol?.slug || colTitle}
-                color={colColor}
-                className="size-2.5 shrink-0"
-              />
-              <span className="truncate max-w-[65px]">{colTitle}</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40 p-1 text-xs z-100 rounded-md shadow-overlay">
-            {stateList.map((col) => {
-              const cId = resolveColumnId(col);
-              const cTitle = col.title || col.name || 'Column';
-              const cColor = col.color || col.accentColor || '#6B7280';
-              const isCurr = cId === childItem.columnId;
-              return (
-                <DropdownMenuItem
-                  key={cId}
-                  onClick={() => {
-                    const completed = col.group === 'completed' || cId === 'done' || cId === 'completed';
-                    onUpdateChildItem?.(parentItem, childItem, index, { columnId: cId, completed });
-                  }}
-                  className={cn('gap-2 py-1 cursor-pointer text-11 rounded-md', isCurr && 'font-medium bg-muted')}
-                >
-                  <StatusIcon
-                    id={cId}
-                    title={cTitle}
-                    group={col.group || col.slug || cTitle}
-                    color={cColor}
-                    className="size-3 shrink-0"
-                  />
-                  <span>{cTitle}</span>
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
+      {/* Right Properties: Unified StatePicker + Assignee + Delete action */}
+      <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <StatePicker
+          open={stateOpen}
+          onOpenChange={setStateOpen}
+          columnId={childItem.columnId}
+          columns={stateList}
+          isReadOnly={isReadOnly}
+          setColumnId={(cId) => {
+            const targetCol = stateList.find((c) => resolveColumnId(c) === cId);
+            const completed =
+              targetCol?.group === 'completed' || cId === 'done' || cId === 'completed';
+            onUpdateChildItem?.(parentItem, childItem, index, { columnId: cId, completed });
+          }}
+        >
+          <button
+            type="button"
+            disabled={isReadOnly}
+            className="h-5 px-2 text-11 font-normal rounded-md border border-border bg-background hover:bg-muted text-foreground flex items-center gap-1 shrink-0 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <StatusIcon
+              title={colTitle}
+              group={currentCol?.group || currentCol?.slug || colTitle}
+              color={colColor}
+              className="size-2.5 shrink-0"
+            />
+            <span className="truncate max-w-[65px]">{colTitle}</span>
+          </button>
+        </StatePicker>
 
         {subAssignee && (
           <div
@@ -201,7 +182,10 @@ export const ChildItemRow = ({
             title={subAssignee.name || 'Assignee'}
           >
             <Avatar className="size-full">
-              <AvatarImage src={subAssignee.avatar || undefined} alt={subAssignee.name || 'Assignee'} />
+              <AvatarImage
+                src={subAssignee.avatar || undefined}
+                alt={subAssignee.name || 'Assignee'}
+              />
               <AvatarFallback className="text-9 font-medium bg-muted text-foreground">
                 {(subAssignee.name || 'U').slice(0, 1).toUpperCase()}
               </AvatarFallback>
@@ -217,7 +201,7 @@ export const ChildItemRow = ({
               onDeleteChildItem(parentItem, childItem.id, index);
             }}
             aria-label="Delete sub-item"
-            className="opacity-0 group-hover/sub:opacity-100 size-5 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-all cursor-pointer"
+            className="relative opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
           >
             <Trash2 className="size-3 shrink-0" />
           </button>
@@ -255,8 +239,8 @@ export const ChildItemQuickAdd = ({
     <div className="pl-12 sm:pl-14 pr-2 sm:pr-2.5 h-8 flex items-center border-b border-border bg-background/50">
       {isAdding ? (
         <div className="flex items-center gap-2 w-full">
-          <CornerDownRight className="size-3 text-foreground shrink-0 -ml-5" />
-          <input
+          <CornerDownRight className="size-3 text-muted-foreground shrink-0 -ml-5" />
+          <Input
             ref={inputRef}
             type="text"
             value={title}
@@ -275,14 +259,14 @@ export const ChildItemQuickAdd = ({
               if (!title.trim()) setIsAdding(false);
             }}
             placeholder="Sub-item title... (Enter to save, Esc to cancel)"
-            className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none font-normal"
+            className="h-6 border-0 shadow-none px-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground focus-visible:ring-0"
           />
         </div>
       ) : (
         <button
           type="button"
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-1.5 text-11 text-foreground hover:bg-muted px-1.5 py-0.5 rounded transition-colors cursor-pointer -ml-5"
+          className="flex items-center gap-1.5 text-11 text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded-md transition-colors cursor-pointer -ml-5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <Plus className="size-3" />
           <span>Add sub-item</span>

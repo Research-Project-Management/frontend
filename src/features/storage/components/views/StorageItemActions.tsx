@@ -99,6 +99,7 @@ export const ItemActions = React.memo(function ItemActions({
         <Button
           variant="ghost"
           size="icon"
+          aria-label={item.starred ? 'Remove star' : 'Add star'}
           className="hidden sm:inline-flex size-7 text-muted-foreground hover:text-foreground cursor-pointer"
           onClick={() => onToggleStar?.(item.id)}
           title={item.starred ? 'Unstar' : 'Star'}
@@ -111,6 +112,7 @@ export const ItemActions = React.memo(function ItemActions({
         <Button
           variant="ghost"
           size="icon"
+          aria-label={`Download ${item.filename}`}
           className="hidden sm:inline-flex size-7 text-muted-foreground hover:text-foreground cursor-pointer"
           onClick={() => onDownload(item)}
           title="Download"
@@ -124,6 +126,7 @@ export const ItemActions = React.memo(function ItemActions({
           <Button
             variant="ghost"
             size="icon"
+            aria-label={`Restore ${item.filename}`}
             className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
             onClick={handleRestore}
             disabled={isRestoring}
@@ -135,6 +138,7 @@ export const ItemActions = React.memo(function ItemActions({
           <Button
             variant="ghost"
             size="icon"
+            aria-label={`Delete ${item.filename} permanently`}
             className="size-7 text-destructive hover:text-destructive hover:bg-muted cursor-pointer"
             onClick={() => setIsDeleteModalOpen(true)}
             title="Delete Permanently"
@@ -150,14 +154,14 @@ export const ItemActions = React.memo(function ItemActions({
               size="icon"
               className={cn(
                 'size-8 sm:size-7 text-muted-foreground hover:text-foreground cursor-pointer rounded-md',
-                alwaysVisible ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+                alwaysVisible ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100 [@media(hover:none)]:opacity-100',
               )}
               aria-label="Item actions"
             >
               <MoreVertical className="size-4 sm:size-3.5 shrink-0" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 text-xs p-1">
+          <DropdownMenuContent align="end" className="w-52 text-xs p-1 rounded-md shadow-overlay">
             <DropdownMenuItem
               onClick={() => setSelectedItem(item)}
               className="gap-2 cursor-pointer"

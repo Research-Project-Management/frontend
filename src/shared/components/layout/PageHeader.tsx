@@ -61,7 +61,7 @@ export function PageHeader({
       )}
     >
       {/* ── Left: icon + title + optional breadcrumb ── */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+      <div className="flex items-center gap-2.5 flex-1 min-w-[88px] overflow-hidden">
         {breadcrumb && (
           <div className="flex items-center text-muted-foreground shrink-0">
             {breadcrumb}

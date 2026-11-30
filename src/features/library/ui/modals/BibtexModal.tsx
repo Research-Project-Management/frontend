@@ -67,10 +67,10 @@ export function PaperBibtexDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-lg font-sans">
-        <DialogHeader className="p-4 pb-3 border-b border-border bg-background">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:w-[600px] sm:max-w-[600px] max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-md font-sans">
+        <DialogHeader className="p-4 pb-3 border-b border-border bg-background shrink-0">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="size-8 rounded-md bg-background flex items-center justify-center text-foreground border border-border">
                 <FileJson
                   className="size-4 shrink-0 text-foreground"
@@ -124,7 +124,7 @@ export function PaperBibtexDialog({
           </div>
         </DialogHeader>
 
-        <div className="p-4 bg-background">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 bg-background">
           <div className="relative group">
             <pre className="p-3.5 bg-muted border border-border rounded-md font-mono text-11 overflow-x-auto max-h-[340px] text-foreground leading-relaxed select-all">
               {contentString}
@@ -132,7 +132,7 @@ export function PaperBibtexDialog({
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-3 border-t border-border bg-background">
+        <div className="flex items-center justify-between flex-wrap gap-2 p-3 border-t border-border bg-background shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-11 text-muted-foreground font-mono">
               Key: <strong className="text-foreground">@{citationKey}</strong>

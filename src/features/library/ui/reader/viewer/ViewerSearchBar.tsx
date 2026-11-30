@@ -536,7 +536,7 @@ export function ViewerSearchBar({
   onClose,
 }: ViewerSearchBarProps) {
   return (
-    <div className="absolute top-3 right-4 z-40 flex items-center gap-1 rounded-md border border-border bg-background p-1.5 text-12 font-sans select-none animate-in fade-in slide-in-from-top-2 duration-150 shadow-raised-200">
+    <div className="absolute top-3 right-3 sm:right-4 z-40 flex items-center gap-1 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none rounded-md border border-border bg-background p-1.5 text-12 font-sans select-none animate-in fade-in slide-in-from-top-2 duration-150 shadow-raised-200">
       <Search className="size-3.5 text-muted-foreground ml-1 shrink-0" strokeWidth={1.5} />
       <input
         ref={searchInputRef}
@@ -553,7 +553,7 @@ export function ViewerSearchBar({
           }
         }}
         placeholder="Find in document..."
-        className="h-6 w-44 bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none font-sans"
+        className="h-6 w-36 sm:w-44 min-w-0 bg-transparent text-12 max-md:text-16 text-foreground placeholder:text-muted-foreground outline-none font-sans"
       />
       {matchCount > 0 ? (
         <span className="text-11 font-mono tabular-nums text-muted-foreground px-1 shrink-0">

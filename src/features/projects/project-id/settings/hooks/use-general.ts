@@ -33,6 +33,7 @@ export function useGeneral(projectId: string) {
       name: '',
       identifier: '',
       description: '',
+      institution: '',
       researchField: '',
       priority: 'none',
       startDate: null,
@@ -54,6 +55,7 @@ export function useGeneral(projectId: string) {
         name: project.name || '',
         identifier: project.identifier || (settings.identifier as string | undefined) || project.key || '',
         description: project.description || '',
+        institution: project.institution || '',
         researchField: (settings.researchField as string | undefined) || '',
         avatar: project.avatar || null,
         cover: project.cover || project.coverImage || (settings.cover as string | null | undefined) || null,
@@ -69,6 +71,7 @@ export function useGeneral(projectId: string) {
   const name = useWatch({ control, name: 'name' }) ?? '';
   const identifier = useWatch({ control, name: 'identifier' }) ?? '';
   const description = useWatch({ control, name: 'description' }) ?? '';
+  const institution = useWatch({ control, name: 'institution' }) ?? '';
   const researchField = useWatch({ control, name: 'researchField' }) ?? '';
   const priority = useWatch({ control, name: 'priority' }) ?? 'none';
   const startDate = useWatch({ control, name: 'startDate' }) ?? null;
@@ -95,6 +98,7 @@ export function useGeneral(projectId: string) {
           cover: values.cover || undefined,
           coverImage: values.cover || undefined,
           description: values.description,
+          institution: values.institution?.trim() || '',
           avatar: values.avatar || undefined,
           priority: values.priority,
           startDate: values.startDate || null,
@@ -129,6 +133,11 @@ export function useGeneral(projectId: string) {
 
   const setDescription = useCallback(
     (val: string) => setValue('description', val, { shouldDirty: true, shouldValidate: true }),
+    [setValue]
+  );
+
+  const setInstitution = useCallback(
+    (val: string) => setValue('institution', val, { shouldDirty: true, shouldValidate: true }),
     [setValue]
   );
 
@@ -223,6 +232,8 @@ export function useGeneral(projectId: string) {
     setIdentifier,
     description,
     setDescription,
+    institution,
+    setInstitution,
     researchField,
     setResearchField,
     priority,

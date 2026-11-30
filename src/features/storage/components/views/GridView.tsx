@@ -80,7 +80,7 @@ export const GridView = React.memo(function GridView({
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5 gap-3">
             <AnimatePresence initial={false}>
               {folders.map((folder) => {
                 const isMultiSelected = selectedIds.includes(folder.id);
@@ -119,6 +119,7 @@ export const GridView = React.memo(function GridView({
                         <div
                           role="checkbox"
                           aria-checked={isMultiSelected}
+                          aria-label={`Select ${folder.filename}`}
                           tabIndex={0}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -135,7 +136,7 @@ export const GridView = React.memo(function GridView({
                               toggleSelect(folder.id);
                             }
                           }}
-                          className="flex items-center justify-center shrink-0 cursor-pointer rounded-xs"
+                          className="flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                           title={isMultiSelected ? 'Deselect' : 'Select'}
                         >
                           <Checkbox
@@ -143,7 +144,7 @@ export const GridView = React.memo(function GridView({
                             tabIndex={-1}
                             aria-hidden="true"
                             className={`size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none ${
-                              !isMultiSelected ? 'opacity-0 group-hover:opacity-100' : ''
+                              !isMultiSelected ? 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 group-focus-within:opacity-100' : ''
                             }`}
                           />
                         </div>
@@ -166,7 +167,7 @@ export const GridView = React.memo(function GridView({
                     </div>
 
                     {!isReadOnly && (
-                      <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity ml-1">
+                      <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ml-1">
                         <ItemActions
                           item={folder}
                           onToggleStar={onToggleStar}
@@ -198,7 +199,7 @@ export const GridView = React.memo(function GridView({
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 @sm:grid-cols-3 @lg:grid-cols-4 @2xl:grid-cols-5 @5xl:grid-cols-6 gap-2.5 sm:gap-3">
             <AnimatePresence initial={false}>
               {files.map((file) => {
                 const isMultiSelected = selectedIds.includes(file.id);
@@ -243,6 +244,7 @@ export const GridView = React.memo(function GridView({
                         <div
                           role="checkbox"
                           aria-checked={isMultiSelected}
+                          aria-label={`Select ${file.filename}`}
                           tabIndex={0}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -259,10 +261,10 @@ export const GridView = React.memo(function GridView({
                               toggleSelect(file.id);
                             }
                           }}
-                          className={`absolute top-1.5 left-1.5 z-10 size-6 rounded flex items-center justify-center bg-background/80 backdrop-blur-sm transition-opacity cursor-pointer ${
+                          className={`absolute top-1.5 left-1.5 z-10 size-6 rounded flex items-center justify-center bg-background/80 backdrop-blur-sm transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                             isMultiSelected
                               ? 'opacity-100 text-primary'
-                              : 'opacity-0 md:group-hover:opacity-100'
+                              : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100'
                           }`}
                           title={isMultiSelected ? 'Deselect' : 'Select'}
                         >
@@ -278,7 +280,7 @@ export const GridView = React.memo(function GridView({
                       <GridFileIconItem item={file} />
 
                       {!isReadOnly && (
-                        <div className="absolute top-1.5 right-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
+                        <div className="absolute top-1.5 right-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity z-10">
                           <div className="bg-background/90 backdrop-blur-sm rounded-md border border-border/60">
                             <ItemActions
                               item={file}

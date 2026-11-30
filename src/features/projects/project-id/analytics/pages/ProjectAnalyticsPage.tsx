@@ -117,18 +117,18 @@ export function ProjectAnalyticsPage() {
     <div className="flex flex-col h-full bg-background overflow-hidden select-none">
       {/* ── Top Header (Matching Your Work & Storage pattern) ── */}
       <header
-        className="flex items-center justify-between px-6 h-11 border-b border-border bg-background sticky top-0 z-20 shrink-0 select-none min-w-0"
-        style={{ paddingLeft: 'max(1.5rem, var(--header-offset, 0px))' }}
+        className="flex items-center justify-between gap-2 px-4 sm:px-6 h-11 border-b border-border bg-background sticky top-0 z-20 shrink-0 select-none min-w-0"
+        style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <BarChart3 className="size-4 text-foreground shrink-0" />
-          <h1 className="text-13 font-semibold text-foreground tracking-tight">
+          <h1 className="text-13 font-semibold text-foreground tracking-tight truncate">
             Analytics
           </h1>
         </div>
 
         {/* Time range selector */}
-        <div className="flex items-center gap-1 rounded-md bg-muted/60 p-0.5 border border-border/60">
+        <div className="flex items-center gap-0.5 sm:gap-1 rounded-md bg-muted/60 p-0.5 border border-border/60 shrink-0">
           {RANGE_OPTIONS.map((opt) => {
             const active = rangeDays === opt.days;
             return (
@@ -137,9 +137,9 @@ export function ProjectAnalyticsPage() {
                 type="button"
                 onClick={() => setRangeDays(opt.days)}
                 className={cn(
-                  'h-6 px-2.5 rounded-[5px] text-11 font-medium transition-colors cursor-pointer outline-none',
+                  'h-6 px-2 sm:px-2.5 rounded-[5px] text-11 font-medium transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   active
-                    ? 'bg-background text-foreground shadow-2xs'
+                    ? 'bg-background text-foreground border border-border/60'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -151,10 +151,10 @@ export function ProjectAnalyticsPage() {
       </header>
 
       {/* ── Main Content ── */}
-      <main className="flex-1 min-h-0 overflow-y-auto">
+      <main className="@container flex-1 min-h-0 overflow-y-auto">
         {isLoading ? (
-          <div className="space-y-6 max-w-6xl mx-auto p-6">
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
+            <div className="grid gap-3.5 @sm:grid-cols-2 @3xl:grid-cols-4">
               <Skeleton className="h-20 rounded-md" />
               <Skeleton className="h-20 rounded-md" />
               <Skeleton className="h-20 rounded-md" />
@@ -162,7 +162,7 @@ export function ProjectAnalyticsPage() {
             </div>
             <div>
               <Skeleton className="h-4 w-24 mb-3" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 @sm:grid-cols-3 @lg:grid-cols-5 gap-3">
                 <Skeleton className="h-18 rounded-md" />
                 <Skeleton className="h-18 rounded-md" />
                 <Skeleton className="h-18 rounded-md" />
@@ -170,13 +170,13 @@ export function ProjectAnalyticsPage() {
                 <Skeleton className="h-18 rounded-md" />
               </div>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <Skeleton className="h-72 rounded-md" />
               <Skeleton className="h-72 rounded-md" />
             </div>
           </div>
         ) : isError ? (
-          <div className="max-w-6xl mx-auto p-6">
+          <div className="max-w-6xl mx-auto p-4 sm:p-6">
             <PlaneErrorState
               title="Unable to load project analytics"
               description="An error occurred while loading project metrics and workload distribution."
@@ -184,7 +184,7 @@ export function ProjectAnalyticsPage() {
             />
           </div>
         ) : totalItems === 0 ? (
-          <div className="max-w-6xl mx-auto p-6 min-h-[420px] flex items-center justify-center">
+          <div className="max-w-6xl mx-auto p-4 sm:p-6 min-h-[420px] flex items-center justify-center">
             <PlaneEmptyState
               variant="default"
               title="No analytics data yet"
@@ -192,13 +192,13 @@ export function ProjectAnalyticsPage() {
             />
           </div>
         ) : (
-          <div className="space-y-6 max-w-6xl mx-auto p-6">
+          <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
             {/* 1. Overview KPI Cards */}
             <div>
               <h2 className="text-13 font-semibold text-foreground tracking-tight mb-2.5">
                 Overview
               </h2>
-              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3.5 @sm:grid-cols-2 @3xl:grid-cols-4">
                 {kpiCards.map((card) => {
                   const Icon = card.icon;
                   return (
@@ -230,7 +230,7 @@ export function ProjectAnalyticsPage() {
             <WorkloadCards statusBreakdown={stateGroups} />
 
             {/* 3. Priority & State Donut Breakdown (Reusing Your Work Summary charts) */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <PriorityBreakdown
                 priorityBreakdown={priority}
                 total={totalItems}
@@ -242,7 +242,7 @@ export function ProjectAnalyticsPage() {
             </div>
 
             {/* 4. Activity Velocity (Created vs Completed Time-Series) & Labels */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <BreakdownCard
                 title={`Velocity trend (Last ${rangeDays} days)`}
                 isEmpty={timeSeries.length === 0}
@@ -289,8 +289,8 @@ export function ProjectAnalyticsPage() {
                               type="monotone"
                               dataKey="created"
                               name="Created"
-                              stroke="#3B82F6"
-                              fill="#3B82F6"
+                              stroke="var(--primary)"
+                              fill="var(--primary)"
                               fillOpacity={0.14}
                               strokeWidth={2}
                             />
@@ -298,8 +298,8 @@ export function ProjectAnalyticsPage() {
                               type="monotone"
                               dataKey="completed"
                               name="Completed"
-                              stroke="#10B981"
-                              fill="#10B981"
+                              stroke="var(--success)"
+                              fill="var(--success)"
                               fillOpacity={0.18}
                               strokeWidth={2}
                             />
@@ -313,11 +313,11 @@ export function ProjectAnalyticsPage() {
                     <div className="flex items-center justify-between pt-2.5 border-t border-border/40 text-12">
                       <div className="flex items-center gap-4">
                         <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span className="size-2 rounded-full bg-[#3B82F6]" />
+                          <span className="size-2 rounded-full bg-primary" />
                           Created
                         </span>
                         <span className="flex items-center gap-1.5 text-muted-foreground">
-                          <span className="size-2 rounded-full bg-[#10B981]" />
+                          <span className="size-2 rounded-full bg-success" />
                           Completed
                         </span>
                       </div>
@@ -357,7 +357,7 @@ export function ProjectAnalyticsPage() {
                                 <span
                                   className="size-2.5 rounded-full shrink-0"
                                   style={{
-                                    backgroundColor: item.color || '#6366f1',
+                                    backgroundColor: item.color || 'var(--primary)',
                                   }}
                                 />
                                 <span className="truncate">{item.label}</span>
@@ -371,7 +371,7 @@ export function ProjectAnalyticsPage() {
                                 className="h-full rounded-full transition-all duration-300"
                                 style={{
                                   width: `${pct}%`,
-                                  backgroundColor: item.color || '#6366f1',
+                                  backgroundColor: item.color || 'var(--primary)',
                                 }}
                               />
                             </div>
@@ -402,13 +402,13 @@ export function ProjectAnalyticsPage() {
                 </div>
               ) : (
                 <div className="rounded-md bg-muted/40 overflow-hidden divide-y divide-border/50">
-                  <div className="grid grid-cols-12 px-4 py-2.5 text-11 font-medium text-muted-foreground bg-muted/60">
-                    <div className="col-span-5">Member</div>
+                  <div className="grid grid-cols-12 px-3 sm:px-4 py-2.5 text-11 font-medium text-muted-foreground bg-muted/60">
+                    <div className="col-span-6 sm:col-span-5">Member</div>
                     <div className="col-span-2 text-right">Assigned</div>
                     <div className="col-span-2 text-right hidden sm:block">
                       In progress
                     </div>
-                    <div className="col-span-3 text-right">Completed</div>
+                    <div className="col-span-4 sm:col-span-3 text-right">Completed</div>
                   </div>
                   {assignees.map((member) => {
                     const memberCompletionPct =
@@ -420,9 +420,9 @@ export function ProjectAnalyticsPage() {
                     return (
                       <div
                         key={member.userId}
-                        className="grid grid-cols-12 items-center px-4 py-3 text-12 hover:bg-muted/70 transition-colors"
+                        className="grid grid-cols-12 items-center px-3 sm:px-4 py-3 text-12 hover:bg-muted/70 transition-colors"
                       >
-                        <div className="col-span-5 flex items-center gap-2.5 min-w-0">
+                        <div className="col-span-6 sm:col-span-5 flex items-center gap-2 sm:gap-2.5 min-w-0">
                           <Avatar className="size-6 text-10 shrink-0">
                             {member.avatar && (
                               <AvatarImage src={member.avatar} alt={member.name} />
@@ -446,7 +446,7 @@ export function ProjectAnalyticsPage() {
                         <div className="col-span-2 text-right tabular-nums text-muted-foreground hidden sm:block">
                           {member.inProgressCount ?? 0}
                         </div>
-                        <div className="col-span-3 flex items-center justify-end gap-2">
+                        <div className="col-span-4 sm:col-span-3 flex items-center justify-end gap-1.5 sm:gap-2">
                           <span className="tabular-nums text-foreground font-medium">
                             {member.completedCount ?? 0}
                           </span>

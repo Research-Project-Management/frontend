@@ -14,6 +14,7 @@ import {
   PopoverContent,
 } from '@/shared/components/ui/popover';
 import {
+  Building2,
   Calendar,
   Users,
   Settings,
@@ -84,19 +85,8 @@ export function ProjectPropertiesSidebar({
       <div className="rounded-lg border border-border bg-card p-4 sm:p-5 flex flex-col gap-4 transition-colors">
         <div className="flex items-center justify-between">
           <h3 className="text-13 font-semibold tracking-tight text-foreground">
-            Project Properties
+            Properties
           </h3>
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-            title="Edit settings"
-          >
-            <Link href={`/projects/${project.id}/settings`}>
-              <Settings className="size-3.5" />
-            </Link>
-          </Button>
         </div>
 
         {/* Key-Value Properties Rows from DB */}
@@ -111,7 +101,7 @@ export function ProjectPropertiesSidebar({
                 <button
                   type="button"
                   disabled={isMutating || projectStates.length === 0}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-11 font-medium bg-muted/60 hover:bg-muted text-foreground border border-border/70 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-11 font-medium bg-muted/60 hover:bg-muted text-foreground border border-border/70 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   title="Click to change project state"
                 >
                   {stateColor && (
@@ -175,10 +165,10 @@ export function ProjectPropertiesSidebar({
             </div>
           </div>
 
-          {/* Project Lead */}
+          {/* Lead */}
           <div className="flex items-center justify-between py-1 border-b border-border/50">
             <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-              <User className="size-3.5" /> Project Lead
+              <User className="size-3.5" /> Lead
             </span>
             {project.lead ? (
               <div className="flex items-center gap-1.5">
@@ -202,27 +192,52 @@ export function ProjectPropertiesSidebar({
             )}
           </div>
 
-          {/* Start Date */}
+          {/* Institution */}
+          <div className="flex items-center justify-between gap-3 py-1 border-b border-border/50">
+            <span className="text-muted-foreground font-medium flex items-center gap-1.5 shrink-0">
+              <Building2 className="size-3.5" /> Institution
+            </span>
+            {project.institution ? (
+              <span
+                className="font-medium text-foreground text-12 truncate text-right"
+                title={project.institution}
+              >
+                {project.institution}
+              </span>
+            ) : (
+              <span className="text-muted-foreground text-11">Not set</span>
+            )}
+          </div>
+
+          {/* Start date */}
           <div className="flex items-center justify-between py-1 border-b border-border/50">
             <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-              <Calendar className="size-3.5" /> Start Date
+              <Calendar className="size-3.5" /> Start date
             </span>
-            <span className="text-foreground font-medium font-mono text-11">
+            <span
+              className={
+                project.startDate
+                  ? 'text-foreground font-medium font-mono text-11'
+                  : 'text-muted-foreground text-11'
+              }
+            >
               {formatDate(project.startDate)}
             </span>
           </div>
 
-          {/* Target Date */}
+          {/* Target date */}
           <div className="flex items-center justify-between py-1">
             <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-              <Calendar className="size-3.5" /> Target Date
+              <Calendar className="size-3.5" /> Target date
             </span>
             <span
-              className={`font-medium font-mono text-11 ${
+              className={
                 project.isOverdue
-                  ? 'text-destructive font-semibold'
-                  : 'text-foreground'
-              }`}
+                  ? 'font-semibold font-mono text-11 text-destructive'
+                  : project.targetDate
+                    ? 'text-foreground font-medium font-mono text-11'
+                    : 'text-muted-foreground text-11'
+              }
             >
               {formatDate(project.targetDate)}
               {project.isOverdue && (
@@ -239,12 +254,11 @@ export function ProjectPropertiesSidebar({
       <div className="rounded-lg border border-border bg-card p-4 sm:p-5 flex flex-col gap-3.5 transition-colors">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Users className="size-3.5 text-muted-foreground" />
             <h3 className="text-13 font-semibold tracking-tight text-foreground">
-              Team Members
+              Members
             </h3>
             <span className="text-11 text-muted-foreground font-mono">
-              ({totalMembers})
+              {totalMembers}
             </span>
           </div>
           <Button
@@ -253,7 +267,7 @@ export function ProjectPropertiesSidebar({
             size="sm"
             className="h-6 px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer"
           >
-            <Link href={`/projects/${project.id}/settings?tab=members`}>
+            <Link href={`/projects/${project.id}/settings/members`}>
               Manage
             </Link>
           </Button>

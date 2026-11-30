@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
+import { useIsTablet } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
 import { useActiveAiSpace } from '../../context/space';
 import { threadPool } from '../../engine/pool';
@@ -31,7 +32,9 @@ export function ChatSidebar() {
   const renameMutation = useRenameAiSession(activeSpaceId);
   const deleteMutation = useDeleteAiSession(activeSpaceId);
 
+  const isTablet = useIsTablet();
   const toggleSidebar = useAiUIStore((s) => s.toggleSidebar);
+  const setSidebarOpen = useAiUIStore((s) => s.setSidebarOpen);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchVisible, setSearchVisible] = useState(false);
 
@@ -50,15 +53,15 @@ export function ChatSidebar() {
     if (pathname !== '/ai') {
       router.push('/ai');
     }
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      toggleSidebar();
+    if (isTablet) {
+      setSidebarOpen(false);
     }
   };
 
   const handleSelectChat = (targetChatId: string) => {
     router.push(`/ai/${targetChatId}`);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      toggleSidebar();
+    if (isTablet) {
+      setSidebarOpen(false);
     }
   };
 
@@ -87,7 +90,7 @@ export function ChatSidebar() {
   return (
     <aside
       aria-label="AI conversations"
-      className="fixed inset-y-0 left-0 z-50 md:relative md:inset-auto md:z-auto w-60 max-w-[85vw] shrink-0 h-full border-r border-border bg-background shadow-lg md:shadow-none flex flex-col overflow-hidden select-none"
+      className="fixed inset-y-0 left-0 z-50 lg:relative lg:inset-auto lg:z-auto w-60 max-w-[calc(100vw-3rem)] shrink-0 h-full border-r border-border bg-background shadow-raised-200 lg:shadow-none flex flex-col overflow-hidden select-none"
     >
       {/* Header */}
       <div className="h-11 px-3.5 flex items-center justify-between">
@@ -100,7 +103,7 @@ export function ChatSidebar() {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="size-8 relative before:absolute before:-inset-1.5 md:before:hidden flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+              className="size-8 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
               aria-label="Collapse sidebar"
             >
               <PanelLeft className="size-4 shrink-0" aria-hidden="true" />
@@ -130,7 +133,7 @@ export function ChatSidebar() {
                 <button
                   type="button"
                   onClick={handleOpenSearch}
-                  className="size-8 relative before:absolute before:-inset-1.5 md:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai shrink-0"
+                  className="size-8 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai shrink-0"
                   aria-label="Search conversations"
                 >
                   <Search className="size-4 shrink-0" aria-hidden="true" />
@@ -148,7 +151,7 @@ export function ChatSidebar() {
                 <button
                   type="button"
                   onClick={handleNewChat}
-                  className="size-8 relative before:absolute before:-inset-1.5 md:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai shrink-0"
+                  className="size-8 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md border border-border bg-background hover:bg-muted text-foreground/80 hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai shrink-0"
                   aria-label="New chat"
                 >
                   <SquarePen className="size-4 text-foreground/85 shrink-0" aria-hidden="true" />
@@ -185,7 +188,7 @@ export function ChatSidebar() {
                   setSearchQuery('');
                   setSearchVisible(false);
                 }}
-                className="size-4 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                className="size-4 relative before:absolute before:-inset-2.5 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai"
                 aria-label="Close search"
               >
                 <X className="size-3.5" aria-hidden="true" />

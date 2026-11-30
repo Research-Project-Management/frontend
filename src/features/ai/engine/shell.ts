@@ -109,6 +109,7 @@ export interface AiUIState {
   isSidebarOpen: boolean;
 
   toggleSidebar: () => void;
+  setSidebarOpen: (open: boolean) => void;
 }
 
 export const useAiUIStore = create<AiUIState>()(
@@ -118,6 +119,7 @@ export const useAiUIStore = create<AiUIState>()(
 
       toggleSidebar: () =>
         set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+      setSidebarOpen: (open: boolean) => set({ isSidebarOpen: open }),
     }),
     {
       name: 'ai-ui-storage',

@@ -25,12 +25,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useReaderStore } from '@/features/library/core/store/reader.store';
 import { useActiveAiSpace } from '../../context/space';
-import type {
-  ContextTab,
-  SourceEntry,
-  SourceType,
-} from '../../context/source.port';
-import { buildTurnPayload } from '../../context/turn-payload';
+import type { ContextTab } from '../../context/source.port';
 import { useTurnContext } from '../../context/use-context';
 import { threadPool } from '../../engine/pool';
 import { useAiCompanionStore } from '../../engine/shell';
@@ -40,15 +35,11 @@ import { Composer, MAX_READER_SCOPE_DOCS } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
 import { CompanionHistory } from './CompanionHistory';
 import { CompanionMessages } from './CompanionMessages';
-
-const MIN_DRAWER_WIDTH = 280;
-const MAX_DRAWER_WIDTH = 840;
-const DEFAULT_DRAWER_WIDTH = 380;
-
-function getResponsiveMaxWidth(): number {
-  if (typeof window === 'undefined') return MAX_DRAWER_WIDTH;
-  return Math.max(420, Math.min(MAX_DRAWER_WIDTH, Math.floor(window.innerWidth * 0.55)));
-}
+import { useCompanionSend } from './use-companion-send';
+import {
+  MIN_DRAWER_WIDTH,
+  useDrawerResize,
+} from './use-drawer-resize';
 
 function CompanionDrawerInner() {
   const pathname = usePathname();
@@ -182,171 +173,25 @@ function CompanionDrawerInner() {
     };
   }, []);
 
-  const handleSend = useCallback(
-    async (
-      rawText: string,
-      overrides?: {
-        spaceId?: string | null;
-        webSearchSites?: string[] | null;
-        documentIds?: string[] | null;
-        attachedFiles?: Array<{
-          id: string;
-          name: string;
-          size?: number;
-          type?: string;
-          sourceType?: SourceType;
-          hasPdf?: boolean;
-          itemId?: string;
-          fileId?: string;
-        }>;
-      },
-    ) => {
-      if (thread.isStreaming) return;
-
-      const effectiveSpaceId =
-        overrides?.spaceId !== undefined ? overrides.spaceId : activeSpaceId;
-
-      const extraSources: SourceEntry[] = [];
-      if (overrides?.attachedFiles?.length) {
-        for (const f of overrides.attachedFiles) {
-          extraSources.push({
-            id: f.id,
-            name: f.name,
-            size: f.size,
-            enabled: true,
-            sourceType: f.sourceType || 'upload',
-            ...(f.itemId ? { itemId: f.itemId } : {}),
-            ...(f.fileId ? { fileId: f.fileId } : {}),
-            ...(f.hasPdf !== undefined ? { hasPdf: f.hasPdf } : {}),
-          });
-        }
-      } else {
-        for (const s of turnCtx.sources) {
-          if (s.enabled) extraSources.push(s);
-        }
-      }
-
-      const explicitTurnSources = [...extraSources];
-
-      if (isPaperReader) {
-        const orderedTabs = selectedReaderPaperIds.map((id) => ({
-          id,
-          title:
-            openReaderPapers.find((p) => p.id === id)?.title ||
-            (readerPaper?.id === id ? readerPaper.title : undefined) ||
-            'Paper',
-        }));
-        for (const tab of [...orderedTabs].reverse()) {
-          if (!extraSources.some((f) => f.id === tab.id)) {
-            extraSources.unshift({
-              id: tab.id,
-              name: tab.title,
-              enabled: true,
-              sourceType: 'paper',
-            });
-          }
-        }
-      } else if (
-        quotedPassage?.paperId &&
-        !extraSources.some((f) => f.id === quotedPassage.paperId)
-      ) {
-        extraSources.unshift({
-          id: quotedPassage.paperId,
-          name: quotedPassage.paperTitle || 'Quoted Paper',
-          enabled: true,
-          sourceType: 'paper',
-        });
-      }
-
-      const cappedSources = isPaperReader
-        ? extraSources.slice(0, MAX_READER_SCOPE_DOCS)
-        : extraSources;
-
-      let finalMessageText = rawText.trim();
-      if (quotedPassage?.text && !overrides) {
-        const pageBadge = quotedPassage.pageNumber
-          ? ` (p. ${quotedPassage.pageNumber})`
-          : '';
-        const quoteBlock = `> "${quotedPassage.text.trim()}"${pageBadge}`;
-        finalMessageText = finalMessageText
-          ? `${quoteBlock}\n\n${finalMessageText}`
-          : `${quoteBlock}\n\nExplain this passage, its methodology or context, and why it is important in the paper.`;
-      }
-
-      if (!finalMessageText && cappedSources.length === 0) return;
-
-      const usePaperEndpoint =
-        isPaperReader &&
-        cappedSources.length === 1 &&
-        cappedSources[0].id === readerPaper?.id;
-
-      if (!overrides) {
-        setQuotedPassage(null);
-        setPromptToFill('');
-      }
-
-      const sendOptions = buildTurnPayload({
-        mode: usePaperEndpoint ? 'paper' : 'chat',
-        spaceId: effectiveSpaceId,
-        chatId: activeChatId,
-        sources: cappedSources,
-        attachmentSources: explicitTurnSources,
-        extraDocumentIds: overrides?.documentIds,
-        webSearchEnabled: turnCtx.webSearchEnabled,
-        webSearchSites: turnCtx.webSearchSites,
-        webSearchSitesOverride: overrides?.webSearchSites,
-        paper:
-          usePaperEndpoint && readerPaper
-            ? {
-                paperId: readerPaper.id,
-                paperTitle: readerPaper.title,
-                quotedPassage: quotedPassage?.text,
-                pageNumber: quotedPassage?.pageNumber,
-              }
-            : quotedPassage?.paperId
-              ? {
-                  paperId: quotedPassage.paperId,
-                  paperTitle: quotedPassage.paperTitle,
-                  quotedPassage: quotedPassage.text,
-                  pageNumber: quotedPassage.pageNumber,
-                }
-              : undefined,
-      });
-
-      if (!overrides && !isPaperReader) {
-        clearTurnSources();
-      }
-      await thread.send(finalMessageText, sendOptions);
-    },
-    [
-      thread,
-      activeSpaceId,
-      turnCtx,
-      clearTurnSources,
-      isPaperReader,
-      selectedReaderPaperIds,
-      readerPaper,
-      openReaderPapers,
-      quotedPassage,
-      setQuotedPassage,
-      activeChatId,
-    ],
-  );
-
-  // Consume external handoff prompts (Home ChatAi, Library Reader Ask AI)
-  useEffect(() => {
-    if (pendingPrompt && pendingPrompt.text && !thread.isStreaming) {
-      const prompt = { ...pendingPrompt };
-      setPendingPrompt(null);
-      void handleSend(prompt.text, {
-        spaceId: prompt.spaceId ?? prompt.projectId,
-        documentIds: prompt.documentIds,
-        attachedFiles: prompt.attachedFiles,
-        webSearchSites:
-          prompt.webSearchSites || (prompt.webSearch ? ['*'] : undefined),
-      });
-    }
-  }, [pendingPrompt, thread.isStreaming, setPendingPrompt, handleSend]);
+  const handleSend = useCompanionSend({
+    isStreaming: thread.isStreaming,
+    send: thread.send,
+    activeSpaceId,
+    activeChatId,
+    isPaperReader,
+    readerPaper,
+    openReaderPapers,
+    selectedReaderPaperIds,
+    sources: turnCtx.sources,
+    webSearchEnabled: turnCtx.webSearchEnabled,
+    webSearchSites: turnCtx.webSearchSites,
+    clearTurnSources,
+    quotedPassage,
+    setQuotedPassage,
+    setPromptToFill,
+    pendingPrompt,
+    setPendingPrompt,
+  });
 
   const { resume: resumeThread, retry: retryThread } = thread;
 
@@ -410,89 +255,14 @@ function CompanionDrawerInner() {
     startNewChat();
   }, [startNewChat]);
 
-  // ── Resize Drag State ──────────────────────────────────────────────────────
-  const [isResizing, setIsResizing] = useState(false);
-  const [liveWidth, setLiveWidth] = useState<number | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [maxWidth, setMaxWidth] = useState(MAX_DRAWER_WIDTH);
-  const startXRef = useRef(0);
-  const startWidthRef = useRef(width);
-  const latestClientXRef = useRef(0);
-  const rafIdRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const syncViewport = () => {
-      setIsMobile(window.innerWidth < 768);
-      setMaxWidth(getResponsiveMaxWidth());
-    };
-    syncViewport();
-    window.addEventListener('resize', syncViewport);
-    return () => window.removeEventListener('resize', syncViewport);
-  }, []);
-
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      setIsResizing(true);
-      startXRef.current = e.clientX;
-      startWidthRef.current = width;
-      latestClientXRef.current = e.clientX;
-      document.body.style.userSelect = 'none';
-      document.body.style.cursor = 'col-resize';
-    },
-    [width],
-  );
-
-  useEffect(() => {
-    if (!isResizing) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      latestClientXRef.current = e.clientX;
-      if (rafIdRef.current === null) {
-        rafIdRef.current = requestAnimationFrame(() => {
-          rafIdRef.current = null;
-          const delta = startXRef.current - latestClientXRef.current;
-          const rawWidth = startWidthRef.current + delta;
-          setLiveWidth(Math.min(Math.max(rawWidth, 240), getResponsiveMaxWidth()));
-        });
-      }
-    };
-
-    const handleMouseUp = () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-      setIsResizing(false);
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-
-      const delta = startXRef.current - latestClientXRef.current;
-      const rawWidth = startWidthRef.current + delta;
-      if (rawWidth < 200) {
-        setOpen(false);
-        setLiveWidth(null);
-        setWidth(DEFAULT_DRAWER_WIDTH);
-      } else {
-        setWidth(Math.min(Math.max(rawWidth, MIN_DRAWER_WIDTH), getResponsiveMaxWidth()));
-        setLiveWidth(null);
-      }
-    };
-
-    window.addEventListener('mousemove', handleMouseMove, { capture: true });
-    window.addEventListener('mouseup', handleMouseUp, { capture: true });
-
-    return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-      window.removeEventListener('mousemove', handleMouseMove, { capture: true });
-      window.removeEventListener('mouseup', handleMouseUp, { capture: true });
-    };
-  }, [isResizing, setOpen, setWidth]);
-
-  const currentWidth = Math.min(liveWidth ?? width, maxWidth);
+  const {
+    isResizing,
+    isDocked,
+    maxWidth,
+    currentWidth,
+    handlePointerDown,
+    resetWidth,
+  } = useDrawerResize({ width, setWidth, setOpen });
 
   const selectedIdSet = useMemo(
     () =>
@@ -507,7 +277,7 @@ function CompanionDrawerInner() {
     <>
       <div
         onClick={() => setOpen(false)}
-        className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden animate-in fade-in duration-150 motion-reduce:animate-none"
+        className="fixed inset-0 z-40 bg-black/40 xl:hidden animate-in fade-in duration-150 motion-reduce:animate-none"
         aria-hidden="true"
       />
 
@@ -519,14 +289,14 @@ function CompanionDrawerInner() {
       )}
 
       <aside
-        style={isMobile ? undefined : { width: `${currentWidth}px` }}
+        style={isDocked ? { width: `${currentWidth}px` } : undefined}
         aria-label="AI Assistant Companion Sidebar"
         className={cn(
           'flex flex-col bg-background relative pb-[env(safe-area-inset-bottom)]',
-          'fixed inset-y-0 right-0 z-50 w-full sm:max-w-md shadow-lg border-l border-border animate-in slide-in-from-right duration-200 motion-reduce:animate-none motion-reduce:transform-none overflow-hidden',
+          'fixed inset-y-0 right-0 z-50 w-full sm:w-[400px] max-w-[100vw] h-dvh max-h-dvh shadow-raised-200 border-l border-border animate-in slide-in-from-right duration-200 motion-reduce:animate-none motion-reduce:transform-none overflow-hidden',
           isPaperReader
-            ? 'md:relative md:inset-auto md:z-auto md:order-3 md:h-full md:max-w-none md:shrink-0 md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:border-border md:shadow-none md:animate-none md:overflow-visible'
-            : 'md:relative md:inset-auto md:z-auto md:order-3 md:h-auto md:self-stretch md:max-w-none md:shrink-0 md:rounded-md md:border md:border-border md:mr-2 md:mb-2 md:shadow-none md:animate-none md:overflow-visible',
+            ? 'xl:relative xl:inset-auto xl:z-auto xl:order-3 xl:w-[380px] xl:h-full xl:max-h-none xl:max-w-none xl:shrink-0 xl:pb-0 xl:rounded-none xl:border-y-0 xl:border-r-0 xl:border-l xl:border-border xl:shadow-none xl:animate-none xl:overflow-visible'
+            : 'xl:relative xl:inset-auto xl:z-auto xl:order-3 xl:w-[380px] xl:h-auto xl:max-h-none xl:self-stretch xl:max-w-none xl:shrink-0 xl:pb-0 xl:rounded-md xl:border xl:border-border xl:mr-2 xl:mb-2 xl:shadow-none xl:animate-none xl:overflow-visible',
           isResizing && 'transition-none select-none',
         )}
       >
@@ -539,11 +309,8 @@ function CompanionDrawerInner() {
           aria-valuemax={maxWidth}
           aria-label="Drag to resize, double-click to reset (380px)"
           tabIndex={0}
-          onMouseDown={handleMouseDown}
-          onDoubleClick={() => {
-            setWidth(DEFAULT_DRAWER_WIDTH);
-            setLiveWidth(null);
-          }}
+          onPointerDown={handlePointerDown}
+          onDoubleClick={resetWidth}
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') {
               e.preventDefault();
@@ -559,11 +326,11 @@ function CompanionDrawerInner() {
               setWidth(maxWidth);
             } else if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              setWidth(DEFAULT_DRAWER_WIDTH);
+              resetWidth();
             }
           }}
           className={cn(
-            'hidden md:flex absolute -left-1.5 top-0 bottom-0 w-3 cursor-col-resize items-center justify-center z-30 select-none group focus-visible:outline-none',
+            'hidden xl:flex absolute -left-1.5 top-0 bottom-0 w-3 cursor-col-resize touch-none items-center justify-center z-30 select-none group focus-visible:outline-none before:absolute before:-inset-x-2 [@media(pointer:fine)]:before:hidden',
             isResizing && 'pointer-events-auto',
           )}
         >
@@ -596,7 +363,7 @@ function CompanionDrawerInner() {
                   <button
                     type="button"
                     onClick={() => setHistoryView(false)}
-                    className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                    className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
                     aria-label="Back to chat"
                   >
                     <ChevronRight className="size-4 shrink-0 text-foreground" />
@@ -626,13 +393,13 @@ function CompanionDrawerInner() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-0.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
                       onClick={startNewChat}
-                      className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
                       aria-label="New chat"
                     >
                       <SquarePen className="size-3.5 shrink-0 text-foreground" />
@@ -648,7 +415,7 @@ function CompanionDrawerInner() {
                     <button
                       type="button"
                       onClick={toggleHistoryView}
-                      className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
                       aria-label="Chat history"
                     >
                       <History className="size-3.5 shrink-0 text-foreground" />
@@ -664,7 +431,7 @@ function CompanionDrawerInner() {
                     <Link
                       href={activeChatId ? `/ai/${activeChatId}` : '/ai'}
                       onClick={() => setOpen(false)}
-                      className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
                       aria-label="Full screen"
                     >
                       <Maximize2 className="size-3.5 shrink-0 text-foreground" />
@@ -680,7 +447,7 @@ function CompanionDrawerInner() {
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
-                      className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
                       aria-label="Collapse (Ctrl+J)"
                     >
                       <X className="size-3.5 shrink-0 text-foreground" />

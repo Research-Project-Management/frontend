@@ -22,12 +22,10 @@ const FALLBACK_MODELS: readonly AiModelInfo[] = [
     label: 'Auto',
     provider: 'Flux Gateway',
     tier: 'auto',
-    description: 'Automatically selects the best model for each step',
+    context_window: 128_000,
     is_default: true,
   },
 ];
-
-const cleanLabel = (label: string) => label.replace(/\s*\([^)]*\)/g, '').trim();
 
 export interface ModelSelectorProps {
   compact?: boolean;
@@ -70,7 +68,7 @@ export function ModelSelector({
     models.find((m) => m.is_default) ??
     models[0];
 
-  const triggerLabel = active ? cleanLabel(active.label) || 'Auto' : 'Auto';
+  const triggerLabel = active?.label || 'Auto';
 
   return (
     <DropdownMenu>
@@ -94,27 +92,24 @@ export function ModelSelector({
         align="start"
         side="top"
         sideOffset={8}
-        className="w-56 p-1 rounded-lg shadow-lg border border-border bg-popover text-foreground select-none space-y-0.5"
+        className="w-52 p-1 rounded-lg shadow-lg border border-border bg-popover text-foreground select-none space-y-0.5"
       >
         {models.map((item) => {
           const isSelected = active?.id === item.id;
           return (
             <DropdownMenuItem
               key={item.id}
-              title={item.description || undefined}
               onClick={() => setSelectedModelId(item.id)}
-              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
+              className="h-8 flex items-center justify-between gap-2 px-2.5 rounded-md cursor-pointer hover:bg-muted focus:bg-muted text-foreground"
             >
-              <div className="min-w-0 flex-1">
-                <span className="block text-12 font-medium truncate">
-                  {cleanLabel(item.label)}
-                </span>
-                {item.description ? (
-                  <span className="block text-10 text-muted-foreground truncate">
-                    {item.description}
-                  </span>
-                ) : null}
-              </div>
+              <span
+                className={cn(
+                  'truncate text-13',
+                  isSelected ? 'font-medium text-foreground' : 'font-normal text-foreground/90',
+                )}
+              >
+                {item.label}
+              </span>
               {isSelected && (
                 <Check className="size-3.5 text-ai shrink-0" aria-hidden="true" />
               )}

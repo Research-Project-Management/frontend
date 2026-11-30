@@ -23,6 +23,7 @@ import { useActiveAiSpace } from '../../context/space';
 import { buildTurnPayload } from '../../context/turn-payload';
 import { useTurnContext } from '../../context/use-context';
 import { aiNotify, formatAiError } from '../../engine/notify';
+import { useAiUIStore } from '../../engine/shell';
 import { useAiThread } from '../../engine/use-thread';
 import type { HitlDecision } from '../../types/message';
 import { Composer } from '../composer/Composer';
@@ -75,6 +76,7 @@ export function ChatPage() {
     }
   }, [pathname]);
 
+  const isSidebarOpen = useAiUIStore((s) => s.isSidebarOpen);
   const { spaceId: workspaceSpaceId } = useActiveAiSpace(initialProject);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
@@ -203,7 +205,12 @@ export function ChatPage() {
   if (showWelcome) {
     return (
       <>
-        <div className="h-full flex flex-col items-center justify-center overflow-y-auto px-4 py-8">
+        <div
+          className={cn(
+            'h-full flex flex-col items-center justify-center overflow-y-auto px-4 pb-8',
+            !isSidebarOpen ? 'pt-12 lg:pt-8' : 'pt-8',
+          )}
+        >
           <h1 className="text-24 sm:text-28 font-semibold tracking-tight text-foreground text-center mb-8">
             What can I do for you?
           </h1>
@@ -274,7 +281,12 @@ export function ChatPage() {
   return (
     <div className="h-full flex flex-col relative">
       {effectiveChatId && thread.messages.length >= 2 && (
-        <div className="flex items-center justify-end px-4 sm:px-6 pt-2">
+        <div
+          className={cn(
+            'flex items-center justify-end px-4 sm:px-6 pt-2',
+            !isSidebarOpen && 'pl-14',
+          )}
+        >
           <RewindMenu
             chatId={effectiveChatId}
             spaceId={effectiveSpaceId}
@@ -303,7 +315,12 @@ export function ChatPage() {
         ) : thread.messages.length === 0 && !thread.isStreaming ? (
           <EmptyConversation />
         ) : (
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <div
+            className={cn(
+              'max-w-3xl mx-auto px-4 sm:px-6 pb-6 space-y-6',
+              !isSidebarOpen ? 'pt-11 lg:pt-6' : 'pt-6',
+            )}
+          >
             {thread.messages.map((msg, i) => {
               const isLast = i === thread.messages.length - 1;
               return (

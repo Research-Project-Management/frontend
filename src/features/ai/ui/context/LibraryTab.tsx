@@ -179,10 +179,10 @@ export function LibraryTab({
                 title={`Attach all papers in ${node.name}`}
                 aria-label={`Attach collection ${node.name}`}
                 className={cn(
-                  'shrink-0 size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary transition-opacity',
+                  'relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden shrink-0 size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary transition-opacity',
                   isBusy || isSel
                     ? 'opacity-100'
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
                 )}
               >
                 {isBusy ? (

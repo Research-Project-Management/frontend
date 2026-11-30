@@ -5,6 +5,38 @@
 export type { EditorPatchItem } from './types/message';
 
 export { fluxTransport } from './transport/flux';
+export {
+  getTraceAudit,
+  type AuditMessage,
+  type ModelCallAuditRecord,
+} from './transport/audit';
+export {
+  listCommands,
+  listPresets,
+  listSkills,
+  type AgentPresetInfo,
+  type SkillInfo,
+  type SlashCommandInfo,
+} from './transport/extensions';
+export {
+  deleteMcpServer,
+  listMcpServers,
+  upsertMcpServer,
+  type McpServerInfo,
+  type McpServerUpsertInput,
+} from './transport/mcp';
+export {
+  clearSpaceMemory,
+  deleteSpaceMemory,
+  listSpaceMemory,
+  upsertSpaceMemory,
+  type SpaceMemoryEntry,
+} from './transport/memory';
+export {
+  resumeThreadRun,
+  startThreadRun,
+  type RunAccepted,
+} from './transport/runs';
 
 export { aiNotify } from './engine/notify';
 export { threadPool } from './engine/pool';

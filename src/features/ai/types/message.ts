@@ -45,11 +45,34 @@ export interface SourceItem {
   sourceType?: string;
 }
 
+export type HitlInterruptKind = 'approval' | 'clarification' | 'plan_review';
+
+export interface TodoItem {
+  content: string;
+  status: 'pending' | 'in_progress' | 'completed';
+}
+
+export interface ClarificationOption {
+  label: string;
+  description?: string;
+}
+
+export interface ClarificationQuestion {
+  id: string;
+  question: string;
+  header?: string;
+  options?: ClarificationOption[];
+  multiSelect?: boolean;
+}
+
 export interface HitlInterrupt {
   id: string;
+  kind?: HitlInterruptKind;
   tool?: string;
   description?: string;
   args?: Record<string, unknown>;
+  questions?: ClarificationQuestion[];
+  plan?: string;
   allowedDecisions?: Array<'approve' | 'reject' | 'edit'>;
   raw?: unknown;
 }
@@ -208,7 +231,8 @@ export type MessagePart =
       reason?: string;
     }
   | { type: 'sources'; sources: SourceItem[] }
-  | { type: 'widgets'; widgets: ResponseWidget[] };
+  | { type: 'widgets'; widgets: ResponseWidget[] }
+  | { type: 'todo'; todos: TodoItem[] };
 
 export interface SelectionContextSnapshot {
   filename: string;

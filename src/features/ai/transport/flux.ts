@@ -3,9 +3,11 @@ import { logger } from '@/shared/lib/logger';
 import type { AiStreamEvent } from '../types/event';
 import type {
   AiTransportPort,
+  FollowRequest,
   ResumeRequest,
   StreamRequest,
   StreamResult,
+  ThreadRunState,
 } from './transport.port';
 import {
   decodeFluxSseFrame,
@@ -28,7 +30,7 @@ export interface AiModelInfo {
   label: string;
   provider: string;
   tier: 'auto' | 'fast' | 'balanced' | 'pro';
-  description: string;
+  context_window: number;
   is_default: boolean;
 }
 
@@ -56,7 +58,8 @@ export function getStoredModelId(): string {
   if (typeof window === 'undefined') return 'auto';
   try {
     return window.localStorage.getItem(AI_SELECTED_MODEL_KEY)?.trim() || 'auto';
-  } catch {
+  } catch (_err) {
+    // Fall back to default model when localStorage is unavailable
     return 'auto';
   }
 }
@@ -66,7 +69,7 @@ export function setStoredModelId(modelId: string): void {
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(AI_SELECTED_MODEL_KEY, clean);
-    } catch {
+    } catch (_err) {
       // Ignore storage quota / private mode failures
     }
   }
@@ -102,7 +105,11 @@ async function* iterateSseEvents(
     for (const ev of events) {
       if (ev.type === 'text-delta') {
         for (const piece of splitter.feed(ev.delta)) {
-          yield piece;
+          yield {
+            ...piece,
+            ...(ev.seq !== undefined ? { seq: ev.seq } : {}),
+            ...(ev.index !== undefined ? { index: ev.index } : {}),
+          };
         }
         continue;
       }
@@ -176,15 +183,17 @@ export class FluxHttpTransport implements AiTransportPort {
     if (context.attachedSources && context.attachedSources.length > 0) {
       contextPayload.attached_sources = context.attachedSources;
     }
-    const selectedModelId = context.modelId ?? getStoredModelId();
-    if (selectedModelId && selectedModelId !== 'auto') {
-      contextPayload.model_id = selectedModelId;
-    }
+    const selectedModelId = (context.modelId ?? getStoredModelId()).trim();
+    const resolvedModelId =
+      selectedModelId && selectedModelId !== 'auto'
+        ? selectedModelId
+        : undefined;
 
     const body: Record<string, unknown> = {
       messages: wireMessages,
       spaceId: spaceId ?? undefined,
       chatId: context.chatId ?? undefined,
+      modelId: resolvedModelId,
       documentIds:
         context.documentIds && context.documentIds.length > 0
           ? context.documentIds
@@ -265,6 +274,11 @@ export class FluxHttpTransport implements AiTransportPort {
 
   async resume(request: ResumeRequest): Promise<StreamResult> {
     const spaceId = normalizeSpaceId(request.spaceId);
+    const selectedModelId = (request.modelId ?? getStoredModelId()).trim();
+    const resolvedModelId =
+      selectedModelId && selectedModelId !== 'auto'
+        ? selectedModelId
+        : undefined;
     const response = await apiRawFetch(
       '/api/ai/chat/resume',
       'POST',
@@ -272,6 +286,7 @@ export class FluxHttpTransport implements AiTransportPort {
         chatId: request.chatId,
         decision: request.decision,
         spaceId: spaceId ?? undefined,
+        modelId: resolvedModelId,
         documentIds:
           request.documentIds && request.documentIds.length > 0
             ? request.documentIds
@@ -403,9 +418,73 @@ export class FluxHttpTransport implements AiTransportPort {
     );
   }
 
+  async getThreadState(
+    chatId: string,
+    spaceId?: string | null,
+  ): Promise<ThreadRunState> {
+    const cleanSpaceId = normalizeSpaceId(spaceId);
+    const qs = cleanSpaceId ? `?spaceId=${encodeURIComponent(cleanSpaceId)}` : '';
+    const raw = await apiGet<{
+      chat_id: string;
+      space_id: string;
+      exists: boolean;
+      status: 'empty' | 'idle' | 'running' | 'interrupted';
+      active_run_id?: string | null;
+      last_seq?: number;
+    }>(`/api/ai/chat/${encodeURIComponent(chatId)}/state${qs}`);
+    return {
+      chatId: raw.chat_id,
+      spaceId: raw.space_id,
+      exists: raw.exists,
+      status: raw.status,
+      activeRunId: raw.active_run_id ?? null,
+      lastSeq: raw.last_seq ?? 0,
+    };
+  }
+
+  async follow(request: FollowRequest): Promise<StreamResult> {
+    const cleanSpaceId = normalizeSpaceId(request.spaceId);
+    const params = new URLSearchParams();
+    if (cleanSpaceId) params.set('spaceId', cleanSpaceId);
+    if (request.afterSeq && request.afterSeq > 0) {
+      params.set('afterSeq', String(request.afterSeq));
+    }
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const headers: Record<string, string> = { Accept: 'text/event-stream' };
+    if (request.afterSeq && request.afterSeq > 0) {
+      headers['Last-Event-ID'] = String(request.afterSeq);
+    }
+    const res = await apiRawFetch(
+      `/api/ai/chat/${encodeURIComponent(request.chatId)}/events${qs}`,
+      'GET',
+      undefined,
+      { headers, signal: request.signal },
+    );
+    if (res.status === 204 || !res.body) {
+      async function* empty(): AsyncGenerator<AiStreamEvent> {
+        yield { type: 'done' };
+      }
+      return { chatIdHeader: request.chatId, events: empty() };
+    }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: Failed to attach to AI stream`);
+    }
+    return {
+      chatIdHeader: request.chatId,
+      events: iterateSseEvents(res.body),
+    };
+  }
+
   async listModels(): Promise<AiModelInfo[]> {
     const res = await apiGet<{ models?: AiModelInfo[] }>('/api/ai/models');
-    return Array.isArray(res.models) ? res.models : [];
+    const models = Array.isArray(res.models) ? res.models : [];
+    if (models.length > 0) {
+      const current = getStoredModelId();
+      if (current !== 'auto' && !models.some((m) => m.id === current)) {
+        setStoredModelId('auto');
+      }
+    }
+    return models;
   }
 
   async getUserSettings(): Promise<UserAiSettingsEnvelope> {

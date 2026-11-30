@@ -4,12 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   BookOpen,
-  Check,
-  ChevronDown,
   Database,
-  FileText,
   FileUp,
-  Globe,
   Loader2,
   Plus,
   Square,
@@ -22,11 +18,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/shared/components/ui/popover';
 import {
   Tooltip,
   TooltipContent,
@@ -43,18 +34,14 @@ import type { QuotedPassageData } from '../../engine/shell';
 import { aiNotify } from '../../engine/notify';
 import { AttachmentBar } from './AttachmentBar';
 import { ModelSelector } from './ModelSelector';
+import {
+  MAX_READER_SCOPE_DOCS,
+  ReaderScopePopover,
+} from './ReaderScopePopover';
+import { SlashMenu } from './SlashMenu';
+import { WebSearchPopover } from './WebSearchPopover';
 
-// Derived from backend retrieval budget: _MAX_MULTI_DOC_TOP_K (16) / _MIN_CHUNKS_PER_SCOPED_DOC (2)
-export const MAX_READER_SCOPE_DOCS = 8;
-
-const PRESET_ACADEMIC_SITES: ReadonlyArray<{ label: string; domain: string }> = [
-  { label: 'arXiv', domain: 'arxiv.org' },
-  { label: 'PubMed', domain: 'pubmed.ncbi.nlm.nih.gov' },
-  { label: 'OpenReview', domain: 'openreview.net' },
-  { label: 'ACM', domain: 'dl.acm.org' },
-  { label: 'Springer', domain: 'springer.com' },
-  { label: 'IEEE', domain: 'ieee.org' },
-];
+export { MAX_READER_SCOPE_DOCS };
 
 export interface ComposerProps {
   variant?: 'workspace' | 'companion' | 'inline';
@@ -135,8 +122,6 @@ export function Composer({
 }: ComposerProps) {
   const compact = variant !== 'workspace';
   const [text, setText] = useState(initialValue);
-  const [readerScopeOpen, setReaderScopeOpen] = useState(false);
-  const [newSiteInput, setNewSiteInput] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -240,73 +225,18 @@ export function Composer({
     }
   };
 
-  const handleAddWebSite = () => {
-    const clean = newSiteInput
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .replace(/\/.*$/, '');
-    if (!clean) return;
-    if (!webSearchSites.includes(clean)) {
-      onWebSearchSitesChange?.([...webSearchSites, clean]);
-    }
-    setNewSiteInput('');
-  };
-
   const toolButtonClass = cn(
     'relative flex items-center justify-center rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai',
     compact
-      ? 'size-7 before:absolute before:-inset-2 md:before:hidden'
-      : 'size-8 before:absolute before:-inset-1.5 md:before:hidden',
+      ? 'size-7 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
+      : 'size-8 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
     (isStreaming || disabled) && 'opacity-40 cursor-not-allowed',
-  );
-
-  const webSearchButton = (
-    <button
-      type="button"
-      disabled={isStreaming || disabled}
-      aria-label="Web search"
-      aria-pressed={!onWebSearchSitesChange ? webSearchEnabled : undefined}
-      onClick={
-        !onWebSearchSitesChange
-          ? () => onWebSearchChange?.(!webSearchEnabled)
-          : undefined
-      }
-      className={cn(
-        toolButtonClass,
-        webSearchEnabled
-          ? 'border border-border/80 bg-ai/10 text-ai hover:bg-ai/15'
-          : 'text-foreground hover:bg-muted',
-      )}
-    >
-      <Globe className="size-4 shrink-0" aria-hidden="true" />
-    </button>
   );
 
   const extraEnabledCount = sources.filter(
     (s) => s.enabled && !selectedReaderPaperIds.includes(s.id),
   ).length;
-  const totalSelected = selectedReaderPaperIds.length + extraEnabledCount;
-  const atDocLimit = totalSelected >= MAX_READER_SCOPE_DOCS;
-
-  const readerTabsForPopover =
-    openReaderPapers.length > 0
-      ? openReaderPapers
-      : readerPaper
-        ? [readerPaper]
-        : [];
-
-  const resolvePaperTitle = (id: string) =>
-    openReaderPapers.find((p) => p.id === id)?.title ||
-    (readerPaper?.id === id ? readerPaper.title : undefined) ||
-    'Current tab';
-
-  const scopeTriggerLabel =
-    selectedReaderPaperIds.length === 1
-      ? resolvePaperTitle(selectedReaderPaperIds[0])
-      : selectedReaderPaperIds.length > 1
-        ? `${selectedReaderPaperIds.length} selected`
-        : 'Add source';
+  const atDocLimit = selectedReaderPaperIds.length + extraEnabledCount >= MAX_READER_SCOPE_DOCS;
 
   return (
     <div
@@ -381,149 +311,15 @@ export function Composer({
         {/* Top bar: Reader scope + Attachment chips */}
         {(isReaderContext || sources.length > 0 || uploadingFiles.length > 0) && (
           <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
-            {/* Reader Document Scope Selector */}
             {isReaderContext && onSelectedReaderPaperIdsChange && (
-              <Popover open={readerScopeOpen} onOpenChange={setReaderScopeOpen}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className="inline-flex h-6 max-w-[200px] items-center gap-1.5 rounded-md border border-border bg-background hover:bg-muted px-2 text-11 text-foreground transition-colors cursor-pointer outline-none shrink-0"
-                        aria-label="Select sources"
-                      >
-                        {selectedReaderPaperIds.length <= 1 ? (
-                          <FileText className="size-3 shrink-0 text-foreground" />
-                        ) : (
-                          <BookOpen className="size-3 shrink-0 text-foreground" />
-                        )}
-                        <span className="truncate font-medium">
-                          {scopeTriggerLabel}
-                        </span>
-                        <ChevronDown className="size-2.5 text-muted-foreground shrink-0 opacity-70" />
-                      </button>
-                    </PopoverTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={4}>
-                    Choose sources
-                  </TooltipContent>
-                </Tooltip>
-
-                <PopoverContent
-                  align="start"
-                  side="top"
-                  sideOffset={6}
-                  className="w-72 p-1.5 rounded-md shadow-md z-50 border border-border bg-popover flex flex-col gap-0.5 select-none"
-                >
-                  {openReaderPapers.length > 1 && (
-                    <div className="px-2 py-1 flex items-center justify-between gap-2 text-10 text-muted-foreground">
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        {readerPaper?.id && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onSelectedReaderPaperIdsChange([readerPaper.id]);
-                              setReaderScopeOpen(false);
-                            }}
-                            className="hover:text-foreground cursor-pointer transition-colors"
-                          >
-                            Current
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const remainingCap = Math.max(
-                              0,
-                              MAX_READER_SCOPE_DOCS - extraEnabledCount,
-                            );
-                            const nextIds = openReaderPapers
-                              .slice(0, remainingCap)
-                              .map((p) => p.id);
-                            onSelectedReaderPaperIdsChange(nextIds);
-                          }}
-                          className="hover:text-foreground cursor-pointer transition-colors"
-                        >
-                          All
-                        </button>
-                      </div>
-                      <span className="tabular-nums">
-                        {totalSelected}/{MAX_READER_SCOPE_DOCS}
-                      </span>
-                    </div>
-                  )}
-                  <div className="max-h-52 overflow-y-auto flex flex-col gap-0.5">
-                    {readerTabsForPopover.map((tab) => {
-                      const isChecked = selectedReaderPaperIds.includes(tab.id);
-                      const isDisabled = !isChecked && atDocLimit;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          role="checkbox"
-                          aria-checked={isChecked}
-                          disabled={isDisabled}
-                          onClick={() => {
-                            if (isChecked) {
-                              onSelectedReaderPaperIdsChange(
-                                selectedReaderPaperIds.filter((id) => id !== tab.id),
-                              );
-                            } else if (!atDocLimit) {
-                              onSelectedReaderPaperIdsChange([
-                                ...selectedReaderPaperIds,
-                                tab.id,
-                              ]);
-                            }
-                          }}
-                          className={cn(
-                            'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-11 text-left transition-colors',
-                            isDisabled
-                              ? 'opacity-45 cursor-not-allowed text-muted-foreground'
-                              : isChecked
-                                ? 'bg-muted text-foreground font-medium cursor-pointer'
-                                : 'hover:bg-muted text-foreground cursor-pointer',
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'size-3.5 rounded-[3px] border flex items-center justify-center shrink-0 transition-colors',
-                              isChecked
-                                ? 'bg-foreground border-foreground text-background'
-                                : 'border-border bg-background',
-                            )}
-                          >
-                            {isChecked && (
-                              <Check className="size-2.5" strokeWidth={2.5} />
-                            )}
-                          </span>
-                          <span className="truncate flex-1">{tab.title}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {atDocLimit && (
-                    <p className="px-2 pt-1 text-10 text-muted-foreground">
-                      Up to {MAX_READER_SCOPE_DOCS} papers per chat
-                    </p>
-                  )}
-                  {onOpenPicker && (
-                    <>
-                      <div className="my-1 border-t border-border/60" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReaderScopeOpen(false);
-                          onOpenPicker('library');
-                        }}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-11 text-left cursor-pointer hover:bg-muted text-foreground transition-colors"
-                      >
-                        <Plus className="size-3.5 shrink-0" />
-                        <span>Attach from Library</span>
-                      </button>
-                    </>
-                  )}
-                </PopoverContent>
-              </Popover>
+              <ReaderScopePopover
+                readerPaper={readerPaper}
+                openReaderPapers={openReaderPapers}
+                selectedIds={selectedReaderPaperIds}
+                extraEnabledCount={extraEnabledCount}
+                onSelectedIdsChange={onSelectedReaderPaperIdsChange}
+                onOpenPicker={onOpenPicker}
+              />
             )}
 
             {onRemoveSource && (
@@ -564,6 +360,13 @@ export function Composer({
         )}
 
         {/* Prompt Textarea */}
+        <SlashMenu
+          query={text}
+          onSelect={(cmd) => {
+            setText(`/${cmd.name} `);
+            textareaRef.current?.focus();
+          }}
+        />
         <textarea
           ref={textareaRef}
           value={text}
@@ -644,150 +447,16 @@ export function Composer({
               </DropdownMenu>
             )}
 
-            {onWebSearchChange &&
-              (onWebSearchSitesChange ? (
-                <Popover>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <PopoverTrigger asChild>{webSearchButton}</PopoverTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={4}>
-                      {webSearchEnabled ? 'Web search (on)' : 'Web search'}
-                    </TooltipContent>
-                  </Tooltip>
-                  <PopoverContent
-                    align="start"
-                    side="top"
-                    sideOffset={8}
-                    className="w-64 p-2.5 space-y-2.5"
-                  >
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={webSearchEnabled}
-                      onClick={() => onWebSearchChange(!webSearchEnabled)}
-                      className="w-full flex items-center justify-between px-1.5 py-1 rounded-md hover:bg-muted focus:bg-muted transition-colors cursor-pointer select-none text-foreground text-13 font-normal outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Globe className="size-4 text-foreground shrink-0" aria-hidden="true" />
-                        <span>Web search</span>
-                      </div>
-                      <div
-                        className={cn(
-                          'relative inline-flex h-4 w-7 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 motion-reduce:transition-none',
-                          webSearchEnabled ? 'bg-ai' : 'bg-muted-foreground/30',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'pointer-events-none inline-block size-3 rounded-full transform transition duration-200 motion-reduce:transition-none',
-                            webSearchEnabled
-                              ? 'translate-x-3 bg-ai-foreground'
-                              : 'translate-x-0 bg-card',
-                          )}
-                        />
-                      </div>
-                    </button>
-
-                    <div
-                      className={cn(
-                        'pt-2 border-t border-border/60 space-y-2 transition-opacity',
-                        !webSearchEnabled && 'opacity-60',
-                      )}
-                    >
-                      <div className="space-y-0.5">
-                        <p className="text-11 font-medium text-foreground">
-                          Filter by domain (optional)
-                        </p>
-                        <p className="text-10 text-muted-foreground">
-                          {webSearchSites.length === 0
-                            ? 'Searching all web and academic sources'
-                            : `Restricted to ${webSearchSites.length} ${webSearchSites.length === 1 ? 'domain' : 'domains'}`}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {PRESET_ACADEMIC_SITES.map((preset) => {
-                          const active = webSearchSites.includes(preset.domain);
-                          return (
-                            <button
-                              key={preset.domain}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => {
-                                const next = active
-                                  ? webSearchSites.filter((s) => s !== preset.domain)
-                                  : [...webSearchSites, preset.domain];
-                                onWebSearchSitesChange(next);
-                              }}
-                              className={cn(
-                                'px-1.5 py-0.5 rounded border text-10 font-medium cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai',
-                                active
-                                  ? 'border-ai/40 bg-ai/10 text-ai'
-                                  : 'border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted',
-                              )}
-                            >
-                              {preset.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <div className="flex gap-1">
-                        <input
-                          aria-label="Domain filter"
-                          value={newSiteInput}
-                          onChange={(e) => setNewSiteInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleAddWebSite();
-                            }
-                          }}
-                          placeholder="Add custom domain…"
-                          className="flex-1 h-7 px-2 text-11 rounded border border-border bg-background outline-none focus-visible:border-ai focus-visible:ring-1 focus-visible:ring-ai/30"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleAddWebSite}
-                          className="relative before:absolute before:-inset-2 md:before:hidden h-7 px-2 rounded bg-ai text-ai-foreground hover:bg-ai-hover text-11 font-medium cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                        >
-                          Add
-                        </button>
-                      </div>
-                      {webSearchSites.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {webSearchSites.map((site) => (
-                            <span
-                              key={site}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted text-11 text-foreground"
-                            >
-                              {site}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onWebSearchSitesChange(
-                                    webSearchSites.filter((s) => s !== site),
-                                  )
-                                }
-                                className="relative before:absolute before:-inset-2.5 md:before:hidden hover:text-destructive cursor-pointer rounded outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                                aria-label={`Remove ${site}`}
-                              >
-                                <X className="size-2.5" aria-hidden="true" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>{webSearchButton}</TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={4}>
-                    {webSearchEnabled ? 'Web search (on)' : 'Web search'}
-                  </TooltipContent>
-                </Tooltip>
-              ))}
+            {onWebSearchChange && (
+              <WebSearchPopover
+                enabled={webSearchEnabled}
+                sites={webSearchSites}
+                disabled={isStreaming || disabled}
+                buttonClass={toolButtonClass}
+                onEnabledChange={onWebSearchChange}
+                onSitesChange={onWebSearchSitesChange}
+              />
+            )}
 
             <ModelSelector compact={compact} disabled={isStreaming || disabled} />
           </div>
@@ -801,7 +470,7 @@ export function Composer({
                     type="button"
                     onClick={() => onStop?.()}
                     className={cn(
-                      'relative flex items-center justify-center rounded-md bg-ai text-white hover:bg-ai-hover transition-all active:scale-95 cursor-pointer',
+                      'relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md bg-ai text-ai-foreground hover:bg-ai-hover transition-colors active:scale-95 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai',
                       compact ? 'size-7' : 'size-8',
                     )}
                     aria-label="Stop generating"
@@ -821,13 +490,13 @@ export function Composer({
                     onClick={handleSubmit}
                     disabled={!canSend}
                     className={cn(
-                      'relative flex items-center justify-center rounded-md p-0 transition-all select-none',
+                      'relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex items-center justify-center rounded-md p-0 transition-colors select-none outline-none focus-visible:ring-1 focus-visible:ring-ai',
                       compact ? 'size-7' : 'size-8',
                       uploadingActive
                         ? 'bg-muted text-muted-foreground cursor-not-allowed opacity-60'
                         : !canSend
                           ? 'bg-muted text-muted-foreground cursor-not-allowed opacity-40'
-                          : 'bg-ai text-white hover:bg-ai-hover active:scale-95 cursor-pointer',
+                          : 'bg-ai text-ai-foreground hover:bg-ai-hover active:scale-95 cursor-pointer',
                     )}
                     aria-label={
                       uploadingActive

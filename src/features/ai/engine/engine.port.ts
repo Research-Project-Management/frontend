@@ -37,6 +37,8 @@ export interface ThreadEngine {
   subscribe(listener: () => void): () => void;
   send(text: string, context?: TurnContext): Promise<void>;
   resume(decision: HitlDecision | HitlDecision[], spaceId?: string | null): Promise<void>;
+  attach(chatId: string, opts?: { spaceId?: string | null; afterSeq?: number }): Promise<void>;
+  reattachIfRunning(chatId: string, spaceId?: string | null): Promise<boolean>;
   stop(): Promise<void>;
   retry(): Promise<void>;
   reset(options?: { keepMeta?: boolean }): void;

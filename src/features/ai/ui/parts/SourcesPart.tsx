@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ExternalLink, FileText, Quote } from 'lucide-react';
+import { ExternalLink, FileText, Quote, ShieldCheck } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -45,11 +45,17 @@ export function SourcesPart({ sources }: { sources: SourceItem[] }) {
   if (webSources.length === 0 && groupedRag.length === 0) return null;
 
   const totalCount = webSources.length + groupedRag.length;
+  const verificationLabel =
+    groupedRag.length > 0 ? 'RAG Verified' : 'Citation Backed';
 
   return (
     <div className="mt-2.5 pt-2 border-t border-border/40 select-none">
-      <div className="flex items-center gap-1.5 text-11 text-muted-foreground mb-1.5 font-medium">
+      <div className="flex flex-wrap items-center gap-2 text-11 text-muted-foreground mb-1.5 font-medium">
         <span>Sources ({totalCount})</span>
+        <span className="inline-flex items-center gap-1 bg-ai-subtle text-ai border border-ai-border rounded-sm px-1.5 h-5 text-11 font-medium leading-none">
+          <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
+          <span>{verificationLabel}</span>
+        </span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {webSources.map((s, i) => (

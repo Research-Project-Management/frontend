@@ -143,15 +143,18 @@ export function useAiThread({
     getSession(chatId!)
       .then((session) => {
         if (cancelled) return;
+        const resolvedChatId = session.id || chatId!;
+        const resolvedSpaceId = session.spaceId ?? session.projectId ?? spaceId;
         engine.hydrateMessages(
           mapStoredMessagesToFlux(session.messages || []),
           {
-            chatId: session.id || chatId,
+            chatId: resolvedChatId,
             title: session.title || 'Chat',
-            spaceId: session.spaceId ?? session.projectId ?? spaceId,
+            spaceId: resolvedSpaceId,
             documentIds: session.documentIds ?? [],
           },
         );
+        void engine.reattachIfRunning(resolvedChatId, resolvedSpaceId);
       })
       .catch(() => {
         if (cancelled) return;

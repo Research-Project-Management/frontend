@@ -191,13 +191,17 @@ function parseJsonRecordFromAiResponse(raw: string): Record<string, unknown> | n
 
 /**
  * Suggest a fix for a LaTeX compilation error via `/api/ai/editor-chat/sync`,
- * short-circuiting on high-confidence deterministic rules and falling back cleanly offline.
+ * falling back to `fixLatexError(params)` only when offline or when the AI request fails/returns empty.
  */
 export async function suggestLatexFix(
   params: AiErrorFixParams,
 ): Promise<AiErrorFixResult> {
-  const fallback = fixLatexError(params);
-  if (fallback.confidence === 'high' && fallback.fixedSnippet.trim().length > 0) {
+  const fallback: AiErrorFixResult = {
+    ...fixLatexError(params),
+    isOfflineFallback: true,
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return fallback;
   }
 
@@ -233,7 +237,7 @@ export async function suggestLatexFix(
           {
             role: 'system',
             content:
-              'You are an expert LaTeX compiler diagnostics assistant. Return ONLY a concise valid JSON object with keys {"explanation":"one-sentence root cause and fix","originalSnippet":"exact broken line text","fixedSnippet":"compilable replacement for the error line","confidence":"high"|"medium"|"low"} and no surrounding markdown prose.',
+              'You are an expert LaTeX compiler diagnostics assistant. Return ONLY a concise valid JSON object with keys {"explanation":"one-sentence root cause and fix","originalSnippet":"exact broken line text","fixedSnippet":"compilable replacement for the error line"} and no surrounding markdown prose.',
           },
           {
             role: 'user',
@@ -255,7 +259,7 @@ export async function suggestLatexFix(
     const explanation =
       typeof parsed.explanation === 'string' && parsed.explanation.trim()
         ? parsed.explanation.trim()
-        : fallback.explanation;
+        : '';
     const originalSnippet =
       typeof parsed.originalSnippet === 'string'
         ? parsed.originalSnippet
@@ -263,7 +267,7 @@ export async function suggestLatexFix(
     const fixedSnippet =
       typeof parsed.fixedSnippet === 'string'
         ? stripLatexCodeFences(parsed.fixedSnippet)
-        : fallback.fixedSnippet;
+        : '';
 
     if (!explanation && !fixedSnippet) {
       return fallback;
@@ -291,15 +295,16 @@ export async function suggestLatexFix(
           : 'low';
 
     return {
-      explanation,
+      explanation: explanation || fallback.explanation,
       originalSnippet,
       fixedSnippet,
       startLine,
       endLine,
       confidence,
+      isOfflineFallback: false,
     };
   } catch (_err) {
-    // Offline, timeout, or upstream error — fall back cleanly to local deterministic fix
+    // Offline, timeout, or upstream error — fall back cleanly to local deterministic check
     return fallback;
   }
 }

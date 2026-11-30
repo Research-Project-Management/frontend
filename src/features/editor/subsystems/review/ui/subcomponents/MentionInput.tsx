@@ -63,9 +63,9 @@ function MemberAvatar({
   return (
     <div
       style={{ width: sizePx, height: sizePx }}
-      className="rounded-full bg-primary/10 flex items-center justify-center shrink-0"
+      className="rounded-full bg-muted border border-border flex items-center justify-center shrink-0"
     >
-      <User style={{ width: iconSizePx, height: iconSizePx }} className="text-primary shrink-0" />
+      <User style={{ width: iconSizePx, height: iconSizePx }} className="text-muted-foreground shrink-0" />
     </div>
   );
 }
@@ -92,6 +92,7 @@ export const MentionTextarea = React.forwardRef<
 ) {
   const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -101,25 +102,19 @@ export const MentionTextarea = React.forwardRef<
     end: 0,
   });
 
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+    };
+  }, []);
+
   const filteredMembers = React.useMemo(
     () => filterMentionMembers(members, query),
     [members, query],
   );
 
-  // Sync selectedIndex when filtered list changes
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [filteredMembers.length, query]);
-
-  // Expose focus and programmatic insertion via ref
-  useImperativeHandle(ref, () => ({
-    focus: () => {
-      inputRef.current?.focus();
-    },
-    insertMention: (member: MentionMember) => {
-      handleSelectMember(member);
-    },
-  }));
+  const safeSelectedIndex =
+    filteredMembers.length > 0 ? Math.min(selectedIndex, filteredMembers.length - 1) : 0;
 
   // Check mention trigger on text or cursor movement
   const checkMentionTrigger = useCallback(
@@ -129,7 +124,12 @@ export const MentionTextarea = React.forwardRef<
       const detected = detectMentionQuery(text, cursorPos);
 
       if (detected.active) {
-        setQuery(detected.query);
+        setQuery((prevQuery) => {
+          if (prevQuery !== detected.query) {
+            setSelectedIndex(0);
+          }
+          return detected.query;
+        });
         setMentionRange({ start: detected.startIndex, end: detected.endIndex });
         setIsOpen(true);
       } else {
@@ -154,7 +154,9 @@ export const MentionTextarea = React.forwardRef<
 
       // Restore focus and position cursor right after the inserted mention
       const newCursorPos = start + token.length;
-      setTimeout(() => {
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = setTimeout(() => {
+        focusTimerRef.current = null;
         if (inputRef.current) {
           inputRef.current.focus();
           inputRef.current.setSelectionRange(newCursorPos, newCursorPos);
@@ -164,25 +166,39 @@ export const MentionTextarea = React.forwardRef<
     [value, mentionRange, format, onChange],
   );
 
+  // Expose focus and programmatic insertion via ref
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => {
+        inputRef.current?.focus();
+      },
+      insertMention: (member: MentionMember) => {
+        handleSelectMember(member);
+      },
+    }),
+    [handleSelectMember],
+  );
+
   const handleKeyDown = (
     e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>,
   ) => {
     if (isOpen && filteredMembers.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev + 1) % filteredMembers.length);
+        setSelectedIndex((safeSelectedIndex + 1) % filteredMembers.length);
         return;
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
         setSelectedIndex(
-          (prev) => (prev - 1 + filteredMembers.length) % filteredMembers.length,
+          (safeSelectedIndex - 1 + filteredMembers.length) % filteredMembers.length,
         );
         return;
       }
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        const chosen = filteredMembers[selectedIndex];
+        const chosen = filteredMembers[safeSelectedIndex];
         if (chosen) {
           handleSelectMember(chosen);
         }
@@ -247,7 +263,7 @@ export const MentionTextarea = React.forwardRef<
               </div>
             ) : (
               filteredMembers.map((member, idx) => {
-                const isSelected = idx === selectedIndex;
+                const isSelected = idx === safeSelectedIndex;
                 return (
                   <button
                     key={member.id}
@@ -348,5 +364,3 @@ export const MentionTextarea = React.forwardRef<
     </div>
   );
 });
-
-export default MentionTextarea;

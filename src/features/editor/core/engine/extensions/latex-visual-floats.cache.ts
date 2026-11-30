@@ -176,12 +176,12 @@ export async function loadAuthorizedImageBlobUrl(resolvedUrl: string): Promise<s
       return blobUrl;
     } catch (_err) {
       return null;
-    } finally {
-      if (pendingBlobRequests.get(resolvedUrl) === promise) {
-        pendingBlobRequests.delete(resolvedUrl);
-      }
     }
-  })();
+  })().finally(() => {
+    if (pendingBlobRequests.get(resolvedUrl) === promise) {
+      pendingBlobRequests.delete(resolvedUrl);
+    }
+  });
 
   pendingBlobRequests.set(resolvedUrl, promise);
   return promise;

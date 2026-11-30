@@ -38,7 +38,7 @@ import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
 import { useSearchActions } from '../hooks/useSearchActions';
 import { SearchResultsList, type FileSearchResult } from './SearchResultsList';
 
-export default function SearchTab() {
+export function SearchTab() {
   const { engine } = useEditorInstance();
   const {
     spaceId: effectiveSpaceOrProjectId,
@@ -281,14 +281,14 @@ export default function SearchTab() {
           ) : null}
         </div>
 
-        {/* Row 2: Search Options (Aa, [.*], W - Overleaf 1:1 Parity) */}
+        {/* Row 2: Search Options (Aa, [.*], W) */}
         <div className="flex items-center gap-1.5 pt-0.5">
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 type="button"
                 onClick={() => setCaseSensitive(!caseSensitive)}
-                aria-label="Match Case"
+                aria-label="Match case"
                 aria-pressed={caseSensitive}
                 className={cn(
                   "size-7 rounded-md text-xs font-medium transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
@@ -301,7 +301,7 @@ export default function SearchTab() {
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-              Match Case (Aa)
+              Match case
             </TooltipContent>
           </Tooltip>
 
@@ -310,7 +310,7 @@ export default function SearchTab() {
               <button
                 type="button"
                 onClick={() => setUseRegex(!useRegex)}
-                aria-label="Regular Expression"
+                aria-label="Use regular expression"
                 aria-pressed={useRegex}
                 className={cn(
                   "size-7 rounded-md text-xs font-mono transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
@@ -323,7 +323,7 @@ export default function SearchTab() {
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-              Regular Expression ([.*])
+              Use regular expression
             </TooltipContent>
           </Tooltip>
 
@@ -332,7 +332,7 @@ export default function SearchTab() {
               <button
                 type="button"
                 onClick={() => setWholeWord(!wholeWord)}
-                aria-label="Whole Word"
+                aria-label="Match whole word"
                 aria-pressed={wholeWord}
                 className={cn(
                   "size-7 rounded-md text-xs font-semibold transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
@@ -345,7 +345,7 @@ export default function SearchTab() {
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-              Whole Word (W)
+              Match whole word
             </TooltipContent>
           </Tooltip>
 
@@ -354,7 +354,7 @@ export default function SearchTab() {
               <button
                 type="button"
                 onClick={() => setShowReplace(!showReplace)}
-                aria-label="Toggle Replace"
+                aria-label="Toggle replace"
                 aria-pressed={showReplace}
                 className={cn(
                   "ml-auto size-7 rounded-md text-xs font-medium transition-colors flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring relative after:absolute after:-inset-1.5 after:content-['']",
@@ -367,7 +367,7 @@ export default function SearchTab() {
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6} className="text-xs">
-              Toggle Replace (Ctrl+H)
+              Toggle replace (Ctrl+H)
             </TooltipContent>
           </Tooltip>
         </div>
@@ -408,11 +408,11 @@ export default function SearchTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={!effectiveQuery || isReplacingAll}
+                disabled={!effectiveQuery || !engine || isReplacingAll}
                 onClick={handleReplaceAllCurrentFile}
                 className="h-6 px-2 text-11 font-normal cursor-pointer"
               >
-                In File
+                Replace in file
               </Button>
               <Button
                 type="button"
@@ -424,11 +424,11 @@ export default function SearchTab() {
               >
                 {isReplacingAll ? (
                   <>
-                    <Loader2 className="size-3 animate-spin mr-1 shrink-0" />
+                    <Loader2 className="size-3 animate-spin motion-reduce:animate-none mr-1 shrink-0" />
                     Replacing…
                   </>
                 ) : (
-                  "Replace All"
+                  "Replace all"
                 )}
               </Button>
             </div>

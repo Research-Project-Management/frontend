@@ -40,7 +40,10 @@ export interface UseAiChatActionsOptions {
 export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOptions = {}) {
   const insertAtCursor = useCallback(
     (text: string) => {
-      const targetEngine = engine ?? getActiveEditorEngine();
+      const targetEngine =
+        (selectionFileId ? getEditorEngineForFile(selectionFileId) : null) ??
+        engine ??
+        getActiveEditorEngine();
       if (targetEngine?.isReadOnly?.()) {
         aiNotify.readOnly();
         return;
@@ -59,16 +62,21 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
           } else {
             editorCommandBus.dispatch({ type: 'editor:set-content', content: patch.updated });
           }
-          editorCommandBus.dispatch({ type: 'editor:focus' });
+          targetEngine.focus?.();
           aiNotify.preambleUpdated();
           return;
         }
       }
-      editorCommandBus.dispatch({ type: 'editor:insert-text', text });
-      editorCommandBus.dispatch({ type: 'editor:focus' });
+      if (targetEngine && typeof targetEngine.insertText === 'function') {
+        targetEngine.insertText(text);
+        targetEngine.focus?.();
+      } else {
+        editorCommandBus.dispatch({ type: 'editor:insert-text', text });
+        editorCommandBus.dispatch({ type: 'editor:focus' });
+      }
       aiNotify.codeApplied();
     },
-    [engine],
+    [engine, selectionFileId],
   );
 
   const replaceSelection = useCallback(
@@ -133,10 +141,11 @@ export function useAiChatActions({ engine, selectionFileId }: UseAiChatActionsOp
   const copyCode = useCallback(async (code: string, onSuccess?: () => void) => {
     try {
       await navigator.clipboard.writeText(code);
-      onSuccess?.();
-    } catch {
+    } catch (_err) {
       aiNotify.copyFailed();
+      return;
     }
+    onSuccess?.();
   }, []);
 
   return {

@@ -83,22 +83,23 @@ export class LRUDocumentCache {
   private maxBytes: number = DEFAULT_MAX_BYTES;
   private totalBytes = 0;
   private activeFileId: string | null = null;
+  private secondaryActiveFileId: string | null = null;
   private version = 0;
   private readonly listeners = new Set<ModelChangeListener | CacheSubscriber>();
   private readonly fileListeners = new Map<string, Set<CacheSubscriber>>();
   private readonly dirtyFileIds = new Set<string>();
   private readonly evictionListeners = new Set<ModelEvictionListener>();
 
-  constructor() {}
-
   public setActiveFileId(fileId: string | null): void {
     this.activeFileId = fileId;
     if (fileId) this.lruList.touch(fileId);
   }
-
-  public getActiveFileId(): string | null {
-    return this.activeFileId;
+  public getActiveFileId(): string | null { return this.activeFileId; }
+  public setSecondaryActiveFileId(fileId: string | null): void {
+    this.secondaryActiveFileId = fileId;
+    if (fileId) this.lruList.touch(fileId);
   }
+  public getSecondaryActiveFileId(): string | null { return this.secondaryActiveFileId; }
 
   public setCapacity(newCapacity: number): void {
     if (newCapacity < 1) return;
@@ -456,6 +457,7 @@ export class LRUDocumentCache {
     this.manifestStore.clear();
     this.totalBytes = 0;
     this.activeFileId = null;
+    this.secondaryActiveFileId = null;
     this.notify();
   }
 
@@ -469,20 +471,13 @@ export class LRUDocumentCache {
     this.manifestStore.clear();
     this.totalBytes = 0;
     this.activeFileId = null;
+    this.secondaryActiveFileId = null;
     this.notify();
   }
 
-  public clear(): void {
-    this.clearAll();
-  }
-
-  public has(fileId: string): boolean {
-    return this.hasModel(fileId);
-  }
-
-  public getContent(fileId: string): string | undefined {
-    return this.models.get(fileId)?.content;
-  }
+  public clear(): void { this.clearAll(); }
+  public has(fileId: string): boolean { return this.hasModel(fileId); }
+  public getContent(fileId: string): string | undefined { return this.models.get(fileId)?.content; }
 
   public isDirty(fileId: string): boolean {
     return this.models.get(fileId)?.isDirty ?? this.dirtyFileIds.has(fileId);
@@ -529,9 +524,7 @@ export class LRUDocumentCache {
     return () => this.evictionListeners.delete(listener);
   }
 
-  public onEviction(listener: ModelEvictionListener): () => void {
-    return this.onEvict(listener);
-  }
+  public onEviction(listener: ModelEvictionListener): () => void { return this.onEvict(listener); }
 
   private enforceCapacity(): void {
     while (
@@ -539,7 +532,10 @@ export class LRUDocumentCache {
         (this.totalBytes > this.maxBytes && this.models.size > 1)) &&
       this.lruList.getTail()
     ) {
-      const candidate = this.lruList.getEvictionCandidate(this.activeFileId);
+      const candidate = this.lruList.getEvictionCandidate(
+        this.activeFileId,
+        this.secondaryActiveFileId,
+      );
       if (!candidate) break;
       this.evictLRUNode(candidate);
     }

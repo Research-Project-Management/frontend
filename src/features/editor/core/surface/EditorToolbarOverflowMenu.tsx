@@ -156,7 +156,6 @@ export function EditorToolbarOverflowMenu({
         <DropdownMenuItem onClick={onInsertLink} className="flex items-center gap-2 cursor-pointer">
           <Link2 className="size-3.5 text-muted-foreground" />
           <span>Insert link</span>
-          <span className="ml-auto text-11 text-muted-foreground">Ctrl+K</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={onInsertCrossRef} className="flex items-center gap-2 cursor-pointer">
           <Bookmark className="size-3.5 text-muted-foreground" />

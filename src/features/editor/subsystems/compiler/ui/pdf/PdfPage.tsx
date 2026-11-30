@@ -327,13 +327,13 @@ export const OptimizedPDFPage = React.memo(function OptimizedPDFPage({
       className={cn(
         'relative flex items-center justify-center cursor-text shrink-0',
         isVisible
-          ? 'bg-canvas border border-border'
-          : 'bg-canvas/60 border border-border/60 after:content-[attr(data-page-label)] after:text-xs after:font-mono after:font-medium after:text-muted-foreground/30 after:select-none after:pointer-events-none',
+          ? 'bg-white border border-border/80 shadow-xs'
+          : 'bg-white/70 border border-border/60 after:content-[attr(data-page-label)] after:text-xs after:font-mono after:font-medium after:text-muted-foreground/30 after:select-none after:pointer-events-none',
         isSpreadView && 'my-0',
       )}
       style={{
-        width: autoFit ? '100%' : pageWidth,
-        maxWidth: '100%',
+        width: pageWidth,
+        maxWidth: autoFit ? '100%' : undefined,
         minHeight: isVisible ? undefined : estimatedHeight,
         aspectRatio: isVisible ? undefined : `${widthPt} / ${heightPt}`,
       }}

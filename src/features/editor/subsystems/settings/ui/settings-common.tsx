@@ -11,14 +11,9 @@ import { Switch } from '@/shared/components/ui/switch';
 import { cn } from '@/shared/lib/utils';
 
 export const EDITOR_FONT_FAMILIES = [
-  { id: 'default', label: 'Default' },
-  { id: 'fira', label: 'Fira Code' },
-  { id: 'jetbrains', label: 'JetBrains Mono' },
-  { id: 'consolas', label: 'Consolas' },
-  { id: 'source-code', label: 'Source Code Pro' },
-  { id: 'courier', label: 'Courier New' },
-  { id: 'inconsolata', label: 'Inconsolata' },
-  { id: 'opendyslexic', label: 'OpenDyslexic' },
+  { id: 'default', label: 'IBM Plex Mono (Default)' },
+  { id: 'system-mono', label: 'System Monospace' },
+  { id: 'consolas', label: 'Consolas / Menlo' },
 ];
 
 export const EDITOR_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24];

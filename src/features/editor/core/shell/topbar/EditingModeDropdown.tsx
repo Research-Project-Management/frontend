@@ -8,7 +8,7 @@
  * Location: `features/editor/core/shell/topbar/EditingModeDropdown.tsx`
  */
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Pen, MessageSquare, Eye, Check, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
@@ -19,7 +19,6 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
-import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 
 export function EditingModeDropdown() {
   const reviewMode = useSettingsStore((s) => s.reviewMode);
@@ -27,19 +26,8 @@ export function EditingModeDropdown() {
   const isLocked = useSettingsStore((s) => s.isLocked);
   const setIsLocked = useSettingsStore((s) => s.setIsLocked);
   const selectActivityTab = useWorkspaceStore((s) => s.selectActivityTab);
-  const { engine } = useEditorInstance();
 
   const currentMode = isLocked ? 'viewing' : reviewMode ? 'reviewing' : 'editing';
-
-  // Sync read-only state directly to the active editor engine (Code & Visual)
-  useEffect(() => {
-    const adapter = engine as
-      | (typeof engine & { setReadOnly?: (readOnly: boolean) => void })
-      | null;
-    if (adapter && typeof adapter.setReadOnly === 'function') {
-      adapter.setReadOnly(isLocked);
-    }
-  }, [engine, isLocked]);
 
   const handleSelectMode = (mode: 'editing' | 'reviewing' | 'viewing') => {
     if (mode === 'viewing') {
@@ -84,7 +72,7 @@ export function EditingModeDropdown() {
           type="button"
           title={getTooltip()}
           aria-label={`Editing mode: ${getLabel()}`}
-          className="flex items-center gap-1 h-7 px-1.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground transition-colors cursor-pointer outline-none focus:outline-none focus-visible:ring-0 select-none"
+          className="flex items-center gap-1 h-7 px-1.5 rounded-md text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-sidebar-hover data-[state=open]:bg-sidebar-accent data-[state=open]:text-foreground duration-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
         >
           {currentMode === 'viewing' ? (
             <Eye className="size-3.5 shrink-0 text-foreground" />

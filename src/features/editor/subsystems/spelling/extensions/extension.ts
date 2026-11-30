@@ -55,6 +55,45 @@ function defaultGetSpaceId(explicitSpaceId?: string): string {
   return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
 }
 
+async function computeSpellErrorRanges(
+  text: string,
+  targetProjectId: string,
+  language: string,
+  checkWords: (projectId: string, words: string[], language: string) => Promise<SpellingReport>,
+): Promise<SpellErrorRange[] | null> {
+  const tokens = extractLatexWords(text);
+  if (tokens.length === 0) return [];
+
+  const uniqueWords = Array.from(new Set(tokens.map((t) => t.word))).slice(
+    0,
+    MAX_WORDS_PER_CHECK,
+  );
+  const report = await checkWords(targetProjectId, uniqueWords, language);
+  if (!report || !Array.isArray(report.errors)) return null;
+
+  const suggestionsByWord = new Map<string, string[]>();
+  for (const err of report.errors) {
+    if (err.word) {
+      suggestionsByWord.set(err.word, err.suggestions || []);
+    }
+  }
+
+  const ranges: SpellErrorRange[] = [];
+  if (suggestionsByWord.size > 0) {
+    const docLength = text.length;
+    for (const token of tokens) {
+      const suggestions = suggestionsByWord.get(token.word);
+      if (suggestions === undefined) continue;
+      const from = Math.max(0, Math.min(docLength, token.from));
+      const to = Math.max(from, Math.min(docLength, token.to));
+      if (from < to) {
+        ranges.push({ from, to, word: token.word, suggestions });
+      }
+    }
+  }
+  return ranges;
+}
+
 function createSpellingPlugin(config: {
   language: string;
   cache: SpellingCache;
@@ -130,61 +169,33 @@ function createSpellingPlugin(config: {
           return;
         }
 
+        const requestEpoch = cache.getEpoch();
+        let rawRanges: SpellErrorRange[] | null = null;
         try {
-          const requestEpoch = cache.getEpoch();
-          const rawRanges = await cache.getOrCompute(cacheKey, requestEpoch, async () => {
-            const tokens = extractLatexWords(text);
-            if (tokens.length === 0) return [];
-
-            const uniqueWords = Array.from(new Set(tokens.map((t) => t.word))).slice(
-              0,
-              MAX_WORDS_PER_CHECK,
-            );
-            const report = await checkWords(targetProjectId, uniqueWords, language);
-            if (!report || !Array.isArray(report.errors)) return null;
-
-            const suggestionsByWord = new Map<string, string[]>();
-            for (const err of report.errors) {
-              if (err.word) {
-                suggestionsByWord.set(err.word, err.suggestions || []);
-              }
-            }
-
-            const ranges: SpellErrorRange[] = [];
-            if (suggestionsByWord.size > 0) {
-              const docLength = text.length;
-              for (const token of tokens) {
-                const suggestions = suggestionsByWord.get(token.word);
-                if (suggestions === undefined) continue;
-                const from = Math.max(0, Math.min(docLength, token.from));
-                const to = Math.max(from, Math.min(docLength, token.to));
-                if (from < to) {
-                  ranges.push({ from, to, word: token.word, suggestions });
-                }
-              }
-            }
-            return ranges;
-          });
-
-          if (!rawRanges || this.isDestroyed || cache.getEpoch() !== requestEpoch) return;
-
-          const currentHash = hashSpellingInput(
-            targetProjectId,
-            language,
-            view.state.doc.toString(),
+          rawRanges = await cache.getOrCompute(cacheKey, requestEpoch, () =>
+            computeSpellErrorRanges(text, targetProjectId, language, checkWords),
           );
-          if (currentHash !== cacheKey) return;
-
-          this.lastCheckedHash = cacheKey;
-          view.dispatch({
-            effects:
-              rawRanges.length > 0
-                ? setErrorsEffect.of(rawRanges)
-                : clearErrorsEffect.of(),
-          });
-        } catch {
-          // Graceful fallback on transient network error
+        } catch (_err) {
+          // Graceful fallback on transient spell-check network failure
+          return;
         }
+
+        if (!rawRanges || this.isDestroyed || cache.getEpoch() !== requestEpoch) return;
+
+        const currentHash = hashSpellingInput(
+          targetProjectId,
+          language,
+          view.state.doc.toString(),
+        );
+        if (currentHash !== cacheKey) return;
+
+        this.lastCheckedHash = cacheKey;
+        view.dispatch({
+          effects:
+            rawRanges.length > 0
+              ? setErrorsEffect.of(rawRanges)
+              : clearErrorsEffect.of(),
+        });
       }
     },
   );
@@ -211,14 +222,15 @@ export function createSpellingExtension(options: SpellingExtensionOptions = {}):
   const handleLearnWord = async (word: string) => {
     const activeProjectId = getProjectId();
     if (!activeProjectId) return;
+    const dictLabel = activeProjectId === 'personal' ? 'personal dictionary' : 'project dictionary';
 
     try {
       await learnWord(activeProjectId, word);
       cache.invalidate(undefined, activeProjectId);
-      toast.success(`Added "${word}" to project dictionary`, { id: `spell-dict-${word}` });
-    } catch {
+      toast.success(`Added "${word}" to ${dictLabel}`, { id: `spell-dict-${word}` });
+    } catch (_err) {
       cache.invalidate(word, activeProjectId);
-      toast.error(`Failed to save "${word}" to project dictionary`, {
+      toast.error(`Failed to save "${word}" to ${dictLabel}`, {
         id: `spell-dict-${word}`,
       });
     }
@@ -227,7 +239,7 @@ export function createSpellingExtension(options: SpellingExtensionOptions = {}):
   return [
     spellingStateField,
     spellingTheme,
-    createSpellingContextMenu(handleLearnWord),
+    createSpellingContextMenu(handleLearnWord, getProjectId),
     createSpellingPlugin({ language, cache, getProjectId, checkWords }),
   ];
 }

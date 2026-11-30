@@ -7,7 +7,7 @@
  * State & token lifecycle live in `useGitClone`.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, Copy, GitBranch, KeyRound } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useGitClone } from '../hooks/useGitClone';
@@ -31,6 +31,7 @@ function formatDate(iso?: string | null): string | null {
 
 export function GitCloneCard(props: GitCloneCardProps) {
   const g = useGitClone(props);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
 
   return (
     <div className="p-3.5 rounded-lg border border-border bg-card/40 space-y-3">
@@ -46,33 +47,49 @@ export function GitCloneCard(props: GitCloneCardProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 bg-background border border-border rounded-md px-2.5 py-1">
-        <code className="text-11 font-mono text-muted-foreground truncate flex-1 select-all">
-          git clone {g.cloneUrl}
-        </code>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={g.copyUrl}
-          disabled={g.loading}
-          aria-label={g.copiedUrl ? 'Copied' : 'Copy clone command'}
-          title={g.copiedUrl ? 'Copied' : 'Copy'}
-          className="size-6 cursor-pointer shrink-0"
-        >
-          {g.copiedUrl ? (
-            <Check className="size-3.5" />
-          ) : (
-            <Copy className="size-3.5" />
-          )}
-        </Button>
-      </div>
+      {g.loading ? (
+        <div className="bg-background border border-border rounded-md px-2.5 py-1.5 text-11 text-muted-foreground">
+          Loading Git repository URL…
+        </div>
+      ) : g.cloneUrl ? (
+        <div className="flex items-center gap-1.5 bg-background border border-border rounded-md px-2.5 py-1">
+          <code className="text-11 font-mono text-muted-foreground truncate flex-1 select-all">
+            git clone {g.cloneUrl}
+          </code>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={g.copyUrl}
+            aria-label={g.copiedUrl ? 'Copied' : 'Copy clone command'}
+            title={g.copiedUrl ? 'Copied' : 'Copy'}
+            className="size-6 cursor-pointer shrink-0"
+          >
+            {g.copiedUrl ? (
+              <Check className="size-3.5" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+          </Button>
+        </div>
+      ) : (
+        <div className="bg-background border border-border rounded-md px-2.5 py-1.5 text-11 text-muted-foreground">
+          {g.loadError ? 'Git clone URL unavailable right now.' : 'Save this page first to generate a Git clone URL.'}
+        </div>
+      )}
 
       <div className="pt-2.5 border-t border-border/40 space-y-2">
-        <div className="flex items-center gap-1.5">
-          <KeyRound className="size-3 text-muted-foreground shrink-0" />
-          <span className="text-xs font-medium text-foreground">
-            Access tokens
-          </span>
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5">
+            <KeyRound className="size-3 text-muted-foreground shrink-0" />
+            <span className="text-xs font-medium text-foreground">
+              Personal access tokens
+            </span>
+          </div>
+          <p className="text-11 text-muted-foreground leading-snug">
+            When Git prompts for credentials, enter username{' '}
+            <code className="font-mono px-1 py-0.5 rounded bg-muted/60 text-foreground">git</code>{' '}
+            and your access token as the password.
+          </p>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -106,7 +123,7 @@ export function GitCloneCard(props: GitCloneCardProps) {
           <div className="rounded-md border border-border bg-muted/60 px-2.5 py-2 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-11 font-medium text-foreground">
-                Save this token
+                Copy this token now — it won&apos;t be shown again
               </span>
               <Button
                 variant="ghost"
@@ -134,6 +151,7 @@ export function GitCloneCard(props: GitCloneCardProps) {
             {g.tokens.map((tok) => {
               const exp = formatDate(tok.expiresAt);
               const used = formatDate(tok.lastUsedAt);
+              const isConfirming = confirmRevokeId === tok.id;
               return (
                 <div
                   key={tok.id}
@@ -154,15 +172,40 @@ export function GitCloneCard(props: GitCloneCardProps) {
                       </div>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    disabled={g.revokingId === tok.id}
-                    onClick={() => g.revokeToken(tok.id)}
-                    className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
-                    aria-label={`Revoke ${tok.label}`}
-                  >
-                    {g.revokingId === tok.id ? 'Revoking…' : 'Revoke'}
-                  </button>
+                  {g.revokingId === tok.id ? (
+                    <span className="text-muted-foreground shrink-0">Revoking…</span>
+                  ) : isConfirming ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmRevokeId(null);
+                          void g.revokeToken(tok.id);
+                        }}
+                        className="font-medium text-destructive hover:underline cursor-pointer"
+                        aria-label={`Confirm revoking ${tok.label}`}
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRevokeId(null)}
+                        className="text-muted-foreground hover:text-foreground cursor-pointer"
+                        aria-label="Cancel revoke"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRevokeId(tok.id)}
+                      className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
+                      aria-label={`Revoke ${tok.label}`}
+                    >
+                      Revoke
+                    </button>
+                  )}
                 </div>
               );
             })}

@@ -164,7 +164,7 @@ export function BibVisualEditor({
                 className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors cursor-pointer"
               >
                 <Plus className="size-3.5" />
-                <span>Add Entry</span>
+                <span>Add entry</span>
               </button>
             </>
           )}
@@ -187,7 +187,7 @@ export function BibVisualEditor({
                 className="mt-3 inline-flex items-center gap-1 h-7 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium cursor-pointer"
               >
                 <Plus className="size-3.5" />
-                <span>Add First Entry</span>
+                <span>Add first entry</span>
               </button>
             )}
           </div>
@@ -257,7 +257,7 @@ export function BibVisualEditor({
                 {isExpanded && (
                   <div className="px-3.5 pb-3.5 pt-2 border-t border-border bg-canvas/50 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     <label className="flex flex-col gap-1">
-                      <span className="text-11 font-medium text-muted-foreground">Entry Type</span>
+                      <span className="text-11 font-medium text-muted-foreground">Entry type</span>
                       <select
                         value={entry.type}
                         disabled={readOnly}
@@ -278,7 +278,7 @@ export function BibVisualEditor({
                     </label>
 
                     <label className="flex flex-col gap-1">
-                      <span className="text-11 font-medium text-muted-foreground">Citation Key</span>
+                      <span className="text-11 font-medium text-muted-foreground">Citation key</span>
                       <input
                         type="text"
                         value={entry.key}
@@ -308,7 +308,7 @@ export function BibVisualEditor({
                     </label>
 
                     <label className="flex flex-col gap-1 sm:col-span-2">
-                      <span className="text-11 font-medium text-muted-foreground">Author(s)</span>
+                      <span className="text-11 font-medium text-muted-foreground">Authors</span>
                       <input
                         type="text"
                         value={entry.fields.author ?? ''}
@@ -326,7 +326,7 @@ export function BibVisualEditor({
 
                     <label className="flex flex-col gap-1">
                       <span className="text-11 font-medium text-muted-foreground">
-                        {venueField === 'booktitle' ? 'Booktitle / Conference' : 'Journal'}
+                        {venueField === 'booktitle' ? 'Booktitle / conference' : 'Journal'}
                       </span>
                       <input
                         type="text"

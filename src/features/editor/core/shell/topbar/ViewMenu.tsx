@@ -13,6 +13,7 @@ import {
   Scan,
   Check,
   ExternalLink,
+  Minimize2,
   Eye,
 } from 'lucide-react';
 import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSub, MenubarSubTrigger, MenubarSubContent, MenubarSeparator } from '@/shared/components/ui/menubar';
@@ -21,7 +22,7 @@ import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useShallow } from 'zustand/react/shallow';
-import { PenIcon, PdfDocIcon, toggleFocusMode, detachPdfPreview } from './LayoutSwitcher';
+import { PenIcon, PdfDocIcon, toggleFocusMode, detachPdfPreview, attachPdfPreview } from './LayoutSwitcher';
 
 function CommentPenIcon({ className }: { className?: string }) {
   return (
@@ -75,6 +76,7 @@ function ViewMenu() {
   );
 
   const fileOutlineOpen = useWorkspaceStore((s) => s.fileOutlineOpen);
+  const isPdfDetached = useWorkspaceStore((s) => s.isPdfDetached);
   const currentEditingMode = isLocked ? 'viewing' : reviewMode ? 'reviewing' : 'editing';
 
   const handleSelectEditingMode = (mode: 'editing' | 'reviewing' | 'viewing') => {
@@ -162,16 +164,28 @@ function ViewMenu() {
           <span className="flex-1 text-xs whitespace-nowrap">PDF only</span>
         </MenubarItem>
 
-        {/* 4. Open PDF in separate tab */}
-        <MenubarItem
-          onClick={() => detachPdfPreview(params?.projectId)}
-          className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-foreground hover:bg-muted focus:bg-muted focus:text-foreground cursor-pointer transition-colors text-xs font-medium select-none"
-        >
-          <div className="size-4 flex items-center justify-center shrink-0">
-            <ExternalLink className="size-4 opacity-70" strokeWidth={1.8} />
-          </div>
-          <span className="flex-1 text-xs whitespace-nowrap">Open PDF in separate tab</span>
-        </MenubarItem>
+        {/* 4. Open PDF in separate tab / Re-attach PDF */}
+        {isPdfDetached ? (
+          <MenubarItem
+            onClick={attachPdfPreview}
+            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-foreground hover:bg-muted focus:bg-muted focus:text-foreground cursor-pointer transition-colors text-xs font-medium select-none"
+          >
+            <div className="size-4 flex items-center justify-center shrink-0">
+              <Minimize2 className="size-4 opacity-70" strokeWidth={1.8} />
+            </div>
+            <span className="flex-1 text-xs whitespace-nowrap">Re-attach PDF</span>
+          </MenubarItem>
+        ) : (
+          <MenubarItem
+            onClick={() => detachPdfPreview(params?.projectId || params?.pageId, undefined, params?.pageId)}
+            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-foreground hover:bg-muted focus:bg-muted focus:text-foreground cursor-pointer transition-colors text-xs font-medium select-none"
+          >
+            <div className="size-4 flex items-center justify-center shrink-0">
+              <ExternalLink className="size-4 opacity-70" strokeWidth={1.8} />
+            </div>
+            <span className="flex-1 text-xs whitespace-nowrap">Open PDF in separate tab</span>
+          </MenubarItem>
+        )}
 
         {/* 5. Focus mode */}
         <MenubarItem

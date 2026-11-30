@@ -30,7 +30,7 @@ export interface QuickOpenModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export default function QuickOpenModal({ open, onOpenChange }: QuickOpenModalProps) {
+export function QuickOpenModal({ open, onOpenChange }: QuickOpenModalProps) {
   const params = useParams<{ pageId?: string; projectId?: string }>();
   const rootId = usePageStore(
     (s) =>
@@ -60,37 +60,51 @@ export default function QuickOpenModal({ open, onOpenChange }: QuickOpenModalPro
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Quick Open File"
-      description="Quickly switch between project files by searching"
+      title="Quick open file"
+      description="Quickly switch between files by searching"
       showCloseButton={false}
       className="w-[95vw] sm:max-w-lg"
     >
-      <CommandInput placeholder="Type a file name to jump to..." />
+      <CommandInput
+        aria-label="Search files"
+        placeholder="Type a file name to jump to..."
+      />
       <CommandList className="max-h-80 p-1">
         <CommandEmpty className="py-8 text-center text-xs text-muted-foreground">
           No matching files found.
         </CommandEmpty>
-        <CommandGroup heading="Project Files">
+        <CommandGroup heading="Files">
           {pageFiles.map((file: PageFile) => {
-            const { icon: IconComp, color } = getFileIcon(file.title || '');
+            const displayPath = file.path || file.title || 'untitled.tex';
+            const { icon: IconComp, color } = getFileIcon(displayPath, {
+              monochrome: true,
+            });
             const isActive = file.id === activeFileId;
 
             return (
               <CommandItem
                 key={file.id}
-                value={file.title || ''}
+                value={`${file.path || file.title || ''} ${file.id}`}
                 onSelect={() => handleSelectFile(file)}
-                className="flex items-center justify-between px-3 py-2 text-xs rounded-md cursor-pointer"
+                className={cn(
+                  'flex items-center justify-between px-3 py-2 text-xs rounded-md cursor-pointer',
+                  isActive && 'bg-muted/60',
+                )}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <IconComp className={cn('size-4 shrink-0', color)} />
-                  <span className={cn('truncate font-medium', isActive && 'text-primary font-semibold')}>
-                    {file.title || 'untitled.tex'}
+                  <span
+                    className={cn(
+                      'truncate font-medium text-foreground',
+                      isActive && 'font-semibold',
+                    )}
+                  >
+                    {displayPath}
                   </span>
                 </div>
 
                 {isActive && (
-                  <span className="text-11 font-mono px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary shrink-0">
+                  <span className="text-11 font-mono px-1.5 py-0.5 rounded-sm bg-muted border border-border/60 text-muted-foreground shrink-0">
                     Active
                   </span>
                 )}

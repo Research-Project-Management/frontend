@@ -17,10 +17,11 @@ import {
   sessionCoordinator,
   lruDocumentCache,
 } from '@/features/editor/core';
+import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 
-function buildSearchRegex(
+export function buildSearchRegex(
   query: string,
   options: { useRegex: boolean; wholeWord: boolean; caseSensitive: boolean },
 ): RegExp | null {
@@ -29,13 +30,22 @@ function buildSearchRegex(
     pattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
   if (options.wholeWord) {
-    pattern = `\\b${pattern}\\b`;
+    const startsWithWord = options.useRegex
+      ? !pattern.startsWith('\\') && /^[a-zA-Z0-9_]/.test(pattern)
+      : /^[a-zA-Z0-9_]/.test(query);
+    const endsWithWord = options.useRegex
+      ? /[a-zA-Z0-9_]$/.test(pattern)
+      : /[a-zA-Z0-9_]$/.test(query);
+    const prefix = startsWithWord ? '\\b' : '(?<![a-zA-Z0-9_])';
+    const suffix = endsWithWord ? '\\b' : '(?![a-zA-Z0-9_])';
+    pattern = `${prefix}${pattern}${suffix}`;
   }
   const flags = options.caseSensitive ? 'g' : 'gi';
 
   try {
     return new RegExp(pattern, flags);
-  } catch {
+  } catch (_err) {
+    // Invalid user-entered regular expression
     return null;
   }
 }
@@ -75,19 +85,56 @@ export function useSearchActions({
   const queryClient = useQueryClient();
   const [isReplacingAll, setIsReplacingAll] = useState(false);
 
+  const syncAndInvalidateSearch = useCallback(() => {
+    void (async () => {
+      if (rootProjectId || rootPageId) {
+        await sessionCoordinator
+          .syncBeforeServerRead(rootProjectId || rootPageId)
+          .catch(() => null);
+      }
+      await queryClient.invalidateQueries({
+        queryKey: ['project-document-search'],
+      });
+    })();
+  }, [queryClient, rootPageId, rootProjectId]);
+
   const handleReplaceAllCurrentFile = useCallback(() => {
-    if (!engine || !effectiveQuery) return;
+    if (!effectiveQuery) return;
+    if (!engine) {
+      toast.info('Open a document in the editor to replace matches', {
+        id: 'search-replace-status',
+      });
+      return;
+    }
     const re = buildSearchRegex(effectiveQuery, { useRegex, wholeWord, caseSensitive });
-    if (!re) return;
+    if (!re) {
+      toast.error('Invalid regular expression', { id: 'search-replace-status' });
+      return;
+    }
 
     const content = engine.getContent();
+    const matches = content.match(re);
+    const matchCount = matches ? matches.length : 0;
+    if (matchCount === 0) {
+      toast.info('No matches found in active file', { id: 'search-replace-status' });
+      return;
+    }
+
     const replaced = applySearchReplace(content, re, replaceText, useRegex);
     if (replaced !== content) {
       engine.setContent(replaced);
       engine.focus();
+      syncAndInvalidateSearch();
     }
-    toast.success('Replaced matches in active file', { id: 'search-replace-status' });
-  }, [engine, effectiveQuery, useRegex, wholeWord, caseSensitive, replaceText]);
+  }, [
+    engine,
+    effectiveQuery,
+    useRegex,
+    wholeWord,
+    caseSensitive,
+    replaceText,
+    syncAndInvalidateSearch,
+  ]);
 
   const handleReplaceAllEverywhere = useCallback(async () => {
     if (!effectiveQuery || (!rootProjectId && !rootPageId)) return;
@@ -107,10 +154,13 @@ export function useSearchActions({
           ...(rootPageId ? { pageId: rootPageId } : {}),
         },
       );
-      toast.success(
-        `Replaced ${res.totalOccurrencesReplaced} occurrence(s) across ${res.totalFilesAffected} file(s)`,
-        { id: 'search-replace-status' },
-      );
+      const occCount = res.totalOccurrencesReplaced;
+      const fileCount = res.totalFilesAffected;
+      const occLabel = occCount === 1 ? '1 occurrence' : `${occCount} occurrences`;
+      const fileLabel = fileCount === 1 ? '1 file' : `${fileCount} files`;
+      toast.success(`Replaced ${occLabel} across ${fileLabel}`, {
+        id: 'search-replace-status',
+      });
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ['project-document-search'],
@@ -145,19 +195,20 @@ export function useSearchActions({
                 return;
               }
             }
+            let freshPage: Awaited<ReturnType<typeof pagesService.docs.getById>> | null = null;
             try {
-              const freshPage = await pagesService.docs.getById(affectedId);
-              const freshText = extractDocumentContentString(freshPage?.content);
-              if (freshText) {
-                sessionCoordinator.applyServerDocSnapshot({
-                  docId: affectedId,
-                  content: freshText,
-                  rev: freshPage?.rev,
-                  evictYjs: false,
-                });
-              }
-            } catch {
-              // Yjs or next query refetch will reconcile
+              freshPage = await pagesService.docs.getById(affectedId);
+            } catch (_err) {
+              // Yjs or next query refetch will reconcile if server fetch fails
+            }
+            const freshText = extractDocumentContentString(freshPage?.content);
+            if (freshText) {
+              sessionCoordinator.applyServerDocSnapshot({
+                docId: affectedId,
+                content: freshText,
+                rev: freshPage?.rev,
+                evictYjs: false,
+              });
             }
           }
         }),
@@ -179,25 +230,132 @@ export function useSearchActions({
   ]);
 
   const handleReplaceSingleMatch = useCallback(
-    (fileId: string, line: number, matchStart: number, matchEnd: number) => {
-      if (!engine || fileId !== activeFileId) {
-        toast.info('Please open this file to replace this match', { id: 'search-replace-status' });
+    (
+      fileId: string,
+      line: number,
+      matchStart: number,
+      matchEnd: number,
+      fileName?: string,
+    ) => {
+      if (!effectiveQuery) return;
+      const checkRe = buildSearchRegex(effectiveQuery, {
+        useRegex,
+        wholeWord: false,
+        caseSensitive,
+      });
+      if (!checkRe) {
+        toast.error('Invalid regular expression', { id: 'search-replace-status' });
         return;
       }
-      const content = engine.getContent();
-      const lines = content.split('\n');
-      if (line - 1 < 0 || line - 1 >= lines.length) return;
-      const targetLine = lines[line - 1];
-      const before = targetLine.slice(0, matchStart);
-      const after = targetLine.slice(matchEnd);
-      lines[line - 1] = before + replaceText + after;
-      const newContent = lines.join('\n');
-      engine.setContent(newContent);
-      engine.jumpToLine(line, undefined, matchStart, replaceText.length);
-      engine.focus();
-      toast.success('Replaced occurrence', { id: 'search-replace-status' });
+
+      const replaceInText = (
+        rawContent: string,
+      ): { nextContent: string; replacement: string } | null => {
+        const lines = rawContent.split('\n');
+        if (line - 1 < 0 || line - 1 >= lines.length) return null;
+        const targetLine = lines[line - 1];
+        if (matchStart < 0 || matchEnd > targetLine.length || matchStart > matchEnd) {
+          return null;
+        }
+        const matchedSlice = targetLine.slice(matchStart, matchEnd);
+        checkRe.lastIndex = 0;
+        if (!checkRe.test(matchedSlice)) {
+          return null;
+        }
+        checkRe.lastIndex = 0;
+        const replacement = useRegex
+          ? matchedSlice.replace(checkRe, replaceText)
+          : replaceText;
+        const before = targetLine.slice(0, matchStart);
+        const after = targetLine.slice(matchEnd);
+        lines[line - 1] = before + replacement + after;
+        return { nextContent: lines.join('\n'), replacement };
+      };
+
+      const targetEngine =
+        (fileId === activeFileId ? engine : null) ?? getEditorEngineForFile(fileId);
+      if (!targetEngine) {
+        void (async () => {
+          let sourceContent = lruDocumentCache.get(fileId)?.content;
+          if (sourceContent === undefined) {
+            try {
+              const fetchedDoc = await pagesService.docs.getById(fileId);
+              sourceContent = extractDocumentContentString(fetchedDoc?.content);
+            } catch (err: unknown) {
+              toast.error(
+                err instanceof Error && err.message
+                  ? err.message
+                  : 'Could not load document to replace match',
+                { id: 'search-replace-status' },
+              );
+              return;
+            }
+          }
+
+          const applied = replaceInText(sourceContent ?? '');
+          if (!applied) {
+            toast.info('Search results are out of date — refreshing matches', {
+              id: 'search-replace-status',
+            });
+            syncAndInvalidateSearch();
+            return;
+          }
+
+          lruDocumentCache.updateContent(fileId, applied.nextContent, true);
+          navigationCoordinator.openDocument({
+            fileId,
+            title: fileName || fileId,
+            path: fileName,
+            content: applied.nextContent,
+            line,
+            column: matchStart + 1,
+            length: applied.replacement.length,
+          });
+          sessionCoordinator.notifyContentChange(fileId, applied.nextContent);
+
+          const syncMounted = () => {
+            const mounted = getEditorEngineForFile(fileId);
+            if (!mounted) return false;
+            if (mounted.getContent() !== applied.nextContent) {
+              mounted.setContent(applied.nextContent);
+            }
+            mounted.jumpToLine(line, undefined, matchStart, applied.replacement.length);
+            mounted.focus();
+            return true;
+          };
+          if (!syncMounted() && typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => {
+              syncMounted();
+            });
+          }
+          syncAndInvalidateSearch();
+        })();
+        return;
+      }
+
+      const applied = replaceInText(targetEngine.getContent());
+      if (!applied) {
+        toast.info('Search results are out of date — refreshing matches', {
+          id: 'search-replace-status',
+        });
+        syncAndInvalidateSearch();
+        return;
+      }
+
+      targetEngine.setContent(applied.nextContent);
+      targetEngine.jumpToLine(line, undefined, matchStart, applied.replacement.length);
+      targetEngine.focus();
+      syncAndInvalidateSearch();
     },
-    [engine, activeFileId, replaceText]
+    [
+      activeFileId,
+      caseSensitive,
+      effectiveQuery,
+      engine,
+      replaceText,
+      syncAndInvalidateSearch,
+      useRegex,
+    ],
   );
 
   return {

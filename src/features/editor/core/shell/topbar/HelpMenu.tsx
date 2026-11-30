@@ -44,7 +44,7 @@ function HelpMenu({ value = 'help' }: { value?: string } = {}) {
         >
           <Keyboard className="size-3.5 text-foreground/80 shrink-0" />
           <span className="whitespace-nowrap flex-1">Keyboard shortcuts</span>
-          <kbd className="text-11 font-mono text-muted-foreground">Ctrl /</kbd>
+          <kbd className="text-11 font-mono text-muted-foreground">F1</kbd>
         </MenubarItem>
 
         <MenubarSeparator />
@@ -55,7 +55,7 @@ function HelpMenu({ value = 'help' }: { value?: string } = {}) {
         >
           <span className="flex items-center gap-2">
             <BookOpen className="size-3.5 text-foreground/80 shrink-0" />
-            <span className="whitespace-nowrap">Documentation</span>
+            <span className="whitespace-nowrap">LaTeX2e reference</span>
           </span>
           <ExternalLink className="size-3 text-muted-foreground shrink-0" />
         </MenubarItem>

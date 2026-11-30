@@ -450,26 +450,41 @@ export function scheduleLocalCreate(
           state.currentSuggestions.set(created.id, merged);
 
           if (currentLocal.status === 'accepted') {
-            void servicePort.acceptSuggestion(docId, created.id).catch(() => {});
+            void servicePort.acceptSuggestion(docId, created.id).catch((err: unknown) => {
+              logger.warn('[ReviewCoordinator] Failed to sync accepted status for local suggestion', {
+                docId,
+                suggestionId: created.id,
+                err,
+              });
+              toast.error(
+                err instanceof Error ? err.message : 'Failed to sync accepted change',
+                { id: `sug-${created.id}` },
+              );
+            });
           } else if (currentLocal.status === 'rejected') {
-            void servicePort.rejectSuggestion(docId, created.id).catch(() => {});
+            void servicePort.rejectSuggestion(docId, created.id).catch((err: unknown) => {
+              logger.warn('[ReviewCoordinator] Failed to sync rejected status for local suggestion', {
+                docId,
+                suggestionId: created.id,
+                err,
+              });
+              toast.error(
+                err instanceof Error ? err.message : 'Failed to sync rejected change',
+                { id: `sug-${created.id}` },
+              );
+            });
           }
         }
 
+        const nextSuggestionsForDoc = Array.from(state.currentSuggestions.values()).filter(
+          (s) => !s.pageId || s.pageId === docId,
+        );
         const targetViews = getViewsForFileFromState(state, docId);
         for (const v of targetViews) {
           try {
-            v.dispatch({
-              effects: [
-                setSuggestionsEffect.of(
-                  Array.from(state.currentSuggestions.values()).filter(
-                    (s) => !s.pageId || s.pageId === docId,
-                  ),
-                ),
-              ],
-            });
-          } catch {
-            // Ignore view dispatch errors if view was destroyed
+            v.dispatch({ effects: [setSuggestionsEffect.of(nextSuggestionsForDoc)] });
+          } catch (_err) {
+            // Ignore view dispatch errors if EditorView was destroyed
           }
         }
 
@@ -545,7 +560,6 @@ export async function resolveOne(
 
     const skipOptimisticSplice = !isLocalOnly && isYjsSynced(targetDocId);
 
-    const pastTense = action === 'accept' ? 'accepted' : 'rejected';
     const event = action === 'accept' ? 'suggestion:accepted' : 'suggestion:rejected';
     const nextStatus = action === 'accept' ? ('accepted' as const) : ('rejected' as const);
 
@@ -566,7 +580,6 @@ export async function resolveOne(
     }
 
     if (isLocalOnly) {
-      toast.success(`Change ${pastTense}`, { id: `sug-${suggestionId}` });
       editorCommandBus.dispatch({
         type: 'editor:review-event',
         pageId: docId,
@@ -585,7 +598,6 @@ export async function resolveOne(
       if (typeof serverRev === 'number' && docId) {
         lruDocumentCache.setServerRev(docId, serverRev);
       }
-      toast.success(`Change ${pastTense}`, { id: `sug-${suggestionId}` });
       editorCommandBus.dispatch({
         type: 'editor:review-event',
         pageId: docId,

@@ -20,7 +20,7 @@ interface MathMatchResult {
 
 const DISPLAY_DOLLAR_PREVIEW_REGEX = /\$\$([\s\S]*?)\$\$/g;
 const BRACKET_PREVIEW_REGEX = /\\\[([\s\S]*?)\\\]/g;
-const SINGLE_DOLLAR_PREVIEW_REGEX = /\$([^\$]+)\$/g;
+const SINGLE_DOLLAR_PREVIEW_REGEX = /\$([^$]+)\$/g;
 const CLOSED_ENV_PREVIEW_REGEX = /\\begin\{(equation\*?|align\*?|gather\*?|matrix|pmatrix|bmatrix)\}([\s\S]*?)\\end\{\1\}/g;
 const OPEN_ENV_PREVIEW_REGEX = /\\begin\{(equation\*?|align\*?|gather\*?|matrix|pmatrix|bmatrix)\}/g;
 
@@ -156,7 +156,7 @@ function renderMathTooltip(
           displayMode,
           throwOnError: false,
         });
-      } catch (err) {
+      } catch (_err) {
         dom.textContent = mathSource;
       }
 

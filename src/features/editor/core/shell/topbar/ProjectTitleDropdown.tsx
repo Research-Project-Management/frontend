@@ -94,7 +94,7 @@ function ProjectTitleDropdown() {
     storeProjectName ||
     project?.name ||
     currentPageTitle ||
-    'Untitled Document';
+    'Untitled page';
 
   const { getContent } = useEditorInstance();
   const pdfUrl = useCompileStore((s) => s.pdfUrl);
@@ -164,7 +164,7 @@ function ProjectTitleDropdown() {
             type="button"
             className="group flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold text-foreground/90 hover:bg-sidebar-hover hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none max-w-[180px] sm:max-w-[260px] md:max-w-[320px]"
             title={displayTitle}
-            aria-label={`Project: ${displayTitle}`}
+            aria-label={`Page: ${displayTitle}`}
           >
             <span className="truncate">{displayTitle}</span>
             <ChevronDown className="size-3 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -214,7 +214,7 @@ function ProjectTitleDropdown() {
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
           >
             <Pencil className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Rename project</span>
+            <span>Rename page</span>
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -223,7 +223,7 @@ function ProjectTitleDropdown() {
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
           >
             <Copy className="size-3.5 text-muted-foreground shrink-0" />
-            <span>{isCopying ? 'Duplicating...' : 'Make a copy'}</span>
+            <span>{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -241,12 +241,12 @@ function ProjectTitleDropdown() {
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
           >
             <Settings className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Project Settings</span>
+            <span>Page settings</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* ── Rename Project Modal ── */}
+      {/* ── Rename Page Modal ── */}
       {isRenameOpen && (
         <Dialog open={isRenameOpen} onOpenChange={setIsRenameOpen}>
           <DialogContent
@@ -256,7 +256,7 @@ function ProjectTitleDropdown() {
             {/* Header */}
             <div className="flex items-center justify-between px-5 pt-5 pb-2 bg-background shrink-0">
               <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-                Rename Project
+                Rename page
               </DialogTitle>
               <button
                 type="button"
@@ -268,13 +268,13 @@ function ProjectTitleDropdown() {
               </button>
             </div>
             <DialogDescription className="sr-only">
-              Change the name of this project
+              Change the title of this page
             </DialogDescription>
 
             <form onSubmit={onRenameSubmit}>
               <div className="px-5 pt-3 pb-2 space-y-1.5">
                 <label htmlFor="project-rename-input" className="text-12 font-medium text-foreground">
-                  Project name
+                  Page title
                 </label>
                 {(() => {
                   const { ref, ...rest } = renameForm.register('name');
@@ -288,7 +288,7 @@ function ProjectTitleDropdown() {
                       {...rest}
                       disabled={isSubmittingAction}
                       className="w-full text-12 h-8 bg-muted/40 rounded-md border-border/60 focus:bg-background"
-                      placeholder="Enter project name"
+                      placeholder="Enter page title"
                       autoFocus
                     />
                   );
@@ -307,7 +307,7 @@ function ProjectTitleDropdown() {
                   disabled={isSubmittingAction}
                   className="h-8 px-4 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
                 >
-                  Close
+                  Cancel
                 </Button>
                 <Button
                   type="submit"

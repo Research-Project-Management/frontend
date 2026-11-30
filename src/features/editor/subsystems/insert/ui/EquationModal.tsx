@@ -31,9 +31,37 @@ export interface EquationModalProps {
   spaceId?: string | null;
 }
 
-function stripEquationEnv(latex: string): string {
-  const match = latex.match(/^\\begin\{equation\*?\}\s*([\s\S]*?)\s*\\end\{equation\*?\}$/);
-  return match ? match[1] : latex;
+const ALLOWED_EQUATION_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+export function stripEquationEnv(latex: string): string {
+  let cleaned = latex.trim();
+  const envMatch = cleaned.match(
+    /^\\begin\{(?:equation|displaymath|math)\*?\}\s*([\s\S]*?)\s*\\end\{(?:equation|displaymath|math)\*?\}$/,
+  );
+  if (envMatch) {
+    cleaned = envMatch[1].trim();
+  } else if (cleaned.startsWith('\\[') && cleaned.endsWith('\\]')) {
+    cleaned = cleaned.slice(2, -2).trim();
+  } else if (cleaned.startsWith('$$') && cleaned.endsWith('$$') && cleaned.length >= 4) {
+    cleaned = cleaned.slice(2, -2).trim();
+  } else if (
+    cleaned.startsWith('$') &&
+    cleaned.endsWith('$') &&
+    !cleaned.startsWith('$$') &&
+    cleaned.length >= 2
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  cleaned = cleaned
+    .replace(/\\begin\{align\*?\}/g, '\\begin{aligned}')
+    .replace(/\\end\{align\*?\}/g, '\\end{aligned}')
+    .replace(/\\begin\{gather\*?\}/g, '\\begin{gathered}')
+    .replace(/\\end\{gather\*?\}/g, '\\end{gathered}')
+    .replace(/\\label\{[^}]*\}/g, '')
+    .trim();
+
+  return cleaned;
 }
 
 export function EquationModal({
@@ -88,7 +116,7 @@ export function EquationModal({
 
   const handleImagePick = (file: File | null | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (!ALLOWED_EQUATION_IMAGE_MIMES.has(file.type)) {
       aiNotify.invalidImage();
       return;
     }
@@ -159,7 +187,7 @@ export function EquationModal({
       <DialogContent className="w-[95vw] sm:max-w-xl max-h-[90vh] flex flex-col p-5 gap-3 text-xs bg-background border border-border shadow-raised-200 rounded-md">
         <DialogHeader className="pb-1">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-            Create Equation
+            Create equation
           </DialogTitle>
         </DialogHeader>
 
@@ -183,7 +211,7 @@ export function EquationModal({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp"
             className="hidden"
             onChange={(e) => handleImagePick(e.target.files?.[0])}
           />

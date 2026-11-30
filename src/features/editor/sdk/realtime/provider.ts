@@ -97,6 +97,8 @@ export class YjsSocketIOProvider {
   private lastEmittedCoords: { row: number; col: number } | null = null;
   private pendingUpdates: Uint8Array[] = [];
   private updateBatchTimer: ReturnType<typeof setTimeout> | null = null;
+  private updateRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  private updateRetryAttempt = 0;
   private readonly cursorThrottler = new CursorBroadcastThrottler();
   private networkUnsubscriber: (() => void) | null = null;
   private cachedText: string | null = null;
@@ -104,7 +106,7 @@ export class YjsSocketIOProvider {
   private isEvicted = false;
   private crossTabBridge: YjsCrossTabBridge | null = null;
   private indexeddbPersistence: IndexeddbPersistence | null = null;
-  private _role: CrossTabProviderRole = 'standalone';
+  private currentRole: CrossTabProviderRole = 'standalone';
 
   private statusListeners = new Set<(status: ConnectionStatus) => void>();
   private syncedListeners = new Set<() => void>();
@@ -121,7 +123,7 @@ export class YjsSocketIOProvider {
   }
 
   public get role(): CrossTabProviderRole {
-    return this._role;
+    return this.currentRole;
   }
 
   public get pendingUpdateCount(): number {
@@ -177,7 +179,7 @@ export class YjsSocketIOProvider {
 
     if (typeof window !== 'undefined' && spaceId && pageId) {
       if (canBroadcast) {
-        if (useMultiplexing) this._role = 'follower';
+        if (useMultiplexing) this.currentRole = 'follower';
         this.crossTabBridge = createCrossTabBridgeForProvider({
           spaceId,
           pageId,
@@ -186,9 +188,9 @@ export class YjsSocketIOProvider {
           enableMultiplexing: useMultiplexing,
           isDestroyed: () => this.destroyed,
           getDoc: () => this.doc,
-          getRole: () => this._role,
+          getRole: () => this.currentRole,
           setRole: (role) => {
-            this._role = role;
+            this.currentRole = role;
           },
           getStatus: () => this.status,
           setStatus: (s) => {
@@ -236,7 +238,7 @@ export class YjsSocketIOProvider {
   }
 
   private broadcastLeaderPresence(): void {
-    if (this._role === 'leader') {
+    if (this.currentRole === 'leader') {
       this.crossTabBridge?.broadcastLeaderStatus(
         this.status,
         this.isSynced,
@@ -359,7 +361,7 @@ export class YjsSocketIOProvider {
       onSyncUpdate: (payload) => {
         try {
           this.applySyncFrame(payload.data, this.doc, true);
-        } catch {
+        } catch (_err) {
           try {
             const raw = payload.data instanceof Uint8Array ? payload.data : new Uint8Array(payload.data);
             Y.applyUpdate(this.doc, raw, 'socket.io');
@@ -380,11 +382,30 @@ export class YjsSocketIOProvider {
       onUserLeft: (data) => this.handleUserLeft(data),
       onRelayableEvent: (eventName, data) => {
         this.dispatchInboundServerEvent(eventName, data);
-        if (this._role === 'leader') {
+        if (this.currentRole === 'leader') {
           this.crossTabBridge?.broadcastRemoteEvent(eventName, data);
         }
       },
     });
+  }
+
+  private clearUpdateRetryTimer(): void {
+    if (this.updateRetryTimer) {
+      clearTimeout(this.updateRetryTimer);
+      this.updateRetryTimer = null;
+    }
+  }
+
+  private scheduleFailedUpdateRetry(): void {
+    if (this.destroyed || this.updateRetryTimer) return;
+    const delayMs = Math.min(10_000, 500 * Math.pow(2, this.updateRetryAttempt));
+    this.updateRetryAttempt = Math.min(this.updateRetryAttempt + 1, 6);
+    this.updateRetryTimer = setTimeout(() => {
+      this.updateRetryTimer = null;
+      if (!this.destroyed && this.pendingUpdates.length > 0) {
+        this.flushPendingUpdates();
+      }
+    }, delayMs);
   }
 
   private dispatchInboundServerEvent(eventName: string, rawData: unknown): void {
@@ -397,6 +418,8 @@ export class YjsSocketIOProvider {
         onDocEvicted: () => {
           this.isEvicted = true;
           this.pendingUpdates = [];
+          this.updateRetryAttempt = 0;
+          this.clearUpdateRetryTimer();
           if (this.updateBatchTimer) {
             clearTimeout(this.updateBatchTimer);
             this.updateBatchTimer = null;
@@ -438,7 +461,7 @@ export class YjsSocketIOProvider {
       if (this.pendingUpdates.length > 256) {
         this.pendingUpdates = [Y.mergeUpdates(this.pendingUpdates)];
       }
-      if (this._role === 'follower' || !this.socket?.connected || this.updateBatchTimer) return;
+      if (this.currentRole === 'follower' || !this.socket?.connected || this.updateBatchTimer) return;
 
       this.updateBatchTimer = setTimeout(() => {
         this.updateBatchTimer = null;
@@ -486,10 +509,12 @@ export class YjsSocketIOProvider {
           this.localAwarenessHandler = null;
         }
         if (this.indexeddbPersistence) {
-          void this.indexeddbPersistence.destroy().catch(() => {});
+          void this.indexeddbPersistence.destroy().catch(() => undefined);
           this.indexeddbPersistence = null;
         }
         this.pendingUpdates = [];
+        this.updateRetryAttempt = 0;
+        this.clearUpdateRetryTimer();
         if (this.updateBatchTimer) {
           clearTimeout(this.updateBatchTimer);
           this.updateBatchTimer = null;
@@ -527,7 +552,7 @@ export class YjsSocketIOProvider {
             this.emitSynced();
           },
           crossTabBridge: this.crossTabBridge,
-          role: this._role,
+          role: this.currentRole,
         });
       },
       flushPendingUpdates: () => this.flushPendingUpdates(),
@@ -543,9 +568,10 @@ export class YjsSocketIOProvider {
       clearTimeout(this.updateBatchTimer);
       this.updateBatchTimer = null;
     }
+    this.clearUpdateRetryTimer();
     if (
       this.destroyed ||
-      this._role === 'follower' ||
+      this.currentRole === 'follower' ||
       this.httpSavedWhileDisconnected ||
       this.resyncInFlight ||
       !this.socket ||
@@ -565,10 +591,14 @@ export class YjsSocketIOProvider {
       isDestroyed: () => this.destroyed,
       onFailureRequeue: (mergedData) => {
         this.pendingUpdates = [mergedData, ...this.pendingUpdates];
+        this.scheduleFailedUpdateRetry();
+      },
+      onBatchSucceeded: () => {
+        this.updateRetryAttempt = 0;
       },
       getPendingCount: () => this.pendingUpdates.length,
       onUpdatesAcked: this.options.onUpdatesAcked,
-      role: this._role,
+      role: this.currentRole,
       crossTabBridge: this.crossTabBridge,
     });
     return true;
@@ -589,7 +619,7 @@ export class YjsSocketIOProvider {
       collaboratorsMap: this.collaboratorsMap,
       getIndexedText: () => this.getIndexedText(),
       onCollaboratorsChange: this.options.onCollaboratorsChange,
-      getRole: () => this._role,
+      getRole: () => this.currentRole,
       getStatus: () => this.status,
       getIsSynced: () => this.isSynced,
       getCrossTabBridge: () => this.crossTabBridge,
@@ -643,7 +673,7 @@ export class YjsSocketIOProvider {
       column,
       selection,
       isDestroyed: () => this.destroyed,
-      getRole: () => this._role,
+      getRole: () => this.currentRole,
       getCrossTabBridge: () => this.crossTabBridge,
       getSocket: () => this.socket,
       spaceId: this.spaceId,
@@ -677,6 +707,7 @@ export class YjsSocketIOProvider {
     this.destroyed = true;
 
     this.cursorThrottler.clear();
+    this.clearUpdateRetryTimer();
     if (this.updateBatchTimer) {
       clearTimeout(this.updateBatchTimer);
       this.updateBatchTimer = null;
@@ -703,7 +734,7 @@ export class YjsSocketIOProvider {
     }
 
     if (this.indexeddbPersistence) {
-      void this.indexeddbPersistence.destroy().catch(() => {});
+      void this.indexeddbPersistence.destroy().catch(() => undefined);
       this.indexeddbPersistence = null;
     }
 

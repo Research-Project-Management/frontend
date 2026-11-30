@@ -26,13 +26,12 @@ function useCopyFlag() {
     };
   }, []);
 
-  const copy = useCallback((text: string, toastId: string, msg: string) => {
+  const copy = useCallback((text: string) => {
     if (!text || typeof navigator === 'undefined' || !navigator.clipboard) {
       return;
     }
     void navigator.clipboard.writeText(text);
     setCopied(true);
-    toast.success(msg, { id: toastId });
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
@@ -50,32 +49,48 @@ export interface UseGitCloneParams {
 }
 
 export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
+  const spaceId = projectId?.trim() || (pageId?.trim() ? 'personal' : '');
   const [info, setInfo] = useState<GitRepoInfo | null>(null);
   const [tokens, setTokens] = useState<GitToken[]>([]);
   const [label, setLabel] = useState('');
   const [newToken, setNewToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(open && spaceId));
+  const [loadError, setLoadError] = useState(false);
   const [creating, setCreating] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  const scopeKey = `${open}:${projectId}:${pageId ?? ''}`;
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
+  if (scopeKey !== prevScopeKey) {
+    setPrevScopeKey(scopeKey);
+    setNewToken(null);
+    setLoadError(false);
+    setLoading(Boolean(open && spaceId));
+  }
 
   const urlCopy = useCopyFlag();
   const tokenCopy = useCopyFlag();
 
   useEffect(() => {
-    const spaceId = projectId?.trim() || (pageId?.trim() ? 'personal' : '');
-    if (!spaceId || !open) return;
+    if (!spaceId || !open) return undefined;
 
     let cancelled = false;
-    setLoading(true);
 
     gitApi
       .getRepoInfo(spaceId, { pageId })
       .then((res) => {
-        if (cancelled || !res) return;
+        if (cancelled) return;
+        if (!res) {
+          setLoadError(true);
+          return;
+        }
+        setLoadError(false);
         setInfo(res);
         setTokens(Array.isArray(res.tokens) ? res.tokens : []);
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -83,18 +98,11 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
     return () => {
       cancelled = true;
     };
-  }, [projectId, pageId, open]);
+  }, [spaceId, pageId, open]);
 
-  const fallbackId = pageId || projectId || 'project';
-  const cloneUrl =
-    info?.cloneUrl ||
-    (typeof window !== 'undefined'
-      ? `${window.location.origin}/git/${fallbackId}.git`
-      : `https://git.flux.app/git/${fallbackId}.git`);
+  const cloneUrl = info?.cloneUrl || null;
 
   const maxTokens = info?.maxTokens ?? DEFAULT_MAX_TOKENS;
-  const username = info?.username || 'git';
-  const branch = info?.branch || 'main';
   const canPush = info ? info.canPush : true;
   const atLimit = tokens.length >= maxTokens;
 
@@ -120,7 +128,6 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
         },
         ...prev.filter((t) => t.id !== created.id),
       ]);
-      toast.success('Git access token created', { id: 'git-token-create' });
     } catch (err: unknown) {
       toast.error((err as Error)?.message || 'Failed to create token', { id: 'git-token-create' });
     } finally {
@@ -133,7 +140,6 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
     try {
       await gitApi.revokeToken(tokenId);
       setTokens((prev) => prev.filter((t) => t.id !== tokenId));
-      toast.success('Git access token revoked', { id: 'git-token-revoke' });
     } catch (err: unknown) {
       toast.error((err as Error)?.message || 'Failed to revoke token', { id: 'git-token-revoke' });
     } finally {
@@ -142,25 +148,20 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
   }, []);
 
   const copyUrl = useCallback(() => {
-    urlCopy.copy(
-      `git clone ${cloneUrl}`,
-      'copy-git-url',
-      'Copied git clone command',
-    );
+    if (!cloneUrl) return;
+    urlCopy.copy(`git clone ${cloneUrl}`);
   }, [cloneUrl, urlCopy]);
 
   const copyToken = useCallback(() => {
     if (!newToken) return;
-    tokenCopy.copy(newToken, 'copy-git-token', 'Copied access token');
+    tokenCopy.copy(newToken);
   }, [newToken, tokenCopy]);
 
   return {
     cloneUrl,
-    branch,
-    username,
+    loadError,
     canPush,
     tokens,
-    maxTokens,
     atLimit,
     label,
     setLabel,

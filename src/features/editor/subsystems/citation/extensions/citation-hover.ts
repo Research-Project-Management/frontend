@@ -19,13 +19,85 @@ import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import {
   LATEX_CITE_REGEX,
   PANDOC_BRACKET_REGEX,
-  isVietnameseAuthorName,
   formatInTextCitationPreview,
   buildSafeDoiLink,
   isSafeHttpUrl,
 } from '../model/formatter';
 import { formatRetractionReason } from '@/features/library/domain/system-views.policy';
-import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import {
+  documentFacade,
+  editorCommandBus,
+  lruDocumentCache,
+  usePageStore,
+  workspaceCoordinator,
+} from '@/features/editor/core';
+
+const EXTERNAL_LINK_SVG =
+  '<svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>';
+
+interface FileLookupCandidate {
+  id: string;
+  docId?: string | null;
+  path?: string | null;
+  title?: string | null;
+  name?: string | null;
+}
+
+function isFileLookupCandidate(val: object | null | undefined): val is FileLookupCandidate {
+  if (!val || typeof val !== 'object') return false;
+  return 'id' in val && typeof val.id === 'string' && val.id.length > 0;
+}
+
+function normalizeBibLookupPath(raw: string): string {
+  return raw.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').replace(/^\/+/, '').trim();
+}
+
+function resolveBibFileTarget(sourceFile: string): { fileId: string; filePath: string } {
+  const cleanPath = normalizeBibLookupPath(sourceFile);
+  const lowerPath = cleanPath.toLowerCase();
+  const baseName = lowerPath.split('/').pop() || lowerPath;
+
+  const storeState = usePageStore.getState();
+  const storeRecord: Record<string, object | string | boolean | null | undefined> = { ...storeState };
+  const rawStoreFiles = Array.isArray(storeRecord.files) ? storeRecord.files : [];
+  const storeFiles = rawStoreFiles.filter(isFileLookupCandidate);
+  const coordinatorFiles: FileLookupCandidate[] = workspaceCoordinator.getProjectFiles?.() ?? [];
+  const overlayFiles: FileLookupCandidate[] = documentFacade.getOverlayFiles?.() ?? [];
+  const extraPages: FileLookupCandidate[] = [];
+  if (storeState.activeFilePage) extraPages.push(storeState.activeFilePage);
+  if (storeState.currentPage) extraPages.push(storeState.currentPage);
+  const allCandidates = [...storeFiles, ...coordinatorFiles, ...overlayFiles, ...extraPages];
+
+  const getCandidatePaths = (f: FileLookupCandidate): string[] =>
+    [f.path, f.title, f.name]
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      .map(normalizeBibLookupPath);
+
+  const exactMatch =
+    allCandidates.find((f) =>
+      getCandidatePaths(f).some((p) => p.toLowerCase() === lowerPath),
+    ) ||
+    allCandidates.find((f) =>
+      getCandidatePaths(f).some((p) => {
+        const lower = p.toLowerCase();
+        return lower === baseName || lower.endsWith(`/${baseName}`);
+      }),
+    );
+
+  if (exactMatch) {
+    const resolvedId = exactMatch.docId || exactMatch.id;
+    const resolvedPath =
+      exactMatch.path || exactMatch.title || exactMatch.name || cleanPath || sourceFile;
+    return { fileId: resolvedId, filePath: normalizeBibLookupPath(resolvedPath) || sourceFile };
+  }
+
+  const cached = lruDocumentCache.findByPath(cleanPath) || lruDocumentCache.findByPath(sourceFile);
+  if (cached?.fileId) {
+    return { fileId: cached.fileId, filePath: cleanPath || sourceFile };
+  }
+
+  return { fileId: sourceFile, filePath: cleanPath || sourceFile };
+}
 
 /**
  * Standalone inline @citekey in markdown text
@@ -156,8 +228,6 @@ function createCitationTooltip(from: number, to: number, citeKey: string): Toolt
  */
 function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: string): void {
   const typeStr = (entry.type || 'article').toUpperCase();
-  const primaryAuthor = entry.authors?.[0] || '';
-  const isVn = isVietnameseAuthorName(primaryAuthor);
   const inTextPreview = formatInTextCitationPreview(entry);
 
   // 1. Header Row (Type badge, Citekey, Source)
@@ -183,7 +253,7 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
     const retractedBadge = document.createElement('span');
     retractedBadge.className =
       'px-1.5 py-0.5 rounded-sm text-10 font-semibold bg-destructive/15 text-destructive border border-destructive/30 tracking-normal flex items-center gap-1';
-    retractedBadge.innerHTML = '<span>RETRACTED</span>';
+    retractedBadge.innerHTML = '<span>Retracted</span>';
     leftPills.appendChild(retractedBadge);
   }
 
@@ -192,21 +262,22 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
   const sourceBadge = document.createElement('span');
   sourceBadge.className = 'text-11 text-muted-foreground flex items-center gap-1';
   if (entry.sourceFile === 'workspace-library') {
-    sourceBadge.innerHTML = '<span class="hidden sm:inline">Digital Library</span>';
+    sourceBadge.innerHTML = '<span class="hidden sm:inline">Library</span>';
   } else if (entry.sourceFile) {
     const bibBtn = document.createElement('button');
     bibBtn.type = 'button';
     bibBtn.className =
       'font-mono text-10 text-foreground hover:underline flex items-center gap-1 cursor-pointer bg-muted/60 border border-border/60 px-1.5 py-0.5 rounded-sm';
     bibBtn.textContent = entry.sourceFile;
-    bibBtn.title = `Open ${entry.sourceFile} (jump to definition)`;
+    bibBtn.title = `Open ${entry.sourceFile}`;
     bibBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      const target = resolveBibFileTarget(entry.sourceFile!);
       editorCommandBus.dispatch({
         type: 'workspace:open-file',
-        fileId: entry.sourceFile!,
-        filePath: entry.sourceFile!,
+        fileId: target.fileId,
+        filePath: target.filePath,
       });
     });
     sourceBadge.appendChild(bibBtn);
@@ -222,7 +293,7 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
 
     const alertHeader = document.createElement('div');
     alertHeader.className = 'flex items-center gap-1.5 font-semibold text-11 tracking-normal text-destructive';
-    alertHeader.innerHTML = '<span>WARNING: RETRACTED PUBLICATION</span>';
+    alertHeader.innerHTML = '<span>Retracted publication</span>';
     alertBox.appendChild(alertHeader);
 
     const reasonDesc = entry.retractionReason
@@ -240,7 +311,7 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
       noticeLink.rel = 'noopener noreferrer';
       noticeLink.className =
         'inline-flex items-center gap-1 text-11 text-destructive underline font-semibold hover:opacity-80 mt-0.5';
-      noticeLink.innerHTML = '<span>View official publisher retraction notice</span> <span>↗</span>';
+      noticeLink.innerHTML = `<span>View official retraction notice</span> ${EXTERNAL_LINK_SVG}`;
       alertBox.appendChild(noticeLink);
     }
 
@@ -315,11 +386,8 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
     'rounded-md bg-muted/30 border border-border/50 p-2 text-xs flex flex-col gap-1';
 
   const previewLabel = document.createElement('div');
-  previewLabel.className = 'text-10 font-semibold text-muted-foreground tracking-normal flex items-center justify-between';
-  previewLabel.innerHTML = `
-    <span>Citation preview</span>
-    <span class="text-9 font-normal normal-case text-muted-foreground/80">${isVn ? 'Vietnamese name order' : 'Academic standard'}</span>
-  `;
+  previewLabel.className = 'text-10 font-semibold text-muted-foreground tracking-normal';
+  previewLabel.textContent = 'Citation preview';
   previewBox.appendChild(previewLabel);
 
   const previewText = document.createElement('div');
@@ -329,48 +397,30 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
 
   container.appendChild(previewBox);
 
-  // 6. Action Bar: Rename Citekey & Definition jump
-  const footerRow = document.createElement('div');
-  footerRow.className = 'flex items-center justify-between gap-2 pt-2.5 mt-2.5 border-t border-border/60 text-11';
-
-  const renameBtn = document.createElement('button');
-  renameBtn.type = 'button';
-  renameBtn.className =
-    'inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:bg-muted/60 px-2 py-0.5 rounded-md transition-colors cursor-pointer border border-border/40';
-  renameBtn.innerHTML = '<span>Rename key (Refactor)</span>';
-  renameBtn.title = 'Rename citation key across the entire project without breaking references';
-  renameBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const targetKey = entry.key || citeKey;
-    editorCommandBus.dispatch({
-      type: 'dialog:open',
-      dialog: 'rename-symbol',
-      payload: { symbolType: 'citation', symbolName: targetKey, oldKey: targetKey },
-    });
-  });
-  footerRow.appendChild(renameBtn);
-
+  // 6. Action Bar: Definition jump
   if (entry.sourceFile && entry.sourceFile !== 'workspace-library') {
+    const footerRow = document.createElement('div');
+    footerRow.className = 'flex items-center justify-end gap-2 pt-2.5 mt-2.5 border-t border-border/60 text-11';
+
     const jumpBtn = document.createElement('button');
     jumpBtn.type = 'button';
     jumpBtn.className =
       'inline-flex items-center gap-1 text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 text-11';
-    jumpBtn.innerHTML = '<span>Open .bib</span> ↗';
+    jumpBtn.innerHTML = `<span>Open .bib</span> ${EXTERNAL_LINK_SVG}`;
     jumpBtn.title = `Open ${entry.sourceFile}`;
     jumpBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      const target = resolveBibFileTarget(entry.sourceFile!);
       editorCommandBus.dispatch({
         type: 'workspace:open-file',
-        fileId: entry.sourceFile!,
-        filePath: entry.sourceFile!,
+        fileId: target.fileId,
+        filePath: target.filePath,
       });
     });
     footerRow.appendChild(jumpBtn);
+    container.appendChild(footerRow);
   }
-
-  container.appendChild(footerRow);
 }
 
 /**
@@ -399,7 +449,7 @@ function renderUnresolvedCard(container: HTMLElement, citeKey: string): void {
   desc.className = 'text-xs text-muted-foreground mb-3 leading-relaxed';
   desc.innerHTML = `Citation key <strong>@${escapeHtml(
     citeKey
-  )}</strong> was not found in the project's <code>.bib</code> files or Digital Library.`;
+  )}</strong> was not found in the project's <code>.bib</code> files or Library.`;
   container.appendChild(desc);
 
   // 3. Action row
@@ -415,7 +465,7 @@ function renderUnresolvedCard(container: HTMLElement, citeKey: string): void {
   openBtn.type = 'button';
   openBtn.className =
     'px-2.5 py-1 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer';
-  openBtn.textContent = 'Open Citation Picker';
+  openBtn.textContent = 'Open citation picker';
   openBtn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();

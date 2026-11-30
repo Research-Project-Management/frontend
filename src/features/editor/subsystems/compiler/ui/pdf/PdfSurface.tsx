@@ -348,7 +348,7 @@ export const PdfSurface = React.memo(forwardRef<PdfSurfaceHandle, PdfSurfaceProp
       className={cn(
         'flex-1 h-full min-h-0 overflow-y-auto pb-6 flex flex-col items-center justify-start select-text relative thin-scrollbar',
         autoFit ? 'overflow-x-hidden' : 'overflow-x-auto',
-        invertColors ? 'dark bg-background text-foreground' : 'bg-canvas text-foreground',
+        invertColors ? 'dark bg-background text-foreground' : 'bg-muted/45 text-foreground',
       )}
     >
       {!pdfUrl ? (

@@ -43,7 +43,7 @@ import {
   CombinedReviewGutterMarker,
   CommentGutterMarker,
   SuggestionGutterMarker,
-  createSuggestionTooltipDom,
+  createSuggestionTooltipView,
   reviewTheme,
 } from './widgets';
 
@@ -401,7 +401,7 @@ export function getSuggestionTooltip(view: EditorView, pos: number): Tooltip | n
         end: to,
         above: true,
         create() {
-          return { dom: createSuggestionTooltipDom(s) };
+          return createSuggestionTooltipView(s);
         },
       };
     }

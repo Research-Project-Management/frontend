@@ -474,6 +474,22 @@ export function createRealtimeSocketInstance(options: YjsSocketIOProviderOptions
   return options.socketFactory?.(socketUrl, socketOpts) ?? fakeSocket ?? io(socketUrl, socketOpts);
 }
 
+function performSocketDisconnectAndLeave(
+  socket: Socket,
+  spaceId: string,
+  pageId: string,
+  isEvicted: boolean,
+): void {
+  if (socket.connected) {
+    if (!isEvicted) {
+      socket.emit('doc:leave', { spaceId, docId: pageId });
+    }
+    socket.emit('project:leave', { spaceId });
+  }
+  socket.removeAllListeners();
+  socket.disconnect();
+}
+
 export function emitSocketDisconnectAndLeave(
   socket: Socket,
   spaceId: string,
@@ -481,15 +497,8 @@ export function emitSocketDisconnectAndLeave(
   isEvicted: boolean,
 ): void {
   try {
-    if (socket.connected) {
-      if (!isEvicted) {
-        socket.emit('doc:leave', { spaceId, docId: pageId });
-      }
-      socket.emit('project:leave', { spaceId });
-    }
-    socket.removeAllListeners();
-    socket.disconnect();
-  } catch {
+    performSocketDisconnectAndLeave(socket, spaceId, pageId, isEvicted);
+  } catch (_err) {
     // Socket cleanup error ignored on unmount
   }
 }

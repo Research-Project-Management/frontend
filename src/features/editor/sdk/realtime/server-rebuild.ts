@@ -169,6 +169,7 @@ export function emitMergedUpdatesBatch(opts: {
   updates: Uint8Array[];
   isDestroyed: () => boolean;
   onFailureRequeue: (mergedData: Uint8Array) => void;
+  onBatchSucceeded?: () => void;
   getPendingCount: () => number;
   onUpdatesAcked?: (pageId: string) => void;
   role: string;
@@ -189,10 +190,13 @@ export function emitMergedUpdatesBatch(opts: {
         opts.onFailureRequeue(rawMerged);
         return;
       }
-      if (res?.success && !opts.isDestroyed() && opts.getPendingCount() === 0) {
-        opts.onUpdatesAcked?.(opts.pageId);
-        if (opts.role === 'leader') {
-          opts.crossTabBridge?.broadcastLeaderAck(opts.pageId);
+      if (res?.success && !opts.isDestroyed()) {
+        opts.onBatchSucceeded?.();
+        if (opts.getPendingCount() === 0) {
+          opts.onUpdatesAcked?.(opts.pageId);
+          if (opts.role === 'leader') {
+            opts.crossTabBridge?.broadcastLeaderAck(opts.pageId);
+          }
         }
       }
     },

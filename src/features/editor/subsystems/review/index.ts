@@ -32,7 +32,6 @@ export {
 
 // 3. UI Presentation Layer
 export { ReviewTab } from './ui/ReviewTab';
-export { ReviewIcon } from './ui/subcomponents/Badges';
 
 // 4. Hooks
 export { useReviewSync } from './hooks/useReviewSync';

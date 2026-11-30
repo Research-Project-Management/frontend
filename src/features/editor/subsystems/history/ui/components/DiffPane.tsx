@@ -157,7 +157,7 @@ export function DiffPane({
               )}
               {activeFileDiff.status === 'added' && (
                 <Badge variant="default" className="text-10 font-mono px-1.5 h-4 bg-success/20 text-success border-success/30">
-                  New File
+                  New file
                 </Badge>
               )}
             </div>
@@ -210,18 +210,6 @@ export function DiffPane({
                 )}
               </div>
             )}
-          </div>
-        )}
-
-        {/* Deleted File Informational Banner */}
-        {activeFileDiff && activeFileDiff.status === 'deleted' && selectedBaseVersion && (
-          <div className="flex items-center gap-2 px-4 py-1.5 bg-destructive/10 border-b border-destructive/20 text-xs text-foreground shrink-0">
-            <span className="font-semibold text-destructive text-10 px-1.5 py-0.5 rounded bg-destructive/20 shrink-0">
-              Deleted File
-            </span>
-            <span className="truncate">
-              <span className="font-mono font-semibold">{activeFileDiff.path.replace(/^\//, '')}</span> was deleted in this version.
-            </span>
           </div>
         )}
 

@@ -43,6 +43,7 @@ import type { LatexFormatType } from '@/features/editor/domain/types/ports/edito
 
 export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
   const { engine } = useEditorInstance();
+  const isLocked = useSettingsStore((s) => s.isLocked);
   const editorMode = useSettingsStore((s) => s.editorMode);
   const activeFileTitle = usePageStore(
     (s) => s.activeFilePage?.title || s.currentPage?.title || '',
@@ -54,21 +55,21 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
   const modLabel = isMac ? '⌘' : 'Ctrl ';
 
   const handleFormatBib = useCallback(() => {
-    if (!engine) return;
+    if (isLocked || !engine) return;
     const raw = engine.getContent();
     if (!raw.trim()) return;
     const formatted = formatBibtexContent(raw);
     if (formatted !== raw) {
       engine.setContent(formatted);
-      toast.success('Formatted BibTeX file');
     } else {
-      toast.info('BibTeX file is already formatted');
+      toast.info('Already formatted', { id: 'format-bib' });
     }
     engine.focus();
-  }, [engine]);
+  }, [engine, isLocked]);
 
   const handleFormat = useCallback(
     (format: LatexFormatType) => {
+      if (isLocked) return;
       if (editorMode === 'visual') {
         editorCommandBus.dispatch({ type: 'editor:visual-command', command: format });
       } else {
@@ -76,11 +77,12 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
       }
       engine?.focus();
     },
-    [editorMode, engine],
+    [editorMode, engine, isLocked],
   );
 
   const handleList = useCallback(
     (env: 'itemize' | 'enumerate') => {
+      if (isLocked) return;
       if (editorMode === 'visual') {
         editorCommandBus.dispatch({
           type: 'editor:visual-command',
@@ -98,16 +100,18 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
       }
       engine?.focus();
     },
-    [editorMode, engine],
+    [editorMode, engine, isLocked],
   );
 
   const handleIndent = useCallback(() => {
+    if (isLocked) return;
     editorCommandBus.dispatch({ type: 'editor:indent' });
-  }, []);
+  }, [isLocked]);
 
   const handleOutdent = useCallback(() => {
+    if (isLocked) return;
     editorCommandBus.dispatch({ type: 'editor:outdent' });
-  }, []);
+  }, [isLocked]);
 
   return (
     <MenubarMenu value={value}>
@@ -121,6 +125,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
       >
         {/* 1. Basic Inline Formatting */}
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('bold')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground flex items-center justify-between"
         >
@@ -131,6 +136,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('italic')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground flex items-center justify-between"
         >
@@ -141,6 +147,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('underline')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground flex items-center justify-between"
         >
@@ -154,6 +161,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
 
         {/* 2. Lists & Indentation */}
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleList('itemize')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -161,6 +169,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleList('enumerate')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -168,6 +177,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={handleIndent}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -175,6 +185,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={handleOutdent}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -189,6 +200,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarLabel>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('normal')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -196,6 +208,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('section')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -203,6 +216,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('subsection')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -210,6 +224,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('subsubsection')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -217,6 +232,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('paragraph')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -224,6 +240,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={() => handleFormat('subparagraph')}
           className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground"
         >
@@ -234,6 +251,7 @@ export function FormatMenu({ value = 'format' }: { value?: string } = {}) {
           <>
             <MenubarSeparator className="my-1 bg-border" />
             <MenubarItem
+              disabled={isLocked}
               onClick={handleFormatBib}
               className="px-2.5 py-1.5 cursor-pointer text-xs rounded-sm hover:bg-accent hover:text-accent-foreground flex items-center justify-between"
             >

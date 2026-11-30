@@ -142,12 +142,12 @@ export const spellingTheme = EditorView.theme({
   '.cm-spell-error': {
     textDecorationLine: 'underline',
     textDecorationStyle: 'wavy',
-    textDecorationColor: 'var(--destructive, #ef4444)',
+    textDecorationColor: 'var(--destructive, #CF222E)',
     textDecorationThickness: '1.5px',
     textUnderlineOffset: '2.5px',
     cursor: 'text',
   },
   '.cm-spell-error::selection': {
-    textDecorationColor: 'var(--destructive, #ef4444)',
+    textDecorationColor: 'var(--destructive, #CF222E)',
   },
 });

@@ -9,7 +9,7 @@
  * - Virtualized PDF.js Surface with SyncTeX double-click backward jump.
  * - In-document Ctrl+F PdfFindBar.
  * - Multi-monitor detached viewer with broadcast sync.
- * - Fullscreen presentation mode with laser pointer.
+ * - Fullscreen presentation mode.
  * - CompilerLogs panel with AI Error Assist.
  *
  * NOTE: 0 dependencies on sub-features/ directory.
@@ -237,12 +237,12 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
   useEffect(() => {
     setActivePdfViewer({
       scrollToPage: handleJumpToPage,
-      surface: pdfSurfaceRef.current,
+      surface: pdfViewer === 'browser' ? null : pdfSurfaceRef.current,
     });
     return () => {
       setActivePdfViewer(null);
     };
-  }, [handleJumpToPage, showLogsOverlay, pdfViewer]);
+  }, [handleJumpToPage, pdfViewer]);
 
   useEffect(() => {
     return () => {

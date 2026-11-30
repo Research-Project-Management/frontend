@@ -15,12 +15,6 @@ export interface LogAiFixPanelProps {
   onApplyFix?: (entry: LogEntry, fix: AiErrorFixResult) => void;
 }
 
-const CONFIDENCE_LABEL: Record<AiErrorFixResult['confidence'], string> = {
-  high: 'High confidence',
-  medium: 'Medium confidence',
-  low: 'Low confidence',
-};
-
 export function LogAiFixPanel({
   entry,
   isFixLoading,
@@ -31,24 +25,23 @@ export function LogAiFixPanel({
 }: LogAiFixPanelProps) {
   if (!isFixLoading && !fixResult) return null;
 
+  const isOfflineCheck = Boolean(fixResult?.isOfflineFallback);
+
   return (
     <div
       role="region"
-      aria-label="AI Error Assist"
+      aria-label="Error fix suggestion"
       onClick={(e) => e.stopPropagation()}
       className="ml-6 mt-1.5 px-3 py-2.5 border border-ai/25 bg-card rounded-md text-xs space-y-2 select-text font-sans"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Bot className="size-3.5 text-ai shrink-0" aria-hidden="true" />
-          <span className="text-12 font-semibold text-foreground">
-            Proposed fix
-          </span>
-          {fixResult?.confidence && (
-            <span className="inline-flex items-center h-5 px-1.5 rounded-sm bg-ai/10 border border-ai/25 text-ai text-11 font-medium">
-              {CONFIDENCE_LABEL[fixResult.confidence]}
-            </span>
+          {!isOfflineCheck && (
+            <Bot className="size-3.5 text-ai shrink-0" aria-hidden="true" />
           )}
+          <span className="text-12 font-semibold text-foreground">
+            {isOfflineCheck ? 'Suggested fix (offline check)' : 'Proposed fix'}
+          </span>
         </div>
         {isFixApplied && (
           <span className="inline-flex items-center gap-1 text-11 text-success font-medium">

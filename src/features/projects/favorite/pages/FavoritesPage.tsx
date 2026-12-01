@@ -111,12 +111,12 @@ export function FavoritesPage() {
             variant="outline"
             size="sm"
             className="relative h-8 px-2 sm:px-2.5 text-12 font-medium gap-1.5 text-foreground hover:bg-muted inline-flex cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
-            title="All projects"
-            aria-label="All projects"
+            title="Workspace home"
+            aria-label="Workspace home"
           >
-            <Link className="shrink-0" href="/projects">
+            <Link className="shrink-0" href="/home">
               <Briefcase className="size-3.5 text-foreground shrink-0" />
-              <span className="hidden sm:inline">Projects</span>
+              <span className="hidden sm:inline">Home</span>
             </Link>
           </Button>
 
@@ -221,7 +221,7 @@ export function FavoritesPage() {
               Click the star icon on any project card or from the sidebar menu to pin your most important projects here.
             </p>
             <Button asChild size="sm" className="relative mt-4 h-8 px-3 text-13 font-medium cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']">
-              <Link href="/projects">Browse all projects</Link>
+              <Link href="/home">Go to workspace</Link>
             </Button>
           </div>
         )}

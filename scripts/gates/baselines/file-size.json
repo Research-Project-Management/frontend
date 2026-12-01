@@ -2,55 +2,13 @@
   "src/app/api/library/pdf-proxy/route.ts": {
     "over-600-loc": 1
   },
-  "src/features/ai/engine/flux-engine.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/ai/ui/companion/CompanionDrawer.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/ai/ui/composer/Composer.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/ai/ui/parts/HitlApprovalPart.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/core/coordinator/session.coordinator.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/core/coordinator/workspace.coordinator.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/core/engine/adapters/codemirror.adapter.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/core/engine/extensions/latex-visual-floats.ts": {
-    "over-600-loc": 1
-  },
   "src/features/editor/core/engine/extensions/selection-gutter-actions.ts": {
     "over-600-loc": 1
   },
   "src/features/editor/core/store/workspace-tabs.slice.ts": {
     "over-600-loc": 1
   },
-  "src/features/editor/core/surface/CodeMirrorView.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/domain/latex/latex-symbols-index.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/sdk/realtime/provider.ts": {
-    "over-600-loc": 1
-  },
   "src/features/editor/subsystems/ai/ui/AiTab.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/subsystems/citation/hooks/useCitationModal.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/subsystems/compiler/coordinator/compiler.coordinator.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/subsystems/compiler/coordinator/pipeline.ts": {
     "over-600-loc": 1
   },
   "src/features/editor/subsystems/compiler/hooks/useLogsState.ts": {
@@ -59,16 +17,7 @@
   "src/features/editor/subsystems/compiler/hooks/usePdfSearch.ts": {
     "over-600-loc": 1
   },
-  "src/features/editor/subsystems/diagnostics/coordinator/diagnostics.coordinator.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/subsystems/explorer/hooks/useFilesTabController.ts": {
-    "over-600-loc": 1
-  },
   "src/features/editor/subsystems/insert/ui/table/TableModal.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/editor/subsystems/review/coordinator/resolver.ts": {
     "over-600-loc": 1
   },
   "src/features/experiments/components/ExperimentsContent.tsx": {
@@ -245,9 +194,6 @@
   "src/features/projects/project-id/settings/pages/StatePage.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/project-id/work-items/api/work-item.api.ts": {
-    "over-600-loc": 1
-  },
   "src/features/projects/project-id/work-items/components/filters/FilterDropdown.tsx": {
     "over-600-loc": 1
   },
@@ -255,9 +201,6 @@
     "over-600-loc": 1
   },
   "src/features/projects/project-id/work-items/components/modals/Attachments.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/modals/CreateModal.tsx": {
     "over-600-loc": 1
   },
   "src/features/projects/project-id/work-items/components/modals/DetailModal.tsx": {
@@ -287,15 +230,6 @@
   "src/features/projects/project-id/work-items/pages/WorkItemPage.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/project-id/work-items/types/work-item.types.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/utils/filter-engine.utils.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/utils/work-item.utils.ts": {
-    "over-600-loc": 1
-  },
   "src/features/projects/shell/components/project/CreateProjectModal.tsx": {
     "over-600-loc": 1
   },
@@ -306,12 +240,6 @@
     "over-600-loc": 1
   },
   "src/features/projects/your-work/components/shared/ItemList.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/settings/pages/LabelsPage.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/shell/components/StickyDock.tsx": {
     "over-600-loc": 1
   },
   "src/features/storage/components/layout/StorageIllustrations.tsx": {

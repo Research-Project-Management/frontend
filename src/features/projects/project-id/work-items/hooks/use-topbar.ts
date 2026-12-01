@@ -107,7 +107,6 @@ export function useTopbar({
   // ── Popover & Drawer Open States ──────────────────────────────────────────
   const [filterOpen, setFilterOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
-  const [analyticsOpen, setAnalyticsOpen] = useState(false);
 
   // ── Display Options State ─────────────────────────────────────────────────
   const storageKey = useMemo(() => getDisplayOptionsStorageKey(projectId, mode), [projectId, mode]);
@@ -402,7 +401,6 @@ export function useTopbar({
       projectSearch: projSearch,
       filterOpen,
       displayOpen,
-      analyticsOpen,
       displayOptions,
       filteredProjects,
       currentModule: 'work-items',
@@ -420,7 +418,6 @@ export function useTopbar({
       projSearch,
       filterOpen,
       displayOpen,
-      analyticsOpen,
       displayOptions,
       filteredProjects,
       projectId,
@@ -448,7 +445,6 @@ export function useTopbar({
       removeDueDateFilter,
       setFilterOpen,
       setDisplayOpen,
-      setAnalyticsOpen,
       setDisplayOptions,
       updateDisplayProperty,
       setProjectSearch: setProjSearch,
@@ -472,7 +468,6 @@ export function useTopbar({
       removeDueDateFilter,
       setFilterOpen,
       setDisplayOpen,
-      setAnalyticsOpen,
       setDisplayOptions,
       updateDisplayProperty,
       setProjSearch,

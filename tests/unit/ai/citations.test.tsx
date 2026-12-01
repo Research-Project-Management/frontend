@@ -2,14 +2,12 @@ import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
-  buildCitationLookup,
-  formatInlineCitationLabel,
+  buildCitationCatalog,
+  cleanSourceSnippet,
+  formatSourceOrigin,
   preprocessCitationMarkdown,
 } from '@/features/ai/ui/parts/citations';
-import {
-  cleanSourceSnippet,
-  SourcesPart,
-} from '@/features/ai/ui/parts/SourcesPart';
+import { SourcesPart } from '@/features/ai/ui/parts/SourcesPart';
 import { MessageParts } from '@/features/ai/ui/parts/MessageParts';
 import type { FluxMessage, SourceItem } from '@/features/ai/types/message';
 
@@ -104,54 +102,87 @@ describe('preprocessCitationMarkdown', () => {
     expect(out).toContain('[2](#flux-cite-2).');
     expect(out).not.toContain('#flux-cite-9');
   });
+  it('preserves consecutive citations across distinct papers sharing the same hostname (e.g. doi.org)', () => {
+    const doiMap = new Map<number, SourceItem>([
+      [
+        1,
+        {
+          index: 1,
+          title: 'Paper A',
+          url: 'https://doi.org/10.1038/s41586-025-00001-1',
+        },
+      ],
+      [
+        2,
+        {
+          index: 2,
+          title: 'Paper B',
+          url: 'https://doi.org/10.1145/3600000.3600001',
+        },
+      ],
+    ]);
+
+    const out = preprocessCitationMarkdown(
+      'Hai nghiên cứu gần đây [[cite:1]][[cite:2]] đều xác nhận.',
+      { byIndex: doiMap, isStreaming: false },
+    );
+    expect(out).toContain('[1](#flux-cite-1)');
+    expect(out).toContain('[2](#flux-cite-2)');
+  });
 });
 
-describe('formatInlineCitationLabel', () => {
-  it('formats single-doc PDF as p. N, multi-doc as ShortTitle · p. N, web as hostname, and no-page as N', () => {
-    const singlePdf: SourceItem = {
-      index: 6,
-      title: 'He_Deep_Residual_Learning_CVPR_2016_paper.pdf',
-      source: 'doc-1 (p.6)',
-      page: 6,
-    };
+describe('formatSourceOrigin & buildCitationCatalog', () => {
+  it('extracts concise DOI, arXiv ID, publisher hostname, or document label', () => {
     expect(
-      formatInlineCitationLabel(singlePdf, { isMultiDocument: false, fallbackIndex: 6 }),
-    ).toBe('p. 6');
-    expect(
-      formatInlineCitationLabel(singlePdf, { isMultiDocument: true, fallbackIndex: 6 }),
-    ).toBe('He Deep Residual… · p. 6');
+      formatSourceOrigin({
+        title: 'Uganda Hypertension Paper',
+        url: 'https://doi.org/10.1371/journal.pone.0318234',
+      }),
+    ).toBe('10.1371/journal.pone.0318…');
 
-    const webSource: SourceItem = {
-      index: 1,
-      title: 'ArXiv Paper',
-      url: 'https://www.arxiv.org/abs/1512.03385',
-    };
     expect(
-      formatInlineCitationLabel(webSource, { isMultiDocument: true, fallbackIndex: 1 }),
-    ).toBe('arxiv.org');
+      formatSourceOrigin({
+        title: 'ResNet Paper',
+        url: 'https://www.arxiv.org/abs/1512.03385',
+      }),
+    ).toBe('arXiv:1512.03385');
 
-    const noPagePdf: SourceItem = {
-      index: 3,
-      title: 'Notes.md',
-      source: 'doc-3',
-    };
     expect(
-      formatInlineCitationLabel(noPagePdf, { isMultiDocument: false, fallbackIndex: 3 }),
-    ).toBe('3');
+      formatSourceOrigin({
+        title: 'Nature Study',
+        url: 'https://www.nature.com/articles/s41586-025-00001-1',
+      }),
+    ).toBe('nature.com');
+
+    expect(
+      formatSourceOrigin({
+        title: 'Notes.md',
+        source: 'doc-3',
+      }),
+    ).toBe('Notes.md');
   });
 
-  it('builds lookup cleanly for both indexed and legacy sources', () => {
-    const lookup = buildCitationLookup([
+  it('assigns consistent 1..N document numbers across inline badges and catalog entries', () => {
+    const catalog = buildCitationCatalog([
       { index: 6, title: 'ResNet.pdf', source: 'doc-1 (p.6)', page: 6 },
+      { index: 2, title: 'ResNet.pdf', source: 'doc-1 (p.2)', page: 2 },
+      {
+        index: 9,
+        title: 'Attention.pdf',
+        url: 'https://arxiv.org/abs/1706.03762',
+      },
     ]);
-    expect(lookup.isMultiDocument).toBe(false);
-    expect(lookup.byIndex.get(6)?.page).toBe(6);
-    expect(lookup.byIndex.get(1)).toBeUndefined();
+    expect(catalog.entries).toHaveLength(2);
+    expect(catalog.displayNumberByIndex.get(6)).toBe(1);
+    expect(catalog.displayNumberByIndex.get(2)).toBe(1);
+    expect(catalog.displayNumberByIndex.get(9)).toBe(2);
+    expect(catalog.byIndex.get(6)?.page).toBe(6);
+    expect(catalog.byIndex.get(1)).toBeUndefined();
   });
 });
 
 describe('MessageParts interactive inline citations', () => {
-  it('renders interactive inline pill for [[cite:6]] with cleaned popover excerpt while keeping Maxout [9] plain', () => {
+  it('renders DeepSeek-style header pill above prose and numbered inline badge for [[cite:6]]', () => {
     const sources: SourceItem[] = [
       {
         index: 6,
@@ -181,14 +212,25 @@ describe('MessageParts interactive inline citations', () => {
 
     render(<MessageParts message={message} />);
 
-    // Raw marker must never leak into rendered text
+    // Raw marker and legacy badges must never leak into rendered text
     expect(document.body.textContent).not.toContain('[[cite:');
+    expect(document.body.textContent).not.toContain('Citation Backed');
+    expect(document.body.textContent).not.toContain('RAG Verified');
     expect(document.body.textContent).toContain('Maxout [9]');
 
+    const headerToggle = screen.getByRole('button', {
+      name: /Read 1 source/i,
+    });
     const inlineTrigger = screen.getByRole('button', {
       name: /View source: He_Deep_Residual_Learning_CVPR_2016_paper\.pdf/i,
     });
-    expect(inlineTrigger.textContent).toBe('p. 6');
+    expect(inlineTrigger.textContent).toBe('1');
+    expect(
+      Boolean(
+        headerToggle.compareDocumentPosition(inlineTrigger) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
 
     fireEvent.click(inlineTrigger);
 
@@ -201,7 +243,7 @@ describe('MessageParts interactive inline citations', () => {
 });
 
 describe('SourcesPart & cleanSourceSnippet', () => {
-  it('cleans pymupdf4llm table syntax, <br> tags, repeated merged cells, and truncated tags', () => {
+  it('cleans pymupdf4llm table syntax, <br> tags, repeated merged cells, and mid-paren cutoffs', () => {
     const raw = [
       '|method|Col2|Col3|error (%)|',
       '|---|---|---|---|',
@@ -219,9 +261,21 @@ describe('SourcesPart & cleanSourceSnippet', () => {
     );
     expect(cleaned).toContain('FitNet [34]; Highway [41, 42] · 19; 19 · 2.5M; 2.3M');
     expect(cleaned.match(/Maxout \[9\]/g)?.length).toBe(1);
+
+    const midParen =
+      'The study included 26,031 participants (6,8';
+    expect(cleanSourceSnippet(midParen)).toBe(
+      'The study included 26,031 participants…',
+    );
+
+    const midWordHardSlice =
+      'Introduction Hypertension is a leading driver of cardiovascular disease globally, accounting for over 10.8 million deaths each year. In sub-Saharan Africa, more than 46% of adults are hypertensive, yet diagnosis and control rates remain critically low. In Uganda, the 2023 WHO STE';
+    expect(cleanSourceSnippet(midWordHardSlice)).toBe(
+      'Hypertension is a leading driver of cardiovascular disease globally, accounting for over 10.8 million deaths each year. In sub-Saharan Africa, more than 46% of adults are hypertensive, yet diagnosis and control rates remain critically low.',
+    );
   });
 
-  it('groups repeated chunks from the same PDF into one chip with page labels and clean excerpts', () => {
+  it('renders collapsed by default and groups repeated chunks from the same PDF when expanded', () => {
     const title = 'He_Deep_Residual_Learning_CVPR_2016_paper.pdf';
     const sources: SourceItem[] = [
       {
@@ -265,13 +319,20 @@ describe('SourcesPart & cleanSourceSnippet', () => {
 
     render(<SourcesPart sources={sources} />);
 
-    const triggers = screen.getAllByRole('button', {
-      name: /He_Deep_Residual_Learning_CVPR_2016_paper\.pdf/i,
+    const headerToggle = screen.getByRole('button', {
+      name: /Read 1 source/i,
     });
-    expect(triggers).toHaveLength(1);
-    expect(triggers[0].textContent).toContain('p. 2, 6');
+    expect(headerToggle.getAttribute('aria-expanded')).toBe('false');
 
-    fireEvent.click(triggers[0]);
+    fireEvent.click(headerToggle);
+    expect(headerToggle.getAttribute('aria-expanded')).toBe('true');
+
+    const docButton = screen.getByRole('button', {
+      name: /1\s*He_Deep_Residual_Learning_CVPR_2016_paper\.pdf\s*p\. 2, 6/i,
+    });
+    expect(docButton.textContent).toContain('p. 2, 6');
+
+    fireEvent.click(docButton);
 
     expect(screen.getByText('6 excerpts')).toBeTruthy();
     expect(screen.getAllByText('Page 2')).toHaveLength(3);

@@ -10,17 +10,16 @@ import {
 import type { Components } from 'react-markdown';
 import { cn } from '@/shared/lib/utils';
 import { renderMarkdown, renderDiffContent } from '@/shared/components/markdown/render-markdown';
-import { getFileCategoryMeta } from '../../context/source.port';
 import { parseThinkBlocks } from '../../engine/history';
 import type {
   EditorPatchItem,
   FluxMessage,
   HitlDecision,
-  MessageAttachment,
   MessagePart,
+  SourceItem,
 } from '../../types/message';
 import {
-  buildCitationLookup,
+  buildCitationCatalog,
   parseCitationHref,
   preprocessCitationMarkdown,
 } from './citations';
@@ -30,54 +29,8 @@ import { SourcesPart } from './SourcesPart';
 import { ThinkingPart } from './ThinkingPart';
 import { TodoPart } from './TodoPart';
 import { ToolTraceGroup, type TracePartData } from './ToolPart';
+import { UserMessageBubble } from './UserMessageBubble';
 import { WidgetsPart } from './WidgetsPart';
-
-function AttachmentChips({
-  attachments,
-}: {
-  attachments: MessageAttachment[];
-}) {
-  return (
-    <div className="flex flex-wrap justify-end gap-2 my-1">
-      {attachments.map((att, idx) => {
-        const meta = getFileCategoryMeta(att);
-        const Icon = meta.icon;
-
-        return (
-          <div
-            key={att.id || idx}
-            className="group relative flex items-center gap-2.5 px-3 py-2 rounded-md bg-card border border-border hover:bg-muted/40 transition-colors max-w-[340px] select-none"
-          >
-            <div className="size-8 rounded-md flex items-center justify-center shrink-0 border border-border/60 bg-muted/40">
-              <Icon className={cn('size-4', meta.iconClassName)} aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p
-                className="text-12 font-medium text-foreground truncate leading-snug"
-                title={att.name}
-              >
-                {att.name}
-              </p>
-              <div className="flex items-center gap-1.5 text-11 text-muted-foreground mt-0.5">
-                <span className="font-medium uppercase tracking-wide">
-                  {meta.typeLabel}
-                </span>
-                {meta.sizeText ? (
-                  <>
-                    <span aria-hidden="true" className="text-muted-foreground/60">
-                      •
-                    </span>
-                    <span className="tabular-nums">{meta.sizeText}</span>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 type RenderSegment =
   | { kind: 'trace'; items: TracePartData[] }
@@ -89,6 +42,7 @@ function groupPartsChronologically(
   const segments: RenderSegment[] = [];
   let traceBuffer: TracePartData[] = [];
   let deferredWidgets: MessagePart[] = [];
+  const collectedSources: SourceItem[] = [];
 
   const hasPatches = parts.some(
     (p) =>
@@ -112,6 +66,10 @@ function groupPartsChronologically(
   };
 
   for (const part of parts) {
+    if (part.type === 'sources') {
+      collectedSources.push(...part.sources);
+      continue;
+    }
     if (part.type === 'tool' || part.type === 'agent-handoff') {
       if (
         hasPatches &&
@@ -129,6 +87,22 @@ function groupPartsChronologically(
     }
   }
   flushTraceAndWidgets();
+
+  if (collectedSources.length > 0) {
+    const sourcesSegment: RenderSegment = {
+      kind: 'part',
+      part: { type: 'sources', sources: collectedSources },
+    };
+    const firstTextIdx = segments.findIndex(
+      (s) => s.kind === 'part' && s.part.type === 'text',
+    );
+    if (firstTextIdx !== -1) {
+      segments.splice(firstTextIdx, 0, sourcesSegment);
+    } else {
+      segments.push(sourcesSegment);
+    }
+  }
+
   return segments;
 }
 
@@ -168,6 +142,10 @@ export interface MessagePartsProps {
   message: FluxMessage;
   isStreaming?: boolean;
   compact?: boolean;
+  affectedMutationCount?: number;
+  onUndoMessage?: (
+    revertWorkspaceChanges?: boolean,
+  ) => Promise<boolean | void> | void;
   onResumeHitl?: (decisions: HitlDecision[]) => void | Promise<void>;
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
   onApplyAllEditorPatches?: (patches: EditorPatchItem[]) => void;
@@ -178,6 +156,8 @@ export const MessageParts = memo(function MessageParts({
   message,
   isStreaming = false,
   compact = false,
+  affectedMutationCount = 0,
+  onUndoMessage,
   onResumeHitl,
   onReviewEditorPatch,
   onApplyAllEditorPatches,
@@ -229,8 +209,8 @@ export const MessageParts = memo(function MessageParts({
       : undefined;
   }, [message.sources, effectiveParts]);
 
-  const citationLookup = useMemo(
-    () => buildCitationLookup(messageSources),
+  const citationCatalog = useMemo(
+    () => buildCitationCatalog(messageSources),
     [messageSources],
   );
 
@@ -254,8 +234,8 @@ export const MessageParts = memo(function MessageParts({
           return (
             <InlineCitation
               index={citeIdx}
-              source={citationLookup.byIndex.get(citeIdx)}
-              isMultiDocument={citationLookup.isMultiDocument}
+              displayNumber={citationCatalog.displayNumberByIndex.get(citeIdx)}
+              source={citationCatalog.byIndex.get(citeIdx)}
               isStreaming={isStreaming}
             />
           );
@@ -355,7 +335,7 @@ export const MessageParts = memo(function MessageParts({
     }
 
     return components;
-  }, [citationLookup, isStreaming, codeActions, hasStructuredPatches]);
+  }, [citationCatalog, isStreaming, codeActions, hasStructuredPatches]);
 
   const segments = useMemo(
     () => groupPartsChronologically(effectiveParts),
@@ -363,43 +343,14 @@ export const MessageParts = memo(function MessageParts({
   );
 
   if (isUser) {
-    const hasAttachments = Boolean(
-      message.attachments && message.attachments.length > 0,
-    );
-    const rawContent = message.content || '';
-    const displayContent =
-      hasAttachments && /^\[Attached \d+ file\(s\)\]$/.test(rawContent.trim())
-        ? ''
-        : rawContent;
-    const hasContent = Boolean(displayContent.trim().length > 0);
-
     return (
-      <div
-        className={cn(
-          'flex flex-col w-full items-end gap-1.5',
-          compact && 'text-13',
-        )}
-      >
-        {hasAttachments && <AttachmentChips attachments={message.attachments!} />}
-        {(hasContent || !hasAttachments) && (
-          <div
-            className={cn(
-              compact
-                ? 'max-w-[min(92%,65ch)] rounded-md border border-border/70 bg-muted px-3 py-2 font-normal text-foreground leading-relaxed'
-                : 'max-w-[min(85%,56ch)] bg-muted/85 text-foreground rounded-lg rounded-br-sm px-3.5 py-2.5',
-            )}
-          >
-            <p
-              className={cn(
-                compact ? 'text-13' : 'text-14',
-                'leading-relaxed whitespace-pre-wrap break-words',
-              )}
-            >
-              {displayContent}
-            </p>
-          </div>
-        )}
-      </div>
+      <UserMessageBubble
+        message={message}
+        compact={compact}
+        isStreaming={isStreaming}
+        affectedMutationCount={affectedMutationCount}
+        onUndo={onUndoMessage}
+      />
     );
   }
 
@@ -475,7 +426,7 @@ export const MessageParts = memo(function MessageParts({
                 >
                   {renderMarkdown(
                     preprocessCitationMarkdown(part.text, {
-                      byIndex: citationLookup.byIndex,
+                      byIndex: citationCatalog.byIndex,
                       isStreaming: Boolean(part.streaming && isStreaming),
                     }),
                     { components: citationMarkdownComponents },
@@ -511,7 +462,11 @@ export const MessageParts = memo(function MessageParts({
 
             case 'sources':
               return (
-                <SourcesPart key={`sources-${idx}`} sources={part.sources} />
+                <SourcesPart
+                  key={`sources-${idx}`}
+                  catalog={citationCatalog}
+                  compact={compact}
+                />
               );
 
             case 'todo':

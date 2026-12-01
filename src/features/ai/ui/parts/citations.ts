@@ -5,39 +5,70 @@ export interface GroupedExcerpt {
   snippet: string;
 }
 
-export interface GroupedRagSource {
-  key: string;
-  label: string;
-  pages: number[];
-  excerpts: GroupedExcerpt[];
-}
+export type CitationCatalogEntry =
+  | {
+      kind: 'web';
+      number: number;
+      key: string;
+      title: string;
+      url: string;
+      origin: string;
+      host: string | null;
+      authors?: string;
+      year?: string | number;
+      snippet?: string;
+    }
+  | {
+      kind: 'document';
+      number: number;
+      key: string;
+      label: string;
+      pages: number[];
+      excerpts: GroupedExcerpt[];
+    };
 
-export interface CitationLookup {
+export interface CitationCatalog {
   byIndex: Map<number, SourceItem>;
-  isMultiDocument: boolean;
+  displayNumberByIndex: Map<number, number>;
+  entries: CitationCatalogEntry[];
+  hasWebSources: boolean;
+  collapsedSummary: string;
 }
 
 export const CITATION_HREF_PREFIX = '#flux-cite-';
 
 const TRAILING_OPEN_TAG_RE = /<[a-zA-Z/][^>]*$/;
 const BR_TAG_RE = /<br\s*\/?>/gi;
-const INLINE_HTML_RE = /<\/?(?:b|i|em|strong|sup|sub|span|p|div|code)\b[^>]*>/gi;
-const TABLE_SEP_RE = /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*(?::?-{2,}:?\s*\|?)?\s*$/;
+const INLINE_HTML_RE =
+  /<\/?(?:b|i|em|strong|sup|sub|span|p|div|code)\b[^>]*>/gi;
+const TABLE_SEP_RE =
+  /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*(?::?-{2,}:?\s*\|?)?\s*$/;
 const COL_PLACEHOLDER_RE = /^col\d+$/i;
 const HEADING_PREFIX_RE = /^#{1,6}\s+/;
+const GLUED_SECTION_PREFIX_RE =
+  /^(?:Abstract|Introduction|Background|Objectives?|Methods?|Methodology|Results?|Discussion|Conclusions?)(?::\s*|\s+(?=[A-Z]))/;
+const SENTENCE_END_RE = /[.!?](?=\s+[A-Z\u00c0-\u1ef90-9])/g;
+const TERMINAL_PUNCT_RE = /[.!?…"”’)\]]$/;
 const MULTI_SPACE_RE = /[ \t]{2,}/g;
 const SOURCE_PAGE_SUFFIX_RE = /\s*\(p\.\s*(\d+)\)\s*$/i;
-const DOC_EXT_RE = /\.(pdf|docx?|txt|md|tex|csv|xlsx?)$/i;
+const ARXIV_ID_PATH_RE = /^\/(?:abs|pdf)\/([0-9]{4}\.[0-9]{4,5}|[a-z-]+\/[0-9]{7})/i;
 
-const CANONICAL_CITE_GLOBAL_RE = /\[\[cite:\s*(\d+(?:\s*,\s*\d+)*)\s*\]\]/gi;
-const CANONICAL_CITE_DETECT_RE = /\[\[cite:/i;
-const TRAILING_PARTIAL_CITE_RE = /\[\[(?:c(?:i(?:t(?:e(?::[\d,\s]*)?)?)?)?)?$/i;
+const CANONICAL_CITE_GLOBAL_RE =
+  /\[{1,2}cite:\s*(\d+(?:\s*,\s*\d+)*)\s*\]{1,2}/gi;
+const CANONICAL_CITE_DETECT_RE = /\[{1,2}cite:/i;
+const TRAILING_PARTIAL_CITE_RE =
+  /(?:\[\[(?:c(?:i(?:t(?:e(?::[\d,\s]*)?)?)?)?)?|\[c(?:i(?:t(?:e(?::[\d,\s]*)?)?)?))$/i;
 const LEGACY_BRACKET_CITE_RE = /(?<!\[)\[(\d+)\](?!\()/g;
 const PROTECTED_MARKDOWN_RE =
   /(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]+`|\$\$[\s\S]*?\$\$|\$(?!\s)(?:\\.|[^$\n\\])+?(?<!\s)\$|\[[^\]]+\]\([^)]+\))/g;
 const CONSECUTIVE_CITE_CHAIN_RE =
   /\[\d+\]\(#flux-cite-\d+\)(?:(?:\s*,\s*|\s*)\[\d+\]\(#flux-cite-\d+\))+/g;
 const SINGLE_CITE_LINK_RE = /\[(\d+)\]\(#flux-cite-\1\)/g;
+
+function truncateMiddleOrEnd(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+}
 
 export function cleanSourceSnippet(raw: string): string {
   let text = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
@@ -80,7 +111,56 @@ export function cleanSourceSnippet(raw: string): string {
     }
   }
 
-  return cleanedLines.join('\n').trim();
+  const joined = cleanedLines
+    .join('\n')
+    .trim()
+    .replace(GLUED_SECTION_PREFIX_RE, '')
+    .trim();
+  if (!joined) return '';
+
+  const lastOpenParen = joined.lastIndexOf('(');
+  if (lastOpenParen > joined.lastIndexOf(')')) {
+    const tail = joined.slice(lastOpenParen);
+    if (tail.length <= 40) {
+      const beforeParen = joined
+        .slice(0, lastOpenParen)
+        .trimEnd()
+        .replace(/[.,;:|·]+$/, '');
+      if (beforeParen) {
+        return `${beforeParen}…`;
+      }
+    }
+  }
+
+  // Recover prose excerpts that were hard-sliced mid-word/mid-sentence (e.g. 280-char DB slices).
+  if (
+    raw.length >= 240 &&
+    !TERMINAL_PUNCT_RE.test(joined) &&
+    !joined.includes(' · ')
+  ) {
+    let lastSentenceEnd = -1;
+    SENTENCE_END_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = SENTENCE_END_RE.exec(joined)) !== null) {
+      lastSentenceEnd = m.index + m[0].length;
+    }
+    if (lastSentenceEnd >= Math.floor(joined.length * 0.5)) {
+      return joined.slice(0, lastSentenceEnd).trim();
+    }
+
+    const lastSpace = Math.max(joined.lastIndexOf(' '), joined.lastIndexOf('\n'));
+    if (lastSpace >= Math.floor(joined.length * 0.5)) {
+      const wordSafe = joined
+        .slice(0, lastSpace)
+        .trimEnd()
+        .replace(/[.,;:|·(]+$/, '');
+      if (wordSafe) {
+        return `${wordSafe}…`;
+      }
+    }
+  }
+
+  return joined;
 }
 
 export function extractSourceDocumentLabel(source: SourceItem): string {
@@ -103,64 +183,56 @@ export function extractSourcePage(source: SourceItem): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-export function groupRagSources(
-  ragSources: readonly SourceItem[],
-): GroupedRagSource[] {
-  const groups = new Map<
-    string,
-    {
-      key: string;
-      label: string;
-      pageSet: Set<number>;
-      excerptSeen: Set<string>;
-      excerpts: GroupedExcerpt[];
-    }
-  >();
+function safeParseUrl(raw?: string): URL | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  try {
+    return new URL(trimmed);
+  } catch (_err) {
+    // Malformed or relative URL strings fall back to document label handling.
+    return null;
+  }
+}
 
-  for (const s of ragSources) {
-    const rawTitle = (s.title || '').trim();
-    const rawSource = (s.source || '').trim();
-    const strippedSource = rawSource.replace(SOURCE_PAGE_SUFFIX_RE, '').trim();
-    const label = rawTitle || strippedSource || 'Source';
-    const key = label.toLowerCase();
-    const page = extractSourcePage(s);
+export function extractSourceHostname(url?: string): string | null {
+  const parsed = safeParseUrl(url);
+  if (!parsed) return null;
+  const host = parsed.hostname.replace(/^www\./i, '');
+  return host || null;
+}
 
-    let group = groups.get(key);
-    if (!group) {
-      group = {
-        key,
-        label,
-        pageSet: new Set<number>(),
-        excerptSeen: new Set<string>(),
-        excerpts: [],
-      };
-      groups.set(key, group);
-    }
+function safeDecodeUri(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch (_err) {
+    // Preserve raw path when percent-encoding is malformed.
+    return raw;
+  }
+}
 
-    if (page !== undefined) {
-      group.pageSet.add(page);
-    }
-
-    const cleanedSnippet = s.snippet ? cleanSourceSnippet(s.snippet) : '';
-    if (cleanedSnippet) {
-      const dedupeKey = `${page ?? ''}::${cleanedSnippet}`;
-      if (!group.excerptSeen.has(dedupeKey)) {
-        group.excerptSeen.add(dedupeKey);
-        group.excerpts.push({ page, snippet: cleanedSnippet });
+export function formatSourceOrigin(source: SourceItem): string {
+  const parsed = safeParseUrl(source.url);
+  if (parsed) {
+    const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+    if (host === 'doi.org' || host === 'dx.doi.org') {
+      const doiPath = safeDecodeUri(
+        parsed.pathname.replace(/^\/+/, ''),
+      ).trim();
+      if (doiPath) {
+        return truncateMiddleOrEnd(doiPath, 26);
       }
     }
+    if (host === 'arxiv.org' || host === 'export.arxiv.org') {
+      const arxivMatch = parsed.pathname.match(ARXIV_ID_PATH_RE);
+      if (arxivMatch?.[1]) {
+        return `arXiv:${arxivMatch[1]}`;
+      }
+    }
+    if (host) {
+      return truncateMiddleOrEnd(host, 24);
+    }
   }
-
-  return Array.from(groups.values()).map((g) => {
-    const pages = Array.from(g.pageSet).sort((a, b) => a - b);
-    const excerpts = [...g.excerpts].sort((a, b) => {
-      if (a.page !== undefined && b.page !== undefined) return a.page - b.page;
-      if (a.page !== undefined) return -1;
-      if (b.page !== undefined) return 1;
-      return 0;
-    });
-    return { key: g.key, label: g.label, pages, excerpts };
-  });
+  return truncateMiddleOrEnd(extractSourceDocumentLabel(source), 26);
 }
 
 export function parseCitationHref(href?: string): number | null {
@@ -174,30 +246,27 @@ export function parseCitationHref(href?: string): number | null {
 function getDistinctDocKey(source: SourceItem): string {
   const url = source.url?.trim();
   if (url) {
-    try {
-      const u = new URL(url);
-      return `${u.origin}${u.pathname}`.toLowerCase();
-    } catch {
-      return url.toLowerCase();
-    }
+    const parsed = safeParseUrl(url);
+    return parsed
+      ? `${parsed.origin}${parsed.pathname}`.toLowerCase()
+      : url.toLowerCase();
   }
   return extractSourceDocumentLabel(source).toLowerCase();
 }
 
-function isMultiDocumentCollection(sources: Iterable<SourceItem>): boolean {
-  const distinctDocs = new Set<string>();
-  for (const s of sources) {
-    distinctDocs.add(getDistinctDocKey(s));
-  }
-  return distinctDocs.size > 1;
-}
-
-export function buildCitationLookup(
+export function buildCitationCatalog(
   sources?: readonly SourceItem[],
-): CitationLookup {
+): CitationCatalog {
   const byIndex = new Map<number, SourceItem>();
+  const displayNumberByIndex = new Map<number, number>();
   if (!sources || sources.length === 0) {
-    return { byIndex, isMultiDocument: false };
+    return {
+      byIndex,
+      displayNumberByIndex,
+      entries: [],
+      hasWebSources: false,
+      collapsedSummary: '',
+    };
   }
 
   const hasExplicitIndex = sources.some(
@@ -220,50 +289,137 @@ export function buildCitationLookup(
     }
   });
 
+  type MutableDocGroup = {
+    kind: 'document';
+    number: number;
+    key: string;
+    label: string;
+    pageSet: Set<number>;
+    excerptSeen: Set<string>;
+    excerpts: GroupedExcerpt[];
+  };
+  type MutableEntry =
+    | Extract<CitationCatalogEntry, { kind: 'web' }>
+    | MutableDocGroup;
+
+  const entryByDocKey = new Map<string, MutableEntry>();
+  const orderedMutable: MutableEntry[] = [];
+  let hasWebSources = false;
+
+  const registerSource = (s: SourceItem): number | undefined => {
+    const url = s.url?.trim();
+    if (!url && !s.source && !s.title) return undefined;
+
+    const docKey = getDistinctDocKey(s);
+    let entry = entryByDocKey.get(docKey);
+
+    if (url) {
+      hasWebSources = true;
+      if (!entry) {
+        const created: Extract<CitationCatalogEntry, { kind: 'web' }> = {
+          kind: 'web',
+          number: orderedMutable.length + 1,
+          key: docKey,
+          title: (s.title || '').trim() || url,
+          url,
+          origin: formatSourceOrigin(s),
+          host: extractSourceHostname(url),
+          authors: s.authors,
+          year: s.year,
+          snippet: s.snippet,
+        };
+        entryByDocKey.set(docKey, created);
+        orderedMutable.push(created);
+        entry = created;
+      }
+      return entry.number;
+    }
+
+    const label = extractSourceDocumentLabel(s);
+    if (!entry) {
+      const created: MutableDocGroup = {
+        kind: 'document',
+        number: orderedMutable.length + 1,
+        key: docKey,
+        label,
+        pageSet: new Set<number>(),
+        excerptSeen: new Set<string>(),
+        excerpts: [],
+      };
+      entryByDocKey.set(docKey, created);
+      orderedMutable.push(created);
+      entry = created;
+    }
+
+    if (entry.kind === 'document') {
+      const page = extractSourcePage(s);
+      if (page !== undefined) {
+        entry.pageSet.add(page);
+      }
+      const cleanedSnippet = s.snippet ? cleanSourceSnippet(s.snippet) : '';
+      if (cleanedSnippet) {
+        const dedupeKey = `${page ?? ''}::${cleanedSnippet}`;
+        if (!entry.excerptSeen.has(dedupeKey)) {
+          entry.excerptSeen.add(dedupeKey);
+          entry.excerpts.push({ page, snippet: cleanedSnippet });
+        }
+      }
+    }
+    return entry.number;
+  };
+
+  for (const [rawIdx, src] of byIndex.entries()) {
+    const num = registerSource(src);
+    if (num !== undefined) {
+      displayNumberByIndex.set(rawIdx, num);
+    }
+  }
+  for (const src of sources) {
+    registerSource(src);
+  }
+
+  const entries: CitationCatalogEntry[] = orderedMutable.map((item) => {
+    if (item.kind === 'web') return item;
+    const pages = Array.from(item.pageSet).sort((a, b) => a - b);
+    const excerpts = [...item.excerpts].sort((a, b) => {
+      if (a.page !== undefined && b.page !== undefined) return a.page - b.page;
+      if (a.page !== undefined) return -1;
+      if (b.page !== undefined) return 1;
+      return 0;
+    });
+    return {
+      kind: 'document',
+      number: item.number,
+      key: item.key,
+      label: item.label,
+      pages,
+      excerpts,
+    };
+  });
+
+  const hosts: string[] = [];
+  const seenHosts = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === 'web' && entry.host && !seenHosts.has(entry.host)) {
+      seenHosts.add(entry.host);
+      hosts.push(entry.host);
+      if (hosts.length >= 3) break;
+    }
+  }
+  const collapsedSummary =
+    hosts.length > 0
+      ? hosts.join(', ')
+      : entries.length === 1 && entries[0].kind === 'document'
+        ? entries[0].label
+        : '';
+
   return {
     byIndex,
-    isMultiDocument: isMultiDocumentCollection(sources),
+    displayNumberByIndex,
+    entries,
+    hasWebSources,
+    collapsedSummary,
   };
-}
-
-function truncateLabel(text: string, maxLen: number): string {
-  if (text.length <= maxLen) return text;
-  return `${text.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
-}
-
-export function formatInlineCitationLabel(
-  source: SourceItem,
-  opts: { isMultiDocument: boolean; fallbackIndex: number },
-): string {
-  const url = source.url?.trim();
-  if (url) {
-    try {
-      const host = new URL(url).hostname.replace(/^www\./i, '');
-      if (host) return truncateLabel(host, 24);
-    } catch {
-      // fall through to label truncation
-    }
-    return truncateLabel(source.title?.trim() || url, 22);
-  }
-
-  const page = extractSourcePage(source);
-  const cleanedDocName = extractSourceDocumentLabel(source)
-    .replace(DOC_EXT_RE, '')
-    .replace(/_/g, ' ')
-    .replace(MULTI_SPACE_RE, ' ')
-    .trim();
-  const shortName = truncateLabel(cleanedDocName || 'Source', 18);
-
-  if (!opts.isMultiDocument && page !== undefined) {
-    return `p. ${page}`;
-  }
-  if (opts.isMultiDocument && page !== undefined) {
-    return `${shortName} · p. ${page}`;
-  }
-  if (opts.isMultiDocument) {
-    return shortName;
-  }
-  return `${opts.fallbackIndex}`;
 }
 
 export function preprocessCitationMarkdown(
@@ -278,9 +434,10 @@ export function preprocessCitationMarkdown(
     return text;
   }
 
-  const isMultiDocument = isMultiDocumentCollection(opts.byIndex.values());
-
-  const transformProseSegment = (segment: string, isLastSegment: boolean): string => {
+  const transformProseSegment = (
+    segment: string,
+    isLastSegment: boolean,
+  ): string => {
     let working = segment;
     if (opts.isStreaming && isLastSegment) {
       working = working.replace(TRAILING_PARTIAL_CITE_RE, '');
@@ -323,7 +480,7 @@ export function preprocessCitationMarkdown(
     }
 
     working = working.replace(CONSECUTIVE_CITE_CHAIN_RE, (chain) => {
-      const seenLabels = new Set<string>();
+      const seenTargets = new Set<string>();
       const keptParts: string[] = [];
       let chainCursor = 0;
       let linkMatch: RegExpExecArray | null;
@@ -334,12 +491,12 @@ export function preprocessCitationMarkdown(
         const num = Number.parseInt(linkMatch[1], 10);
         const src = opts.byIndex.get(num);
         const dedupeKey = src
-          ? `lbl:${formatInlineCitationLabel(src, { isMultiDocument, fallbackIndex: num })}`
+          ? `doc:${getDistinctDocKey(src)}::p:${extractSourcePage(src) ?? ''}`
           : `idx:${num}`;
-        if (seenLabels.has(dedupeKey)) {
+        if (seenTargets.has(dedupeKey)) {
           continue;
         }
-        seenLabels.add(dedupeKey);
+        seenTargets.add(dedupeKey);
         if (keptParts.length > 0) {
           keptParts.push(sep.includes(',') ? ', ' : sep);
         }
@@ -366,7 +523,10 @@ export function preprocessCitationMarkdown(
   let match: RegExpExecArray | null;
   while ((match = PROTECTED_MARKDOWN_RE.exec(text)) !== null) {
     if (match.index > cursor) {
-      chunks.push({ protected: false, value: text.slice(cursor, match.index) });
+      chunks.push({
+        protected: false,
+        value: text.slice(cursor, match.index),
+      });
     }
     chunks.push({ protected: true, value: match[0] });
     cursor = match.index + match[0].length;

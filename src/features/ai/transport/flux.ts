@@ -160,6 +160,46 @@ async function* iterateSseEvents(
   }
 }
 
+async function extractErrorDetail(response: Response): Promise<string> {
+  if (typeof response.text !== 'function') return '';
+  let raw = '';
+  try {
+    raw = await response.text();
+  } catch (_readErr) {
+    // Fall back to HTTP status when body stream cannot be read
+    return '';
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = JSON.parse(trimmed) as Record<string, unknown>;
+  } catch (_jsonErr) {
+    // Plain-text error payload rather than JSON
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    const nestedError =
+      parsed.error && typeof parsed.error === 'object'
+        ? (parsed.error as Record<string, unknown>).message
+        : undefined;
+    const candidate =
+      (typeof parsed.message === 'string' && parsed.message) ||
+      (Array.isArray(parsed.message) &&
+        typeof parsed.message[0] === 'string' &&
+        parsed.message[0]) ||
+      (typeof parsed.detail === 'string' && parsed.detail) ||
+      (typeof parsed.error === 'string' && parsed.error) ||
+      (typeof nestedError === 'string' && nestedError) ||
+      '';
+    return candidate.replace(/\s+/g, ' ').trim().slice(0, 180);
+  }
+
+  if (trimmed.startsWith('<')) return '';
+  return trimmed.replace(/\s+/g, ' ').slice(0, 180);
+}
+
 export class FluxHttpTransport implements AiTransportPort {
   async stream(request: StreamRequest): Promise<StreamResult> {
     const { messages, context, signal } = request;
@@ -257,7 +297,12 @@ export class FluxHttpTransport implements AiTransportPort {
     });
 
     if (!response.ok) {
-      throw new Error(`AI request failed: ${response.status}`);
+      const detail = await extractErrorDetail(response);
+      throw new Error(
+        detail
+          ? `AI request failed: ${response.status} — ${detail}`
+          : `AI request failed: ${response.status}`,
+      );
     }
 
     if (!response.body) {
@@ -301,7 +346,12 @@ export class FluxHttpTransport implements AiTransportPort {
     );
 
     if (!response.ok) {
-      throw new Error(`AI resume failed: ${response.status}`);
+      const detail = await extractErrorDetail(response);
+      throw new Error(
+        detail
+          ? `AI resume failed: ${response.status} — ${detail}`
+          : `AI resume failed: ${response.status}`,
+      );
     }
 
     if (!response.body) {

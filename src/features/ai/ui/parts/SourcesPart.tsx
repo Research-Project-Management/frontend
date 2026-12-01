@@ -1,7 +1,14 @@
 'use client';
 
-import React from 'react';
-import { ExternalLink, FileText, Quote, ShieldCheck } from 'lucide-react';
+import React, { useId, useMemo, useState } from 'react';
+import {
+  ArrowUpRight,
+  ChevronRight,
+  FileText,
+  Globe,
+  Quote,
+} from 'lucide-react';
+import { cn } from '@/shared/lib/utils';
 import {
   Popover,
   PopoverContent,
@@ -9,18 +16,9 @@ import {
 } from '@/shared/components/ui/popover';
 import type { SourceItem } from '../../types/message';
 import {
-  cleanSourceSnippet,
-  groupRagSources,
-  type GroupedExcerpt,
-  type GroupedRagSource,
+  buildCitationCatalog,
+  type CitationCatalog,
 } from './citations';
-
-export {
-  cleanSourceSnippet,
-  groupRagSources,
-  type GroupedExcerpt,
-  type GroupedRagSource,
-};
 
 function formatPageSuffix(pages: readonly number[]): string {
   if (pages.length === 0) return '';
@@ -28,123 +26,197 @@ function formatPageSuffix(pages: readonly number[]): string {
   return `p. ${pages.slice(0, 3).join(', ')} +${pages.length - 3}`;
 }
 
-export function SourcesPart({ sources }: { sources: SourceItem[] }) {
-  if (!sources || sources.length === 0) return null;
+export interface SourcesPartProps {
+  sources?: readonly SourceItem[];
+  catalog?: CitationCatalog;
+  defaultOpen?: boolean;
+  compact?: boolean;
+}
 
-  const seenUrls = new Set<string>();
-  const webSources = sources.filter((s) => {
-    const url = s.url?.trim();
-    if (!url || seenUrls.has(url)) return false;
-    seenUrls.add(url);
-    return true;
-  });
+export function SourcesPart({
+  sources,
+  catalog: providedCatalog,
+  defaultOpen = false,
+  compact = false,
+}: SourcesPartProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const listId = useId();
 
-  const ragSources = sources.filter((s) => !s.url && (s.source || s.title));
-  const groupedRag = groupRagSources(ragSources);
+  const catalog = useMemo(
+    () => providedCatalog ?? buildCitationCatalog(sources),
+    [providedCatalog, sources],
+  );
 
-  if (webSources.length === 0 && groupedRag.length === 0) return null;
+  if (catalog.entries.length === 0) return null;
 
-  const totalCount = webSources.length + groupedRag.length;
-  const verificationLabel =
-    groupedRag.length > 0 ? 'RAG Verified' : 'Citation Backed';
+  const totalCount = catalog.entries.length;
+  const HeaderIcon = catalog.hasWebSources ? Globe : FileText;
 
   return (
-    <div className="mt-2.5 pt-2 border-t border-border/40 select-none">
-      <div className="flex flex-wrap items-center gap-2 text-11 text-muted-foreground mb-1.5 font-medium">
-        <span>Sources ({totalCount})</span>
-        <span className="inline-flex items-center gap-1 bg-ai-subtle text-ai border border-ai-border rounded-sm px-1.5 h-5 text-11 font-medium leading-none">
-          <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
-          <span>{verificationLabel}</span>
+    <div className={cn('select-none', open ? 'mt-1 mb-2.5' : compact ? 'my-1' : 'my-1.5')}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        className={cn(
+          'inline-flex items-center gap-1.5 max-w-full text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md py-0.5 px-1.5 -ml-1.5 hover:bg-muted/50 group',
+          compact ? 'text-11' : 'text-xs',
+        )}
+      >
+        <HeaderIcon
+          className={cn(
+            'shrink-0 text-muted-foreground group-hover:text-foreground transition-colors',
+            compact ? 'size-3' : 'size-3.5',
+          )}
+          aria-hidden="true"
+        />
+        <span className="font-medium text-foreground/90 shrink-0 tabular-nums">
+          Read {totalCount} {totalCount === 1 ? 'source' : 'sources'}
         </span>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {webSources.map((s, i) => (
-          <a
-            key={s.id || s.url || i}
-            href={s.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={[s.authors, s.snippet].filter(Boolean).join('\n')}
-            className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-sm bg-secondary/75 text-foreground/80 border border-border/70 hover:bg-ai/10 hover:text-ai hover:border-ai/30 transition-colors max-w-55 truncate outline-none focus-visible:ring-1 focus-visible:ring-ai"
-          >
-            <ExternalLink className="size-2.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{s.title || s.url}</span>
-            {s.year && (
-              <span className="shrink-0 font-mono tabular-nums opacity-75">
-                {s.year}
-              </span>
-            )}
-          </a>
-        ))}
+        {!open && catalog.collapsedSummary && (
+          <span className="text-muted-foreground truncate max-w-[34ch]">
+            · {catalog.collapsedSummary}
+          </span>
+        )}
+        <ChevronRight
+          className={cn(
+            'text-muted-foreground/60 group-hover:text-muted-foreground transition-transform motion-reduce:transition-none shrink-0',
+            compact ? 'size-3' : 'size-3.5',
+            open && 'rotate-90',
+          )}
+          aria-hidden="true"
+        />
+      </button>
 
-        {groupedRag.map((group) => {
-          const pageSuffix = formatPageSuffix(group.pages);
-          return group.excerpts.length > 0 ? (
-            <Popover key={group.key}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-sm bg-secondary/75 text-foreground/80 border border-border/70 max-w-72 truncate cursor-pointer hover:bg-ai/10 hover:text-ai hover:border-ai/30 data-[state=open]:bg-ai/12 data-[state=open]:text-ai data-[state=open]:border-ai/35 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai"
+      {open && (
+        <div
+          id={listId}
+          className="mt-1 max-h-60 overflow-y-auto divide-y divide-border/50 pr-1"
+        >
+          {catalog.entries.map((entry) => {
+            if (entry.kind === 'web') {
+              return (
+                <a
+                  key={entry.key}
+                  href={entry.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-3 px-2 -mx-1 py-1.5 rounded-md text-xs text-foreground/85 hover:text-foreground hover:bg-muted/50 transition-colors min-w-0 outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
                 >
-                  <FileText className="size-2.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{group.label}</span>
-                  {pageSuffix && (
-                    <span className="shrink-0 tabular-nums text-11 opacity-75">
-                      {pageSuffix}
+                  <span className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground group-hover/src:bg-foreground/10 group-hover/src:text-foreground text-11 font-medium tabular-nums leading-none shrink-0 transition-colors">
+                      {entry.number}
                     </span>
-                  )}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                side="top"
-                align="start"
-                className="w-96 max-w-[90vw] p-0 overflow-hidden"
-              >
-                <div className="px-3 py-2 border-b border-border bg-secondary/60 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Quote className="size-3 text-ai shrink-0" aria-hidden="true" />
-                    <span className="text-xs font-semibold text-foreground/80 truncate">
-                      {group.label}
+                    <span className="truncate font-medium">{entry.title}</span>
+                  </span>
+                  <span className="flex items-center gap-1 shrink-0 text-11 text-muted-foreground">
+                    <span className="font-mono truncate max-w-[22ch]">
+                      {entry.origin}
                     </span>
-                  </div>
-                  {group.excerpts.length > 1 && (
-                    <span className="text-11 text-muted-foreground shrink-0 tabular-nums">
-                      {group.excerpts.length} excerpts
+                    {entry.year && (
+                      <span className="font-mono tabular-nums">
+                        · {entry.year}
+                      </span>
+                    )}
+                    <ArrowUpRight
+                      className="size-3 shrink-0 text-muted-foreground/60 group-hover/src:text-foreground transition-colors"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </a>
+              );
+            }
+
+            const pageSuffix = formatPageSuffix(entry.pages);
+            return entry.excerpts.length > 0 ? (
+              <Popover key={entry.key}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="w-full flex items-center justify-between gap-3 px-2 -mx-1 py-1.5 rounded-md text-xs text-left text-foreground/85 hover:text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/60 data-[state=open]:text-foreground transition-colors min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
+                  >
+                    <span className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground group-hover/src:bg-foreground/10 group-hover/src:text-foreground text-11 font-medium tabular-nums leading-none shrink-0 transition-colors">
+                        {entry.number}
+                      </span>
+                      <FileText
+                        className="size-3 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate font-medium">
+                        {entry.label}
+                      </span>
                     </span>
-                  )}
-                </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-border/60">
-                  {group.excerpts.map((excerpt, exIdx) => (
-                    <div key={exIdx} className="px-3 py-2.5 space-y-1">
-                      {excerpt.page !== undefined && (
-                        <p className="text-11 font-medium text-ai/80 tabular-nums">
-                          Page {excerpt.page}
-                        </p>
-                      )}
-                      <p className="text-xs leading-relaxed text-foreground/80 whitespace-pre-wrap break-words">
-                        {excerpt.snippet}
-                      </p>
+                    {pageSuffix && (
+                      <span className="shrink-0 font-mono tabular-nums text-11 text-muted-foreground">
+                        {pageSuffix}
+                      </span>
+                    )}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  side="bottom"
+                  align="start"
+                  className="w-96 max-w-[90vw] p-0 overflow-hidden"
+                >
+                  <div className="px-3 py-2 border-b border-border bg-secondary/40 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Quote
+                        className="size-3 text-muted-foreground shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="text-xs font-semibold text-foreground/85 truncate">
+                        {entry.label}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          ) : (
-            <span
-              key={group.key}
-              className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-sm bg-secondary/75 text-foreground/80 border border-border/70 max-w-72 truncate cursor-default"
-            >
-              <FileText className="size-2.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{group.label}</span>
-              {pageSuffix && (
-                <span className="shrink-0 tabular-nums text-11 opacity-75">
-                  {pageSuffix}
+                    {entry.excerpts.length > 1 && (
+                      <span className="text-11 text-muted-foreground shrink-0 tabular-nums">
+                        {entry.excerpts.length} excerpts
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-border/60">
+                    {entry.excerpts.map((excerpt, exIdx) => (
+                      <div key={exIdx} className="px-3 py-2.5 space-y-1">
+                        {excerpt.page !== undefined && (
+                          <p className="text-11 font-medium text-foreground/80 tabular-nums">
+                            Page {excerpt.page}
+                          </p>
+                        )}
+                        <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words">
+                          {excerpt.snippet}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <div
+                key={entry.key}
+                className="flex items-center justify-between gap-3 px-2 -mx-1 py-1.5 text-xs text-foreground/85 min-w-0"
+              >
+                <span className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground text-11 font-medium tabular-nums leading-none shrink-0">
+                    {entry.number}
+                  </span>
+                  <FileText
+                    className="size-3 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium">{entry.label}</span>
                 </span>
-              )}
-            </span>
-          );
-        })}
-      </div>
+                {pageSuffix && (
+                  <span className="shrink-0 font-mono tabular-nums text-11 text-muted-foreground">
+                    {pageSuffix}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

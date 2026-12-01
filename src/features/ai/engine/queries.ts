@@ -60,6 +60,31 @@ export function invalidateAiSessions(
   }
 }
 
+const WORKSPACE_MUTATION_QUERY_ROOTS = [
+  ['work-items'],
+  ['labels'],
+  ['project-labels'],
+  ['projects'],
+  ['project-overview'],
+  ['project-analytics'],
+  ['project-milestones'],
+  ['archived-items'],
+  ['library'],
+  ['pages'],
+] as const;
+
+/** Refresh active workspace views (Kanban, List, Timeline, Labels, Library, Pages) after AI undo/rewind. */
+export function invalidateWorkspaceAfterRevert(
+  queryClient?: QueryClient | null,
+  spaceId?: string | null,
+): void {
+  if (!queryClient) return;
+  for (const root of WORKSPACE_MUTATION_QUERY_ROOTS) {
+    void queryClient.invalidateQueries({ queryKey: [...root] });
+  }
+  invalidateAiSessions(queryClient, spaceId);
+}
+
 export function useAiSessions(spaceId?: string | null) {
   const normalized = normalizeSpaceId(spaceId) ?? null;
   return useQuery<ChatSession[]>({

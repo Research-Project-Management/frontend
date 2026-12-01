@@ -25,27 +25,21 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
     output: { ok: true, patch_count: 1 },
   };
 
-  it('flattens single tool calls without redundant "1 step" accordion header', () => {
+  it('flattens single tool calls with past-tense completion label', () => {
     const items: TracePartData[] = [singleToolDone];
     render(<ToolTraceGroup items={items} />);
 
-    // Should NOT have an accordion button with "1 step"
     expect(screen.queryByText(/1 step/i)).toBeNull();
-
-    // Directly shows the tool label and context
-    expect(screen.getByText('Proposing Edit')).toBeDefined();
+    expect(screen.getByText('Proposed edit')).toBeDefined();
     expect(
       screen.getByText(
         '· Remove placeholder abstract section and update introduction',
       ),
     ).toBeDefined();
-
-    // Status icon indicates completion
     expect(screen.getByLabelText('Completed')).toBeDefined();
   });
 
   it('toggles inspector details and copies payload in single tool view', () => {
-    // Mock navigator.clipboard
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, {
       clipboard: {
@@ -55,20 +49,18 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
 
     render(<ToolPart part={singleToolDone} />);
 
-    // By default, inspector JSON is hidden
     expect(screen.queryByText('Call: propose_edit')).toBeNull();
 
-    // Click Details button
     const detailsBtn = screen.getByRole('button', { name: /details/i });
     fireEvent.click(detailsBtn);
 
-    // Inspector should now be visible
     expect(screen.getByText('Call: propose_edit')).toBeDefined();
     expect(screen.getByText('Input:')).toBeDefined();
     expect(screen.getByText('Output:')).toBeDefined();
-    expect(screen.getAllByText(/Remove placeholder abstract section/)).toHaveLength(2);
+    expect(
+      screen.getAllByText(/Remove placeholder abstract section/),
+    ).toHaveLength(2);
 
-    // Click Copy JSON
     const copyBtn = screen.getByRole('button', { name: /copy json/i });
     fireEvent.click(copyBtn);
 
@@ -78,13 +70,12 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
     expect(copiedPayload.status).toBe('done');
     expect(copiedPayload.output.patch_count).toBe(1);
 
-    // Click Hide
     const hideBtn = screen.getByRole('button', { name: /hide/i });
     fireEvent.click(hideBtn);
     expect(screen.queryByText('Call: propose_edit')).toBeNull();
   });
 
-  it('renders accordion summary when there are multiple tool calls', () => {
+  it('renders accordion summary with preview when collapsed and past-tense steps when expanded', () => {
     const multiTools: TracePartData[] = [
       {
         type: 'tool',
@@ -106,20 +97,106 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
 
     render(<ToolTraceGroup items={multiTools} />);
 
-    // Shows multi-step summary button
     const summaryBtn = screen.getByRole('button', {
       name: /2 steps completed/i,
     });
     expect(summaryBtn).toBeDefined();
+    expect(screen.getByText('· Listed files, Proposed edit')).toBeDefined();
 
-    // Expanded by default or collapsed when finished
-    // Both steps become visible when expanded
     fireEvent.click(summaryBtn);
-    expect(screen.getByText('Listing Files')).toBeDefined();
-    expect(screen.getByText('Proposing Edit')).toBeDefined();
+    expect(screen.getByText('Listed files')).toBeDefined();
+    expect(screen.getByText('· 1 file')).toBeDefined();
+    expect(screen.getByText('Proposed edit')).toBeDefined();
   });
 
-  it('displays executing spinner when tool is in calling state', () => {
+  it('groups consecutive label creations inline and surfaces work-item identifier + assigned labels', () => {
+    const batchTools: TracePartData[] = [
+      {
+        type: 'tool',
+        toolCallId: 'lbl-1',
+        toolName: 'create_label',
+        status: 'done',
+        input: { name: 'ML' },
+        output: { id: 'l1', name: 'ML' },
+      },
+      {
+        type: 'tool',
+        toolCallId: 'lbl-2',
+        toolName: 'create_label',
+        status: 'done',
+        input: { name: 'research' },
+        output: { id: 'l2', name: 'research' },
+      },
+      {
+        type: 'tool',
+        toolCallId: 'lbl-3',
+        toolName: 'create_label',
+        status: 'done',
+        input: { name: 'implementation' },
+        output: { id: 'l3', name: 'implementation' },
+      },
+      {
+        type: 'tool',
+        toolCallId: 'wi-1',
+        toolName: 'create_work_item',
+        status: 'done',
+        input: {
+          title: 'Literature Review on Recent ML Advances',
+          labels: ['ML', 'research'],
+          priority: 'high',
+        },
+        output: {
+          work_item: {
+            id: 'w1',
+            identifier: 'FLUX-28',
+            title: 'Literature Review on Recent ML Advances',
+          },
+        },
+      },
+      {
+        type: 'tool',
+        toolCallId: 'wi-2',
+        toolName: 'create_work_item',
+        status: 'done',
+        input: {
+          title: 'Model Architecture Design',
+          labels: [],
+        },
+        output: {
+          work_item: {
+            id: 'w2',
+            identifier: 'FLUX-29',
+            title: 'Model Architecture Design',
+          },
+        },
+      },
+    ];
+
+    render(<ToolTraceGroup items={batchTools} />);
+
+    const summaryBtn = screen.getByRole('button', {
+      name: /5 steps completed/i,
+    });
+    expect(
+      screen.getByText('· Created 3 labels, Created 2 work items'),
+    ).toBeDefined();
+
+    fireEvent.click(summaryBtn);
+
+    // 3 label calls collapsed into 1 inline row
+    expect(screen.getByText('Created 3 labels')).toBeDefined();
+    expect(screen.getByText('· ML, research, implementation')).toBeDefined();
+
+    // 2 work item calls grouped under 1 shared header with identifier + label chips
+    expect(screen.getByText('Created 2 work items')).toBeDefined();
+    expect(screen.getByText('FLUX-28')).toBeDefined();
+    expect(screen.getByText('FLUX-29')).toBeDefined();
+    expect(screen.getByText('ML')).toBeDefined();
+    expect(screen.getByText('research')).toBeDefined();
+    expect(screen.getByText('· High')).toBeDefined();
+  });
+
+  it('displays progressive present-tense label and spinner while calling', () => {
     const runningTool: ToolPartData = {
       type: 'tool',
       toolCallId: 'call-run',
@@ -131,7 +208,7 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
     render(<ToolTraceGroup items={[runningTool]} isStreaming={true} />);
 
     expect(screen.getByLabelText('Executing')).toBeDefined();
-    expect(screen.getByText('Searching Pages')).toBeDefined();
+    expect(screen.getByText('Searching pages')).toBeDefined();
     expect(screen.getByText('· quantum electrodynamics')).toBeDefined();
   });
 
@@ -149,9 +226,7 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
 
     expect(screen.getByLabelText('Failed')).toBeDefined();
     expect(
-      screen.getByText(
-        'LaTeX syntax error at line 42: unclosed delimiter',
-      ),
+      screen.getByText('LaTeX syntax error at line 42: unclosed delimiter'),
     ).toBeDefined();
   });
 

@@ -8,29 +8,28 @@ import React, {
   useState,
 } from 'react';
 import {
-  AlertCircle,
   ArrowDown,
   CornerDownRight,
   Loader2,
-  RotateCcw,
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
-import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { loadCollectionSources } from '../../context/library';
 import type { ContextTab } from '../../context/source.port';
 import { useActiveAiSpace } from '../../context/space';
 import { buildTurnPayload } from '../../context/turn-payload';
 import { useTurnContext } from '../../context/use-context';
-import { aiNotify, formatAiError } from '../../engine/notify';
+import { aiNotify } from '../../engine/notify';
 import { useAiUIStore } from '../../engine/shell';
+import { collectRevertSpanFromIndex } from '../../engine/turn-rewind';
 import { useAiThread } from '../../engine/use-thread';
+import { useUndoToMessage } from '../../engine/use-undo-message';
 import type { HitlDecision } from '../../types/message';
 import { Composer } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
 import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts } from '../parts/MessageParts';
-import { RewindMenu } from '../parts/RewindMenu';
+import { StreamErrorCard } from '../parts/StreamErrorCard';
 
 const WORKSPACE_SUGGESTIONS = [
   {
@@ -68,7 +67,14 @@ export function ChatPage() {
   const collectionId = searchParams.get('collectionId') || undefined;
 
   const [assignedChatId, setAssignedChatId] = useState<string | null>(null);
-  const effectiveChatId = routeChatId ?? assignedChatId;
+  const [clearedRouteChat, setClearedRouteChat] = useState(false);
+  const effectiveChatId = clearedRouteChat
+    ? assignedChatId
+    : (routeChatId ?? assignedChatId);
+
+  useEffect(() => {
+    setClearedRouteChat(false);
+  }, [routeChatId]);
 
   useEffect(() => {
     if (pathname === '/ai') {
@@ -80,6 +86,14 @@ export function ChatPage() {
   const { spaceId: workspaceSpaceId } = useActiveAiSpace(initialProject);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
+  const [isComposerFocused, setIsComposerFocused] = useState(false);
+  const [promptToFill, setPromptToFill] = useState(initialQ ?? '');
+  const [draftRevision, setDraftRevision] = useState(0);
+
+  const handleRestorePrompt = useCallback((prompt: string) => {
+    setPromptToFill(prompt);
+    setDraftRevision((rev) => rev + 1);
+  }, []);
 
   const thread = useAiThread({
     threadKey: effectiveChatId || 'draft:workspace',
@@ -95,6 +109,24 @@ export function ChatPage() {
   });
 
   const effectiveSpaceId = thread.spaceId ?? workspaceSpaceId;
+
+  const handleSessionReset = useCallback(() => {
+    setAssignedChatId(null);
+    setClearedRouteChat(true);
+    if (typeof window !== 'undefined' && pathname !== '/ai') {
+      window.history.replaceState(null, '', '/ai');
+    }
+  }, [pathname]);
+
+  const handleUndoMessage = useUndoToMessage({
+    messages: thread.messages,
+    chatId: effectiveChatId,
+    spaceId: effectiveSpaceId,
+    trimMessages: thread.trimMessages,
+    resetThread: thread.reset,
+    onSessionReset: handleSessionReset,
+    onRestorePrompt: handleRestorePrompt,
+  });
 
   const turnCtx = useTurnContext({ spaceId: effectiveSpaceId });
 
@@ -211,15 +243,30 @@ export function ChatPage() {
             !isSidebarOpen ? 'pt-12 lg:pt-8' : 'pt-8',
           )}
         >
-          <h1 className="text-24 sm:text-28 font-semibold tracking-tight text-foreground text-center mb-8">
+          <CompanionHero
+            size="welcome"
+            active={isComposerFocused}
+            className="mb-3.5"
+          />
+
+          <h1 className="text-24 sm:text-28 font-semibold tracking-tight text-foreground text-center mb-6">
             What can I do for you?
           </h1>
 
-          <div className="w-full max-w-2xl">
+          <div
+            className="w-full max-w-2xl"
+            onFocusCapture={() => setIsComposerFocused(true)}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsComposerFocused(false);
+              }
+            }}
+          >
             <Composer
               variant="workspace"
               placeholder="Ask about your project, library papers, or drafts…"
-              initialValue={initialQ}
+              initialValue={promptToFill}
+              draftRevision={draftRevision}
               sources={turnCtx.sources}
               uploadingFiles={turnCtx.uploadingFiles}
               isUploading={turnCtx.isUploading}
@@ -280,21 +327,6 @@ export function ChatPage() {
 
   return (
     <div className="h-full flex flex-col relative">
-      {effectiveChatId && thread.messages.length >= 2 && (
-        <div
-          className={cn(
-            'flex items-center justify-end px-4 sm:px-6 pt-2',
-            !isSidebarOpen && 'pl-14',
-          )}
-        >
-          <RewindMenu
-            chatId={effectiveChatId}
-            spaceId={effectiveSpaceId}
-            disabled={thread.isStreaming}
-            onRewound={(msgCount) => thread.trimMessages(msgCount)}
-          />
-        </div>
-      )}
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
@@ -323,11 +355,22 @@ export function ChatPage() {
           >
             {thread.messages.map((msg, i) => {
               const isLast = i === thread.messages.length - 1;
+              const affectedMutationCount =
+                msg.role === 'user'
+                  ? collectRevertSpanFromIndex(thread.messages, i).mutationCount
+                  : 0;
               return (
                 <MessageParts
                   key={msg.id || i}
                   message={msg}
                   isStreaming={isLast && thread.isStreaming && msg.role === 'assistant'}
+                  affectedMutationCount={affectedMutationCount}
+                  onUndoMessage={
+                    msg.role === 'user'
+                      ? (revertWorkspaceChanges) =>
+                          handleUndoMessage(i, revertWorkspaceChanges)
+                      : undefined
+                  }
                   onResumeHitl={handleResumeHitl}
                 />
               );
@@ -345,27 +388,12 @@ export function ChatPage() {
             )}
 
             {thread.error && (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
-                <div className="flex items-center gap-2 min-w-0">
-                  <AlertCircle className="size-4 shrink-0" />
-                  <span className="truncate">
-                    {formatAiError(
-                      thread.error,
-                      'Could not get a response — try again.',
-                    )}
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={handleRetry}
-                  className="h-7 px-2.5 gap-1 border-destructive/30 text-destructive hover:bg-destructive/15 shrink-0"
-                >
-                  <RotateCcw className="size-3" />
-                  <span>Retry</span>
-                </Button>
-              </div>
+              <StreamErrorCard
+                error={thread.error}
+                disabled={thread.isStreaming}
+                onRetry={handleRetry}
+                onDismiss={thread.clearError}
+              />
             )}
 
             <div ref={messagesEndRef} />
@@ -390,6 +418,8 @@ export function ChatPage() {
         <Composer
           variant="workspace"
           placeholder="Ask about your project, library papers, or drafts…"
+          initialValue={promptToFill}
+          draftRevision={draftRevision}
           sources={turnCtx.sources}
           uploadingFiles={turnCtx.uploadingFiles}
           isUploading={turnCtx.isUploading}

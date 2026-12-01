@@ -153,9 +153,13 @@ export interface EditorPatchesWidget {
 }
 
 export interface RevertibleTurnItem {
-  tool: string;
+  mutation_id?: string;
+  tool?: string;
+  entity_type?: string;
   entity_id: string;
   label?: string;
+  summary?: string;
+  agent?: string;
 }
 
 export interface RevertibleTurnWidget {

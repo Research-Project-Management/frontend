@@ -1,18 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Check, Database } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { cn } from '@/shared/lib/utils';
 import type { ContextTab, SourceEntry } from '../../context/source.port';
 import { LibraryTab } from './LibraryTab';
-import { UploadedTab } from './UploadedTab';
 
 export interface ContextPickerProps {
   open: boolean;
@@ -23,32 +21,20 @@ export interface ContextPickerProps {
   onSelect: (entries: SourceEntry[]) => void;
 }
 
-const TABS: ReadonlyArray<{
-  id: ContextTab;
-  label: string;
-  icon: typeof BookOpen;
-}> = [
-  { id: 'library', label: 'Library papers', icon: BookOpen },
-  { id: 'uploaded', label: 'Uploaded files', icon: Database },
-];
-
 export function ContextPicker({
   open,
   onOpenChange,
   spaceId = null,
-  initialTab = 'library',
   selectedIds,
   onSelect,
 }: ContextPickerProps) {
-  const [activeTab, setActiveTab] = useState<ContextTab>(initialTab);
   const [pending, setPending] = useState<Map<string, SourceEntry>>(new Map());
 
   useEffect(() => {
     if (open) {
-      setActiveTab(initialTab);
       setPending(new Map());
     }
-  }, [open, initialTab]);
+  }, [open]);
 
   const toggleEntry = useCallback((entry: SourceEntry) => {
     setPending((prev) => {
@@ -71,16 +57,6 @@ export function ContextPicker({
     [onSelect, onOpenChange],
   );
 
-  const handleUploadedEntries = useCallback((entries: SourceEntry[]) => {
-    setPending((prev) => {
-      const next = new Map(prev);
-      for (const e of entries) {
-        next.set(e.id, e);
-      }
-      return next;
-    });
-  }, []);
-
   const handleConfirm = () => {
     if (pending.size > 0) {
       onSelect(Array.from(pending.values()));
@@ -91,65 +67,31 @@ export function ContextPicker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-3xl h-[80dvh] max-h-[680px] flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-5 pt-4 pb-0 border-b border-border shrink-0">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-3xl h-[80dvh] max-h-[640px] flex flex-col p-0 gap-0 overflow-hidden">
+        <DialogHeader className="px-5 py-3.5 border-b border-border shrink-0">
           <DialogTitle className="text-15 font-semibold text-foreground">
-            Attach sources
+            Attach from library
           </DialogTitle>
-
-          <div className="flex items-center gap-4 pt-2.5 -mb-px">
-            {TABS.map((tab) => {
-              const TabIcon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    'flex items-center gap-2 pb-2 text-13 font-medium border-b-2 transition-colors cursor-pointer',
-                    isActive
-                      ? 'border-primary text-foreground'
-                      : 'border-transparent text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <TabIcon className="size-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <DialogDescription className="sr-only">
+            Select items from your library to attach as context.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {open && activeTab === 'library' && (
+          {open && (
             <LibraryTab
               spaceId={spaceId}
               pending={pending}
               selectedIds={selectedIds}
               onToggle={toggleEntry}
               onQuickAttach={handleQuickAttach}
-              onAttachMany={handleUploadedEntries}
-            />
-          )}
-
-          {open && activeTab === 'uploaded' && (
-            <UploadedTab
-              spaceId={spaceId}
-              pending={pending}
-              selectedIds={selectedIds}
-              onToggle={toggleEntry}
-              onQuickAttach={handleQuickAttach}
-              onUploadedEntries={handleUploadedEntries}
             />
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-border flex items-center justify-between bg-muted/20 shrink-0">
-          <span className="text-12 text-muted-foreground">
-            {pending.size > 0
-              ? `${pending.size} ${pending.size === 1 ? 'source' : 'sources'} selected`
-              : 'Select papers or uploaded files to attach'}
+        <div className="px-5 py-3 border-t border-border flex items-center justify-between bg-background shrink-0">
+          <span className="text-12 text-muted-foreground tabular-nums">
+            {pending.size > 0 ? `${pending.size} selected` : ''}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -157,6 +99,7 @@ export function ContextPicker({
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
+              className="h-8 text-12"
             >
               Cancel
             </Button>
@@ -165,10 +108,9 @@ export function ContextPicker({
               size="sm"
               disabled={pending.size === 0}
               onClick={handleConfirm}
-              className="bg-ai text-ai-foreground hover:bg-ai-hover gap-1.5"
+              className="h-8 text-12 bg-primary text-primary-foreground hover:bg-primary-hover"
             >
-              <Check className="size-3.5" />
-              <span>Attach {pending.size > 0 ? `(${pending.size})` : ''}</span>
+              Attach
             </Button>
           </div>
         </div>

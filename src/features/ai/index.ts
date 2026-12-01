@@ -42,6 +42,7 @@ export { aiNotify } from './engine/notify';
 export { threadPool } from './engine/pool';
 export { useAiCompanionStore, useAiUIStore } from './engine/shell';
 export { useAiThread } from './engine/use-thread';
+export { useUndoToMessage } from './engine/use-undo-message';
 
 export type { ContextTab, SourceEntry, SourceType } from './context/source.port';
 export { useActiveAiSpace } from './context/space';

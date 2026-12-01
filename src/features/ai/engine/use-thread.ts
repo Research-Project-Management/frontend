@@ -193,6 +193,10 @@ export function useAiThread({
     await engine.retry();
   }, [engine]);
 
+  const clearError = useCallback(() => {
+    engine.clearError();
+  }, [engine]);
+
   const reset = useCallback(
     (options?: { keepMeta?: boolean }) => {
       hydratedKeyRef.current = null;
@@ -218,6 +222,7 @@ export function useAiThread({
     resume,
     stop,
     retry,
+    clearError,
     reset,
     trimMessages,
   };

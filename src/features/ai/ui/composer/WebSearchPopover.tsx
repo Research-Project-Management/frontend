@@ -134,16 +134,6 @@ export function WebSearchPopover({
             !enabled && 'opacity-60',
           )}
         >
-          <div className="space-y-0.5">
-            <p className="text-11 font-medium text-foreground">
-              Filter by domain (optional)
-            </p>
-            <p className="text-10 text-muted-foreground">
-              {sites.length === 0
-                ? 'Searching all web and academic sources'
-                : `Restricted to ${sites.length} ${sites.length === 1 ? 'domain' : 'domains'}`}
-            </p>
-          </div>
           <div className="flex flex-wrap gap-1">
             {PRESET_ACADEMIC_SITES.map((preset) => {
               const active = sites.includes(preset.domain);

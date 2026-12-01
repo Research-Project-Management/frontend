@@ -2,18 +2,16 @@
 
 import React from 'react';
 import {
-  AlertCircle,
   CornerDownRight,
   Loader2,
-  RotateCcw,
 } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { formatAiError } from '../../engine/notify';
+import { collectRevertSpanFromIndex } from '../../engine/turn-rewind';
 import type { EditorPatchItem, FluxMessage, HitlDecision } from '../../types/message';
 import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts, type MessageCodeActions } from '../parts/MessageParts';
+import { StreamErrorCard } from '../parts/StreamErrorCard';
 
 export interface CompanionSuggestionItem {
   id: string;
@@ -85,6 +83,11 @@ export interface CompanionMessagesProps {
   onSelectPrompt: (prompt: string) => void;
   onResumeHitl: (decisions: HitlDecision[]) => void;
   onRetry: () => void;
+  onDismissError?: () => void;
+  onUndoMessage?: (
+    messageIndex: number,
+    revertWorkspaceChanges?: boolean,
+  ) => Promise<boolean | void> | void;
   isReaderContext?: boolean;
   suggestions?: readonly CompanionSuggestionItem[];
   suggestionsTitle?: string;
@@ -104,6 +107,8 @@ export const CompanionMessages = React.memo(function CompanionMessages({
   onSelectPrompt,
   onResumeHitl,
   onRetry,
+  onDismissError,
+  onUndoMessage,
   isReaderContext = false,
   suggestions,
   suggestionsTitle,
@@ -228,12 +233,23 @@ export const CompanionMessages = React.memo(function CompanionMessages({
         <>
           {messages.map((msg, i) => {
             const isLast = i === messages.length - 1;
+            const affectedMutationCount =
+              msg.role === 'user' && onUndoMessage
+                ? collectRevertSpanFromIndex(messages, i).mutationCount
+                : 0;
             return (
               <MessageParts
                 key={msg.id || i}
                 message={msg}
                 compact
                 isStreaming={isLast && isStreaming && msg.role === 'assistant'}
+                affectedMutationCount={affectedMutationCount}
+                onUndoMessage={
+                  msg.role === 'user' && onUndoMessage
+                    ? (revertWorkspaceChanges) =>
+                        onUndoMessage(i, revertWorkspaceChanges)
+                    : undefined
+                }
                 onResumeHitl={onResumeHitl}
                 onReviewEditorPatch={onReviewEditorPatch}
                 onApplyAllEditorPatches={onApplyAllEditorPatches}
@@ -261,27 +277,13 @@ export const CompanionMessages = React.memo(function CompanionMessages({
           )}
 
           {error && (
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-11 text-destructive"
-            >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  {formatAiError(error, 'Could not get a response — try again.')}
-                </span>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={onRetry}
-                className="relative before:absolute before:-inset-2 md:before:hidden h-6 px-2 text-11 gap-1 border-destructive/30 text-destructive hover:bg-destructive/15 shrink-0"
-              >
-                <RotateCcw className="size-3" aria-hidden="true" />
-                <span>Retry</span>
-              </Button>
-            </div>
+            <StreamErrorCard
+              error={error}
+              compact
+              disabled={isStreaming}
+              onRetry={onRetry}
+              onDismiss={onDismissError}
+            />
           )}
 
           <div ref={messagesEndRef} />

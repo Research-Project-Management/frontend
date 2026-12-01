@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { History, Loader2, RotateCcw } from 'lucide-react';
 import {
   Popover,
@@ -8,7 +9,12 @@ import {
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
 import { formatAiError } from '../../engine/notify';
-import { fluxTransport } from '../../engine/queries';
+import {
+  fluxTransport,
+  invalidateWorkspaceAfterRevert,
+} from '../../engine/queries';
+import { collectRevertSpanFromIndex } from '../../engine/turn-rewind';
+import type { FluxMessage } from '../../types/message';
 
 export interface RewindCheckpointItem {
   checkpoint_id: string;
@@ -23,6 +29,7 @@ export interface RewindCheckpointItem {
 export interface RewindMenuProps {
   chatId: string;
   spaceId?: string | null;
+  messages?: readonly FluxMessage[];
   disabled?: boolean;
   onRewound?: (messageCount: number) => void;
 }
@@ -45,9 +52,11 @@ function dedupeByTurnBoundary(
 export function RewindMenu({
   chatId,
   spaceId,
+  messages,
   disabled = false,
   onRewound,
 }: RewindMenuProps) {
+  const queryClient = useContext(QueryClientContext);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rewindingId, setRewindingId] = useState<string | null>(null);
@@ -80,11 +89,26 @@ export function RewindMenu({
     setRewindingId(ckpt.checkpoint_id);
     setErrorMsg('');
     try {
-      const res = await fluxTransport.rewindThread(
-        chatId,
-        ckpt.checkpoint_id,
-        spaceId,
-      );
+      const span = messages
+        ? collectRevertSpanFromIndex(messages, ckpt.message_count)
+        : null;
+      const traceIds =
+        span && span.traceIds.length > 0 ? [...span.traceIds] : undefined;
+      const res = traceIds
+        ? await fluxTransport.rewindThread(
+            chatId,
+            ckpt.checkpoint_id,
+            spaceId,
+            traceIds,
+          )
+        : await fluxTransport.rewindThread(
+            chatId,
+            ckpt.checkpoint_id,
+            spaceId,
+          );
+      if (traceIds?.length || res.reverted_count > 0) {
+        invalidateWorkspaceAfterRevert(queryClient, spaceId);
+      }
       setOpen(false);
       onRewound?.(res.message_count);
     } catch (err: unknown) {

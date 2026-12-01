@@ -30,6 +30,7 @@ import { useTurnContext } from '../../context/use-context';
 import { threadPool } from '../../engine/pool';
 import { useAiCompanionStore } from '../../engine/shell';
 import { useAiThread } from '../../engine/use-thread';
+import { useUndoToMessage } from '../../engine/use-undo-message';
 import type { HitlDecision } from '../../types/message';
 import { Composer, MAX_READER_SCOPE_DOCS } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
@@ -92,6 +93,16 @@ function CompanionDrawerInner() {
   );
 
   const { spaceId: activeSpaceId } = useActiveAiSpace();
+  const prevSpaceIdRef = useRef<string | null>(activeSpaceId);
+  useEffect(() => {
+    if (prevSpaceIdRef.current !== activeSpaceId) {
+      prevSpaceIdRef.current = activeSpaceId;
+      if (activeChatId) {
+        setActiveChatId(null);
+      }
+    }
+  }, [activeSpaceId, activeChatId, setActiveChatId]);
+
   const [selectedReaderPaperIds, setSelectedReaderPaperIds] = useState<string[]>(
     () => (readerPaper?.id ? [readerPaper.id] : []),
   );
@@ -193,7 +204,17 @@ function CompanionDrawerInner() {
     setPendingPrompt,
   });
 
-  const { resume: resumeThread, retry: retryThread } = thread;
+  const { resume: resumeThread, retry: retryThread, clearError } = thread;
+
+  const handleUndoMessage = useUndoToMessage({
+    messages: thread.messages,
+    chatId: activeChatId,
+    spaceId: activeSpaceId,
+    trimMessages: thread.trimMessages,
+    resetThread: thread.reset,
+    onSessionReset: () => setActiveChatId(null),
+    onRestorePrompt: handleSelectPrompt,
+  });
 
   const handleResumeHitl = useCallback(
     (decisions: HitlDecision[]) => {
@@ -479,6 +500,8 @@ function CompanionDrawerInner() {
                 onSelectPrompt={handleSelectPrompt}
                 onResumeHitl={handleResumeHitl}
                 onRetry={handleRetry}
+                onDismissError={clearError}
+                onUndoMessage={handleUndoMessage}
                 isReaderContext={isPaperReader}
               />
 

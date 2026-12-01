@@ -62,7 +62,6 @@ export function Topbar({
   onPropertyToggle,
   displayOpen = false,
   onDisplayOpenChange,
-  onOpenAnalytics,
   onAddItem,
   isReadOnly = false,
   className,
@@ -205,18 +204,6 @@ export function Topbar({
           onOpenChange={onDisplayOpenChange || (() => {})}
         />
       )}
-
-      {/* 4. Analytics Button */}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onOpenAnalytics}
-        className="relative h-8 px-3 text-13 font-medium bg-background text-foreground hover:bg-muted rounded-md border border-border shadow-none cursor-pointer transition-colors shrink-0 focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-        aria-label="Analytics"
-      >
-        <span>Analytics</span>
-      </Button>
     </>
   );
 

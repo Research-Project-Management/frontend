@@ -28,10 +28,10 @@ export function HeroCta() {
         <ArrowRight className='size-3.5 transition-transform group-hover:translate-x-0.5 shrink-0' aria-hidden='true' />
       </Link>
       <Link
-        href={isAuthenticated ? '/projects' : '/login'}
+        href={isAuthenticated ? '/library' : '/login'}
         className='flex h-9 max-md:h-11 items-center justify-center rounded-md border border-border bg-card shadow-hairline px-4 text-13 font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
       >
-        {isAuthenticated ? 'Open projects' : 'Sign in'}
+        {isAuthenticated ? 'Open library' : 'Sign in'}
       </Link>
     </div>
   );

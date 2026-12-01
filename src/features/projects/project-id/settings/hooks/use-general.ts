@@ -209,7 +209,7 @@ export function useGeneral(projectId: string) {
       { projectId },
       {
         onSuccess: () => {
-          router.push('/projects');
+          router.push('/home');
         },
       },
     );

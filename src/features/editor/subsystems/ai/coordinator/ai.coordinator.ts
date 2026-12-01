@@ -442,7 +442,7 @@ export class AiCoordinator {
       replacement,
       makeId: () => makeDiffId(),
       options,
-      hasEngineProposalSupport: Boolean(engine?.proposeDiff),
+      hasEngineProposalSupport: typeof engine?.proposeDiff === 'function',
       isTargetingActive,
       fileId,
       selectionOffsets: engine?.getSelectionOffsets?.() ?? null,

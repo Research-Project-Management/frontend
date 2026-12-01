@@ -1,3 +1,5 @@
+'use client';
+
 import { useSyncExternalStore } from 'react';
 
 type NetworkListener = (isOnline: boolean) => void;
@@ -9,7 +11,7 @@ const handleOnline = () => {
   for (const listener of Array.from(listeners)) {
     try {
       listener(true);
-    } catch {
+    } catch (_err) {
       // Isolate listener errors
     }
   }
@@ -19,7 +21,7 @@ const handleOffline = () => {
   for (const listener of Array.from(listeners)) {
     try {
       listener(false);
-    } catch {
+    } catch (_err) {
       // Isolate listener errors
     }
   }

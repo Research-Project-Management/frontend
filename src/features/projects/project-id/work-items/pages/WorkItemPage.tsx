@@ -164,7 +164,6 @@ export function WorkItemPage({
     dueDateFilter,
     displayOptions,
     displayOpen,
-    analyticsOpen,
     totalActiveFilters,
     filteredItems,
     assignees,
@@ -194,7 +193,6 @@ export function WorkItemPage({
     setDisplayOptions,
     updateDisplayProperty,
     setDisplayOpen,
-    setAnalyticsOpen,
   } = topbarActions;
 
   // ── 4. Dynamic GroupBy & Column Bucketing Adapter ───────────────────────────
@@ -627,7 +625,6 @@ export function WorkItemPage({
         onPropertyToggle={updateDisplayProperty}
         displayOpen={displayOpen}
         onDisplayOpenChange={setDisplayOpen}
-        onOpenAnalytics={() => setAnalyticsOpen(true)}
         onAddItem={() => setModal({ type: 'create' })}
         isLoading={isLoading}
         isReadOnly={isReadOnly}
@@ -773,10 +770,6 @@ export function WorkItemPage({
             handleDuplicateCard(activeModal.item);
           }
         }}
-        isAnalyticsOpen={analyticsOpen}
-        onCloseAnalytics={() => setAnalyticsOpen(false)}
-        analyticsItems={activeFilteredItems}
-        analyticsAssignees={assignees}
       />
     </div>
   );

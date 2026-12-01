@@ -23,13 +23,6 @@ const DetailModal = dynamic(
     ),
   { ssr: false }
 );
-const AnalyticsDrawer = dynamic(
-  () =>
-    import(
-      '@/features/projects/project-id/work-items/components/AnalyticsDrawer'
-    ).then((m) => m.AnalyticsDrawer),
-  { ssr: false }
-);
 
 export type { ModalState, ModalsProps, DeleteModalProps };
 
@@ -72,11 +65,6 @@ export function Modals({
   onDeleteItem,
   onConfirmDelete,
   onDuplicateItem,
-  isAnalyticsOpen,
-  onCloseAnalytics,
-  analyticsItems,
-  analyticsAssignees,
-  projectId,
 }: ModalsProps) {
   const handleModalOpenChange = (open: boolean) => {
     if (!open) onCloseModal();
@@ -84,18 +72,6 @@ export function Modals({
 
   return (
     <>
-      {isAnalyticsOpen && (
-        <AnalyticsDrawer
-          isOpen={isAnalyticsOpen}
-          onClose={onCloseAnalytics}
-          project={project || undefined}
-          projectId={projectId}
-          items={analyticsItems}
-          columns={columns}
-          assignees={analyticsAssignees}
-        />
-      )}
-
       {modal.type === 'create' && (
         <CreateModal
           open={true}

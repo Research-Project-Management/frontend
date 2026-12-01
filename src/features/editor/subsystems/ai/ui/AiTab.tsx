@@ -13,6 +13,7 @@ import {
   useAiCompanionStore,
   useAiThread,
   useTurnContext,
+  useUndoToMessage,
   type CompanionSuggestionItem,
   type ContextTab,
   type EditorPatchItem,
@@ -111,6 +112,18 @@ export default function AiTab() {
 
   const [promptToFill, setPromptToFill] = useState('');
   const [draftRevision, setDraftRevision] = useState(0);
+  const handleUndoMessage = useUndoToMessage({
+    messages: thread.messages,
+    chatId: activeChatId,
+    spaceId: effectiveSpaceId,
+    trimMessages: thread.trimMessages,
+    resetThread: thread.reset,
+    onSessionReset: () => setActiveChatId(null),
+    onRestorePrompt: useCallback((p: string) => {
+      setPromptToFill(p);
+      setDraftRevision((rev) => rev + 1);
+    }, []),
+  });
   const [selectionContext, setSelectionContext] = useState<string | null>(null);
   const [selectionFileId, setSelectionFileId] = useState<string | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
@@ -674,6 +687,8 @@ export default function AiTab() {
                 void thread.resume(decisions, effectiveSpaceId)
               }
               onRetry={() => void thread.retry()}
+              onDismissError={thread.clearError}
+              onUndoMessage={handleUndoMessage}
               onReviewEditorPatch={reviewEditorPatch}
               onApplyAllEditorPatches={applyAllEditorPatches}
               codeActions={codeActions}

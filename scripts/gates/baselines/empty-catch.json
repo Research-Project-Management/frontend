@@ -3,78 +3,8 @@
     "07feee9faddb957c": 1,
     "c17a2c57b5baf0e8": 1
   },
-  "src/features/ai/transport/flux.ts": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/ai/ui/parts/citations.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
   "src/features/auth/services/auth.service.ts": {
     "07feee9faddb957c": 2
-  },
-  "src/features/editor/core/bus/engine-registry.ts": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/editor/core/coordinator/session-persistence.strategy.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/core/engine/extensions/latex-visual-floats.cache.ts": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/editor/core/store/editor-tabs-storage.adapter.ts": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/editor/core/surface/codemirror-state-factory.ts": {
-    "c17a2c57b5baf0e8": 3
-  },
-  "src/features/editor/sdk/realtime/cross-tab.ts": {
-    "07feee9faddb957c": 3,
-    "c17a2c57b5baf0e8": 2
-  },
-  "src/features/editor/sdk/realtime/inbound-events.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/sdk/realtime/provider-pool.ts": {
-    "07feee9faddb957c": 2
-  },
-  "src/features/editor/subsystems/citation/hooks/useCitationModal.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/compiler/coordinator/pipeline.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/compiler/hooks/usePdfSearch.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/compiler/ui/pdf/PdfPage.tsx": {
-    "214a65a7bbbdd1ad": 1,
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/diagnostics/model/latex-linter-core.ts": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/editor/subsystems/explorer/hooks/useFileTree.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/insert/ui/FigureModal.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/navigation/coordinator/detached-preview.bridge.ts": {
-    "07feee9faddb957c": 4
-  },
-  "src/features/editor/subsystems/navigation/coordinator/navigation.coordinator.ts": {
-    "07feee9faddb957c": 2
-  },
-  "src/features/editor/subsystems/review/coordinator/resolver.ts": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/editor/subsystems/search/hooks/useSearchActions.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/editor/subsystems/spelling/extensions/extension.ts": {
-    "c17a2c57b5baf0e8": 1
   },
   "src/features/library/core/adapters/local-storage.adapter.ts": {
     "07feee9faddb957c": 2,
@@ -194,21 +124,8 @@
   "src/features/library/ui/sidebar/LibrarySidebar.tsx": {
     "c17a2c57b5baf0e8": 1
   },
-  "src/features/pages/components/layout/PagesSidebar.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/pages/components/modals/EditModal.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/pages/hooks/use-pages-workspace.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
   "src/features/projects/favorite/hooks/use-favorites.ts": {
     "c17a2c57b5baf0e8": 2
-  },
-  "src/features/projects/favorite/pages/FavoritesPage.tsx": {
-    "c17a2c57b5baf0e8": 1
   },
   "src/features/projects/home/utils/home-page.util.ts": {
     "07feee9faddb957c": 1
@@ -217,78 +134,31 @@
     "07feee9faddb957c": 1,
     "c17a2c57b5baf0e8": 2
   },
-  "src/features/projects/project-id/settings/pages/LabelPage.tsx": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 3
-  },
   "src/features/projects/project-id/settings/pages/MemberPage.tsx": {
     "c17a2c57b5baf0e8": 1
-  },
-  "src/features/projects/project-id/work-items/components/modals/Attachments.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/projects/project-id/work-items/components/modals/CreateModal.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/projects/project-id/work-items/components/modals/DetailModal.tsx": {
-    "415315b5acc0ce8d": 3
   },
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "07feee9faddb957c": 2,
     "c17a2c57b5baf0e8": 1
-  },
-  "src/features/projects/project-id/work-items/components/views/TimelineView.tsx": {
-    "415315b5acc0ce8d": 1,
-    "83a44251aebfb854": 1
   },
   "src/features/projects/project-id/work-items/hooks/use-topbar.ts": {
     "415315b5acc0ce8d": 1,
     "83a44251aebfb854": 3
   },
   "src/features/projects/project-id/work-items/pages/WorkItemPage.tsx": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/projects/project-id/work-items/utils/modal.utils.ts": {
-    "83a44251aebfb854": 1
-  },
-  "src/features/projects/project-id/work-items/utils/work-item.utils.ts": {
-    "415315b5acc0ce8d": 1
-  },
-  "src/features/projects/shell/components/ProjectLayout.tsx": {
-    "07feee9faddb957c": 1,
     "c17a2c57b5baf0e8": 1
   },
   "src/features/projects/shell/components/project/ManageProjectTagsModal.tsx": {
     "c17a2c57b5baf0e8": 1
   },
-  "src/features/projects/shell/pages/ProjectsPage.tsx": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/settings/pages/LabelsPage.tsx": {
-    "c17a2c57b5baf0e8": 3
-  },
   "src/features/settings/utils/oauth-popup.util.ts": {
     "07feee9faddb957c": 1
-  },
-  "src/features/shell/components/StickyDock.tsx": {
-    "28b78ad39c0fa474": 1
   },
   "src/features/shell/store/workspace-context.store.ts": {
     "83a44251aebfb854": 4
   },
-  "src/features/storage/components/modal/VersionHistoryModal.tsx": {
-    "c17a2c57b5baf0e8": 2
-  },
-  "src/features/storage/components/preview/Preview.tsx": {
-    "07feee9faddb957c": 1
-  },
   "src/shared/components/ui/PlaneErrorState.tsx": {
     "415315b5acc0ce8d": 1
-  },
-  "src/shared/components/ui/sonner.tsx": {
-    "07feee9faddb957c": 1
   },
   "src/shared/lib/api.ts": {
     "07feee9faddb957c": 1,
@@ -302,9 +172,6 @@
   },
   "src/shared/lib/multi-tab.ts": {
     "07feee9faddb957c": 3
-  },
-  "src/shared/lib/network.ts": {
-    "07feee9faddb957c": 2
   },
   "src/shared/lib/smart-upload-engine.ts": {
     "07feee9faddb957c": 3,

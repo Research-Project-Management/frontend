@@ -162,7 +162,7 @@ const markdownComponents: Components = {
   },
   thead({ children }) {
     return (
-      <thead className="border-b border-border bg-muted/60 text-11 font-semibold uppercase tracking-wider text-muted-foreground select-none">
+      <thead className="border-b border-border bg-muted/60 text-11 font-semibold text-muted-foreground select-none">
         {children}
       </thead>
     );

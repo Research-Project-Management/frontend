@@ -41,6 +41,7 @@ export interface ThreadEngine {
   reattachIfRunning(chatId: string, spaceId?: string | null): Promise<boolean>;
   stop(): Promise<void>;
   retry(): Promise<void>;
+  clearError(): void;
   reset(options?: { keepMeta?: boolean }): void;
   setLoadingHistory(loading: boolean): void;
   setMeta(meta: {

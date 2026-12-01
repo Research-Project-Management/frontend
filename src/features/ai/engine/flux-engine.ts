@@ -234,6 +234,12 @@ export class FluxThreadEngine implements ThreadEngine {
     await this.send(text, context);
   }
 
+  clearError(): void {
+    if (!this.error) return;
+    this.error = null;
+    this.rebuildAndNotify();
+  }
+
   reset(options?: { keepMeta?: boolean }): void {
     this.batcher.cancel();
     this.activeRunId += 1;
@@ -409,9 +415,13 @@ export class FluxThreadEngine implements ThreadEngine {
               !hasErrored &&
               lastSeq > 0 &&
               Boolean(this.chatId) &&
-              Boolean(this.transport.follow) &&
+              typeof this.transport.follow === 'function' &&
               reconnects < maxReconnects;
-            if (!canResume || !this.chatId || !this.transport.follow) {
+            if (
+              !canResume ||
+              !this.chatId ||
+              typeof this.transport.follow !== 'function'
+            ) {
               throw streamErr;
             }
             reconnects += 1;

@@ -9,21 +9,155 @@ function shortFileName(filePath?: string | null): string {
   return parts[parts.length - 1] || clean;
 }
 
+export type AiErrorTone = 'destructive' | 'warning';
+
+export type AiErrorKind = 'auth' | 'forbidden' | 'rate-limit' | 'general';
+
+export interface ParsedAiStreamError {
+  readonly title: string;
+  readonly description: string;
+  readonly codeLabel: string | null;
+  readonly tone: AiErrorTone;
+  readonly kind: AiErrorKind;
+}
+
+const GENERIC_BACKEND_PHRASES =
+  /^(?:forbidden|forbidden resource|unauthorized|bad request|not found|internal server error|too many requests|service unavailable|bad gateway|gateway timeout|access denied|no response body)$/i;
+
+function extractStatusCode(err: unknown): number | null {
+  if (err && typeof err === 'object') {
+    const rec = err as { status?: unknown; statusCode?: unknown };
+    if (typeof rec.status === 'number' && rec.status >= 400 && rec.status < 600) {
+      return rec.status;
+    }
+    if (
+      typeof rec.statusCode === 'number' &&
+      rec.statusCode >= 400 &&
+      rec.statusCode < 600
+    ) {
+      return rec.statusCode;
+    }
+  }
+  if (err instanceof Error) {
+    const match =
+      err.message.match(/(?:AI (?:request|resume) failed|HTTP)\s*:?\s*(\d{3})\b/i) ??
+      err.message.match(/\b(401|403|404|408|413|422|429|500|502|503|504)\b/);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+function cleanRawErrorMessage(message: string): string {
+  return message
+    .replace(/^AI (?:request|resume) failed:\s*(?:\d{3}\b)?\s*(?:[—:-]\s*)?/i, '')
+    .replace(/^HTTP\s*\d{3}\s*:?\s*(?:[—:-]\s*)?/i, '')
+    .trim();
+}
+
 export function formatAiError(err: unknown, fallback: string): string {
   if (!(err instanceof Error)) return fallback;
-  const cleaned = err.message
-    .replace(/^AI (?:request|resume) failed:\s*(?:\d+\b)?\s*/i, '')
-    .replace(/^HTTP \d+:?\s*/i, '')
-    .trim();
+  const cleaned = cleanRawErrorMessage(err.message);
   if (
     !cleaned ||
-    cleaned.length > 72 ||
+    cleaned.length > 96 ||
     /^\d{3}$/.test(cleaned) ||
-    /^No response body$/i.test(cleaned)
+    GENERIC_BACKEND_PHRASES.test(cleaned)
   ) {
+    const status = extractStatusCode(err);
+    if (status === 401) return 'Session expired — sign in again to continue.';
+    if (status === 403) return 'You do not have permission to use AI in this workspace.';
+    if (status === 429) return 'Rate limit reached — wait a moment and try again.';
+    if (status && status >= 500) return 'AI service is temporarily unavailable — try again shortly.';
     return fallback;
   }
   return cleaned;
+}
+
+export function parseAiStreamError(err: unknown): ParsedAiStreamError {
+  const status = extractStatusCode(err);
+  const rawMessage = err instanceof Error ? cleanRawErrorMessage(err.message) : '';
+  const specificDetail =
+    rawMessage &&
+    !/^\d{3}$/.test(rawMessage) &&
+    !GENERIC_BACKEND_PHRASES.test(rawMessage) &&
+    rawMessage.length <= 160
+      ? rawMessage
+      : '';
+
+  if (status === 401) {
+    return {
+      title: 'Session expired',
+      description:
+        specificDetail || 'Your sign-in session expired. Refresh or sign in again, then retry.',
+      codeLabel: '401',
+      tone: 'warning',
+      kind: 'auth',
+    };
+  }
+
+  if (status === 403) {
+    return {
+      title: 'Access restricted',
+      description:
+        specificDetail || 'Your account does not have permission to run AI in this workspace.',
+      codeLabel: '403',
+      tone: 'destructive',
+      kind: 'forbidden',
+    };
+  }
+
+  if (status === 404) {
+    return {
+      title: 'Context unavailable',
+      description:
+        specificDetail || 'The conversation or referenced workspace item could not be found.',
+      codeLabel: '404',
+      tone: 'destructive',
+      kind: 'general',
+    };
+  }
+
+  if (status === 413) {
+    return {
+      title: 'Context exceeds limit',
+      description:
+        specificDetail || 'Shorten your prompt or detach large files before trying again.',
+      codeLabel: '413',
+      tone: 'warning',
+      kind: 'general',
+    };
+  }
+
+  if (status === 429) {
+    return {
+      title: 'Rate limit reached',
+      description:
+        specificDetail || 'Too many requests in a short window — wait a moment and retry.',
+      codeLabel: '429',
+      tone: 'warning',
+      kind: 'rate-limit',
+    };
+  }
+
+  if (status !== null && status >= 500) {
+    return {
+      title: 'Assistant temporarily unavailable',
+      description:
+        specificDetail || 'The AI service did not respond in time — retry in a few seconds.',
+      codeLabel: String(status),
+      tone: 'destructive',
+      kind: 'general',
+    };
+  }
+
+  return {
+    title: 'Could not complete response',
+    description:
+      specificDetail || 'The connection was interrupted before the response finished.',
+    codeLabel: status ? String(status) : null,
+    tone: 'destructive',
+    kind: 'general',
+  };
 }
 
 /**

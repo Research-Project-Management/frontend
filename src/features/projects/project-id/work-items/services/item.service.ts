@@ -217,11 +217,12 @@ export const workItemApi = {
     update: async ({
       id,
       workItemId,
-      projectId: _projectId,
+      projectId,
       ...data
     }: { id?: string; workItemId?: string; projectId?: string } & UpdateItemInput): Promise<{ workItem: Item; item: Item }> => {
       const targetId = id || workItemId || '';
-      return unwrapItem(await apiPut<{ workItem: Item; item?: Item }>(`/api/work-items/${targetId}`, data));
+      const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
+      return unwrapItem(await apiPut<{ workItem: Item; item?: Item }>(`/api/work-items/${targetId}${query}`, data));
     },
 
     delete: (id: string) =>
@@ -348,12 +349,6 @@ export const workItemApi = {
     unassign: (projectId: string, itemId: string) =>
       apiPost<{ message: string; workItem: Item; item?: Item }>(`/api/projects/${projectId}/work-items/${itemId}/unassign`),
 
-    join: (projectId: string, itemId: string) =>
-      apiPost<{ message: string; workItem: Item; item?: Item }>(`/api/projects/${projectId}/work-items/${itemId}/join`),
-
-    leave: (projectId: string, itemId: string) =>
-      apiPost<{ message: string; workItem: Item; item?: Item }>(`/api/projects/${projectId}/work-items/${itemId}/leave`),
-
     setAssignees: (projectId: string, itemId: string, assigneeIds: string[]) =>
       apiPut<{ message: string; workItem: Item; item?: Item }>(`/api/projects/${projectId}/work-items/${itemId}/assignees`, {
         assigneeIds,
@@ -369,16 +364,6 @@ export const workItemApi = {
         workItemIds,
         assigneeId,
       }),
-
-    subscribeMe: (projectId: string, itemId: string) =>
-      apiPost<{ message: string; workItem: Item; item?: Item }>(
-        `/api/projects/${projectId}/work-items/${itemId}/subscribers/me`,
-      ),
-
-    unsubscribeMe: (projectId: string, itemId: string) =>
-      apiDelete<{ message: string; workItem: Item; item?: Item }>(
-        `/api/projects/${projectId}/work-items/${itemId}/subscribers/me`,
-      ),
   },
 
   // ── 4. Relations (Dependencies) ───────────────────────────────────────────

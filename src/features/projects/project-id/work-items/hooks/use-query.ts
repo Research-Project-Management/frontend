@@ -1,11 +1,18 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   workItemApi,
   AVAILABLE_LABEL_COLORS,
   DEFAULT_LABEL_COLOR,
 } from '@/features/projects/project-id/work-items/services/item.service';
+import {
+  DEFAULT_WORK_ITEM_PAGE_SIZE,
+  MapDedupeMergeStrategy,
+  resolveNextPageParam,
+} from '@/features/projects/project-id/work-items/utils/pagination.strategy';
+import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
 import {
   projectKeys,
   fetchProject,
@@ -56,6 +63,7 @@ export const useActivityLogs = (id: string) =>
       return [];
     },
     enabled: Boolean(id),
+    staleTime: 30_000,
   });
 
 // ── Query Keys ──────────────────────────────────────────────────────────────
@@ -100,6 +108,85 @@ export const useProjectItems = (
     staleTime: 60_000,
     placeholderData: (prev) => prev,
   });
+
+import {
+  readCachedProjectItems,
+  writeCachedProjectItems,
+} from '@/features/projects/project-id/work-items/utils/offline-db';
+
+const workItemMergeStrategy = new MapDedupeMergeStrategy<Item>((item) => item.id);
+
+export const useInfiniteProjectItems = (
+  projectId: string,
+  params?: Record<string, string | string[] | number | boolean | undefined>,
+  pageSize: number = DEFAULT_WORK_ITEM_PAGE_SIZE,
+) => {
+  const queryClient = useQueryClient();
+  const isUnfiltered = !params || Object.keys(params).length === 0;
+  const queryKey = useMemo(
+    () => [...itemKeys.project(projectId, params), 'infinite', pageSize] as const,
+    [projectId, params, pageSize],
+  );
+
+  useEffect(() => {
+    if (!projectId || !isUnfiltered) return;
+    let cancelled = false;
+    const existing = queryClient.getQueryData(queryKey);
+    if (existing) return;
+
+    void readCachedProjectItems(projectId).then((cachedItems) => {
+      if (cancelled || !cachedItems || cachedItems.length === 0) return;
+      if (queryClient.getQueryData(queryKey)) return;
+      queryClient.setQueryData(queryKey, {
+        pages: [cachedItems],
+        pageParams: [1],
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, isUnfiltered, queryClient, queryKey]);
+
+  const query = useInfiniteQuery({
+    queryKey,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }): Promise<Item[]> => {
+      const res = await workItemApi.items.getProjectItems(projectId, {
+        ...params,
+        page: pageParam,
+        limit: pageSize,
+      });
+      const pageItems = Array.isArray(res)
+        ? (res as Item[])
+        : ((res?.items ?? res?.workItems ?? []) as Item[]);
+      if (isUnfiltered && pageParam === 1) {
+        void writeCachedProjectItems(projectId, pageItems);
+      }
+      return pageItems;
+    },
+    getNextPageParam: (lastPage, allPages) =>
+      resolveNextPageParam(lastPage, allPages, pageSize),
+    enabled: Boolean(projectId),
+    staleTime: 60_000,
+  });
+
+  const items = useMemo(
+    () => workItemMergeStrategy.merge(query.data?.pages ?? []),
+    [query.data?.pages],
+  );
+
+  return {
+    items,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    fetchNextPage: query.fetchNextPage,
+    refetch: query.refetch,
+  };
+};
 
 function findCachedProject(queryClient: ReturnType<typeof useQueryClient>, projectId: string): Project | undefined {
   if (!projectId) return undefined;
@@ -162,15 +249,41 @@ export function prefetchProjectWorkspace(
     queryFn: () => fetchProject(projectId),
     staleTime: 2 * 60_000,
   });
-  void queryClient.prefetchQuery({
-    queryKey: itemKeys.project(projectId),
-    queryFn: () => workItemApi.items.getProjectItems(projectId),
+  void queryClient.prefetchInfiniteQuery({
+    queryKey: [...itemKeys.project(projectId), 'infinite', DEFAULT_WORK_ITEM_PAGE_SIZE] as const,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }): Promise<Item[]> => {
+      const res = await workItemApi.items.getProjectItems(projectId, {
+        page: pageParam,
+        limit: DEFAULT_WORK_ITEM_PAGE_SIZE,
+      });
+      if (Array.isArray(res)) return res as Item[];
+      return (res?.items ?? res?.workItems ?? []) as Item[];
+    },
     staleTime: 60_000,
   });
   void queryClient.prefetchQuery({
     queryKey: stateKeys.all(projectId),
     queryFn: () => workItemApi.states.getStates(projectId),
     staleTime: 5 * 60_000,
+  });
+}
+
+export function prefetchWorkItemDetail(
+  queryClient: ReturnType<typeof useQueryClient>,
+  workItemId?: string,
+) {
+  if (!workItemId) return;
+  void queryClient.prefetchQuery({
+    queryKey: historyKeys.activity(workItemId),
+    queryFn: async () => {
+      const res = await workItemApi.history.getActivityLogs(workItemId);
+      if (Array.isArray(res)) return res;
+      if (res && 'activities' in res && Array.isArray(res.activities)) return res.activities;
+      if (res && 'data' in res && Array.isArray(res.data)) return res.data;
+      return [];
+    },
+    staleTime: 30_000,
   });
 }
 

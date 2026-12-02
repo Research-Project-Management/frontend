@@ -226,6 +226,8 @@ export function useTopbar({
     [filters, displayOptions],
   );
 
+  const { orderBy, orderDirection } = displayOptions;
+
   const filteredItems = useMemo(() => {
     const rawItems = Array.isArray(items) ? items : [];
     if (rawItems.length === 0) return [];
@@ -234,11 +236,11 @@ export function useTopbar({
 
     // Ordering (In-place sort on the newly allocated filtered array)
     result.sort((first, second) =>
-      compareItems(first, second, displayOptions.orderBy, displayOptions.orderDirection, columns),
+      compareItems(first, second, orderBy, orderDirection, columns),
     );
 
     return result;
-  }, [items, columns, filters, assignees, displayOptions]);
+  }, [items, columns, filters, assignees, orderBy, orderDirection]);
 
   // ── Projects Search ───────────────────────────────────────────────────────
   const filteredProjects = useMemo(() => {

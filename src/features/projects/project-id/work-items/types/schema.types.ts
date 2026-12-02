@@ -201,7 +201,7 @@ export const createItemSchema = z.object({
   labelIds: z.array(z.string()).optional(),
   timeSpent: z.number().nullable().optional(),
   completed: z.boolean().optional(),
-  attachments: attachmentsSchema.optional(),
+  attachments: z.union([attachmentsSchema, z.array(z.unknown())]).nullable().optional(),
   relations: z.array(relationSchema).optional(),
 });
 
@@ -219,7 +219,6 @@ export const queryWorkItemDtoSchema = z.object({
   stateGroup: z.union([z.string(), z.array(z.string())]).optional(),
   assigneeId: z.union([z.string(), z.array(z.string())]).optional(),
   assignees: z.union([z.string(), z.array(z.string())]).optional(),
-  subscribers: z.union([z.string(), z.array(z.string())]).optional(),
   mentions: z.union([z.string(), z.array(z.string())]).optional(),
   labels: z.union([z.string(), z.array(z.string())]).optional(),
   attach: z.union([z.string(), z.array(z.string())]).optional(),
@@ -342,7 +341,6 @@ export const itemSchema = z.object({
   assignee: userMinimalSchema.nullable().optional(),
   assigneeIds: z.array(z.string()).default([]),
   assignees: z.array(userMinimalSchema).default([]),
-  subscriberIds: z.array(z.string()).default([]),
   parentId: z.string().nullable().optional(),
   parentItemId: z.string().nullable().optional(),
   milestoneId: z.string().nullable().optional(),
@@ -392,7 +390,6 @@ export const filtersSchema = z.object({
   start_date: z.array(z.string()).default([]),
   created_at: z.array(z.string()).default([]),
   updated_at: z.array(z.string()).default([]),
-  subscribers: z.array(z.string()).default([]),
   columnId: z.union([z.string(), z.array(z.string())]).optional(),
   assigneeId: z.union([z.string(), z.array(z.string())]).optional(),
   dueDateRange: z

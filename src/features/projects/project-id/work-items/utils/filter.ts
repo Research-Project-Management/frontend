@@ -70,10 +70,6 @@ export function serializeFiltersToQuery(
     query.labels = filters.labels;
   }
 
-  if (filters.subscribers && filters.subscribers.length > 0) {
-    query.subscribers = filters.subscribers;
-  }
-
   if (filters.mentions && filters.mentions.length > 0) {
     query.mentions = filters.mentions;
   }
@@ -303,7 +299,6 @@ export function filterItems(
     (filters.start_date?.length ?? 0) > 0 ||
     (filters.created_at?.length ?? 0) > 0 ||
     (filters.updated_at?.length ?? 0) > 0 ||
-    (filters.subscribers?.length ?? 0) > 0 ||
     (filters.mentions?.length ?? 0) > 0 ||
     searchTokens.length > 0;
 
@@ -511,27 +506,7 @@ export function filterItems(
       }
     }
 
-    // 14. Subscribers
-    if (filters.subscribers && filters.subscribers.length > 0) {
-      const subSet = new Set<string>();
-      if (Array.isArray(item.subscriberIds)) {
-        for (const subId of item.subscriberIds) {
-          if (typeof subId === 'string' && subId) subSet.add(subId);
-        }
-      }
-      if (Array.isArray(rawItem.subscribers)) {
-        for (const sub of rawItem.subscribers) {
-          if (typeof sub === 'string' && sub) subSet.add(sub);
-          else if (sub && typeof sub === 'object') {
-            const subId = (sub as { id?: string; userId?: string }).id || (sub as { id?: string; userId?: string }).userId;
-            if (typeof subId === 'string' && subId) subSet.add(subId);
-          }
-        }
-      }
-      if (!filters.subscribers.some((s) => subSet.has(s))) return false;
-    }
-
-    // 15. Mentions (Single unified check — no double contradictory filtering)
+    // 14. Mentions (Single unified check — no double contradictory filtering)
     if (filters.mentions && filters.mentions.length > 0) {
       const mentionSet = new Set<string>();
       if (Array.isArray(rawItem.mentions)) {

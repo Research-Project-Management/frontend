@@ -4,7 +4,6 @@ import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import type { Item, RelationType } from '@/features/projects/project-id/work-items/types/item.types';
-import { extractNormalizedEdges, wouldCauseCycle } from '@/features/projects/project-id/work-items/utils/cpm';
 import { itemToast } from './use-crud';
 
 export const relationKeys = {
@@ -17,6 +16,7 @@ export const useRelations = (id: string) =>
     queryKey: relationKeys.item(id),
     queryFn: () => workItemApi.relations.getRelations(id),
     enabled: Boolean(id),
+    staleTime: 30_000,
   });
 
 export const useProjectCpmQuery = (projectId: string, enabled = true) =>
@@ -77,21 +77,13 @@ export const useAddRelationMutation = () => {
     (
       fromId: string,
       toId: string,
-      items: Item[],
+      _items?: Item[],
       options?: {
         type?: RelationType;
         onSuccess?: () => void;
       },
     ) => {
-      const currentEdges = extractNormalizedEdges(items);
-      if (wouldCauseCycle(fromId, toId, currentEdges)) {
-        itemToast.error(
-          'Cannot create dependency: circular dependency detected',
-          'Cannot create dependency: circular dependency detected',
-          'relation',
-        );
-        return;
-      }
+      if (!fromId || !toId || fromId === toId) return;
 
       mutate(
         {

@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
 import {
   FileText,
+  File,
+  FileCode,
+  FileSpreadsheet,
+  FileArchive,
+  Image as ImageIcon,
   BookOpen,
   Link2,
   ExternalLink,
@@ -57,6 +62,27 @@ function formatLinkDomain(url: string): string {
     // Fallback to raw URL when hostname parsing fails
   }
   return hostname;
+}
+
+function renderFileTypeIcon(name?: string, mimeType?: string) {
+  const lower = (name || '').toLowerCase();
+  const mime = (mimeType || '').toLowerCase();
+  if (mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/.test(lower)) {
+    return <ImageIcon className="size-3.5 shrink-0" />;
+  }
+  if (/\.(csv|xlsx?|ods|tsv)$/.test(lower) || mime.includes('spreadsheet')) {
+    return <FileSpreadsheet className="size-3.5 shrink-0" />;
+  }
+  if (/\.(tex|bib|md|py|ts|tsx|js|jsx|json|yaml|yml|sh|sql|cpp|c|h|rs|go)$/.test(lower)) {
+    return <FileCode className="size-3.5 shrink-0" />;
+  }
+  if (/\.(zip|tar|gz|rar|7z)$/.test(lower)) {
+    return <FileArchive className="size-3.5 shrink-0" />;
+  }
+  if (/\.(pdf|docx?|txt|rtf)$/.test(lower) || mime.includes('pdf') || mime.includes('document')) {
+    return <FileText className="size-3.5 shrink-0" />;
+  }
+  return <File className="size-3.5 shrink-0" />;
 }
 
 export function Attachments({
@@ -316,9 +342,9 @@ export function Attachments({
   const showSection = !hideWhenEmpty || totalAttachments > 0 || uploadingFiles;
 
   const cardClass =
-    'group flex items-center justify-between gap-2.5 rounded-md border border-border bg-background hover:bg-muted/40 px-2.5 py-1.5 transition-colors shadow-none';
+    'group flex items-center justify-between gap-2 px-2 h-8 rounded hover:bg-muted/50 transition-colors';
   const iconTileClass =
-    'flex size-7 shrink-0 items-center justify-center rounded-sm bg-muted/70 border border-border/60 text-muted-foreground';
+    'flex size-4 shrink-0 items-center justify-center text-muted-foreground';
 
   return (
     <>
@@ -334,22 +360,10 @@ export function Attachments({
       )}
 
       {showSection && (
-        <div className="rounded-md border border-border bg-background overflow-hidden">
+        <div className="space-y-2">
           {/* Compact Section Header with Unified Plus Action Menu */}
-          <div
-            className={cn(
-              'flex items-center justify-between gap-2 px-3 h-8 bg-muted/25',
-              totalAttachments > 0 && 'border-b border-border/70',
-            )}
-          >
-            <div className="flex items-center gap-1.5">
-              <span className="text-12 font-medium text-foreground tracking-tight">Attachments</span>
-              {totalAttachments > 0 && (
-                <span className="text-11 font-mono text-muted-foreground tabular-nums">
-                  {totalAttachments}
-                </span>
-              )}
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-13 font-medium text-foreground">Attachments</span>
 
             {!isReadOnly && (
               <div className="flex items-center gap-1.5">
@@ -412,34 +426,28 @@ export function Attachments({
             )}
           </div>
 
-          {/* Structured 2-Column Attachment Cards (shown only when attachments exist) */}
+          {/* Simple Attachment List (shown only when attachments exist) */}
           {totalAttachments > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5">
+            <div className="divide-y divide-border/50">
           {normalized.pages?.map((page) => {
             const targetPageId =
               (page as { pageId?: string; id?: string }).pageId || page.id || '';
             const pageHref = projectId
               ? `/projects/${projectId}/pages/${targetPageId}`
               : `/pages/${targetPageId}`;
-            const pageMeta = page.addedAt ? formatAttachmentMeta(page.addedAt) : '';
             return (
               <div key={page.id || targetPageId} className={cardClass}>
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <div className={iconTileClass}>
                     <FileText className="size-3.5 shrink-0" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={pageHref}
-                      target="_blank"
-                      className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
-                    >
-                      {page.title}
-                    </Link>
-                    <p className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
-                      {pageMeta ? `Editor page · ${pageMeta}` : 'Editor page'}
-                    </p>
-                  </div>
+                  <Link
+                    href={pageHref}
+                    target="_blank"
+                    className="block min-w-0 flex-1 truncate text-12 font-medium text-foreground leading-snug"
+                  >
+                    {page.title || (page as { name?: string }).name || page.slug || 'Untitled page'}
+                  </Link>
                 </div>
 
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
@@ -570,24 +578,19 @@ export function Attachments({
             const subtitleParts = [sizeLabel, metaText].filter(Boolean);
             return (
               <div key={item.id || item.url} className={cardClass}>
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <div className={cn(iconTileClass, 'px-1 text-9 font-mono font-medium uppercase tracking-tight')}>
-                    {typeLabel}
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className={iconTileClass}>
+                    {renderFileTypeIcon(item.name, item.type ?? undefined)}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
-                      title={item.name}
-                    >
-                      {item.name}
-                    </a>
-                    <p className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
-                      {subtitleParts.join(' · ')}
-                    </p>
-                  </div>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block min-w-0 flex-1 truncate text-12 font-medium text-foreground leading-snug"
+                    title={item.name}
+                  >
+                    {item.name}
+                  </a>
                 </div>
 
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
@@ -740,7 +743,7 @@ export function Attachments({
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
@@ -919,7 +922,7 @@ export function Attachments({
             </div>
           )}
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
@@ -950,22 +953,16 @@ export function Attachments({
       <Dialog open={openLinkDialog} onOpenChange={setOpenLinkDialog}>
         <DialogContent className="sm:max-w-md rounded-md shadow-raised-200">
           <DialogHeader>
-            <DialogTitle className="text-16 font-semibold flex items-center gap-2">
-              <Link2 className="size-4 text-foreground shrink-0" />
-              Add External Link
-            </DialogTitle>
-            <DialogDescription className="text-12 text-foreground/70">
-              Attach an external reference URL to this work item.
-            </DialogDescription>
+            <DialogTitle className="sr-only">Add external link</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3 py-2">
+          <div className="space-y-3 py-1">
             <div>
               <label className="text-11 font-medium text-foreground block mb-1">
-                URL *
+                URL
               </label>
               <Input
-                placeholder="https://arxiv.org/abs/..."
+                placeholder="https://example.com"
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
                 className="h-8 text-13 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
@@ -974,10 +971,10 @@ export function Attachments({
 
             <div>
               <label className="text-11 font-medium text-foreground block mb-1">
-                Title / Label
+                Title
               </label>
               <Input
-                placeholder="e.g. ArXiv Preprint"
+                placeholder="Display name (optional)"
                 value={linkTitle}
                 onChange={(e) => setLinkTitle(e.target.value)}
                 className="h-8 text-13 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
@@ -985,7 +982,7 @@ export function Attachments({
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"

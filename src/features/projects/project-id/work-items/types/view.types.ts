@@ -29,7 +29,6 @@ export const DEFAULT_FILTERS: Filters = {
   start_date: [],
   created_at: [],
   updated_at: [],
-  subscribers: [],
 };
 
 // ── Work Item Label Types (Entity only - No CRUD in work-items) ─────────────
@@ -60,8 +59,6 @@ export interface ItemRowProps {
   onToggleSelect?: (id: string) => void;
   onEditItem: (item: Item) => void;
   onDuplicateItem: (item: Item) => void;
-  onJoinItem: (item: Item) => void;
-  onLeaveItem: (item: Item) => void;
   onDeleteItem: (item: Item) => void;
   onMoveItem: (itemId: string, targetColumnId: string) => void;
   onUpdateItem?: (id: string, data: Partial<Item>) => void;
@@ -111,8 +108,6 @@ export interface GroupRowProps {
   onAddItem: (columnId: string, title?: string) => void;
   onEditItem: (item: Item) => void;
   onDuplicateItem: (item: Item) => void;
-  onJoinItem: (item: Item) => void;
-  onLeaveItem: (item: Item) => void;
   onDeleteItem: (item: Item) => void;
   onMoveItem: (itemId: string, targetColumnId: string) => void;
   onUpdateItem?: (itemId: string, data: Partial<Item>) => void;
@@ -245,8 +240,6 @@ export interface UseCardOptions {
   onEdit?: (card: Item) => void;
   onDuplicate?: (card: Item) => void;
   onDelete?: (card: Item) => void;
-  onJoin?: (card: Item) => void;
-  onLeave?: (card: Item) => void;
 }
 
 export interface SwimlaneDef {
@@ -268,8 +261,6 @@ export interface CardProps {
   onEdit?: (card: Item) => void;
   onDuplicate?: (card: Item) => void;
   onDelete?: (card: Item) => void;
-  onJoin?: (card: Item) => void;
-  onLeave?: (card: Item) => void;
   onMoveItem?: (cardId: string, newColumnId: string) => void;
   onUpdateItem?: (cardId: string, data: Partial<Item>) => void;
   isReadOnly?: boolean;
@@ -366,7 +357,8 @@ export interface TimelineViewProps extends BaseViewProps, ItemHandlers {
   labels?: Label[];
   labelMap?: Map<string, ItemCardLabel>;
   onAddItem: (columnId: string, title?: string, dueDate?: string) => void;
-  onUpdateItem?: (item: { id: string } & Partial<Item>) => void;
+  onUpdateItem?: (itemId: string, data: Partial<Item>) => void;
+  onReorderItem?: (workItemId: string, targetColumnId: string, rank: number, sourceColumnId?: string) => void;
   isReadOnly?: boolean;
 }
 

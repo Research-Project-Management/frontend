@@ -1,0 +1,135 @@
+/**
+ * Lightweight IndexedDB cache for Work Items (instant cold-start hydration + TTL janitor).
+ * Zero external dependencies; gracefully degrades to no-op in SSR or restricted environments.
+ */
+
+import type { Item } from '@/features/projects/project-id/work-items/types/item.types';
+
+const DB_NAME = 'flux_work_items_cache_v1';
+const STORE_NAME = 'project_items';
+const DB_VERSION = 1;
+const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const MAX_CACHED_PROJECTS = 12;
+
+interface CachedProjectItemsRecord {
+  key: string;
+  projectId: string;
+  items: Item[];
+  updatedAt: number;
+}
+
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+function openCacheDb(): Promise<IDBDatabase | null> {
+  if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise<IDBDatabase | null>((resolve) => {
+    try {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          const store = db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+          store.createIndex('updatedAt', 'updatedAt', { unique: false });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+    } catch (_err) {
+      // IndexedDB blocked (e.g. private mode quota)
+      dbPromise = null;
+      resolve(null);
+    }
+  });
+
+  return dbPromise;
+}
+
+export async function readCachedProjectItems(
+  projectId: string,
+  ttlMs: number = DEFAULT_TTL_MS,
+): Promise<Item[] | null> {
+  if (!projectId) return null;
+  const db = await openCacheDb();
+  if (!db) return null;
+
+  return new Promise<Item[] | null>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(`project:${projectId}`);
+      req.onsuccess = () => {
+        const record = req.result as CachedProjectItemsRecord | undefined;
+        if (!record || !Array.isArray(record.items)) {
+          resolve(null);
+          return;
+        }
+        if (Date.now() - record.updatedAt > ttlMs) {
+          resolve(null);
+          return;
+        }
+        resolve(record.items);
+      };
+      req.onerror = () => resolve(null);
+    } catch (_err) {
+      // Fallback safely on IDB transaction error
+      resolve(null);
+    }
+  });
+}
+
+export async function writeCachedProjectItems(projectId: string, items: Item[]): Promise<void> {
+  if (!projectId || !Array.isArray(items)) return;
+  const db = await openCacheDb();
+  if (!db) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const record: CachedProjectItemsRecord = {
+        key: `project:${projectId}`,
+        projectId,
+        items: items.slice(0, 200),
+        updatedAt: Date.now(),
+      };
+      store.put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (_err) {
+      // Non-fatal cache write failure
+      resolve();
+    }
+  });
+
+  void pruneOldProjectCaches(db);
+}
+
+function runProjectCachePruneTransaction(db: IDBDatabase): void {
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const store = tx.objectStore(STORE_NAME);
+  const index = store.index('updatedAt');
+  const req = index.getAllKeys();
+  req.onsuccess = () => {
+    const keys = req.result;
+    if (keys.length <= MAX_CACHED_PROJECTS) return;
+    const toDelete = keys.slice(0, keys.length - MAX_CACHED_PROJECTS);
+    for (const k of toDelete) {
+      store.delete(k);
+    }
+  };
+}
+
+async function pruneOldProjectCaches(db: IDBDatabase): Promise<void> {
+  try {
+    runProjectCachePruneTransaction(db);
+  } catch (_err) {
+    // Janitor failure is non-critical
+  }
+}

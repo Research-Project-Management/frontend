@@ -123,7 +123,6 @@ export const StatePicker: React.FC<StatePickerProps> = ({
                     value={`${label} ${cId}`}
                     onSelect={() => {
                       setColumnId(cId);
-                      onOpenChange(false);
                     }}
                     className={cn(
                       'flex items-center justify-between px-2 py-1.5 text-12 font-normal',

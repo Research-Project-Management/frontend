@@ -15,11 +15,7 @@ import {
   useBulkDelete,
   useItemSelection,
 } from '@/features/projects/project-id/work-items/hooks/use-work-item';
-import {
-  useBulkArchive,
-  useBulkRestore,
-  useArchivedItems,
-} from '@/features/projects/project-id/work-items/hooks/use-archive';
+import { useArchivedItems } from '@/features/projects/project-id/work-items/hooks/use-archive';
 import { useGrouping } from '@/features/projects/project-id/work-items/hooks/use-grouping';
 import {
   ItemHelpers,
@@ -76,13 +72,13 @@ export function WorkItemPage({
     labels,
     labelMap,
     isLoading,
+    hasNextPage,
+    isFetchingNextPage,
   } = projectState;
   const allItems = projectItems || EMPTY_ITEMS;
 
   // ── 2. Multi-select & Bulk Operations ──────────────────────────────────────
   const bulkDeleteMutation = useBulkDelete();
-  const bulkArchiveMutation = useBulkArchive();
-  const bulkRestoreMutation = useBulkRestore();
   const [showArchived, setShowArchived] = useState(false);
   const { data: archivedItems = EMPTY_ITEMS } = useArchivedItems(showArchived ? projectId : '');
 
@@ -122,8 +118,6 @@ export function WorkItemPage({
   const handleBulkUpdateAssignee = useCallback((assigneeId: string | null) => handleBulkUpdate({ assigneeId }), [handleBulkUpdate]);
   const handleBulkUpdateDueDate = useCallback((dueDate: string | null) => handleBulkUpdate({ dueDate }), [handleBulkUpdate]);
   const handleBulkAddLabel = useCallback((labelId: string) => handleBulkUpdate({ addLabel: labelId }), [handleBulkUpdate]);
-  const handleBulkRemoveLabel = useCallback((labelId: string) => handleBulkUpdate({ removeLabel: labelId }), [handleBulkUpdate]);
-  const handleBulkClearLabels = useCallback(() => handleBulkUpdate({ clearLabels: true }), [handleBulkUpdate]);
 
   const handleBulkDelete = useCallback(() => {
     if (selectedIds.length === 0) return;
@@ -132,22 +126,6 @@ export function WorkItemPage({
       { onSuccess: handleClearSelection }
     );
   }, [selectedIds, bulkDeleteMutation, projectId, handleClearSelection]);
-
-  const handleBulkArchive = useCallback(() => {
-    if (selectedIds.length === 0) return;
-    bulkArchiveMutation.mutate(
-      { workItemIds: selectedIds, ids: selectedIds, projectId },
-      { onSuccess: handleClearSelection }
-    );
-  }, [selectedIds, bulkArchiveMutation, projectId, handleClearSelection]);
-
-  const handleBulkRestore = useCallback(() => {
-    if (selectedIds.length === 0) return;
-    bulkRestoreMutation.mutate(
-      { workItemIds: selectedIds, ids: selectedIds, projectId },
-      { onSuccess: handleClearSelection }
-    );
-  }, [selectedIds, bulkRestoreMutation, projectId, handleClearSelection]);
 
   // ── 3. View & Filter Presentation Layer (useTopbar) ────────────────────────
   const { state: topbarState, actions: topbarActions } = useTopbar({
@@ -537,34 +515,6 @@ export function WorkItemPage({
     projectActions.duplicate({ projectId, id: card.id });
   }, [projectActions, projectId]);
 
-  const handleJoinCard = useCallback((card: Item) => {
-    if (!currentUser?.id) return;
-    const existingIds = ItemHelpers.resolveAssigneeIds(card);
-    if (existingIds.includes(currentUser.id)) return;
-    const nextIds = [...existingIds, currentUser.id];
-
-    projectActions.update({
-      id: card.id,
-      projectId,
-      assigneeIds: nextIds,
-      assigneeId: nextIds[0] ?? currentUser.id,
-    });
-  }, [currentUser?.id, projectActions, projectId]);
-
-  const handleLeaveCard = useCallback((card: Item) => {
-    if (!currentUser?.id) return;
-    const existingIds = ItemHelpers.resolveAssigneeIds(card);
-    if (!existingIds.includes(currentUser.id)) return;
-    const nextIds = existingIds.filter((id) => id !== currentUser.id);
-
-    projectActions.update({
-      id: card.id,
-      projectId,
-      assigneeIds: nextIds,
-      assigneeId: nextIds[0] ?? null,
-    });
-  }, [currentUser?.id, projectActions, projectId]);
-
   const handleAssignExistingItemsToDate = useCallback((
     itemIds: string[],
     dueDate: string,
@@ -589,7 +539,7 @@ export function WorkItemPage({
   const isArchivedEmpty = showArchived && displayItems.length === 0 && !isLoading;
 
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 bg-background">
+    <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-background">
       {/* Topbar Filter & Navigation */}
       <Topbar
         projectId={projectId}
@@ -671,7 +621,7 @@ export function WorkItemPage({
       />
 
       {/* Main View Area Container */}
-      <div className="flex-1 flex flex-col min-h-0 relative">
+      <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden relative">
         {isLoading ? (
           viewMode === 'list' || viewMode === 'table' ? (
             <WorkspaceRowListSkeleton variant="work-items" rows={10} />
@@ -708,8 +658,6 @@ export function WorkItemPage({
             onOpenEditDialog={handleOpenEditDialog}
             onDeleteItem={handleDeleteCard}
             onDuplicateItem={handleDuplicateCard}
-            onJoinItem={handleJoinCard}
-            onLeaveItem={handleLeaveCard}
             onMoveItem={handleMoveCard}
             onReorderItem={handleReorderCard}
             onQuickUpdateItem={handleQuickUpdateItem}
@@ -734,18 +682,8 @@ export function WorkItemPage({
         onUpdateAssignee={handleBulkUpdateAssignee}
         onUpdateDueDate={handleBulkUpdateDueDate}
         onAddLabel={handleBulkAddLabel}
-        onRemoveLabel={handleBulkRemoveLabel}
-        onClearLabels={handleBulkClearLabels}
         onDeleteSelected={handleBulkDelete}
-        onArchiveSelected={handleBulkArchive}
-        onRestoreSelected={handleBulkRestore}
-        isArchivedView={showArchived}
-        isUpdating={
-          projectState.isBulkUpdating ||
-          bulkDeleteMutation.isPending ||
-          bulkArchiveMutation.isPending ||
-          bulkRestoreMutation.isPending
-        }
+        isUpdating={projectState.isBulkUpdating || bulkDeleteMutation.isPending}
       />
 
       {/* Modals & Dialogs Container */}

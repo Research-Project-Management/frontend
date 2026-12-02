@@ -133,7 +133,6 @@ export function FilterPillsBar({
   const activeMentions = filters ? filters.mentions : [];
   const activeCreatedBy = filters ? filters.created_by : [];
   const activeLabels = filters ? filters.labels : [];
-  const activeSubscribers = filters ? filters.subscribers : [];
   const activeAttach = filters ? filters.attach : [];
   const activeItems = filters ? [...((filters as { items?: string[] }).items || []), ...(filters.work_items || [])] : [];
   const activeParents = filters ? filters.parent : [];
@@ -301,31 +300,20 @@ export function FilterPillsBar({
           return (
             <FilterPill
               key={`lbl-${lbl}`}
-              icon={<Tag className="size-3 text-foreground shrink-0" />}
-              label={<LabelChip name={displayName} color={color} maxWidthClass="max-w-36" />}
+              icon={
+                <span
+                  className="size-2 rounded-full shrink-0"
+                  style={{ backgroundColor: color || '#64748b' }}
+                />
+              }
+              label={displayName}
               onRemove={() => onRemoveFilter?.('labels', lbl)}
               removeAriaLabel={`Remove label ${displayName} filter`}
             />
           );
         })}
 
-        {/* 9. Subscribers Pills */}
-        {activeSubscribers.map((userId) => {
-          const user = assignees.find((u) => u.id === userId);
-          const name = user?.name || 'Subscriber';
-
-          return (
-            <FilterPill
-              key={`sub-${userId}`}
-              icon={<User className="size-3 text-foreground shrink-0" />}
-              label={name}
-              onRemove={() => onRemoveFilter?.('subscribers', userId)}
-              removeAriaLabel={`Remove subscriber ${name} filter`}
-            />
-          );
-        })}
-
-        {/* 10. Attach Pills */}
+        {/* 9. Attach Pills */}
         {activeAttach.map((att) => {
           let AttachIcon = <Paperclip className="size-3 text-foreground shrink-0" />;
           let label = 'Has attach';
@@ -448,99 +436,15 @@ export function FilterPillsBar({
           );
         })}
 
-        {/* ── Quick Filter Buttons ── */}
-        <div className="flex items-center gap-1 shrink-0 ml-1">
-          {/* Quick Due Date Button */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="relative size-6 rounded-md border border-border bg-background hover:bg-muted flex items-center justify-center text-foreground transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-                title="Filter by due date"
-                aria-label="Filter by due date"
-              >
-                <Calendar className="size-3 shrink-0" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48 rounded-md shadow-overlay">
-              <div className="px-2 py-1 text-11 font-medium text-foreground">
-                Due date
-              </div>
-              {DUE_DATE_QUICK_OPTIONS.map((opt) => {
-                const active = filters?.due_date.includes(opt.id) ?? false;
-                return (
-                  <DropdownMenuItem
-                    key={opt.id}
-                    onClick={() => onToggleFilter?.('due_date', opt.id)}
-                    className="flex items-center justify-between text-xs cursor-pointer rounded-md"
-                  >
-                    <span>{opt.label}</span>
-                    {active && <Check className="size-3.5 text-foreground shrink-0" />}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Quick Assignees Button */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="relative size-6 rounded-md border border-border bg-background hover:bg-muted flex items-center justify-center text-foreground transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-                title="Filter by assignee"
-                aria-label="Filter by assignee"
-              >
-                <Users className="size-3 shrink-0" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 max-h-64 overflow-y-auto rounded-md shadow-overlay">
-              <div className="px-2 py-1 text-11 font-medium text-foreground">
-                Assignees
-              </div>
-              {assignees.map((u) => {
-                const active = filters?.assignees.includes(u.id) ?? false;
-                const isUnassigned = u.id === '__unassigned__' || u.id === 'unassigned';
-                return (
-                  <DropdownMenuItem
-                    key={u.id}
-                    onClick={() => onToggleFilter?.('assignees', u.id)}
-                    className="flex items-center justify-between text-xs cursor-pointer rounded-md"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {isUnassigned ? (
-                        <div className="size-4 rounded-full bg-muted flex items-center justify-center shrink-0">
-                          <User className="size-3 text-foreground shrink-0" />
-                        </div>
-                      ) : u.avatar ? (
-                        <Avatar className="size-4 shrink-0">
-                          <AvatarImage src={u.avatar} />
-                          <AvatarFallback className="text-9">{u.name?.slice(0, 1).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                      ) : (
-                        <div className="size-4 rounded-full bg-muted flex items-center justify-center text-9 font-medium shrink-0">
-                          {u.name?.slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-                      <span className="truncate">{u.name}</span>
-                    </div>
-                    {active && <Check className="size-3.5 text-foreground shrink-0" />}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
       </div>
 
-      {/* Clear All Action */}
+      {/* Clear Action */}
       <button
         type="button"
         onClick={onClearAll}
-        className="relative inline-flex items-center gap-1 text-11 font-medium text-foreground hover:bg-muted cursor-pointer ml-auto shrink-0 px-1.5 py-0.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+        className="relative inline-flex items-center text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer ml-auto shrink-0 px-1.5 py-0.5 rounded-md transition-colors outline-none"
       >
-        <RotateCcw className="size-3 shrink-0" />
-        <span>Clear all</span>
+        Clear
       </button>
     </div>
   );

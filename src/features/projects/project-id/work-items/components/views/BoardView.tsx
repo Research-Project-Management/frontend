@@ -1,19 +1,22 @@
 'use client';
 
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
-  closestCorners,
   DndContext,
   DragOverlay,
+  MeasuringStrategy,
   defaultDropAnimationSideEffects,
   useDroppable,
+  type AutoScrollOptions,
   type DropAnimation,
 } from '@dnd-kit/core';
 import {
   SortableContext,
   verticalListSortingStrategy,
   useSortable,
+  type AnimateLayoutChanges,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { createPortal } from 'react-dom';
@@ -22,8 +25,6 @@ import {
   MoreHorizontal,
   Trash2,
   Copy,
-  UserPlus,
-  UserMinus,
   User,
   Tag,
   ChevronDown,
@@ -37,9 +38,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { StatusIcon } from "@/shared/components/icons";
 import { cn } from "@/shared/lib/utils";
 import { useKanban, useCard } from '@/features/projects/project-id/work-items/hooks/use-view';
+import {
+  encodeCompositeCardId,
+  encodeSwimlaneColumnId,
+  type DropIndicator,
+} from '@/features/projects/project-id/work-items/utils/kanban-dnd.engine';
 import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
 import { RangeDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
+import { prefetchWorkItemDetail } from '@/features/projects/project-id/work-items/hooks/use-query';
 import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
 import {
   ItemHelpers,
@@ -65,7 +72,7 @@ import type {
   BoardViewProps,
   SwimlaneDef,
 } from '@/features/projects/project-id/work-items/types/item.types';
-import { formatDateDisplay, EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
+import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
 
 export type { ItemCardLabel, CardProps, ColumnProps, BoardViewProps, SwimlaneDef };
 
@@ -118,19 +125,6 @@ export function ExpandColumnIcon({ className }: { className?: string }) {
   );
 }
 
-const PRIORITY_THEME_CLASSES: Record<string, string> = {
-  urgent:
-    'text-foreground bg-muted/40 border-border hover:bg-muted shadow-none font-normal',
-  high:
-    'text-foreground bg-muted/30 border-border hover:bg-muted shadow-none font-normal',
-  medium:
-    'text-foreground bg-muted/20 border-border hover:bg-muted shadow-none font-normal',
-  low:
-    'text-foreground bg-muted/10 border-border hover:bg-muted shadow-none font-normal',
-  none:
-    'text-foreground bg-transparent hover:bg-muted/50 border-border shadow-none font-normal',
-};
-
 // ── Card Component ──────────────────────────────────────────────────────────
 
 export const CardUI = React.memo(function CardUI({
@@ -145,14 +139,12 @@ export const CardUI = React.memo(function CardUI({
   onEdit,
   onDuplicate,
   onDelete,
-  onJoin,
-  onLeave,
-  onMoveItem,
+  onMoveItem: _onMoveItem,
   onUpdateItem,
   isReadOnly = false,
   isDragging = false,
   isSelected = false,
-  onToggleSelect,
+  onToggleSelect: _onToggleSelect,
 }: CardProps) {
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
@@ -174,8 +166,6 @@ export const CardUI = React.memo(function CardUI({
     onEdit,
     onDuplicate,
     onDelete,
-    onJoin,
-    onLeave,
     isReadOnly,
   });
 
@@ -183,14 +173,11 @@ export const CardUI = React.memo(function CardUI({
     dates,
     counts,
     labels,
-    assignee,
   } = state;
 
   const {
     duplicate,
     remove,
-    join,
-    leave,
     edit,
   } = actions;
 
@@ -247,12 +234,14 @@ export const CardUI = React.memo(function CardUI({
   const showStateIcon =
     displayOptions?.properties?.state !== false &&
     Boolean(displayOptions?.groupBy && displayOptions.groupBy !== 'state');
+  const queryClient = useQueryClient();
   const resolvedIdentifier = ItemHelpers.resolveIdentifier(card);
 
   return (
     <div
       role="button"
       tabIndex={0}
+      onMouseEnter={() => prefetchWorkItemDetail(queryClient, card.id)}
       onClick={() => edit()}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -263,7 +252,7 @@ export const CardUI = React.memo(function CardUI({
       aria-label={`Work item: ${card.title}`}
       className={cn(
         'group relative min-w-0 rounded-md border border-border bg-card p-3 shadow-none hover:border-border-hover dark:hover:border-border transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none',
-        isDragging && 'opacity-40',
+        isDragging && 'opacity-35 border-dashed border-primary/40 bg-muted/30',
         isSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/30 border-primary/30'
       )}
     >
@@ -274,15 +263,6 @@ export const CardUI = React.memo(function CardUI({
           onPointerDown={(e) => e.stopPropagation()}
           className="flex items-center gap-1.5 min-w-0 overflow-hidden"
         >
-          {showStateIcon && (
-            <StatusIcon
-              id={card.columnId}
-              title={colTitle}
-              group={stateGroup}
-              color={currentColor}
-              className="size-3.5 shrink-0"
-            />
-          )}
           {/* Identifier */}
           {resolvedIdentifier && (displayOptions?.properties?.id !== false) && (
             <span className="font-mono text-11 font-medium text-muted-foreground tracking-tight shrink-0 tabular-nums">
@@ -315,21 +295,6 @@ export const CardUI = React.memo(function CardUI({
                     Duplicate
                   </DropdownMenuItem>
                 )}
-                {currentUserId && (
-                  <DropdownMenuItem onClick={assignee.isCurrentUser ? leave : join} className="rounded-md cursor-pointer">
-                    {assignee.isCurrentUser ? (
-                      <>
-                        <UserMinus className="mr-2 size-3.5 shrink-0 text-foreground" />
-                        Leave card
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="mr-2 size-3.5 shrink-0 text-foreground" />
-                        Join card
-                      </>
-                    )}
-                  </DropdownMenuItem>
-                )}
                 {onDelete && (
                   <DropdownMenuItem
                     onClick={remove}
@@ -356,10 +321,24 @@ export const CardUI = React.memo(function CardUI({
         {card.title}
       </p>
 
-      {/* Row 3: Compact Metadata Footer + Bottom-Right Assignee */}
+      {/* Row 3: Plane.so Unified Metadata Pills + Bottom-Right Assignee */}
       <div className="mt-2.5 flex items-end justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-x-1 gap-y-1.5 flex-wrap min-w-0 flex-1">
-          {/* 1. Priority (icon-only ghost trigger) */}
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
+          {/* 0. State pill */}
+          {displayOptions?.properties?.state !== false && colTitle && (
+            <span className="h-6 px-2 text-11 font-medium rounded-sm border border-border bg-background text-foreground inline-flex items-center gap-1.5 shrink-0">
+              <StatusIcon
+                id={card.columnId}
+                title={colTitle}
+                group={stateGroup}
+                color={currentColor}
+                className="size-3.5 shrink-0"
+              />
+              <span className="truncate max-w-[96px]">{colTitle}</span>
+            </span>
+          )}
+
+          {/* 1. Priority pill */}
           {displayOptions?.properties?.priority !== false && (
             <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
               <PriorityPicker
@@ -368,12 +347,12 @@ export const CardUI = React.memo(function CardUI({
                 priority={priorityKey as Priority}
                 setPriority={(p) => onUpdateItem?.(card.id, { priority: p })}
                 isReadOnly={isReadOnly}
-                actionBtnClass="size-5 p-0 has-[>svg]:px-0 gap-0 border-0 bg-transparent hover:bg-muted rounded-sm shadow-none flex items-center justify-center cursor-pointer shrink-0 [&>span]:hidden"
+                actionBtnClass="h-6 px-2 gap-1.5 text-11 font-medium border border-border bg-background hover:bg-muted text-foreground rounded-sm shadow-none inline-flex items-center justify-center cursor-pointer shrink-0"
               />
             </div>
           )}
 
-          {/* 2. Date (borderless muted text; destructive when overdue) */}
+          {/* 2. Date pill */}
           {displayOptions?.properties?.dueDate !== false && formattedDateRange && (
             <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
               <RangeDatePicker
@@ -390,18 +369,20 @@ export const CardUI = React.memo(function CardUI({
                   });
                 }}
                 actionBtnClass={cn(
-                  'h-5 px-1 has-[>svg]:px-1 text-11 font-mono tabular-nums font-normal rounded-sm border-0 bg-transparent hover:bg-muted flex items-center justify-center transition-colors cursor-pointer gap-1 shrink-0 shadow-none',
-                  isOverdue ? 'text-destructive' : 'text-muted-foreground hover:text-foreground'
+                  'h-6 px-2 text-11 font-mono tabular-nums font-medium rounded-sm border border-border bg-background hover:bg-muted inline-flex items-center justify-center transition-colors cursor-pointer gap-1.5 shrink-0 shadow-none',
+                  isOverdue
+                    ? 'text-destructive border-destructive/40 [&_svg]:text-destructive'
+                    : 'text-foreground'
                 )}
               />
             </div>
           )}
 
-          {/* 3. Labels (soft rounded-full chips, max 2 + overflow) */}
+          {/* 3. Labels (Plane.so clean white bordered pill with colored dot) */}
           {displayOptions?.properties?.labels !== false && (labels.length > 0 || !isReadOnly) && (
             <div
               className={cn(
-                'inline-flex items-center gap-1 shrink-0',
+                'inline-flex items-center gap-1.5 shrink-0',
                 labels.length === 0 && 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity'
               )}
               onClick={(e) => e.stopPropagation()}
@@ -417,31 +398,34 @@ export const CardUI = React.memo(function CardUI({
                 }}
                 isReadOnly={isReadOnly}
                 iconOnly
-                actionBtnClass="size-5 p-0 has-[>svg]:px-0 rounded-sm border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden shadow-none"
+                actionBtnClass="size-6 p-0 has-[>svg]:px-0 rounded-sm border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer shrink-0 [&>span]:hidden shadow-none"
               >
                 {labels.length > 0 ? (
                   <button
                     type="button"
                     disabled={isReadOnly}
-                    className="inline-flex items-center gap-1 cursor-pointer focus-visible:ring-1 focus-visible:ring-ring rounded-sm outline-none"
+                    className="inline-flex items-center gap-1.5 cursor-pointer outline-none"
                     title="Edit labels"
                   >
                     {labels.slice(0, 2).map((lbl: { id?: string; name?: string; color?: string; title?: string }) => {
                       const lblName = lbl.title || lbl.name || lbl.id || '';
                       const lblColor = lbl.color || GROUP_DEFAULT_COLORS.label;
                       return (
-                        <LabelChip
+                        <span
                           key={lbl.id || lblName}
-                          name={lblName}
-                          color={lblColor}
-                          maxWidthClass="max-w-[96px]"
-                        />
+                          className="h-6 px-2 rounded-sm border border-border bg-background hover:bg-muted text-11 font-medium text-foreground inline-flex items-center gap-1.5 shrink-0"
+                        >
+                          <Tag
+                            className="size-3 shrink-0"
+                            style={{ color: lblColor, fill: lblColor }}
+                          />
+                          <span className="truncate max-w-[96px]">{lblName}</span>
+                        </span>
                       );
                     })}
                     {labels.length > 2 && (
                       <span
-                        className="inline-flex items-center h-5 px-1.5 rounded-sm bg-muted/70 text-10 font-mono text-muted-foreground shrink-0 hover:bg-muted tabular-nums"
-                        title={labels.slice(2).map((l: { title?: string; name?: string }) => l.title || l.name).join(', ')}
+                        className="inline-flex items-center h-6 px-1.5 rounded-sm border border-border bg-background text-11 font-mono text-muted-foreground shrink-0 tabular-nums"
                       >
                         +{labels.length - 2}
                       </span>
@@ -577,36 +561,94 @@ export const CardUI = React.memo(function CardUI({
   );
 });
 
-export const Card = React.memo(function Card(
-  props: CardProps & { sortableId?: string; columnId?: string; laneId?: string }
-) {
-  const { card, sortableId, columnId, laneId } = props;
+const DISABLE_LAYOUT_ANIMATION: AnimateLayoutChanges = () => false;
+
+const DND_MEASURING_CONFIG = {
+  droppable: {
+    strategy: MeasuringStrategy.BeforeDragging,
+  },
+};
+
+const DND_AUTO_SCROLL_CONFIG: AutoScrollOptions = {
+  threshold: { x: 0.15, y: 0.15 },
+  acceleration: 10,
+};
+
+const DROP_ANIMATION_CONFIG: DropAnimation = {
+  sideEffects: defaultDropAnimationSideEffects({
+    styles: {
+      active: {
+        opacity: '0.35',
+      },
+    },
+  }),
+};
+
+function DropInsertionLine({ position }: { position: 'top' | 'bottom' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none absolute inset-x-1 z-20 flex items-center',
+        position === 'top' ? '-top-1.5' : '-bottom-1.5',
+      )}
+    >
+      <span className="size-1.5 -ml-0.5 rounded-full bg-primary shrink-0" />
+      <span className="h-0.5 flex-1 rounded-full bg-primary" />
+    </div>
+  );
+}
+
+export const Card = React.memo(function Card({
+  sortableId,
+  columnId,
+  laneId,
+  isVirtualized = false,
+  dropPosition = null,
+  ...cardUIProps
+}: CardProps & {
+  sortableId?: string;
+  columnId?: string;
+  laneId?: string;
+  isVirtualized?: boolean;
+  dropPosition?: 'top' | 'bottom' | null;
+}) {
+  const { card, isReadOnly } = cardUIProps;
+  const sortableData = useMemo(
+    () => ({
+      type: 'Item' as const,
+      item: card,
+      columnId,
+      laneId,
+    }),
+    [card, columnId, laneId],
+  );
   const {
     attributes,
     listeners,
     setNodeRef,
-    transform,
-    transition,
     isDragging,
   } = useSortable({
     id: sortableId || card.id,
-    data: {
-      type: 'Item',
-      item: card,
-      columnId,
-      laneId,
-    },
-    disabled: props.isReadOnly,
+    data: sortableData,
+    disabled: isReadOnly,
+    animateLayoutChanges: DISABLE_LAYOUT_ANIMATION,
   });
 
-  const style = {
-    transform: CSS.Translate.toString(transform),
-    transition,
-  };
-
+  // DropInsertionLine renders the exact drop target without shifting cards via CSS transforms,
+  // avoiding layout/composite thrashing across both virtualized and non-virtualized columns.
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <CardUI {...props} isDragging={isDragging} />
+    <div
+      ref={setNodeRef}
+      className={cn(
+        'relative',
+        !isReadOnly && (isDragging ? 'cursor-grabbing' : 'cursor-grab'),
+      )}
+      {...attributes}
+      {...listeners}
+    >
+      {dropPosition && !isDragging && <DropInsertionLine position={dropPosition} />}
+      <CardUI {...cardUIProps} isDragging={isDragging} />
     </div>
   );
 });
@@ -630,14 +672,17 @@ export const Column = React.memo(function Column({
   onEditItem,
   onDeleteItem,
   onDuplicateItem,
-  onJoinItem,
-  onLeaveItem,
   onMoveItem,
   onUpdateItem,
   isReadOnly = false,
   selectedIds = EMPTY_ARRAY,
   onToggleSelect,
-}: ColumnProps) {
+  isDropTarget = false,
+  activeDropIndicator = null,
+}: ColumnProps & {
+  isDropTarget?: boolean;
+  activeDropIndicator?: DropIndicator | null;
+}) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [quickTitle, setQuickTitle] = useState('');
   const [isQuickAdding, setIsQuickAdding] = useState(false);
@@ -647,34 +692,44 @@ export const Column = React.memo(function Column({
   const columnColor = resolveColumnColor(column);
 
   const effectiveDroppableId = droppableId || columnId;
-  const { setNodeRef, isOver } = useDroppable({
-    id: effectiveDroppableId,
-    data: {
-      type: 'Column',
+  const droppableData = useMemo(
+    () => ({
+      type: 'Column' as const,
       column,
       laneId,
       subGroupBy,
-    },
+    }),
+    [column, laneId, subGroupBy],
+  );
+  const { setNodeRef, isOver } = useDroppable({
+    id: effectiveDroppableId,
+    data: droppableData,
   });
 
   const cardIds = useMemo(
-    () => cards.map((c) => `${effectiveDroppableId}@@${c.id}`),
+    () => cards.map((c) => encodeCompositeCardId(effectiveDroppableId, c.id)),
     [cards, effectiveDroppableId],
   );
   const selectedIdsSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const cardListRef = useRef<HTMLDivElement>(null);
   const isVirtualized = cards.length > 25;
+  const getItemKey = useCallback(
+    (index: number) => cards[index]?.id ?? index,
+    [cards],
+  );
   const cardVirtualizer = useVirtualizer({
     count: cards.length,
     getScrollElement: () => cardListRef.current,
-    estimateSize: () => 100,
-    overscan: 5,
+    getItemKey,
+    estimateSize: () => 136,
+    overscan: 8,
     enabled: isVirtualized,
   });
 
   useEffect(() => {
     if (isQuickAdding && inputRef.current) {
+      inputRef.current.scrollIntoView({ block: 'nearest' });
       inputRef.current.focus();
     }
   }, [isQuickAdding]);
@@ -693,6 +748,8 @@ export const Column = React.memo(function Column({
     setIsQuickAdding(false);
   };
 
+  const isHighlightedColumn = isDropTarget || isOver;
+
   // Collapsed Vertical Column Strip (Plane-style, e.g. "In Progress 2")
   if (isCollapsed) {
     return (
@@ -700,8 +757,8 @@ export const Column = React.memo(function Column({
         ref={setNodeRef}
         onClick={() => setIsCollapsed(false)}
         className={cn(
-          'flex flex-col items-center py-3 w-11 shrink-0 rounded-md bg-muted/40 dark:bg-muted/15 border border-border transition-all cursor-pointer hover:bg-muted/60 h-full min-h-[350px] select-none',
-          isOver && 'bg-muted/60'
+          'flex flex-col items-center py-3 w-11 shrink-0 rounded-md bg-muted/40 dark:bg-muted/15 transition-colors cursor-pointer hover:bg-muted/60 h-full min-h-[350px] select-none',
+          isHighlightedColumn && 'ring-1 ring-inset ring-primary/35 bg-primary/[0.04]'
         )}
       >
         <div className="shrink-0 mb-2">
@@ -763,8 +820,9 @@ export const Column = React.memo(function Column({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col w-[min(320px,calc(100vw-2rem))] shrink-0 h-full min-h-[350px] rounded-md bg-muted/40 dark:bg-muted/15 border border-border transition-colors overflow-hidden',
-        isOver && 'bg-muted/60'
+        'flex flex-col w-[min(320px,calc(100vw-2rem))] shrink-0 h-full min-h-[350px] rounded-md bg-muted/40 dark:bg-muted/15 transition-colors overflow-hidden',
+        laneId && 'max-h-[70vh]',
+        isHighlightedColumn && 'ring-1 ring-inset ring-primary/35 bg-primary/[0.04]'
       )}
     >
       {/* Column Header */}
@@ -816,12 +874,109 @@ export const Column = React.memo(function Column({
       <div
         ref={cardListRef}
         className={cn(
-          "flex-1 overflow-y-auto px-2 pb-2 min-h-[60px] kanban-scrollbar",
+          "flex-1 overflow-y-auto px-2 pb-2 min-h-[60px] kanban-scrollbar [overflow-anchor:none]",
           !isVirtualized && "space-y-2.5"
         )}
       >
-        {isQuickAdding && (
-          <form onSubmit={handleQuickAddSubmit} className="p-3 bg-card rounded-md border border-border shadow-none space-y-2.5 mb-2.5">
+        <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
+          {isVirtualized ? (
+            <div
+              style={{
+                height: `${cardVirtualizer.getTotalSize()}px`,
+                width: '100%',
+                position: 'relative',
+              }}
+            >
+              {cardVirtualizer.getVirtualItems().map((virtualRow) => {
+                const card = cards[virtualRow.index];
+                if (!card) return null;
+                const compositeId = encodeCompositeCardId(effectiveDroppableId, card.id);
+                const cardDropPosition =
+                  activeDropIndicator?.overItemId === card.id &&
+                  activeDropIndicator.position !== 'column'
+                    ? activeDropIndicator.position
+                    : null;
+                return (
+                  <div
+                    key={compositeId}
+                    ref={cardVirtualizer.measureElement}
+                    data-index={virtualRow.index}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                      paddingBottom: '10px',
+                    }}
+                  >
+                    <Card
+                      card={card}
+                      sortableId={compositeId}
+                      columnId={columnId}
+                      laneId={laneId}
+                      isVirtualized={true}
+                      dropPosition={cardDropPosition}
+                      columns={columns}
+                      projectStates={projectStates}
+                      displayOptions={displayOptions}
+                      labelMap={labelMap}
+                      currentUserId={currentUserId}
+                      currentUserAvatar={currentUserAvatar}
+                      members={members}
+                      onEdit={onEditItem}
+                      onDuplicate={onDuplicateItem}
+                      onDelete={onDeleteItem}
+                      onMoveItem={onMoveItem}
+                      onUpdateItem={onUpdateItem}
+                      isReadOnly={isReadOnly}
+                      isSelected={selectedIdsSet.has(card.id)}
+                      onToggleSelect={onToggleSelect}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            cards.map((card) => {
+              const compositeId = encodeCompositeCardId(effectiveDroppableId, card.id);
+              const cardDropPosition =
+                activeDropIndicator?.overItemId === card.id &&
+                activeDropIndicator.position !== 'column'
+                  ? activeDropIndicator.position
+                  : null;
+              return (
+                <Card
+                  key={compositeId}
+                  card={card}
+                  sortableId={compositeId}
+                  columnId={columnId}
+                  laneId={laneId}
+                  isVirtualized={false}
+                  dropPosition={cardDropPosition}
+                  columns={columns}
+                  projectStates={projectStates}
+                  displayOptions={displayOptions}
+                  labelMap={labelMap}
+                  currentUserId={currentUserId}
+                  currentUserAvatar={currentUserAvatar}
+                  members={members}
+                  onEdit={onEditItem}
+                  onDuplicate={onDuplicateItem}
+                  onDelete={onDeleteItem}
+                  onMoveItem={onMoveItem}
+                  onUpdateItem={onUpdateItem}
+                  isReadOnly={isReadOnly}
+                  isSelected={selectedIdsSet.has(card.id)}
+                  onToggleSelect={onToggleSelect}
+                />
+              );
+            })
+          )}
+        </SortableContext>
+
+        {isQuickAdding ? (
+          <form onSubmit={handleQuickAddSubmit} className="p-3 bg-card rounded-md border border-border shadow-none space-y-2.5 mt-2.5">
             <input
               ref={inputRef}
               value={quickTitle}
@@ -856,100 +1011,17 @@ export const Column = React.memo(function Column({
               </Button>
             </div>
           </form>
-        )}
-
-        <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
-          {isVirtualized ? (
-            <div
-              style={{
-                height: `${cardVirtualizer.getTotalSize()}px`,
-                width: '100%',
-                position: 'relative',
-              }}
+        ) : (
+          !isReadOnly && onAddItem && (
+            <button
+              type="button"
+              onClick={() => setIsQuickAdding(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-13 text-foreground hover:bg-muted/60 cursor-pointer rounded-md transition-colors w-full text-left font-normal"
             >
-              {cardVirtualizer.getVirtualItems().map((virtualRow) => {
-                const card = cards[virtualRow.index];
-                if (!card) return null;
-                return (
-                  <div
-                    key={`${effectiveDroppableId}@@${card.id}`}
-                    ref={(el) => cardVirtualizer.measureElement(el)}
-                    data-index={virtualRow.index}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      transform: `translateY(${virtualRow.start}px)`,
-                      paddingBottom: '10px',
-                    }}
-                  >
-                    <Card
-                      card={card}
-                      sortableId={`${effectiveDroppableId}@@${card.id}`}
-                      columnId={columnId}
-                      laneId={laneId}
-                      columns={columns}
-                      projectStates={projectStates}
-                      displayOptions={displayOptions}
-                      labelMap={labelMap}
-                      currentUserId={currentUserId}
-                      currentUserAvatar={currentUserAvatar}
-                      members={members}
-                      onEdit={onEditItem}
-                      onDuplicate={onDuplicateItem}
-                      onDelete={onDeleteItem}
-                      onJoin={onJoinItem}
-                      onLeave={onLeaveItem}
-                      onMoveItem={onMoveItem}
-                      onUpdateItem={onUpdateItem}
-                      isReadOnly={isReadOnly}
-                      isSelected={selectedIdsSet.has(card.id)}
-                      onToggleSelect={onToggleSelect}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            cards.map((card) => (
-              <Card
-                key={`${effectiveDroppableId}@@${card.id}`}
-                card={card}
-                sortableId={`${effectiveDroppableId}@@${card.id}`}
-                columnId={columnId}
-                laneId={laneId}
-                columns={columns}
-                projectStates={projectStates}
-                displayOptions={displayOptions}
-                labelMap={labelMap}
-                currentUserId={currentUserId}
-                currentUserAvatar={currentUserAvatar}
-                members={members}
-                onEdit={onEditItem}
-                onDuplicate={onDuplicateItem}
-                onDelete={onDeleteItem}
-                onJoin={onJoinItem}
-                onLeave={onLeaveItem}
-                onMoveItem={onMoveItem}
-                onUpdateItem={onUpdateItem}
-                isReadOnly={isReadOnly}
-                isSelected={selectedIdsSet.has(card.id)}
-                onToggleSelect={onToggleSelect}
-              />
-            ))
-          )}
-        </SortableContext>
-
-        {!isQuickAdding && !isReadOnly && onAddItem && (
-          <button
-            type="button"
-            onClick={() => setIsQuickAdding(true)}
-            className="flex items-center gap-1.5 px-3 py-2 text-13 text-foreground hover:bg-muted/60 cursor-pointer rounded-md transition-colors w-full text-left font-normal"
-          >
-            <Plus className="size-3.5 shrink-0" />
-            <span>New work item</span>
-          </button>
+              <Plus className="size-3.5 shrink-0" />
+              <span>New work item</span>
+            </button>
+          )
         )}
       </div>
     </div>
@@ -972,8 +1044,6 @@ export const BoardView = React.memo(function BoardView({
   onEditItem,
   onDeleteItem,
   onDuplicateItem,
-  onJoinItem,
-  onLeaveItem,
   onMoveItem,
   onReorderItem,
   onUpdateItem,
@@ -1100,42 +1170,68 @@ export const BoardView = React.memo(function BoardView({
     }
 
     const columnIds = columns.map((c) => resolveColumnId(c));
+    const statePool = projectStates || columns;
 
-    const result = defs.map((lane) => {
+    // Single O(N) pass bucketing items into lanes instead of O(L * N)
+    const laneAccumulators = new Map<
+      string,
+      {
+        lane: SwimlaneDef;
+        itemsByColumn: Map<string, Item[]>;
+        seenIds: Set<string>;
+        count: number;
+        completedCount: number;
+      }
+    >();
+
+    for (const lane of defs) {
       const laneMap = new Map<string, Item[]>();
-      columnIds.forEach((cid) => laneMap.set(cid, []));
-      let count = 0;
-      let completedCount = 0;
+      for (const cid of columnIds) {
+        laneMap.set(cid, []);
+      }
+      laneAccumulators.set(lane.id, {
+        lane,
+        itemsByColumn: laneMap,
+        seenIds: new Set<string>(),
+        count: 0,
+        completedCount: 0,
+      });
+    }
 
-      const seenIds = new Set<string>();
-      items.forEach((t: Item) => {
-        const itemLaneIds = getItemBucketKeys(t, subGroupBy, labelMap);
-        if (itemLaneIds.includes(lane.id)) {
-          if (!seenIds.has(t.id)) {
-            seenIds.add(t.id);
-            count++;
-            if (ItemHelpers.isCompleted(t, projectStates || columns)) {
-              completedCount++;
-            }
-          }
-          const colKeys = getItemBucketKeys(t, displayOptions?.groupBy, labelMap);
-          for (const colKey of colKeys) {
-            const colId = colKey || t.columnId || columnIds[0] || 'backlog';
-            const list = laneMap.get(colId);
-            if (list) {
-              list.push(t);
-            } else {
-              laneMap.set(colId, [t]);
-            }
+    for (const t of items) {
+      const itemLaneIds = getItemBucketKeys(t, subGroupBy, labelMap);
+      const colKeys = getItemBucketKeys(t, displayOptions?.groupBy, labelMap);
+      const isDone = ItemHelpers.isCompleted(t, statePool);
+
+      for (const laneId of itemLaneIds) {
+        const acc = laneAccumulators.get(laneId);
+        if (!acc) continue;
+
+        if (!acc.seenIds.has(t.id)) {
+          acc.seenIds.add(t.id);
+          acc.count++;
+          if (isDone) acc.completedCount++;
+        }
+
+        for (const colKey of colKeys) {
+          const colId = colKey || t.columnId || columnIds[0] || 'backlog';
+          const list = acc.itemsByColumn.get(colId);
+          if (list) {
+            list.push(t);
+          } else {
+            acc.itemsByColumn.set(colId, [t]);
           }
         }
-      });
+      }
+    }
 
+    const result = defs.map((lane) => {
+      const acc = laneAccumulators.get(lane.id)!;
       return {
         ...lane,
-        itemsByColumn: laneMap,
-        count,
-        completedCount,
+        itemsByColumn: acc.itemsByColumn,
+        count: acc.count,
+        completedCount: acc.completedCount,
       };
     });
 
@@ -1158,8 +1254,8 @@ export const BoardView = React.memo(function BoardView({
     subGroupBy,
   });
 
-  const { itemsByColumn, activeItem, sensors } = kanbanState;
-  const { dragStart, dragEnd, dragCancel } = kanbanActions;
+  const { itemsByColumn, activeItem, activeCardWidth, dropIndicator, sensors, collisionDetection } = kanbanState;
+  const { dragStart, dragOver, dragEnd, dragCancel } = kanbanActions;
 
   const visibleColumns = useMemo(() => {
     if (displayOptions?.showEmptyGroups === false) {
@@ -1178,16 +1274,6 @@ export const BoardView = React.memo(function BoardView({
     setIsMounted(true);
   }, []);
 
-  const dropAnimationConfig: DropAnimation = {
-    sideEffects: defaultDropAnimationSideEffects({
-      styles: {
-        active: {
-          opacity: '0.4',
-        },
-      },
-    }),
-  };
-
   return (
     <div className={cn(
       "flex-1 h-full overflow-x-auto p-2 sm:p-2.5 min-w-0 bg-background kanban-scrollbar select-none",
@@ -1195,8 +1281,11 @@ export const BoardView = React.memo(function BoardView({
     )}>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={collisionDetection}
+        measuring={DND_MEASURING_CONFIG}
+        autoScroll={DND_AUTO_SCROLL_CONFIG}
         onDragStart={dragStart}
+        onDragOver={dragOver}
         onDragEnd={dragEnd}
         onDragCancel={dragCancel}
       >
@@ -1259,15 +1348,18 @@ export const BoardView = React.memo(function BoardView({
                     <div className="flex items-stretch gap-3 p-2.5 overflow-x-auto min-w-max pb-2 kanban-scrollbar">
                       {visibleColumns.map((col) => {
                         const colId = resolveColumnId(col);
-                        const columnCards = lane.itemsByColumn.get(colId) || [];
+                        const columnCards = lane.itemsByColumn.get(colId) || EMPTY_ARRAY;
+                        const isDropTarget =
+                          dropIndicator?.columnId === colId &&
+                          dropIndicator?.laneId === lane.id;
                         return (
                           <Column
-                            key={`${lane.id}:::${colId}`}
+                            key={encodeSwimlaneColumnId(lane.id, colId)}
                             column={col}
                             cards={columnCards}
                             columns={columns}
                             projectStates={projectStates || columns}
-                            droppableId={`${lane.id}:::${colId}`}
+                            droppableId={encodeSwimlaneColumnId(lane.id, colId)}
                             laneId={lane.id}
                             subGroupBy={subGroupBy}
                             displayOptions={displayOptions}
@@ -1279,13 +1371,13 @@ export const BoardView = React.memo(function BoardView({
                             onEditItem={onEditItem}
                             onDeleteItem={onDeleteItem}
                             onDuplicateItem={onDuplicateItem}
-                            onJoinItem={onJoinItem}
-                            onLeaveItem={onLeaveItem}
                             onMoveItem={onMoveItem}
                             onUpdateItem={onUpdateItem}
                             isReadOnly={isReadOnly}
                             selectedIds={selectedIds}
                             onToggleSelect={onToggleSelect}
+                            isDropTarget={isDropTarget}
+                            activeDropIndicator={isDropTarget ? dropIndicator : null}
                           />
                         );
                       })}
@@ -1299,7 +1391,8 @@ export const BoardView = React.memo(function BoardView({
           <div className="flex h-full items-stretch gap-3 min-w-max">
             {visibleColumns.map((col) => {
               const colId = resolveColumnId(col);
-              const columnCards = (itemsByColumnId ? itemsByColumnId.get(colId) : itemsByColumn.get(colId)) || [];
+              const columnCards = (itemsByColumnId ? itemsByColumnId.get(colId) : itemsByColumn.get(colId)) || EMPTY_ARRAY;
+              const isDropTarget = dropIndicator?.columnId === colId && !dropIndicator?.laneId;
               return (
                 <Column
                   key={colId}
@@ -1316,13 +1409,13 @@ export const BoardView = React.memo(function BoardView({
                   onEditItem={onEditItem}
                   onDeleteItem={onDeleteItem}
                   onDuplicateItem={onDuplicateItem}
-                  onJoinItem={onJoinItem}
-                  onLeaveItem={onLeaveItem}
                   onMoveItem={onMoveItem}
                   onUpdateItem={onUpdateItem}
                   isReadOnly={isReadOnly}
                   selectedIds={selectedIds}
                   onToggleSelect={onToggleSelect}
+                  isDropTarget={isDropTarget}
+                  activeDropIndicator={isDropTarget ? dropIndicator : null}
                 />
               );
             })}
@@ -1331,9 +1424,15 @@ export const BoardView = React.memo(function BoardView({
 
         {isMounted &&
           createPortal(
-            <DragOverlay dropAnimation={dropAnimationConfig}>
+            <DragOverlay dropAnimation={DROP_ANIMATION_CONFIG}>
               {activeItem ? (
-                <div className="w-[min(320px,calc(100vw-2rem))] cursor-grabbing opacity-95 shadow-overlay rounded-md">
+                <div
+                  style={activeCardWidth ? { width: `${activeCardWidth}px` } : undefined}
+                  className={cn(
+                    'cursor-grabbing shadow-overlay ring-1 ring-primary/30 rounded-md',
+                    !activeCardWidth && 'w-[min(304px,calc(100vw-3rem))]',
+                  )}
+                >
                   <CardUI
                     card={activeItem}
                     columns={columns}

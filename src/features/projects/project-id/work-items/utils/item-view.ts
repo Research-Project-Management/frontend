@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from '@/config/storage-keys';
 import type {
   Column,
   State,
@@ -446,7 +447,7 @@ export function isDateOverdue(dateStr?: string | null, completed?: boolean): boo
   return ItemHelpers.checkOverdue(dateStr);
 }
 
-export const ITEMS_VIEW_STORAGE_KEY = 'flux:work-items-view-mode';
+export const ITEMS_VIEW_STORAGE_KEY = STORAGE_KEYS.WORK_ITEMS_VIEW_MODE;
 export const DISPLAY_OPTIONS_STORAGE_KEY = 'flux:work-item-display-options';
 export const VALID_MODES: ViewMode[] = ['board', 'list', 'calendar', 'table', 'timeline', 'split'];
 
@@ -520,8 +521,7 @@ export function countActiveFilters(filters: Filters): number {
     filters.due_date.length +
     filters.start_date.length +
     filters.created_at.length +
-    filters.updated_at.length +
-    (filters.subscribers?.length ?? 0)
+    filters.updated_at.length
   );
 }
 
@@ -567,7 +567,7 @@ export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   assignees: 145,
   startDate: 135,
   dueDate: 135,
-  labels: 210,
+  labels: 150,
   subItemCount: 115,
   attachment: 115,
   link: 100,

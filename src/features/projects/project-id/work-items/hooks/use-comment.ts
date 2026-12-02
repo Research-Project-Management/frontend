@@ -27,6 +27,7 @@ export const useComments = (id: string) =>
       return [];
     },
     enabled: Boolean(id),
+    staleTime: 30_000,
   });
 
 export const useAddComment = () => {

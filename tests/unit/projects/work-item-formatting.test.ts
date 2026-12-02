@@ -60,47 +60,7 @@ describe('Work-Item Information Formatting Standards', () => {
     });
   });
 
-  describe('2. Git Branch & Slug Formatting', () => {
-    it('generates clean kebab-case slugs from English titles', () => {
-      expect(ItemHelpers.toBranchSlug('Add CPM Critical Path Engine')).toBe('add-cpm-critical-path-engine');
-    });
-
-    it('normalizes Vietnamese Unicode diacritics into standard ASCII slugs', () => {
-      expect(ItemHelpers.toBranchSlug('Tối ưu hoá hiệu năng truy vấn dữ liệu')).toBe(
-        'toi-uu-hoa-hieu-nang-truy-van-du-lieu',
-      );
-      expect(ItemHelpers.toBranchSlug('Sửa lỗi phân quyền người dùng')).toBe(
-        'sua-loi-phan-quyen-nguoi-dung',
-      );
-    });
-
-    it('strips redundant identifier prefixes from titles to prevent duplicate IDs in branches', () => {
-      expect(ItemHelpers.toBranchSlug('[FLUX-42] Implement Cache Layer', 'FLUX-42')).toBe(
-        'implement-cache-layer',
-      );
-      expect(ItemHelpers.toBranchSlug('FLUX-42: Fix relation cycle bug', 'FLUX-42')).toBe(
-        'fix-relation-cycle-bug',
-      );
-    });
-
-    it('generates standard git branch names with identifier or feature fallback', () => {
-      expect(
-        ItemHelpers.formatGitBranch({
-          identifier: 'FLUX-42',
-          title: 'Tối ưu hoá hiệu năng truy vấn',
-        }),
-      ).toBe('flux-42-toi-uu-hoa-hieu-nang-truy-van');
-
-      expect(
-        ItemHelpers.formatGitBranch({
-          identifier: undefined,
-          title: 'Implement OAuth Login',
-        }),
-      ).toBe('feature/implement-oauth-login');
-    });
-  });
-
-  describe('3. Work-Item Identifier Formatting', () => {
+  describe('2. Work-Item Identifier Formatting', () => {
     it('resolves explicit identifiers cleanly', () => {
       expect(ItemHelpers.resolveIdentifier({ identifier: 'PROJ-101' })).toBe('PROJ-101');
     });

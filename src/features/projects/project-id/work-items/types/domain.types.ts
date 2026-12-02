@@ -154,8 +154,6 @@ export interface ItemHandlers {
   onEditItem: (card: Item) => void;
   onDeleteItem: (card: Item) => void;
   onDuplicateItem: (card: Item) => void;
-  onJoinItem: (card: Item) => void;
-  onLeaveItem: (card: Item) => void;
   onMoveItem: (workItemId: string, newColumnId: string, laneData?: { subGroupBy?: string; laneId?: string }) => void;
   onUpdateItem?: ((item: { id: string } & Partial<Item>) => void) | ((id: string, data: Partial<Item>) => void);
 }

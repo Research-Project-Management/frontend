@@ -1,5 +1,7 @@
 'use client';
 
+import { StatusIcon } from '@/shared/components/icons';
+
 import React, {
   memo,
   useCallback,
@@ -8,661 +10,866 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+} from 'lucide-react';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/shared/lib/utils';
-import { useMediaQuery } from '@/shared/hooks/use-media-query';
-import { STORAGE_KEYS } from '@/config/storage-keys';
-import {
-  useAddRelationMutation,
-  useProjectCpmQuery,
-} from '@/features/projects/project-id/work-items/hooks/use-relation';
-import {
-  ItemHelpers,
-  resolveColumnId,
-} from '@/features/projects/project-id/work-items/utils/item';
-import {
-  analyzeCriticalPath,
-  hydrateServerCpmResult,
-} from '@/features/projects/project-id/work-items/utils/cpm';
+import { resolveColumnId } from '@/features/projects/project-id/work-items/utils/item';
 import type {
   Item,
-  TimelineBarData,
   TimelineViewProps,
   TimelineZoom,
 } from '@/features/projects/project-id/work-items/types/item.types';
-import {
-  buildTimelineData,
-  COLUMN_WIDTHS,
-  computeDependencyLines,
-  DEFAULT_SIDEBAR_WIDTH,
-  EMPTY_ARRAY,
-  formatToDateStr,
-  getDateAtPixelX,
-  HEADER_HEIGHT,
-  mapItemToBar,
-  MONTH_NAMES_FULL,
-  ROW_HEIGHT,
-} from '@/features/projects/project-id/work-items/utils/timeline';
-import { TimelineTopControls } from './timeline/TimelineTopControls';
-import { TimelineGridHeader } from './timeline/TimelineGridHeader';
-import { TimelineRowList } from './timeline/TimelineRowList';
-import {
-  type ActiveConnectionDrag,
-  DependencyOverlay,
-} from './timeline/DependencyOverlay';
-import { TimelineBottomAddBar } from './timeline/TimelineBottomAddBar';
-import {
-  buildTimelineRowsLayout,
-  type TimelineRowElement,
-} from './timeline/timeline-rows.utils';
 
 export * from '@/features/projects/project-id/work-items/types/item.types';
 export * from '@/features/projects/project-id/work-items/utils/timeline';
 export { TimelineBottomAddBar } from './timeline/TimelineBottomAddBar';
 
-function safeGetStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch (_err) {
-    // Ignore storage access errors in restricted browser contexts
-    return null;
-  }
+const DAY_MS = 86_400_000;
+const ROW_H = 40;
+const SIDEBAR_W = 360;
+
+const PX_PER_DAY: Record<TimelineZoom, number> = {
+  week: 40,
+  month: 16,
+  quarter: 6,
+};
+
+const MONTH_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+const WEEKDAY_SHORT = ['Su', 'M', 'T', 'W', 'Th', 'F', 'Sa'];
+
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-function safeSetStorage(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch (_err) {
-    // Ignore storage quota or privacy errors in restricted browser contexts
+function parseDate(raw?: string | Date | null): Date | null {
+  if (!raw) return null;
+  const d = raw instanceof Date ? raw : new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : startOfDay(d);
+}
+
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function addDays(d: Date, days: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+}
+
+function diffDays(a: Date, b: Date): number {
+  return Math.round((a.getTime() - b.getTime()) / DAY_MS);
+}
+
+function formatFullDate(d: Date): string {
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${MONTH_SHORT[d.getMonth()]} ${day}, ${d.getFullYear()}`;
+}
+
+function formatDuration(start: Date | null, end: Date | null): string {
+  if (!start && !end) return '';
+  const s = start ?? end!;
+  const e = end ?? start!;
+  const days = Math.max(1, Math.abs(diffDays(e, s)) + 1);
+  return days === 1 ? '1 day' : `${days} days`;
+}
+
+interface DragState {
+  itemId: string;
+  mode: 'move' | 'resize-start' | 'resize-end';
+  originX: number;
+  initialStart: Date;
+  initialEnd: Date;
+  deltaDays: number;
+}
+
+function getTimelineBarStyle(item: Item, barEnd: Date, today: Date): React.CSSProperties {
+  if (item.completed) {
+    return {
+      backgroundColor: 'rgba(34, 197, 94, 0.24)',
+      borderColor: 'rgba(34, 197, 94, 0.45)',
+    };
   }
+  const isOverdue = barEnd < today;
+  if (item.priority === 'urgent' || isOverdue) {
+    return {
+      backgroundColor: 'rgba(239, 68, 68, 0.32)',
+      borderColor: 'rgba(239, 68, 68, 0.48)',
+    };
+  }
+  if (item.priority === 'high') {
+    return {
+      backgroundColor: 'rgba(249, 115, 22, 0.28)',
+      borderColor: 'rgba(249, 115, 22, 0.45)',
+    };
+  }
+  if (item.priority === 'medium') {
+    return {
+      backgroundColor: 'rgba(234, 179, 8, 0.26)',
+      borderColor: 'rgba(234, 179, 8, 0.45)',
+    };
+  }
+  if (item.priority === 'low') {
+    return {
+      backgroundColor: 'rgba(59, 130, 246, 0.24)',
+      borderColor: 'rgba(59, 130, 246, 0.45)',
+    };
+  }
+  return {
+    backgroundColor: 'rgba(107, 114, 128, 0.16)',
+    borderColor: 'rgba(107, 114, 128, 0.32)',
+  };
 }
 
 export const TimelineView = memo(function TimelineView({
-  items = EMPTY_ARRAY,
-  columns,
+  items = [],
+  columns = [],
   projectStates,
-  projectId = '',
-  members = EMPTY_ARRAY,
-  labels = EMPTY_ARRAY,
-  labelMap,
-  displayOptions,
   onAddItem,
   onEditItem,
   onUpdateItem,
+  onReorderItem,
+  selectedIds,
+  onToggleSelect,
   isReadOnly = false,
 }: TimelineViewProps) {
-  const [zoom, setZoom] = useState<TimelineZoom>('week');
-  const [showCriticalPath, setShowCriticalPath] = useState(false);
-  const [showScheduledOnly, setShowScheduledOnly] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState<number>(DEFAULT_SIDEBAR_WIDTH);
-  const isSmallScreen = useMediaQuery('(max-width: 639px)');
-  const effectiveSidebarWidth = isSmallScreen ? Math.min(sidebarWidth, 160) : sidebarWidth;
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [scrollLeftPx, setScrollLeftPx] = useState(0);
-  const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<TimelineZoom>('month');
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [draggedRowId, setDraggedRowId] = useState<string | null>(null);
+  const [dragOverRowId, setDragOverRowId] = useState<string | null>(null);
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const [hoveredBarId, setHoveredBarId] = useState<string | null>(null);
+  const [hoverAdd, setHoverAdd] = useState<{ itemId: string; dayOffset: number } | null>(null);
+  const [scrollState, setScrollState] = useState({ left: 0, viewportW: 800 });
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const didDragRef = useRef(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mainScrollRef = useRef<HTMLDivElement>(null);
-  const scrollRafRef = useRef<number | null>(null);
-  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pxPerDay = PX_PER_DAY[zoom];
+  const today = useMemo(() => startOfDay(new Date()), []);
 
-  const { data: serverCpm } = useProjectCpmQuery(projectId, Boolean(projectId));
-  const cpmAnalysis = useMemo(
-    () =>
-      serverCpm
-        ? hydrateServerCpmResult(serverCpm, items)
-        : analyzeCriticalPath(items),
-    [serverCpm, items]
-  );
-
-  useEffect(() => {
-    const savedZoom = safeGetStorage(STORAGE_KEYS.TIMELINE_ZOOM);
-    if (savedZoom === 'week' || savedZoom === 'month' || savedZoom === 'quarter') {
-      setZoom(savedZoom);
+  // O(1) state metadata lookup
+  const stateMetaMap = useMemo(() => {
+    const map = new Map<string, { name: string; color: string }>();
+    for (const c of columns) {
+      map.set(c.id, { name: c.title || c.name || 'Backlog', color: c.color || '#64748b' });
     }
-    const savedWidth = safeGetStorage(STORAGE_KEYS.TIMELINE_SIDEBAR_WIDTH);
-    if (savedWidth) {
-      const val = parseInt(savedWidth, 10);
-      if (!isNaN(val) && val >= 200 && val <= 650) {
-        setSidebarWidth(val === 280 ? DEFAULT_SIDEBAR_WIDTH : val);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current !== null) {
-        cancelAnimationFrame(scrollRafRef.current);
-      }
-      if (highlightTimerRef.current !== null) {
-        clearTimeout(highlightTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleZoomChange = useCallback((newZoom: TimelineZoom) => {
-    setZoom(newZoom);
-    if (typeof window !== 'undefined') {
-      safeSetStorage(STORAGE_KEYS.TIMELINE_ZOOM, newZoom);
-    }
-  }, []);
-
-  const handleSidebarResizePointerDown = (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const startX = e.clientX;
-    const startWidth = effectiveSidebarWidth;
-    const minW = isSmallScreen ? 120 : 220;
-    const maxW = isSmallScreen ? 200 : 650;
-    let latestWidth = startWidth;
-
-    const onPointerMove = (moveEvent: PointerEvent) => {
-      latestWidth = Math.min(maxW, Math.max(minW, startWidth + (moveEvent.clientX - startX)));
-      setSidebarWidth(latestWidth);
-    };
-
-    const onPointerUp = () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      if (!isSmallScreen) {
-        safeSetStorage(STORAGE_KEYS.TIMELINE_SIDEBAR_WIDTH, String(latestWidth));
-      }
-    };
-
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-  };
-
-  const { columns: timelineColumns, tier1Groups, currentColumnIndex } = useMemo(
-    () => buildTimelineData(zoom, new Date(), items),
-    [zoom, items]
-  );
-
-  const totalTimelineWidth = useMemo(
-    () => timelineColumns.reduce((acc, col) => acc + col.width, 0),
-    [timelineColumns]
-  );
-
-  const barDataMap = useMemo(() => {
-    const map = new Map<string, TimelineBarData>();
-    for (const item of items) {
-      map.set(item.id, mapItemToBar(item, timelineColumns, zoom));
+    for (const s of projectStates ?? []) {
+      map.set(s.id, { name: s.name || 'Backlog', color: s.color || '#64748b' });
     }
     return map;
-  }, [items, timelineColumns, zoom]);
+  }, [columns, projectStates]);
 
-  const showChildWorkItems = displayOptions?.showChildWorkItems ?? true;
-
-  const visibleScopeItems = useMemo(
-    () =>
-      showChildWorkItems
-        ? items
-        : items.filter((it) => !ItemHelpers.isChildItem(it)),
-    [items, showChildWorkItems]
+  // Plane.so rule: only items with at least a startDate or dueDate appear on the timeline
+  const scheduledItems = useMemo(
+    () => items.filter((item) => Boolean(item.startDate || item.dueDate)),
+    [items],
   );
 
-  const scheduledCount = useMemo(() => {
-    let count = 0;
-    for (const item of visibleScopeItems) {
-      if (item.startDate || item.dueDate) count++;
-    }
-    return count;
-  }, [visibleScopeItems]);
+  // Compute timeline date bounds covering all scheduled items + today
+  const { rangeStart, totalDays, months, quarters, dayTicks } = useMemo(() => {
+    let minDate = addDays(today, -30);
+    let maxDate = addDays(today, 90);
 
-  const visiblePeriodLabel = useMemo(() => {
-    if (timelineColumns.length === 0) return '';
-    const d = getDateAtPixelX(Math.max(0, scrollLeftPx + 24), timelineColumns);
+    for (const item of scheduledItems) {
+      const s = parseDate(item.startDate);
+      const e = parseDate(item.dueDate);
+      if (s && s < minDate) minDate = s;
+      if (e && e < minDate) minDate = e;
+      if (s && s > maxDate) maxDate = s;
+      if (e && e > maxDate) maxDate = e;
+    }
+
+    const paddedStart =
+      zoom === 'quarter'
+        ? new Date(minDate.getFullYear(), Math.floor(minDate.getMonth() / 3) * 3, 1)
+        : new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+    const paddedEnd =
+      zoom === 'quarter'
+        ? new Date(maxDate.getFullYear(), Math.floor(maxDate.getMonth() / 3) * 3 + 6, 0)
+        : new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
+    const days = Math.max(60, diffDays(paddedEnd, paddedStart) + 1);
+
+    const monthSegments: Array<{ label: string; shortLabel: string; leftPx: number; widthPx: number }> = [];
+    let cursor = new Date(paddedStart);
+    while (cursor <= paddedEnd) {
+      const nextMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      const segEnd = nextMonth <= paddedEnd ? addDays(nextMonth, -1) : paddedEnd;
+      const offsetDays = diffDays(cursor, paddedStart);
+      const spanDays = diffDays(segEnd, cursor) + 1;
+      monthSegments.push({
+        label: `${MONTH_SHORT[cursor.getMonth()]} ${cursor.getFullYear()}`,
+        shortLabel: MONTH_SHORT[cursor.getMonth()],
+        leftPx: offsetDays * pxPerDay,
+        widthPx: spanDays * pxPerDay,
+      });
+      cursor = nextMonth;
+    }
+
+    const quarterSegments: Array<{
+      label: string;
+      rangeLabel: string;
+      quarterTag: string;
+      leftPx: number;
+      widthPx: number;
+    }> = [];
     if (zoom === 'quarter') {
-      const q = Math.floor(d.getMonth() / 3) + 1;
-      return `Q${q} ${d.getFullYear()}`;
+      let qCursor = new Date(paddedStart.getFullYear(), Math.floor(paddedStart.getMonth() / 3) * 3, 1);
+      while (qCursor <= paddedEnd) {
+        const nextQuarter = new Date(qCursor.getFullYear(), qCursor.getMonth() + 3, 1);
+        const segEnd = nextQuarter <= paddedEnd ? addDays(nextQuarter, -1) : paddedEnd;
+        const offsetDays = diffDays(qCursor, paddedStart);
+        const spanDays = diffDays(segEnd, qCursor) + 1;
+        const qStartMonth = qCursor.getMonth();
+        const qNum = Math.floor(qStartMonth / 3) + 1;
+        quarterSegments.push({
+          label: `Q${qNum} ${qCursor.getFullYear()}`,
+          rangeLabel: `${MONTH_SHORT[qStartMonth]} - ${MONTH_SHORT[qStartMonth + 2]} ${qCursor.getFullYear()}`,
+          quarterTag: `Q${qNum}`,
+          leftPx: offsetDays * pxPerDay,
+          widthPx: spanDays * pxPerDay,
+        });
+        qCursor = nextQuarter;
+      }
     }
-    return `${MONTH_NAMES_FULL[d.getMonth()]} ${d.getFullYear()}`;
-  }, [scrollLeftPx, timelineColumns, zoom]);
 
-  const handleMainScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const nextLeft = e.currentTarget.scrollLeft;
-    if (scrollRafRef.current !== null) return;
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      setScrollLeftPx(nextLeft);
-    });
-  }, []);
-
-  const scrollToToday = useCallback(() => {
-    const el = mainScrollRef.current;
-    if (!el || currentColumnIndex === -1) return;
-    const colWidth = COLUMN_WIDTHS[zoom];
-    const timelineViewportWidth = Math.max(200, el.clientWidth - effectiveSidebarWidth);
-    const targetLeft =
-      currentColumnIndex * colWidth - timelineViewportWidth / 2 + colWidth / 2;
-    el.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: 'smooth',
-    });
-  }, [currentColumnIndex, zoom, effectiveSidebarWidth]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      scrollToToday();
-    }, 80);
-    return () => clearTimeout(timer);
-  }, [zoom, scrollToToday]);
-
-  const handleToggleFullscreen = useCallback(() => {
-    if (!containerRef.current) return;
-    if (!isFullscreen) {
-      if (containerRef.current.requestFullscreen) {
-        containerRef.current.requestFullscreen().catch((_err) => {
-          // Ignore browser fullscreen permission rejection
+    const ticks: Array<{ key: string; leftPx: number; dayNum: number; weekday: string; isToday: boolean }> = [];
+    if (zoom === 'week') {
+      for (let i = 0; i < days; i++) {
+        const d = addDays(paddedStart, i);
+        ticks.push({
+          key: toIsoDate(d),
+          leftPx: i * pxPerDay,
+          dayNum: d.getDate(),
+          weekday: WEEKDAY_SHORT[d.getDay()],
+          isToday: d.getTime() === today.getTime(),
         });
       }
-      setIsFullscreen(true);
-    } else {
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch((_err) => {
-          // Ignore fullscreen exit rejection
-        });
-      }
-      setIsFullscreen(false);
     }
-  }, [isFullscreen]);
 
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+    return {
+      rangeStart: paddedStart,
+      totalDays: days,
+      months: monthSegments,
+      quarters: quarterSegments,
+      dayTicks: ticks,
     };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, []);
+  }, [scheduledItems, today, pxPerDay, zoom]);
 
-  const [collapsedParentIds, setCollapsedParentIds] = useState<Set<string>>(new Set());
-  const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(new Set());
+  const timelineWidth = totalDays * pxPerDay;
+  const todayX = diffDays(today, rangeStart) * pxPerDay;
 
-  const toggleExpandChildren = useCallback((parentId: string) => {
-    setCollapsedParentIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(parentId)) next.delete(parentId);
-      else next.add(parentId);
-      return next;
+  const isRowVirtualized = scheduledItems.length > 40;
+  const rowVirtualizer = useVirtualizer({
+    count: scheduledItems.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_H,
+    overscan: 8,
+    enabled: isRowVirtualized,
+  });
+  const virtualRows = isRowVirtualized ? rowVirtualizer.getVirtualItems() : [];
+  const visibleRowIndices = isRowVirtualized
+    ? virtualRows.map((vr) => vr.index)
+    : scheduledItems.map((_, idx) => idx);
+  const virtualPadTop = isRowVirtualized && virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const virtualPadBottom =
+    isRowVirtualized && virtualRows.length > 0
+      ? Math.max(0, rowVirtualizer.getTotalSize() - virtualRows[virtualRows.length - 1].end)
+      : 0;
+
+  const syncScrollMetrics = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setScrollState({
+      left: el.scrollLeft,
+      viewportW: Math.max(200, el.clientWidth - SIDEBAR_W),
     });
   }, []);
 
-  const toggleGroupCollapse = useCallback((groupKey: string) => {
-    setCollapsedGroupKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupKey)) next.delete(groupKey);
-      else next.add(groupKey);
-      return next;
+  const scrollToX = useCallback((x: number, behavior: ScrollBehavior = 'smooth') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const viewportW = Math.max(200, el.clientWidth - SIDEBAR_W);
+    el.scrollTo({
+      left: Math.max(0, x - viewportW * 0.3),
+      behavior,
     });
   }, []);
 
-  const stateList = useMemo(
-    () => (projectStates && projectStates.length > 0 ? projectStates : columns),
-    [projectStates, columns]
-  );
+  useEffect(() => {
+    scrollToX(todayX, 'auto');
+    syncScrollMetrics();
+  }, [todayX, scrollToX, syncScrollMetrics]);
 
-  const { visibleRowElements, rowYMap, totalContentHeight } = useMemo(
-    () =>
-      buildTimelineRowsLayout({
-        items,
-        stateList,
-        members,
-        labels,
-        labelMap,
-        displayOptions,
-        collapsedParentIds,
-        collapsedGroupKeys,
-        showScheduledOnly,
-      }),
-    [
-      items,
-      stateList,
-      members,
-      labels,
-      labelMap,
-      displayOptions,
-      collapsedParentIds,
-      collapsedGroupKeys,
-      showScheduledOnly,
-    ]
-  );
+  // Global pointer listeners for bar drag/resize
+  useEffect(() => {
+    if (!drag) return;
 
-  const scrollToItemBar = useCallback(
-    (itemId: string) => {
-      const el = mainScrollRef.current;
-      const bar = barDataMap.get(itemId);
-      if (!el || !bar || !bar.hasDates) return;
+    const handleMove = (e: PointerEvent) => {
+      const deltaDays = Math.round((e.clientX - drag.originX) / pxPerDay);
+      setDrag((prev) => (prev ? { ...prev, deltaDays } : null));
+    };
 
-      const timelineViewportWidth = Math.max(200, el.clientWidth - effectiveSidebarWidth);
-      const barCenter = bar.pixelLeft + bar.pixelWidth / 2;
-      const targetLeft = Math.max(0, barCenter - timelineViewportWidth / 2);
+    const handleUp = () => {
+      if (drag.deltaDays !== 0 && onUpdateItem && !isReadOnly) {
+        didDragRef.current = true;
+        let nextStart = drag.initialStart;
+        let nextEnd = drag.initialEnd;
 
-      el.scrollTo({ left: targetLeft, behavior: 'smooth' });
-
-      setHighlightedItemId(itemId);
-      if (highlightTimerRef.current !== null) {
-        clearTimeout(highlightTimerRef.current);
-      }
-      highlightTimerRef.current = setTimeout(() => {
-        setHighlightedItemId(null);
-      }, 1400);
-    },
-    [barDataMap, effectiveSidebarWidth]
-  );
-
-  const depLines = useMemo(
-    () =>
-      computeDependencyLines(
-        items,
-        barDataMap,
-        rowYMap,
-        showCriticalPath ? cpmAnalysis.criticalEdges : undefined,
-        cpmAnalysis.violatedEdges
-      ),
-    [
-      items,
-      barDataMap,
-      rowYMap,
-      showCriticalPath,
-      cpmAnalysis.criticalEdges,
-      cpmAnalysis.violatedEdges,
-    ]
-  );
-
-  const violatedCount = useMemo(
-    () => depLines.filter((l) => l.violated).length,
-    [depLines]
-  );
-
-  const rightConnectorItemIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const line of depLines) {
-      if (line.dependencyType === 'FS' || line.dependencyType === 'FF' || line.type === 'FS' || line.type === 'FF') {
-        ids.add(line.fromItemId);
-      }
-      if (line.dependencyType === 'SF' || line.dependencyType === 'FF' || line.type === 'SF' || line.type === 'FF') {
-        ids.add(line.toItemId);
-      }
-    }
-    return ids;
-  }, [depLines]);
-
-  const handleEmptyTrackClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>, item: Item) => {
-      if (isReadOnly || !onUpdateItem) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const clickX = Math.max(0, e.clientX - rect.left);
-      const clickedDate = getDateAtPixelX(clickX, timelineColumns);
-      const dateStr = formatToDateStr(clickedDate);
-      onUpdateItem({
-        id: item.id,
-        startDate: dateStr,
-        dueDate: dateStr,
-      });
-    },
-    [isReadOnly, onUpdateItem, timelineColumns]
-  );
-
-  const [activeDrag, setActiveDrag] = useState<ActiveConnectionDrag | null>(null);
-  const { createDependencyWithCycleCheck } = useAddRelationMutation();
-  const visibleRowsRef = useRef<TimelineRowElement[]>(visibleRowElements);
-  visibleRowsRef.current = visibleRowElements;
-  const itemsRef = useRef<Item[]>(items);
-  itemsRef.current = items;
-  const sidebarWidthRef = useRef<number>(effectiveSidebarWidth);
-  sidebarWidthRef.current = effectiveSidebarWidth;
-
-  const handleStartConnect = useCallback(
-    (sourceItemId: string, side: 'start' | 'end', startX: number, startY: number) => {
-      if (isReadOnly) return;
-      const sourceType: 'blocks' | 'blocked_by' =
-        side === 'end' ? 'blocks' : 'blocked_by';
-      setActiveDrag({
-        sourceItemId,
-        sourceType,
-        startX,
-        startY,
-        currentX: startX,
-        currentY: startY,
-        hoveredItemId: null,
-      });
-
-      const onPointerMove = (e: PointerEvent) => {
-        const scrollEl = mainScrollRef.current;
-        if (!scrollEl) return;
-        const rect = scrollEl.getBoundingClientRect();
-        const x =
-          e.clientX - rect.left + scrollEl.scrollLeft - sidebarWidthRef.current;
-        const y = e.clientY - rect.top + scrollEl.scrollTop - HEADER_HEIGHT;
-
-        let targetId: string | null = null;
-        for (const row of visibleRowsRef.current) {
-          if (row.type === 'item' && y >= row.y && y < row.y + ROW_HEIGHT) {
-            if (row.item.id !== sourceItemId) {
-              targetId = row.item.id;
-            }
-            break;
-          }
+        if (drag.mode === 'move') {
+          nextStart = addDays(drag.initialStart, drag.deltaDays);
+          nextEnd = addDays(drag.initialEnd, drag.deltaDays);
+        } else if (drag.mode === 'resize-start') {
+          const candidate = addDays(drag.initialStart, drag.deltaDays);
+          nextStart = candidate <= drag.initialEnd ? candidate : drag.initialEnd;
+        } else if (drag.mode === 'resize-end') {
+          const candidate = addDays(drag.initialEnd, drag.deltaDays);
+          nextEnd = candidate >= drag.initialStart ? candidate : drag.initialStart;
         }
 
-        setActiveDrag((prev) =>
-          prev
-            ? {
-                ...prev,
-                currentX: x,
-                currentY: Math.max(0, y),
-                hoveredItemId: targetId,
-              }
-            : null
-        );
-      };
-
-      const onPointerUp = () => {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-
-        setActiveDrag((currentDrag) => {
-          if (
-            currentDrag &&
-            currentDrag.hoveredItemId &&
-            currentDrag.hoveredItemId !== currentDrag.sourceItemId
-          ) {
-            const fromId =
-              currentDrag.sourceType === 'blocks'
-                ? currentDrag.sourceItemId
-                : currentDrag.hoveredItemId;
-            const toId =
-              currentDrag.sourceType === 'blocks'
-                ? currentDrag.hoveredItemId
-                : currentDrag.sourceItemId;
-
-            createDependencyWithCycleCheck(fromId, toId, itemsRef.current, {
-              type: 'blocks',
-            });
-          }
-          return null;
+        onUpdateItem(drag.itemId, {
+          startDate: toIsoDate(nextStart),
+          dueDate: toIsoDate(nextEnd),
         });
-      };
+      }
+      setDrag(null);
+    };
 
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-    },
-    [isReadOnly, createDependencyWithCycleCheck]
-  );
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+    };
+  }, [drag, pxPerDay, onUpdateItem, isReadOnly]);
 
-  const defaultColId = useMemo(() => {
-    const defaultCol = columns.find((c) => c.isDefault) || columns[0];
-    return defaultCol ? resolveColumnId(defaultCol) : 'backlog';
-  }, [columns]);
-
-  const currentCol =
-    currentColumnIndex >= 0 ? timelineColumns[currentColumnIndex] : null;
-  const currentColLeft =
-    currentColumnIndex >= 0
-      ? timelineColumns
-          .slice(0, currentColumnIndex)
-          .reduce((acc, c) => acc + c.width, 0)
-      : 0;
-  const currentColWidth = currentCol?.width || 0;
+  const handleScheduleAtDay = (item: Item, dayOffset: number) => {
+    if (isReadOnly || !onUpdateItem) return;
+    const start = addDays(rangeStart, dayOffset);
+    const end = addDays(start, 2);
+    onUpdateItem(item.id, {
+      startDate: toIsoDate(start),
+      dueDate: toIsoDate(end),
+    });
+    setHoverAdd(null);
+  };
 
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        'flex flex-col flex-1 h-full w-full min-h-0 select-none relative',
-        isFullscreen && 'fixed inset-0 z-50 bg-background'
-      )}
-    >
-      <TimelineTopControls
-        zoom={zoom}
-        onZoomChange={handleZoomChange}
-        onTodayClick={scrollToToday}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={handleToggleFullscreen}
-        visiblePeriodLabel={visiblePeriodLabel}
-        scheduledCount={scheduledCount}
-        totalCount={visibleScopeItems.length}
-        showScheduledOnly={showScheduledOnly}
-        onToggleScheduledOnly={() => setShowScheduledOnly((prev) => !prev)}
-        showCriticalPath={showCriticalPath}
-        onToggleCriticalPath={() => setShowCriticalPath((prev) => !prev)}
-        criticalCount={cpmAnalysis.criticalPathItemIds.size}
-        violatedCount={violatedCount}
-        hasCycle={cpmAnalysis.hasCycle}
-      />
+    <div className="flex flex-col h-full w-full bg-background overflow-hidden select-none">
+      {/* Compact Top Controls */}
+      <div className="h-9 px-4 border-b border-border flex items-center justify-end gap-2 shrink-0 bg-background">
+        <div className="inline-flex items-center gap-0.5">
+          {(['week', 'month', 'quarter'] as const).map((z) => (
+            <button
+              key={z}
+              type="button"
+              onClick={() => setZoom(z)}
+              className={cn(
+                'h-7 px-2.5 rounded-md text-12 font-medium capitalize transition-colors cursor-pointer',
+                zoom === z
+                  ? 'bg-muted text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+              )}
+            >
+              {z}
+            </button>
+          ))}
+        </div>
 
-      <div
-        ref={mainScrollRef}
-        onScroll={handleMainScroll}
-        className="flex-1 overflow-auto select-none bg-background relative min-h-0 interactive-scrollbar"
-      >
-        <div
-          style={{ minWidth: `${effectiveSidebarWidth + totalTimelineWidth}px` }}
-          className="relative flex flex-col min-h-full"
+        <button
+          type="button"
+          onClick={() => scrollToX(todayX)}
+          className="h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground cursor-pointer transition-colors"
         >
-          <TimelineGridHeader
-            sidebarWidth={effectiveSidebarWidth}
-            totalTimelineWidth={totalTimelineWidth}
-            zoom={zoom}
-            tier1Groups={tier1Groups}
-            timelineColumns={timelineColumns}
-            onSidebarResizePointerDown={handleSidebarResizePointerDown}
-          />
+          Today
+        </button>
+      </div>
 
+      {/* Unified Scroll Container */}
+      <div
+        ref={scrollRef}
+        onScroll={syncScrollMetrics}
+        className="flex-1 overflow-auto min-h-0 relative"
+      >
+        <div style={{ width: SIDEBAR_W + timelineWidth, minHeight: '100%' }}>
+          {/* Sticky Header Row */}
           <div
-            style={{ minHeight: `${totalContentHeight}px` }}
-            className="relative flex-1 flex flex-col"
+            className={cn(
+              'sticky top-0 z-30 flex border-b border-border bg-background',
+              zoom === 'month' ? 'h-9' : 'h-12',
+            )}
           >
             <div
-              style={{
-                left: `${effectiveSidebarWidth}px`,
-                width: `${totalTimelineWidth}px`,
-              }}
-              className="absolute top-0 bottom-0 pointer-events-none z-0 flex"
+              style={{ width: SIDEBAR_W }}
+              className="sticky left-0 z-40 shrink-0 px-4 flex items-center justify-between border-r border-border bg-background text-11 font-medium text-muted-foreground"
             >
-              {timelineColumns.map((col, idx) => (
-                <div
-                  key={`grid-${col.id}`}
-                  style={{ width: `${col.width}px` }}
-                  className={cn(
-                    'shrink-0 border-r border-border h-full',
-                    col.isWeekend && 'bg-muted/15',
-                    col.isWeekStart && idx > 0 && 'border-l border-l-foreground/10'
+              <span>Work items</span>
+              <span>Duration</span>
+            </div>
+
+            <div className="relative flex-1 bg-background" style={{ width: timelineWidth }}>
+              {zoom === 'quarter' ? (
+                <>
+                  {quarters.map((q) => {
+                    const isCurrentQuarter = todayX >= q.leftPx && todayX < q.leftPx + q.widthPx;
+                    return (
+                      <div
+                        key={q.label}
+                        style={{ left: q.leftPx, width: q.widthPx }}
+                        className="absolute top-0 h-6 px-2.5 flex items-center justify-between gap-2 border-r border-border/60 text-11 truncate"
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-medium text-foreground truncate">{q.rangeLabel}</span>
+                          {isCurrentQuarter && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-medium leading-none shrink-0">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-muted-foreground shrink-0">{q.quarterTag}</span>
+                      </div>
+                    );
+                  })}
+                  <div className="absolute left-0 right-0 bottom-0 h-6 border-t border-border/40">
+                    {months.map((m) => {
+                      const isCurrentMonth = todayX >= m.leftPx && todayX < m.leftPx + m.widthPx;
+                      return (
+                        <div
+                          key={m.label}
+                          style={{ left: m.leftPx, width: m.widthPx }}
+                          className={cn(
+                            'absolute top-0 bottom-0 px-2 flex items-center justify-center border-r border-border/40 text-11 truncate',
+                            isCurrentMonth ? 'bg-primary/10' : 'text-muted-foreground/80',
+                          )}
+                        >
+                          {isCurrentMonth ? (
+                            <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium leading-none">
+                              {m.shortLabel}
+                            </span>
+                          ) : (
+                            m.shortLabel
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {months.map((m) => {
+                    const isCurrentMonth = zoom === 'month' && todayX >= m.leftPx && todayX < m.leftPx + m.widthPx;
+                    return (
+                      <div
+                        key={m.label}
+                        style={{ left: m.leftPx, width: m.widthPx }}
+                        className={cn(
+                          'absolute top-0 px-2.5 flex items-center border-r border-border/60 text-11 font-medium truncate',
+                          isCurrentMonth ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground',
+                          zoom === 'week' ? 'h-6' : 'bottom-0',
+                        )}
+                      >
+                        {m.label}
+                      </div>
+                    );
+                  })}
+
+                  {zoom === 'week' && (
+                    <div className="absolute left-0 right-0 bottom-0 h-6 border-t border-border/40">
+                      {dayTicks.map((t) => (
+                        <div
+                          key={t.key}
+                          style={{ left: t.leftPx, width: pxPerDay }}
+                          className={cn(
+                            'absolute top-0 bottom-0 flex items-center justify-center gap-1 text-11 border-r border-border/30',
+                            t.isToday ? 'bg-primary/10' : '',
+                          )}
+                        >
+                          <span className="text-muted-foreground/70">{t.weekday}</span>
+                          <span
+                            className={cn(
+                              'font-mono tabular-nums',
+                              t.isToday
+                                ? 'px-1.5 py-0.5 rounded bg-primary text-primary-foreground font-medium leading-none'
+                                : 'text-foreground/80',
+                            )}
+                          >
+                            {t.dayNum}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                />
-              ))}
-
-              {currentCol && (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    left: `${currentColLeft}px`,
-                    width: `${currentColWidth}px`,
-                  }}
-                  className="absolute top-0 bottom-0 bg-primary/5 border-x border-primary/20 pointer-events-none z-0"
-                />
-              )}
-
-              {currentCol && (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    left: `${currentColLeft + currentColWidth / 2}px`,
-                  }}
-                  className="absolute top-0 bottom-0 w-[2px] bg-primary/80 pointer-events-none z-15"
-                >
-                  <div className="size-2 rounded-full bg-primary -ml-[3px] -mt-1" />
-                </div>
+                </>
               )}
             </div>
+          </div>
 
+          {/* Rows */}
+          <div className="relative">
+            {/* Vertical Gridlines + Today Highlight Band */}
             <div
+              className="pointer-events-none absolute top-0 bottom-0"
               style={{
-                left: `${effectiveSidebarWidth}px`,
-                width: `${totalTimelineWidth}px`,
-                height: `${totalContentHeight}px`,
+                left: SIDEBAR_W,
+                width: timelineWidth,
+                backgroundImage:
+                  zoom === 'week'
+                    ? `repeating-linear-gradient(to right, transparent 0px, transparent ${pxPerDay - 1}px, var(--border) ${pxPerDay - 1}px, var(--border) ${pxPerDay}px)`
+                    : undefined,
+                opacity: zoom === 'week' ? 0.45 : 1,
               }}
-              className="absolute top-0 pointer-events-none z-[5] overflow-hidden"
             >
-              <DependencyOverlay
-                lines={depLines}
-                activeDrag={null}
-                totalWidth={totalTimelineWidth}
-                totalHeight={totalContentHeight}
-              />
+              {months.map((m) => {
+                const isCurrentMonth = zoom !== 'week' && todayX >= m.leftPx && todayX < m.leftPx + m.widthPx;
+                return (
+                  <div
+                    key={m.label}
+                    style={{ left: m.leftPx, width: isCurrentMonth ? m.widthPx : 1 }}
+                    className={cn(
+                      'absolute top-0 bottom-0',
+                      isCurrentMonth ? 'bg-primary/[0.06] border-l border-border/60' : 'bg-border/60',
+                    )}
+                  />
+                );
+              })}
             </div>
 
-            {activeDrag && (
-              <div
-                style={{
-                  left: `${effectiveSidebarWidth}px`,
-                  width: `${totalTimelineWidth}px`,
-                  height: `${totalContentHeight}px`,
-                }}
-                className="absolute top-0 pointer-events-none z-25 overflow-hidden"
-              >
-                <DependencyOverlay
-                  lines={EMPTY_ARRAY}
-                  activeDrag={activeDrag}
-                  totalWidth={totalTimelineWidth}
-                  totalHeight={totalContentHeight}
-                />
+            {virtualPadTop > 0 && <div style={{ height: virtualPadTop }} aria-hidden="true" />}
+            {visibleRowIndices.map((rowIndex) => {
+              const item = scheduledItems[rowIndex];
+              if (!item) return null;
+              const colId = resolveColumnId(item);
+              const stateMeta = stateMetaMap.get(colId) ?? { name: 'Backlog', color: '#64748b' };
+              const color = stateMeta.color;
+              const rawStart = parseDate(item.startDate);
+              const rawEnd = parseDate(item.dueDate);
+              const hasSchedule = Boolean(rawStart || rawEnd);
+              let barStart = rawStart ?? rawEnd;
+              let barEnd = rawEnd ?? rawStart;
+
+              if (barStart && barEnd && barEnd < barStart) {
+                const tmp = barStart;
+                barStart = barEnd;
+                barEnd = tmp;
+              }
+
+              const isDragging = drag?.itemId === item.id;
+              if (isDragging && barStart && barEnd) {
+                if (drag.mode === 'move') {
+                  barStart = addDays(drag.initialStart, drag.deltaDays);
+                  barEnd = addDays(drag.initialEnd, drag.deltaDays);
+                } else if (drag.mode === 'resize-start') {
+                  const c = addDays(drag.initialStart, drag.deltaDays);
+                  barStart = c <= drag.initialEnd ? c : drag.initialEnd;
+                } else if (drag.mode === 'resize-end') {
+                  const c = addDays(drag.initialEnd, drag.deltaDays);
+                  barEnd = c >= drag.initialStart ? c : drag.initialStart;
+                }
+              }
+
+              const barLeft = barStart ? diffDays(barStart, rangeStart) * pxPerDay : 0;
+              const barSpanDays = barStart && barEnd ? Math.max(1, diffDays(barEnd, barStart) + 1) : 0;
+              const barWidth = Math.max(24, barSpanDays * pxPerDay);
+              const durationText = formatDuration(rawStart, rawEnd);
+              const isSelected =
+                selectedIds instanceof Set
+                  ? selectedIds.has(item.id)
+                  : Array.isArray(selectedIds)
+                    ? selectedIds.includes(item.id)
+                    : false;
+              const isRowDragOver = dragOverRowId === item.id && draggedRowId !== item.id;
+
+              return (
+                <div
+                  key={item.id}
+                  style={{ height: ROW_H }}
+                  onDragOver={(e) => {
+                    if (!draggedRowId || draggedRowId === item.id) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverRowId !== item.id) setDragOverRowId(item.id);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (draggedRowId && draggedRowId !== item.id && onReorderItem) {
+                      onReorderItem(draggedRowId, colId, rowIndex);
+                    }
+                    setDraggedRowId(null);
+                    setDragOverRowId(null);
+                  }}
+                  className={cn(
+                    'group/row flex transition-colors',
+                    isRowDragOver && 'border-t-2 border-t-primary',
+                    draggedRowId === item.id && 'opacity-50',
+                    isSelected
+                      ? 'bg-primary/10'
+                      : focusedItemId === item.id
+                        ? 'bg-primary/5'
+                        : 'hover:bg-muted/60',
+                  )}
+                >
+                  {/* Sticky Left Sidebar Cell (Checkbox + Draggable Title + Duration) */}
+                  <div
+                    style={{ width: SIDEBAR_W }}
+                    draggable={!isReadOnly && Boolean(onReorderItem)}
+                    onDragStart={(e) => {
+                      if (isReadOnly || !onReorderItem) return;
+                      setDraggedRowId(item.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', item.id);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedRowId(null);
+                      setDragOverRowId(null);
+                    }}
+                    className={cn(
+                      'sticky left-0 z-30 shrink-0 pl-0.5 pr-3 flex items-center justify-between gap-0.5 border-r border-border transition-colors bg-background',
+                      !isReadOnly && Boolean(onReorderItem) && 'cursor-grab active:cursor-grabbing',
+                      isSelected
+                        ? 'bg-accent'
+                        : focusedItemId === item.id
+                          ? 'bg-muted'
+                          : 'group-hover/row:bg-muted',
+                    )}
+                  >
+                    {onToggleSelect && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className={cn(
+                          'flex items-center shrink-0 transition-opacity',
+                          isSelected
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                        )}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => onToggleSelect(item.id)}
+                          aria-label={`Select ${item.identifier || item.title}`}
+                        />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onEditItem?.(item)}
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer outline-none group/title"
+                    >
+                      {item.identifier && (
+                        <span className="font-mono text-11 text-muted-foreground tabular-nums shrink-0">
+                          {item.identifier}
+                        </span>
+                      )}
+                      <span className="text-12 font-medium text-foreground truncate">
+                        {item.title}
+                      </span>
+                    </button>
+
+                    {durationText && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (barStart) {
+                            setFocusedItemId(item.id);
+                            scrollToX(barLeft);
+                          }
+                        }}
+                        className="text-11 font-mono tabular-nums text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
+                      >
+                        {durationText}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Timeline Track Cell */}
+                  <div
+                    style={{ width: timelineWidth }}
+                    onMouseMove={(e) => {
+                      if (hasSchedule || isReadOnly || !onUpdateItem) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const dayOffset = Math.max(0, Math.floor((e.clientX - rect.left) / pxPerDay));
+                      setHoverAdd((prev) =>
+                        prev?.itemId === item.id && prev.dayOffset === dayOffset
+                          ? prev
+                          : { itemId: item.id, dayOffset },
+                      );
+                    }}
+                    onMouseLeave={() => {
+                      if (hoverAdd?.itemId === item.id) setHoverAdd(null);
+                    }}
+                    className="relative flex-1"
+                  >
+                    {/* Hover [+] Button for unscheduled rows */}
+                    {!hasSchedule && hoverAdd?.itemId === item.id && !isReadOnly && onUpdateItem && (
+                      <button
+                        type="button"
+                        onClick={() => handleScheduleAtDay(item, hoverAdd.dayOffset)}
+                        style={{ left: hoverAdd.dayOffset * pxPerDay }}
+                        title="Schedule work item"
+                        className="absolute top-1.5 z-20 size-7 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                      >
+                        <Plus className="size-3.5" />
+                      </button>
+                    )}
+
+                    {/* Scheduled Bar */}
+                    {barStart && barEnd && (
+                      <div
+                        style={{ left: barLeft, width: barWidth }}
+                        onMouseEnter={() => setHoveredBarId(item.id)}
+                        onMouseLeave={() => setHoveredBarId((prev) => (prev === item.id ? null : prev))}
+                        className={cn(
+                          'absolute top-1.5 bottom-1.5',
+                          isDragging ? 'z-30' : hoveredBarId === item.id ? 'z-25' : 'z-15',
+                        )}
+                      >
+                        <div
+                          style={getTimelineBarStyle(item, barEnd, today)}
+                          onPointerDown={(e) => {
+                            if (isReadOnly || !onUpdateItem) return;
+                            e.stopPropagation();
+                            setHoveredBarId(null);
+                            setDrag({
+                              itemId: item.id,
+                              mode: 'move',
+                              originX: e.clientX,
+                              initialStart: barStart!,
+                              initialEnd: barEnd!,
+                              deltaDays: 0,
+                            });
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (didDragRef.current) {
+                              didDragRef.current = false;
+                              return;
+                            }
+                            onEditItem?.(item);
+                          }}
+                          className={cn(
+                            'relative h-full w-full rounded-md border flex items-center px-2 gap-1.5 overflow-hidden transition-shadow cursor-pointer',
+                            isDragging && 'shadow-overlay',
+                          )}
+                        >
+                          {/* Left Resize Handle */}
+                          {!isReadOnly && onUpdateItem && (
+                            <div
+                              onPointerDown={(e) => {
+                                e.stopPropagation();
+                                setHoveredBarId(null);
+                                setDrag({
+                                  itemId: item.id,
+                                  mode: 'resize-start',
+                                  originX: e.clientX,
+                                  initialStart: barStart!,
+                                  initialEnd: barEnd!,
+                                  deltaDays: 0,
+                                });
+                              }}
+                              className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize"
+                            />
+                          )}
+
+                          <span className="text-11 font-medium text-foreground truncate">
+                            {item.title}
+                          </span>
+
+                          {/* Right Resize Handle */}
+                          {!isReadOnly && onUpdateItem && (
+                            <div
+                              onPointerDown={(e) => {
+                                e.stopPropagation();
+                                setHoveredBarId(null);
+                                setDrag({
+                                  itemId: item.id,
+                                  mode: 'resize-end',
+                                  originX: e.clientX,
+                                  initialStart: barStart!,
+                                  initialEnd: barEnd!,
+                                  deltaDays: 0,
+                                });
+                              }}
+                              className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize"
+                            />
+                          )}
+                        </div>
+
+                        {/* Live Date Pill while dragging/resizing */}
+                        {isDragging && (
+                          <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-0.5 rounded bg-primary/10 border border-primary/20 text-11 font-mono tabular-nums text-foreground whitespace-nowrap shadow-xs">
+                            {drag.mode === 'resize-start'
+                              ? formatFullDate(barStart)
+                              : formatFullDate(barEnd)}
+                          </div>
+                        )}
+
+                        {/* Hover Card (CSS-only group-hover/bar for zero re-render) */}
+                        {!isDragging && (
+                          <div className="hidden group-hover/bar:block pointer-events-none absolute left-0 top-full mt-1.5 w-64 p-2.5 rounded-lg border border-border bg-popover shadow-overlay space-y-1.5 z-40">
+                            <div className="flex items-center justify-between gap-2 text-11 text-muted-foreground">
+                              <span className="font-mono tabular-nums">
+                                {item.identifier || ''}
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <StatusIcon
+                                  title={stateMeta.name}
+                                  color={color}
+                                  className="size-3.5 shrink-0"
+                                />
+                                <span>{stateMeta.name}</span>
+                              </span>
+                            </div>
+                            <p className="text-12 font-medium text-foreground line-clamp-2">
+                              {item.title}
+                            </p>
+                            <div className="flex items-center gap-1.5 text-11 font-mono tabular-nums text-muted-foreground">
+                              <Calendar className="size-3 shrink-0" />
+                              <span>
+                                {formatFullDate(barStart)} – {formatFullDate(barEnd)}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {virtualPadBottom > 0 && <div style={{ height: virtualPadBottom }} aria-hidden="true" />}
+
+            {/* Bottom Add Row */}
+            {!isReadOnly && onAddItem && (
+              <div className="flex h-9">
+                <div
+                  style={{ width: SIDEBAR_W }}
+                  className="sticky left-0 z-20 shrink-0 px-3.5 flex items-center border-r border-border bg-background"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onAddItem(columns[0]?.id ?? '')}
+                    className="inline-flex items-center gap-1.5 text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    <Plus className="size-3.5" />
+                    <span>New work item</span>
+                  </button>
+                </div>
               </div>
             )}
-
-            <TimelineRowList
-              visibleRowElements={visibleRowElements}
-              sidebarWidth={effectiveSidebarWidth}
-              totalTimelineWidth={totalTimelineWidth}
-              stateList={stateList}
-              barDataMap={barDataMap}
-              rightConnectorItemIds={rightConnectorItemIds}
-              timelineColumns={timelineColumns}
-              zoom={zoom}
-              activeDrag={activeDrag}
-              highlightedItemId={highlightedItemId}
-              showScheduledOnly={showScheduledOnly}
-              showCriticalPath={showCriticalPath}
-              criticalPathItemIds={cpmAnalysis.criticalPathItemIds}
-              isReadOnly={isReadOnly}
-              onEditItem={onEditItem}
-              onUpdateItem={onUpdateItem}
-              onStartConnect={handleStartConnect}
-              onToggleExpandChildren={toggleExpandChildren}
-              onToggleGroupCollapse={toggleGroupCollapse}
-              onScrollToItemBar={scrollToItemBar}
-              onEmptyTrackClick={handleEmptyTrackClick}
-            />
           </div>
         </div>
       </div>
-
-      {!isReadOnly && (
-        <TimelineBottomAddBar
-          defaultColId={defaultColId}
-          onAddItem={onAddItem}
-          sidebarWidth={effectiveSidebarWidth}
-        />
-      )}
     </div>
   );
 });

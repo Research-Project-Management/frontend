@@ -53,8 +53,6 @@ export function ViewContainer({
   onOpenEditDialog,
   onDeleteItem,
   onDuplicateItem,
-  onJoinItem,
-  onLeaveItem,
   onMoveItem,
   onReorderItem,
   onQuickUpdateItem,
@@ -98,7 +96,7 @@ export function ViewContainer({
   }
 
   return (
-    <WorkspaceViewTransition className="flex-1 flex flex-col min-h-0">
+    <WorkspaceViewTransition className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden">
       {viewMode === 'list' && (
         <ListView
           items={activeFilteredItems}
@@ -112,8 +110,6 @@ export function ViewContainer({
           onEditItem={onOpenEditDialog}
           onDeleteItem={onDeleteItem}
           onDuplicateItem={onDuplicateItem}
-          onJoinItem={onJoinItem}
-          onLeaveItem={onLeaveItem}
           onMoveItem={onMoveItem}
           onReorderItem={onReorderItem}
           onUpdateItem={onQuickUpdateItem}
@@ -155,8 +151,6 @@ export function ViewContainer({
           onEditItem={onOpenEditDialog}
           onDeleteItem={onDeleteItem}
           onDuplicateItem={onDuplicateItem}
-          onJoinItem={onJoinItem}
-          onLeaveItem={onLeaveItem}
           onMoveItem={onMoveItem}
           onUpdateItem={onQuickUpdateItemFromCard}
           selectedIds={selectedIds}
@@ -191,10 +185,11 @@ export function ViewContainer({
           onEditItem={onOpenEditDialog}
           onDeleteItem={onDeleteItem}
           onDuplicateItem={onDuplicateItem}
-          onJoinItem={onJoinItem}
-          onLeaveItem={onLeaveItem}
           onMoveItem={onMoveItem}
-          onUpdateItem={onQuickUpdateItemFromCard}
+          onReorderItem={onReorderItem}
+          onUpdateItem={onQuickUpdateItem}
+          selectedIds={selectedIds}
+          onToggleSelect={onToggleSelect}
           isReadOnly={isReadOnly}
         />
       )}
@@ -211,8 +206,6 @@ export function ViewContainer({
           onEditItem={onOpenEditDialog}
           onDeleteItem={onDeleteItem}
           onDuplicateItem={onDuplicateItem}
-          onJoinItem={onJoinItem}
-          onLeaveItem={onLeaveItem}
           onMoveItem={onMoveItem}
           onReorderItem={onReorderItem}
           isReadOnly={isReadOnly}

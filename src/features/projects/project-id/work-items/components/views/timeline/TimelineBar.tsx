@@ -93,9 +93,8 @@ export const TimelineBar = memo(function TimelineBar({
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaX = moveEvent.clientX - startXRef.current;
-      if (Math.abs(deltaX) >= 4) {
-        didDragRef.current = true;
-      }
+      if (Math.abs(deltaX) < 5) return;
+      didDragRef.current = true;
       setDragOffsetPx(deltaX);
     };
 

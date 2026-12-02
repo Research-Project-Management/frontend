@@ -45,6 +45,25 @@ const PRIORITY_OPTIONS: { id: Priority; label: string; icon: React.FC<{ classNam
   { id: 'none', label: 'None', icon: NonePriorityBoxIcon },
 ];
 
+const PRIORITY_ICON_MAP: Record<Priority, React.FC<{ className?: string }>> = {
+  urgent: UrgentPriorityBoxIcon,
+  high: HighPriorityBoxIcon,
+  medium: MediumPriorityBoxIcon,
+  low: LowPriorityBoxIcon,
+  none: NonePriorityBoxIcon,
+};
+
+export function PriorityIcon({
+  priority = 'none',
+  className,
+}: {
+  priority?: Priority;
+  className?: string;
+}) {
+  const Icon = PRIORITY_ICON_MAP[priority] ?? NonePriorityBoxIcon;
+  return <Icon className={className} />;
+}
+
 export const PriorityPicker: React.FC<PriorityPickerProps> = ({
   open,
   onOpenChange,
@@ -103,7 +122,6 @@ export const PriorityPicker: React.FC<PriorityPickerProps> = ({
                     value={opt.label}
                     onSelect={() => {
                       setPriority(opt.id);
-                      onOpenChange(false);
                     }}
                     className={cn(
                       'flex items-center justify-between px-2 py-1.5 text-12 font-normal',

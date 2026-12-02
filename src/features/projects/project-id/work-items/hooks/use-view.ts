@@ -1,14 +1,17 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import {
+  KeyboardSensor,
   MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import {
   AlignLeft,
   MessageSquare,
@@ -31,10 +34,17 @@ import type {
 } from '@/features/projects/project-id/work-items/types/item.types';
 import {
   resolveColumnId,
-  getItemBucketKey,
-  getItemBucketKeys,
   ItemHelpers,
 } from '@/features/projects/project-id/work-items/utils/item';
+import {
+  createKanbanDndIndex,
+  isSameDropIndicator,
+  kanbanCollisionDetection,
+  lookupActiveItem,
+  resolveDragDropCommand,
+  resolveDropIndicator,
+  type DropIndicator,
+} from '@/features/projects/project-id/work-items/utils/kanban-dnd.engine';
 
 export type {
   ItemCardLabel,
@@ -56,6 +66,17 @@ export function useKanban({
 }: UseKanbanOptions) {
   const items = useMemo(() => propItems || propWorkItems || [], [propItems, propWorkItems]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeCardWidth, setActiveCardWidth] = useState<number | null>(null);
+  const [dropIndicator, setDropIndicator] = useState<DropIndicator | null>(null);
+  const dropIndicatorRef = useRef<DropIndicator | null>(null);
+  const rafIndicatorRef = useRef<number | null>(null);
+
+  const cancelPendingIndicatorRaf = useCallback(() => {
+    if (rafIndicatorRef.current !== null) {
+      cancelAnimationFrame(rafIndicatorRef.current);
+      rafIndicatorRef.current = null;
+    }
+  }, []);
 
   const mouseSensor = useSensor(MouseSensor, {
     activationConstraint: { distance: 5 },
@@ -63,171 +84,153 @@ export function useKanban({
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 200, tolerance: 5 },
   });
-  const sensors = useSensors(mouseSensor, touchSensor);
+  const keyboardSensor = useSensor(KeyboardSensor, {
+    coordinateGetter: sortableKeyboardCoordinates,
+  });
+  const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
 
-  const validColumnIds = useMemo(() => {
-    return new Set(
-      columns
-        .map((column) => resolveColumnId(column))
-        .filter((id): id is string => Boolean(id)),
-    );
-  }, [columns]);
+  // Single O(N + C) pass building O(1) maps for dragStart/dragOver/dragEnd
+  const dndIndex = useMemo(
+    () => createKanbanDndIndex(items, columns, groupBy, propItemsByColumnId),
+    [items, columns, groupBy, propItemsByColumnId],
+  );
 
-  const itemsByColumn = useMemo(() => {
-    if (propItemsByColumnId && propItemsByColumnId.size > 0) {
-      return propItemsByColumnId;
-    }
-    const map = new Map<string, Item[]>();
-    for (const column of columns) {
-      const columnId = resolveColumnId(column);
-      if (columnId) map.set(columnId, []);
-    }
-    for (const item of items) {
-      const bucketKeys = getItemBucketKeys(item, groupBy);
-      let placed = false;
-      for (const bucketKey of bucketKeys) {
-        if (bucketKey && map.has(bucketKey)) {
-          map.get(bucketKey)!.push(item);
-          placed = true;
-        }
-      }
-      if (!placed && item.columnId && map.has(item.columnId)) {
-        map.get(item.columnId)!.push(item);
-      }
-    }
-    return map;
-  }, [items, columns, groupBy, propItemsByColumnId]);
+  // O(1) active item lookup
+  const activeItem = useMemo(
+    () => lookupActiveItem(activeId, dndIndex),
+    [activeId, dndIndex],
+  );
 
-  const parseCompositeCardId = useCallback((rawId: string): { columnId?: string; itemId: string } => {
-    if (rawId.includes('@@')) {
-      const [colPart, itemPart] = rawId.split('@@');
-      return { columnId: colPart || undefined, itemId: itemPart || rawId };
-    }
-    return { itemId: rawId };
-  }, []);
-
-  const activeItem = useMemo(() => {
-    if (!activeId) return null;
-    const { itemId } = parseCompositeCardId(activeId);
-    return items.find((item) => item.id === itemId) ?? null;
-  }, [activeId, items, parseCompositeCardId]);
+  const resetDragState = useCallback(() => {
+    cancelPendingIndicatorRaf();
+    setActiveId(null);
+    setActiveCardWidth(null);
+    dropIndicatorRef.current = null;
+    setDropIndicator(null);
+  }, [cancelPendingIndicatorRaf]);
 
   const dragStart = useCallback((event: DragStartEvent) => {
+    cancelPendingIndicatorRaf();
     setActiveId(String(event.active.id));
-  }, []);
+    const initialWidth = event.active.rect.current.initial?.width;
+    setActiveCardWidth(
+      typeof initialWidth === 'number' && initialWidth > 0 ? initialWidth : null,
+    );
+    dropIndicatorRef.current = null;
+    setDropIndicator(null);
+  }, [cancelPendingIndicatorRaf]);
+
+  const dragOver = useCallback(
+    (event: DragOverEvent) => {
+      const { active, over } = event;
+      const nextIndicator = resolveDropIndicator(
+        {
+          active: {
+            id: String(active.id),
+            data: active.data.current as { columnId?: string; laneId?: string } | undefined,
+            rect: active.rect.current.translated ?? active.rect.current.initial,
+          },
+          over: over
+            ? {
+                id: String(over.id),
+                data: over.data.current as { columnId?: string; laneId?: string } | undefined,
+                rect: over.rect,
+              }
+            : null,
+          isReadOnly,
+          groupBy,
+          subGroupBy,
+        },
+        dndIndex,
+      );
+
+      if (!isSameDropIndicator(dropIndicatorRef.current, nextIndicator)) {
+        dropIndicatorRef.current = nextIndicator;
+        cancelPendingIndicatorRaf();
+        rafIndicatorRef.current = requestAnimationFrame(() => {
+          rafIndicatorRef.current = null;
+          setDropIndicator(dropIndicatorRef.current);
+        });
+      }
+    },
+    [dndIndex, isReadOnly, groupBy, subGroupBy, cancelPendingIndicatorRaf],
+  );
 
   const dragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event;
-      setActiveId(null);
-      if (!over || isReadOnly) return;
+      const lastIndicator = dropIndicatorRef.current;
+      resetDragState();
 
-      const rawActiveId = String(active.id);
-      const rawOverId = String(over.id);
-      const parsedActive = parseCompositeCardId(rawActiveId);
-      const activeItemId = parsedActive.itemId;
-      const sourceColumnId =
-        parsedActive.columnId ||
-        (active.data.current as { columnId?: string } | undefined)?.columnId;
+      const command = resolveDragDropCommand(
+        {
+          active: {
+            id: String(active.id),
+            data: active.data.current as { columnId?: string; laneId?: string } | undefined,
+            rect: active.rect.current.translated ?? active.rect.current.initial,
+          },
+          over: over
+            ? {
+                id: String(over.id),
+                data: over.data.current as { columnId?: string; laneId?: string } | undefined,
+                rect: over.rect,
+              }
+            : null,
+          isReadOnly,
+          groupBy,
+          subGroupBy,
+          canReorder: Boolean(onReorderItem),
+          dropPosition: lastIndicator?.position,
+        },
+        dndIndex,
+      );
 
-      let targetColumnId: string | null = null;
-      let targetLaneId: string | null = null;
-      let overItemId = rawOverId;
-      let isOverCard = false;
-
-      if (validColumnIds.has(rawOverId)) {
-        targetColumnId = rawOverId;
-      } else if (rawOverId.includes(':::')) {
-        const parts = rawOverId.split(':::');
-        targetLaneId = parts[0];
-        targetColumnId = parts[1];
-      } else {
-        const parsedOver = parseCompositeCardId(rawOverId);
-        overItemId = parsedOver.itemId;
-        const overItem = items.find((item) => item.id === overItemId);
-        if (overItem) {
-          targetColumnId =
-            parsedOver.columnId ||
-            (over.data.current as { columnId?: string } | undefined)?.columnId ||
-            getItemBucketKey(overItem, groupBy) ||
-            overItem.columnId ||
-            null;
-          isOverCard = true;
-          if (subGroupBy && subGroupBy !== 'none') {
-            targetLaneId =
-              (over.data.current as { laneId?: string } | undefined)?.laneId ||
-              getItemBucketKey(overItem, subGroupBy) ||
-              null;
-          }
-        }
-      }
-
-      if (!targetColumnId) return;
-
-      if (targetLaneId) {
-        if (onMoveItem) {
-          onMoveItem(
-            activeItemId,
-            targetColumnId,
-            { subGroupBy, laneId: targetLaneId },
-            sourceColumnId,
-          );
-        }
-        return;
-      }
-
-      if (isOverCard && onReorderItem) {
-        if (activeItemId === overItemId && sourceColumnId === targetColumnId) return;
-        const columnCards = itemsByColumn.get(targetColumnId) || [];
-        const overIndex = columnCards.findIndex((item) => item.id === overItemId);
-        if (overIndex !== -1) {
-          onReorderItem(activeItemId, targetColumnId, overIndex, sourceColumnId);
-          return;
-        }
-      }
-
-      if (sourceColumnId && sourceColumnId === targetColumnId) return;
-
-      if (onMoveItem) {
-        onMoveItem(activeItemId, targetColumnId, undefined, sourceColumnId);
+      if (command.kind === 'reorder') {
+        onReorderItem?.(
+          command.itemId,
+          command.targetColumnId,
+          command.targetIndex,
+          command.sourceColumnId,
+        );
+      } else if (command.kind === 'move') {
+        onMoveItem?.(
+          command.itemId,
+          command.targetColumnId,
+          command.laneContext,
+          command.sourceColumnId,
+        );
       }
     },
-    [
-      validColumnIds,
-      isReadOnly,
-      items,
-      itemsByColumn,
-      onMoveItem,
-      onReorderItem,
-      subGroupBy,
-      groupBy,
-      parseCompositeCardId,
-    ],
+    [dndIndex, isReadOnly, groupBy, subGroupBy, onMoveItem, onReorderItem, resetDragState],
   );
 
   const dragCancel = useCallback(() => {
-    setActiveId(null);
-  }, []);
+    resetDragState();
+  }, [resetDragState]);
 
   const state = useMemo(
     () => ({
       activeId,
       activeItem,
       activeWorkItem: activeItem,
-      itemsByColumn,
-      workItemsByColumn: itemsByColumn,
+      activeCardWidth,
+      dropIndicator,
+      itemsByColumn: dndIndex.itemsByColumn,
+      workItemsByColumn: dndIndex.itemsByColumn,
       sensors,
+      collisionDetection: kanbanCollisionDetection,
     }),
-    [activeId, activeItem, itemsByColumn, sensors]
+    [activeId, activeItem, activeCardWidth, dropIndicator, dndIndex.itemsByColumn, sensors]
   );
 
   const actions = useMemo(
     () => ({
       dragStart,
+      dragOver,
       dragEnd,
       dragCancel,
     }),
-    [dragStart, dragEnd, dragCancel]
+    [dragStart, dragOver, dragEnd, dragCancel]
   );
 
   return { state, actions };
@@ -244,8 +247,6 @@ export function useCard({
   onEdit,
   onDuplicate,
   onDelete,
-  onJoin,
-  onLeave,
   isReadOnly = false,
 }: UseCardOptions) {
   const [showLabels, setShowLabels] = useState(false);
@@ -436,8 +437,6 @@ export function useCard({
   const edit = useCallback(() => onEdit?.(card), [onEdit, card]);
   const duplicate = useCallback(() => onDuplicate?.(card), [onDuplicate, card]);
   const remove = useCallback(() => onDelete?.(card), [onDelete, card]);
-  const join = useCallback(() => onJoin?.(card), [onJoin, card]);
-  const leave = useCallback(() => onLeave?.(card), [onLeave, card]);
 
   const actions = useMemo(
     () => ({
@@ -448,10 +447,8 @@ export function useCard({
       duplicate,
       remove,
       delete: remove,
-      join,
-      leave,
     }),
-    [toggleLabels, edit, duplicate, remove, join, leave]
+    [toggleLabels, edit, duplicate, remove]
   );
 
   return { state, actions };

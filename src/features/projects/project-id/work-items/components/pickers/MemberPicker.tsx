@@ -41,13 +41,13 @@ export function AvatarStack({
 
   const sizeClass =
     size === 'xs'
-      ? 'size-[18px] text-9'
+      ? 'size-[18px] text-[9px]'
       : size === 'md'
         ? 'size-6 text-11'
         : 'size-5 text-10';
   const counterSizeClass =
     size === 'xs'
-      ? 'h-[18px] min-w-[18px] px-1 text-9'
+      ? 'h-[18px] min-w-[18px] px-1 text-[9px]'
       : size === 'md'
         ? 'h-6 min-w-6 px-1.5 text-11'
         : 'h-5 min-w-5 px-1 text-10';
@@ -59,20 +59,20 @@ export function AvatarStack({
     <div className={cn('inline-flex items-center', spacingClass, className)}>
       {visible.map((u, i) => {
         const name = u.name || 'Member';
-        const initials = ItemHelpers.getInitials(name);
+        const initial = name.trim().charAt(0).toUpperCase() || 'U';
         return (
           <Avatar
             key={u.id || i}
             style={{ zIndex: i + 1 }}
             className={cn(
               sizeClass,
-              'relative ring-2 ring-background border border-border/50 shrink-0 select-none'
+              'relative ring-1 ring-background border border-border/60 shrink-0 select-none'
             )}
             title={name}
           >
             <AvatarImage src={u.avatar || undefined} alt={name} />
-            <AvatarFallback className="bg-muted font-medium text-foreground">
-              {initials}
+            <AvatarFallback className="bg-muted font-medium leading-none text-foreground">
+              {initial}
             </AvatarFallback>
           </Avatar>
         );
@@ -82,7 +82,7 @@ export function AvatarStack({
           style={{ zIndex: visible.length + 1 }}
           className={cn(
             counterSizeClass,
-            'relative inline-flex items-center justify-center rounded-full bg-muted text-foreground font-mono font-medium leading-none ring-2 ring-background border border-border/60 shrink-0 select-none tabular-nums'
+            'relative inline-flex items-center justify-center rounded-full bg-muted text-foreground font-mono font-medium leading-none ring-1 ring-background border border-border/60 shrink-0 select-none tabular-nums'
           )}
           title={`${remaining} more ${remaining === 1 ? 'member' : 'members'}`}
         >
@@ -153,7 +153,6 @@ export function MemberPicker({
       }
     } else {
       setAssigneeId?.(isCurrentlySelected ? null : memberUserId);
-      onOpenChange(false);
     }
   };
 
@@ -164,9 +163,6 @@ export function MemberPicker({
       setAssigneeId(null);
     } else if (onToggleMember) {
       activeIds.forEach((id) => onToggleMember(id));
-    }
-    if (!isMulti && !setAssigneeIds) {
-      onOpenChange(false);
     }
   };
 
@@ -246,14 +242,17 @@ export function MemberPicker({
         className="w-60 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12">
+        <Command
+          shouldFilter={true}
+          className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12 [&_[data-slot=command-input-wrapper]_kbd]:hidden"
+        >
           <CommandInput placeholder="Search members..." aria-label="Search members" />
           <CommandList className="max-h-56">
             <CommandEmpty className="py-3 text-12 text-muted-foreground">
               No members found
             </CommandEmpty>
             <CommandGroup className="p-1">
-              {sortedMembers.map((member: ProjectMember, idx: number) => {
+              {sortedMembers.slice(0, 50).map((member: ProjectMember, idx: number) => {
                 const memberUserId =
                   member.user?.id || member.userId || member.id || `member-${idx}`;
                 const userName = member.user?.name || member.name || 'Member';
@@ -268,7 +267,7 @@ export function MemberPicker({
                     onSelect={() => handleToggleMember(memberUserId)}
                     className={cn(
                       'h-8 flex items-center justify-between px-2 rounded-md text-12 font-normal cursor-pointer',
-                      isSelected && 'font-medium'
+                      isSelected && 'bg-muted text-foreground font-medium'
                     )}
                   >
                     <div className="flex items-center gap-2 truncate min-w-0">
@@ -278,28 +277,13 @@ export function MemberPicker({
                           {fallbackInitials}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="truncate text-foreground">{userName}</span>
+                      <span className="truncate">{userName}</span>
                     </div>
-                    {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
                   </CommandItem>
                 );
               })}
             </CommandGroup>
           </CommandList>
-          {activeIds.length > 0 && (
-            <div className="flex items-center justify-between border-t border-border px-2.5 py-1.5 bg-surface">
-              <span className="text-11 text-muted-foreground tabular-nums">
-                {activeIds.length} assigned
-              </span>
-              <button
-                type="button"
-                onClick={handleClearAll}
-                className="text-11 font-medium text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-              >
-                Clear
-              </button>
-            </div>
-          )}
         </Command>
       </PopoverContent>
     </Popover>

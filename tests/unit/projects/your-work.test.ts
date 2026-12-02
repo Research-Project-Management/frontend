@@ -56,18 +56,6 @@ describe('YourWork Schema Validation & Integration Tests', () => {
         completed: false,
       },
     ],
-    subscribed: [
-      {
-        id: 'wi-3',
-        identifier: 'DOC-5',
-        title: 'Review conference submission',
-        columnId: 'done',
-        priority: 'medium',
-        authorId: 'user-88',
-        projectId: 'proj-2',
-        completed: true,
-      },
-    ],
     activity: [
       {
         id: 'act-1',
@@ -93,13 +81,6 @@ describe('YourWork Schema Validation & Integration Tests', () => {
       completed: 0,
       cancelled: 0,
     },
-    subscribedStateGroupBreakdown: {
-      backlog: 0,
-      unstarted: 0,
-      started: 0,
-      completed: 1,
-      cancelled: 0,
-    },
     priorityBreakdown: {
       urgent: 1,
       high: 0,
@@ -115,19 +96,11 @@ describe('YourWork Schema Validation & Integration Tests', () => {
         projectAvatar: null,
         assignedCount: 1,
         createdCount: 1,
-        subscribedCount: 0,
         totalCount: 2,
         stateGroupBreakdown: {
           backlog: 0,
           unstarted: 0,
           started: 1,
-          completed: 0,
-          cancelled: 0,
-        },
-        subscribedStateGroupBreakdown: {
-          backlog: 0,
-          unstarted: 0,
-          started: 0,
           completed: 0,
           cancelled: 0,
         },
@@ -154,7 +127,6 @@ describe('YourWork Schema Validation & Integration Tests', () => {
     expect(data.assigned).toHaveLength(1);
     expect(data.assigned[0].identifier).toBe('FLUX-101');
     expect(data.created).toHaveLength(1);
-    expect(data.subscribed).toHaveLength(1);
     expect(data.activity).toHaveLength(1);
     expect(data.userData?.name).toBe('Alice Turing');
     expect(data.projectBreakdown).toHaveLength(1);
@@ -165,7 +137,6 @@ describe('YourWork Schema Validation & Integration Tests', () => {
     const emptyResponse = {
       assigned: [],
       created: [],
-      subscribed: [],
       activity: [],
       recent: [],
       stateGroupBreakdown: {

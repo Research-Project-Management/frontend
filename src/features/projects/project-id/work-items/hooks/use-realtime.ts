@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { NAMESPACES } from '@/shared/realtime/config';
 import { socketPool } from '@/shared/realtime/socket-pool';
+import { subscribeWorkItemsCrossTab } from '@/features/projects/project-id/work-items/utils/cross-tab';
 import type { UseRealtimeItemsOptions } from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { UseRealtimeItemsOptions };
@@ -75,6 +76,43 @@ export function useRealtimeItems({
       );
     };
 
+    let needsRefreshOnVisible = false;
+
+    const flushInvalidations = () => {
+      const invalidateStates = pendingInvalidateStates;
+      const targetIds = Array.from(pendingTargetIds);
+      pendingInvalidateStates = false;
+      pendingTargetIds.clear();
+      needsRefreshOnVisible = false;
+
+      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
+
+      if (invalidateStates) {
+        queryClient.invalidateQueries({ queryKey: ['project-states', projectId] });
+        queryClient.invalidateQueries({ queryKey: ['project-state-counts', projectId] });
+      }
+
+      for (const id of targetIds) {
+        queryClient.invalidateQueries({ queryKey: ['comments', id] });
+        queryClient.invalidateQueries({ queryKey: ['work-item-comments', id] });
+        queryClient.invalidateQueries({ queryKey: ['work-item-activity', id] });
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden && needsRefreshOnVisible) {
+        flushInvalidations();
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    const unsubscribeCrossTab = subscribeWorkItemsCrossTab(projectId, (event) => {
+      scheduleInvalidation({ projectId: event.projectId }, false);
+    });
+
     const scheduleInvalidation = (
       payload: WorkItemSocketPayload | undefined,
       forceStateInvalidation: boolean,
@@ -86,29 +124,6 @@ export function useRealtimeItems({
       if (shouldInvalidateProjectStates(payload, forceStateInvalidation)) {
         pendingInvalidateStates = true;
       }
-
-      let needsRefreshOnVisible = false;
-
-      const flushInvalidations = () => {
-        const invalidateStates = pendingInvalidateStates;
-        const targetIds = Array.from(pendingTargetIds);
-        pendingInvalidateStates = false;
-        pendingTargetIds.clear();
-        needsRefreshOnVisible = false;
-
-        queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
-
-        if (invalidateStates) {
-          queryClient.invalidateQueries({ queryKey: ['project-states', projectId] });
-          queryClient.invalidateQueries({ queryKey: ['project-state-counts', projectId] });
-        }
-
-        for (const id of targetIds) {
-          queryClient.invalidateQueries({ queryKey: ['comments', id] });
-          queryClient.invalidateQueries({ queryKey: ['work-item-comments', id] });
-          queryClient.invalidateQueries({ queryKey: ['work-item-activity', id] });
-        }
-      };
 
       const targetId = payload?.workItemId || payload?.entityId;
       if (targetId && targetId !== projectId) {
@@ -127,16 +142,6 @@ export function useRealtimeItems({
         }
         flushInvalidations();
       }, 300);
-
-      if (typeof document !== 'undefined') {
-        const onVisible = () => {
-          if (!document.hidden && needsRefreshOnVisible) {
-            flushInvalidations();
-            document.removeEventListener('visibilitychange', onVisible);
-          }
-        };
-        document.addEventListener('visibilitychange', onVisible, { once: true });
-      }
     };
 
     const joinProjectRoom = () => {
@@ -207,6 +212,10 @@ export function useRealtimeItems({
         clearTimeout(debounceTimer);
         debounceTimer = null;
       }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+      unsubscribeCrossTab();
       socket.off('connect', joinProjectRoom);
       socket.off(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
       socket.off(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);

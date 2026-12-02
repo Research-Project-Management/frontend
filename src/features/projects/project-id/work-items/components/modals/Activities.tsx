@@ -151,7 +151,7 @@ export function Activities({
   activities,
   isReadOnly = false,
 }: ActivitiesProps) {
-  const [activeTab, setActiveTab] = useState<ActivityTab>("all");
+  const [activeTab, setActiveTab] = useState<ActivityTab>("comments");
   const [showCommentActions, setShowCommentActions] = useState(false);
   const [isCommentSubmitRequested, setIsCommentSubmitRequested] = useState(false);
   const [isEditCommentSubmitRequested, setIsEditCommentSubmitRequested] = useState(false);
@@ -289,29 +289,16 @@ export function Activities({
     <div className="w-full flex flex-col space-y-3">
       {/* Filter Tabs Header (frameless pills: active = muted pill, inactive = plain text) */}
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <span className="text-12 font-medium text-foreground tracking-tight">Activity</span>
-        <Tabs
-          value={effectiveTab}
-          onValueChange={(value) => setActiveTab(value as ActivityTab)}
+        <span className="text-12 font-medium text-foreground tracking-tight">Activity &amp; Comment</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setActiveTab(effectiveTab === 'all' ? 'comments' : 'all')}
+          className="h-7 px-2.5 text-11 font-medium text-foreground bg-muted/50 hover:bg-muted border-border/60 shadow-none cursor-pointer"
         >
-          <TabsList className="h-7 p-0 bg-transparent gap-1 rounded-none border-0 shadow-none">
-            <TabsTrigger value="all" className={tabTriggerClass}>
-              All
-            </TabsTrigger>
-            <TabsTrigger value="comments" className={tabTriggerClass}>
-              <span>Comments</span>
-              {commentCount > 0 && (
-                <span className="text-10 text-muted-foreground font-mono tabular-nums">{commentCount}</span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="activity" className={tabTriggerClass}>
-              <span>Updates</span>
-              {activityCount > 0 && (
-                <span className="text-10 text-muted-foreground font-mono tabular-nums">{activityCount}</span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+          {effectiveTab === 'all' ? 'Hide details' : 'Show details'}
+        </Button>
       </div>
 
       {/* Write Comment Box (shown only on All & Comments tabs, omitted on Updates) */}

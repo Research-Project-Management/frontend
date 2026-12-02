@@ -65,6 +65,7 @@ export const useItemAttachments = (workItemId?: string | null) => {
     queryKey: ['work-items', workItemId, 'attachments'],
     queryFn: () => (workItemId ? workItemApi.attachments.getWorkItemAttachments(workItemId) : Promise.resolve(null)),
     enabled: Boolean(workItemId),
+    staleTime: 30_000,
   });
 };
 

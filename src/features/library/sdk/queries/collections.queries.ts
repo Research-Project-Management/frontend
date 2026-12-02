@@ -272,6 +272,17 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
       const targetScope = normalizeSpaceId(typeof input === 'object' ? input.spaceId : spaceId);
       return CollectionsService.delete(targetScope, collectionId, strategy);
     },
+    onMutate: async (input) => {
+      const collectionId = typeof input === 'string' ? input : input.collectionId;
+      const targetScope = normalizeSpaceId(typeof input === 'object' ? input.spaceId : spaceId);
+      const listKey = collectionKeys.all(targetScope);
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previous = queryClient.getQueriesData<Collection[]>({ queryKey: listKey });
+      queryClient.setQueriesData<Collection[]>({ queryKey: listKey }, (old) =>
+        Array.isArray(old) ? old.filter((c) => c.id !== collectionId) : old,
+      );
+      return { previous };
+    },
     onSuccess: (_res, input) => {
       const collectionId = typeof input === 'string' ? input : input.collectionId;
       const strategy = typeof input === 'string' ? undefined : input.strategy;
@@ -287,7 +298,12 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
         id: 'collection-mutation',
       });
     },
-    onError: (err: Error) => {
+    onError: (err: Error, _input, context) => {
+      if (context?.previous) {
+        context.previous.forEach(([key, data]) => {
+          queryClient.setQueryData(key, data);
+        });
+      }
       toast.error('Failed to delete collection', {
         description: err.message || 'Please try again.',
         id: 'collection-mutation',

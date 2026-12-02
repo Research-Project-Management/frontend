@@ -232,10 +232,12 @@ export function LibraryContent({
 
   const setActivePage = useCallback(
     (nextPage: number) => {
-      setScrollChunkState({
-        filterKey,
-        page: Math.max(1, nextPage),
-      });
+      const resolvedPage = Math.max(1, nextPage);
+      setScrollChunkState((prev) =>
+        prev.filterKey === filterKey && prev.page === resolvedPage
+          ? prev
+          : { filterKey, page: resolvedPage },
+      );
     },
     [filterKey],
   );
@@ -621,10 +623,14 @@ export function LibraryContent({
 
   const { setSorting } = nav;
 
+  const lastLoadMoreAtRef = React.useRef(0);
   const handleLoadMore = useCallback(() => {
-    if (!isFetching && hasNextPage) {
-      setActivePage(activePage + 1);
+    const now = Date.now();
+    if (isFetching || !hasNextPage || now - lastLoadMoreAtRef.current < 150) {
+      return;
     }
+    lastLoadMoreAtRef.current = now;
+    setActivePage(activePage + 1);
   }, [isFetching, hasNextPage, setActivePage, activePage]);
 
   const handleSortChange = useCallback(

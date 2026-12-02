@@ -217,7 +217,7 @@ export function MyPublicationModal({
                     >
                       <SelectValue placeholder="Select license" />
                     </SelectTrigger>
-                    <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+                    <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                       <SelectItem value="CC-BY-4.0" className="text-12 py-1.5 px-2">
                         CC-BY 4.0 (Creative Commons Attribution)
                       </SelectItem>

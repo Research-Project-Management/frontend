@@ -1,17 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useId } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Check,
-  RefreshCw,
-  ExternalLink,
-  FolderOpen,
-  GitCompare,
-  Key,
-  ShieldCheck,
-} from 'lucide-react';
+import { ChevronDown, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -22,29 +12,17 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { Badge } from '@/shared/components/ui/badge';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
 import { ZoteroIcon } from '@/shared/components/icons/IntegrationIcons';
 import {
   useIntegrations,
   useRemoteCollections,
 } from '@/features/settings/hooks/use-integrations';
 import { useSyncExternalBibtexMutation } from '@/features/library/core/coordinator/curation.coordinator';
-import {
-  zoteroApiKeyConnectSchema,
-  applyServerErrorToForm,
-  type ZoteroApiKeyConnectFormValues,
-  type Collection,
-} from '@/features/library/types/core.types';
+import type { Collection } from '@/features/library/types/core.types';
 
 interface ExternalSyncModalProps {
   open: boolean;
@@ -63,51 +41,51 @@ export default function ExternalSyncModal({
   defaultCollectionId = null,
 }: ExternalSyncModalProps) {
   const syncExternalBibtexMutation = useSyncExternalBibtexMutation(spaceId);
-  const [selectedRemoteCollection, setSelectedRemoteCollection] =
-    useState<string>('');
-  const [targetCollectionId, setTargetCollectionId] = useState<string>(
-    defaultCollectionId || '__root__',
+  const [selectedRemoteCollections, setSelectedRemoteCollections] = useState<string[]>([]);
+  const [targetCollectionIds, setTargetCollectionIds] = useState<string[]>(
+    defaultCollectionId ? [defaultCollectionId] : ['__root__'],
   );
   const [isSyncing, setIsSyncing] = useState(false);
-  const zoteroUserIdInputId = useId();
-  const zoteroApiKeyInputId = useId();
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [destOpen, setDestOpen] = useState(false);
   const sourceCollectionSelectId = useId();
   const targetCollectionSelectId = useId();
 
-  const connectForm = useForm<ZoteroApiKeyConnectFormValues>({
-    resolver: zodResolver(zoteroApiKeyConnectSchema),
-    defaultValues: {
-      zoteroUserId: '',
-      apiKey: '',
-    },
-    mode: 'onSubmit',
-    reValidateMode: 'onChange',
-  });
-
-  const {
-    register,
-    handleSubmit,
-    reset: resetConnectForm,
-    setError: setConnectError,
-    formState: { errors: connectErrors, isDirty: isConnectFormDirty },
-  } = connectForm;
-
   useEffect(() => {
-    setTargetCollectionId(defaultCollectionId || '__root__');
+    setTargetCollectionIds(defaultCollectionId ? [defaultCollectionId] : ['__root__']);
   }, [defaultCollectionId]);
 
-  useEffect(() => {
-    if (!open) {
-      resetConnectForm({ zoteroUserId: '', apiKey: '' });
-    }
-  }, [open, resetConnectForm]);
+  const toggleRemoteCollection = (id: string) => {
+    const rootId = remoteCollections[0]?.id;
+    setSelectedRemoteCollections((prev) => {
+      if (rootId && id === rootId) {
+        return [rootId];
+      }
+      const withoutRoot = rootId ? prev.filter((item) => item !== rootId) : prev;
+      const next = withoutRoot.includes(id)
+        ? withoutRoot.filter((item) => item !== id)
+        : [...withoutRoot, id];
+      return next.length > 0 ? next : rootId ? [rootId] : [];
+    });
+  };
+
+  const toggleTargetCollection = (id: string) => {
+    setTargetCollectionIds((prev) => {
+      if (id === '__root__') {
+        return ['__root__'];
+      }
+      const withoutRoot = prev.filter((item) => item !== '__root__');
+      const next = withoutRoot.includes(id)
+        ? withoutRoot.filter((item) => item !== id)
+        : [...withoutRoot, id];
+      return next.length > 0 ? next : ['__root__'];
+    });
+  };
 
   const {
     integrations,
     connect,
     isConnecting,
-    connectZoteroApiKey,
-    isConnectingZoteroApiKey,
     disconnect,
     isDisconnecting,
   } = useIntegrations();
@@ -126,85 +104,57 @@ export default function ExternalSyncModal({
   useEffect(() => {
     if (
       remoteCollections.length > 0 &&
-      (!selectedRemoteCollection ||
-        !remoteCollections.some((c) => c.id === selectedRemoteCollection))
+      selectedRemoteCollections.length === 0
     ) {
-      setSelectedRemoteCollection(remoteCollections[0]!.id);
+      setSelectedRemoteCollections([remoteCollections[0]!.id]);
     }
-  }, [remoteCollections, selectedRemoteCollection]);
-
-  const onValidConnectWithApiKey = async (data: ZoteroApiKeyConnectFormValues) => {
-    try {
-      await connectZoteroApiKey({
-        zoteroUserId: data.zoteroUserId.trim(),
-        apiKey: data.apiKey.trim(),
-      });
-      toast.success('Successfully connected to Zotero.');
-      resetConnectForm({ zoteroUserId: '', apiKey: '' });
-      void refetchCollections();
-    } catch (err: unknown) {
-      const msg = applyServerErrorToForm(err, setConnectError, {
-        allowedFields: ['zoteroUserId', 'apiKey'] as const,
-        fallbackField: 'apiKey',
-        fallbackMessage: 'Failed to verify Zotero API Key.',
-      });
-      toast.error('Zotero Connection Failed', { description: msg });
-    }
-  };
+  }, [remoteCollections, selectedRemoteCollections.length]);
 
   const handleSyncToLibrary = async () => {
-    if (!selectedRemoteCollection) {
-      toast.warning('Please select a collection to import');
+    if (selectedRemoteCollections.length === 0) {
+      toast.warning('Please select at least one collection');
       return;
     }
 
     setIsSyncing(true);
-    const toastId = toast.loading('Fetching references from Zotero...', {
-      id: 'external-library-sync',
-    });
 
     try {
-      const destinationCollectionId =
-        targetCollectionId && targetCollectionId !== '__root__'
-          ? targetCollectionId
-          : undefined;
+      const destinations = targetCollectionIds.includes('__root__')
+        ? [undefined]
+        : targetCollectionIds;
 
-      const remoteColName =
-        remoteCollections.find((c) => c.id === selectedRemoteCollection)?.name ||
-        'Zotero Collection';
+      let importedAny = false;
+      for (const remoteId of selectedRemoteCollections) {
+        const remoteColName =
+          remoteCollections
+            .find((c) => c.id === remoteId)
+            ?.name.replace(/\s*\(Entire Library\)\s*$/i, '') || 'Zotero';
+        for (const destinationCollectionId of destinations) {
+          const syncRes = await syncExternalBibtexMutation.mutateAsync({
+            provider: 'zotero',
+            remoteCollectionId: remoteId,
+            collectionId: destinationCollectionId,
+            remoteCollectionName: remoteColName,
+          });
+          if (!(syncRes && typeof syncRes === 'object' && 'empty' in syncRes && syncRes.empty)) {
+            importedAny = true;
+          }
+        }
+      }
 
-      const syncRes = await syncExternalBibtexMutation.mutateAsync({
-        provider: 'zotero',
-        remoteCollectionId: selectedRemoteCollection,
-        collectionId: destinationCollectionId,
-        remoteCollectionName: remoteColName,
-      });
-
-      if (syncRes && typeof syncRes === 'object' && 'empty' in syncRes && syncRes.empty) {
-        toast.info('No references found in the selected collection.', {
-          id: toastId,
-        });
+      if (!importedAny) {
+        toast.info('No references found in the selected collections.');
         return;
       }
 
-      toast.success(
-        `Successfully synced "${remoteColName}" into your Library!`,
-        {
-          description:
-            'All references have been parsed, enriched, and added to your catalog.',
-          id: toastId,
-        },
-      );
+      toast.success('Synced from Zotero.');
       onOpenChange(false);
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
           : 'Failed to sync references into Library.';
-      toast.error('Library Sync Failed', {
-        description: msg,
-        id: toastId,
-      });
+      toast.error(msg);
     } finally {
       setIsSyncing(false);
     }
@@ -219,139 +169,43 @@ export default function ExternalSyncModal({
       }}
     >
       <DialogContent
+        onOpenAutoFocus={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => {
-          if (isConnectFormDirty || isSyncing || isConnectingZoteroApiKey) {
+          if (isSyncing) {
             e.preventDefault();
           }
         }}
-        className="sm:max-w-[500px] p-0 gap-0 overflow-hidden border-border bg-background"
+        className="sm:max-w-[440px] p-0 gap-0 overflow-hidden border-border bg-background"
       >
-        <DialogHeader className="px-5 pt-5 pb-3.5 border-b border-border">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <ZoteroIcon className="size-4 shrink-0" />
-              <span>Sync with Zotero</span>
-            </DialogTitle>
-            {isConnected && (
-              <Badge
-                variant="outline"
-                className="bg-success/10 text-success border-success/30 text-10 h-4 px-1.5 gap-1"
-              >
-                <Check className="size-2.5" />
-                Connected
-              </Badge>
-            )}
-          </div>
-          <DialogDescription className="text-xs text-muted-foreground pt-1">
-            Import collections from your Zotero account.
+        <DialogHeader className="px-5 pt-5 pb-2">
+          <DialogTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <ZoteroIcon className="size-4 shrink-0" />
+            <span>Sync with Zotero</span>
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Sync collections from your Zotero account.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="p-5 space-y-4">
+        <div className="px-5 py-2 space-y-4">
           {!isConnected ? (
-            <form
-              id="zotero-connect-form"
-              onSubmit={handleSubmit(onValidConnectWithApiKey)}
-              className="space-y-3.5"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label
-                    htmlFor={zoteroUserIdInputId}
-                    className="text-xs font-medium text-foreground"
-                  >
-                    User ID
-                  </Label>
-                  <a
-                    href="https://www.zotero.org/settings/keys"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-11 text-muted-foreground hover:text-foreground hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>Find ID</span>
-                    <ExternalLink className="size-2.5" />
-                  </a>
-                </div>
-                <Input
-                  id={zoteroUserIdInputId}
-                  type="text"
-                  placeholder="12345678"
-                  aria-invalid={Boolean(connectErrors.zoteroUserId)}
-                  aria-describedby={
-                    connectErrors.zoteroUserId ? 'zotero-uid-error' : undefined
-                  }
-                  {...register('zoteroUserId')}
-                  className="h-8 text-xs font-mono"
-                />
-                {connectErrors.zoteroUserId && (
-                  <p
-                    id="zotero-uid-error"
-                    role="alert"
-                    className="text-11 text-destructive font-medium"
-                  >
-                    {connectErrors.zoteroUserId.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label
-                    htmlFor={zoteroApiKeyInputId}
-                    className="text-xs font-medium text-foreground"
-                  >
-                    API key
-                  </Label>
-                  <a
-                    href="https://www.zotero.org/settings/keys/new"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-11 text-muted-foreground hover:text-foreground hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>Create key</span>
-                    <ExternalLink className="size-2.5" />
-                  </a>
-                </div>
-                <Input
-                  id={zoteroApiKeyInputId}
-                  type="password"
-                  placeholder="Enter API key"
-                  aria-invalid={Boolean(connectErrors.apiKey)}
-                  aria-describedby={
-                    connectErrors.apiKey ? 'zotero-apikey-error' : undefined
-                  }
-                  {...register('apiKey')}
-                  className="h-8 text-xs font-mono"
-                />
-                {connectErrors.apiKey && (
-                  <p
-                    id="zotero-apikey-error"
-                    role="alert"
-                    className="text-11 text-destructive font-medium"
-                  >
-                    {connectErrors.apiKey.message}
-                  </p>
-                )}
-              </div>
-            </form>
+            <p className="text-13 text-muted-foreground leading-relaxed">
+              Connect your Zotero account to import references and collections.
+            </p>
           ) : (
             <div className="space-y-4">
-              {/* Account Status Card */}
-              <div className="p-3.5 rounded-lg border border-border bg-card flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-foreground">
-                      Zotero Account
-                    </span>
-                  </div>
-                  <p className="text-11 text-muted-foreground truncate mt-0.5">
+              {/* Connected Account Row */}
+              <div className="flex items-center justify-between gap-3 py-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="size-1.5 rounded-full bg-success shrink-0" />
+                  <span className="text-xs font-medium text-foreground truncate">
                     {currentIntegration?.accountName ||
                       currentIntegration?.accountEmail ||
-                      'Ready to sync collections'}
-                  </p>
+                      'Zotero account'}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
@@ -360,25 +214,25 @@ export default function ExternalSyncModal({
                         size="sm"
                         onClick={() => refetchCollections()}
                         disabled={isLoadingRemoteCollections}
-                        aria-label="Refresh collections list"
-                        className="h-7 px-2 text-11 cursor-pointer"
+                        aria-label="Refresh collections"
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         <RefreshCw
-                          className={`size-3 ${isLoadingRemoteCollections ? 'animate-spin' : ''}`}
+                          className={`size-3.5 ${isLoadingRemoteCollections ? 'animate-spin' : ''}`}
                         />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" sideOffset={6} className="text-11">
-                      Refresh collections list
+                      Refresh collections
                     </TooltipContent>
                   </Tooltip>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={() => disconnect('zotero')}
                     disabled={isDisconnecting}
-                    className="h-7 text-11 px-2.5 cursor-pointer"
+                    className="h-7 px-2 text-11 text-muted-foreground hover:text-destructive cursor-pointer"
                   >
                     Disconnect
                   </Button>
@@ -392,131 +246,163 @@ export default function ExternalSyncModal({
                     htmlFor={sourceCollectionSelectId}
                     className="text-xs font-medium text-foreground block"
                   >
-                    Source Zotero Collection
+                    Source
                   </Label>
-                  <Select
-                    value={selectedRemoteCollection}
-                    onValueChange={setSelectedRemoteCollection}
-                    disabled={isLoadingRemoteCollections}
-                  >
-                    <SelectTrigger
-                      id={sourceCollectionSelectId}
-                      className="w-full h-8.5 text-xs bg-background border-border"
+                  <Popover modal={true} open={sourceOpen} onOpenChange={setSourceOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        id={sourceCollectionSelectId}
+                        type="button"
+                        disabled={isLoadingRemoteCollections}
+                        className="w-full h-8.5 px-3 rounded-md border border-border bg-background text-xs text-foreground flex items-center justify-between gap-2 hover:bg-muted/40 transition-colors cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <span className="truncate">
+                          {isLoadingRemoteCollections
+                            ? 'Loading collections...'
+                            : selectedRemoteCollections.length === 0
+                              ? 'Select collections'
+                              : selectedRemoteCollections.length === 1
+                                ? remoteCollections
+                                    .find((c) => c.id === selectedRemoteCollections[0])
+                                    ?.name.replace(/\s*\(Entire Library\)\s*$/i, '') ||
+                                  '1 selected'
+                                : `${selectedRemoteCollections.length} selected`}
+                        </span>
+                        <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      sideOffset={4}
+                      className="w-[var(--radix-popover-trigger-width)] p-1 rounded-md border border-border bg-popover shadow-overlay"
                     >
-                      <SelectValue
-                        placeholder={
-                          isLoadingRemoteCollections
-                            ? 'Loading remote collections...'
-                            : 'Choose a collection to import'
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {remoteCollections.map((col) => (
-                        <SelectItem
-                          key={col.id}
-                          value={col.id}
-                          className="text-xs cursor-pointer"
-                        >
-                          {col.name} ({col.itemCount} items)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <div
+                        onWheel={(e) => e.stopPropagation()}
+                        className="max-h-52 overflow-y-auto overscroll-contain space-y-0.5"
+                      >
+                        {remoteCollections.map((col) => {
+                          const checked = selectedRemoteCollections.includes(col.id);
+                          const label = col.name.replace(/\s*\(Entire Library\)\s*$/i, '');
+                          return (
+                            <button
+                              key={col.id}
+                              type="button"
+                              onClick={() => toggleRemoteCollection(col.id)}
+                              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                            >
+                              <Checkbox
+                                checked={checked}
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                className="pointer-events-none"
+                              />
+                              <span className="truncate">{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="space-y-1.5">
                   <Label
                     htmlFor={targetCollectionSelectId}
-                    className="text-xs font-medium text-foreground flex items-center gap-1.5"
+                    className="text-xs font-medium text-foreground block"
                   >
-                    <FolderOpen className="size-3.5 text-muted-foreground" />
-                    <span>Target Library Collection (Optional)</span>
+                    Destination
                   </Label>
-                  <Select
-                    value={targetCollectionId}
-                    onValueChange={setTargetCollectionId}
-                  >
-                    <SelectTrigger
-                      id={targetCollectionSelectId}
-                      className="w-full h-8.5 text-xs bg-background border-border"
+                  <Popover modal={true} open={destOpen} onOpenChange={setDestOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        id={targetCollectionSelectId}
+                        type="button"
+                        className="w-full h-8.5 px-3 rounded-md border border-border bg-background text-xs text-foreground flex items-center justify-between gap-2 hover:bg-muted/40 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <span className="truncate">
+                          {targetCollectionIds.includes('__root__')
+                            ? 'My Library'
+                            : targetCollectionIds.length === 1
+                              ? collections.find((c) => c.id === targetCollectionIds[0])?.name ||
+                                'My Library'
+                              : `${targetCollectionIds.length} selected`}
+                        </span>
+                        <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      sideOffset={4}
+                      className="w-[var(--radix-popover-trigger-width)] p-1 rounded-md border border-border bg-popover shadow-overlay"
                     >
-                      <SelectValue placeholder="My Library (Root)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__root__" className="text-xs cursor-pointer">
-                        My Library (All Papers Root)
-                      </SelectItem>
-                      {collections.map((col) => (
-                        <SelectItem
-                          key={col.id}
-                          value={col.id}
-                          className="text-xs cursor-pointer"
-                        >
-                          {col.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <div
+                        onWheel={(e) => e.stopPropagation()}
+                        className="max-h-52 overflow-y-auto overscroll-contain space-y-0.5"
+                      >
+                        {[
+                          { id: '__root__', name: 'My Library' },
+                          ...collections.map((col) => ({ id: col.id, name: col.name })),
+                        ].map((col) => {
+                          const checked = targetCollectionIds.includes(col.id);
+                          return (
+                            <button
+                              key={col.id}
+                              type="button"
+                              onClick={() => toggleTargetCollection(col.id)}
+                              className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-sm text-left text-xs text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                            >
+                              <Checkbox
+                                checked={checked}
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                className="pointer-events-none"
+                              />
+                              <span className="truncate">{col.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
             </div>
           )}
         </div>
 
-        <DialogFooter className="px-5 py-3 border-t border-border bg-muted/20 flex items-center justify-between gap-2">
+        <DialogFooter className="px-5 pt-3 pb-4 flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isSyncing || isConnecting}
+            onClick={() => onOpenChange(false)}
+            className="h-8 text-xs cursor-pointer"
+          >
+            Cancel
+          </Button>
           {!isConnected ? (
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              onClick={() => connect('zotero')}
               disabled={isConnecting}
-              className="h-8 text-xs gap-1.5 cursor-pointer"
+              onClick={() => connect('zotero')}
+              className="h-8 px-3.5 text-xs font-medium cursor-pointer"
             >
-              <ExternalLink className="size-3" />
-              {isConnecting ? 'Authorizing...' : 'OAuth sign in'}
+              {isConnecting ? 'Redirecting...' : 'Continue with Zotero'}
             </Button>
           ) : (
-            <div />
-          )}
-          <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="ghost"
               size="sm"
-              disabled={isSyncing || isConnectingZoteroApiKey}
-              onClick={() => onOpenChange(false)}
-              className="h-8 text-xs cursor-pointer"
+              disabled={selectedRemoteCollections.length === 0 || isSyncing}
+              onClick={handleSyncToLibrary}
+              className="h-8 px-3.5 text-xs font-medium gap-1.5 cursor-pointer"
             >
-              Cancel
+              {isSyncing && <RefreshCw className="size-3.5 animate-spin" />}
+              {isSyncing ? 'Syncing...' : 'Sync'}
             </Button>
-            {!isConnected ? (
-              <Button
-                type="submit"
-                form="zotero-connect-form"
-                size="sm"
-                disabled={isConnectingZoteroApiKey}
-                className="h-8 text-xs gap-1.5 cursor-pointer"
-              >
-                {isConnectingZoteroApiKey && (
-                  <RefreshCw className="size-3.5 animate-spin" />
-                )}
-                {isConnectingZoteroApiKey ? 'Connecting...' : 'Connect'}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                disabled={!selectedRemoteCollection || isSyncing}
-                onClick={handleSyncToLibrary}
-                className="h-8 text-xs gap-1.5 cursor-pointer"
-              >
-                <RefreshCw className={`size-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                {isSyncing ? 'Syncing...' : 'Sync'}
-              </Button>
-            )}
-          </div>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

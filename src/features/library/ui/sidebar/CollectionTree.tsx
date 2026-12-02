@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, memo } from 'react';
 import Link from 'next/link';
-import { Folder, ChevronRight, FolderPlus, FolderOutput, FolderMinus, MoreVertical, Pencil, Trash2, Library, Copy, FileCode, FileJson, type LucideIcon } from 'lucide-react';
+import { Folder, ChevronRight, FolderPlus, FolderOutput, FolderMinus, MoreVertical, Pencil, Trash2, Library, Copy, Download, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { logger } from '@/shared/lib/logger';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -10,7 +10,7 @@ import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { type TreeNode, getValidMoveTargets } from '@/features/library/domain/collection-tree';
 import type { Collection, CollectionActionHandlers } from '@/features/library/types/core.types';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/shared/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/shared/components/ui/dropdown-menu';
 import { ContextMenu, ContextMenuTrigger } from '@/shared/components/ui/context-menu';
 import { executeExportCollectionFormat } from '@/features/library/core/coordinator/citation.coordinator';
 
@@ -550,50 +550,50 @@ function CollectionContextMenu({
         sideOffset={4}
         collisionPadding={12}
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="w-64 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
+        className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay space-y-0.5 select-none"
       >
         {canManageCollections && (
           <>
             <DropdownMenuItem
               onClick={() => onCreateSub(node.id, node.name)}
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+              className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
             >
-              <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>New Subcollection</span>
+              <FolderPlus className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <span>New subcollection</span>
             </DropdownMenuItem>
 
             <DropdownMenuItem
               onClick={() => onStartRename(node.id, node.name)}
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+              className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
             >
-              <Pencil className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>Rename Collection</span>
+              <Pencil className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+              <span>Rename</span>
             </DropdownMenuItem>
 
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-                <FolderOutput className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <DropdownMenuSubTrigger className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
+                <FolderOutput className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                 <span>Move to</span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-60 p-1.5 rounded-md border border-border bg-popover text-popover-foreground text-13 shadow-raised-200 space-y-0.5 select-none">
+              <DropdownMenuSubContent className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
                 <DropdownMenuItem
                   onClick={() => onMove(node.id, null)}
-                  className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+                  className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
                 >
                   {isNodeProjectScope ? (
-                    <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                   ) : (
-                    <Library className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                    <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                   )}
-                  <span>{rootLibraryName}</span>
+                  <span className="truncate">{rootLibraryName}</span>
                 </DropdownMenuItem>
                 {validMoveTargets.map((target) => (
                   <DropdownMenuItem
                     key={target.id}
                     onClick={() => onMove(node.id, target.id)}
-                    className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+                    className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
                   >
-                    <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                     <span className="truncate">{target.name}</span>
                   </DropdownMenuItem>
                 ))}
@@ -601,29 +601,29 @@ function CollectionContextMenu({
             </DropdownMenuSub>
 
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-                <Copy className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <DropdownMenuSubTrigger className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
+                <Copy className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                 <span>Copy to</span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-60 p-1.5 rounded-md border border-border bg-popover text-popover-foreground text-13 shadow-raised-200 space-y-0.5 select-none">
+              <DropdownMenuSubContent className="w-52 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
                 <DropdownMenuItem
                   onClick={() => onCopy(node.id, null)}
-                  className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+                  className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
                 >
                   {isNodeProjectScope ? (
-                    <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                   ) : (
-                    <Library className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                    <Library className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                   )}
-                  <span>{rootLibraryName}</span>
+                  <span className="truncate">{rootLibraryName}</span>
                 </DropdownMenuItem>
                 {validMoveTargets.map((target) => (
                   <DropdownMenuItem
                     key={target.id}
                     onClick={() => onCopy(node.id, target.id)}
-                    className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+                    className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
                   >
-                    <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                    <Folder className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                     <span className="truncate">{target.name}</span>
                   </DropdownMenuItem>
                 ))}
@@ -632,30 +632,21 @@ function CollectionContextMenu({
           </>
         )}
 
-        <DropdownMenuItem
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-          onClick={() => onExportBibtex?.(node.id, node.name)}
-        >
-          <FileCode className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Export BibTeX (.bib)</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-          onClick={() => onExportBundle?.(node.id, node.name)}
-        >
-          <FileJson className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Export Bundle (.json)</span>
-        </DropdownMenuItem>
-
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
-            <FileCode className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            <span>More Export Formats</span>
+          <DropdownMenuSubTrigger className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors">
+            <Download className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+            <span>Export</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-56 p-1.5 rounded-md border border-border bg-popover text-popover-foreground text-13 shadow-raised-200 space-y-0.5 select-none">
+          <DropdownMenuSubContent className="w-48 p-1 rounded-md border border-border bg-popover text-popover-foreground text-12 shadow-overlay space-y-0.5 select-none">
             <DropdownMenuItem
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              onClick={() => onExportBibtex?.(node.id, node.name)}
+            >
+              <span>BibTeX</span>
+              <span className="font-mono text-11 text-muted-foreground">.bib</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
               onClick={() =>
                 void executeExportCollectionFormat(
                   node.id,
@@ -665,10 +656,11 @@ function CollectionContextMenu({
                 )
               }
             >
-              <span>Export RIS (.ris)</span>
+              <span>RIS</span>
+              <span className="font-mono text-11 text-muted-foreground">.ris</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
               onClick={() =>
                 void executeExportCollectionFormat(
                   node.id,
@@ -678,10 +670,11 @@ function CollectionContextMenu({
                 )
               }
             >
-              <span>Export CSL-JSON (.json)</span>
+              <span>CSL-JSON</span>
+              <span className="font-mono text-11 text-muted-foreground">.json</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
               onClick={() =>
                 void executeExportCollectionFormat(
                   node.id,
@@ -691,10 +684,11 @@ function CollectionContextMenu({
                 )
               }
             >
-              <span>Export CSV (.csv)</span>
+              <span>CSV</span>
+              <span className="font-mono text-11 text-muted-foreground">.csv</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
               onClick={() =>
                 void executeExportCollectionFormat(
                   node.id,
@@ -704,27 +698,38 @@ function CollectionContextMenu({
                 )
               }
             >
-              <span>Export Markdown (.md)</span>
+              <span>Markdown</span>
+              <span className="font-mono text-11 text-muted-foreground">.md</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-1" />
+            <DropdownMenuItem
+              className="h-8 justify-between px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted"
+              onClick={() => onExportBundle?.(node.id, node.name)}
+            >
+              <span>Bundle</span>
+              <span className="font-mono text-11 text-muted-foreground">.json</span>
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 
         {canManageCollections && (
           <>
+            <DropdownMenuSeparator className="my-1" />
+
             <DropdownMenuItem
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
+              className="group/del h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground hover:text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
               onClick={() => onDelete(node.id)}
             >
-              <FolderMinus className="size-4 text-destructive shrink-0" strokeWidth={1.5} />
-              <span>Delete Collection</span>
+              <FolderMinus className="size-3.5 text-muted-foreground group-hover/del:text-destructive group-focus/del:text-destructive shrink-0 transition-colors" strokeWidth={1.5} />
+              <span>Delete collection</span>
             </DropdownMenuItem>
 
             <DropdownMenuItem
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
+              className="h-8 gap-2 px-2 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
               onClick={() => onDeleteWithItems(node.id)}
             >
-              <Trash2 className="size-4 text-destructive shrink-0" strokeWidth={1.5} />
-              <span>Delete Collection and Items</span>
+              <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+              <span>Delete collection &amp; items</span>
             </DropdownMenuItem>
           </>
         )}

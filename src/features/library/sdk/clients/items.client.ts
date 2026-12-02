@@ -311,11 +311,25 @@ export const ItemsService = {
     if (resolvedVersion !== undefined && typeof resolvedVersion === 'number') {
       payload.expectedVersion = resolvedVersion;
     }
-    const res = await libraryClient.patch<Record<string, unknown>>(
-      getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId)),
-      payload,
-    );
-    return unwrapItemResponse(res);
+    const url = getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId));
+    try {
+      const res = await libraryClient.patch<Record<string, unknown>>(url, payload);
+      return unwrapItemResponse(res);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '';
+      const match = /current version is (\d+)/i.exec(msg);
+      if (match && payload.expectedVersion !== undefined) {
+        const nextVersion = Number(match[1]);
+        if (Number.isFinite(nextVersion) && nextVersion !== payload.expectedVersion) {
+          const retryRes = await libraryClient.patch<Record<string, unknown>>(url, {
+            ...payload,
+            expectedVersion: nextVersion,
+          });
+          return unwrapItemResponse(retryRes);
+        }
+      }
+      throw err;
+    }
   },
 
   delete: (spaceId: string | undefined, itemId: string) =>

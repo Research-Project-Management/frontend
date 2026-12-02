@@ -204,9 +204,13 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
         });
       }
     },
-    onSettled: (_data, _error, variables) => {
+    onSettled: (data, _error, variables) => {
       const targetId = variables?.itemId;
-      if (targetId) {
+      // Only refetch byId on error or when the server did not return the updated item;
+      // otherwise onSuccess already patched the authoritative item & version in-place.
+      const hasAuthoritativeItem =
+        !_error && Boolean(data && typeof data === 'object' && ('id' in data || 'item' in data));
+      if (targetId && !hasAuthoritativeItem) {
         queryClient.invalidateQueries({
           queryKey: itemKeys.byId(effectiveScope, targetId),
           refetchType: 'active',

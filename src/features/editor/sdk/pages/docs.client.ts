@@ -143,7 +143,6 @@ export const docs = {
     content?: unknown;
     status?: string;
     labelIds?: string[];
-    templateType?: 'blank' | 'example';
   }) => {
     const targetScope = !input.spaceId ? 'personal' : input.spaceId;
     const res = await apiPost<{
@@ -154,7 +153,6 @@ export const docs = {
       content: input.content,
       status: input.status,
       labelIds: input.labelIds,
-      templateType: input.templateType,
     });
     const mainFile = res.mainFile || null;
     const mainFileId =

@@ -2,18 +2,6 @@
   "src/app/api/library/pdf-proxy/route.ts": {
     "5ecae1ffdbb2d2da": 1
   },
-  "src/features/ai/context/library.ts": {
-    "f30749b549ddea54": 1
-  },
-  "src/features/ai/context/source.port.ts": {
-    "9aa3bf8d72eaa56b": 3
-  },
-  "src/features/ai/engine/shell.ts": {
-    "1ba6db10bd884c66": 2
-  },
-  "src/features/ai/transport/sse.ts": {
-    "23f044f0d81a4892": 1
-  },
   "src/features/library/core/coordinator/feeds.coordinator.ts": {
     "01a7966309eb18c3": 1
   },

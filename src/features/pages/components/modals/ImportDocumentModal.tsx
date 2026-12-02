@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   UploadCloud,
@@ -25,50 +25,54 @@ import { PageService } from '@/features/pages/services/page.service';
 import { pageKeys } from '@/features/pages/hooks/use-page';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 
+type DetectedImportFormat = 'zip' | 'docx' | 'md';
+
+function detectImportFormat(fileName: string): DetectedImportFormat | null {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.zip')) return 'zip';
+  if (lower.endsWith('.docx')) return 'docx';
+  if (lower.endsWith('.md') || lower.endsWith('.markdown')) return 'md';
+  return null;
+}
+
+const ACCEPT_EXTENSIONS =
+  '.zip,application/zip,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.md,.markdown,text/markdown';
+
 interface ImportDocumentModalProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   spaceId: string;
-  initialFormat?: 'docx' | 'md';
 }
 
 export function ImportDocumentModal({
   isOpen,
   setIsOpen,
   spaceId,
-  initialFormat = 'docx',
 }: ImportDocumentModalProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [format, setFormat] = useState<'docx' | 'md'>(initialFormat);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [detectedFormat, setDetectedFormat] = useState<DetectedImportFormat | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setFormat(initialFormat);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
       setSelectedFile(null);
+      setDetectedFormat(null);
+      setIsDragging(false);
     }
-  }, [isOpen, initialFormat]);
-
-  const acceptExtensions =
-    format === 'docx'
-      ? '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      : '.md,.markdown,text/markdown,text/plain';
+    setIsOpen(nextOpen);
+  };
 
   const handleFileChange = (file?: File) => {
     if (!file) return;
 
-    const ext = file.name.toLowerCase();
-    if (format === 'docx' && !ext.endsWith('.docx')) {
-      toast.error('Please upload a valid Microsoft Word document.');
-      return;
-    }
-    if (format === 'md' && !ext.endsWith('.md') && !ext.endsWith('.markdown')) {
-      toast.error('Please upload a valid Markdown document.');
+    const fmt = detectImportFormat(file.name);
+    if (!fmt) {
+      toast.error('Supported formats: .zip, .docx, .md, .markdown');
       return;
     }
 
@@ -78,6 +82,7 @@ export function ImportDocumentModal({
     }
 
     setSelectedFile(file);
+    setDetectedFormat(fmt);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -101,22 +106,30 @@ export function ImportDocumentModal({
   };
 
   const handleSubmit = async () => {
-    if (!selectedFile || !spaceId) return;
+    if (!selectedFile || !detectedFormat || !spaceId) return;
 
     setIsSubmitting(true);
-    const toastId = toast.loading(`Converting and importing ${selectedFile.name}...`);
+    const toastId = toast.loading(
+      detectedFormat === 'zip'
+        ? `Importing ${selectedFile.name}...`
+        : `Converting and importing ${selectedFile.name}...`,
+    );
 
     try {
-      const result = await PageService.convertDocument(
-        spaceId,
-        selectedFile,
-        { format },
-      );
+      const result =
+        detectedFormat === 'zip'
+          ? await PageService.importZip(spaceId, selectedFile)
+          : await PageService.convertDocument(spaceId, selectedFile, {
+              format: detectedFormat,
+            });
 
       await queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Document imported', { id: toastId });
+      toast.success(detectedFormat === 'zip' ? 'Archive imported' : 'Document imported', {
+        id: toastId,
+      });
       setIsOpen(false);
       setSelectedFile(null);
+      setDetectedFormat(null);
 
       const newId = result?.pageId || result?.rootDocId;
       if (newId) {
@@ -129,21 +142,21 @@ export function ImportDocumentModal({
         );
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Conversion failed', { id: toastId });
+      toast.error(err instanceof Error ? err.message : 'Import failed', { id: toastId });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[480px] p-6 bg-background border border-border/80 shadow-raised-200 rounded-md gap-4">
         <DialogHeader>
           <DialogTitle className="text-16 font-semibold text-foreground tracking-tight">
-            {format === 'docx' ? 'Import Word Document' : 'Import Markdown Document'}
+            Import file
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Upload and convert Word or Markdown documents into project files.
+            Upload a LaTeX ZIP archive, Word (.docx), or Markdown (.md) document.
           </DialogDescription>
         </DialogHeader>
 
@@ -151,7 +164,7 @@ export function ImportDocumentModal({
         <input
           ref={fileInputRef}
           type="file"
-          accept={acceptExtensions}
+          accept={ACCEPT_EXTENSIONS}
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -182,7 +195,7 @@ export function ImportDocumentModal({
                 Click to browse or drag and drop
               </span>
               <p className="text-11 text-muted-foreground">
-                {format === 'docx' ? 'Microsoft Word document up to 25 MB' : 'Markdown document up to 25 MB'}
+                ZIP archive, Word (.docx), or Markdown (.md) up to 25 MB
               </p>
             </div>
           </div>

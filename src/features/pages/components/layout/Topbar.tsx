@@ -4,15 +4,13 @@ import React, { useState, useRef, useMemo } from 'react';
 import {
   Search,
   X,
-  LayoutGrid,
-  AlignJustify,
   ListFilter,
-  Check,
   Files,
   Archive,
   Trash2,
   Tag,
 } from 'lucide-react';
+import { BoardIcon, ListIcon } from '@/shared/components/icons';
 import type { PagesFilterTab } from './PagesSidebar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -23,9 +21,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -43,11 +38,10 @@ import { cn } from '@/shared/lib/utils';
 export interface TopbarProps {
   viewMode: 'grid' | 'list';
   setViewMode: (mode: 'grid' | 'list') => void;
-  onCreateClick: (template?: 'blank' | 'example') => void;
-  onImportZip?: (file: File) => void;
-  onOpenImportDoc?: (format: 'docx' | 'md') => void;
+  onCreateClick: () => void;
+  onOpenTemplates?: () => void;
+  onOpenImportFile?: () => void;
   onOpenImportGithub?: () => void;
-  onOpenTemplates?: (category: string) => void;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   labels?: Array<{ id: string; name: string; color?: string }>;
@@ -58,32 +52,17 @@ export interface TopbarProps {
 }
 
 const VIEW_OPTIONS = [
-  { id: 'grid' as const, label: 'Grid view', icon: LayoutGrid },
-  { id: 'list' as const, label: 'List view', icon: AlignJustify },
-] as const;
-
-const TEMPLATE_CATEGORIES = [
-  { label: 'Journal articles', category: 'journal' },
-  { label: 'Conferences', category: 'conference' },
-  { label: 'Books', category: 'book' },
-  { label: 'Formal letters', category: 'letter' },
-  { label: 'Assignments', category: 'assignment' },
-  { label: 'Posters', category: 'poster' },
-  { label: 'Presentations', category: 'presentation' },
-  { label: 'Reports', category: 'report' },
-  { label: 'CVs and résumés', category: 'cv' },
-  { label: 'Theses', category: 'thesis' },
-  { label: 'View all', category: 'all' },
+  { id: 'grid' as const, label: 'Grid view', icon: BoardIcon },
+  { id: 'list' as const, label: 'List view', icon: ListIcon },
 ] as const;
 
 export function Topbar({
   viewMode,
   setViewMode,
   onCreateClick,
-  onImportZip,
-  onOpenImportDoc,
-  onOpenImportGithub,
   onOpenTemplates,
+  onOpenImportFile,
+  onOpenImportGithub,
   searchQuery = '',
   onSearchChange,
   labels = [],
@@ -96,7 +75,6 @@ export function Topbar({
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterSearch, setFilterSearch] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const zipInputRef = useRef<HTMLInputElement>(null);
 
   const isSearching = isSearchExpanded || Boolean(searchQuery);
   const activeLabelIds = selectedLabelIds;
@@ -136,7 +114,7 @@ export function Topbar({
               }}
               strokeWidth={1.75}
             />
-            <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
+            <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
               {selectedLabel.name}
             </h1>
           </>
@@ -151,7 +129,7 @@ export function Topbar({
             ) : (
               <Files className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
-            <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
+            <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
               {activeViewLabel || 'All pages'}
             </h1>
           </>
@@ -382,7 +360,7 @@ export function Topbar({
                     aria-label={opt.label}
                   >
                     <span className="relative z-10 flex items-center justify-center">
-                      <IconComp className="size-4 shrink-0" strokeWidth={1.75} />
+                      <IconComp className="size-4 shrink-0" />
                     </span>
                   </button>
                 </TooltipTrigger>
@@ -398,18 +376,7 @@ export function Topbar({
           })}
         </div>
 
-        {/* Primary Action CTA: "New" menu mirroring Overleaf's New project menu */}
-        <input
-          ref={zipInputRef}
-          type="file"
-          accept=".zip,application/zip"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) onImportZip?.(file);
-          }}
-        />
+        {/* Primary Action CTA: Create or import a page */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -420,44 +387,21 @@ export function Topbar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="w-56 text-12 shadow-overlay">
-            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onCreateClick('blank')}>
+            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onCreateClick()}>
               Blank page
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenTemplates?.()}>
+              From template
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-11 font-normal text-muted-foreground">Import</DropdownMenuLabel>
-            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => zipInputRef.current?.click()}>
-              ZIP archive
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenImportDoc?.('docx')}>
-              Word document
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenImportDoc?.('md')}>
-              Markdown document
+            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenImportFile?.()}>
+              Upload file (.zip, .docx, .md)
             </DropdownMenuItem>
             <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenImportGithub?.()}>
-              GitHub repo
+              GitHub repository
             </DropdownMenuItem>
-
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-11 font-normal text-muted-foreground">Templates</DropdownMenuLabel>
-            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onCreateClick('example')}>
-              Example page
-            </DropdownMenuItem>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="text-12 cursor-pointer">More templates</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-52 text-12 shadow-overlay">
-                {TEMPLATE_CATEGORIES.map((item) => (
-                  <DropdownMenuItem
-                    key={item.category}
-                    className="text-12 cursor-pointer"
-                    onSelect={() => onOpenTemplates?.(item.category)}
-                  >
-                    {item.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

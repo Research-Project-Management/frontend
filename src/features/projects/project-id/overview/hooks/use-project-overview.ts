@@ -1,53 +1,74 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { OverviewService } from '../services/overview.service';
-
-export const overviewKeys = {
-  all: ['project-overview'] as const,
-  detail: (projectId: string) => ['project-overview', projectId] as const,
-  updates: (projectId: string) => ['project-status-updates', projectId] as const,
-};
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { OverviewService, overviewKeys } from '../services/overview.service';
+import type { ProjectUpdateStatus } from '../types/overview.types';
 
 export function useProjectOverview(projectId: string) {
-  return useQuery({
-    queryKey: overviewKeys.detail(projectId),
-    queryFn: () => OverviewService.getOverview(projectId),
-    enabled: !!projectId,
-    staleTime: 1000 * 60, // 1 minute
-  });
-}
-
-export function useProjectStatusUpdates(projectId: string) {
-  return useQuery({
-    queryKey: overviewKeys.updates(projectId),
-    queryFn: () => OverviewService.getStatusUpdates(projectId),
-    enabled: !!projectId,
-  });
-}
-
-export function useCreateProjectStatusUpdate(projectId: string) {
   const queryClient = useQueryClient();
+  const enabled = Boolean(projectId);
 
-  return useMutation({
-    mutationFn: (input: import('../types/overview.types').CreateProjectStatusUpdateInput) =>
-      OverviewService.createStatusUpdate(projectId, input),
+  const overviewQuery = useQuery({
+    queryKey: overviewKeys.all(projectId),
+    queryFn: ({ signal }) => OverviewService.getOverview(projectId, signal),
+    enabled,
+    staleTime: 60_000,
+  });
+
+  const activitiesQuery = useQuery({
+    queryKey: overviewKeys.activities(projectId),
+    queryFn: ({ signal }) =>
+      OverviewService.getRecentActivities(projectId, 10, signal),
+    enabled,
+    staleTime: 30_000,
+  });
+
+  const updateDescriptionMutation = useMutation({
+    mutationFn: (description: string) =>
+      OverviewService.updateDescription(projectId, description),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: overviewKeys.detail(projectId) });
-      queryClient.invalidateQueries({ queryKey: overviewKeys.updates(projectId) });
+      void queryClient.invalidateQueries({
+        queryKey: overviewKeys.all(projectId),
+      });
     },
   });
-}
 
-export function useDeleteProjectStatusUpdate(projectId: string) {
-  const queryClient = useQueryClient();
+  const createStatusUpdateMutation = useMutation({
+    mutationFn: (input: { status: ProjectUpdateStatus; message: string }) =>
+      OverviewService.createStatusUpdate(projectId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: overviewKeys.all(projectId),
+      });
+    },
+  });
 
-  return useMutation({
+  const deleteStatusUpdateMutation = useMutation({
     mutationFn: (updateId: string) =>
       OverviewService.deleteStatusUpdate(projectId, updateId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: overviewKeys.detail(projectId) });
-      queryClient.invalidateQueries({ queryKey: overviewKeys.updates(projectId) });
+      void queryClient.invalidateQueries({
+        queryKey: overviewKeys.all(projectId),
+      });
     },
   });
+
+  return {
+    overview: overviewQuery.data,
+    activities: activitiesQuery.data?.items ?? [],
+    isLoading: overviewQuery.isLoading,
+    isLoadingActivities: activitiesQuery.isLoading,
+    isError: overviewQuery.isError,
+    error: overviewQuery.error as Error | null,
+    refetch: () => {
+      void overviewQuery.refetch();
+      void activitiesQuery.refetch();
+    },
+    updateDescription: updateDescriptionMutation.mutateAsync,
+    isSavingDescription: updateDescriptionMutation.isPending,
+    createStatusUpdate: createStatusUpdateMutation.mutateAsync,
+    isCreatingStatus: createStatusUpdateMutation.isPending,
+    deleteStatusUpdate: deleteStatusUpdateMutation.mutateAsync,
+    isDeletingStatus: deleteStatusUpdateMutation.isPending,
+  };
 }

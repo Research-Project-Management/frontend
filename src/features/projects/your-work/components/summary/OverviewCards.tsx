@@ -2,13 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { PlusSquare, CircleUserRound, Inbox } from 'lucide-react';
-import { cn } from "@/shared/lib/utils";
+import { PlusSquare, CircleUserRound } from 'lucide-react';
 
 export interface OverviewCardsProps {
   createdCount?: number;
   assignedCount?: number;
-  subscribedCount?: number;
   isLoading?: boolean;
   className?: string;
 }
@@ -16,17 +14,10 @@ export interface OverviewCardsProps {
 export const OverviewCards = React.memo<OverviewCardsProps>(function OverviewCards({
   createdCount = 0,
   assignedCount = 0,
-  subscribedCount = 0,
   isLoading = false,
   className,
 }: OverviewCardsProps) {
   const cards = [
-    {
-      label: 'Work items created',
-      count: createdCount,
-      href: '/your-work/created',
-      icon: PlusSquare,
-    },
     {
       label: 'Work items assigned',
       count: assignedCount,
@@ -34,10 +25,10 @@ export const OverviewCards = React.memo<OverviewCardsProps>(function OverviewCar
       icon: CircleUserRound,
     },
     {
-      label: 'Work items subscribed',
-      count: subscribedCount,
-      href: '/your-work/subscribed',
-      icon: Inbox,
+      label: 'Work items created',
+      count: createdCount,
+      href: '/your-work/created',
+      icon: PlusSquare,
     },
   ];
 
@@ -46,7 +37,7 @@ export const OverviewCards = React.memo<OverviewCardsProps>(function OverviewCar
       <h2 className="text-13 font-semibold text-foreground tracking-tight mb-2.5">
         Overview
       </h2>
-      <div className="grid gap-3.5 @sm:grid-cols-3">
+      <div className="grid gap-3.5 @sm:grid-cols-2">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

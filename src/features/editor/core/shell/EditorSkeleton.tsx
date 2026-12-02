@@ -34,7 +34,7 @@ export default function EditorSkeleton() {
         </div>
 
         {/* PrimarySidebar */}
-        <div className="hidden sm:flex w-64 shrink-0 flex-col border-r border-border bg-surface p-3 space-y-2">
+        <div className="hidden sm:flex w-64 shrink-0 flex-col border-r border-border bg-background p-3 space-y-2">
           <div className="flex items-center justify-between pb-1.5 border-b border-border/60">
             <Skeleton className="h-3.5 w-16 rounded-sm" />
             <Skeleton className="size-4 rounded-sm" />
@@ -48,8 +48,8 @@ export default function EditorSkeleton() {
         </div>
 
         {/* EditorArea */}
-        <div className="flex flex-1 min-w-0 flex-col border-r border-border bg-canvas">
-          <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-secondary/40 px-3">
+        <div className="flex flex-1 min-w-0 flex-col border-r border-border bg-background">
+          <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-background px-3">
             <Skeleton className="h-6 w-24 rounded-md" />
             <Skeleton className="h-6 w-28 rounded-md" />
           </div>
@@ -58,10 +58,10 @@ export default function EditorSkeleton() {
             <Skeleton className="h-6 w-28 rounded-md" />
             <Skeleton className="h-6 w-20 rounded-md" />
           </div>
-          <div className="flex-1 bg-[var(--editor-bg,hsl(var(--background)))] p-5 space-y-2.5 overflow-hidden">
+          <div className="flex-1 bg-background p-5 space-y-2.5 overflow-hidden">
             {EDITOR_LINE_WIDTHS.map((width, idx) => (
               <div key={idx} className="flex items-center gap-3">
-                <Skeleton className="h-3 w-5 rounded-sm shrink-0 opacity-40" />
+                <Skeleton className="h-3.5 w-5 rounded-sm shrink-0" />
                 <Skeleton className="h-3.5 rounded-sm" style={{ width }} />
               </div>
             ))}
@@ -69,7 +69,7 @@ export default function EditorSkeleton() {
         </div>
 
         {/* PreviewPane */}
-        <div className="hidden lg:flex w-2/5 shrink-0 flex-col bg-muted/40">
+        <div className="hidden lg:flex w-2/5 shrink-0 flex-col bg-muted/20">
           <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-background px-3">
             <Skeleton className="h-6 w-24 rounded-md" />
             <div className="flex items-center gap-1.5">

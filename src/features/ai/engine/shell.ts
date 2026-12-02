@@ -88,13 +88,16 @@ export const useAiCompanionStore = create<AiCompanionState>()(
           persistedState && typeof persistedState === 'object'
             ? { ...(persistedState as Record<string, unknown>) }
             : {};
-        if (version < 2 && (!raw.width || raw.width === 420)) {
-          raw.width = 380;
-        }
-        // Drop obsolete ghost fields from earlier schema versions
-        delete raw.selectedModel;
-        delete raw.isDocumentsView;
-        return raw as unknown as AiCompanionState;
+        const isOpen = typeof raw.isOpen === 'boolean' ? raw.isOpen : false;
+        const width =
+          typeof raw.width === 'number'
+            ? version < 2 && raw.width === 420
+              ? 380
+              : raw.width
+            : 380;
+        const activeChatId =
+          typeof raw.activeChatId === 'string' ? raw.activeChatId : null;
+        return { isOpen, width, activeChatId };
       },
       partialize: (state) => ({
         isOpen: state.isOpen,
@@ -129,9 +132,9 @@ export const useAiUIStore = create<AiUIState>()(
           persistedState && typeof persistedState === 'object'
             ? { ...(persistedState as Record<string, unknown>) }
             : {};
-        delete raw.activeModal;
-        delete raw.isSourcesOpen;
-        return raw as unknown as AiUIState;
+        const isSidebarOpen =
+          typeof raw.isSidebarOpen === 'boolean' ? raw.isSidebarOpen : true;
+        return { isSidebarOpen };
       },
       partialize: (state) => ({
         isSidebarOpen: state.isSidebarOpen,

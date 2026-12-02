@@ -315,6 +315,10 @@ export function ImportGithubModal({
                       <Skeleton key={i} className="h-7 w-16 rounded-sm" />
                     ))}
                   </div>
+                ) : branches.length === 0 ? (
+                  <p className="text-11 text-muted-foreground">
+                    This repository has no branches available to import.
+                  </p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {branches.map((b) => (
@@ -351,7 +355,13 @@ export function ImportGithubModal({
           </Button>
           <Button
             type="button"
-            disabled={!isConnected || !selectedRepo || isImporting}
+            disabled={
+              !isConnected ||
+              !selectedRepo ||
+              isBranchesLoading ||
+              branches.length === 0 ||
+              isImporting
+            }
             onClick={handleImport}
             className="h-8 px-3 text-12 font-medium cursor-pointer rounded-md shadow-none relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
           >

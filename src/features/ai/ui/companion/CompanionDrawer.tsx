@@ -30,7 +30,7 @@ import { useTurnContext } from '../../context/use-context';
 import { threadPool } from '../../engine/pool';
 import { useAiCompanionStore } from '../../engine/shell';
 import { useAiThread } from '../../engine/use-thread';
-import { useUndoToMessage } from '../../engine/use-undo-message';
+import { useUndoToMessage } from '../../engine/turn-rewind';
 import type { HitlDecision } from '../../types/message';
 import { Composer, MAX_READER_SCOPE_DOCS } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';

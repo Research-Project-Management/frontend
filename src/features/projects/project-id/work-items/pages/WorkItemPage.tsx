@@ -15,7 +15,6 @@ import {
   useBulkDelete,
   useItemSelection,
 } from '@/features/projects/project-id/work-items/hooks/use-work-item';
-import { useArchivedItems } from '@/features/projects/project-id/work-items/hooks/use-archive';
 import { useGrouping } from '@/features/projects/project-id/work-items/hooks/use-grouping';
 import {
   ItemHelpers,
@@ -58,8 +57,10 @@ export function WorkItemPage({
   const isReadOnly = propIsReadOnly ?? false;
 
   // ── 1. Data Domain Layer (useProject) ──────────────────────────────────────
+  const [serverQueryParams, setServerQueryParams] = useState<Record<string, string | string[]>>({});
   const { state: projectState, actions: projectActions } = useProject({
     projectId,
+    params: serverQueryParams,
   });
 
   useRealtimeItems({ projectId, enabled: Boolean(projectId) });
@@ -72,19 +73,12 @@ export function WorkItemPage({
     labels,
     labelMap,
     isLoading,
-    hasNextPage,
-    isFetchingNextPage,
   } = projectState;
   const allItems = projectItems || EMPTY_ITEMS;
 
   // ── 2. Multi-select & Bulk Operations ──────────────────────────────────────
   const bulkDeleteMutation = useBulkDelete();
-  const [showArchived, setShowArchived] = useState(false);
-  const { data: archivedItems = EMPTY_ITEMS } = useArchivedItems(showArchived ? projectId : '');
-
-  const displayItems = useMemo(() => {
-    return showArchived ? archivedItems : allItems;
-  }, [showArchived, archivedItems, allItems]);
+  const displayItems = allItems;
 
   const {
     selectedIds,
@@ -146,7 +140,24 @@ export function WorkItemPage({
     filteredItems,
     assignees,
     filters,
+    serverQueryParams: nextServerQueryParams,
   } = topbarState;
+
+  useEffect(() => {
+    const nextSerialized = JSON.stringify(nextServerQueryParams);
+    const hasSearch = Boolean(nextServerQueryParams.search);
+    const delayMs = hasSearch ? 250 : 0;
+
+    const timer = window.setTimeout(() => {
+      setServerQueryParams((prev) =>
+        JSON.stringify(prev) === nextSerialized ? prev : nextServerQueryParams,
+      );
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [nextServerQueryParams]);
 
   const activeFilteredItems: Item[] = useMemo(
     () => filteredItems || EMPTY_ITEMS,
@@ -195,9 +206,7 @@ export function WorkItemPage({
 
   const activeModal = useMemo<ModalState>(() => {
     if (modal.type !== 'detail' || !modal.item?.id) return modal;
-    const liveItem =
-      allItems.find((i) => i.id === modal.item.id) ||
-      archivedItems.find((i) => i.id === modal.item.id);
+    const liveItem = allItems.find((i) => i.id === modal.item.id);
     if (!liveItem) return modal;
     return {
       ...modal,
@@ -206,7 +215,7 @@ export function WorkItemPage({
         ...liveItem,
       },
     };
-  }, [modal, allItems, archivedItems]);
+  }, [modal, allItems]);
 
   useEffect(() => {
     const handleOpenModal = () => {
@@ -535,8 +544,7 @@ export function WorkItemPage({
     handleQuickUpdateItem(item.id, item);
   }, [handleQuickUpdateItem]);
 
-  const isProjectEmpty = displayItems.length === 0 && !isLoading && !showArchived;
-  const isArchivedEmpty = showArchived && displayItems.length === 0 && !isLoading;
+  const isProjectEmpty = displayItems.length === 0 && !isLoading;
 
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-background">
@@ -545,10 +553,8 @@ export function WorkItemPage({
         projectId={projectId}
         project={project}
         projectModules={(project as { modules?: string[] } | undefined)?.modules}
-        showArchived={showArchived}
-        onToggleArchived={() => setShowArchived((prev) => !prev)}
-        title={showArchived ? 'Archived items' : 'Work Items'}
-        Icon={showArchived ? Archive : WorkItemsIcon}
+        title="Work Items"
+        Icon={WorkItemsIcon}
         count={displayItems.length}
         viewMode={viewMode}
         onViewChange={setViewMode}
@@ -579,26 +585,6 @@ export function WorkItemPage({
         isLoading={isLoading}
         isReadOnly={isReadOnly}
       />
-
-      {/* Archived Notice Banner */}
-      {showArchived && (
-        <div className="flex items-center justify-between px-4 py-2 bg-muted/60 border-b border-border text-xs text-foreground shrink-0 animate-in fade-in duration-150">
-          <div className="flex items-center gap-2">
-            <Archive className="size-4 shrink-0 text-foreground" />
-            <span>
-              <span className="font-semibold">Archived Mode:</span> You are viewing archived work items. They are excluded from active boards and views.
-            </span>
-          </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setShowArchived(false)}
-            className="h-6 px-2 text-xs font-medium hover:bg-muted text-foreground relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            Back to active items
-          </Button>
-        </div>
-      )}
 
       {/* Filter Active Pills Bar */}
       <FilterPillsBar
@@ -631,11 +617,10 @@ export function WorkItemPage({
         ) : (
           <ViewContainer
             viewMode={viewMode}
-            isArchivedEmpty={isArchivedEmpty}
+            isArchivedEmpty={false}
             isProjectEmpty={isProjectEmpty}
             hasActiveFilters={totalActiveFilters > 0 || Boolean(filters?.search?.trim())}
             onClearAllFilters={clearAllFilters}
-            onDisableArchived={() => setShowArchived(false)}
             onCreateItemFromEmpty={() => {
               const defaultCol = columns.find((c) => c.isDefault) || columns[0];
               handleOpenAddDialog(defaultCol ? resolveStateId(defaultCol) : '');

@@ -38,6 +38,27 @@ export const ProjectArchiveService = {
     );
   },
 
+  archiveItems: (
+    projectId: string,
+    payload: { workItemIds?: string[]; pageIds?: string[] },
+  ): Promise<{
+    success: boolean;
+    archivedWorkItems: number;
+    archivedPages: number;
+    message: string;
+  }> =>
+    apiPost(`/api/v1/projects/${projectId}/archives`, payload),
+
+  archiveWorkItems: (
+    projectId: string,
+    workItemIds: string[],
+  ): Promise<{
+    success: boolean;
+    archivedWorkItems: number;
+    message: string;
+  }> =>
+    apiPost(`/api/v1/projects/${projectId}/archives`, { workItemIds }),
+
   restoreItems: (
     projectId: string,
     payload: { workItemIds?: string[]; pageIds?: string[] },

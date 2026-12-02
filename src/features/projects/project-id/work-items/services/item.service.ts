@@ -535,28 +535,50 @@ export const workItemApi = {
 
   // ── 9. Archive & Retention ────────────────────────────────────────────────
   archive: {
-    archive: (id: string) =>
-      apiPost<{ message: string; workItem?: Item; item?: Item }>(`/api/work-items/${id}/archive`),
+    archive: (id: string, projectId?: string) =>
+      projectId
+        ? apiPost<{
+            success?: boolean;
+            archivedWorkItems?: number;
+            message: string;
+            workItem?: Item;
+            item?: Item;
+          }>(`/api/v1/projects/${projectId}/archives`, { workItemIds: [id] })
+        : apiPost<{ message: string; workItem?: Item; item?: Item }>(`/api/work-items/${id}/archive`),
 
-    restore: (id: string) =>
-      apiPost<{ message: string; workItem?: Item; item?: Item }>(`/api/work-items/${id}/restore`),
+    restore: (id: string, projectId?: string) =>
+      projectId
+        ? apiPost<{
+            success?: boolean;
+            restoredWorkItems?: number;
+            message: string;
+            workItem?: Item;
+            item?: Item;
+          }>(`/api/v1/projects/${projectId}/archives/restore`, { workItemIds: [id] })
+        : apiPost<{ message: string; workItem?: Item; item?: Item }>(`/api/work-items/${id}/restore`),
 
     bulkArchive: (ids: string[], projectId?: string) => {
-      const payload = { workItemIds: ids, ...(projectId && { projectId }) };
+      const payload = { workItemIds: ids };
       return projectId
-        ? apiPost<{ message: string; count: number }>(`/api/projects/${projectId}/work-items/bulk-archive`, payload)
+        ? apiPost<{ message: string; archivedWorkItems?: number; count?: number }>(
+            `/api/v1/projects/${projectId}/archives`,
+            payload,
+          )
         : apiPost<{ message: string; count: number }>(`/api/work-items/bulk-archive`, payload);
     },
 
     bulkRestore: (ids: string[], projectId?: string) => {
-      const payload = { workItemIds: ids, ...(projectId && { projectId }) };
+      const payload = { workItemIds: ids };
       return projectId
-        ? apiPost<{ message: string; count: number }>(`/api/projects/${projectId}/work-items/bulk-restore`, payload)
+        ? apiPost<{ message: string; restoredWorkItems?: number; count?: number }>(
+            `/api/v1/projects/${projectId}/archives/restore`,
+            payload,
+          )
         : apiPost<{ message: string; count: number }>(`/api/work-items/bulk-restore`, payload);
     },
 
     getArchived: (projectId: string) =>
-      apiGet<ArchivedItemsResponse | Item[]>(`/api/work-items/projects/${projectId}/archived`),
+      apiGet<ArchivedItemsResponse | Item[]>(`/api/v1/projects/${projectId}/archives?type=work-items`),
   },
 
   // ── 10. Analytics ─────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { Flag, LayoutGrid, MessageSquare, Microscope } from 'lucide-react';
+import { Archive, Flag, LayoutGrid, MessageSquare, Microscope } from 'lucide-react';
 import { WorkItemsIcon, WikiIcon } from '@/shared/components/icons';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
@@ -45,6 +45,12 @@ const MODULES: ModuleDef[] = [
     label: 'Labs',
     desc: 'Model training runs, benchmarks, and dataset management',
     icon: Microscope,
+  },
+  {
+    id: 'archives',
+    label: 'Archives',
+    desc: 'Unified archive for completed work items and pages',
+    icon: Archive,
   },
 ];
 

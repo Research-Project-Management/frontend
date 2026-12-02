@@ -1,13 +1,13 @@
 import type { Project } from '../types/project.types';
 
 export const BANNER_GRADIENTS = [
-  'from-blue-600/90 via-sky-600/80 to-slate-800',
-  'from-teal-600/90 via-emerald-600/80 to-slate-800',
-  'from-amber-600/90 via-stone-600/80 to-zinc-900',
+  'from-primary/85 via-primary/65 to-slate-800',
+  'from-success/85 via-success/65 to-slate-800',
+  'from-warning/85 via-stone-600/80 to-zinc-900',
   'from-slate-700 via-zinc-800 to-neutral-900',
-  'from-sky-700 via-blue-700/80 to-slate-900',
+  'from-primary/75 via-slate-700/85 to-slate-900',
   'from-slate-800 via-stone-800 to-neutral-950',
-  'from-blue-700/90 via-slate-700/80 to-zinc-900',
+  'from-primary/80 via-slate-700/80 to-zinc-900',
   'from-zinc-700 via-neutral-800 to-slate-900',
 ] as const;
 

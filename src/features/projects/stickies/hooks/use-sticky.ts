@@ -82,7 +82,7 @@ export const useSticky = (
       queryClient.setQueryData<Sticky[]>(fullQueryKey, (old = []) => {
         return old.map((s) => (s.id === context?.stickyId || s.id === serverSticky.id ? serverSticky : s));
       });
-      toast.success("Sticky added", { id: "sticky-action" });
+      // Sticky appears immediately on screen
     },
     onError: (err: unknown, _variables, context) => {
       // 3. Rollback: If backend rejects (e.g. 422 empty draft note), revert to previous snapshot

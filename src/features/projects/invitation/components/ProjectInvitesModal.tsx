@@ -137,7 +137,7 @@ export function ProjectInvitesModal({
                 {invitations.map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border border-border bg-background hover:border-border/80 transition-all shadow-none"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border border-border bg-background hover:border-border/80 transition-colors shadow-none"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <ProjectAvatar

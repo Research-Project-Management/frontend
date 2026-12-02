@@ -65,7 +65,7 @@ export const useAddRelationMutation = () => {
         queryClient.invalidateQueries({ queryKey: ['work-item-activity', target] });
       }
       if (!vars.silent) {
-        itemToast.success(vars.successMessage || 'Created dependency relation', 'relation');
+      // Relation appears immediately in the list; only notify on error
       }
     },
     onError: (error: Error) => itemToast.error(error, 'Failed to add relation', 'relation'),

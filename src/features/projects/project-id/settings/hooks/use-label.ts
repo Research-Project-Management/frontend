@@ -66,7 +66,7 @@ export function useUpdateProjectLabel(projectId: string) {
       queryClient.invalidateQueries({ queryKey: ['labels'] });
       queryClient.invalidateQueries({ queryKey: ['project-work-items', projectId] });
       queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
-      toast.success('Label updated', { id: 'settings-label' });
+      // Label update is immediately reflected in the list
     },
     onError: (err: unknown) => {
       toast.error(err instanceof Error ? err.message : 'Failed to update label', { id: 'settings-label' });
@@ -142,7 +142,7 @@ export function useUpdateLabel() {
       LabelService.update(labelId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: labelKeys.all });
-      toast.success('Label updated', { id: 'settings-label' });
+      // Label update is immediately reflected in the list
     },
     onError: (err: unknown) => {
       toast.error(err instanceof Error ? err.message : 'Failed to update label', { id: 'settings-label' });

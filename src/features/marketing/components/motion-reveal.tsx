@@ -1,20 +1,21 @@
 'use client';
 
-import { useRef, useState, useEffect, type ReactNode } from 'react';
+import { useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 
 const snappyEase = [0.16, 1, 0.3, 1] as const;
+const emptySubscribe = () => () => {};
 
 /**
  * Ensures client-only preferences (such as prefers-reduced-motion) do not cause
  * React SSR hydration mismatch errors, and guarantees SSR HTML renders at opacity: 1.
  */
 function useHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
-  return hydrated;
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 }
 
 interface MotionRevealProps {

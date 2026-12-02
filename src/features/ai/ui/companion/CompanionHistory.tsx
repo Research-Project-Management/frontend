@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useId, useMemo, useRef, useState } from 'react';
-import { ChevronDown, FolderKanban, Globe, Search, SquarePen, X } from 'lucide-react';
+import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Search, SquarePen, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { threadPool } from '../../engine/pool';
 import {
@@ -9,7 +9,7 @@ import {
   useDeleteAiSession,
   useRenameAiSession,
 } from '../../engine/queries';
-import { useAiCompanionStore } from '../../engine/shell';
+import { toCompanionSpaceKey, useAiCompanionStore } from '../../engine/shell';
 import { SessionHistoryList } from '../shared/SessionHistoryList';
 
 export interface CompanionHistoryProps {
@@ -21,16 +21,22 @@ export function CompanionHistory({
   currentSpaceId,
   onNewChat,
 }: CompanionHistoryProps) {
-  const activeChatId = useAiCompanionStore((s) => s.activeChatId);
-  const setActiveChatId = useAiCompanionStore((s) => s.setActiveChatId);
+  const spaceKey = toCompanionSpaceKey(currentSpaceId);
+  const activeChatId = useAiCompanionStore(
+    (s) => s.activeChatBySpace[spaceKey] ?? null,
+  );
+  const setActiveChatIdForSpace = useAiCompanionStore(
+    (s) => s.setActiveChatIdForSpace,
+  );
+  const setActiveChatId = useCallback(
+    (id: string | null) => {
+      setActiveChatIdForSpace(currentSpaceId, id);
+    },
+    [currentSpaceId, setActiveChatIdForSpace],
+  );
   const setHistoryView = useAiCompanionStore((s) => s.setHistoryView);
   const recentsId = useId();
-
-  const [scopeFilter, setScopeFilter] = useState<'project' | 'all'>(
-    currentSpaceId ? 'project' : 'all',
-  );
-  const querySpaceId =
-    scopeFilter === 'project' && currentSpaceId ? currentSpaceId : null;
+  const querySpaceId = currentSpaceId || null;
 
   const { data: chats = [], isLoading: loading } = useAiSessions(querySpaceId);
   const renameMutation = useRenameAiSession(querySpaceId);
@@ -148,48 +154,6 @@ export function CompanionHistory({
           </>
         )}
       </div>
-
-      {/* Scope Filter Tabs */}
-      {currentSpaceId && (
-        <div className="px-3 pb-2 shrink-0">
-          <div
-            role="tablist"
-            aria-label="Conversation scope"
-            className="flex items-center gap-1 p-0.5 rounded-md bg-muted text-11 font-medium text-muted-foreground"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={scopeFilter === 'project'}
-              onClick={() => setScopeFilter('project')}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-1 rounded transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai',
-                scopeFilter === 'project'
-                  ? 'bg-background text-foreground font-medium'
-                  : 'hover:text-foreground',
-              )}
-            >
-              <FolderKanban className="size-3" aria-hidden="true" />
-              <span>Current Project</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={scopeFilter === 'all'}
-              onClick={() => setScopeFilter('all')}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-1 rounded transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai',
-                scopeFilter === 'all'
-                  ? 'bg-background text-foreground font-medium'
-                  : 'hover:text-foreground',
-              )}
-            >
-              <Globe className="size-3" aria-hidden="true" />
-              <span>All Projects</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Recents Collapsible List */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-3 pt-2 select-none">

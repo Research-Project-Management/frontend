@@ -79,9 +79,6 @@ function CommandInput({
         )}
         {...props}
       />
-      <kbd className="hidden sm:inline-flex h-5 shrink-0 items-center rounded border border-border bg-muted px-1.5 font-mono text-10 font-medium text-muted-foreground select-none">
-        ESC
-      </kbd>
     </div>
   )
 }

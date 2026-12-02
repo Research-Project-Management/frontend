@@ -42,7 +42,7 @@ const EMPTY_CONFIGS: Record<EmptyVariant, EmptyConfig> = {
     illustration: YourWorkSummaryIllustration,
     title: 'No work items yet',
     description:
-      'Your workspace does not have any active workloads, issues, or tasks associated with your account yet.',
+      'You do not have any active workloads, issues, or tasks associated with your account yet.',
   },
   assigned: {
     illustration: YourWorkAssignedIllustration,

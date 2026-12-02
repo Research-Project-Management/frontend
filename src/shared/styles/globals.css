@@ -840,8 +840,6 @@
 
 /* --------------------------------------------------------------------------
    GLOBAL OVERLAY SCROLLBAR PRECISION
-   Eliminates physical scrollbar gutters on Windows/Chromium so hover and active
-   states extend 100% edge-to-edge without white gap artifacts.
    -------------------------------------------------------------------------- */
 .overflow-y-auto {
   overflow-y: auto;
@@ -850,72 +848,6 @@
 .overflow-auto {
   overflow: auto;
   overflow: overlay;
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .custom-scrollbar,
-  .vertical-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-    transition: scrollbar-color 0.2s ease;
-  }
-
-  .custom-scrollbar:hover,
-  .custom-scrollbar:focus-within,
-  .vertical-scrollbar:hover,
-  .vertical-scrollbar:focus-within {
-    scrollbar-color: var(--border) transparent;
-  }
-}
-
-.custom-scrollbar::-webkit-scrollbar,
-.vertical-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-button,
-.vertical-scrollbar::-webkit-scrollbar-button {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track,
-.vertical-scrollbar::-webkit-scrollbar-track {
-  background: transparent !important;
-  border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb,
-.vertical-scrollbar::-webkit-scrollbar-thumb {
-  background-clip: padding-box;
-  background-color: transparent !important;
-  border-radius: 9999px !important;
-  transition: background-color 0.2s ease;
-}
-
-.custom-scrollbar:hover::-webkit-scrollbar-thumb,
-.vertical-scrollbar:hover::-webkit-scrollbar-thumb,
-.custom-scrollbar:focus-within::-webkit-scrollbar-thumb,
-.vertical-scrollbar:focus-within::-webkit-scrollbar-thumb {
-  background-color: var(--border) !important;
-}
-
-.custom-scrollbar:hover::-webkit-scrollbar-thumb:hover,
-.vertical-scrollbar:hover::-webkit-scrollbar-thumb:hover {
-  background-color: var(--muted-foreground) !important;
-}
-
-.thin-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.2s ease;
-}
-
-.thin-scrollbar:hover,
-.thin-scrollbar:focus-within {
-  scrollbar-color: var(--border) transparent;
 }
 
 .thin-scrollbar::-webkit-scrollbar {
@@ -1203,7 +1135,7 @@
 
 .react-pdf__Page__annotationLayer .linkAnnotation > a:hover,
 .annotationLayer .linkAnnotation > a:hover {
-  background: rgba(59, 130, 246, 0.14) !important;
+  background: color-mix(in oklch, var(--primary) 16%, transparent) !important;
   opacity: 1 !important;
   box-shadow: none !important;
   border-radius: 2px;

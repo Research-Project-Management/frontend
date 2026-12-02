@@ -28,7 +28,7 @@ import { useActiveAiSpace } from '../../context/space';
 import type { ContextTab } from '../../context/source.port';
 import { useTurnContext } from '../../context/use-context';
 import { threadPool } from '../../engine/pool';
-import { useAiCompanionStore } from '../../engine/shell';
+import { toCompanionSpaceKey, useAiCompanionStore } from '../../engine/shell';
 import { useAiThread } from '../../engine/use-thread';
 import { useUndoToMessage } from '../../engine/turn-rewind';
 import type { HitlDecision } from '../../types/message';
@@ -62,6 +62,9 @@ function CompanionDrawerInner() {
     return active ?? openReaderPapers[0] ?? null;
   }, [openReaderPapers, readerActiveTabId]);
 
+  const { spaceId: activeSpaceId } = useActiveAiSpace();
+  const spaceKey = toCompanionSpaceKey(activeSpaceId);
+
   const {
     setOpen,
     width,
@@ -70,7 +73,7 @@ function CompanionDrawerInner() {
     toggleHistoryView,
     setHistoryView,
     activeChatId,
-    setActiveChatId,
+    setActiveChatIdForSpace,
     pendingPrompt,
     setPendingPrompt,
     quotedPassage,
@@ -83,8 +86,8 @@ function CompanionDrawerInner() {
       isHistoryView: s.isHistoryView,
       toggleHistoryView: s.toggleHistoryView,
       setHistoryView: s.setHistoryView,
-      activeChatId: s.activeChatId,
-      setActiveChatId: s.setActiveChatId,
+      activeChatId: s.activeChatBySpace[spaceKey] ?? null,
+      setActiveChatIdForSpace: s.setActiveChatIdForSpace,
       pendingPrompt: s.pendingPrompt,
       setPendingPrompt: s.setPendingPrompt,
       quotedPassage: s.quotedPassage,
@@ -92,16 +95,12 @@ function CompanionDrawerInner() {
     })),
   );
 
-  const { spaceId: activeSpaceId } = useActiveAiSpace();
-  const prevSpaceIdRef = useRef<string | null>(activeSpaceId);
-  useEffect(() => {
-    if (prevSpaceIdRef.current !== activeSpaceId) {
-      prevSpaceIdRef.current = activeSpaceId;
-      if (activeChatId) {
-        setActiveChatId(null);
-      }
-    }
-  }, [activeSpaceId, activeChatId, setActiveChatId]);
+  const setActiveChatId = useCallback(
+    (id: string | null) => {
+      setActiveChatIdForSpace(activeSpaceId, id);
+    },
+    [activeSpaceId, setActiveChatIdForSpace],
+  );
 
   const [selectedReaderPaperIds, setSelectedReaderPaperIds] = useState<string[]>(
     () => (readerPaper?.id ? [readerPaper.id] : []),
@@ -115,7 +114,8 @@ function CompanionDrawerInner() {
     setDraftRevision((rev) => rev + 1);
   }, []);
 
-  const threadKey = activeChatId || 'draft:companion';
+  const draftThreadKey = `draft:companion:${spaceKey}`;
+  const threadKey = activeChatId || draftThreadKey;
   const thread = useAiThread({
     threadKey,
     chatId: activeChatId,
@@ -228,7 +228,7 @@ function CompanionDrawerInner() {
   }, [retryThread]);
 
   const startNewChat = useCallback(() => {
-    threadPool.get('draft:companion')?.reset();
+    threadPool.get(draftThreadKey)?.reset();
     setActiveChatId(null);
     setHistoryView(false);
     setPromptToFill('');
@@ -237,6 +237,7 @@ function CompanionDrawerInner() {
       isPaperReader && readerPaper?.id ? [readerPaper.id] : [],
     );
   }, [
+    draftThreadKey,
     setActiveChatId,
     setHistoryView,
     clearTurnSources,

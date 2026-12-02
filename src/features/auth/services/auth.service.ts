@@ -137,14 +137,15 @@ import { socketPool } from '@/shared/realtime/socket-pool';
  * Revokes the server-side refresh token and clears all local credentials.
  */
 export const logoutUser = async (): Promise<void> => {
-  socketPool.disconnectAll();
-  removeAuthToken();
-  setCachedUser(null);
-  multiTabBus.publish({ type: 'AUTH_LOGOUT', reason: 'user_logout' });
   try {
     await apiPost('/auth/logout', {});
-  } catch {
-    // Graceful swallow of network failures during client logout
+  } catch (_err) {
+    // Graceful swallow of network/auth failures during client logout
+  } finally {
+    socketPool.disconnectAll();
+    removeAuthToken();
+    setCachedUser(null);
+    multiTabBus.publish({ type: 'AUTH_LOGOUT', reason: 'user_logout' });
   }
 };
 

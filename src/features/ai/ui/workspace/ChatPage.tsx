@@ -15,12 +15,16 @@ import {
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { cn } from '@/shared/lib/utils';
 import { loadCollectionSources } from '../../context/library';
-import type { ContextTab } from '../../context/source.port';
+import type { ContextTab, SourceEntry } from '../../context/source.port';
 import { useActiveAiSpace } from '../../context/space';
 import { buildTurnPayload } from '../../context/turn-payload';
 import { useTurnContext } from '../../context/use-context';
 import { aiNotify } from '../../engine/notify';
-import { useAiUIStore } from '../../engine/shell';
+import {
+  toCompanionSpaceKey,
+  useAiCompanionStore,
+  useAiUIStore,
+} from '../../engine/shell';
 import {
   collectRevertSpanFromIndex,
   useUndoToMessage,
@@ -33,22 +37,41 @@ import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts } from '../parts/MessageParts';
 import { StreamErrorCard } from '../parts/StreamErrorCard';
 
+const PERSONAL_SUGGESTIONS = [
+  {
+    id: 'p1',
+    text: 'Search my personal Library and compare methods across saved papers',
+  },
+  {
+    id: 'p2',
+    text: 'Outline a LaTeX literature review draft from my saved papers',
+  },
+  {
+    id: 'p3',
+    text: 'Design an experiment protocol with datasets, baselines, and metrics',
+  },
+  {
+    id: 'p4',
+    text: 'Review my upcoming tasks and priorities across my projects',
+  },
+];
+
 const WORKSPACE_SUGGESTIONS = [
   {
     id: '1',
-    text: 'Summarize overdue and high-priority work items across this project',
+    text: 'Audit project progress, overdue work items, and workload balance',
   },
   {
     id: '2',
-    text: 'Search my Library for recent papers on this topic and compare methods',
+    text: 'Compare methods and key findings across papers in this Library',
   },
   {
     id: '3',
-    text: 'Audit project workload balance and unassigned work items',
+    text: 'Summarize experiment baselines, datasets, and metrics into a LaTeX table',
   },
   {
     id: '4',
-    text: 'Find recent arXiv papers and summarize key baselines',
+    text: 'Create a structured LaTeX paper draft with citations from saved sources',
   },
 ];
 
@@ -85,7 +108,15 @@ export function ChatPage() {
   }, [pathname]);
 
   const isSidebarOpen = useAiUIStore((s) => s.isSidebarOpen);
+  const pendingWorkspacePrompt = useAiCompanionStore(
+    (s) => s.pendingWorkspacePrompt,
+  );
+  const setPendingWorkspacePrompt = useAiCompanionStore(
+    (s) => s.setPendingWorkspacePrompt,
+  );
   const { spaceId: workspaceSpaceId } = useActiveAiSpace(initialProject);
+  const workspaceSpaceKey = toCompanionSpaceKey(workspaceSpaceId);
+  const prevWorkspaceSpaceKeyRef = useRef<string>(workspaceSpaceKey);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
@@ -98,7 +129,7 @@ export function ChatPage() {
   }, []);
 
   const thread = useAiThread({
-    threadKey: effectiveChatId || 'draft:workspace',
+    threadKey: effectiveChatId || `draft:workspace:${workspaceSpaceKey}`,
     chatId: effectiveChatId,
     spaceId: workspaceSpaceId,
     mode: 'chat',
@@ -119,6 +150,13 @@ export function ChatPage() {
       window.history.replaceState(null, '', '/ai');
     }
   }, [pathname]);
+
+  useEffect(() => {
+    if (prevWorkspaceSpaceKeyRef.current !== workspaceSpaceKey) {
+      prevWorkspaceSpaceKeyRef.current = workspaceSpaceKey;
+      handleSessionReset();
+    }
+  }, [workspaceSpaceKey, handleSessionReset]);
 
   const handleUndoMessage = useUndoToMessage({
     messages: thread.messages,
@@ -183,6 +221,51 @@ export function ChatPage() {
     },
     [thread, turnCtx, effectiveSpaceId, effectiveChatId],
   );
+
+  // Consume handoff prompt from Home AI Assistant (full-screen navigation)
+  useEffect(() => {
+    if (!pendingWorkspacePrompt?.text || thread.isStreaming) return;
+    const prompt = { ...pendingWorkspacePrompt };
+    setPendingWorkspacePrompt(null);
+
+    const attachedSources: SourceEntry[] = (prompt.attachedFiles ?? []).map(
+      (f) => ({
+        id: f.id,
+        name: f.name,
+        size: f.size,
+        enabled: true,
+        sourceType: f.sourceType || 'upload',
+        ...(f.itemId ? { itemId: f.itemId } : {}),
+        ...(f.fileId ? { fileId: f.fileId } : {}),
+        ...(f.hasPdf !== undefined ? { hasPdf: f.hasPdf } : {}),
+      }),
+    );
+
+    const targetSpaceId =
+      prompt.spaceId !== undefined
+        ? prompt.spaceId
+        : (prompt.projectId ?? workspaceSpaceId);
+
+    const sendOptions = buildTurnPayload({
+      mode: 'chat',
+      spaceId: targetSpaceId,
+      chatId: null,
+      sources: attachedSources,
+      attachmentSources: attachedSources,
+      extraDocumentIds: prompt.documentIds,
+      webSearchEnabled: Boolean(prompt.webSearch),
+      webSearchSites: prompt.webSearchSites ?? [],
+      webSearchSitesOverride:
+        prompt.webSearchSites || (prompt.webSearch ? ['*'] : undefined),
+    });
+
+    void thread.send(prompt.text.trim(), sendOptions);
+  }, [
+    pendingWorkspacePrompt,
+    setPendingWorkspacePrompt,
+    thread,
+    workspaceSpaceId,
+  ]);
 
   // Auto-send ?q= on initial entry (use ref so timer isn't dropped on callback churn)
   const autoSentQRef = useRef<string | null>(null);
@@ -292,14 +375,17 @@ export function ChatPage() {
               Suggestions
             </p>
             <div className="space-y-0.5">
-              {WORKSPACE_SUGGESTIONS.map((item, idx) => (
+              {(workspaceSpaceId
+                ? WORKSPACE_SUGGESTIONS
+                : PERSONAL_SUGGESTIONS
+              ).map((item, idx, list) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => void sendMessage(item.text)}
                   className={cn(
                     'w-full flex items-start gap-2.5 py-2.5 px-2 -mx-2 rounded-md text-left text-13 leading-5 text-foreground hover:bg-muted transition-colors cursor-pointer',
-                    idx !== WORKSPACE_SUGGESTIONS.length - 1 &&
+                    idx !== list.length - 1 &&
                       'border-b border-border/40',
                   )}
                 >

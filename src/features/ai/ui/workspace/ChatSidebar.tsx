@@ -17,7 +17,7 @@ import {
   useDeleteAiSession,
   useRenameAiSession,
 } from '../../engine/queries';
-import { useAiUIStore } from '../../engine/shell';
+import { toCompanionSpaceKey, useAiUIStore } from '../../engine/shell';
 import { SessionHistoryList } from '../shared/SessionHistoryList';
 
 export function ChatSidebar() {
@@ -49,7 +49,9 @@ export function ChatSidebar() {
   };
 
   const handleNewChat = () => {
-    threadPool.get('draft:workspace')?.reset();
+    threadPool
+      .get(`draft:workspace:${toCompanionSpaceKey(activeSpaceId)}`)
+      ?.reset();
     if (pathname !== '/ai') {
       router.push('/ai');
     }

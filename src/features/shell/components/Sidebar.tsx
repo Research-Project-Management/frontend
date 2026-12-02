@@ -87,13 +87,14 @@ export default function Sidebar() {
       /^\/projects\/[^/]+\/pages(\/|$)/.test(pathname);
 
     const isProjectSettingsRoute = /^\/projects\/[^/]+\/settings(\/|$)/.test(pathname);
+    const isProjectExperimentsRoute = /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname);
 
     if (id === 'pages') {
       return isPagesRoute;
     }
 
     if (id === 'projects') {
-      if (isPagesRoute || isProjectSettingsRoute) return false;
+      if (isPagesRoute || isProjectSettingsRoute || isProjectExperimentsRoute) return false;
       return (
         pathname === '/' ||
         pathname === '/home' ||
@@ -105,9 +106,7 @@ export default function Sidebar() {
         pathname === '/your-work' ||
         pathname.startsWith('/your-work/') ||
         pathname === '/stickies' ||
-        pathname.startsWith('/stickies/') ||
-        pathname === '/storage' ||
-        pathname.startsWith('/storage/')
+        pathname.startsWith('/stickies/')
       );
     }
 

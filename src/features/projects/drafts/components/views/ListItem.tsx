@@ -64,7 +64,7 @@ export const ListItem = React.memo<ListItemProps>(function ListItem({
   const projectIdentifier =
     draft.project?.identifier?.toUpperCase() ||
     draft.project?.name?.toUpperCase() ||
-    'WORKSPACE';
+    'PERSONAL';
 
   const priorityLabel = draft.priority || 'none';
   const stateLabel = draft.columnId

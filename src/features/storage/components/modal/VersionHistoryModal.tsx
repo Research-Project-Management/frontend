@@ -169,7 +169,7 @@ export default function VersionHistoryModal({
             <button
               type="button"
               onClick={() => setIsUploadOpen(true)}
-              className="w-full flex items-center justify-between gap-3 p-3.5 rounded-md border border-dashed border-primary/40 bg-primary/[0.03] hover:bg-primary/[0.07] text-primary transition-all duration-150 group cursor-pointer select-none"
+              className="w-full flex items-center justify-between gap-3 p-3.5 rounded-md border border-dashed border-primary/40 bg-primary/[0.03] hover:bg-primary/[0.07] text-primary transition-colors duration-150 group cursor-pointer select-none"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="size-8 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-105 transition-transform shrink-0">
@@ -223,7 +223,7 @@ export default function VersionHistoryModal({
                     fileInputRef.current?.click();
                   }
                 }}
-                className={`border-2 border-dashed rounded-md p-5 text-center cursor-pointer transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                className={`border-2 border-dashed rounded-md p-5 text-center cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   selectedFile
                     ? 'border-primary bg-primary/10'
                     : 'border-border/80 bg-background/80 hover:border-primary/50 hover:bg-primary/[0.02]'
@@ -269,7 +269,7 @@ export default function VersionHistoryModal({
                   placeholder="e.g. Added section 4 results, fixed dataset typos..."
                   value={changeComment}
                   onChange={(e) => setChangeComment(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-md border border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary text-foreground placeholder:text-muted-foreground/60 transition-all"
+                  className="w-full text-xs px-3 py-2 rounded-md border border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary text-foreground placeholder:text-muted-foreground/60 transition-colors"
                 />
               </div>
 
@@ -277,7 +277,7 @@ export default function VersionHistoryModal({
               {isUploading && uploadProgress > 0 && (
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                   <div
-                    className="bg-primary h-full transition-all duration-200"
+                    className="bg-primary h-full transition-colors duration-200"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -371,7 +371,7 @@ export default function VersionHistoryModal({
 
                       {/* Version Card */}
                       <div
-                        className={`p-3.5 sm:p-4 rounded-md border transition-all duration-150 ${
+                        className={`p-3.5 sm:p-4 rounded-md border transition-colors duration-150 ${
                           isCurrent
                             ? 'border-primary/40 bg-primary/[0.02] ring-1 ring-primary/10'
                             : 'border-border/70 bg-card hover:border-border'

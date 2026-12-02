@@ -207,7 +207,7 @@ export function DuplicateMergeInspector({
                     }
                   }}
                   className={cn(
-                    "p-2.5 rounded-md border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                    "p-2.5 rounded-md border transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                     isMaster
                       ? "border-primary bg-primary/10 ring-1 ring-primary"
                       : "border-border bg-card hover:bg-muted/60"
@@ -366,7 +366,7 @@ export function DuplicateMergeInspector({
                             }
                           }}
                           className={cn(
-                            "p-2 rounded-md border text-11 transition-all cursor-pointer flex items-start justify-between gap-2",
+                            "p-2 rounded-md border text-11 transition-colors cursor-pointer flex items-start justify-between gap-2",
                             isSelected
                               ? "border-primary bg-primary/10 ring-1 ring-primary"
                               : "border-border/70 bg-card hover:bg-muted/50"

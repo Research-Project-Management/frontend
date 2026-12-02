@@ -92,7 +92,7 @@ export function ModelSelector({
         align="start"
         side="top"
         sideOffset={8}
-        className="w-52 p-1 rounded-lg shadow-lg border border-border bg-popover text-foreground select-none space-y-0.5"
+        className="w-52 p-1 rounded-lg shadow-overlay border border-border bg-popover text-foreground select-none space-y-0.5"
       >
         {models.map((item) => {
           const isSelected = active?.id === item.id;

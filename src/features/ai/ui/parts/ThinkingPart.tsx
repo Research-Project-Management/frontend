@@ -64,7 +64,7 @@ export function ThinkingPart({
         <div
           id={contentId}
           className={cn(
-            'ml-1.5 mt-1 pl-3 border-l-2 border-border/70 text-muted-foreground/80 leading-relaxed font-sans whitespace-pre-wrap',
+            'ml-1.5 mt-1 pl-3 border-l border-border/70 text-muted-foreground/80 leading-relaxed font-sans whitespace-pre-wrap',
             compact ? 'text-11' : 'text-xs',
           )}
         >

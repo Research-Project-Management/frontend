@@ -178,7 +178,7 @@ export function CollaboratorAvatarStack({
               side="bottom"
               align="center"
               sideOffset={8}
-              className="max-w-[220px] p-2.5 space-y-1.5 text-xs bg-popover text-popover-foreground shadow-md border border-border"
+              className="max-w-[220px] p-2.5 space-y-1.5 text-xs bg-popover text-popover-foreground shadow-overlay border border-border"
             >
               {/* Header: Name & Online Status */}
               <div className="flex items-center justify-between gap-2">

@@ -111,7 +111,7 @@ export default function ProcessModal({
         {/* Subtle Progress Bar Underline */}
         {isRunning && (
           <div
-            className="absolute bottom-0 left-0 h-[2px] bg-primary transition-all duration-300 ease-out"
+            className="absolute bottom-0 left-0 h-[2px] bg-primary transition-colors duration-300 ease-out"
             style={{ width: `${percentage}%` }}
           />
         )}

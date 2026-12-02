@@ -266,7 +266,7 @@ export default function Preview() {
                   openScientificViewer(item);
                 }
               }}
-              className="flex flex-col items-center gap-2.5 py-6 px-4 cursor-pointer hover:bg-muted/40 rounded-md transition-all group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex flex-col items-center gap-2.5 py-6 px-4 cursor-pointer hover:bg-muted/40 rounded-md transition-colors group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               title="Click to view data table & source code"
             >
               <div className="size-12 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">

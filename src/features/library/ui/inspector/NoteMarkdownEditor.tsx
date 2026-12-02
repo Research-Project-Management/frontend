@@ -264,7 +264,7 @@ export function NoteEditorBox({
         }
       }}
       onDrop={handleDropAnnotation}
-      className="flex flex-col p-2.5 rounded-lg border border-border bg-card gap-1.5 transition-all focus-within:border-ring focus-within:ring-1 focus-within:ring-ring"
+      className="flex flex-col p-2.5 rounded-lg border border-border bg-card gap-1.5 transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring"
     >
       <NoteFormattingToolbar
         textareaRef={textareaRef}

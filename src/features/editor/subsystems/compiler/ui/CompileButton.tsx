@@ -132,7 +132,7 @@ export const CompileButton = React.memo(function CompileButton({
         <DropdownMenuContent
           align="start"
           sideOffset={4}
-          className="w-56 p-1 text-xs bg-popover text-popover-foreground border border-border shadow-md rounded-md z-50 select-none"
+          className="w-56 p-1 text-xs bg-popover text-popover-foreground border border-border shadow-overlay rounded-md z-50 select-none"
         >
           {isRunning && (
             <>

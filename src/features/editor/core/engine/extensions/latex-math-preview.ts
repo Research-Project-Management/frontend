@@ -149,7 +149,7 @@ function renderMathTooltip(
     create() {
       const dom = document.createElement('div');
       dom.className =
-        'cm-math-preview-tooltip px-3 py-2 bg-popover text-popover-foreground border border-border rounded-md shadow-md text-sm max-w-md overflow-x-auto select-none';
+        'cm-math-preview-tooltip px-3 py-2 bg-popover text-popover-foreground border border-border rounded-md shadow-overlay text-sm max-w-md overflow-x-auto select-none';
 
       try {
         katex.render(mathSource, dom, {

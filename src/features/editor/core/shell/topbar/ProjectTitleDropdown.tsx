@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * ProjectTitleDropdown.tsx
@@ -163,7 +163,7 @@ function ProjectTitleDropdown() {
         <DropdownMenuContent
           align="start"
           sideOffset={6}
-          className="w-56 p-1 bg-popover text-popover-foreground border border-border shadow-md rounded-md text-xs z-50 select-none"
+          className="w-56 p-1 bg-popover text-popover-foreground border border-border shadow-overlay rounded-md text-xs z-50 select-none"
         >
           {canEdit && (
             <>
@@ -181,7 +181,7 @@ function ProjectTitleDropdown() {
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
               >
                 <Copy className="size-3.5 text-muted-foreground shrink-0" />
-                <span>{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
+                <span>{isCopying ? 'Duplicating page�' : 'Make a copy'}</span>
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -217,7 +217,7 @@ function ProjectTitleDropdown() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* ── Rename Page Modal ── */}
+      {/* -- Rename Page Modal -- */}
       {isRenameOpen && (
         <Dialog open={isRenameOpen} onOpenChange={setIsRenameOpen}>
           <DialogContent

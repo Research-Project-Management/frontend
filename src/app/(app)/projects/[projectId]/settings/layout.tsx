@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import {
-  ArrowLeft,
   SlidersHorizontal,
   Users,
   CircleDot,
@@ -74,22 +73,9 @@ export default function ProjectSettingLayout({
         aria-label="Project Settings navigation"
         className="h-full w-60 shrink-0 border-r border-border bg-background lg:bg-transparent flex flex-col select-none max-lg:w-full max-lg:h-auto max-lg:border-r-0 max-lg:border-b"
       >
-        <div
-          className="h-11 px-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-border/60 lg:border-b-0"
-          style={{ paddingLeft: 'max(0.875rem, var(--header-offset, 0px))' }}
-        >
-          <Link
-            href={`/projects/${projectId}/work-items`}
-            className="relative inline-flex items-center gap-1.5 text-13 font-medium text-muted-foreground hover:text-foreground transition-colors rounded-md px-1.5 py-1 -ml-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-          >
-            <ArrowLeft className="size-3.5 shrink-0" />
-            <span>Back to project</span>
-          </Link>
-        </div>
-
-        <div className="px-3.5 pt-2 pb-1 shrink-0 max-lg:hidden">
+        <div className="px-3.5 pt-3.5 pb-1 shrink-0 max-lg:hidden">
           <span className="font-semibold text-13 tracking-tight text-foreground">
-            Project Settings
+            Settings
           </span>
         </div>
 

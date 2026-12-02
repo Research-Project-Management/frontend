@@ -298,7 +298,7 @@ export function FeedArticleRow({
         <div className="w-full">
           <p
             className={cn(
-              'text-13 leading-relaxed text-muted-foreground transition-all',
+              'text-13 leading-relaxed text-muted-foreground transition-colors',
               !isExpanded && 'line-clamp-2',
             )}
           >

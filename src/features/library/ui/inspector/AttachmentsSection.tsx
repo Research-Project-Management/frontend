@@ -409,7 +409,7 @@ export default function AttachmentsSection(props: AttachmentsSectionProps) {
                       type="button"
                       aria-label="Attachment options"
                       onClick={(e) => e.stopPropagation()}
-                      className="size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground border border-transparent hover:border-border hover:bg-background transition-all duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground relative before:absolute before:-inset-2 md:before:hidden"
+                      className="size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground border border-transparent hover:border-border hover:bg-background transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground relative before:absolute before:-inset-2 md:before:hidden"
                     >
                       <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
                     </button>

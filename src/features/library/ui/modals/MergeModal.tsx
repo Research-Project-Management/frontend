@@ -173,7 +173,7 @@ export function MergeModal({
                         handleSelectMaster(item.id);
                       }
                     }}
-                    className={`group relative p-3 rounded-md border transition-all cursor-pointer select-none flex flex-col justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`group relative p-3 rounded-md border transition-colors cursor-pointer select-none flex flex-col justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       isMaster
                         ? "border-primary bg-primary/10 ring-1 ring-primary"
                         : "border-border bg-background hover:bg-muted hover:border-border-hover"
@@ -409,7 +409,7 @@ export function MergeModal({
                                 className="px-3.5 py-2.5 align-top cursor-pointer select-none focus-visible:outline-none"
                               >
                                 <div
-                                  className={`p-2.5 rounded-md border text-12 transition-all flex flex-col justify-between gap-1.5 min-h-[48px] ${
+                                  className={`p-2.5 rounded-md border text-12 transition-colors flex flex-col justify-between gap-1.5 min-h-[48px] ${
                                     isSelected
                                       ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary"
                                       : "border-border bg-muted text-foreground hover:bg-muted/80"

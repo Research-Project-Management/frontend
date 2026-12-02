@@ -159,7 +159,7 @@ export default function Topbar({
           {/* Desktop Search Bar */}
           <div
             className={cn(
-              'relative hidden md:flex items-center transition-all duration-200 ease-in-out h-7.5 rounded-md overflow-hidden group',
+              'relative hidden md:flex items-center transition-colors duration-200 ease-in-out h-7.5 rounded-md overflow-hidden group',
               isSearchExpanded || searchQuery
                 ? 'w-56 border border-border bg-background'
                 : 'w-7.5 hover:bg-muted cursor-pointer',
@@ -168,7 +168,7 @@ export default function Topbar({
           >
             <Search
               className={cn(
-                'absolute top-1/2 -translate-y-1/2 size-3.5 transition-all duration-200 ease-in-out z-10 shrink-0',
+                'absolute top-1/2 -translate-y-1/2 size-3.5 transition-colors duration-200 ease-in-out z-10 shrink-0',
                 isSearchExpanded || searchQuery
                   ? 'left-2.5 translate-x-0 text-muted-foreground'
                   : 'left-1/2 -translate-x-1/2 text-foreground',

@@ -65,7 +65,7 @@ export const SlashMenu = memo(function SlashMenu({
       role="listbox"
       aria-label="Slash commands"
       className={cn(
-        'mb-1.5 rounded-lg border border-border bg-popover p-1 shadow-md space-y-0.5',
+        'mb-1.5 rounded-lg border border-border bg-popover p-1 shadow-overlay space-y-0.5',
         className,
       )}
     >

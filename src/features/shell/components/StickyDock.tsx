@@ -154,7 +154,7 @@ export default function StickyDock({
         className={cn(
           isFloating
             ? cn(
-                'hidden md:flex fixed bottom-5 z-40 items-center justify-center size-10 transition-all duration-200',
+                'hidden md:flex fixed bottom-5 z-40 items-center justify-center size-10 transition-colors duration-200',
                 (drawerOpen || isChatActive || isAiRoute) &&
                   'opacity-0 pointer-events-none scale-90 translate-y-2'
               )
@@ -177,7 +177,7 @@ export default function StickyDock({
               }
               className={cn(
                 isFloating
-                  ? 'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-ring select-none cursor-pointer hover:bg-muted'
+                  ? 'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-overlay transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-ring select-none cursor-pointer hover:bg-muted'
                   : 'relative flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors duration-200 outline-none select-none cursor-pointer focus-visible:ring-2 focus-visible:ring-primary before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden',
                 isPillOpen
                   ? 'opacity-0 pointer-events-none'
@@ -218,7 +218,7 @@ export default function StickyDock({
               exit={{ opacity: 0, scale: 0.88, y: 10 }}
               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
-                'absolute bottom-0 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5 py-1.5 px-[3px] rounded-full border border-border bg-background shadow-xl select-none',
+                'absolute bottom-0 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5 py-1.5 px-[3px] rounded-full border border-border bg-background shadow-overlay select-none',
                 isFloating ? 'w-[42px]' : 'bottom-11 md:bottom-0 w-[38px]'
               )}
             >
@@ -331,7 +331,7 @@ export default function StickyDock({
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent
           showCloseButton={false}
-          className="sm:max-w-[860px] md:max-w-[940px] lg:max-w-[1000px] w-full h-[520px] max-h-[80dvh] p-4 sm:p-6 rounded-md border border-border/80 bg-background shadow-2xl font-sans gap-0 flex flex-col overflow-hidden"
+          className="sm:max-w-[860px] md:max-w-[940px] lg:max-w-[1000px] w-full h-[520px] max-h-[80dvh] p-4 sm:p-6 rounded-md border border-border/80 bg-background shadow-overlay font-sans gap-0 flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 pb-4 sm:pb-5 shrink-0 select-none min-w-0">

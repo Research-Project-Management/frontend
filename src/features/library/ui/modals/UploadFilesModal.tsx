@@ -216,7 +216,7 @@ export function UploadFilesModal({
               }
             }}
             className={cn(
-              'border border-dashed rounded-lg transition-all text-center cursor-pointer select-none py-10 px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'border border-dashed rounded-lg transition-colors text-center cursor-pointer select-none py-10 px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isDragging
                 ? 'border-primary bg-primary/10 ring-2 ring-primary scale-[0.99]'
                 : 'border-border hover:border-border-hover hover:bg-muted',

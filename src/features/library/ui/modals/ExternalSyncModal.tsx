@@ -230,7 +230,7 @@ export default function ExternalSyncModal({
           <div className="flex items-center justify-between">
             <DialogTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
               <ZoteroIcon className="size-4 shrink-0" />
-              <span>Sync from Zotero to Library</span>
+              <span>Sync with Zotero</span>
             </DialogTitle>
             {isConnected && (
               <Badge
@@ -243,137 +243,97 @@ export default function ExternalSyncModal({
             )}
           </div>
           <DialogDescription className="text-xs text-muted-foreground pt-1">
-            Import your personal or group reference collections directly into your
-            Flux Library catalog with automatic deduplication and metadata enrichment.
+            Import collections from your Zotero account.
           </DialogDescription>
         </DialogHeader>
 
         <div className="p-5 space-y-4">
           {!isConnected ? (
-            <div className="space-y-4">
-              {/* Personal API Key Authentication */}
-              <form
-                onSubmit={handleSubmit(onValidConnectWithApiKey)}
-                className="p-4 rounded-lg border border-border bg-card space-y-3"
-              >
+            <form
+              id="zotero-connect-form"
+              onSubmit={handleSubmit(onValidConnectWithApiKey)}
+              className="space-y-3.5"
+            >
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <Key className="size-3.5 text-muted-foreground" />
-                    <span>Connect with Zotero Personal API Key</span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => connect('zotero')}
-                    disabled={isConnecting}
-                    className="h-7 text-11 gap-1 px-2.5 cursor-pointer"
+                  <Label
+                    htmlFor={zoteroUserIdInputId}
+                    className="text-xs font-medium text-foreground"
                   >
-                    <ExternalLink className="size-3" />
-                    {isConnecting ? 'Authorizing...' : 'OAuth Sign In'}
-                  </Button>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor={zoteroUserIdInputId}
-                      className="text-xs font-medium text-foreground"
-                    >
-                      Zotero User ID
-                    </Label>
-                    <a
-                      href="https://www.zotero.org/settings/keys"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-11 text-muted-foreground hover:text-foreground hover:underline inline-flex items-center gap-1"
-                    >
-                      <span>Find User ID in Settings</span>
-                      <ExternalLink className="size-2.5" />
-                    </a>
-                  </div>
-                  <Input
-                    id={zoteroUserIdInputId}
-                    type="text"
-                    placeholder="e.g. 12345678"
-                    aria-invalid={Boolean(connectErrors.zoteroUserId)}
-                    aria-describedby={
-                      connectErrors.zoteroUserId ? 'zotero-uid-error' : undefined
-                    }
-                    {...register('zoteroUserId')}
-                    className="h-8 text-xs font-mono"
-                  />
-                  {connectErrors.zoteroUserId && (
-                    <p
-                      id="zotero-uid-error"
-                      role="alert"
-                      className="text-11 text-destructive font-medium"
-                    >
-                      {connectErrors.zoteroUserId.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor={zoteroApiKeyInputId}
-                      className="text-xs font-medium text-foreground"
-                    >
-                      Personal API Key
-                    </Label>
-                    <a
-                      href="https://www.zotero.org/settings/keys/new"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-11 text-muted-foreground hover:text-foreground hover:underline inline-flex items-center gap-1"
-                    >
-                      <span>Create New API Key</span>
-                      <ExternalLink className="size-2.5" />
-                    </a>
-                  </div>
-                  <Input
-                    id={zoteroApiKeyInputId}
-                    type="password"
-                    placeholder="Enter Zotero API Key (with library read access)"
-                    aria-invalid={Boolean(connectErrors.apiKey)}
-                    aria-describedby={
-                      connectErrors.apiKey ? 'zotero-apikey-error' : undefined
-                    }
-                    {...register('apiKey')}
-                    className="h-8 text-xs font-mono"
-                  />
-                  {connectErrors.apiKey && (
-                    <p
-                      id="zotero-apikey-error"
-                      role="alert"
-                      className="text-11 text-destructive font-medium"
-                    >
-                      {connectErrors.apiKey.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-1">
-                  <Button
-                    type="submit"
-                    disabled={isConnectingZoteroApiKey}
-                    className="w-full h-8 text-xs font-medium gap-1.5 cursor-pointer"
+                    User ID
+                  </Label>
+                  <a
+                    href="https://www.zotero.org/settings/keys"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-11 text-muted-foreground hover:text-foreground hover:underline inline-flex items-center gap-1"
                   >
-                    {isConnectingZoteroApiKey ? (
-                      <RefreshCw className="size-3.5 animate-spin" />
-                    ) : (
-                      <ShieldCheck className="size-3.5" />
-                    )}
-                    <span>
-                      {isConnectingZoteroApiKey
-                        ? 'Verifying Credentials...'
-                        : 'Connect Zotero Account'}
-                    </span>
-                  </Button>
+                    <span>Find ID</span>
+                    <ExternalLink className="size-2.5" />
+                  </a>
                 </div>
-              </form>
-            </div>
+                <Input
+                  id={zoteroUserIdInputId}
+                  type="text"
+                  placeholder="12345678"
+                  aria-invalid={Boolean(connectErrors.zoteroUserId)}
+                  aria-describedby={
+                    connectErrors.zoteroUserId ? 'zotero-uid-error' : undefined
+                  }
+                  {...register('zoteroUserId')}
+                  className="h-8 text-xs font-mono"
+                />
+                {connectErrors.zoteroUserId && (
+                  <p
+                    id="zotero-uid-error"
+                    role="alert"
+                    className="text-11 text-destructive font-medium"
+                  >
+                    {connectErrors.zoteroUserId.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor={zoteroApiKeyInputId}
+                    className="text-xs font-medium text-foreground"
+                  >
+                    API key
+                  </Label>
+                  <a
+                    href="https://www.zotero.org/settings/keys/new"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-11 text-muted-foreground hover:text-foreground hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Create key</span>
+                    <ExternalLink className="size-2.5" />
+                  </a>
+                </div>
+                <Input
+                  id={zoteroApiKeyInputId}
+                  type="password"
+                  placeholder="Enter API key"
+                  aria-invalid={Boolean(connectErrors.apiKey)}
+                  aria-describedby={
+                    connectErrors.apiKey ? 'zotero-apikey-error' : undefined
+                  }
+                  {...register('apiKey')}
+                  className="h-8 text-xs font-mono"
+                />
+                {connectErrors.apiKey && (
+                  <p
+                    id="zotero-apikey-error"
+                    role="alert"
+                    className="text-11 text-destructive font-medium"
+                  >
+                    {connectErrors.apiKey.message}
+                  </p>
+                )}
+              </div>
+            </form>
           ) : (
             <div className="space-y-4">
               {/* Account Status Card */}
@@ -499,40 +459,64 @@ export default function ExternalSyncModal({
                     </SelectContent>
                   </Select>
                 </div>
-
-                <div className="p-2.5 rounded-md bg-muted/40 border border-border/60 flex items-start gap-2 text-11 text-muted-foreground">
-                  <GitCompare className="size-3.5 text-foreground shrink-0 mt-0.5" />
-                  <span>
-                    Existing items with matching DOIs or citation keys are automatically
-                    deduplicated so you can safely re-sync at any time.
-                  </span>
-                </div>
               </div>
             </div>
           )}
         </div>
 
-        <DialogFooter className="px-5 py-3 border-t border-border bg-muted/20 flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isSyncing}
-            onClick={() => onOpenChange(false)}
-            className="h-8 text-xs cursor-pointer"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!isConnected || !selectedRemoteCollection || isSyncing}
-            onClick={handleSyncToLibrary}
-            className="h-8 text-xs gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className={`size-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Syncing to Library...' : 'Sync to Library'}
-          </Button>
+        <DialogFooter className="px-5 py-3 border-t border-border bg-muted/20 flex items-center justify-between gap-2">
+          {!isConnected ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => connect('zotero')}
+              disabled={isConnecting}
+              className="h-8 text-xs gap-1.5 cursor-pointer"
+            >
+              <ExternalLink className="size-3" />
+              {isConnecting ? 'Authorizing...' : 'OAuth sign in'}
+            </Button>
+          ) : (
+            <div />
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isSyncing || isConnectingZoteroApiKey}
+              onClick={() => onOpenChange(false)}
+              className="h-8 text-xs cursor-pointer"
+            >
+              Cancel
+            </Button>
+            {!isConnected ? (
+              <Button
+                type="submit"
+                form="zotero-connect-form"
+                size="sm"
+                disabled={isConnectingZoteroApiKey}
+                className="h-8 text-xs gap-1.5 cursor-pointer"
+              >
+                {isConnectingZoteroApiKey && (
+                  <RefreshCw className="size-3.5 animate-spin" />
+                )}
+                {isConnectingZoteroApiKey ? 'Connecting...' : 'Connect'}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                disabled={!selectedRemoteCollection || isSyncing}
+                onClick={handleSyncToLibrary}
+                className="h-8 text-xs gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`size-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                {isSyncing ? 'Syncing...' : 'Sync'}
+              </Button>
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

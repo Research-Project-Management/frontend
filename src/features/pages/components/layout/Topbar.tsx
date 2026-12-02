@@ -6,7 +6,6 @@ import {
   X,
   ListFilter,
   Files,
-  Archive,
   Trash2,
   Tag,
 } from 'lucide-react';
@@ -120,9 +119,7 @@ export function Topbar({
           </>
         ) : (
           <>
-            {activeFilter === 'archived' ? (
-              <Archive className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            ) : activeFilter === 'trash' ? (
+            {activeFilter === 'trash' ? (
               <Trash2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : activeFilter === 'uncategorized' ? (
               <Tag className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />

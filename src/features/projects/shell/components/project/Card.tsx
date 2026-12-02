@@ -92,7 +92,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
     <div
       onMouseEnter={() => prefetchProjectWorkspace(queryClient, projectId)}
       onFocus={() => prefetchProjectWorkspace(queryClient, projectId)}
-      className="group relative flex flex-col rounded-lg border border-border bg-card overflow-hidden transition-all duration-200 hover:border-border min-w-0 content-auto-card"
+      className="group relative flex flex-col rounded-lg border border-border bg-card overflow-hidden transition-colors duration-200 hover:border-border min-w-0 content-auto-card"
     >
       {/* Banner / Cover Header */}
       <div className={cn('relative h-24 w-full bg-gradient-to-tr overflow-hidden', bannerClass)}>
@@ -105,7 +105,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
             onClick={handleToggleStar}
             aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
             className={cn(
-              'size-7 rounded-md flex items-center justify-center transition-all cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               favorited
                 ? 'text-warning bg-muted backdrop-blur-xs'
                 : 'text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 backdrop-blur-xs'
@@ -120,7 +120,7 @@ export const Card = React.memo(function Card({ project, onArchive, onManageTags 
               <button
                 type="button"
                 aria-label="Project options"
-                className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 data-[state=open]:opacity-100 cursor-pointer backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 title="Project options"
                 onClick={(e) => e.stopPropagation()}
               >

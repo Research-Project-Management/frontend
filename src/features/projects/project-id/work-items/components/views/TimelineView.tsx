@@ -29,8 +29,6 @@ import type {
 } from '@/features/projects/project-id/work-items/types/item.types';
 
 export * from '@/features/projects/project-id/work-items/types/item.types';
-export * from '@/features/projects/project-id/work-items/utils/timeline';
-export { TimelineBottomAddBar } from './timeline/TimelineBottomAddBar';
 
 const DAY_MS = 86_400_000;
 const ROW_H = 40;

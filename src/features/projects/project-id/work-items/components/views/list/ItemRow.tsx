@@ -416,7 +416,7 @@ export const ItemRow = memo(function ItemRow({
                   type="button"
                   disabled={isReadOnly}
                   aria-label={`Assignee: ${resolvedAssignees[0].name || 'Assignee'}`}
-                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title={resolvedAssignees[0].name || 'Assignee'}
                 >
                   <Avatar className="size-full shrink-0">
@@ -434,7 +434,7 @@ export const ItemRow = memo(function ItemRow({
                   type="button"
                   disabled={isReadOnly}
                   aria-label={`Assignee: ${assignee.name || 'Assignee'}`}
-                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  className="relative size-6 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   title={assignee.name || 'Assignee'}
                 >
                   <Avatar className="size-full shrink-0">
@@ -451,7 +451,7 @@ export const ItemRow = memo(function ItemRow({
                 <button
                   type="button"
                   disabled={isReadOnly}
-                  className="relative size-6 rounded-full border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-all cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                  className="relative size-6 rounded-full border-0 bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   aria-label="Assign member"
                   title="Assign member"
                 >

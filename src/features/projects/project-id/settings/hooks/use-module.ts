@@ -57,7 +57,7 @@ export function useModules(projectId: string) {
       updateProject(
         { projectId, modules: modulesToSave },
         {
-          onSuccess: () => toast.success('Modules updated', { id: 'settings-module' }),
+          // Toggle switch updates immediately; only notify on error
           onError: () => {
             setActive(prev);
             toast.error('Failed to update modules', { id: 'settings-module' });

@@ -445,6 +445,7 @@ export type DetailModalProps = {
   onSelectItem?: (item: Item) => void;
   onDelete?: () => void;
   onDuplicate?: () => void;
+  onRestore?: () => void | Promise<void>;
   isReadOnly?: boolean;
 };
 

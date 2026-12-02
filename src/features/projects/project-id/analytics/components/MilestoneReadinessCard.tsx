@@ -72,7 +72,7 @@ export function MilestoneReadinessCard({
                 <div className="flex items-center gap-2.5">
                   <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-primary transition-all duration-200"
+                      className="h-full rounded-full bg-primary transition-colors duration-200"
                       style={{ width: `${Math.min(100, ms.completionRate)}%` }}
                     />
                   </div>

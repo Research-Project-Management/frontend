@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowDownAZ, ArrowUpZA, ChevronDown, Search, Users } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpZA, ChevronDown, Search, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -121,6 +121,8 @@ export default function MemberPage() {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deletingMember, setDeletingMember] = useState<ProjectMemberItem | null>(null);
   const [transferringMember, setTransferringMember] = useState<ProjectMemberItem | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const existingMemberIds = useMemo(() => {
     return new Set<string>(members.map((m: ProjectMemberItem) => m.userId));
@@ -136,10 +138,11 @@ export default function MemberPage() {
     if (!transferringMember) return;
     try {
       await transferOwnership(transferringMember.userId);
-      setTransferringMember(null);
-    } catch {
+    } catch (_err) {
       // Handled by toast in mutation
+      return;
     }
+    setTransferringMember(null);
   };
 
   const handleSort = (field: SortFieldType, asc: boolean) => {
@@ -185,116 +188,151 @@ export default function MemberPage() {
       <PageHeader title="Members" icon={Users} />
       <PageContent maxWidth="lg">
         <div className="space-y-6">
-          {/* Top Settings: Default Assignee */}
+          {/* Page Title & Action Toolbar */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                Members
+              </h1>
+              <p className="mt-1 text-13 text-muted-foreground">
+                Manage access to this project.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {searchOpen || search ? (
+                <div className="relative w-56">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground shrink-0" />
+                  <Input
+                    ref={searchInputRef}
+                    placeholder="Search members..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onBlur={() => {
+                      if (!search.trim()) setSearchOpen(false);
+                    }}
+                    className="h-8 pl-8 pr-7 text-12 border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setSearch('');
+                      setSearchOpen(false);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Search members"
+                  onClick={() => {
+                    setSearchOpen(true);
+                    requestAnimationFrame(() => searchInputRef.current?.focus());
+                  }}
+                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <Search className="size-4" />
+                </button>
+              )}
+
+              <Filter currentRole={roleFilter} onSelectRole={setRoleFilter} />
+
+              {isOwnerOrAdmin && (
+                <Button
+                  size="sm"
+                  onClick={() => setAddDialogOpen(true)}
+                  className="relative h-8 px-3 text-12 font-medium bg-primary hover:bg-primary-hover text-primary-foreground cursor-pointer rounded-md shadow-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                >
+                  Add member
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Members Table */}
+          <div className="rounded-lg border border-border overflow-hidden bg-background">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-12 border-collapse">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30 text-muted-foreground select-none">
+                    <th className="py-3 px-4 font-medium" aria-sort={sortField === 'name' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                      <SortableHeader label="Full name" field="name" sortField={sortField} sortAsc={sortAsc} onSort={handleSort} />
+                    </th>
+                    <th className="py-3 px-4 font-medium" aria-sort={sortField === 'displayName' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                      <SortableHeader label="Display name" field="displayName" sortField={sortField} sortAsc={sortAsc} onSort={handleSort} />
+                    </th>
+                    <th className="py-3 px-4 font-medium" aria-sort={sortField === 'email' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                      <SortableHeader label="Email" field="email" sortField={sortField} sortAsc={sortAsc} onSort={handleSort} />
+                    </th>
+                    <th className="py-3 px-4 font-medium" aria-sort={sortField === 'role' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                      <SortableHeader
+                        label="Role"
+                        field="role"
+                        sortField={sortField}
+                        sortAsc={sortAsc}
+                        onSort={handleSort}
+                        ascLabel="Reviewer → Owner"
+                        descLabel="Owner → Reviewer"
+                      />
+                    </th>
+                    <th className="py-3 px-4 font-medium" aria-sort={sortField === 'date' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                      <SortableHeader
+                        label="Joining date"
+                        field="date"
+                        sortField={sortField}
+                        sortAsc={sortAsc}
+                        onSort={handleSort}
+                        ascLabel="Old → New"
+                        descLabel="New → Old"
+                      />
+                    </th>
+                    <th className="py-3 px-2 w-10 pr-4" />
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-border">
+                  {filteredMembers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-12 text-center text-13 text-muted-foreground">
+                        {search || roleFilter
+                          ? 'No members found matching your search.'
+                          : 'No members in this project.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredMembers.map((member: ProjectMemberItem) => {
+                      const isCurrentUser = currentUser?.id === member.userId;
+                      return (
+                        <Item
+                          key={member.userId}
+                          member={member}
+                          canManage={isOwnerOrAdmin}
+                          isOwner={isOwner}
+                          isCurrentUser={isCurrentUser}
+                          onUpdateRole={(newRole) => updateRole(member.userId, newRole)}
+                          onRemove={() => setDeletingMember(member)}
+                          onTransferOwnership={() => setTransferringMember(member)}
+                        />
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Default Assignee Setting */}
           <Assignee
             members={members}
             defaultAssigneeId={defaultAssigneeId}
             onSelect={setDefaultAssignee}
             disabled={!isOwnerOrAdmin}
           />
-
-          {/* Members Table Section */}
-          <div className="space-y-3">
-            {/* Filter toolbar */}
-            <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
-              <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
-                <div className="relative w-full">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground shrink-0" />
-                  <Input
-                    placeholder="Search members..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-8 h-8 text-13 border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <Filter currentRole={roleFilter} onSelectRole={setRoleFilter} />
-                {isOwnerOrAdmin && (
-                  <Button
-                    size="sm"
-                    onClick={() => setAddDialogOpen(true)}
-                    className="relative h-8 px-3 text-12 font-medium bg-primary hover:bg-primary-hover text-primary-foreground cursor-pointer rounded-md shadow-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-                  >
-                    Add member
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className="rounded-md border border-border overflow-hidden bg-background">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-12 border-collapse">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50 text-muted-foreground select-none">
-                      <th className="py-2.5 px-4 font-medium" aria-sort={sortField === 'name' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
-                        <SortableHeader label="Full name" field="name" sortField={sortField} sortAsc={sortAsc} onSort={handleSort} />
-                      </th>
-                      <th className="py-2.5 px-4 font-medium" aria-sort={sortField === 'displayName' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
-                        <SortableHeader label="Display name" field="displayName" sortField={sortField} sortAsc={sortAsc} onSort={handleSort} />
-                      </th>
-                      <th className="py-2.5 px-4 font-medium" aria-sort={sortField === 'email' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
-                        <SortableHeader label="Email" field="email" sortField={sortField} sortAsc={sortAsc} onSort={handleSort} />
-                      </th>
-                      <th className="py-2.5 px-4 font-medium" aria-sort={sortField === 'role' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
-                        <SortableHeader
-                          label="Role"
-                          field="role"
-                          sortField={sortField}
-                          sortAsc={sortAsc}
-                          onSort={handleSort}
-                          ascLabel="Reviewer → Owner"
-                          descLabel="Owner → Reviewer"
-                        />
-                      </th>
-                      <th className="py-2.5 px-4 font-medium" aria-sort={sortField === 'date' ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
-                        <SortableHeader
-                          label="Joining date"
-                          field="date"
-                          sortField={sortField}
-                          sortAsc={sortAsc}
-                          onSort={handleSort}
-                          ascLabel="Old → New"
-                          descLabel="New → Old"
-                        />
-                      </th>
-                      <th className="py-2.5 px-2 w-10 pr-4" />
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-border">
-                    {filteredMembers.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-12 text-center text-13 text-muted-foreground">
-                          {search || roleFilter
-                            ? 'No members found matching your search.'
-                            : 'No members in this project.'}
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredMembers.map((member: ProjectMemberItem) => {
-                        const isCurrentUser = currentUser?.id === member.userId;
-                        return (
-                          <Item
-                            key={member.userId}
-                            member={member}
-                            canManage={isOwnerOrAdmin}
-                            isOwner={isOwner}
-                            isCurrentUser={isCurrentUser}
-                            onUpdateRole={(newRole) => updateRole(member.userId, newRole)}
-                            onRemove={() => setDeletingMember(member)}
-                            onTransferOwnership={() => setTransferringMember(member)}
-                          />
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
         </div>
       </PageContent>
 

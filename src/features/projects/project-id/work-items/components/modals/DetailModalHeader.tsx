@@ -62,7 +62,7 @@ export function DetailModalHeader({
     <div className="flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 h-12 border-b border-border bg-background shrink-0">
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         <DropdownMenu>
-          <DropdownMenuTrigger asChild disabled={isReadOnly || columns.length === 0}>
+          <DropdownMenuTrigger asChild disabled={isReadOnly || isArchived || columns.length === 0}>
             <button
               type="button"
               aria-label="Change column"
@@ -75,7 +75,9 @@ export function DetailModalHeader({
               <span className="truncate max-w-[160px]">
                 {activeColumn?.title || activeColumn?.name || 'Backlog'}
               </span>
-              <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+              {!isArchived && !isReadOnly && (
+                <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+              )}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48 p-1">
@@ -144,7 +146,7 @@ export function DetailModalHeader({
               <span>{copiedLink ? 'Copied link' : 'Copy link'}</span>
             </DropdownMenuItem>
 
-            {!isReadOnly && onDuplicate && (
+            {!isReadOnly && !isArchived && onDuplicate && (
               <DropdownMenuItem
                 onClick={onDuplicate}
                 className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"

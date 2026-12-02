@@ -283,7 +283,7 @@ export const CardUI = React.memo(function CardUI({
                   variant="ghost"
                   size="icon"
                   aria-label={`Options for ${card.title}`}
-                  className="relative size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-all rounded-sm flex items-center justify-center cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                  className="relative size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-sm flex items-center justify-center cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                 >
                   <MoreHorizontal className="size-3.5 shrink-0" />
                 </Button>
@@ -532,7 +532,7 @@ export const CardUI = React.memo(function CardUI({
                   type="button"
                   disabled={isReadOnly}
                   aria-label={`Assignee: ${resolvedAssignees[0].name || 'Assignee'}`}
-                  className="relative size-5 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-all"
+                  className="relative size-5 rounded-full border border-border overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-1 hover:ring-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none transition-colors"
                   title={resolvedAssignees[0].name || 'Assignee'}
                 >
                   <Avatar className="size-full shrink-0">
@@ -547,7 +547,7 @@ export const CardUI = React.memo(function CardUI({
                   type="button"
                   disabled={isReadOnly}
                   aria-label="Assign member"
-                  className="relative size-5 rounded-full bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer transition-all sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+                  className="relative size-5 rounded-full bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer transition-colors sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring outline-none before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
                   title="Assign member"
                 >
                   <User className="size-3 shrink-0" />
@@ -653,6 +653,37 @@ export const Card = React.memo(function Card({
   );
 });
 
+// ── Scroll Activity Helper (Zero Re-Render DOM Attribute) ───────────────────
+
+function useScrollActivityAttribute(timeoutMs = 700) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const targetRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return useCallback(
+    (e: React.UIEvent<HTMLElement>) => {
+      if (e.target !== e.currentTarget) return;
+      const el = e.currentTarget;
+      targetRef.current = el;
+      if (el.dataset.scrolling !== 'true') {
+        el.dataset.scrolling = 'true';
+      }
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        if (targetRef.current) {
+          delete targetRef.current.dataset.scrolling;
+        }
+      }, timeoutMs);
+    },
+    [timeoutMs],
+  );
+}
+
 // ── Column Component ────────────────────────────────────────────────────────
 
 export const Column = React.memo(function Column({
@@ -748,6 +779,7 @@ export const Column = React.memo(function Column({
     setIsQuickAdding(false);
   };
 
+  const handleColumnScroll = useScrollActivityAttribute();
   const isHighlightedColumn = isDropTarget || isOver;
 
   // Collapsed Vertical Column Strip (Plane-style, e.g. "In Progress 2")
@@ -757,7 +789,8 @@ export const Column = React.memo(function Column({
         ref={setNodeRef}
         onClick={() => setIsCollapsed(false)}
         className={cn(
-          'flex flex-col items-center py-3 w-11 shrink-0 rounded-md bg-muted/40 dark:bg-muted/15 transition-colors cursor-pointer hover:bg-muted/60 h-full min-h-[350px] select-none',
+          'flex flex-col items-center py-3 w-11 shrink-0 rounded-md bg-muted/40 dark:bg-muted/15 transition-colors cursor-pointer hover:bg-muted/60 h-full min-h-0 select-none',
+          laneId && 'min-h-[260px]',
           isHighlightedColumn && 'ring-1 ring-inset ring-primary/35 bg-primary/[0.04]'
         )}
       >
@@ -820,8 +853,8 @@ export const Column = React.memo(function Column({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col w-[min(320px,calc(100vw-2rem))] shrink-0 h-full min-h-[350px] rounded-md bg-muted/40 dark:bg-muted/15 transition-colors overflow-hidden',
-        laneId && 'max-h-[70vh]',
+        'kanban-column flex flex-col w-[min(320px,calc(100vw-2rem))] shrink-0 h-full min-h-0 rounded-md bg-muted/40 dark:bg-muted/15 transition-colors overflow-hidden',
+        laneId && 'min-h-[260px] max-h-[70vh]',
         isHighlightedColumn && 'ring-1 ring-inset ring-primary/35 bg-primary/[0.04]'
       )}
     >
@@ -873,8 +906,9 @@ export const Column = React.memo(function Column({
       {/* Cards List */}
       <div
         ref={cardListRef}
+        onScroll={handleColumnScroll}
         className={cn(
-          "flex-1 overflow-y-auto px-2 pb-2 min-h-[60px] kanban-scrollbar [overflow-anchor:none]",
+          "flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 pb-2 kanban-scrollbar kanban-column-scroll [overflow-anchor:none]",
           !isVirtualized && "space-y-2.5"
         )}
       >
@@ -1269,16 +1303,22 @@ export const BoardView = React.memo(function BoardView({
     return columns;
   }, [columns, itemsByColumn, itemsByColumnId, displayOptions?.showEmptyGroups]);
 
+  const handleBoardScroll = useScrollActivityAttribute();
+  const handleSwimlaneScroll = useScrollActivityAttribute();
+
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
   return (
-    <div className={cn(
-      "flex-1 h-full overflow-x-auto p-2 sm:p-2.5 min-w-0 bg-background kanban-scrollbar select-none",
-      isSwimlanesActive ? "overflow-y-auto" : "overflow-y-hidden"
-    )}>
+    <div
+      onScroll={handleBoardScroll}
+      className={cn(
+        "flex-1 h-full min-h-0 overflow-x-auto px-2 pt-2 pb-1.5 sm:px-2.5 sm:pt-2.5 sm:pb-1.5 min-w-0 bg-background kanban-scrollbar kanban-board-scroll select-none",
+        isSwimlanesActive ? "overflow-y-auto" : "overflow-y-hidden"
+      )}
+    >
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}
@@ -1345,7 +1385,10 @@ export const BoardView = React.memo(function BoardView({
 
                   {/* Swimlane Columns Grid */}
                   {!isCollapsed && (
-                    <div className="flex items-stretch gap-3 p-2.5 overflow-x-auto min-w-max pb-2 kanban-scrollbar">
+                    <div
+                      onScroll={handleSwimlaneScroll}
+                      className="flex items-stretch gap-3 p-2.5 overflow-x-auto min-w-max pb-2 kanban-scrollbar kanban-swimlane-scroll"
+                    >
                       {visibleColumns.map((col) => {
                         const colId = resolveColumnId(col);
                         const columnCards = lane.itemsByColumn.get(colId) || EMPTY_ARRAY;
@@ -1388,7 +1431,7 @@ export const BoardView = React.memo(function BoardView({
             })}
           </div>
         ) : (
-          <div className="flex h-full items-stretch gap-3 min-w-max">
+          <div className="flex h-full min-h-0 items-stretch gap-3 min-w-max">
             {visibleColumns.map((col) => {
               const colId = resolveColumnId(col);
               const columnCards = (itemsByColumnId ? itemsByColumnId.get(colId) : itemsByColumn.get(colId)) || EMPTY_ARRAY;
@@ -1424,27 +1467,23 @@ export const BoardView = React.memo(function BoardView({
 
         {isMounted &&
           createPortal(
-            <DragOverlay dropAnimation={DROP_ANIMATION_CONFIG}>
+            <DragOverlay dropAnimation={null}>
               {activeItem ? (
                 <div
                   style={activeCardWidth ? { width: `${activeCardWidth}px` } : undefined}
                   className={cn(
-                    'cursor-grabbing shadow-overlay ring-1 ring-primary/30 rounded-md',
+                    'cursor-grabbing shadow-overlay ring-1 ring-primary/30 rounded-md bg-card border border-border px-3 py-2.5 pointer-events-none',
                     !activeCardWidth && 'w-[min(304px,calc(100vw-3rem))]',
                   )}
                 >
-                  <CardUI
-                    card={activeItem}
-                    columns={columns}
-                    projectStates={projectStates || columns}
-                    displayOptions={displayOptions}
-                    labelMap={labelMap}
-                    currentUserId={currentUserId}
-                    currentUserAvatar={currentUserAvatar}
-                    members={members}
-                    isReadOnly={isReadOnly}
-                    isDragging={false}
-                  />
+                  {activeItem.identifier && (
+                    <div className="font-mono text-11 text-muted-foreground tabular-nums mb-1">
+                      {activeItem.identifier}
+                    </div>
+                  )}
+                  <div className="text-13 font-medium text-foreground line-clamp-2 leading-snug">
+                    {activeItem.title}
+                  </div>
                 </div>
               ) : null}
             </DragOverlay>,

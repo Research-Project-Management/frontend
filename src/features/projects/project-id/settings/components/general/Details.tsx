@@ -5,9 +5,10 @@ import {
   Info,
   Loader2,
   CalendarDays,
-  X,
+  ChevronDown,
   Check,
 } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -15,7 +16,6 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Calendar } from '@/shared/components/ui/calendar';
-import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { cn } from '@/shared/lib/utils';
 import { PROJECT_PRIORITY_OPTIONS } from '@/features/projects/shell/components/project/CreateProjectModal';
 import { useProjectStatesSettings } from '../../hooks/use-project-states-settings';
@@ -29,7 +29,6 @@ interface GeneralDetailsProps {
   institution?: string;
   researchField?: string;
   createdAt?: string;
-  // Timeline & Priority
   priority?: ProjectPriority;
   startDate?: string | null;
   targetDate?: string | null;
@@ -39,7 +38,6 @@ interface GeneralDetailsProps {
     email?: string | null;
     avatar?: string | null;
   } | null;
-  // Form state & actions
   isSaving: boolean;
   hasChanges: boolean;
   errors?: Record<string, { message?: string } | undefined>;
@@ -51,22 +49,8 @@ interface GeneralDetailsProps {
   onPriorityChange?: (val: ProjectPriority) => void;
   onStartDateChange?: (val: string | null) => void;
   onTargetDateChange?: (val: string | null) => void;
+  onDiscard?: () => void;
   onSubmit: () => void;
-}
-
-function formatCreatedDate(dateStr?: string): string {
-  if (!dateStr) return '—';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return '—';
-  }
 }
 
 function toLocalIsoDate(date: Date): string {
@@ -78,13 +62,13 @@ function toLocalIsoDate(date: Date): string {
 
 function formatDateLabel(dateStr: string | null | undefined, fallback: string): string {
   if (!dateStr) return fallback;
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return fallback;
-    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
-  } catch {
-    return fallback;
-  }
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(d);
 }
 
 export function GeneralDetails({
@@ -110,10 +94,9 @@ export function GeneralDetails({
   onPriorityChange,
   onStartDateChange,
   onTargetDateChange,
+  onDiscard,
   onSubmit,
 }: GeneralDetailsProps) {
-  const formattedDate = formatCreatedDate(createdAt);
-
   const {
     states: projectStates = [],
     currentState,
@@ -128,358 +111,356 @@ export function GeneralDetails({
 
   const activePriorityOption = useMemo(
     () => PROJECT_PRIORITY_OPTIONS.find((p) => p.value === priority) || PROJECT_PRIORITY_OPTIONS[0],
-    [priority]
+    [priority],
   );
   const ActivePriorityIcon = activePriorityOption.icon;
 
   const handleIdentifierInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 10);
+    const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
     onIdentifierChange(clean);
   };
 
-  const leadInitials = useMemo(() => {
-    if (!lead?.name) return 'PI';
-    return lead.name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join('');
-  }, [lead?.name]);
+  const formattedCreated = formatDateLabel(createdAt, '—');
+  const leadInitials = lead?.name
+    ? lead.name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    : 'PI';
 
   return (
-    <div className="space-y-6">
-      {/* ── Section 1: Basic Identity & Research Focus ── */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row items-start gap-4">
-          {/* Project Name */}
-          <div className="flex-1 w-full space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-foreground">Project name</Label>
-            <Input
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="e.g. Deep Learning for Genome Analysis"
-              className={`h-8 text-13 rounded-md border-border bg-background px-2.5 focus-visible:ring-1 focus-visible:ring-ring ${
-                errors?.name ? 'border-destructive focus-visible:ring-destructive' : ''
-              }`}
-            />
-            {errors?.name && (
-              <p className="text-11 text-destructive font-medium px-0.5">{errors.name.message}</p>
-            )}
-          </div>
+    <div className="space-y-5">
+      {/* 1. Full-width Name */}
+      <div className="space-y-1.5">
+        <Label htmlFor="project-general-name" className="text-12 font-medium text-foreground">
+          Name
+        </Label>
+        <Input
+          id="project-general-name"
+          value={name}
+          onChange={(e) => onNameChange(e.target.value)}
+          placeholder="e.g. Deep Learning for Genome Analysis"
+          className={cn(
+            'h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring',
+            errors?.name && 'border-destructive focus-visible:ring-destructive',
+          )}
+        />
+        {errors?.name && (
+          <p className="text-11 text-destructive font-medium px-0.5">{errors.name.message}</p>
+        )}
+      </div>
 
-          {/* Project ID */}
-          <div className="w-full sm:w-44 md:w-48 shrink-0 space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-foreground">Project ID</Label>
-            <div className="relative">
-              <Input
-                value={identifier}
-                onChange={handleIdentifierInput}
-                placeholder="e.g. DLGA"
-                className={`h-8 text-13 font-mono font-medium rounded-md border-border bg-background px-2.5 pr-8 focus-visible:ring-1 focus-visible:ring-ring ${
-                  errors?.identifier ? 'border-destructive focus-visible:ring-destructive' : ''
-                }`}
-              />
-              {errors?.identifier && (
-                <p className="text-11 text-destructive font-medium px-0.5 mt-1">{errors.identifier.message}</p>
+      {/* 2. Full-width Description */}
+      <div className="space-y-1.5">
+        <Label htmlFor="project-general-description" className="text-12 font-medium text-foreground">
+          Description
+        </Label>
+        <Textarea
+          id="project-general-description"
+          value={description}
+          onChange={(e) => onDescriptionChange(e.target.value)}
+          placeholder="Objectives, scope, and research methodology..."
+          className="text-13 min-h-[96px] rounded-md border-border bg-background focus-visible:ring-1 focus-visible:ring-ring resize-y px-3 py-2.5 leading-relaxed"
+        />
+      </div>
+
+      {/* 3. Two-Column Metadata & Planning Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+        {/* Identifier */}
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="project-general-identifier" className="text-12 font-medium text-foreground">
+            Identifier
+          </Label>
+          <div className="relative">
+            <Input
+              id="project-general-identifier"
+              value={identifier}
+              onChange={handleIdentifierInput}
+              placeholder="e.g. DLGA"
+              className={cn(
+                'h-9 text-13 font-mono font-medium rounded-md border-border bg-background px-3 pr-8 focus-visible:ring-1 focus-visible:ring-ring',
+                errors?.identifier && 'border-destructive focus-visible:ring-destructive',
               )}
-              <Tooltip>
-                <TooltipTrigger asChild>
+            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded transition-colors before:absolute before:-inset-2 md:before:hidden"
+                  aria-label="Identifier info"
+                >
+                  <Info className="size-3.5 shrink-0" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="text-12 max-w-xs shadow-overlay">
+                Prefix for work items in this project (e.g. {identifier || 'PRJ'}-1).
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          {errors?.identifier && (
+            <p className="text-11 text-destructive font-medium px-0.5">{errors.identifier.message}</p>
+          )}
+        </div>
+
+        {/* Stage */}
+        <div className="space-y-1.5 min-w-0">
+          <Label className="text-12 font-medium text-foreground">Stage</Label>
+          <Popover open={openStatePopover} onOpenChange={setOpenStatePopover}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={isStateMutating || projectStates.length === 0}
+                className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <span
+                    className="size-2 rounded-full shrink-0"
+                    style={{ backgroundColor: currentState?.color || '#0284c7' }}
+                  />
+                  <span className="truncate">{currentState?.name || 'Ideation'}</span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="w-52 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
+            >
+              {projectStates.map((s) => {
+                const isSelected = s.id === currentState?.id;
+                return (
                   <button
+                    key={s.id}
                     type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded transition-colors before:absolute before:-inset-2 md:before:hidden"
-                    aria-label="Project ID info"
+                    onClick={async () => {
+                      if (transitionState) {
+                        await transitionState(s.id);
+                      }
+                      setOpenStatePopover(false);
+                    }}
+                    className={cn(
+                      'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
+                      isSelected
+                        ? 'bg-muted font-medium text-foreground'
+                        : 'hover:bg-muted text-foreground',
+                    )}
                   >
-                    <Info className="size-3.5 shrink-0" />
+                    <span className="flex items-center gap-2 truncate">
+                      <span
+                        className="size-2 rounded-full shrink-0"
+                        style={{ backgroundColor: s.color || '#0284c7' }}
+                      />
+                      <span className="truncate">{s.name}</span>
+                    </span>
+                    {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
                   </button>
-                </TooltipTrigger>
-                <TooltipContent className="text-12 max-w-xs shadow-overlay">
-                  Used as the prefix for all work items in this project (e.g. {identifier || 'PRJ'}-1).
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          </div>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
         </div>
 
-        {/* Topic & Institution */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-12 font-medium text-foreground">Topic</Label>
-            <Input
-              value={researchField}
-              onChange={(e) => onResearchFieldChange?.(e.target.value)}
-              placeholder="Enter project topic..."
-              className="h-8 text-13 rounded-md border-border bg-background px-2.5 focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-12 font-medium text-foreground">Institution / Affiliation</Label>
-            <Input
-              value={institution}
-              onChange={(e) => onInstitutionChange?.(e.target.value)}
-              maxLength={150}
-              placeholder="e.g., HCMUT — AI & Systems Lab"
-              className="h-8 text-13 rounded-md border-border bg-background px-2.5 focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
-        </div>
-
-        {/* Description */}
-        <div className="space-y-1.5">
-          <Label className="text-12 font-medium text-foreground">Description</Label>
-          <Textarea
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            placeholder="Enter project description..."
-            className="text-13 min-h-[90px] rounded-md border-border bg-background focus-visible:ring-1 focus-visible:ring-ring resize-none p-2.5 leading-relaxed"
+        {/* Institution */}
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="project-general-institution" className="text-12 font-medium text-foreground">
+            Institution
+          </Label>
+          <Input
+            id="project-general-institution"
+            value={institution}
+            onChange={(e) => onInstitutionChange?.(e.target.value)}
+            maxLength={150}
+            placeholder="e.g. TDTU — AI & Systems Lab"
+            className="h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
-      </div>
 
-      {/* ── Section 2: Project Stage, Priority & Timeline ── */}
-      <div className="space-y-4 pt-4 border-t border-border/60">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-          {/* 1. Project Stage / State */}
-          <div className="space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-muted-foreground">Project stage</Label>
-            <Popover open={openStatePopover} onOpenChange={setOpenStatePopover}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  disabled={isStateMutating || projectStates.length === 0}
-                  className="w-full flex items-center justify-between h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: currentState?.color || '#0284c7' }}
-                    />
-                    <span className="truncate">{currentState?.name || 'Ideation'}</span>
-                  </div>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-48 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
-              >
-                {projectStates.map((s) => {
-                  const isSelected = s.id === currentState?.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={async () => {
-                        if (transitionState) {
-                          await transitionState(s.id);
-                        }
-                        setOpenStatePopover(false);
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
-                        isSelected
-                          ? 'bg-muted font-medium text-foreground'
-                          : 'hover:bg-muted text-foreground'
-                      )}
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span
-                          className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: s.color || '#0284c7' }}
-                        />
-                        <span className="truncate">{s.name}</span>
-                      </div>
-                      {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                    </button>
-                  );
-                })}
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* 2. Priority */}
-          <div className="space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-muted-foreground">Priority</Label>
-            <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="w-full flex items-center justify-between h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <div className="flex items-center gap-2">
-                    <ActivePriorityIcon className="size-3.5 shrink-0" />
-                    <span>{activePriorityOption.label}</span>
-                  </div>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-44 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
-              >
-                {PROJECT_PRIORITY_OPTIONS.map((opt) => {
-                  const isSelected = priority === opt.value;
-                  const IconComp = opt.icon;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        if (onPriorityChange) {
-                          onPriorityChange(opt.value);
-                        }
-                        setOpenPriorityPopover(false);
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
-                        isSelected
-                          ? 'bg-muted font-medium text-foreground'
-                          : 'hover:bg-muted text-foreground'
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <IconComp className="size-3.5 shrink-0" />
-                        <span>{opt.label}</span>
-                      </div>
-                      {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                    </button>
-                  );
-                })}
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* 3. Start Date */}
-          <div className="space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-muted-foreground">Start date</Label>
-            <Popover open={openStartDatePopover} onOpenChange={setOpenStartDatePopover}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    'w-full flex items-center justify-between h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                    startDate ? 'font-medium' : 'text-muted-foreground'
-                  )}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{formatDateLabel(startDate, 'Set start date')}</span>
-                  </div>
-                  {startDate && onStartDateChange && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onStartDateChange(null);
-                      }}
-                      className="size-4 rounded-full hover:bg-muted-foreground/20 flex items-center justify-center text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="size-3" />
-                    </span>
-                  )}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-auto p-0 rounded-md border border-border bg-popover z-100 shadow-overlay"
-              >
-                <Calendar
-                  mode="single"
-                  selected={startDate ? new Date(startDate) : undefined}
-                  defaultMonth={startDate ? new Date(startDate) : undefined}
-                  onSelect={(date) => {
-                    if (onStartDateChange) {
-                      onStartDateChange(date ? toLocalIsoDate(date) : null);
-                    }
-                  }}
-                  className="p-3 text-xs"
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* 4. Target Date */}
-          <div className="space-y-1.5 min-w-0">
-            <Label className="text-12 font-medium text-muted-foreground">Target date</Label>
-            <Popover open={openTargetDatePopover} onOpenChange={setOpenTargetDatePopover}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    'w-full flex items-center justify-between h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                    targetDate ? 'font-medium' : 'text-muted-foreground'
-                  )}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{formatDateLabel(targetDate, 'Set target date')}</span>
-                  </div>
-                  {targetDate && onTargetDateChange && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onTargetDateChange(null);
-                      }}
-                      className="size-4 rounded-full hover:bg-muted-foreground/20 flex items-center justify-center text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="size-3" />
-                    </span>
-                  )}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-auto p-0 rounded-md border border-border bg-popover z-100 shadow-overlay"
-              >
-                <Calendar
-                  mode="single"
-                  selected={targetDate ? new Date(targetDate) : undefined}
-                  defaultMonth={targetDate ? new Date(targetDate) : undefined}
-                  onSelect={(date) => {
-                    if (onTargetDateChange) {
-                      onTargetDateChange(date ? toLocalIsoDate(date) : null);
-                    }
-                  }}
-                  className="p-3 text-xs"
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
+        {/* Research field */}
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="project-general-field" className="text-12 font-medium text-foreground">
+            Research field
+          </Label>
+          <Input
+            id="project-general-field"
+            value={researchField}
+            onChange={(e) => onResearchFieldChange?.(e.target.value)}
+            placeholder="e.g. Natural Language Processing"
+            className="h-9 text-13 rounded-md border-border bg-background px-3 focus-visible:ring-1 focus-visible:ring-ring"
+          />
         </div>
 
+        {/* Start date */}
+        <div className="space-y-1.5 min-w-0">
+          <Label className="text-12 font-medium text-foreground">Start date</Label>
+          <Popover open={openStartDatePopover} onOpenChange={setOpenStartDatePopover}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  startDate ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{formatDateLabel(startDate, 'Select date')}</span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="w-auto p-0 rounded-md border border-border bg-popover z-100 shadow-overlay"
+            >
+              <Calendar
+                mode="single"
+                selected={startDate ? new Date(startDate) : undefined}
+                defaultMonth={startDate ? new Date(startDate) : undefined}
+                onSelect={(date) => {
+                  onStartDateChange?.(date ? toLocalIsoDate(date) : null);
+                  setOpenStartDatePopover(false);
+                }}
+                className="p-3 text-xs"
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Target date */}
+        <div className="space-y-1.5 min-w-0">
+          <Label className="text-12 font-medium text-foreground">Target date</Label>
+          <Popover open={openTargetDatePopover} onOpenChange={setOpenTargetDatePopover}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  targetDate ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{formatDateLabel(targetDate, 'Select date')}</span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="w-auto p-0 rounded-md border border-border bg-popover z-100 shadow-overlay"
+            >
+              <Calendar
+                mode="single"
+                selected={targetDate ? new Date(targetDate) : undefined}
+                defaultMonth={targetDate ? new Date(targetDate) : undefined}
+                onSelect={(date) => {
+                  onTargetDateChange?.(date ? toLocalIsoDate(date) : null);
+                  setOpenTargetDatePopover(false);
+                }}
+                className="p-3 text-xs"
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Priority (left column, matching Plane single-column trailing field rhythm) */}
+        <div className="space-y-1.5 min-w-0">
+          <Label className="text-12 font-medium text-foreground">Priority</Label>
+          <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <ActivePriorityIcon className="size-3.5 shrink-0" />
+                  <span>{activePriorityOption.label}</span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="w-48 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
+            >
+              {PROJECT_PRIORITY_OPTIONS.map((opt) => {
+                const isSelected = priority === opt.value;
+                const IconComp = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      onPriorityChange?.(opt.value);
+                      setOpenPriorityPopover(false);
+                    }}
+                    className={cn(
+                      'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
+                      isSelected
+                        ? 'bg-muted font-medium text-foreground'
+                        : 'hover:bg-muted text-foreground',
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <IconComp className="size-3.5 shrink-0" />
+                      <span>{opt.label}</span>
+                    </span>
+                    {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
+                  </button>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
 
-      {/* ── Section 3: Action Row & Project Metadata ── */}
-      <div className="flex items-center justify-between pt-4 border-t border-border/60 gap-4 flex-wrap">
-        <Button
-          onClick={onSubmit}
-          disabled={!hasChanges || isSaving || !name.trim()}
-          className="relative h-8 px-4 text-13 font-medium bg-primary hover:bg-primary-hover text-primary-foreground cursor-pointer rounded-md shadow-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-        >
-          {isSaving && <Loader2 className="mr-1.5 size-3.5 animate-spin motion-reduce:animate-none shrink-0" />}
-          Update project
-        </Button>
+      {/* 4. Frameless Action & Metadata Bar */}
+      <div className="flex items-center justify-between gap-4 pt-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            onClick={onSubmit}
+            disabled={!hasChanges || isSaving || !name.trim()}
+            className="relative h-8 px-3.5 text-12 font-medium bg-primary hover:bg-primary-hover text-primary-foreground cursor-pointer rounded-md shadow-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+          >
+            {isSaving && <Loader2 className="mr-1.5 size-3.5 animate-spin motion-reduce:animate-none shrink-0" />}
+            Save changes
+          </Button>
 
-        <div className="flex items-center gap-3 text-12 text-muted-foreground flex-wrap">
+          {hasChanges && onDiscard && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onDiscard}
+              disabled={isSaving}
+              className="h-8 px-3 text-12 font-medium rounded-md border-border bg-background hover:bg-muted text-foreground cursor-pointer"
+            >
+              Discard
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5 text-12 text-muted-foreground flex-wrap">
           {lead && (
-            <div className="flex items-center gap-2 min-w-0">
-              <span>Lead:</span>
-              <Avatar className="size-5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span>Lead</span>
+              <Avatar className="size-4 shrink-0">
                 {lead.avatar ? (
-                  <AvatarImage src={lead.avatar} alt={lead.name || 'Project lead'} />
+                  <AvatarImage src={lead.avatar} alt={lead.name || 'Lead'} />
                 ) : null}
-                <AvatarFallback className="text-10 font-medium bg-primary/10 text-primary">
+                <AvatarFallback className="text-9 font-medium bg-primary/10 text-primary">
                   {leadInitials}
                 </AvatarFallback>
               </Avatar>
-              <span className="font-medium text-foreground truncate max-w-[160px]">
-                {lead.name || lead.email || 'Project lead'}
+              <span className="font-medium text-foreground truncate max-w-[150px]">
+                {lead.name || lead.email || 'Lead'}
               </span>
             </div>
           )}
           {lead && <span className="text-border">·</span>}
-          <span>Created on {formattedDate}</span>
+          <span className="italic tabular-nums">Created on {formattedCreated}</span>
         </div>
       </div>
     </div>

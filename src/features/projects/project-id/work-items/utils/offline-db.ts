@@ -7,9 +7,19 @@ import type { Item } from '@/features/projects/project-id/work-items/types/item.
 
 const DB_NAME = 'flux_work_items_cache_v1';
 const STORE_NAME = 'project_items';
-const DB_VERSION = 1;
+const MUTATION_STORE_NAME = 'offline_mutations';
+const DB_VERSION = 2;
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const MAX_CACHED_PROJECTS = 12;
+
+export interface OfflineWorkItemMutation {
+  id: string;
+  projectId: string;
+  type: 'update' | 'create' | 'delete';
+  workItemId?: string;
+  payload: Record<string, unknown>;
+  createdAt: number;
+}
 
 interface CachedProjectItemsRecord {
   key: string;
@@ -34,6 +44,10 @@ function openCacheDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           const store = db.createObjectStore(STORE_NAME, { keyPath: 'key' });
           store.createIndex('updatedAt', 'updatedAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(MUTATION_STORE_NAME)) {
+          const mutStore = db.createObjectStore(MUTATION_STORE_NAME, { keyPath: 'id' });
+          mutStore.createIndex('createdAt', 'createdAt', { unique: false });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -132,4 +146,71 @@ async function pruneOldProjectCaches(db: IDBDatabase): Promise<void> {
   } catch (_err) {
     // Janitor failure is non-critical
   }
+}
+
+export async function enqueueOfflineMutation(
+  mutation: Omit<OfflineWorkItemMutation, 'id' | 'createdAt'>,
+): Promise<void> {
+  const db = await openCacheDb();
+  if (!db) return;
+
+  const entry: OfflineWorkItemMutation = {
+    ...mutation,
+    id: `mut_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    createdAt: Date.now(),
+  };
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(MUTATION_STORE_NAME, 'readwrite');
+      tx.objectStore(MUTATION_STORE_NAME).put(entry);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (_err) {
+      // Non-fatal offline queue write error
+      resolve();
+    }
+  });
+}
+
+export async function flushOfflineMutations(
+  executor: (mutation: OfflineWorkItemMutation) => Promise<void>,
+): Promise<number> {
+  const db = await openCacheDb();
+  if (!db) return 0;
+
+  const pending = await new Promise<OfflineWorkItemMutation[]>((resolve) => {
+    try {
+      const tx = db.transaction(MUTATION_STORE_NAME, 'readonly');
+      const req = tx.objectStore(MUTATION_STORE_NAME).index('createdAt').getAll();
+      req.onsuccess = () => resolve((req.result as OfflineWorkItemMutation[]) || []);
+      req.onerror = () => resolve([]);
+    } catch (_err) {
+      // Non-fatal offline queue read error
+      resolve([]);
+    }
+  });
+
+  let flushed = 0;
+  for (const item of pending) {
+    try {
+      await executor(item);
+      await new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(MUTATION_STORE_NAME, 'readwrite');
+          tx.objectStore(MUTATION_STORE_NAME).delete(item.id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_err) {
+          // Non-fatal delete error
+          resolve();
+        }
+      });
+      flushed += 1;
+    } catch (_err) {
+      // Stop replay on first network failure; will retry on next online event
+      break;
+    }
+  }
+  return flushed;
 }

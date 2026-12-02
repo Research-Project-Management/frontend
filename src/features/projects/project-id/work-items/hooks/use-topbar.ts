@@ -232,7 +232,15 @@ export function useTopbar({
     const rawItems = Array.isArray(items) ? items : [];
     if (rawItems.length === 0) return [];
 
-    const result = filterItems(rawItems, filters, '', columns, assignees);
+    // When serverQueryParams is active, the backend already executed filtering
+    // on the full dataset; avoid client-side double-filtering that could drop
+    // valid server matches (e.g. timezone boundaries or full-text matches).
+    const hasServerFilters = Object.keys(serverQueryParams).some(
+      (key) => key !== 'orderBy' && key !== 'sort' && key !== 'orderDirection' && key !== 'order',
+    );
+    const result = hasServerFilters
+      ? [...rawItems]
+      : filterItems(rawItems, filters, '', columns, assignees);
 
     // Ordering (In-place sort on the newly allocated filtered array)
     result.sort((first, second) =>
@@ -240,7 +248,7 @@ export function useTopbar({
     );
 
     return result;
-  }, [items, columns, filters, assignees, orderBy, orderDirection]);
+  }, [items, columns, filters, assignees, orderBy, orderDirection, serverQueryParams]);
 
   // ── Projects Search ───────────────────────────────────────────────────────
   const filteredProjects = useMemo(() => {

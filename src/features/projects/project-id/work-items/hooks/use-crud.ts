@@ -674,7 +674,7 @@ export const useCreateSubItem = () => {
       if (parentId) {
         queryClient.invalidateQueries({ queryKey: ['work-item-activity', parentId] });
       }
-      itemToast.success('Sub-item created', 'action');
+      // Sub-item appears immediately in the list; no success toast needed
     },
     onError: (error: Error) => itemToast.error(error, 'Failed to create sub-item', 'action'),
     onSettled: (_data, _error, variables) => {
@@ -827,7 +827,7 @@ export const useReorderItem = () =>
 
 export const useSubItemNotification = () => {
   const notifySubItemAdded = useCallback((count: number = 1) => {
-    itemToast.success(count === 1 ? 'Sub-item added' : `${count} sub-items added`, 'action');
+    // Sub-items appear immediately in the list; no success toast needed
   }, []);
   return { notifySubItemAdded };
 };

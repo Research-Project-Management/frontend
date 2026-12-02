@@ -21,7 +21,6 @@ export default function GeneralPage() {
     project,
     isLoading,
     isError,
-    // Fields
     name,
     setName,
     identifier,
@@ -30,8 +29,6 @@ export default function GeneralPage() {
     setDescription,
     avatar,
     cover,
-    isPrivate,
-    setIsPrivate,
     priority,
     setPriority,
     startDate,
@@ -45,16 +42,15 @@ export default function GeneralPage() {
     lead,
     isArchived,
     createdAt,
-    // Actions
     hasChanges,
     save,
+    discard,
     errors,
     isSaving,
     isUploading,
     handleSelectAvatar,
     handleSelectCover,
     handleUploadCustomCover,
-    toggleArchive,
     deleteProj,
     isDeleting,
   } = useGeneral(projectId);
@@ -63,12 +59,15 @@ export default function GeneralPage() {
     return (
       <PageLayout>
         <PageHeader title="General" icon={SlidersHorizontal} />
-        <PageContent maxWidth="lg">
+        <PageContent maxWidth="md">
           <div className="space-y-6">
-            <Skeleton className="h-44 w-full rounded-md" />
-            <Skeleton className="h-10 w-full rounded-md" />
-            <Skeleton className="h-28 w-full rounded-md" />
-            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-48 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-md" />
+            <Skeleton className="h-24 w-full rounded-md" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <Skeleton className="h-9 w-full rounded-md" />
+              <Skeleton className="h-9 w-full rounded-md" />
+            </div>
           </div>
         </PageContent>
       </PageLayout>
@@ -79,9 +78,9 @@ export default function GeneralPage() {
     return (
       <PageLayout>
         <PageHeader title="General" icon={SlidersHorizontal} />
-        <PageContent maxWidth="lg">
+        <PageContent maxWidth="md">
           <PlaneErrorState
-            title="Unable to load project details"
+            title="Unable to load settings"
             description="Could not fetch project settings."
           />
         </PageContent>
@@ -92,22 +91,20 @@ export default function GeneralPage() {
   return (
     <PageLayout>
       <PageHeader title="General" icon={SlidersHorizontal} />
-      <PageContent maxWidth="lg">
-        <div className="space-y-6">
-          {/* ── Visual Banner & Icon ── */}
+      <PageContent maxWidth="md">
+        <div className="space-y-6 pb-8">
           <GeneralBanner
             name={name}
             identifier={identifier}
-            isPrivate={isPrivate}
             avatar={avatar}
             cover={cover}
+            isArchived={isArchived}
             isUploading={isUploading}
             onSelectAvatar={handleSelectAvatar}
             onSelectCover={handleSelectCover}
             onUploadCustomCover={handleUploadCustomCover}
           />
 
-          {/* ── Core Details Form & Update Action ── */}
           <GeneralDetails
             projectId={projectId}
             name={name}
@@ -131,14 +128,12 @@ export default function GeneralPage() {
             onPriorityChange={setPriority}
             onStartDateChange={setStartDate}
             onTargetDateChange={setTargetDate}
+            onDiscard={discard}
             onSubmit={save}
           />
 
-          {/* ── Danger Zone: Archive & Delete ── */}
           <GeneralDanger
             projectName={project?.name || name}
-            isArchived={isArchived}
-            onToggleArchive={toggleArchive}
             onDeleteProject={deleteProj}
             isDeleting={isDeleting}
           />

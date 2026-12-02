@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useMemo, useState } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -120,6 +120,24 @@ export function useGeneral(projectId: string) {
   const save = useCallback(() => {
     handleSubmit(onValidSave)();
   }, [handleSubmit, onValidSave]);
+
+  const discard = useCallback(() => {
+    if (!project) return;
+    const settings = (project.settings as Record<string, unknown> | undefined) || {};
+    reset({
+      name: project.name || '',
+      identifier: project.identifier || (settings.identifier as string | undefined) || project.key || '',
+      description: project.description || '',
+      institution: project.institution || '',
+      researchField: (settings.researchField as string | undefined) || '',
+      avatar: project.avatar || null,
+      cover: project.cover || project.coverImage || (settings.cover as string | null | undefined) || null,
+      isPrivate: project.isPrivate ?? (settings.isPrivate as boolean | undefined) ?? false,
+      priority: (project.priority as ProjectGeneralFormValues['priority']) || 'none',
+      startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : null,
+      targetDate: project.targetDate ? new Date(project.targetDate).toISOString().split('T')[0] : null,
+    });
+  }, [project, reset]);
 
   const setName = useCallback(
     (val: string) => setValue('name', val, { shouldDirty: true, shouldValidate: true }),
@@ -252,6 +270,7 @@ export function useGeneral(projectId: string) {
     // Actions
     hasChanges: formState.isDirty,
     save,
+    discard,
     isSaving: updateMutation.isPending,
     isUploading,
     handleSelectAvatar,

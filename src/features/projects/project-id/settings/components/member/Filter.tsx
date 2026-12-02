@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { Check, ListFilter } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { cn } from "@/shared/lib/utils";
 
@@ -24,13 +24,17 @@ export function Filter({ currentRole, onSelectRole }: FilterProps) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
+          aria-label={currentRole ? `Filter by role: ${currentRole}` : 'Filter members'}
+          title={currentRole ? `Role: ${currentRole}` : 'Filter'}
           className={cn(
-            'relative h-8 px-3 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden',
-            currentRole && 'border-primary/50 text-primary'
+            'relative size-8 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-1 md:before:hidden',
+            currentRole && 'border-foreground/40 text-foreground bg-muted/60',
           )}
         >
-          <span>{currentRole ? `Role: ${currentRole}` : 'Filters'}</span>
-          <ChevronDown className="size-3 text-muted-foreground shrink-0" />
+          <ListFilter className="size-4 shrink-0" />
+          {currentRole && (
+            <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary" />
+          )}
         </button>
       </DropdownMenuTrigger>
 

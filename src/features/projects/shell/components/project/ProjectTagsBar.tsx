@@ -92,7 +92,7 @@ export function ProjectTagsBar({
             type="button"
             onClick={() => onSelectTag(isSelected ? null : label.id)}
             className={cn(
-              'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-12 font-medium transition-all cursor-pointer shrink-0 border relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-12 font-medium transition-colors cursor-pointer shrink-0 border relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               isSelected
                 ? 'bg-background text-foreground border-border font-medium ring-1'
                 : 'bg-transparent text-muted-foreground border-border/40 hover:bg-muted hover:text-foreground hover:border-border'

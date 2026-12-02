@@ -57,7 +57,9 @@ export function serializeFiltersToQuery(
       : Array.isArray(filters.assigneeId)
         ? filters.assigneeId
         : []),
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .map((id) => (id === '__unassigned__' ? 'unassigned' : id));
   if (assigneeList.length > 0) {
     query.assignees = assigneeList;
   }
@@ -74,9 +76,11 @@ export function serializeFiltersToQuery(
     query.mentions = filters.mentions;
   }
 
-  const attachList = [...(filters.attach || [])];
-  if (filters.hasAttachment === true && !attachList.includes('has:attach')) {
-    attachList.push('has:attach');
+  const attachList = [...(filters.attach || [])].map((v) =>
+    v === 'has:attach' ? 'has_attachments' : v,
+  );
+  if (filters.hasAttachment === true && !attachList.includes('has_attachments')) {
+    attachList.push('has_attachments');
   }
   if (attachList.length > 0) {
     query.attach = attachList;

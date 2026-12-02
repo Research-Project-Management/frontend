@@ -151,6 +151,7 @@ export const useInfiniteProjectItems = (
   const query = useInfiniteQuery({
     queryKey,
     initialPageParam: 1,
+    maxPages: 4,
     queryFn: async ({ pageParam }): Promise<Item[]> => {
       const res = await workItemApi.items.getProjectItems(projectId, {
         ...params,
@@ -165,8 +166,11 @@ export const useInfiniteProjectItems = (
       }
       return pageItems;
     },
-    getNextPageParam: (lastPage, allPages) =>
-      resolveNextPageParam(lastPage, allPages, pageSize),
+    getNextPageParam: (lastPage, allPages, lastPageParam) =>
+      resolveNextPageParam(lastPage, allPages, pageSize, lastPageParam),
+    getPreviousPageParam: (_firstPage, _allPages, firstPageParam) =>
+      firstPageParam > 1 ? firstPageParam - 1 : undefined,
+    placeholderData: (prev) => prev,
     enabled: Boolean(projectId),
     staleTime: 60_000,
   });
@@ -184,6 +188,9 @@ export const useInfiniteProjectItems = (
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: query.fetchNextPage,
+    hasPreviousPage: query.hasPreviousPage,
+    isFetchingPreviousPage: query.isFetchingPreviousPage,
+    fetchPreviousPage: query.fetchPreviousPage,
     refetch: query.refetch,
   };
 };
@@ -292,7 +299,10 @@ export function invalidateItemRelatedQueries(
   projectId?: string,
 ) {
   if (projectId) {
-    queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
+    queryClient.invalidateQueries({
+      queryKey: ['work-items', projectId],
+      refetchType: 'active',
+    });
     queryClient.invalidateQueries({ queryKey: ['project-state-counts', projectId] });
     queryClient.invalidateQueries({ queryKey: ['project-overview', projectId] });
     queryClient.invalidateQueries({ queryKey: ['project-analytics-dist', projectId] });

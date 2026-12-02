@@ -47,7 +47,7 @@ export const ArchiveCard = React.memo(function ArchiveCard({
   return (
     <div
       key={projectId}
-      className="group relative flex flex-col rounded-lg border border-border bg-card/60 grayscale-30 hover:grayscale-0 overflow-hidden transition-all duration-200 hover:border-border min-w-0"
+      className="group relative flex flex-col rounded-lg border border-border bg-card/60 grayscale-30 hover:grayscale-0 overflow-hidden transition-colors duration-200 hover:border-border min-w-0"
     >
       {/* Banner */}
       <div className={cn('relative h-24 w-full bg-gradient-to-tr overflow-hidden', bannerClass)}>

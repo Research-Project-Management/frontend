@@ -97,8 +97,8 @@ export function useItemSelection(options: UseItemSelectionOptions = {}) {
   };
 }
 
-export function useProject({ projectId }: UseProjectOptions) {
-  const itemsQ = useInfiniteProjectItems(projectId);
+export function useProject({ projectId, params }: UseProjectOptions) {
+  const itemsQ = useInfiniteProjectItems(projectId, params);
   const detailsQ = useProjectDetails(projectId);
   const statesQ = useProjectStates(projectId);
   const labelsQ = useLabelsQuery(projectId, 'work_item');

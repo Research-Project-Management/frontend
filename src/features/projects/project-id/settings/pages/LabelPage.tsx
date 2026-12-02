@@ -1,7 +1,26 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useParams } from 'next/navigation';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  KeyboardSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragStartEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useProjectDetails } from '@/features/projects/shell/hooks/use-project';
 import dynamic from 'next/dynamic';
 import { Button } from '@/shared/components/ui/button';
@@ -29,15 +48,14 @@ const ConfirmDeleteDialog = dynamic(
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import { PageToolbar } from '@/shared/components/layout/PageToolbar';
 import {
   Tag,
   Search,
-  GripVertical,
   MoreHorizontal,
   Pencil,
   Trash2,
   Check,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
@@ -74,46 +92,31 @@ export type SubsystemTab = 'work_item' | 'library' | 'page';
 interface TabConfig {
   id: SubsystemTab;
   label: string;
-  singular: string;
-  description: string;
   emptyTitle: string;
   emptyDescription: string;
-  createPlaceholder: string;
 }
 
 const TAB_CONFIGS: Record<SubsystemTab, TabConfig> = {
   work_item: {
     id: 'work_item',
     label: 'Work Items',
-    singular: 'Work Item',
-    description:
-      'Manage taxonomy labels for tasks, bugs, features, and experiment runs.',
     emptyTitle: 'No work item labels yet',
     emptyDescription:
       'Create labels to categorize tasks, bug reports, and experiment runs for this project.',
-    createPlaceholder: 'e.g. Deep Learning, Optimization, Loss Function, HPC...',
   },
   library: {
     id: 'library',
     label: 'Library',
-    singular: 'Library',
-    description:
-      'Manage taxonomy labels and subject classification for scientific papers and citations.',
     emptyTitle: 'No library labels yet',
     emptyDescription:
       'Create labels to organize research papers, citations, and literature collections.',
-    createPlaceholder: 'e.g. Survey, Methodology, Review Article, Benchmark Dataset...',
   },
   page: {
     id: 'page',
     label: 'Pages',
-    singular: 'Page',
-    description:
-      'Manage versioning, review, and milestone labels for manuscripts and document chapters.',
     emptyTitle: 'No page labels yet',
     emptyDescription:
       'Create labels to tag manuscript drafts, publication chapters, and milestone revisions.',
-    createPlaceholder: 'e.g. Draft, Camera Ready, Peer Review, Final Revision...',
   },
 };
 
@@ -176,6 +179,96 @@ function EmptyStateIllustration({ className }: { className?: string }) {
   );
 }
 
+// ── Sortable Label Row (@dnd-kit/sortable) ───────────────────────────────
+
+interface SortableLabelRowProps {
+  label: Label;
+  canReorder: boolean;
+  onEdit: (label: Label) => void;
+  onDelete: (label: Label) => void;
+}
+
+function SortableLabelRow({
+  label,
+  canReorder,
+  onEdit,
+  onDelete,
+}: SortableLabelRowProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: label.id, disabled: !canReorder });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...(canReorder ? attributes : {})}
+      {...(canReorder ? listeners : {})}
+      className={cn(
+        'relative bg-background hover:bg-muted/40 px-4 py-2.5 min-h-10 flex items-center justify-between transition-colors group select-none',
+        canReorder && 'cursor-grab active:cursor-grabbing touch-none',
+        isDragging && 'opacity-30 bg-muted/40',
+      )}
+    >
+      <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
+        <Tag
+          className="size-3.5 shrink-0 fill-current"
+          style={{ color: label.color || '#ef4444' }}
+        />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0 flex-1">
+          <span className="text-13 font-medium text-foreground truncate">
+            {label.name}
+          </span>
+          {label.description && (
+            <span className="text-12 text-muted-foreground truncate hidden md:inline-block max-w-md">
+              {label.description}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            className="relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            aria-label="More label options"
+          >
+            <MoreHorizontal className="size-3.5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-36 p-1 shadow-overlay">
+          <DropdownMenuItem
+            onClick={() => onEdit(label)}
+            className="cursor-pointer gap-2 text-12 py-1.5 rounded-md"
+          >
+            <Pencil className="size-3.5 text-muted-foreground" />
+            <span>Edit label</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => onDelete(label)}
+            className="cursor-pointer gap-2 text-12 py-1.5 rounded-md text-destructive focus:text-destructive focus:bg-destructive/10"
+          >
+            <Trash2 className="size-3.5" />
+            <span>Delete label</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 // ── Inline Form Component (for Add & Edit) ───────────────────────────────
 
 interface LabelInlineFormProps {
@@ -193,7 +286,7 @@ function LabelInlineForm({
   initialName = '',
   initialColor = '#0c66e4',
   initialDescription = '',
-  placeholder = 'Label title...',
+  placeholder = 'Label name',
   submitLabel = 'Add',
   onSubmit,
   onCancel,
@@ -211,16 +304,17 @@ function LabelInlineForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 w-full">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full">
-        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+    <form onSubmit={handleSubmit} className="space-y-3 w-full">
+      {/* Row 1: Uniform 36px (h-9) Color Swatch + Label Name + Description */}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(220px,280px)_1fr] gap-2.5 w-full">
+        <div className="flex items-center gap-2.5 min-w-0">
           {/* Color Picker Popover */}
           <Popover open={isColorOpen} onOpenChange={setIsColorOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
                 aria-label="Choose label color"
-                className="relative size-8 rounded-md border border-input bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                className="relative size-9 rounded-md border border-border bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                 title="Choose color"
               >
                 <span
@@ -256,7 +350,7 @@ function LabelInlineForm({
             </PopoverContent>
           </Popover>
 
-          {/* Title Input */}
+          {/* Name Input (36px h-9 per DESIGN.md) */}
           <Input
             autoFocus
             aria-label="Label name"
@@ -270,49 +364,48 @@ function LabelInlineForm({
               }
             }}
             maxLength={255}
-            className="flex-1 min-w-0 h-8 text-13 bg-background border-input rounded-md px-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex-1 min-w-0 h-9 text-13 bg-background border-border rounded-md px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 shrink-0">
-          {/* Cancel Button */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            className="relative h-8 px-3 text-12 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-          >
-            Cancel
-          </Button>
-
-          {/* Submit Button */}
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!name.trim() || isSubmitting}
-            className="relative h-8 px-3.5 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-          >
-            {submitLabel}
-          </Button>
-        </div>
+        {/* Description Input (upgraded from tiny h-7 text-12 to standard h-9 text-13) */}
+        <Input
+          aria-label="Label description"
+          placeholder="Description (optional)"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          }}
+          maxLength={500}
+          className="w-full min-w-0 h-9 text-13 bg-background border-border rounded-md px-3 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
       </div>
 
-      {/* Description Input */}
-      <Input
-        aria-label="Label description"
-        placeholder="Guidelines or description for using this label (optional)..."
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            onCancel();
-          }
-        }}
-        maxLength={500}
-        className="w-full h-7 text-12 bg-background/50 border-input/70 rounded-md px-2.5 text-muted-foreground focus:text-foreground"
-      />
+      {/* Row 2: Bottom-Right Form Actions (Cancel + Add / Save) */}
+      <div className="flex items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onCancel}
+          className="relative h-8 px-3 text-12 font-medium rounded-md border-border bg-background hover:bg-muted text-foreground cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+        >
+          Cancel
+        </Button>
+
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!name.trim() || isSubmitting}
+          className="relative h-8 px-3.5 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+        >
+          {submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -345,9 +438,19 @@ export default function LabelPage() {
   // Delete State
   const [deletingLabel, setDeletingLabel] = useState<Label | null>(null);
 
-  // Drag-and-drop reorder state
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [localLabels, setLocalLabels] = useState<Label[] | null>(null);
+  // Collapsible search state
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const isSearching = isSearchExpanded || Boolean(searchQuery);
+
+  // Drag-and-drop reorder state (@dnd-kit/sortable)
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
 
   // Filter labels for active tab
   const tabLabels = useMemo(() => {
@@ -357,14 +460,13 @@ export default function LabelPage() {
     });
   }, [allLabels, activeTab]);
 
-  // Sync local labels with server tabLabels when not actively dragging
-  const labelsToDisplay = localLabels !== null ? localLabels : tabLabels;
+  const canReorder = !searchQuery.trim() && tabLabels.length > 1;
 
   const filteredLabels = useMemo(() => {
-    if (!searchQuery.trim()) return labelsToDisplay;
+    if (!searchQuery.trim()) return tabLabels;
     const q = searchQuery.toLowerCase().trim();
-    return labelsToDisplay.filter((l) => l.name.toLowerCase().includes(q));
-  }, [labelsToDisplay, searchQuery]);
+    return tabLabels.filter((l) => l.name.toLowerCase().includes(q));
+  }, [tabLabels, searchQuery]);
 
   // ── Tab Switching Handler ────────────────────────────────────────────────
   const handleTabChange = (tab: SubsystemTab) => {
@@ -372,7 +474,8 @@ export default function LabelPage() {
     setIsCreating(false);
     setEditingLabelId(null);
     setSearchQuery('');
-    setLocalLabels(null);
+    setIsSearchExpanded(false);
+    setActiveDragId(null);
   };
 
   // ── Actions ─────────────────────────────────────────────────────────────
@@ -446,40 +549,43 @@ export default function LabelPage() {
     setDeletingLabel(null);
   };
 
-  // ── Drag & Drop Reordering ──────────────────────────────────────────────
+  // ── Drag & Drop Reordering (@dnd-kit/sortable) ──────────────────────────
 
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
+  const activeDragLabel = useMemo(
+    () => (activeDragId ? tabLabels.find((l) => l.id === activeDragId) ?? null : null),
+    [activeDragId, tabLabels],
+  );
+
+  const handleDndStart = (event: DragStartEvent) => {
+    if (!canReorder) return;
+    setActiveDragId(String(event.active.id));
   };
 
-  const handleDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    if (draggedIndex === null || draggedIndex === index) return;
+  const handleDndEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveDragId(null);
 
-    const currentList = [...labelsToDisplay];
-    const item = currentList[draggedIndex];
-    currentList.splice(draggedIndex, 1);
-    currentList.splice(index, 0, item);
+    if (!canReorder || !over || active.id === over.id) return;
 
-    setDraggedIndex(index);
-    setLocalLabels(currentList);
-  };
+    const oldIndex = tabLabels.findIndex((l) => l.id === String(active.id));
+    const newIndex = tabLabels.findIndex((l) => l.id === String(over.id));
+    if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
 
-  const handleDragEnd = async () => {
-    if (localLabels) {
-      const itemsToReorder = localLabels.map((l, idx) => ({
-        id: l.id,
-        sortOrder: idx,
-      }));
-      try {
-        await reorderMutation.mutateAsync(itemsToReorder);
-      } catch (_err) {
-        /* handled by mutation onError */
-      }
-      setLocalLabels(null);
+    const nextList = arrayMove(tabLabels, oldIndex, newIndex);
+    const itemsToReorder = nextList.map((l, idx) => ({
+      id: l.id,
+      sortOrder: idx,
+    }));
+
+    try {
+      await reorderMutation.mutateAsync(itemsToReorder);
+    } catch (_err) {
+      /* handled by mutation onError */
     }
-    setDraggedIndex(null);
+  };
+
+  const handleDndCancel = () => {
+    setActiveDragId(null);
   };
 
   // ── Loading & Error States ──────────────────────────────────────────────
@@ -523,45 +629,99 @@ export default function LabelPage() {
     <PageLayout>
       <PageHeader title="Labels" icon={Tag} />
       <PageContent maxWidth="lg">
-        <div className="space-y-5">
-          {/* ── 3 Subsystem Tabs: Work Items | Library | Pages ── */}
-          <div className="flex items-center gap-1.5 border-b border-border pb-3">
-            {(['work_item', 'library', 'page'] as const).map((tabKey) => {
-              const config = TAB_CONFIGS[tabKey];
-              const isActive = activeTab === tabKey;
-              return (
-                <button
-                  key={tabKey}
-                  type="button"
-                  onClick={() => handleTabChange(tabKey)}
-                  className={cn(
-                    "inline-flex items-center px-3.5 py-1.5 rounded-lg text-13 font-medium transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                    isActive
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                  )}
-                >
-                  <span>{config.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="space-y-4">
+          {/* ── Neutral White/Gray Tab Bar + Collapsible Search + Add Label ── */}
+          <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {(['work_item', 'library', 'page'] as const).map((tabKey) => {
+                const config = TAB_CONFIGS[tabKey];
+                const isActive = activeTab === tabKey;
+                return (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    onClick={() => handleTabChange(tabKey)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'inline-flex h-8 items-center gap-2 rounded-md px-3 text-13 font-medium transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0',
+                      isActive
+                        ? 'bg-muted text-foreground'
+                        : 'bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                    )}
+                  >
+                    <span>{config.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* ── Toolbar: Search & Add Label Button ── */}
-          <PageToolbar
-            left={
-              <div className="relative w-full sm:w-64">
-                <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground shrink-0" />
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                role="search"
+                tabIndex={isSearching ? -1 : 0}
+                aria-label="Search labels"
+                className={cn(
+                  'flex items-center transition-[width,background-color,border-color] duration-150 ease-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none shrink-0',
+                  isSearching
+                    ? 'relative w-48 sm:w-56 border border-border bg-background'
+                    : 'relative w-8 hover:bg-muted cursor-pointer',
+                )}
+                onClick={() => {
+                  if (!isSearchExpanded) {
+                    setIsSearchExpanded(true);
+                    window.setTimeout(() => searchInputRef.current?.focus(), 50);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (!isSearchExpanded && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setIsSearchExpanded(true);
+                    window.setTimeout(() => searchInputRef.current?.focus(), 50);
+                  }
+                }}
+              >
+                <Search
+                  className={cn(
+                    'absolute top-1/2 -translate-y-1/2 size-3.5 transition-[left,transform,color] duration-150 ease-out z-10 text-muted-foreground shrink-0',
+                    isSearching
+                      ? 'left-2.5 translate-x-0'
+                      : 'left-1/2 -translate-x-1/2 group-hover:text-foreground',
+                  )}
+                />
                 <Input
-                  aria-label={`Search ${currentTabConfig.label.toLowerCase()} labels`}
-                  placeholder={`Search ${currentTabConfig.label.toLowerCase()} labels...`}
+                  ref={searchInputRef}
+                  aria-label="Search labels"
+                  placeholder="Search labels..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-8 pl-8 text-13 rounded-md border-border bg-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  onBlur={() => !searchQuery && setIsSearchExpanded(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setIsSearchExpanded(false);
+                      setSearchQuery('');
+                    }
+                  }}
+                  className={cn(
+                    'h-full text-13 py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground transition-opacity duration-150 pl-8 pr-8 text-foreground',
+                    isSearching ? 'opacity-100' : 'opacity-0 pointer-events-none',
+                  )}
                 />
+                {isSearching && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchQuery('');
+                      setIsSearchExpanded(false);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm cursor-pointer transition-colors"
+                  >
+                    <X className="size-3.5 shrink-0" />
+                  </button>
+                )}
               </div>
-            }
-            right={
+
               <Button
                 type="button"
                 size="sm"
@@ -569,12 +729,12 @@ export default function LabelPage() {
                   setIsCreating(true);
                   setEditingLabelId(null);
                 }}
-                className="relative h-8 px-3 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
+                className="relative h-8 px-3 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 Add label
               </Button>
-            }
-          />
+            </div>
+          </div>
 
           {/* ── Main Content Area ── */}
           {!hasLabels && !isCreating ? (
@@ -587,13 +747,6 @@ export default function LabelPage() {
               <p className="text-13 text-muted-foreground mt-1.5 max-w-sm leading-normal">
                 {currentTabConfig.emptyDescription}
               </p>
-              <Button
-                type="button"
-                onClick={() => setIsCreating(true)}
-                className="relative mt-4 h-8 px-3.5 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-              >
-                Create your first {currentTabConfig.singular.toLowerCase()} label
-              </Button>
             </div>
           ) : !hasLabels && isCreating ? (
             /* ── Inline Form when creating first label ── */
@@ -601,7 +754,7 @@ export default function LabelPage() {
               <LabelInlineForm
                 initialName=""
                 initialColor="#0c66e4"
-                placeholder={`Label name (${currentTabConfig.createPlaceholder})`}
+                placeholder="Label name"
                 submitLabel="Add"
                 onSubmit={handleCreateLabel}
                 onCancel={() => setIsCreating(false)}
@@ -609,15 +762,14 @@ export default function LabelPage() {
               />
             </div>
           ) : (
-            /* ── Labels List ── */
-            <div className="rounded-lg border border-border bg-background p-3 sm:p-4 space-y-2">
-              {/* If user clicked "Add label" while labels exist, show inline form at top */}
+            /* ── Single Flat Border Labels List (No Double-Border Nesting) ── */
+            <div className="rounded-lg border border-border bg-background divide-y divide-border overflow-hidden">
               {isCreating && (
-                <div className="rounded-md border border-border/70 bg-background p-2.5 px-3.5 mb-2">
+                <div className="p-3 sm:px-4 bg-muted/15">
                   <LabelInlineForm
                     initialName=""
                     initialColor="#0c66e4"
-                    placeholder={`Label name (${currentTabConfig.createPlaceholder})`}
+                    placeholder="Label name"
                     submitLabel="Add"
                     onSubmit={handleCreateLabel}
                     onCancel={() => setIsCreating(false)}
@@ -626,105 +778,72 @@ export default function LabelPage() {
                 </div>
               )}
 
-              {/* Filtered labels list */}
               {filteredLabels.length === 0 ? (
-                <div className="py-8 text-center text-13 text-muted-foreground">
+                <div className="py-10 text-center text-13 text-muted-foreground">
                   No labels matching &ldquo;{searchQuery}&rdquo;
                 </div>
               ) : (
-                filteredLabels.map((label, index) =>
-                  editingLabelId === label.id ? (
-                    /* Inline Edit Row */
-                    <div
-                      key={label.id}
-                      className="rounded-md border border-border/80 bg-background p-2.5 px-3.5"
-                    >
-                      <LabelInlineForm
-                        initialName={label.name}
-                        initialColor={label.color || '#ef4444'}
-                        initialDescription={label.description || ''}
-                        placeholder={`Label name (${currentTabConfig.createPlaceholder})`}
-                        submitLabel="Save"
-                        onSubmit={(name, color, description) =>
-                          handleUpdateLabel(label.id, name, color, description)
-                        }
-                        onCancel={() => setEditingLabelId(null)}
-                        isSubmitting={updateMutation.isPending}
-                      />
-                    </div>
-                  ) : (
-                    /* Normal Label Item Row */
-                    <div
-                      key={label.id}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, index)}
-                      onDragOver={(e) => handleDragOver(e, index)}
-                      onDragEnd={handleDragEnd}
-                      className={cn(
-                        "rounded-md border border-border/70 bg-background hover:bg-muted/20 px-3.5 py-2 min-h-10 flex items-center justify-between transition-colors group select-none",
-                        draggedIndex === index && "opacity-50 border-dashed"
-                      )}
-                    >
-                      {/* Left: Grip Handle + Filled Tag Icon + Label Title + Description */}
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
-                        <button
-                          type="button"
-                          className="relative size-6 flex items-center justify-center -ml-1 text-muted-foreground/40 group-hover:text-muted-foreground cursor-grab active:cursor-grabbing shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded before:absolute before:-inset-1 md:before:hidden"
-                          aria-label="Reorder label"
-                        >
-                          <GripVertical className="size-4" />
-                        </button>
-                        <Tag
-                          className="size-4 shrink-0 fill-current"
-                          style={{ color: label.color || '#ef4444' }}
-                        />
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0 flex-1">
-                          <span className="text-13 font-medium text-foreground truncate">
-                            {label.name}
-                          </span>
-                          {label.description && (
-                            <span className="text-12 text-muted-foreground truncate hidden md:inline-block max-w-sm">
-                              {label.description}
-                            </span>
-                          )}
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragStart={handleDndStart}
+                  onDragEnd={(e) => void handleDndEnd(e)}
+                  onDragCancel={handleDndCancel}
+                >
+                  <SortableContext
+                    items={filteredLabels.map((l) => l.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {filteredLabels.map((label) =>
+                      editingLabelId === label.id ? (
+                        <div key={label.id} className="p-3 sm:px-4 bg-muted/15">
+                          <LabelInlineForm
+                            initialName={label.name}
+                            initialColor={label.color || '#ef4444'}
+                            initialDescription={label.description || ''}
+                            placeholder="Label name"
+                            submitLabel="Save"
+                            onSubmit={(name, color, description) =>
+                              handleUpdateLabel(label.id, name, color, description)
+                            }
+                            onCancel={() => setEditingLabelId(null)}
+                            isSubmitting={updateMutation.isPending}
+                          />
                         </div>
-                      </div>
+                      ) : (
+                        <SortableLabelRow
+                          key={label.id}
+                          label={label}
+                          canReorder={canReorder}
+                          onEdit={(lbl) => {
+                            setEditingLabelId(lbl.id);
+                            setIsCreating(false);
+                          }}
+                          onDelete={setDeletingLabel}
+                        />
+                      ),
+                    )}
+                  </SortableContext>
 
-                      {/* Right: Three Dots Action Menu */}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            className="relative size-7 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-                            title="More options"
-                            aria-label="More label options"
-                          >
-                            <MoreHorizontal className="size-4" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-36 p-1 shadow-overlay">
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setEditingLabelId(label.id);
-                              setIsCreating(false);
-                            }}
-                            className="cursor-pointer gap-2 text-12 py-1.5"
-                          >
-                            <Pencil className="size-3.5 text-muted-foreground" />
-                            <span>Edit label</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setDeletingLabel(label)}
-                            className="cursor-pointer gap-2 text-12 py-1.5 text-destructive focus:text-destructive focus:bg-muted"
-                          >
-                            <Trash2 className="size-3.5 text-destructive" />
-                            <span>Delete label</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  )
-                )
+                  <DragOverlay dropAnimation={null}>
+                    {activeDragLabel ? (
+                      <div className="rounded-md border border-primary/40 bg-background px-4 py-2.5 min-h-10 flex items-center gap-2.5 shadow-overlay cursor-grabbing">
+                        <Tag
+                          className="size-3.5 shrink-0 fill-current"
+                          style={{ color: activeDragLabel.color || '#ef4444' }}
+                        />
+                        <span className="text-13 font-medium text-foreground truncate">
+                          {activeDragLabel.name}
+                        </span>
+                        {activeDragLabel.description && (
+                          <span className="text-12 text-muted-foreground truncate hidden md:inline-block max-w-md">
+                            {activeDragLabel.description}
+                          </span>
+                        )}
+                      </div>
+                    ) : null}
+                  </DragOverlay>
+                </DndContext>
               )}
             </div>
           )}

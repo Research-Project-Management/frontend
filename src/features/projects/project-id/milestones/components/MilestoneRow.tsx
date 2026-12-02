@@ -150,7 +150,7 @@ export function MilestoneRow({
           <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden shrink-0">
             <div
               className={cn(
-                'h-full transition-all duration-200',
+                'h-full transition-colors duration-200',
                 isCompleted || completionPercentage === 100
                   ? 'bg-success'
                   : 'bg-warning',

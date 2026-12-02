@@ -6,55 +6,31 @@ import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialo
 
 interface GeneralDangerProps {
   projectName: string;
-  isArchived: boolean;
-  onToggleArchive: () => void;
   onDeleteProject: () => void;
   isDeleting?: boolean;
 }
 
 export function GeneralDanger({
   projectName,
-  isArchived,
-  onToggleArchive,
   onDeleteProject,
   isDeleting,
 }: GeneralDangerProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
 
   return (
-    <div className="pt-6">
-      {/* Container Card with Divider */}
-      <div className="rounded-lg border border-border bg-background divide-y divide-border/60 overflow-hidden shadow-none">
-        {/* Row 1: Archive */}
-        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1 max-w-xl">
-            <h4 className="text-13 font-semibold text-foreground">Archive</h4>
-            <p className="text-12 text-muted-foreground leading-relaxed">
-              Archiving a project will unlist your project from your side navigation although you will still be able to access it from your projects page. You can restore the project or delete it whenever you want.
-            </p>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setArchiveOpen(true)}
-            className="relative h-8 px-3.5 rounded-md border-border bg-background hover:bg-muted text-12 font-medium text-foreground shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-          >
-            {isArchived ? 'Restore' : 'Archive'}
-          </Button>
-        </div>
-
-        {/* Row 2: Delete */}
+    <div className="pt-2">
+      <div className="rounded-lg border border-border bg-background overflow-hidden shadow-none">
+        {/* Delete */}
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-xl">
             <h4 className="text-13 font-semibold text-foreground">Delete</h4>
             <p className="text-12 text-muted-foreground leading-relaxed">
-              When deleting a project, all of the data and resources within that project will be permanently removed and cannot be recovered.
+              Permanently remove this project and all of its work items, pages, and files. This action cannot be undone.
             </p>
           </div>
 
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => setDeleteOpen(true)}
@@ -66,27 +42,7 @@ export function GeneralDanger({
         </div>
       </div>
 
-      {/* Archive Modal */}
-      {archiveOpen && (
-        <ConfirmDeleteDialog
-          open={archiveOpen}
-          onOpenChange={(open) => !open && setArchiveOpen(false)}
-          onConfirm={() => {
-            onToggleArchive();
-            setArchiveOpen(false);
-          }}
-          title={isArchived ? 'Restore project' : 'Archive project'}
-          description={
-            isArchived
-              ? `Are you sure you want to restore "${projectName}" back to the active sidebar?`
-              : `Are you sure you want to archive "${projectName}"? It will be unlisted from your active side navigation.`
-          }
-          confirmLabel={isArchived ? 'Restore' : 'Archive'}
-          cancelLabel="Cancel"
-        />
-      )}
-
-      {/* Delete Modal */}
+      {/* Delete Confirmation Modal */}
       {deleteOpen && (
         <ConfirmDeleteDialog
           open={deleteOpen}
@@ -96,8 +52,8 @@ export function GeneralDanger({
             setDeleteOpen(false);
           }}
           title="Delete project"
-          description={`Are you absolutely sure you want to delete "${projectName}"? This action cannot be undone and will permanently remove all work items and resources.`}
-          confirmLabel="Delete permanently"
+          description={`Permanently delete "${projectName}"? All work items, pages, and files in this project will be removed and cannot be recovered.`}
+          confirmLabel="Delete"
           cancelLabel="Cancel"
           isLoading={isDeleting}
         />

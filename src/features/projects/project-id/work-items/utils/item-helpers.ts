@@ -1,7 +1,7 @@
-import type { Column, State, StateGroup, Item } from "@/features/projects/project-id/work-items/types/item.types";
+import type { Column, StateGroup, Item } from "@/features/projects/project-id/work-items/types/item.types";
 import { STATE_GROUPS } from "@/features/projects/project-id/work-items/types/item.types";
 import { parseDateOnly } from "./cpm";
-import { resolveColumnId, resolveStateId, resolveStateTitle, inferStateGroup } from "./item-state";
+import { resolveColumnId, inferStateGroup } from "./item-state";
 
 export const ItemHelpers = {
   getInitials: (name?: string): string => {

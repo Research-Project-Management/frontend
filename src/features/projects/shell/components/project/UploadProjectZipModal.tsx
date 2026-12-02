@@ -198,7 +198,7 @@ export function UploadProjectZipModal({
 
               <div className="w-full bg-muted rounded-full h-2 overflow-hidden border border-border/50 mt-2">
                 <div
-                  className="bg-primary h-full transition-all duration-300 rounded-full"
+                  className="bg-primary h-full transition-colors duration-300 rounded-full"
                   style={{ width: `${Math.max(15, percentProgress)}%` }}
                 />
               </div>
@@ -217,7 +217,7 @@ export function UploadProjectZipModal({
                 }}
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  'border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center transition-all cursor-pointer select-none',
+                  'border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center transition-colors cursor-pointer select-none',
                   isDraggingOver
                     ? 'border-primary bg-primary/5 scale-[0.99]'
                     : 'border-border hover:border-primary/50 hover:bg-muted/30 bg-muted/10',

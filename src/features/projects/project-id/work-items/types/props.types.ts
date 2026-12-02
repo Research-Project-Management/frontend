@@ -282,8 +282,11 @@ export interface ViewContainerProps {
   isArchivedEmpty: boolean;
   isProjectEmpty: boolean;
   hasActiveFilters?: boolean;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  onLoadMore?: () => void;
   onClearAllFilters?: () => void;
-  onDisableArchived: () => void;
+  onDisableArchived?: () => void;
   onCreateItemFromEmpty: () => void;
   isReadOnly?: boolean;
   projectId: string;
@@ -429,6 +432,7 @@ export interface UseRealtimeItemsOptions {
 
 export interface UseProjectOptions {
   projectId: string;
+  params?: Record<string, string | string[] | number | boolean | undefined>;
 }
 
 // CPM Analysis Types

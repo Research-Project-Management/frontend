@@ -8,7 +8,6 @@ import type {
   Priority,
   Label,
 } from '@/features/projects/project-id/work-items/types/item.types';
-import { DEFAULT_STATES } from '@/features/projects/project-id/work-items/types/item.types';
 import { normalizeStates, resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
 
 // Re-export all sub-hooks and schemas
@@ -17,7 +16,7 @@ export * from './use-crud';
 export * from './use-form';
 
 import {
-  useProjectItems,
+  useInfiniteProjectItems,
   useProjectDetails,
   useProjectStates,
   useLabelsQuery,
@@ -99,7 +98,7 @@ export function useItemSelection(options: UseItemSelectionOptions = {}) {
 }
 
 export function useProject({ projectId }: UseProjectOptions) {
-  const itemsQ = useProjectItems(projectId);
+  const itemsQ = useInfiniteProjectItems(projectId);
   const detailsQ = useProjectDetails(projectId);
   const statesQ = useProjectStates(projectId);
   const labelsQ = useLabelsQuery(projectId, 'work_item');
@@ -112,10 +111,7 @@ export function useProject({ projectId }: UseProjectOptions) {
   const reorderMut = useReorderItem();
   const subItemMut = useCreateSubItem();
 
-  const items = useMemo(() => {
-    if (Array.isArray(itemsQ.data)) return itemsQ.data as Item[];
-    return itemsQ.data?.items ?? itemsQ.data?.workItems ?? [];
-  }, [itemsQ.data]);
+  const items = itemsQ.items;
   const project = useMemo(() => {
     const projectData = detailsQ.data;
     if (!projectData) return undefined;
@@ -127,13 +123,9 @@ export function useProject({ projectId }: UseProjectOptions) {
     if (Array.isArray(statesQ.data) && statesQ.data.length > 0) {
       return normalizeStates(statesQ.data);
     }
-    const rawCols = !Array.isArray(itemsQ.data)
-      ? (itemsQ.data?.columns || (itemsQ.data as { states?: unknown[] } | undefined)?.states)
-      : undefined;
-    if (Array.isArray(rawCols) && rawCols.length > 0) return normalizeStates(rawCols);
     if (Array.isArray(projectColumns) && projectColumns.length > 0) return normalizeStates(projectColumns);
-    return [...DEFAULT_STATES];
-  }, [statesQ.data, itemsQ.data, projectColumns]);
+    return [];
+  }, [statesQ.data, projectColumns]);
   const members = useMemo(() => (project?.members ?? []) as ProjectMember[], [project?.members]);
   const labels = useMemo(() => (labelsQ.data ?? []) as Label[], [labelsQ.data]);
 
@@ -170,8 +162,10 @@ export function useProject({ projectId }: UseProjectOptions) {
       isSaving,
       isDeleting,
       isBulkUpdating,
+      hasNextPage: itemsQ.hasNextPage,
+      isFetchingNextPage: itemsQ.isFetchingNextPage,
     }),
-    [items, columns, project, members, labels, labelMap, isLoading, isError, isSaving, isDeleting, isBulkUpdating, error]
+    [items, columns, project, members, labels, labelMap, isLoading, isError, isSaving, isDeleting, isBulkUpdating, error, itemsQ.hasNextPage, itemsQ.isFetchingNextPage]
   );
 
   const createMutAsync = createMut.mutateAsync;
@@ -299,6 +293,7 @@ export function useProject({ projectId }: UseProjectOptions) {
       reorderWorkItem: reorderAction,
       createSubWorkItem: createSubItemAction,
       assignItemsToDate: assignItemsToDateAction,
+      fetchNextPage: itemsQ.fetchNextPage,
     }),
     [
       createAction,
@@ -311,6 +306,7 @@ export function useProject({ projectId }: UseProjectOptions) {
       bulkAction,
       refetchAction,
       assignItemsToDateAction,
+      itemsQ.fetchNextPage,
     ]
   );
 

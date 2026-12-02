@@ -214,20 +214,13 @@ export const TimelineRowList = memo(function TimelineRowList({
                     !isSubItem && <span className="w-3 shrink-0" />
                   )}
 
-                  <StatusIcon
-                    title={statusTitle}
-                    group={statusGroup}
-                    color={statusColor}
-                    className="size-3.5 shrink-0"
-                  />
-
                   <span className="hidden sm:inline font-mono text-11 text-muted-foreground font-normal shrink-0 tabular-nums">
                     {identifier}
                   </span>
 
                   <span
                     className={cn(
-                      'truncate text-13 text-foreground',
+                      'truncate text-13 text-foreground no-underline hover:no-underline',
                       hasChildren ? 'font-medium' : 'font-normal'
                     )}
                   >

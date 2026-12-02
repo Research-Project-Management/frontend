@@ -159,8 +159,6 @@ export function CreateModal({
   } = workItemForm;
 
   // Reactive field values via useWatch
-  const title = useWatch({ control, name: 'title' }) ?? '';
-  const description = useWatch({ control, name: 'description' }) ?? '';
   const columnId = useWatch({ control, name: 'columnId' }) ?? defaultColumnId;
   const priority = useWatch({ control, name: 'priority' }) ?? 'none';
   const dueDate = useWatch({ control, name: 'dueDate' }) ?? '';

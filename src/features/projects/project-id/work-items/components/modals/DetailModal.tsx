@@ -20,25 +20,17 @@ import { Input } from '@/shared/components/ui/input';
 import { Progress } from '@/shared/components/ui/progress';
 import { Textarea } from '@/shared/components/ui/textarea';
 import {
+  AlignLeft,
+  Calendar,
+  ListTodo,
   MoreHorizontal,
+  Tag,
+  Users,
   X,
-  Copy,
-  Trash2,
-  UserMinus,
-  UserPlus,
-  GitBranch,
-  Check,
   ArrowUpRight,
-  Archive,
-  ArchiveRestore,
-  Bell,
-  BellOff,
-  Flag,
   Link2,
-  Loader2,
   Plus,
   Paperclip,
-  ListTree,
   Network,
   FileText,
   BookOpen,
@@ -77,8 +69,6 @@ import {
   useDeleteItem,
   useActivityLogs,
   useLabelsQuery,
-  useSubscribeItemMutation,
-  useUnsubscribeItemMutation,
 } from '@/features/projects/project-id/work-items/hooks/use-work-item';
 import {
   useItemAttachments,
@@ -93,12 +83,13 @@ import { useArchiveItem, useRestoreItem } from '@/features/projects/project-id/w
 
 import { Activities } from './Activities';
 import { Attachments, type AttachCenterData } from './Attachments';
+import { DetailModalHeader } from './DetailModalHeader';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
-import { MemberPicker } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
+import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
-import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
-import { PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
-import { ParentPicker } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
+import { RangeDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
+import { PriorityIcon, PriorityPicker } from '@/features/projects/project-id/work-items/components/pickers/PriorityPicker';
+import { ParentPicker, ParentHierarchyIcon } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
 import { useMilestonesQuery } from '@/features/projects/project-id/milestones/hooks/use-milestones';
 import { Relations } from './Relations';
 import {
@@ -170,8 +161,6 @@ export function DetailModal({
   const [parentId, setParentId] = useState<string | null>(card?.parentId || null);
   const [commentText, setCommentText] = useState('');
   const [isAutosaving, setIsAutosaving] = useState(false);
-  const [copiedIdentifier, setCopiedIdentifier] = useState(false);
-  const [copiedGit, setCopiedGit] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const titleTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -206,15 +195,11 @@ export function DetailModal({
   const [openPriorityPopover, setOpenPriorityPopover] = useState(false);
   const [openMemberPopover, setOpenMemberPopover] = useState(false);
   const [openLabelPopover, setOpenLabelPopover] = useState(false);
-  const [openStartDatePopover, setOpenStartDatePopover] = useState(false);
-  const [openDueDatePopover, setOpenDueDatePopover] = useState(false);
+  const [openDatePopover, setOpenDatePopover] = useState(false);
   const [openParentPopover, setOpenParentPopover] = useState(false);
 
   const workItemId = card?.id || null;
   const currentUserId = currentUser?.id || null;
-  const isCurrentUserAssignee = Boolean(
-    currentUserId && (assigneeId === currentUserId || assigneeIds.includes(currentUserId)),
-  );
   const canComment = Boolean(workItemId);
 
   const { data: itemComments = [] } = useComments(open && workItemId ? workItemId : '');
@@ -237,15 +222,12 @@ export function DetailModal({
   const removeRelationMutation = useRemoveRelationMutation();
   const archiveItemMutation = useArchiveItem();
   const restoreItemMutation = useRestoreItem();
-  const subscribeMutation = useSubscribeItemMutation();
-  const unsubscribeMutation = useUnsubscribeItemMutation();
 
   const rawCard = card as
     | (Item & {
         archivedAt?: string | null;
         creator?: { name?: string };
         createdByName?: string;
-        subscribers?: string[];
         completedAt?: string;
         parentWorkItem?: Partial<Item> & { id?: string; title?: string; identifier?: string };
       })
@@ -254,12 +236,6 @@ export function DetailModal({
 
   const isArchived = Boolean(rawCard?.archivedAt);
   const preservedTimeSpent = typeof card?.timeSpent === 'number' ? card.timeSpent : null;
-
-  const subscriberList = useMemo(() => {
-    const raw = rawCard?.subscriberIds || rawCard?.subscribers;
-    return Array.isArray(raw) ? raw : [];
-  }, [rawCard]);
-  const isSubscribed = Boolean(currentUserId && subscriberList.includes(currentUserId));
 
   const authorName =
     rawCard?.author?.name ||
@@ -381,29 +357,14 @@ export function DetailModal({
     setOpenRelationModal(false);
     setAttachDialogType(null);
 
-    initialSnapshotRef.current = ItemHelpers.createSnapshot({
-      title: card?.title || '',
-      content: card?.description || card?.content || '',
-      columnId: card?.columnId || firstColumnId,
-      relations: card?.relations || [],
-      priority: card?.priority || 'none',
-      dueDate: card?.dueDate || '',
-      startDate: card?.startDate || '',
-      labels: Array.isArray(card?.labels)
-        ? ItemHelpers.uniqueLabels(
-            card.labels as (string | { id?: string; name?: string; color?: string; [key: string]: unknown })[],
-          )
-        : [],
-      assigneeId: effectiveAssigneeIds[0] ?? null,
-      assigneeIds: effectiveAssigneeIds,
-      parentId: card?.parentId ?? null,
-      completed: card?.completed || false,
-      attachments: normalizeAttachments(card?.attachments),
-      timeSpent: preservedTimeSpent,
+    const initialTextSig = JSON.stringify({
+      title: (card?.title || '').trim(),
+      description: (card?.description || card?.content || '').trim(),
     });
-    autosaveSignatureRef.current = initialSnapshotRef.current;
+    initialSnapshotRef.current = initialTextSig;
+    autosaveSignatureRef.current = initialTextSig;
     autosaveReadyRef.current = false;
-  }, [open, card, firstColumnId, preservedTimeSpent]);
+  }, [open, card, firstColumnId]);
 
   useEffect(() => {
     if (!open || !card || card.id !== prevCardIdRef.current) return;
@@ -469,7 +430,6 @@ export function DetailModal({
       assigneeId: assigneeIds[0] ?? assigneeId ?? null,
       assigneeIds,
       completed,
-      attachments,
       parentId: parentId ?? null,
       timeSpent: preservedTimeSpent,
     };
@@ -486,15 +446,28 @@ export function DetailModal({
     assigneeId,
     assigneeIds,
     completed,
-    attachments,
     parentId,
     preservedTimeSpent,
   ]);
 
-  const hasUnsavedChanges = useMemo(() => {
+  const textPayload = useMemo(
+    () => ({
+      title: title.trim(),
+      content: description.trim(),
+      description: description.trim(),
+    }),
+    [title, description],
+  );
+
+  const textSnapshot = useMemo(
+    () => JSON.stringify({ title: textPayload.title, description: textPayload.description }),
+    [textPayload.title, textPayload.description],
+  );
+
+  const hasUnsavedTextChanges = useMemo(() => {
     if (!open) return false;
-    return ItemHelpers.createSnapshot(currentPayload) !== initialSnapshotRef.current;
-  }, [open, currentPayload]);
+    return textSnapshot !== initialSnapshotRef.current;
+  }, [open, textSnapshot]);
 
   const safeSave = useCallback(
     (payload: ItemMutationInput, explicitItemId?: string) => {
@@ -509,17 +482,19 @@ export function DetailModal({
   const latestSaveContextRef = useRef({
     workItemId,
     isReadOnly,
-    hasUnsavedChanges,
-    currentPayload,
+    hasUnsavedTextChanges,
+    textPayload,
+    textSnapshot,
   });
   useEffect(() => {
     latestSaveContextRef.current = {
       workItemId,
       isReadOnly,
-      hasUnsavedChanges,
-      currentPayload,
+      hasUnsavedTextChanges,
+      textPayload,
+      textSnapshot,
     };
-  }, [workItemId, isReadOnly, hasUnsavedChanges, currentPayload]);
+  }, [workItemId, isReadOnly, hasUnsavedTextChanges, textPayload, textSnapshot]);
 
   const flushPendingSave = useCallback(() => {
     if (autosaveTimerRef.current) {
@@ -527,20 +502,15 @@ export function DetailModal({
       autosaveTimerRef.current = null;
     }
     const ctx = latestSaveContextRef.current;
-    if (!ctx.workItemId || ctx.isReadOnly || !ctx.hasUnsavedChanges) {
-      setIsAutosaving(false);
+    if (!ctx.workItemId || ctx.isReadOnly || !ctx.hasUnsavedTextChanges) {
       return;
     }
-    const payloadSnapshot = ItemHelpers.createSnapshot(ctx.currentPayload);
-    if (payloadSnapshot === autosaveSignatureRef.current || !ctx.currentPayload.title?.trim()) {
-      setIsAutosaving(false);
+    if (ctx.textSnapshot === autosaveSignatureRef.current || !ctx.textPayload.title) {
       return;
     }
-    autosaveSignatureRef.current = payloadSnapshot;
-    initialSnapshotRef.current = payloadSnapshot;
-    const { relations: _relations, attachments: _attachments, ...fieldPayload } = ctx.currentPayload;
-    onSave(fieldPayload, ctx.workItemId);
-    setIsAutosaving(false);
+    autosaveSignatureRef.current = ctx.textSnapshot;
+    initialSnapshotRef.current = ctx.textSnapshot;
+    onSave(ctx.textPayload, ctx.workItemId);
   }, [onSave]);
 
   useEffect(() => {
@@ -551,30 +521,17 @@ export function DetailModal({
       return;
     }
 
-    if (!hasUnsavedChanges) {
-      setIsAutosaving(false);
+    if (!hasUnsavedTextChanges || textSnapshot === autosaveSignatureRef.current) {
       return;
     }
 
-    const payloadSnapshot = ItemHelpers.createSnapshot(currentPayload);
-    if (payloadSnapshot === autosaveSignatureRef.current) {
-      setIsAutosaving(false);
-      return;
-    }
-
-    setIsAutosaving(true);
     const activeId = workItemId;
     const timer = setTimeout(() => {
       autosaveTimerRef.current = null;
-      if (!currentPayload.title?.trim()) {
-        setIsAutosaving(false);
-        return;
-      }
-      autosaveSignatureRef.current = payloadSnapshot;
-      initialSnapshotRef.current = payloadSnapshot;
-      const { relations: _relations, attachments: _attachments, ...fieldPayload } = currentPayload;
-      safeSave(fieldPayload, activeId);
-      setIsAutosaving(false);
+      if (!textPayload.title) return;
+      autosaveSignatureRef.current = textSnapshot;
+      initialSnapshotRef.current = textSnapshot;
+      safeSave(textPayload, activeId);
     }, 400);
     autosaveTimerRef.current = timer;
 
@@ -584,7 +541,7 @@ export function DetailModal({
         autosaveTimerRef.current = null;
       }
     };
-  }, [open, hasUnsavedChanges, currentPayload, isReadOnly, safeSave, workItemId]);
+  }, [open, hasUnsavedTextChanges, textPayload, textSnapshot, isReadOnly, safeSave, workItemId]);
 
   const handleClose = useCallback(() => {
     flushPendingSave();
@@ -599,15 +556,6 @@ export function DetailModal({
     },
     [onSelectItem, workItemId, flushPendingSave],
   );
-
-  const handleToggleSubscribe = async () => {
-    if (!workItemId || !currentProjectId || !currentUserId) return;
-    if (isSubscribed) {
-      await unsubscribeMutation.mutateAsync({ projectId: currentProjectId, workItemId });
-    } else {
-      await subscribeMutation.mutateAsync({ projectId: currentProjectId, workItemId });
-    }
-  };
 
   const handleArchiveItem = async () => {
     if (!workItemId) return;
@@ -642,39 +590,6 @@ export function DetailModal({
     safeSave({ ...currentPayload, columnId: newColId });
   };
 
-  const handleJoinItem = () => {
-    if (!currentUserId || isReadOnly) return;
-    const nextIds = Array.from(new Set([...assigneeIds, currentUserId]));
-    setAssigneeIds(nextIds);
-    setAssigneeId(currentUserId);
-    safeSave({ ...currentPayload, assigneeIds: nextIds, assigneeId: currentUserId });
-  };
-
-  const handleLeaveItem = () => {
-    if (!isCurrentUserAssignee || isReadOnly) return;
-    const nextIds = assigneeIds.filter((id) => id !== currentUserId);
-    setAssigneeIds(nextIds);
-    setAssigneeId(nextIds[0] ?? null);
-    safeSave({ ...currentPayload, assigneeIds: nextIds, assigneeId: nextIds[0] ?? null });
-  };
-
-  const handleCopyIdentifier = () => {
-    if (!displayIdentifier) return;
-    copyItemText(displayIdentifier, `Copied identifier: ${displayIdentifier}`);
-    setCopiedIdentifier(true);
-    setTimeout(() => setCopiedIdentifier(false), 2000);
-  };
-
-  const handleCopyGitBranch = () => {
-    const branchName = ItemHelpers.formatGitBranch({
-      title: title || card?.title,
-      identifier: displayIdentifier || undefined,
-    });
-    copyItemText(branchName, `Copied git branch: ${branchName}`);
-    setCopiedGit(true);
-    setTimeout(() => setCopiedGit(false), 2000);
-  };
-
   const handleCopyLink = () => {
     if (typeof window === 'undefined') return;
     const origin = window.location.origin;
@@ -691,6 +606,7 @@ export function DetailModal({
     if (!newSubItemTitle.trim()) return;
     const itemTitle = newSubItemTitle.trim();
     setNewSubItemTitle('');
+    setIsAddingSubItem(false);
 
     if (workItemId) {
       let res: ({ subItem?: SubItem; workItem?: SubItem; item?: SubItem } & Partial<SubItem>) | null = null;
@@ -828,6 +744,52 @@ export function DetailModal({
       .filter((l): l is { id: string; name: string; color?: string | null } => Boolean(l && l.name));
   }, [projectLabelsData, labels]);
 
+  const assignedMembers = useMemo(() => {
+    if (assigneeIds.length === 0) return [];
+    const byId = new Map<string, { id?: string; name?: string | null; email?: string | null; avatar?: string | null; image?: string | null }>();
+    for (const m of members) {
+      const candidate = m as {
+        id?: string;
+        userId?: string;
+        name?: string | null;
+        email?: string | null;
+        avatar?: string | null;
+        image?: string | null;
+        user?: { id?: string; name?: string | null; email?: string | null; avatar?: string | null; image?: string | null };
+      };
+      const resolved = {
+        id: candidate.userId || candidate.user?.id || candidate.id,
+        name: candidate.name ?? candidate.user?.name ?? null,
+        email: candidate.email ?? candidate.user?.email ?? null,
+        avatar: candidate.avatar ?? candidate.user?.avatar ?? candidate.image ?? candidate.user?.image ?? null,
+        image: candidate.image ?? candidate.user?.image ?? null,
+      };
+      if (candidate.id) byId.set(candidate.id, resolved);
+      if (candidate.userId) byId.set(candidate.userId, resolved);
+      if (candidate.user?.id) byId.set(candidate.user.id, resolved);
+    }
+    if (Array.isArray(card?.assignees)) {
+      for (const a of card.assignees) {
+        if (a?.id && !byId.has(a.id)) byId.set(a.id, a);
+      }
+    }
+    if (card?.assignee && typeof card.assignee === 'object' && card.assignee.id && !byId.has(card.assignee.id)) {
+      byId.set(card.assignee.id, card.assignee);
+    }
+    return assigneeIds
+      .map((id) => byId.get(id))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m));
+  }, [assigneeIds, members, card?.assignees, card?.assignee]);
+
+  const formattedDateRange = useMemo(() => {
+    if (!startDate && !dueDate) return '';
+    return (
+      ItemHelpers.formatDateRange(startDate, dueDate) ||
+      ItemHelpers.formatDate(startDate || dueDate) ||
+      ''
+    );
+  }, [startDate, dueDate]);
+
   const showSubItemsCard = subItems.length > 0 || isAddingSubItem;
 
   return (
@@ -844,274 +806,214 @@ export function DetailModal({
       <DialogContent
         showCloseButton={false}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="w-[calc(100vw-1.5rem)] sm:w-[94vw] max-w-[calc(100vw-1.5rem)] sm:max-w-[1100px] h-[90dvh] sm:h-[min(86dvh,820px)] p-0 gap-0 rounded-md border border-border overflow-hidden bg-background flex flex-col shadow-raised-200"
+        className="w-[calc(100vw-1.5rem)] sm:w-[92vw] max-w-[calc(100vw-1.5rem)] sm:max-w-[1080px] h-auto max-h-[88dvh] sm:max-h-[85dvh] p-0 gap-0 rounded-lg border border-border overflow-hidden bg-background flex flex-col shadow-raised-200"
       >
         <DialogTitle className="sr-only">{title || 'Work item details'}</DialogTitle>
         <DialogDescription className="sr-only">
           Edit work item title, description, properties, sub-items, relations, attachments, and activity
         </DialogDescription>
 
-        {/* Top Header Bar */}
-        <div className="flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 h-12 border-b border-border bg-background shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-            {project?.name && (
-              <>
-                <span className="truncate max-w-[96px] sm:max-w-[160px] text-12 text-muted-foreground select-none">
-                  {project.name}
-                </span>
-                <span className="text-12 text-muted-foreground/50 select-none shrink-0">/</span>
-              </>
-            )}
-
-            {parentItem && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleNavigateToItem(parentItem)}
-                  disabled={!onSelectItem}
-                  title={`Open parent: ${parentItem.title || ''}`}
-                  className={cn(
-                    'truncate max-w-[96px] sm:max-w-[150px] px-1.5 py-0.5 rounded font-mono text-11 text-muted-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                    onSelectItem && 'hover:text-foreground hover:bg-muted cursor-pointer',
-                  )}
-                >
-                  {parentItem.identifier || ItemHelpers.resolveIdentifier(parentItem) || parentItem.title}
-                </button>
-                <span className="text-12 text-muted-foreground/50 select-none shrink-0">/</span>
-              </>
-            )}
-
-            {displayIdentifier && (
-              <button
-                type="button"
-                onClick={handleCopyIdentifier}
-                title="Copy identifier"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-muted/60 hover:bg-muted font-mono text-11 font-medium text-foreground transition-colors cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <span>{displayIdentifier}</span>
-                {copiedIdentifier && <Check className="size-3 text-foreground shrink-0" />}
-              </button>
-            )}
-
-            {isArchived && (
-              <span className="px-1.5 py-0.5 rounded-sm text-10 font-medium bg-muted text-muted-foreground border border-border shrink-0">
-                Archived
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {isAutosaving && (
-              <span className="inline-flex items-center gap-1 px-2 text-11 text-muted-foreground select-none">
-                <Loader2 className="size-3 animate-spin shrink-0" />
-                <span className="hidden sm:inline">Saving...</span>
-              </span>
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none shrink-0 focus-visible:ring-1 focus-visible:ring-ring"
-                  aria-label="More actions"
-                >
-                  <MoreHorizontal className="size-4 shrink-0" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52 rounded-md border border-border p-1 z-100 bg-popover shadow-overlay">
-                <DropdownMenuItem
-                  onClick={handleCopyLink}
-                  className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                >
-                  {copiedLink ? (
-                    <Check className="mr-2 size-3.5 shrink-0 text-foreground" />
-                  ) : (
-                    <Link2 className="mr-2 size-3.5 shrink-0 text-foreground" />
-                  )}
-                  <span>{copiedLink ? 'Copied link!' : 'Copy link'}</span>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem
-                  onClick={handleCopyGitBranch}
-                  className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                >
-                  {copiedGit ? (
-                    <Check className="mr-2 size-3.5 shrink-0 text-foreground" />
-                  ) : (
-                    <GitBranch className="mr-2 size-3.5 shrink-0 text-foreground" />
-                  )}
-                  <span>{copiedGit ? 'Copied branch!' : 'Copy git branch'}</span>
-                </DropdownMenuItem>
-
-                {workItemId && currentProjectId && currentUserId && (
-                  <DropdownMenuItem
-                    onClick={handleToggleSubscribe}
-                    disabled={subscribeMutation.isPending || unsubscribeMutation.isPending}
-                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                  >
-                    {isSubscribed ? (
-                      <BellOff className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    ) : (
-                      <Bell className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    )}
-                    <span>{isSubscribed ? 'Unsubscribe' : 'Subscribe'}</span>
-                  </DropdownMenuItem>
-                )}
-
-                {currentUserId && !isReadOnly && (
-                  <DropdownMenuItem
-                    onClick={isCurrentUserAssignee ? handleLeaveItem : handleJoinItem}
-                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                  >
-                    {isCurrentUserAssignee ? (
-                      <UserMinus className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    ) : (
-                      <UserPlus className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    )}
-                    <span>{isCurrentUserAssignee ? 'Leave work item' : 'Join work item'}</span>
-                  </DropdownMenuItem>
-                )}
-
-                {!isReadOnly && onDuplicate && (
-                  <DropdownMenuItem
-                    onClick={onDuplicate}
-                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                  >
-                    <Copy className="mr-2 size-3.5 shrink-0 text-foreground" />
-                    <span>Duplicate</span>
-                  </DropdownMenuItem>
-                )}
-
-                {!isReadOnly && workItemId && (
-                  <DropdownMenuItem
-                    onClick={isArchived ? handleRestoreItem : handleArchiveItem}
-                    className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                  >
-                    {isArchived ? (
-                      <>
-                        <ArchiveRestore className="mr-2 size-3.5 shrink-0 text-foreground" />
-                        <span>Restore work item</span>
-                      </>
-                    ) : (
-                      <>
-                        <Archive className="mr-2 size-3.5 shrink-0 text-foreground" />
-                        <span>Archive work item</span>
-                      </>
-                    )}
-                  </DropdownMenuItem>
-                )}
-
-                {!isReadOnly && onDelete && (
-                  <>
-                    <DropdownMenuSeparator className="my-1" />
-                    <DropdownMenuItem
-                      onClick={onDelete}
-                      className="rounded-md py-1.5 text-12 text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
-                    >
-                      <Trash2 className="mr-2 size-3.5 shrink-0 text-destructive" />
-                      <span>Delete work item</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 focus-visible:ring-1 focus-visible:ring-ring"
-              onClick={handleClose}
-              title="Close (Esc)"
-              aria-label="Close details"
-            >
-              <X className="size-4 shrink-0" />
-            </Button>
-          </div>
-        </div>
+        <DetailModalHeader
+          columns={columns}
+          columnId={columnId}
+          onColumnChange={handleColumnChange}
+          isArchived={isArchived}
+          isAutosaving={isAutosaving}
+          copiedLink={copiedLink}
+          onCopyLink={handleCopyLink}
+          isReadOnly={isReadOnly}
+          onDuplicate={onDuplicate}
+          canArchive={Boolean(!isReadOnly && workItemId)}
+          onArchiveItem={handleArchiveItem}
+          onRestoreItem={handleRestoreItem}
+          onDelete={onDelete}
+          onClose={handleClose}
+        />
 
         {/* Two-Pane Body: Left Workspace Stream + Right Properties Inspector */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-border overflow-y-auto lg:overflow-hidden">
           {/* LEFT WORKSPACE STREAM */}
-          <div className="shrink-0 lg:shrink lg:flex-1 min-w-0 lg:overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4 bg-background">
-            {/* 1. Title & Description (CreateModal editor style) */}
-            <div className="space-y-3">
-              <Textarea
-                ref={titleTextareaRef}
-                rows={1}
-                value={title}
-                maxLength={255}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  autoResizeTextarea(e.currentTarget);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    descriptionTextareaRef.current?.focus();
-                  }
-                }}
-                placeholder="Work item title"
-                aria-label="Work item title"
-                disabled={isReadOnly}
-                className="w-full min-h-0 resize-none overflow-hidden rounded-md border border-transparent hover:border-border focus:border-border bg-transparent focus:bg-background px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring tracking-tight transition-colors"
-              />
+          <div className="shrink-0 lg:shrink lg:flex-1 min-w-0 lg:overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5 bg-background">
+            {/* Tier 1: Title */}
+            <Textarea
+              ref={titleTextareaRef}
+              rows={1}
+              value={title}
+              maxLength={255}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                autoResizeTextarea(e.currentTarget);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  descriptionTextareaRef.current?.focus();
+                }
+              }}
+              placeholder="Work item title"
+              aria-label="Work item title"
+              disabled={isReadOnly}
+              className="w-full min-h-0 resize-none overflow-hidden rounded-md border border-transparent hover:border-border focus:border-border bg-transparent focus:bg-background px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring tracking-tight transition-colors"
+            />
 
-              <Textarea
-                ref={descriptionTextareaRef}
-                value={description}
-                aria-label="Work item description"
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add description, notes, or acceptance criteria..."
-                disabled={isReadOnly}
-                rows={5}
-                className="w-full resize-y rounded-md border border-border bg-background p-3.5 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[128px]"
-              />
-            </div>
-
-            {/* 2. Quick-Add Action Pill Toolbar (matching CreateModal pillBtnClass) */}
+            {/* Tier 2: Single Fixed Action Bar (+ Add first, then primary actions) */}
             {!isReadOnly && (
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center flex-wrap gap-1.5">
+                <div className="relative inline-flex items-center">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" className={pillBtnClass}>
+                        <Plus className="size-3.5 shrink-0 text-muted-foreground" />
+                        <span>Add</span>
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      className="w-44 rounded-md border border-border p-1 bg-popover shadow-overlay z-110"
+                    >
+                      <DropdownMenuItem
+                        onSelect={() => requestAnimationFrame(() => setOpenPriorityPopover(true))}
+                        className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                      >
+                        <PriorityIcon priority={priority} className="mr-2 size-3.5 shrink-0" />
+                        <span>Priority</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => setOpenRelationModal(true)}
+                        className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                      >
+                        <Network className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                        <span>Relation</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => requestAnimationFrame(() => setOpenParentPopover(true))}
+                        className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                      >
+                        <ParentHierarchyIcon className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                        <span>Parent</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  {(!priority || priority === 'none') && (
+                    <PriorityPicker
+                      open={openPriorityPopover}
+                      onOpenChange={setOpenPriorityPopover}
+                      priority={priority}
+                      setPriority={(p) => {
+                        setPriority(p);
+                        safeSave({ ...currentPayload, priority: p });
+                      }}
+                      actionBtnClass="size-0 p-0 border-0 overflow-hidden pointer-events-none"
+                    />
+                  )}
+
+                  {!parentId && (
+                    <ParentPicker
+                      open={openParentPopover}
+                      currentItemId={workItemId}
+                      onOpenChange={setOpenParentPopover}
+                      parentId={parentId}
+                      setParentId={(pId) => {
+                        setParentId(pId);
+                        safeSave({ ...currentPayload, parentId: pId ?? null }, workItemId || undefined);
+                      }}
+                      items={availableItems}
+                      isReadOnly={isReadOnly}
+                    >
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="size-0 p-0 border-0 overflow-hidden pointer-events-none"
+                      />
+                    </ParentPicker>
+                  )}
+                </div>
+
+                <MemberPicker
+                  open={openMemberPopover}
+                  onOpenChange={setOpenMemberPopover}
+                  assigneeId={assigneeId}
+                  setAssigneeId={(id) => {
+                    setAssigneeId(id);
+                    safeSave({ ...currentPayload, assigneeId: id });
+                  }}
+                  assigneeIds={assigneeIds}
+                  setAssigneeIds={(ids) => {
+                    setAssigneeIds(ids);
+                    setAssigneeId(ids[0] ?? null);
+                    safeSave({
+                      assigneeIds: ids,
+                      assigneeId: ids[0] ?? null,
+                    });
+                  }}
+                  isMulti={true}
+                  members={members}
+                  isReadOnly={isReadOnly}
+                >
+                  <button type="button" className={pillBtnClass}>
+                    <Users className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span>Members</span>
+                  </button>
+                </MemberPicker>
+
+                <LabelPicker
+                  open={openLabelPopover}
+                  onOpenChange={setOpenLabelPopover}
+                  labels={labels}
+                  setLabels={(l) => {
+                    const updated = typeof l === 'function' ? l(labels) : l;
+                    setLabels(updated);
+                    safeSave({ ...currentPayload, labels: updated });
+                  }}
+                  isReadOnly={isReadOnly}
+                >
+                  <button type="button" className={pillBtnClass}>
+                    <Tag className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span>Labels</span>
+                  </button>
+                </LabelPicker>
+
+                <RangeDatePicker
+                  open={openDatePopover}
+                  onOpenChange={setOpenDatePopover}
+                  startDate={startDate}
+                  dueDate={dueDate}
+                  onApplyDates={({ startDate: nextStart, dueDate: nextDue }) => {
+                    setStartDate(nextStart || '');
+                    setDueDate(nextDue || '');
+                    safeSave({
+                      ...currentPayload,
+                      startDate: nextStart || null,
+                      dueDate: nextDue || null,
+                    });
+                  }}
+                  isReadOnly={isReadOnly}
+                >
+                  <button type="button" className={pillBtnClass}>
+                    <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span>Dates</span>
+                  </button>
+                </RangeDatePicker>
+
                 <button
                   type="button"
                   onClick={() => {
                     setIsAddingSubItem(true);
                     requestAnimationFrame(() => subItemInputRef.current?.focus());
                   }}
-                  className={cn(
-                    pillBtnClass,
-                    showSubItemsCard && 'bg-muted/60',
-                  )}
+                  className={pillBtnClass}
                 >
-                  <ListTree className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span>{subItems.length > 0 ? `Sub-items (${doneSubItemsCount}/${subItems.length})` : 'Add sub-item'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOpenRelationModal(true)}
-                  className={cn(
-                    pillBtnClass,
-                    relations.length > 0 && 'bg-muted/60',
-                  )}
-                >
-                  <Network className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span>{relations.length > 0 ? `Relations (${relations.length})` : 'Add relation'}</span>
+                  <ListTodo className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span>Checklist</span>
                 </button>
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className={cn(
-                        pillBtnClass,
-                        totalAttachmentsCount > 0 && 'bg-muted/60',
-                      )}
-                    >
+                    <button type="button" className={pillBtnClass}>
                       <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span>{totalAttachmentsCount > 0 ? `Attach (${totalAttachmentsCount})` : 'Attach'}</span>
+                      <span>Attach</span>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
@@ -1119,44 +1021,190 @@ export function DetailModal({
                     className="w-48 rounded-md border border-border p-1 bg-popover shadow-overlay z-110"
                   >
                     <DropdownMenuItem
-                      onSelect={() => setAttachDialogType('page')}
-                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                    >
-                      <FileText className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
-                      <span>Editor page</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => setAttachDialogType('paper')}
-                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
-                    >
-                      <BookOpen className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
-                      <span>Research paper</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
                       onSelect={() => triggerFileUploadRef.current?.()}
                       className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
                     >
                       <Upload className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
-                      <span>Upload file</span>
+                      <span>Upload from device</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => setAttachDialogType('link')}
                       className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
                     >
                       <Link2 className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
-                      <span>External link</span>
+                      <span>Paste link</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setAttachDialogType('page')}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <FileText className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>From Pages</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setAttachDialogType('paper')}
+                      className="rounded-md py-1.5 text-12 text-foreground cursor-pointer"
+                    >
+                      <BookOpen className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                      <span>From Library</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
             )}
 
+            {/* Tier 3: Canonical Metadata Row — fixed order: 1. Members -> 2. Dates -> 3. Priority -> 4. Labels -> 5. Parent */}
+            {(assignedMembers.length > 0 ||
+              Boolean(startDate || dueDate) ||
+              (priority && priority !== 'none') ||
+              resolvedLabels.length > 0 ||
+              Boolean(parentId)) && (
+            <div className="flex flex-wrap items-start gap-x-5 gap-y-3 pt-1">
+              {/* 1. Members */}
+              {assignedMembers.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-11 font-medium text-muted-foreground">Members</div>
+                  <div className="flex items-center gap-1.5 min-h-7">
+                    <AvatarStack users={assignedMembers} max={5} size="md" />
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        aria-label="Edit members"
+                        onClick={() => setOpenMemberPopover(true)}
+                        className="size-6 rounded-full border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <Plus className="size-3.5 shrink-0" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Dates */}
+              {(startDate || dueDate) && (
+                <div className="space-y-1">
+                  <div className="text-11 font-medium text-muted-foreground">Dates</div>
+                  <button
+                    type="button"
+                    disabled={isReadOnly}
+                    onClick={() => !isReadOnly && setOpenDatePopover(true)}
+                    className={cn(
+                      pillBtnClass,
+                      isReadOnly && 'cursor-default hover:bg-background',
+                    )}
+                  >
+                    <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="tabular-nums">{formattedDateRange}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* 3. Priority (only when set != none; Status already lives in the modal header) */}
+              {priority && priority !== 'none' && (
+                <div className="space-y-1">
+                  <div className="text-11 font-medium text-muted-foreground">Priority</div>
+                  <PriorityPicker
+                    open={openPriorityPopover}
+                    onOpenChange={setOpenPriorityPopover}
+                    priority={priority}
+                    setPriority={(p) => {
+                      setPriority(p);
+                      safeSave({ ...currentPayload, priority: p });
+                    }}
+                    actionBtnClass={pillBtnClass}
+                  />
+                </div>
+              )}
+
+              {/* 4. Labels */}
+              {resolvedLabels.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-11 font-medium text-muted-foreground">Labels</div>
+                  <div className="flex items-center flex-wrap gap-1 min-h-7">
+                    {resolvedLabels.map((lbl) => (
+                      <button
+                        key={lbl.id}
+                        type="button"
+                        disabled={isReadOnly}
+                        onClick={() => setOpenLabelPopover(true)}
+                        aria-label={`Edit label ${lbl.name}`}
+                        className="inline-flex rounded-sm cursor-pointer disabled:cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <LabelChip name={lbl.name} color={lbl.color} size="md" />
+                      </button>
+                    ))}
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        aria-label="Edit labels"
+                        onClick={() => setOpenLabelPopover(true)}
+                        className="size-6 rounded-sm border border-border bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <Plus className="size-3.5 shrink-0" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Parent */}
+              {parentId && (
+                <div className="space-y-1">
+                  <div className="text-11 font-medium text-muted-foreground">Parent</div>
+                  <ParentPicker
+                    open={openParentPopover}
+                    currentItemId={workItemId}
+                    onOpenChange={setOpenParentPopover}
+                    parentId={parentId}
+                    setParentId={(pId) => {
+                      setParentId(pId);
+                      safeSave({ ...currentPayload, parentId: pId ?? null }, workItemId || undefined);
+                    }}
+                    items={availableItems}
+                    isReadOnly={isReadOnly}
+                  >
+                    <button
+                      type="button"
+                      disabled={isReadOnly}
+                      className={cn(
+                        pillBtnClass,
+                        isReadOnly && 'cursor-default hover:bg-background',
+                      )}
+                    >
+                      <ParentHierarchyIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate max-w-[160px]">
+                        {parentItem ? parentItem.identifier || parentItem.title : 'Parent item'}
+                      </span>
+                    </button>
+                  </ParentPicker>
+                </div>
+              )}
+            </div>
+            )}
+
+            {/* Tier 4: Description */}
+            <div className="space-y-2">
+              <div className="text-13 font-medium text-foreground">
+                Description
+              </div>
+              <Textarea
+                ref={descriptionTextareaRef}
+                value={description}
+                aria-label="Work item description"
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Add a more detailed description..."
+                disabled={isReadOnly}
+                rows={4}
+                className="w-full resize-none rounded-md border border-border bg-background hover:border-foreground/25 focus:border-ring focus:bg-background p-3 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[96px] transition-colors"
+              />
+            </div>
+
             {/* 3. Linked Work Sections (Progressive Disclosure: rendered ONLY when populated or adding) */}
             {showSubItemsCard && (
-              <div className="rounded-md border border-border bg-background overflow-hidden">
-                <div className="flex items-center justify-between gap-3 px-3 h-8 bg-muted/25 border-b border-border/70">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-12 font-medium text-foreground tracking-tight">Sub-items</span>
+                    <span className="text-13 font-medium text-foreground">Checklist</span>
                     {subItems.length > 0 && (
                       <>
                         <span className="text-11 font-mono text-muted-foreground tabular-nums">
@@ -1172,11 +1220,17 @@ export function DetailModal({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="Add sub-item"
-                      title="Add sub-item"
+                      aria-label="Add checklist item"
                       onClick={() => {
-                        setIsAddingSubItem(true);
-                        requestAnimationFrame(() => subItemInputRef.current?.focus());
+                        setIsAddingSubItem((prev) => {
+                          const next = !prev;
+                          if (next) {
+                            requestAnimationFrame(() => subItemInputRef.current?.focus());
+                          } else {
+                            setNewSubItemTitle('');
+                          }
+                          return next;
+                        });
                       }}
                       className="size-6 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 shadow-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
@@ -1186,7 +1240,7 @@ export function DetailModal({
                 </div>
 
                 {subItems.length > 0 && (
-                  <div className="divide-y divide-border/50 p-1">
+                  <div className="divide-y divide-border/50">
                     {subItems.map((sub: SubItem, sIdx: number) => {
                       const isSubDone = Boolean(
                         sub.completed ||
@@ -1286,17 +1340,6 @@ export function DetailModal({
 
                           {!isReadOnly && (
                             <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
-                              {isPersistedSub && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleConvertSubItem(sub, sIdx)}
-                                  className="relative inline-flex size-6 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors rounded-md hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                                  title="Convert to independent work item"
-                                  aria-label={`Convert sub-item ${sub.title} to work item`}
-                                >
-                                  <ArrowUpRight className="size-3.5 shrink-0" />
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1310,7 +1353,6 @@ export function DetailModal({
                                   }
                                 }}
                                 className="relative inline-flex size-6 items-center justify-center text-muted-foreground hover:text-destructive cursor-pointer transition-colors rounded-md hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                                title="Delete sub-item"
                                 aria-label={`Delete sub-item ${sub.title}`}
                               >
                                 <X className="size-3.5 shrink-0" />
@@ -1326,10 +1368,7 @@ export function DetailModal({
                 {!isReadOnly && isAddingSubItem && (
                   <form
                     onSubmit={handleAddSubItem}
-                    className={cn(
-                      'flex items-center gap-1.5 p-2 bg-muted/15',
-                      subItems.length > 0 && 'border-t border-border/60',
-                    )}
+                    className="flex items-center gap-1.5"
                   >
                     <Input
                       ref={subItemInputRef}
@@ -1343,7 +1382,7 @@ export function DetailModal({
                           setIsAddingSubItem(false);
                         }
                       }}
-                      placeholder="Sub-item title..."
+                      placeholder="Checklist item title..."
                       className="h-8 text-13 bg-background border-border shadow-none px-2.5 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
                     />
                     <Button
@@ -1357,14 +1396,16 @@ export function DetailModal({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
+                      size="icon"
+                      aria-label="Close sub-item input"
+                      title="Close"
                       onClick={() => {
                         setNewSubItemTitle('');
                         setIsAddingSubItem(false);
                       }}
-                      className="h-8 text-12 px-2.5 text-muted-foreground hover:text-foreground shadow-none shrink-0"
+                      className="size-8 text-muted-foreground hover:text-foreground hover:bg-muted shadow-none shrink-0"
                     >
-                      Done
+                      <X className="size-3.5 shrink-0" />
                     </Button>
                   </form>
                 )}
@@ -1449,300 +1490,32 @@ export function DetailModal({
               onDetachLink={handleDetachLink}
               isReadOnly={isReadOnly}
             />
-
-            {/* 4. Activity & Comments */}
-            <div className="pt-4 border-t border-border">
-              <Activities
-                commentText={commentText}
-                setCommentText={setCommentText}
-                commentTextareaRef={commentTextareaRef}
-                onSaveComment={handleSaveComment}
-                onUpdateComment={handleUpdateComment}
-                onDeleteComment={handleDeleteComment}
-                onReactComment={handleReactComment}
-                attachmentLinks={(attachments.files || []).map((item) => ({
-                  name: item.name,
-                  url: item.url,
-                }))}
-                commentCaretPosition={commentCaretPosition}
-                onCommentCaretChange={setCommentCaretPosition}
-                canComment={canComment}
-                isSavingComment={createCommentMutation.isPending}
-                isUpdatingComment={updateCommentMutation.isPending}
-                activityLoading={activityLoading}
-                activityError={Boolean(activityError)}
-                activities={visibleActivities}
-                isReadOnly={isReadOnly}
-              />
-            </div>
           </div>
 
-          {/* RIGHT METADATA INSPECTOR (LibraryInspector + CreateModal style) */}
-          <aside className="w-full lg:w-[300px] xl:w-[320px] shrink-0 bg-muted/20 lg:overflow-y-auto flex flex-col justify-between">
-            <div className="p-4 sm:p-5 space-y-3.5">
-              <h3 className="text-12 font-semibold text-foreground tracking-tight select-none">
-                Properties
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-2.5 text-xs">
-                {/* Status */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Status</span>
-                  <div className="flex items-center min-w-0">
-                    <StatePicker
-                      open={openStatePopover}
-                      onOpenChange={setOpenStatePopover}
-                      columnId={columnId}
-                      setColumnId={handleColumnChange}
-                      columns={columns}
-                      actionBtnClass={inspectorBtnClass}
-                      isReadOnly={isReadOnly}
-                    />
-                  </div>
-                </div>
-
-                {/* Priority */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Priority</span>
-                  <div className="flex items-center min-w-0">
-                    <PriorityPicker
-                      open={openPriorityPopover}
-                      onOpenChange={setOpenPriorityPopover}
-                      priority={priority}
-                      setPriority={(p) => {
-                        setPriority(p);
-                        safeSave({ ...currentPayload, priority: p });
-                      }}
-                      actionBtnClass={inspectorBtnClass}
-                    />
-                  </div>
-                </div>
-
-                {/* Assignees */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Assignees</span>
-                  <div className="flex items-center min-w-0">
-                    <MemberPicker
-                      open={openMemberPopover}
-                      onOpenChange={setOpenMemberPopover}
-                      assigneeId={assigneeId}
-                      setAssigneeId={(id) => {
-                        setAssigneeId(id);
-                        safeSave({ ...currentPayload, assigneeId: id });
-                      }}
-                      assigneeIds={assigneeIds}
-                      setAssigneeIds={(ids) => {
-                        setAssigneeIds(ids);
-                        setAssigneeId(ids[0] ?? null);
-                        safeSave({
-                          ...currentPayload,
-                          assigneeIds: ids,
-                          assigneeId: ids[0] ?? null,
-                        });
-                      }}
-                      isMulti={true}
-                      members={members}
-                      actionBtnClass={inspectorBtnClass}
-                    />
-                  </div>
-                </div>
-
-                {/* Start date */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Start date</span>
-                  <div className="flex items-center gap-1 min-w-0">
-                    <SingleDatePicker
-                      label="Set date"
-                      date={startDate}
-                      onSelectDate={(d) => {
-                        setStartDate(d);
-                        safeSave({ ...currentPayload, startDate: d || null });
-                      }}
-                      open={openStartDatePopover}
-                      onOpenChange={setOpenStartDatePopover}
-                      actionBtnClass={inspectorBtnClass}
-                      isReadOnly={isReadOnly}
-                    />
-                    {startDate && !isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStartDate('');
-                          safeSave({ ...currentPayload, startDate: null });
-                        }}
-                        title="Clear start date"
-                        aria-label="Clear start date"
-                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Due date */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Due date</span>
-                  <div className="flex items-center gap-1 min-w-0">
-                    <SingleDatePicker
-                      label="Set date"
-                      date={dueDate}
-                      onSelectDate={(d) => {
-                        setDueDate(d);
-                        safeSave({ ...currentPayload, dueDate: d || null });
-                      }}
-                      open={openDueDatePopover}
-                      onOpenChange={setOpenDueDatePopover}
-                      actionBtnClass={inspectorBtnClass}
-                      isReadOnly={isReadOnly}
-                    />
-                    {dueDate && !isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDueDate('');
-                          safeSave({ ...currentPayload, dueDate: null });
-                        }}
-                        title="Clear due date"
-                        aria-label="Clear due date"
-                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Parent */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Parent</span>
-                  <div className="flex items-center min-w-0">
-                    <ParentPicker
-                      open={openParentPopover}
-                      currentItemId={workItemId}
-                      onOpenChange={setOpenParentPopover}
-                      parentId={parentId}
-                      setParentId={(pId) => {
-                        setParentId(pId);
-                        safeSave({ ...currentPayload, parentId: pId ?? null }, workItemId || undefined);
-                      }}
-                      items={availableItems}
-                      actionBtnClass={inspectorBtnClass}
-                      isReadOnly={isReadOnly}
-                    />
-                  </div>
-                </div>
-
-                {/* Milestone */}
-                <div className="grid grid-cols-[84px_1fr] items-center gap-2 min-h-8">
-                  <span className="text-muted-foreground text-12 select-none">Milestone</span>
-                  <div className="flex items-center min-w-0">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild disabled={isReadOnly}>
-                        <button
-                          type="button"
-                          className={cn(
-                            inspectorBtnClass,
-                            'max-w-full justify-start gap-1.5',
-                            !milestoneId && 'text-muted-foreground',
-                          )}
-                        >
-                          <Flag className="size-3.5 shrink-0" />
-                          <span className="truncate">
-                            {projectMilestones.find((m) => m.id === milestoneId)?.name ?? 'None'}
-                          </span>
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-56 p-1">
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setMilestoneId(null);
-                            safeSave({ ...currentPayload, milestoneId: null }, workItemId || undefined);
-                          }}
-                          className="flex items-center justify-between text-12 cursor-pointer rounded-md"
-                        >
-                          <span className="text-muted-foreground">None</span>
-                          {!milestoneId && <Check className="size-3.5 shrink-0" />}
-                        </DropdownMenuItem>
-                        {projectMilestones.map((m) => (
-                          <DropdownMenuItem
-                            key={m.id}
-                            onClick={() => {
-                              setMilestoneId(m.id);
-                              safeSave({ ...currentPayload, milestoneId: m.id }, workItemId || undefined);
-                            }}
-                            className="flex items-center justify-between gap-2 text-12 cursor-pointer rounded-md"
-                          >
-                            <span className="truncate">{m.name}</span>
-                            {milestoneId === m.id && <Check className="size-3.5 shrink-0" />}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-
-                {/* Labels */}
-                <div className="grid grid-cols-[84px_1fr] items-start gap-2 min-h-8 sm:col-span-2 lg:col-span-1">
-                  <span className="text-muted-foreground text-12 select-none leading-8">Labels</span>
-                  <div className="flex items-center flex-wrap gap-1.5 min-w-0 min-h-8">
-                    <LabelPicker
-                      open={openLabelPopover}
-                      onOpenChange={setOpenLabelPopover}
-                      labels={labels}
-                      setLabels={(l) => {
-                        const updated = typeof l === 'function' ? l(labels) : l;
-                        setLabels(updated);
-                        safeSave({ ...currentPayload, labels: updated });
-                      }}
-                      actionBtnClass={inspectorBtnClass}
-                      isReadOnly={isReadOnly}
-                    >
-                      {resolvedLabels.length > 0 ? (
-                        <button
-                          type="button"
-                          disabled={isReadOnly}
-                          aria-label="Edit labels"
-                          className="group/labels inline-flex items-center flex-wrap gap-1.5 py-1 rounded-md bg-transparent cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        >
-                          {resolvedLabels.map((lbl) => (
-                            <LabelChip
-                              key={lbl.id}
-                              name={lbl.name}
-                              color={lbl.color}
-                              size="md"
-                              maxWidthClass="max-w-[160px]"
-                              className="group-hover/labels:brightness-95 dark:group-hover/labels:brightness-110"
-                            />
-                          ))}
-                          {!isReadOnly && (
-                            <span
-                              aria-hidden="true"
-                              className="inline-flex items-center justify-center size-6 rounded-sm border border-dashed border-border text-muted-foreground group-hover/labels:text-foreground group-hover/labels:bg-muted transition-colors"
-                            >
-                              <Plus className="size-3 shrink-0" />
-                            </span>
-                          )}
-                        </button>
-                      ) : undefined}
-                    </LabelPicker>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Concise Audit Metadata Footer */}
-            {workItemId && (
-              <div className="px-4 sm:px-5 py-3.5 border-t border-border text-11 text-muted-foreground space-y-0.5 select-none">
-                <p>
-                  Created by <span className="text-foreground font-medium">{authorName}</span>
-                </p>
-                {createdAtFormatted && <p>{createdAtFormatted}</p>}
-                {updatedAtFormatted && descriptionLastEdited && (
-                  <p>Updated {descriptionLastEdited}</p>
-                )}
-              </div>
-            )}
+          {/* RIGHT COLUMN: Trello-style Comments & Activity Sidebar */}
+          <aside className="w-full lg:w-[380px] xl:w-[412px] shrink-0 bg-muted/15 lg:overflow-y-auto p-4 sm:p-5">
+            <Activities
+              commentText={commentText}
+              setCommentText={setCommentText}
+              commentTextareaRef={commentTextareaRef}
+              onSaveComment={handleSaveComment}
+              onUpdateComment={handleUpdateComment}
+              onDeleteComment={handleDeleteComment}
+              onReactComment={handleReactComment}
+              attachmentLinks={(attachments.files || []).map((item) => ({
+                name: item.name,
+                url: item.url,
+              }))}
+              commentCaretPosition={commentCaretPosition}
+              onCommentCaretChange={setCommentCaretPosition}
+              canComment={canComment}
+              isSavingComment={createCommentMutation.isPending}
+              isUpdatingComment={updateCommentMutation.isPending}
+              activityLoading={activityLoading}
+              activityError={Boolean(activityError)}
+              activities={visibleActivities}
+              isReadOnly={isReadOnly}
+            />
           </aside>
         </div>
       </DialogContent>

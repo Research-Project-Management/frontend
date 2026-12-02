@@ -23,14 +23,6 @@ export function EmptyState({
         variant="search"
         title="No matching work items"
         description="No work items match the current filter criteria."
-        action={
-          onClearFilters
-            ? {
-                label: 'Clear filters',
-                onClick: onClearFilters,
-              }
-            : undefined
-        }
         className="flex-1 min-h-[400px]"
       />
     );
@@ -41,14 +33,6 @@ export function EmptyState({
       variant="work-items"
       title="Start with your first work item"
       description="Create work items, assign team members, link literature references, and track project milestones."
-      action={
-        !isReadOnly && onCreateItem
-          ? {
-              label: 'Create your first work item',
-              onClick: onCreateItem,
-            }
-          : undefined
-      }
       className="flex-1 min-h-[440px]"
     />
   );

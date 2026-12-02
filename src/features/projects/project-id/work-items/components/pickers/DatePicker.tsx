@@ -88,7 +88,6 @@ export function RangeDatePicker({
       startDate: finalStart,
       dueDate: finalDue,
     });
-    onOpenChange(false);
   };
 
   const handleRemove = () => {
@@ -96,7 +95,6 @@ export function RangeDatePicker({
       startDate: null,
       dueDate: null,
     });
-    onOpenChange(false);
   };
 
   const displayLabel = useMemo(() => {

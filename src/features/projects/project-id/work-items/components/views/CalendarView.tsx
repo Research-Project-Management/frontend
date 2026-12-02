@@ -1,5 +1,7 @@
 'use client';
 
+import { StatusIcon } from '@/shared/components/icons';
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -43,6 +45,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/components/ui/dialog';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import type { Column, DisplayOptions, Item, ProjectMember } from '@/features/projects/project-id/work-items/types/item.types';
+import { EMPTY_ARRAY } from '@/features/projects/project-id/work-items/utils/item';
 import { PRIORITY_CONFIG } from '@/features/projects/project-id/work-items/types/item.types';
 import {
   ItemHelpers,
@@ -105,7 +108,7 @@ const CalendarCard = memo(function CalendarCard({ card, columns, members = [] }:
 
       <div className="flex items-center justify-between pt-1 text-11 text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full" style={{ backgroundColor: columnColor }} />
+          <StatusIcon title={colTitle} color={columnColor} className="size-3.5 shrink-0" />
           <span className="truncate max-w-[120px]">{colTitle}</span>
         </div>
 
@@ -186,7 +189,6 @@ export function createCalendarDueDate(dateKey: string): string {
   return `${dateKey}T00:00:00.000Z`;
 }
 
-const EMPTY_ARRAY: never[] = [];
 const NOOP = () => {};
 
 export const CalendarView = memo(function CalendarView({
@@ -225,7 +227,7 @@ export const CalendarView = memo(function CalendarView({
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 },
+      activationConstraint: { distance: 4 },
     })
   );
 
@@ -565,7 +567,7 @@ export const CalendarView = memo(function CalendarView({
         </div>
 
         {/* Scrollable Calendar Grid (Unified 7-Column Grid with sleek custom scrollbar) */}
-        <div className="flex-1 overflow-auto vertical-scrollbar custom-scrollbar">
+        <div className="flex-1 min-h-0 overflow-auto vertical-scrollbar custom-scrollbar">
           <div className="min-h-full min-w-[560px] bg-background">
             {/* Week Day Labels (Row 1 of Grid - Sticky header - NO bottom line per design) */}
             <div className="grid grid-cols-7 bg-muted/50 dark:bg-muted/20 sticky top-0 z-20 backdrop-blur-sm">
@@ -744,31 +746,7 @@ export const CalendarView = memo(function CalendarView({
             </Command>
 
             {/* Footer */}
-              <div className="mt-1 flex items-center justify-between px-5 py-4">
-              <button
-                type="button"
-                onClick={() => {
-                  if (allFilteredItemsSelected) {
-                    const visibleIds = new Set(
-                      filteredExistingItemCandidates.map((item) => item.id),
-                    );
-                    setSelectedExistingItemIds((prev) =>
-                      prev.filter((id) => !visibleIds.has(id)),
-                    );
-                  } else {
-                    const visibleIds = filteredExistingItemCandidates.map(
-                      (item) => item.id,
-                    );
-                    setSelectedExistingItemIds((prev) =>
-                      Array.from(new Set([...prev, ...visibleIds])),
-                    );
-                  }
-                }}
-                disabled={filteredExistingItemCandidates.length === 0}
-                className="h-8 rounded-md px-2 text-12 font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-30 focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                {allFilteredItemsSelected ? "Deselect all" : "Select all"}
-              </button>
+              <div className="mt-1 flex items-center justify-end border-t border-border bg-background px-5 py-3">
 
               <div className="flex items-center gap-2">
                 <Button
@@ -876,7 +854,6 @@ const CalendarDayCell = memo(({
   quickAddTitle = '',
 }: CalendarDayCellProps) => {
   const isAddItemMenuOpen = addItemMenuDateKey === dateKey;
-  const isFirstDayOfMonth = day ? day.getDate() === 1 : false;
   const { setNodeRef, isOver } = useDroppable({
     id: dateKey,
   });
@@ -887,7 +864,7 @@ const CalendarDayCell = memo(({
       style={layoutMode === "week" ? { minHeight: dayCellMinHeight } : undefined}
       className={cn(
         "group flex flex-col transition-colors [&:not(:nth-child(7n))]:border-r border-border p-1.5 min-h-0",
-        layoutMode === "month" && "aspect-[1.618/1] min-h-[92px]",
+        layoutMode === "month" && (isQuickAdding ? "min-h-[132px]" : "aspect-[1.618/1] min-h-[92px]"),
         !isCurrentMonth
           ? "bg-muted/50 dark:bg-muted/20 text-muted-foreground"
           : "bg-background text-foreground",
@@ -897,16 +874,6 @@ const CalendarDayCell = memo(({
       {/* Date Header directly at top of Day Cell - NO border below */}
       {day && (
         <div className="h-6 px-1 flex items-center justify-end gap-1.5 select-none shrink-0 mb-1">
-          {isFirstDayOfMonth && (
-            <span
-              className={cn(
-                "text-11 font-medium",
-                !isCurrentMonth ? "text-muted-foreground" : "text-foreground"
-              )}
-            >
-              {format(day, "MMM")}
-            </span>
-          )}
           {isThisToday ? (
             <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-11 font-mono font-medium text-primary-foreground tabular-nums">
               {format(day, "d")}
@@ -927,7 +894,7 @@ const CalendarDayCell = memo(({
       <div className="flex-1 flex flex-col min-h-0">
         <div
           className={cn(
-            "space-y-1 overflow-y-auto custom-scrollbar flex-1 min-h-0",
+            "space-y-1 overflow-y-auto custom-scrollbar min-h-0",
             layoutMode === "week" ? "max-h-175" : "max-h-full"
           )}
         >
@@ -993,7 +960,7 @@ const CalendarDayCell = memo(({
         )}
 
         {isQuickAdding && (
-          <div className="mt-1 flex flex-col gap-1.5">
+          <div className="mt-1 flex flex-col gap-1.5 shrink-0 relative z-10 bg-background/95 pt-0.5">
             <Input
               type="text"
               autoFocus
@@ -1121,23 +1088,10 @@ const CalendarItem = memo(({
               style={{ backgroundColor: columnColor }}
             />
             <div className="flex w-full items-center gap-1.5 min-w-0 pl-1">
-              {showId && item.identifier && (
-                <span className="font-mono text-10 font-semibold text-muted-foreground shrink-0">
-                  {item.identifier}
-                </span>
-              )}
               <span className="min-w-0 flex-1 truncate transition-colors">
                 {item.title}
               </span>
             </div>
-            {hasDateRange && item.startDate && item.dueDate && (
-              <div className="flex items-center gap-1 pl-1 text-10 text-muted-foreground font-mono">
-                <CalendarIcon className="size-2.5 shrink-0" />
-                <span className="truncate">
-                  {formatDate(item.startDate)} → {formatDate(item.dueDate)}
-                </span>
-              </div>
-            )}
           </button>
         </PopoverTrigger>
         <PopoverContent

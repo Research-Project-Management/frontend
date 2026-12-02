@@ -55,6 +55,7 @@ export function GroupRowList({
   isReadOnly = false,
   toggleExpandChildren,
 }: GroupRowListProps) {
+  const selectedIdSet = React.useMemo(() => new Set(selectedIds), [selectedIds]);
   const isVirtualized = rows.length > 50;
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -83,7 +84,7 @@ export function GroupRowList({
             <div
               key={rowKey}
               data-index={virtualRow.index}
-              ref={(el) => virtualizer.measureElement(el)}
+              ref={virtualizer.measureElement}
               style={{
                 position: 'absolute',
                 top: 0,
@@ -98,7 +99,7 @@ export function GroupRowList({
                 projectStates={projectStates || columns}
                 labelMap={labelMap}
                 visibleProperties={visibleProperties}
-                isSelected={selectedIds.includes(item.id)}
+                isSelected={selectedIdSet.has(item.id)}
                 onToggleSelect={onToggleSelect}
                 onEditItem={onEditItem}
                 onDeleteItem={onDeleteItem}
@@ -129,7 +130,7 @@ export function GroupRowList({
           projectStates={projectStates || columns}
           labelMap={labelMap}
           visibleProperties={visibleProperties}
-          isSelected={selectedIds.includes(item.id)}
+          isSelected={selectedIdSet.has(item.id)}
           onToggleSelect={onToggleSelect}
           onEditItem={onEditItem}
           onDeleteItem={onDeleteItem}

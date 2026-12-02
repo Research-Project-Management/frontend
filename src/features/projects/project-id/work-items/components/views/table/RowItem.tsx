@@ -240,7 +240,7 @@ export const RowItem = React.memo(function RowItem({
           left: 0,
         }}
         className={cn(
-          'sticky left-0 z-10 flex items-center px-3 h-full border-r border-border transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
+          'sticky left-0 z-10 flex items-center pl-1 pr-3 h-full border-r border-border shadow-[6px_0_12px_-6px_rgba(0,0,0,0.12)] dark:shadow-[6px_0_12px_-6px_rgba(0,0,0,0.45)] transition-colors bg-background group-hover/row:bg-muted min-w-0 max-sm:!w-[180px] max-sm:!min-w-[160px] max-sm:!max-w-[52vw] max-sm:!flex-none',
           isSelected && 'bg-primary/10 group-hover/row:bg-primary/15',
           isSubItem && 'pl-5'
         )}
@@ -256,7 +256,7 @@ export const RowItem = React.memo(function RowItem({
         <div
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            'mr-2 flex items-center shrink-0 transition-opacity',
+            'mr-1 flex items-center shrink-0 transition-opacity',
             isSelected
               ? 'opacity-100'
               : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
@@ -299,7 +299,7 @@ export const RowItem = React.memo(function RowItem({
           <button
             type="button"
             onClick={handleCopyIdentifier}
-            className="text-11 font-mono text-muted-foreground hover:text-foreground font-medium px-1 py-0.5 rounded-sm mr-2 shrink-0 transition-colors tabular-nums cursor-pointer min-w-[58px] text-left relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
+            className="text-11 font-mono text-muted-foreground hover:text-foreground font-medium px-1 py-0.5 rounded-sm mr-1.5 shrink-0 transition-colors tabular-nums cursor-pointer min-w-[48px] text-left relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
           >
             {item.identifier}
           </button>
@@ -512,33 +512,8 @@ export const RowItem = React.memo(function RowItem({
                       onUpdateItem?.({ id: item.id, labels: updated });
                     }}
                     isReadOnly={isReadOnly}
-                  >
-                    <button
-                      type="button"
-                      disabled={isReadOnly}
-                      className="flex items-center gap-1 px-1.5 py-1 rounded-md text-xs hover:bg-muted/60 transition-colors w-full text-left truncate cursor-pointer focus-visible:ring-1 focus-visible:ring-ring outline-none"
-                    >
-                      {resolvedLabels.length > 0 ? (
-                        <div className="flex items-center gap-1 overflow-hidden w-full">
-                          {resolvedLabels.slice(0, 2).map((lbl) => (
-                            <LabelChip
-                              key={lbl.id}
-                              name={lbl.name}
-                              color={lbl.color}
-                              maxWidthClass="max-w-[120px]"
-                            />
-                          ))}
-                          {resolvedLabels.length > 2 && (
-                            <span className="inline-flex items-center h-5 px-1.5 rounded-sm bg-muted/70 text-10 font-mono text-muted-foreground tabular-nums shrink-0">
-                              +{resolvedLabels.length - 2}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </button>
-                  </LabelPicker>
+                    actionBtnClass="h-7 px-2 text-12 border-0 shadow-none justify-start w-full bg-transparent hover:bg-muted/80 text-foreground cursor-pointer whitespace-nowrap"
+                  />
                 </div>
               )}
 
@@ -643,7 +618,7 @@ export const RowItem = React.memo(function RowItem({
               className="flex items-center gap-2 cursor-pointer py-1.5 text-xs rounded-md"
             >
               <Pencil className="size-3.5 text-muted-foreground" />
-              <span>Edit work item</span>
+              <span>Open</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={handleCopyLink}

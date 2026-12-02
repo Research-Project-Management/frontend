@@ -85,7 +85,7 @@ function renderMemberAvatar(name: string, avatar?: string) {
   return (
     <Avatar className="size-4 shrink-0">
       <AvatarImage src={avatar} />
-      <AvatarFallback className="text-9 font-medium bg-muted">
+      <AvatarFallback className="text-11 font-medium bg-muted">
         {name.charAt(0).toUpperCase()}
       </AvatarFallback>
     </Avatar>
@@ -575,17 +575,6 @@ export function TableView({
         </div>
       </div>
 
-      {/* Fixed Bottom Footer: "+ New work item" Row (pinned at bottom, outside the scroll area) */}
-      {items.length > 0 && !isReadOnly && (
-        <div className="shrink-0 border-t border-border bg-background z-20">
-          <InlineAddRow
-            targetColumnId={defaultColId}
-            titleWidth={DEFAULT_COLUMN_WIDTHS.title}
-            onAddItem={onAddItem}
-            isReadOnly={isReadOnly}
-          />
-        </div>
-      )}
     </div>
   );
 }

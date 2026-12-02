@@ -149,9 +149,6 @@ function MemberFilterSubmenu({
       <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
         <Icon className="size-4 shrink-0 text-foreground" />
         <span>{label}</span>
-        {hasActive && (
-          <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-        )}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-56 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-60 overflow-y-auto">
         <SubmenuSearchBar
@@ -241,19 +238,11 @@ function DateFilterSubmenu({
 
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted [&>svg:last-child]:hidden">
+      <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
         <Icon className="size-4 shrink-0 text-foreground" />
         <span>{label}</span>
-        {hasActive && (
-          <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-        )}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className={`${widthClass} p-1 rounded-md border-border bg-popover text-12 shadow-overlay`}>
-        <SubmenuSearchBar
-          value={searchValue}
-          onChange={onSearchChange}
-          placeholder="Search..."
-        />
         {filteredOptions.map((opt) => {
           const active = isSelected(opt.id);
           return (
@@ -402,15 +391,6 @@ export function FilterDropdown({
         }
       }
     }
-    if (map.size === 0) {
-      return [
-        { id: 'Bug', name: 'Bug', color: '#CF222E' },
-        { id: 'Feature', name: 'Feature', color: '#0969DA' },
-        { id: 'Frontend', name: 'Frontend', color: '#1A7F37' },
-        { id: 'Backend', name: 'Backend', color: '#D97706' },
-        { id: 'Documentation', name: 'Documentation', color: '#8250DF' },
-      ];
-    }
     return Array.from(map.values());
   }, [items]);
 
@@ -458,14 +438,7 @@ export function FilterDropdown({
           </div>
         </div>
 
-        {/* Active filters count */}
-        {hasActiveFilters && (
-          <div className="px-2 py-1 border-b border-border mb-1 flex items-center">
-            <span className="text-11 font-medium text-foreground">
-              <span className="font-mono tabular-nums">{totalActiveFilters}</span> active filter{totalActiveFilters > 1 ? 's' : ''}
-            </span>
-          </div>
-        )}
+        {/* Active filters count removed */}
 
         {/* 1. Work items (Submenu with Search) */}
         {filteredItems.some((i) => i.id === 'work-items') && (
@@ -473,9 +446,6 @@ export function FilterDropdown({
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <ItemsIcon className="size-4 shrink-0 text-foreground" />
               <span>Work items</span>
-              {(filters?.work_items.length ?? 0) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-60 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-64 overflow-y-auto">
               <SubmenuSearchBar
@@ -528,9 +498,6 @@ export function FilterDropdown({
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <ParentBranchIcon className="size-4 shrink-0 text-foreground" />
               <span>Parent</span>
-              {(filters?.parent.length ?? 0) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-60 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-64 overflow-y-auto">
               <SubmenuSearchBar
@@ -597,9 +564,6 @@ export function FilterDropdown({
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <ConcentricCirclesIcon className="size-4 shrink-0 text-foreground" />
               <span>State</span>
-              {(filters?.state.length ?? selectedColumnIds.length) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-56 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-64 overflow-y-auto">
               <SubmenuSearchBar
@@ -649,9 +613,6 @@ export function FilterDropdown({
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <ConcentricCirclesIcon className="size-4 shrink-0 text-foreground" />
               <span>State Group</span>
-              {(filters?.state_group.length ?? 0) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-56 p-1 rounded-md border-border bg-popover text-12 shadow-overlay">
               <SubmenuSearchBar
@@ -716,30 +677,12 @@ export function FilterDropdown({
           />
         )}
 
-        {/* 7b. Subscribers (Submenu — same member pool as Assignees) */}
-        {filteredItems.some((i) => i.id === 'subscribers') && (
-          <MemberFilterSubmenu
-            icon={User}
-            label="Subscribers"
-            hasActive={(filters?.subscribers?.length ?? 0) > 0}
-            searchValue={getSubSearch('subscribers')}
-            onSearchChange={(v) => setSubSearchVal('subscribers', v)}
-            searchPlaceholder="Search members..."
-            users={assignees}
-            isSelected={(id) => isItemActive('subscribers', id)}
-            onSelectUser={(id) => handleToggle('subscribers', id)}
-          />
-        )}
-
         {/* 8. Priority (Submenu with Search & Signal Bar Icons) */}
         {filteredItems.some((i) => i.id === 'priority') && (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <PrioritySignalBarsIcon className="size-4 shrink-0 text-foreground" />
               <span>Priority</span>
-              {(filters?.priority.length ?? selectedPriorities.length) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-52 p-1 rounded-md border-border bg-popover text-12 shadow-overlay">
               <SubmenuSearchBar
@@ -806,9 +749,6 @@ export function FilterDropdown({
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <Tag className="size-4 shrink-0 text-foreground" />
               <span>Label</span>
-              {(filters?.labels.length ?? 0) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-52 p-1 rounded-md border-border bg-popover text-12 shadow-overlay max-h-56 overflow-y-auto">
               <SubmenuSearchBar
@@ -816,37 +756,46 @@ export function FilterDropdown({
                 onChange={(v) => setSubSearchVal('label', v)}
                 placeholder="Search..."
               />
-              {availableLabels
-                .filter((l) => {
-                  const q = getSubSearch('label').toLowerCase().trim();
-                  if (!q) return true;
-                  return l.name.toLowerCase().includes(q) || l.id.toLowerCase().includes(q);
-                })
-                .map((label) => {
-                  const isSelected = isItemActive('labels', label.id) || isItemActive('labels', label.name);
-                  return (
-                    <DropdownMenuItem
-                      key={label.id}
-                      onSelect={(e) => {
-                        e.preventDefault();
-                        handleToggle('labels', label.id);
-                      }}
-                      className="flex items-center gap-2.5 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted"
-                    >
-                      <Checkbox
-                        checked={isSelected}
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        className="size-3.5 rounded-sm pointer-events-none shrink-0"
-                      />
-                      <LabelChip
-                        name={label.name}
-                        color={label.color}
-                        maxWidthClass="max-w-[148px]"
-                      />
-                    </DropdownMenuItem>
-                  );
-                })}
+              {availableLabels.length === 0 ? (
+                <div className="px-2 py-3 text-center text-12 text-muted-foreground">
+                  No labels
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  {availableLabels
+                    .filter((l) => {
+                      const q = getSubSearch('label').toLowerCase().trim();
+                      if (!q) return true;
+                      return l.name.toLowerCase().includes(q) || l.id.toLowerCase().includes(q);
+                    })
+                    .map((label) => {
+                      const isSelected = isItemActive('labels', label.id) || isItemActive('labels', label.name);
+                      const tint = label.color || '#64748b';
+                      return (
+                        <DropdownMenuItem
+                          key={label.id}
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            handleToggle('labels', label.id);
+                          }}
+                          className="flex items-center gap-2 px-2 py-1.5 text-12 font-normal text-foreground rounded-md cursor-pointer hover:bg-muted focus:bg-muted"
+                        >
+                          <Checkbox
+                            checked={isSelected}
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="size-3.5 rounded-sm pointer-events-none shrink-0"
+                          />
+                          <Tag
+                            className="size-3.5 shrink-0"
+                            style={{ color: tint, fill: tint }}
+                          />
+                          <span className="truncate">{label.name}</span>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                </div>
+              )}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         )}
@@ -857,9 +806,6 @@ export function FilterDropdown({
             <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-12 rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted">
               <Paperclip className="size-4 shrink-0 text-foreground" />
               <span>Attach</span>
-              {(filters?.attach.length ?? 0) > 0 && (
-                <span className="size-1.5 rounded-full bg-foreground shrink-0 ml-auto mr-1" />
-              )}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-56 p-1 rounded-md border-border bg-popover text-12 shadow-overlay">
               <SubmenuSearchBar
@@ -935,11 +881,10 @@ export function FilterDropdown({
             onSearchChange={(v) => setSubSearchVal('due-date', v)}
             widthClass="w-52"
             options={[
-              { id: 'all', label: 'All Due Dates' },
               { id: 'overdue', label: 'Overdue' },
-              { id: 'this_week', label: 'Due this week' },
-              { id: 'today', label: 'Due today' },
-              { id: 'this_month', label: 'Due this month' },
+              { id: 'today', label: 'Today' },
+              { id: 'this_week', label: 'This week' },
+              { id: 'this_month', label: 'This month' },
               { id: 'no_date', label: 'No due date' },
             ]}
             isSelected={(id) => isItemActive('due_date', id)}

@@ -21,6 +21,7 @@ import {
 } from '@/features/projects/project-id/work-items/types/item.types';
 import { resolveItemId } from '@/features/projects/project-id/work-items/utils/item';
 import { invalidateItemRelatedQueries } from './use-query';
+import { broadcastWorkItemsMutation } from '@/features/projects/project-id/work-items/utils/cross-tab';
 
 export const WORK_ITEM_TOAST_IDS = {
   action: 'work-item-action',
@@ -64,7 +65,10 @@ export const itemToast = {
 
 type ProjectItemsCache =
   | Item[]
-  | ({ items?: Item[]; workItems?: Item[] } & Record<string, unknown>);
+  | ({ items?: Item[]; workItems?: Item[]; pages?: Item[][]; pageParams?: unknown[] } & Record<
+      string,
+      unknown
+    >);
 
 function applyOptimisticItemsUpdate(
   old: ProjectItemsCache | undefined,
@@ -73,6 +77,31 @@ function applyOptimisticItemsUpdate(
   if (!old) return old;
   if (Array.isArray(old)) {
     return updater(old);
+  }
+  if (Array.isArray(old.pages)) {
+    if (old.pages.length <= 1) {
+      return {
+        ...old,
+        pages: [updater(old.pages[0] ?? [])],
+      };
+    }
+    const pageSizes = old.pages.map((p) => p.length);
+    const updatedFlat = updater(old.pages.flat());
+    const nextPages: Item[][] = [];
+    let offset = 0;
+    for (let i = 0; i < pageSizes.length; i++) {
+      if (i === pageSizes.length - 1) {
+        nextPages.push(updatedFlat.slice(offset));
+      } else {
+        const size = pageSizes[i] ?? 0;
+        nextPages.push(updatedFlat.slice(offset, offset + size));
+        offset += size;
+      }
+    }
+    return {
+      ...old,
+      pages: nextPages,
+    };
   }
   return {
     ...old,
@@ -106,16 +135,19 @@ function useOptimisticWorkItemMutation<TVars, TResult>({
       const updater = getUpdater(vars);
       if (!updater) return;
 
+      const projectId = getProjectId?.(vars);
+      const workItemsKey = projectId ? (['work-items', projectId] as const) : (['work-items'] as const);
+
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: ['work-items'] }),
+        queryClient.cancelQueries({ queryKey: workItemsKey }),
         queryClient.cancelQueries({ queryKey: ['your-work'] }),
       ]);
 
       const previousQueries = queryClient.getQueriesData<ProjectItemsCache>({
-        queryKey: ['work-items'],
+        queryKey: workItemsKey,
       });
 
-      queryClient.setQueriesData<ProjectItemsCache>({ queryKey: ['work-items'] }, (old) =>
+      queryClient.setQueriesData<ProjectItemsCache>({ queryKey: workItemsKey }, (old) =>
         applyOptimisticItemsUpdate(old, updater),
       );
 
@@ -133,10 +165,8 @@ function useOptimisticWorkItemMutation<TVars, TResult>({
     onSettled: (_data, _error, variables) => {
       const projectId = getProjectId?.(variables);
       invalidateItemRelatedQueries(queryClient, projectId);
-      if (projectId) {
-        queryClient.invalidateQueries({ queryKey: ['work-items-analytics', projectId] });
-      }
       queryClient.invalidateQueries({ queryKey: ['your-work'] });
+      broadcastWorkItemsMutation(projectId);
     },
   });
 }
@@ -224,9 +254,13 @@ function applySingleItemPatch(
     }
   }
 
+  const { attachments: nextAttachments, ...safeData } = data;
   return {
     ...item,
-    ...data,
+    ...safeData,
+    ...(nextAttachments && !Array.isArray(nextAttachments)
+      ? { attachments: nextAttachments }
+      : {}),
     assignee: nextAssignee,
     assignees: nextAssignees,
     assigneeIds: nextAssigneeIds,
@@ -480,9 +514,13 @@ export const useBulkUpdate = () =>
               }
             }
 
+            const { attachments: nextAttachments, ...safeRestPatch } = restPatch;
             return {
               ...item,
-              ...restPatch,
+              ...safeRestPatch,
+              ...(nextAttachments && !Array.isArray(nextAttachments)
+                ? { attachments: nextAttachments }
+                : {}),
               labels: nextLabels,
               assignee: nextAssignee,
               assignees: nextAssignees,
@@ -786,61 +824,6 @@ export const useReorderItem = () =>
     errorMessage: 'Failed to reorder work item',
     toastScope: 'reorder',
   });
-
-function syncSubscribedItemIntoCaches(
-  queryClient: ReturnType<typeof useQueryClient>,
-  targetId: string,
-  serverItem: Item | undefined,
-  projectId?: string,
-) {
-  if (targetId && serverItem) {
-    const updater = (old: ProjectItemsCache | undefined): ProjectItemsCache | undefined =>
-      applyOptimisticItemsUpdate(old, (list) =>
-        list.map((item) =>
-          resolveItemId(item) === targetId ? { ...item, ...serverItem } : item,
-        ),
-      );
-    queryClient.setQueriesData<ProjectItemsCache>({ queryKey: ['work-items'] }, updater);
-    queryClient.setQueriesData<ProjectItemsCache>({ queryKey: ['archived-items'] }, updater);
-  }
-  invalidateItemRelatedQueries(queryClient, projectId);
-  queryClient.invalidateQueries({ queryKey: ['your-work'] });
-  if (targetId) {
-    queryClient.invalidateQueries({ queryKey: ['work-item-activity', targetId] });
-  }
-}
-
-export const useSubscribeItemMutation = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, projectId, workItemId }: { id?: string; projectId: string; workItemId?: string }) => {
-      const targetId = (id || workItemId) ?? '';
-      return workItemApi.assignments.subscribeMe(projectId, targetId);
-    },
-    onSuccess: (res, vars) => {
-      const targetId = (vars.id || vars.workItemId) ?? '';
-      syncSubscribedItemIntoCaches(queryClient, targetId, res?.workItem || res?.item, vars.projectId);
-      itemToast.success('Subscribed to notifications', 'assignment');
-    },
-    onError: (error: Error) => itemToast.error(error, 'Failed to subscribe', 'assignment'),
-  });
-};
-
-export const useUnsubscribeItemMutation = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, projectId, workItemId }: { id?: string; projectId: string; workItemId?: string }) => {
-      const targetId = (id || workItemId) ?? '';
-      return workItemApi.assignments.unsubscribeMe(projectId, targetId);
-    },
-    onSuccess: (res, vars) => {
-      const targetId = (vars.id || vars.workItemId) ?? '';
-      syncSubscribedItemIntoCaches(queryClient, targetId, res?.workItem || res?.item, vars.projectId);
-      itemToast.success('Unsubscribed from notifications', 'assignment');
-    },
-    onError: (error: Error) => itemToast.error(error, 'Failed to unsubscribe', 'assignment'),
-  });
-};
 
 export const useSubItemNotification = () => {
   const notifySubItemAdded = useCallback((count: number = 1) => {

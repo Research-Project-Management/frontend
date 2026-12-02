@@ -2,17 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { Tag } from 'lucide-react';
+import { Search, Tag } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/shared/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import { useLabelsQuery } from '@/features/projects/project-id/work-items/hooks/use-work-item';
@@ -43,19 +35,17 @@ export function LabelChip({
   const resolvedColor = color || '#6E6E6E';
   return (
     <span
-      title={name}
-      style={{
-        backgroundColor: `color-mix(in srgb, ${resolvedColor} 14%, transparent)`,
-        borderColor: `color-mix(in srgb, ${resolvedColor} 26%, transparent)`,
-        color: `color-mix(in srgb, ${resolvedColor} 68%, var(--foreground))`,
-      }}
       className={cn(
-        'inline-flex items-center rounded-sm border font-medium leading-none shrink-0 transition-colors',
-        size === 'md' ? 'h-6 px-2 text-11' : 'h-5 px-1.5 text-11',
+        'inline-flex items-center gap-1.5 rounded-sm border border-border bg-background hover:bg-muted font-medium text-foreground leading-none shrink-0 transition-colors',
+        size === 'md' ? 'min-h-6 px-2 py-1 text-11' : 'min-h-5 px-1.5 py-1 text-11',
         maxWidthClass,
         className
       )}
     >
+      <Tag
+        className="size-3 shrink-0"
+        style={{ color: resolvedColor, fill: resolvedColor }}
+      />
       <span className="truncate">{name}</span>
     </span>
   );
@@ -98,6 +88,19 @@ export function LabelPicker({
     return [];
   }, [rawLabels]);
 
+  const [search, setSearch] = useState('');
+
+  const filteredLabels = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = q ? labelList.filter((l) => l.name.toLowerCase().includes(q)) : labelList;
+    const selectedSet = new Set(activeIds);
+    return [...list].sort((a, b) => {
+      const aSel = selectedSet.has(a.id) ? 0 : 1;
+      const bSel = selectedSet.has(b.id) ? 0 : 1;
+      return aSel - bSel;
+    });
+  }, [labelList, search, activeIds]);
+
   const toggleLabel = (labelId: string) => {
     if (onToggleLabel) {
       onToggleLabel(labelId);
@@ -127,11 +130,33 @@ export function LabelPicker({
               isOpen && 'bg-muted border-border',
               activeIds.length > 0 && 'font-medium'
             )}
-            title={activeIds.length > 0 ? `Labels (${activeIds.length})` : 'Labels'}
+            title={
+              activeIds.length === 0
+                ? 'Select labels'
+                : activeIds.length === 1
+                  ? labelList.find((l) => activeIds.includes(l.id))?.name || '1 label'
+                  : `${activeIds.length} labels`
+            }
           >
-            <LabelTagIcon className="size-3.5 shrink-0" />
+            {activeIds.length > 0 ? (
+              <Tag
+                className="size-3.5 shrink-0"
+                style={{
+                  color: labelList.find((l) => activeIds.includes(l.id))?.color || 'currentColor',
+                  fill: labelList.find((l) => activeIds.includes(l.id))?.color || 'currentColor',
+                }}
+              />
+            ) : (
+              <LabelTagIcon className="size-3.5 shrink-0" />
+            )}
             {!iconOnly && (
-              <span>{activeIds.length > 0 ? `Labels (${activeIds.length})` : 'Labels'}</span>
+              <span className="truncate">
+                {activeIds.length === 0
+                  ? 'Select labels'
+                  : activeIds.length === 1
+                    ? labelList.find((l) => activeIds.includes(l.id))?.name || '1 label'
+                    : `${activeIds.length} labels`}
+              </span>
             )}
           </Button>
         )}
@@ -144,37 +169,57 @@ export function LabelPicker({
         className="w-56 p-0 rounded-md border border-border bg-popover shadow-overlay z-100 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command className="[&_[data-slot=command-input-wrapper]]:h-8 [&_[data-slot=command-input-wrapper]]:px-2.5 [&_[cmdk-input]]:h-8 [&_[cmdk-input]]:text-12">
-          <CommandInput placeholder="Search labels..." aria-label="Search labels" />
-          <CommandList className="max-h-56">
-            <CommandEmpty className="py-3 text-12">No labels found</CommandEmpty>
-            <CommandGroup className="p-1 [&_[cmdk-group-items]]:space-y-0.5">
-              {labelList.map((label) => {
-                const isSelected = activeIds.includes(label.id);
-                return (
-                  <CommandItem
-                    key={label.id}
-                    value={`${label.name} ${label.id}`}
-                    onSelect={() => toggleLabel(label.id)}
-                    className="flex items-center gap-2.5 px-2 py-1.5 text-12 font-normal cursor-pointer"
-                  >
-                    <Checkbox
-                      checked={isSelected}
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      className="size-3.5 rounded-sm pointer-events-none shrink-0"
-                    />
-                    <LabelChip
-                      name={label.name}
-                      color={label.color}
-                      maxWidthClass="max-w-[164px]"
-                    />
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
+        <div className="flex items-center gap-1.5 px-2.5 h-8 border-b border-border">
+          <Search className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search..."
+            aria-label="Search labels"
+            className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
+          />
+        </div>
+        <div className="max-h-56 overflow-y-auto p-1 space-y-0.5">
+          {filteredLabels.length === 0 ? (
+            <div className="py-3 text-center text-12 text-muted-foreground">
+              No labels found
+            </div>
+          ) : (
+            filteredLabels.map((label) => {
+              const isSelected = activeIds.includes(label.id);
+              const tint = label.color || '#64748b';
+              return (
+                <div
+                  key={label.id}
+                  role="menuitemcheckbox"
+                  tabIndex={0}
+                  aria-checked={isSelected}
+                  onClick={() => toggleLabel(label.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleLabel(label.id);
+                    }
+                  }}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-12 font-normal text-foreground hover:bg-muted/70 transition-colors cursor-pointer text-left outline-none focus-visible:bg-muted"
+                >
+                  <Checkbox
+                    checked={isSelected}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="size-3.5 rounded-sm pointer-events-none shrink-0"
+                  />
+                  <Tag
+                    className="size-3.5 shrink-0"
+                    style={{ color: tint, fill: tint }}
+                  />
+                  <span className="truncate">{label.name}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

@@ -258,7 +258,7 @@ export const ChildItemQuickAdd = ({
             onBlur={() => {
               if (!title.trim()) setIsAdding(false);
             }}
-            placeholder="Sub-item title... (Enter to save, Esc to cancel)"
+            placeholder="Checklist item title... (Enter to save, Esc to cancel)"
             className="h-6 border-0 shadow-none px-0 bg-transparent text-12 text-foreground placeholder:text-muted-foreground focus-visible:ring-0"
           />
         </div>

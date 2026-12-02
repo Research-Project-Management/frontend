@@ -48,30 +48,6 @@ export const ItemHelpers = {
     return `${day}/${month}/${year}`;
   },
 
-  toBranchSlug: (title?: string | null, identifier?: string | null): string => {
-    let clean = (title || 'task').trim();
-    if (identifier) {
-      const escapedId = identifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      clean = clean.replace(new RegExp(`^\\[?${escapedId}\\]?\\s*[:-]?\\s*`, 'i'), '');
-    }
-    return (
-      clean
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'd')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 40) || 'task'
-    );
-  },
-
-  formatGitBranch: (item: { title?: string | null; identifier?: string | null }): string => {
-    const slug = ItemHelpers.toBranchSlug(item.title, item.identifier);
-    return item.identifier ? `${item.identifier.toLowerCase()}-${slug}` : `feature/${slug}`;
-  },
-
   resolveIdentifier: (
     item?: { identifier?: string | null; sequenceNumber?: number | null; id?: string | null } | null,
     fallbackPrefix = 'FLUX'

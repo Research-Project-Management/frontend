@@ -1,6 +1,7 @@
 'use client';
 
 import React, { memo, useState, useEffect, useRef, useMemo } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -18,6 +19,7 @@ import {
   NonePriorityBoxIcon,
 } from '@/shared/components/icons';
 import type {
+  Item,
   SubItem,
   SortableItemRowProps,
   GroupRowProps,
@@ -145,8 +147,6 @@ export const GroupRow = ({
   onAddItem,
   onEditItem,
   onDuplicateItem,
-  onJoinItem,
-  onLeaveItem,
   onDeleteItem,
   onMoveItem,
   onUpdateItem,
@@ -272,6 +272,25 @@ export const GroupRow = ({
     }
   };
 
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  const isGroupVirtualized = isExpanded && group.items.length > 35;
+  const groupVirtualizer = useVirtualizer({
+    count: group.items.length,
+    getScrollElement: () => listScrollRef.current,
+    estimateSize: () => 40,
+    overscan: 8,
+    enabled: isGroupVirtualized,
+  });
+  const virtualGroupRows = isGroupVirtualized ? groupVirtualizer.getVirtualItems() : [];
+  const visibleGroupItems = isGroupVirtualized
+    ? virtualGroupRows.map((vr) => group.items[vr.index]).filter((it): it is Item => Boolean(it))
+    : group.items;
+  const groupPadTop = isGroupVirtualized && virtualGroupRows.length > 0 ? virtualGroupRows[0].start : 0;
+  const groupPadBottom =
+    isGroupVirtualized && virtualGroupRows.length > 0
+      ? Math.max(0, groupVirtualizer.getTotalSize() - virtualGroupRows[virtualGroupRows.length - 1].end)
+      : 0;
+
   return (
     <div ref={setNodeRef} className={cn('w-full', isOver && 'bg-muted')}>
       {/* Sticky Group Header Row (Keyboard Navigable & Accordion Affordance) */}
@@ -343,10 +362,14 @@ export const GroupRow = ({
 
       {/* Group Items */}
       {isExpanded && (
-        <div className="w-full">
+        <div
+          ref={listScrollRef}
+          className={cn('w-full', isGroupVirtualized && 'max-h-[65vh] overflow-y-auto')}
+        >
           {group.items.length > 0 && (
             <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-              {group.items.map((item) => (
+              {groupPadTop > 0 && <div style={{ height: groupPadTop }} aria-hidden="true" />}
+              {visibleGroupItems.map((item) => (
                 <SortableItemRow
                   key={`${group.key}@@${item.id}`}
                   sortableId={`${group.key}@@${item.id}`}
@@ -359,8 +382,6 @@ export const GroupRow = ({
                   onToggleSelect={onToggleSelect}
                   onEditItem={onEditItem}
                   onDuplicateItem={onDuplicateItem}
-                  onJoinItem={onJoinItem}
-                  onLeaveItem={onLeaveItem}
                   onDeleteItem={onDeleteItem}
                   onMoveItem={onMoveItem}
                   onUpdateItem={onUpdateItem}
@@ -376,6 +397,7 @@ export const GroupRow = ({
                   onAddChildItem={onAddChildItem}
                 />
               ))}
+              {groupPadBottom > 0 && <div style={{ height: groupPadBottom }} aria-hidden="true" />}
             </SortableContext>
           )}
 

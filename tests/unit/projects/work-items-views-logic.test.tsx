@@ -212,8 +212,6 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
           onEditItem={vi.fn()}
           onDeleteItem={vi.fn()}
           onDuplicateItem={vi.fn()}
-          onJoinItem={vi.fn()}
-          onLeaveItem={vi.fn()}
           onMoveItem={vi.fn()}
           onUpdateSort={onUpdateSort}
           displayOptions={{
@@ -316,8 +314,6 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
           onEditItem={vi.fn()}
           onDeleteItem={vi.fn()}
           onDuplicateItem={vi.fn()}
-          onJoinItem={vi.fn()}
-          onLeaveItem={vi.fn()}
           onMoveItem={vi.fn()}
         />,
       );

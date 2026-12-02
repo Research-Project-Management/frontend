@@ -118,7 +118,6 @@ export const ParentPicker: React.FC<ParentPickerProps> = ({
                     value="__remove_parent__"
                     onSelect={() => {
                       setParentId(null);
-                      onOpenChange(false);
                     }}
                     className="px-2 py-1.5 text-12 font-normal text-muted-foreground"
                   >
@@ -138,7 +137,6 @@ export const ParentPicker: React.FC<ParentPickerProps> = ({
                     value={`${item.identifier || ''} ${item.title} ${item.id}`}
                     onSelect={() => {
                       setParentId(isSelected ? null : item.id);
-                      onOpenChange(false);
                     }}
                     className={cn(
                       'flex items-center justify-between px-2 py-1.5 text-12 font-normal gap-2',

@@ -16,12 +16,12 @@ import { EMPTY_ARRAY } from './item';
 
 export { EMPTY_ARRAY, parseDateOnly };
 
-export const ROW_HEIGHT = 32;
+export const ROW_HEIGHT = 36;
 export const BAR_HEIGHT = 20;
 export const BAR_TOP = 6;
-export const GROUP_HEADER_HEIGHT = 32;
+export const GROUP_HEADER_HEIGHT = 36;
 export const HEADER_HEIGHT = 56;
-export const DEFAULT_SIDEBAR_WIDTH = 380;
+export const DEFAULT_SIDEBAR_WIDTH = 420;
 
 export const COLUMN_WIDTHS: Record<TimelineZoom, number> = {
   week: 48,

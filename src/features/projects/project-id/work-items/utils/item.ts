@@ -16,8 +16,6 @@ export const createSnapshot = ItemHelpers.createSnapshot;
 export const calculateProgressRollup = ItemHelpers.calculateProgressRollup;
 export const isDueSoon = ItemHelpers.isDueSoon;
 export const resolveItemMeta = ItemHelpers.resolveItemMeta;
-export const toBranchSlug = ItemHelpers.toBranchSlug;
-export const formatGitBranch = ItemHelpers.formatGitBranch;
 export const resolveIdentifier = ItemHelpers.resolveIdentifier;
 export { DEFAULT_STATES, PRIORITY_THEME_COLORS, GROUP_DEFAULT_COLORS } from "@/features/projects/project-id/work-items/types/item.types";
 export * from "./item-view";

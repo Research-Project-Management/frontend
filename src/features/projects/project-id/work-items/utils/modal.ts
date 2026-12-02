@@ -19,14 +19,30 @@ export const EMPTY_ATTACHMENTS: AttachCenterData = {
 export const normalizeAttachments = (raw: unknown): AttachCenterData => {
   if (!raw) return { pages: [], papers: [], files: [], links: [] };
   if (Array.isArray(raw)) {
-    return { pages: [], papers: [], files: raw as Attachment[], links: [] };
+    return {
+      pages: [],
+      papers: [],
+      files: (raw as Attachment[]).filter((f) => Boolean(f && (f.name || f.url))),
+      links: [],
+    };
   }
   const obj = raw as Partial<AttachCenterData>;
   return {
-    pages: Array.isArray(obj.pages) ? obj.pages : [],
-    papers: Array.isArray(obj.papers) ? obj.papers : [],
-    files: Array.isArray(obj.files) ? obj.files : [],
-    links: Array.isArray(obj.links) ? obj.links : [],
+    pages: Array.isArray(obj.pages)
+      ? obj.pages.filter((p) => {
+          const item = p as { id?: string; pageId?: string; title?: string; name?: string; slug?: string } | null | undefined;
+          return Boolean(item && (item.id || item.pageId) && (item.title?.trim() || item.name?.trim() || item.slug?.trim()));
+        })
+      : [],
+    papers: Array.isArray(obj.papers)
+      ? obj.papers.filter((p) => Boolean(p && (p.title?.trim() || p.doi?.trim() || p.citationKey?.trim())))
+      : [],
+    files: Array.isArray(obj.files)
+      ? obj.files.filter((f) => Boolean(f && (f.name?.trim() || f.url?.trim())))
+      : [],
+    links: Array.isArray(obj.links)
+      ? obj.links.filter((l) => Boolean(l && (l.url?.trim() || l.title?.trim())))
+      : [],
   };
 };
 

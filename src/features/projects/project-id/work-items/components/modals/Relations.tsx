@@ -36,7 +36,6 @@ import {
 } from '@/shared/components/icons';
 import { Check, Plus, Search, X, ShieldAlert } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { extractNormalizedEdges, wouldCauseCycle } from '@/features/projects/project-id/work-items/utils/cpm';
 import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/item';
 import type {
   Relation,
@@ -132,20 +131,6 @@ export const Relations: React.FC<RelationsProps> = ({
 
   const handleConfirmAdd = () => {
     if (selectedIds.length === 0) return;
-    if (currentId && (relationType === 'blocks' || relationType === 'blocked_by')) {
-      const edges = extractNormalizedEdges(items);
-      for (const targetId of selectedIds) {
-        const fromId = relationType === 'blocks' ? currentId : targetId;
-        const toId = relationType === 'blocks' ? targetId : currentId;
-        if (wouldCauseCycle(fromId, toId, edges)) {
-          const target = itemMap.get(targetId);
-          setCycleError(
-            `Circular dependency detected with ${target?.identifier || target?.title || 'selected item'}.`
-          );
-          return;
-        }
-      }
-    }
 
     selectedIds.forEach((targetId) => {
       const target: Item | undefined = itemMap.get(targetId);
@@ -415,16 +400,9 @@ export const Relations: React.FC<RelationsProps> = ({
       )}
 
       {showSection && (
-        <div className="rounded-md border border-border bg-background overflow-hidden">
-          <div className="flex items-center justify-between px-3 h-8 bg-muted/25 border-b border-border/70">
-            <div className="flex items-center gap-1.5">
-              <span className="text-12 font-medium text-foreground tracking-tight">Relations</span>
-              {relations.length > 0 && (
-                <span className="text-11 font-mono text-muted-foreground tabular-nums">
-                  {relations.length}
-                </span>
-              )}
-            </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-13 font-medium text-foreground">Relations</span>
 
             {!isReadOnly && (
               <Button
@@ -451,7 +429,7 @@ export const Relations: React.FC<RelationsProps> = ({
           )}
 
           {relations.length > 0 && (
-            <div className="divide-y divide-border/50 p-1">
+            <div className="divide-y divide-border/50">
               {relations.map((rel) => {
                 const config = RELATION_TYPE_CONFIG[rel.type] || RELATION_TYPE_CONFIG.relates_to;
                 const targetId = rel.targetId || rel.targetWorkItemId;
@@ -496,7 +474,7 @@ export const Relations: React.FC<RelationsProps> = ({
                           'truncate text-13',
                           isTargetDone || isTargetCancelled
                             ? 'text-muted-foreground'
-                            : 'text-foreground group-hover:underline decoration-border underline-offset-2'
+                            : 'text-foreground'
                         )}
                       >
                         {displayTitle}
@@ -504,18 +482,20 @@ export const Relations: React.FC<RelationsProps> = ({
                     </button>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <span
-                        className={cn(
-                          'px-1.5 py-0.5 rounded-sm text-11 leading-none shrink-0',
-                          isBlockingBadge
-                            ? 'text-warning bg-warning/10 border border-warning/25 font-medium'
-                            : rel.type === 'blocks'
-                              ? 'text-destructive bg-destructive/10 border border-destructive/20 font-medium'
-                              : 'text-muted-foreground bg-muted/60 font-normal'
-                        )}
-                      >
-                        {config.label}
-                      </span>
+                      {rel.type !== 'relates_to' && (
+                        <span
+                          className={cn(
+                            'px-1.5 py-0.5 rounded-sm text-11 leading-none shrink-0',
+                            isBlockingBadge
+                              ? 'text-warning bg-warning/10 border border-warning/25 font-medium'
+                              : rel.type === 'blocks'
+                                ? 'text-destructive bg-destructive/10 border border-destructive/20 font-medium'
+                                : 'text-muted-foreground bg-muted/60 font-normal'
+                          )}
+                        >
+                          {config.label}
+                        </span>
+                      )}
 
                       {!isReadOnly && (
                         <button

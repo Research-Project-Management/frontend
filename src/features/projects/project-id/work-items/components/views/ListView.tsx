@@ -53,8 +53,6 @@ export const ListView = React.memo(function ListView({
   onEditItem,
   onDeleteItem,
   onDuplicateItem,
-  onJoinItem,
-  onLeaveItem,
   onMoveItem,
   onReorderItem,
   onUpdateItem,
@@ -158,7 +156,7 @@ export const ListView = React.memo(function ListView({
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 6 },
+      activationConstraint: { distance: 4 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
@@ -412,7 +410,7 @@ export const ListView = React.memo(function ListView({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div ref={scrollContainerRef} className="w-full flex-1 overflow-y-auto interactive-scrollbar bg-background pb-16">
+      <div ref={scrollContainerRef} className="w-full flex-1 min-h-0 overflow-y-auto interactive-scrollbar [overflow-anchor:none] bg-background pb-16">
         {groups.length === 0 ? (
           <div className="w-full py-16 flex flex-col items-center justify-center text-center px-4">
             <div className="size-10 rounded-md bg-muted flex items-center justify-center text-foreground mb-3">
@@ -440,7 +438,7 @@ export const ListView = React.memo(function ListView({
                     return (
                       <div
                         key={item.id}
-                        ref={(el) => flatVirtualizer.measureElement(el)}
+                        ref={flatVirtualizer.measureElement}
                         data-index={virtualRow.index}
                         style={{
                           position: 'absolute',
@@ -458,8 +456,6 @@ export const ListView = React.memo(function ListView({
                           onToggleSelect={onToggleSelect}
                           onEditItem={onEditItem}
                           onDuplicateItem={onDuplicateItem}
-                          onJoinItem={onJoinItem}
-                          onLeaveItem={onLeaveItem}
                           onMoveItem={onMoveItem}
                           onDeleteItem={onDeleteItem}
                           onUpdateItem={onUpdateItem}
@@ -489,8 +485,6 @@ export const ListView = React.memo(function ListView({
                     onToggleSelect={onToggleSelect}
                     onEditItem={onEditItem}
                     onDuplicateItem={onDuplicateItem}
-                    onJoinItem={onJoinItem}
-                    onLeaveItem={onLeaveItem}
                     onMoveItem={onMoveItem}
                     onDeleteItem={onDeleteItem}
                     onUpdateItem={onUpdateItem}
@@ -575,8 +569,6 @@ export const ListView = React.memo(function ListView({
               onAddItem={onAddItem}
               onEditItem={onEditItem}
               onDuplicateItem={onDuplicateItem}
-              onJoinItem={onJoinItem}
-              onLeaveItem={onLeaveItem}
               onDeleteItem={onDeleteItem}
               onMoveItem={onMoveItem}
               onUpdateItem={onUpdateItem}
@@ -602,24 +594,16 @@ export const ListView = React.memo(function ListView({
       {isMounted &&
         activeItem &&
         createPortal(
-          <DragOverlay dropAnimation={{ duration: 150, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>
-            <div className="w-[calc(100vw-32px)] max-w-3xl bg-background text-foreground border border-border rounded-md overflow-hidden opacity-95 shadow-overlay">
-              <ItemRow
-                item={activeItem}
-                columns={columns}
-                projectStates={projectStates}
-                currentColumn={columns.find((c) => resolveColumnId(c) === activeItem.columnId)}
-                onEditItem={() => {}}
-                onDuplicateItem={() => {}}
-                onJoinItem={() => {}}
-                onLeaveItem={() => {}}
-                onDeleteItem={() => {}}
-                onMoveItem={() => {}}
-                displayOptions={displayOptions}
-                members={members}
-                labelMap={labelMap}
-                isDragging={true}
-              />
+          <DragOverlay dropAnimation={null}>
+            <div className="w-[calc(100vw-32px)] max-w-2xl h-9 px-3 flex items-center gap-2.5 bg-background text-foreground border border-border rounded-md shadow-overlay pointer-events-none">
+              {activeItem.identifier && (
+                <span className="font-mono text-11 text-muted-foreground tabular-nums shrink-0">
+                  {activeItem.identifier}
+                </span>
+              )}
+              <span className="text-13 font-medium text-foreground truncate">
+                {activeItem.title}
+              </span>
             </div>
           </DragOverlay>,
           document.body,

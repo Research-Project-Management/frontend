@@ -307,8 +307,6 @@ export interface ViewContainerProps {
   onOpenEditDialog: (card: Item) => void;
   onDeleteItem: (card: Item) => void;
   onDuplicateItem: (card: Item) => void;
-  onJoinItem: (card: Item) => void;
-  onLeaveItem: (card: Item) => void;
   onMoveItem: (
     workItemId: string,
     newColumnId: string,

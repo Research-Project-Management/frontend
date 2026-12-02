@@ -2,12 +2,11 @@
 
 import React, { memo } from 'react';
 import {
-  CalendarCheck,
-  GitBranch,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import type { TimelineZoom } from '@/features/projects/project-id/work-items/types/item.types';
 
@@ -15,18 +14,11 @@ export interface TimelineTopControlsProps {
   zoom: TimelineZoom;
   onZoomChange: (zoom: TimelineZoom) => void;
   onTodayClick: () => void;
+  onPrevPeriod: () => void;
+  onNextPeriod: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   visiblePeriodLabel: string;
-  scheduledCount: number;
-  totalCount: number;
-  showScheduledOnly: boolean;
-  onToggleScheduledOnly: () => void;
-  showCriticalPath: boolean;
-  onToggleCriticalPath: () => void;
-  criticalCount: number;
-  violatedCount: number;
-  hasCycle: boolean;
 }
 
 const ZOOM_OPTIONS: Array<{ id: TimelineZoom; label: string }> = [
@@ -39,16 +31,11 @@ export const TimelineTopControls = memo(function TimelineTopControls({
   zoom,
   onZoomChange,
   onTodayClick,
+  onPrevPeriod,
+  onNextPeriod,
   isFullscreen,
   onToggleFullscreen,
   visiblePeriodLabel,
-  scheduledCount,
-  totalCount,
-  showScheduledOnly,
-  onToggleScheduledOnly,
-  showCriticalPath,
-  onToggleCriticalPath,
-  criticalCount,
 }: TimelineTopControlsProps) {
   return (
     <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2 border-b border-border bg-background select-none shrink-0 overflow-x-auto no-scrollbar">
@@ -59,39 +46,10 @@ export const TimelineTopControls = memo(function TimelineTopControls({
             {visiblePeriodLabel}
           </span>
         )}
-        <span className="font-mono text-11 text-muted-foreground tabular-nums">
-          {scheduledCount}/{totalCount}
-        </span>
       </div>
 
-      {/* Right Filters, Zoom, Today & Fullscreen */}
+      {/* Right Zoom, Period Nav & Fullscreen */}
       <div className="flex items-center gap-2 shrink-0 ml-auto">
-        <Button
-          type="button"
-          variant={showScheduledOnly ? 'secondary' : 'outline'}
-          size="sm"
-          onClick={onToggleScheduledOnly}
-          className="h-7 px-2.5 gap-1.5 text-xs font-medium"
-        >
-          <CalendarCheck className="size-3.5 shrink-0" />
-          <span>Scheduled</span>
-        </Button>
-
-        <Button
-          type="button"
-          variant={showCriticalPath ? 'secondary' : 'outline'}
-          size="sm"
-          onClick={onToggleCriticalPath}
-          className="h-7 px-2.5 gap-1.5 text-xs font-medium"
-        >
-          <GitBranch className="size-3.5 shrink-0" />
-          <span>Critical path</span>
-          {criticalCount > 0 && (
-            <span className="font-mono text-10 text-muted-foreground tabular-nums">
-              {criticalCount}
-            </span>
-          )}
-        </Button>
 
         <div className="inline-flex items-center gap-0.5 text-xs bg-muted p-0.5 rounded-md">
           {ZOOM_OPTIONS.map((option) => {
@@ -114,13 +72,33 @@ export const TimelineTopControls = memo(function TimelineTopControls({
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={onTodayClick}
-          className="px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted border border-border rounded-md transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          Today
-        </button>
+        <div className="inline-flex items-center rounded-md border border-border overflow-hidden">
+          <button
+            type="button"
+            onClick={onPrevPeriod}
+            aria-label="Previous period"
+            title="Previous period"
+            className="h-7 w-7 inline-flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <ChevronLeft className="size-3.5 shrink-0" />
+          </button>
+          <button
+            type="button"
+            onClick={onTodayClick}
+            className="h-7 px-2.5 text-xs font-medium text-foreground hover:bg-muted border-x border-border transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={onNextPeriod}
+            aria-label="Next period"
+            title="Next period"
+            className="h-7 w-7 inline-flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <ChevronRight className="size-3.5 shrink-0" />
+          </button>
+        </div>
 
         <button
           type="button"

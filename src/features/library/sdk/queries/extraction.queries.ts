@@ -177,6 +177,16 @@ export function useAttachments(
       await AttachmentsService.delete(spaceId || "", attachmentId);
       return { itemId: callerItemId };
     },
+    onMutate: async ({ attachmentId, itemId: callerItemId }) => {
+      const effectiveItemId = callerItemId || itemId;
+      const key = attachmentKeys.byItem(spaceId, effectiveItemId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Array<{ id: string }>>(key);
+      queryClient.setQueryData<Array<{ id: string }>>(key, (old) =>
+        Array.isArray(old) ? old.filter((a) => a.id !== attachmentId) : old,
+      );
+      return { previous, key };
+    },
     onSuccess: (result) => {
       const effectiveItemId = result.itemId || itemId;
       queryClient.invalidateQueries({
@@ -194,7 +204,10 @@ export function useAttachments(
       });
       toast.success("Attachment deleted", { id: "attachment-mutation" });
     },
-    onError: (err: Error) => {
+    onError: (err: Error, _vars, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(context.key, context.previous);
+      }
       toast.error("Failed to delete attachment", {
         description: err.message || "Please try again.",
         id: "attachment-mutation",
@@ -209,6 +222,17 @@ export function useAttachments(
         itemId || "",
         attachmentId,
       ),
+    onMutate: async (attachmentId: string) => {
+      const key = attachmentKeys.byItem(spaceId, itemId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Array<{ id: string; isPrimary?: boolean }>>(key);
+      queryClient.setQueryData<Array<{ id: string; isPrimary?: boolean }>>(key, (old) =>
+        Array.isArray(old)
+          ? old.map((a) => ({ ...a, isPrimary: a.id === attachmentId }))
+          : old,
+      );
+      return { previous, key };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: attachmentKeys.byItem(spaceId, itemId),
@@ -226,7 +250,10 @@ export function useAttachments(
         id: "primary-attachment-mutation",
       });
     },
-    onError: (err: Error) => {
+    onError: (err: Error, _vars, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(context.key, context.previous);
+      }
       toast.error("Failed to set primary document", {
         description: err.message || "Please try again.",
         id: "primary-attachment-mutation",

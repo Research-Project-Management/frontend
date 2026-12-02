@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import {
-  MoreHorizontal,
   FileText,
   FileUp,
   FolderUp,
   FolderPlus,
-  FolderInput,
+  Library,
   Wand2,
   Book,
   BookOpen,
@@ -33,12 +32,7 @@ import {
   Map,
   Palette,
   Download,
-  UploadCloud,
-  Settings2,
-  RefreshCw,
-  CheckCheck,
 } from "lucide-react";
-import { toast } from "sonner";
 import { ZoteroLineIcon } from "@/shared/components/icons";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -52,21 +46,10 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSeparator,
 } from "@/shared/components/ui/dropdown-menu";
-import {
-  useLibraryUIStore,
-  type LibraryModalType,
-} from "@/features/library/core/store/ui.store";
-import { useFeedsStore } from "@/features/library/core/store/feeds.store";
+import type { LibraryModalType } from "@/features/library/core/store/ui.store";
 import { useItemTypes } from "@/features/library/core/coordinator/item-action.coordinator";
-import {
-  useExportOpmlFeedsMutation,
-  useImportOpmlFeedsMutation,
-} from "@/features/library/core/coordinator/curation.coordinator";
 import { mapRegistryItemTypes } from "@/features/library/types/core.types";
-import {
-  executeExportScopeFormat,
-  triggerBrowserTextDownload,
-} from "@/features/library/core/coordinator/citation.coordinator";
+import { executeExportScopeFormat } from "@/features/library/core/coordinator/citation.coordinator";
 
 const PRIMARY_TYPE_KEYS = new Set([
   "journalArticle",
@@ -79,6 +62,21 @@ const PRIMARY_TYPE_KEYS = new Set([
   "webpage",
   "dataset",
 ]);
+
+const DEFAULT_CSL_ITEM_TYPES: ReadonlyArray<{ itemType: string; label: string }> = [
+  { itemType: "journalArticle", label: "Journal Article" },
+  { itemType: "conferencePaper", label: "Conference Paper" },
+  { itemType: "book", label: "Book" },
+  { itemType: "bookSection", label: "Book Section" },
+  { itemType: "preprint", label: "Preprint" },
+  { itemType: "thesis", label: "Thesis" },
+  { itemType: "report", label: "Report" },
+  { itemType: "dataset", label: "Dataset" },
+  { itemType: "computerProgram", label: "Software" },
+  { itemType: "patent", label: "Patent" },
+  { itemType: "presentation", label: "Presentation" },
+  { itemType: "manuscript", label: "Manuscript" },
+];
 
 const ITEM_TYPE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   journalArticle: FileText,
@@ -146,7 +144,7 @@ export function TopbarNewItemDropdown({
 
   const { primaryTypes, moreTypes } = React.useMemo(() => {
     const rawDefinitions = mapRegistryItemTypes(registryItemTypes);
-    const definitions = rawDefinitions.filter(
+    const apiDefinitions = rawDefinitions.filter(
       (t) =>
         t.isBibliographic !== false &&
         !t.isSpecial &&
@@ -154,15 +152,26 @@ export function TopbarNewItemDropdown({
         t.itemType !== "note" &&
         t.itemType !== "annotation",
     );
+    const definitions =
+      apiDefinitions.length > 0 ? apiDefinitions : DEFAULT_CSL_ITEM_TYPES;
 
-    const primary = definitions
+    const matchedPrimary = definitions
       .filter((t) => PRIMARY_TYPE_KEYS.has(t.itemType))
       .map((t) => ({
         type: t.itemType,
         label: t.label,
         icon: ITEM_TYPE_ICON_MAP[t.itemType] || FileText,
       }));
-    const more = definitions
+    const effectiveDefinitions =
+      matchedPrimary.length > 0 ? definitions : DEFAULT_CSL_ITEM_TYPES;
+    const primary = effectiveDefinitions
+      .filter((t) => PRIMARY_TYPE_KEYS.has(t.itemType))
+      .map((t) => ({
+        type: t.itemType,
+        label: t.label,
+        icon: ITEM_TYPE_ICON_MAP[t.itemType] || FileText,
+      }));
+    const more = effectiveDefinitions
       .filter((t) => !PRIMARY_TYPE_KEYS.has(t.itemType))
       .map((t) => ({
         type: t.itemType,
@@ -227,7 +236,7 @@ export function TopbarNewItemDropdown({
             collisionPadding={16}
             sideOffset={4}
             alignOffset={-4}
-            className="w-52 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
+            className="w-52 max-h-[min(420px,var(--radix-dropdown-menu-content-available-height,calc(100vh-64px)))] overflow-y-auto overflow-x-hidden p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
           >
             {isLoading ? (
               <div className="py-1.5 px-2 space-y-1.5">
@@ -258,30 +267,16 @@ export function TopbarNewItemDropdown({
             {!isLoading && moreTypes.length > 0 && (
               <>
                 <DropdownMenuSeparator className="my-1" />
-
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="h-8 gap-2.5 px-2.5 text-12 font-normal cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted">
-                    <MoreHorizontal className="size-3.5 text-foreground shrink-0" />
-                    <span>More Types...</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent
-                    collisionPadding={16}
-                    sideOffset={4}
-                    alignOffset={-4}
-                    className="w-56 max-h-[min(380px,var(--radix-dropdown-menu-content-available-height,calc(100vh-64px)))] overflow-y-auto overflow-x-hidden p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
+                {moreTypes.map(({ type, label, icon: MoreIcon }) => (
+                  <DropdownMenuItem
+                    key={type}
+                    onClick={() => handleManualTypeSelect(type)}
+                    className="h-8 gap-2.5 px-2.5 text-12 font-normal cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted"
                   >
-                    {moreTypes.map(({ type, label, icon: MoreIcon }) => (
-                      <DropdownMenuItem
-                        key={type}
-                        onClick={() => handleManualTypeSelect(type)}
-                        className="h-8 gap-2.5 px-2.5 text-12 font-normal cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted"
-                      >
-                        <MoreIcon className="size-3.5 text-foreground shrink-0" />
-                        <span>{label}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                    <MoreIcon className="size-3.5 text-foreground shrink-0" />
+                    <span>{label}</span>
+                  </DropdownMenuItem>
+                ))}
               </>
             )}
           </DropdownMenuSubContent>
@@ -304,8 +299,8 @@ export function TopbarNewItemDropdown({
             onClick={onImportFromUser}
             className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
           >
-            <FolderInput className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            <span className="text-foreground">Import from User Library</span>
+            <Library className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+            <span className="text-foreground">Add from My Library</span>
           </DropdownMenuItem>
         )}
 

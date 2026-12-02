@@ -462,11 +462,10 @@ export function useLibraryItemOperations(options: UseLibraryItemOperationsOption
       if (opts.onPermanentDeleteItems) {
         opts.onPermanentDeleteItems([id]);
       } else {
-        opts.purgeMutation.mutate([id], {
-          onSuccess: () => {
-            useLibraryUIStore.getState().evictItems([id]);
-            useLibraryCommandStore.getState().clearHistory();
-          },
+        useLibraryUIStore.getState().openModal('DELETE_CONFIRM', {
+          itemIds: [id],
+          permanent: true,
+          itemTitle: targetItem?.title,
         });
       }
     },

@@ -94,7 +94,7 @@ function SavedSearchPreviewTable({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+            <SelectContent position="popper" className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
               <SelectItem
                 value="dateAdded"
                 className="text-13 py-1.5 px-2 rounded-md cursor-pointer font-normal"
@@ -147,7 +147,7 @@ function SavedSearchPreviewTable({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+            <SelectContent position="popper" className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
               <SelectItem
                 value="desc"
                 className="text-13 py-1.5 px-2 rounded-md cursor-pointer font-normal"
@@ -302,77 +302,24 @@ export function CreateSavedSearchModal({
           className="flex-1 min-h-0 flex flex-col gap-3"
         >
           <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2 space-y-1.5">
-              <Label
-                htmlFor="smart-search-name"
-                className="text-12 font-medium text-foreground"
-              >
-                Name
-              </Label>
-              <Input
-                id="smart-search-name"
-                value={builder.name}
-                onChange={(e) => {
-                  builder.setName(e.target.value);
-                  if (builder.error) builder.setError(null);
-                }}
-                placeholder="Saved search name..."
-                autoFocus
-                className="h-8 text-13 text-foreground bg-background border border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md placeholder:text-muted-foreground"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="smart-search-scope"
-                className="text-12 font-medium text-foreground"
-              >
-                Search In
-              </Label>
-              <Select
-                value={builder.targetScope}
-                onValueChange={(val) => builder.setTargetScope(val)}
-                disabled={Boolean(savedSearch)}
-              >
-                <SelectTrigger
-                  id="smart-search-scope"
-                  size="sm"
-                  className="w-full h-8 text-13 font-normal text-foreground bg-background border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md"
-                >
-                  <SelectValue placeholder="Scope" />
-                </SelectTrigger>
-                <SelectContent className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
-                  <SelectItem
-                    value="user"
-                    className="text-13 py-1.5 px-2 rounded-md cursor-pointer font-normal"
-                  >
-                    <span className="flex items-center gap-1.5 truncate">
-                      <Library
-                        className="size-3.5 text-foreground shrink-0"
-                        strokeWidth={1.5}
-                      />
-                      <span className="truncate">My Library</span>
-                    </span>
-                  </SelectItem>
-                  {projects.map((p) => (
-                    <SelectItem
-                      key={p.id}
-                      value={p.id}
-                      className="text-13 py-1.5 px-2 rounded-md cursor-pointer font-normal"
-                    >
-                      <span className="flex items-center gap-1.5 truncate">
-                        <Users
-                          className="size-3.5 text-foreground shrink-0"
-                          strokeWidth={1.5}
-                        />
-                        <span className="truncate">{p.name}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="smart-search-name"
+              className="text-12 font-medium text-foreground"
+            >
+              Name
+            </Label>
+            <Input
+              id="smart-search-name"
+              value={builder.name}
+              onChange={(e) => {
+                builder.setName(e.target.value);
+                if (builder.error) builder.setError(null);
+              }}
+              placeholder="Saved search name..."
+              autoFocus
+              className="h-8 text-13 text-foreground bg-background border border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md placeholder:text-muted-foreground"
+            />
           </div>
 
           <div className="flex items-center justify-between pt-1">

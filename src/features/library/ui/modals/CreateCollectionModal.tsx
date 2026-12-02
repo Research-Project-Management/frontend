@@ -199,7 +199,7 @@ export default function CreateCollectionModal({
                     >
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
-                    <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+                    <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                       {/* Root Library */}
                       <SelectItem
                         value="root"

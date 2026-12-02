@@ -1,26 +1,40 @@
-import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
 import type {
-  ProjectOverviewData,
+  ProjectActivityFeedResponse,
+  ProjectOverview,
+  ProjectUpdateStatus,
 } from '../types/overview.types';
 
-export const OverviewService = {
-  getOverview: (projectId: string) =>
-    apiGet<ProjectOverviewData>(`/api/v1/projects/${projectId}/overview`),
+export const overviewKeys = {
+  all: (projectId: string) => ['project-overview', projectId] as const,
+  activities: (projectId: string) =>
+    ['project-overview-activities', projectId] as const,
+};
 
-  getStatusUpdates: (projectId: string) =>
-    apiGet<import('../types/overview.types').ProjectStatusUpdate[]>(
-      `/api/v1/projects/${projectId}/updates`,
+export const OverviewService = {
+  getOverview: (projectId: string, signal?: AbortSignal) =>
+    apiGet<ProjectOverview>(`/api/v1/projects/${projectId}/overview`, {
+      signal,
+    }),
+
+  getRecentActivities: (
+    projectId: string,
+    limit = 10,
+    signal?: AbortSignal,
+  ) =>
+    apiGet<ProjectActivityFeedResponse>(
+      `/api/v1/projects/${projectId}/activities`,
+      { params: { limit }, signal },
     ),
+
+  updateDescription: (projectId: string, description: string) =>
+    apiPatch(`/api/v1/projects/${projectId}`, { description }),
 
   createStatusUpdate: (
     projectId: string,
-    input: import('../types/overview.types').CreateProjectStatusUpdateInput,
-  ) =>
-    apiPost<import('../types/overview.types').ProjectStatusUpdate>(
-      `/api/v1/projects/${projectId}/updates`,
-      input,
-    ),
+    input: { status: ProjectUpdateStatus; message: string },
+  ) => apiPost(`/api/v1/projects/${projectId}/status-updates`, input),
 
   deleteStatusUpdate: (projectId: string, updateId: string) =>
-    apiDelete<void>(`/api/v1/projects/${projectId}/updates/${updateId}`),
+    apiDelete(`/api/v1/projects/${projectId}/status-updates/${updateId}`),
 };

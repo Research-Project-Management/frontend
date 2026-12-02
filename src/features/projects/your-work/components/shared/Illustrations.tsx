@@ -187,58 +187,7 @@ export function YourWorkCreatedIllustration({ className }: TIllustrationAssetPro
 }
 
 /**
- * 4. YourWorkSubscribedIllustration
- * Represents work items the user is subscribed to or collaborating on
- */
-export function YourWorkSubscribedIllustration({ className }: TIllustrationAssetProps) {
-  return (
-    <svg
-      width="162"
-      height="180"
-      viewBox="0 0 162 180"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
-      <IsometricBaseSlabs />
-
-      {/* Floating Collaboration / Bell Badge */}
-      <g>
-        <path
-          d="M52 82 L81 67 L110 82 L81 97 Z"
-          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary}
-          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.secondary}
-          strokeWidth="0.75"
-        />
-        <path
-          d="M56 74 L81 61 L106 74 L81 87 Z"
-          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary}
-          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.tertiary}
-          strokeWidth="0.8"
-        />
-        {/* Bell / Star symbol */}
-        <circle
-          cx="81"
-          cy="74"
-          r="7.5"
-          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.tertiary}
-          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.secondary}
-          strokeWidth="0.8"
-        />
-        <path
-          d="M81 70 L82.5 73.5 L86 73.8 L83.5 76 L84.2 79.5 L81 77.8 L77.8 79.5 L78.5 76 L76 73.8 L79.5 73.5 Z"
-          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary}
-          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.tertiary}
-          strokeWidth="0.5"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
-  );
-}
-
-/**
- * 5. YourWorkActivityIllustration
+ * 4. YourWorkActivityIllustration
  * Represents recent user / workspace activities
  */
 export function YourWorkActivityIllustration({ className }: TIllustrationAssetProps) {

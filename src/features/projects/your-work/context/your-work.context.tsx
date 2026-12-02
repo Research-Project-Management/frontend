@@ -37,11 +37,9 @@ export interface YourWorkContextType {
   allWorkItems: YourWorkItem[];
   assigned: YourWorkItem[];
   created: YourWorkItem[];
-  subscribed: YourWorkItem[];
   activities: YourWorkActivityEvent[];
   recent: YourWorkRecentItem[];
   statusBreakdown: Record<string, number>;
-  subscribedStatusBreakdown: Record<string, number>;
   priorityBreakdown: Record<string, number>;
   projectBreakdown: ProjectWorkloadBreakdown[];
   workItemProjectMap: ProjectMap;
@@ -50,7 +48,6 @@ export interface YourWorkContextType {
   totalCounts: {
     assigned: number;
     created: number;
-    subscribed: number;
     activity: number;
   };
   // Loading & query status
@@ -115,11 +112,6 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     return base.created.filter((t) => getWorkItemProjectId(t) === selectedProjectId);
   }, [base.created, selectedProjectId]);
 
-  const filteredSubscribed = useMemo(() => {
-    if (!selectedProjectId) return base.subscribed;
-    return base.subscribed.filter((t) => getWorkItemProjectId(t) === selectedProjectId);
-  }, [base.subscribed, selectedProjectId]);
-
   const filteredActivities = useMemo(() => {
     if (!selectedProjectId) return base.activities;
     return base.activities.filter((act) => {
@@ -130,13 +122,13 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
 
   const filteredAllWorkItems = useMemo(() => {
     const map = new Map<string, YourWorkItem>();
-    [...filteredAssigned, ...filteredCreated, ...filteredSubscribed].forEach((t) => {
+    [...filteredAssigned, ...filteredCreated].forEach((t) => {
       if (t.id && !map.has(t.id)) {
         map.set(t.id, t);
       }
     });
     return Array.from(map.values());
-  }, [filteredAssigned, filteredCreated, filteredSubscribed]);
+  }, [filteredAssigned, filteredCreated]);
 
   const [selectedWorkItem, setSelectedWorkItem] = useState<SelectedWorkItemState | null>(null);
 
@@ -175,14 +167,6 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     return calculateStatusBreakdown(filteredAssigned);
   }, [base.statusBreakdown, filteredAssigned, selectedProjectId, selectedProject]);
 
-  const subscribedStatusBreakdown = useMemo(() => {
-    if (!selectedProjectId) return base.subscribedStatusBreakdown;
-    if (selectedProject?.subscribedStateGroupBreakdown) {
-      return selectedProject.subscribedStateGroupBreakdown;
-    }
-    return calculateStatusBreakdown(filteredSubscribed);
-  }, [base.subscribedStatusBreakdown, filteredSubscribed, selectedProjectId, selectedProject]);
-
   const priorityBreakdown = useMemo(() => {
     if (!selectedProjectId) return base.priorityBreakdown;
     return calculatePriorityBreakdown(filteredAssigned);
@@ -192,10 +176,9 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
     () => ({
       assigned: base.assigned.length,
       created: base.created.length,
-      subscribed: base.subscribed.length,
       activity: base.activities.length,
     }),
-    [base.assigned.length, base.created.length, base.subscribed.length, base.activities.length],
+    [base.assigned.length, base.created.length, base.activities.length],
   );
 
   const contextValue: YourWorkContextType = useMemo(
@@ -210,11 +193,9 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       allWorkItems: filteredAllWorkItems,
       assigned: filteredAssigned,
       created: filteredCreated,
-      subscribed: filteredSubscribed,
       activities: filteredActivities,
       recent: base.recent,
       statusBreakdown,
-      subscribedStatusBreakdown,
       priorityBreakdown,
       projectBreakdown: base.projectBreakdown,
       workItemProjectMap: base.workItemProjectMap,
@@ -242,11 +223,9 @@ export function YourWorkProvider({ children }: { children: React.ReactNode }) {
       filteredAllWorkItems,
       filteredAssigned,
       filteredCreated,
-      filteredSubscribed,
       filteredActivities,
       base.recent,
       statusBreakdown,
-      subscribedStatusBreakdown,
       priorityBreakdown,
       base.projectBreakdown,
       base.workItemProjectMap,

@@ -8,7 +8,6 @@ import {
   YourWorkSummaryIllustration,
   YourWorkAssignedIllustration,
   YourWorkCreatedIllustration,
-  YourWorkSubscribedIllustration,
   YourWorkActivityIllustration,
   YourWorkSearchIllustration,
 } from './Illustrations';
@@ -17,7 +16,6 @@ export type EmptyVariant =
   | 'summary'
   | 'assigned'
   | 'created'
-  | 'subscribed'
   | 'activity'
   | 'search'
   | 'default';
@@ -57,12 +55,6 @@ const EMPTY_CONFIGS: Record<EmptyVariant, EmptyConfig> = {
     title: 'No work items created by you',
     description:
       'Issues, tasks, and work items you create across any active project will appear here for quick access.',
-  },
-  subscribed: {
-    illustration: YourWorkSubscribedIllustration,
-    title: 'No subscribed work items',
-    description:
-      'Work items you comment on or subscribe to will appear here so you can easily track conversations.',
   },
   activity: {
     illustration: YourWorkActivityIllustration,

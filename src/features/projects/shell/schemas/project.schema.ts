@@ -60,7 +60,6 @@ export const ProjectMemberSchema = z.object({
 export const ProjectSettingsSchema = z.object({
   leadId: z.string().nullish().transform((v) => v ?? undefined),
   defaultAssigneeId: z.string().nullish().transform((v) => v ?? undefined),
-  subscriberIds: z.array(z.string()).optional(),
   isPrivate: z.boolean().optional(),
   folder: z.string().nullish().transform((v) => v ?? undefined),
   tags: z.array(z.string()).optional(),
@@ -191,7 +190,6 @@ export const UpdateProjectInputSchema = z.object({
   isFavorite: z.boolean().optional(),
   modules: z.array(z.string()).optional(),
   defaultAssigneeId: z.string().nullable().optional(),
-  subscriberIds: z.array(z.string()).optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
 });
 

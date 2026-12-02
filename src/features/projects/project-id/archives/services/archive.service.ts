@@ -1,22 +1,37 @@
-import { apiGet, apiPost } from '@/shared/lib/api';
-import type { ProjectScopedArchivesResponse } from '../types/archive.types';
+import { apiFetch, apiGet, apiPost } from '@/shared/lib/api';
+import type {
+  ProjectArchiveTab,
+  ProjectScopedArchivesResponse,
+} from '../types/archive.types';
+
+export const ARCHIVE_PAGE_LIMIT = 50;
 
 export const projectArchiveKeys = {
   all: (projectId: string) => ['project-archives', projectId] as const,
-  filtered: (projectId: string, search?: string) =>
-    ['project-archives', projectId, search || ''] as const,
+  tab: (projectId: string, tab: ProjectArchiveTab, search: string) =>
+    ['project-archives', projectId, tab, search] as const,
 };
+
+export interface FetchProjectArchivesParams {
+  type?: ProjectArchiveTab | 'all';
+  search?: string;
+  cursor?: string;
+  limit?: number;
+}
 
 export const ProjectArchiveService = {
   getProjectArchives: (
     projectId: string,
-    search?: string,
+    query: FetchProjectArchivesParams = {},
     signal?: AbortSignal,
   ): Promise<ProjectScopedArchivesResponse> => {
-    const params: Record<string, string> = {};
-    if (search && search.trim()) {
-      params.search = search.trim();
-    }
+    const params: Record<string, string | number> = {
+      limit: query.limit ?? ARCHIVE_PAGE_LIMIT,
+    };
+    if (query.type) params.type = query.type;
+    if (query.search && query.search.trim()) params.search = query.search.trim();
+    if (query.cursor) params.cursor = query.cursor;
+
     return apiGet<ProjectScopedArchivesResponse>(
       `/api/v1/projects/${projectId}/archives`,
       { params, signal },
@@ -33,4 +48,15 @@ export const ProjectArchiveService = {
     message: string;
   }> =>
     apiPost(`/api/v1/projects/${projectId}/archives/restore`, payload),
+
+  deleteItems: (
+    projectId: string,
+    payload: { workItemIds?: string[]; pageIds?: string[] },
+  ): Promise<{
+    success: boolean;
+    deletedWorkItems: number;
+    deletedPages: number;
+    message: string;
+  }> =>
+    apiFetch(`/api/v1/projects/${projectId}/archives`, 'DELETE', payload),
 };

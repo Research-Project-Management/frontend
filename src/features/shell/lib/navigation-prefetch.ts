@@ -17,7 +17,6 @@ import {
 } from '@/features/projects/project-id/work-items/hooks/use-query';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { getYourWork } from '@/features/projects/your-work/services/your-work.service';
-import { OverviewService } from '@/features/projects/project-id/overview/services/overview.service';
 import {
   ProjectArchiveService,
   projectArchiveKeys,
@@ -228,11 +227,6 @@ export function prefetchProjectSubmodule(
         queryFn: () => fetchProject(projectId),
         staleTime: 2 * 60_000,
       });
-      void queryClient.prefetchQuery({
-        queryKey: ['project-overview', projectId],
-        queryFn: () => OverviewService.getOverview(projectId),
-        staleTime: 60_000,
-      });
       return;
     }
 
@@ -251,7 +245,7 @@ export function prefetchProjectSubmodule(
 
     if (moduleKey === 'archives') {
       void queryClient.prefetchQuery({
-        queryKey: projectArchiveKeys.filtered(projectId, ''),
+        queryKey: projectArchiveKeys.tab(projectId, 'work-items', ''),
         queryFn: ({ signal }) =>
           ProjectArchiveService.getProjectArchives(projectId, undefined, signal),
         staleTime: 30_000,

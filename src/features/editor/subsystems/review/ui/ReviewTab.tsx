@@ -132,7 +132,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
   }, [allProjectFiles, pageId, currentFileName]);
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden text-foreground select-none">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground select-none">
       {/* ── Top Header ── */}
       <ReviewHeader
         activeResolvedCount={activeResolvedCount}

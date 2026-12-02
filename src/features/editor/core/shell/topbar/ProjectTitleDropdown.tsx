@@ -21,11 +21,9 @@ import {
   FileArchive,
   FileText,
   Settings,
-  LayoutTemplate,
   ChevronDown,
   Loader2,
   X,
-  Calculator,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -51,7 +49,6 @@ import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { useCompileStore } from '@/features/editor/subsystems/compiler';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useProject } from '@/features/projects/shell/hooks/use-project';
-import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 
 import { projectRenameSchema, type ProjectRenameInput } from '@/features/editor/domain/types/core.types';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
@@ -68,6 +65,7 @@ function ProjectTitleDropdown() {
   const workspaceTitle = usePageStore((s) => s.workspaceTitle);
   const storeProjectName = usePageStore((s) => s.projectName);
   const spaceId = usePageStore((s) => s.spaceId);
+  const canEdit = usePageStore((s) => s.permissions?.canEdit !== false);
 
   const effectiveProjectId =
     params?.projectId ||
@@ -147,15 +145,6 @@ function ProjectTitleDropdown() {
     useSettingsStore.getState().setSettingsPanelOpen(true);
   };
 
-  const handleOpenTemplateGallery = () => {
-    useSettingsStore.getState().setIsTemplateModalOpen(true);
-    editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'template-gallery' });
-  };
-
-  const handleOpenWordCount = () => {
-    editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'word-count' });
-  };
-
   return (
     <>
       <DropdownMenu>
@@ -176,9 +165,28 @@ function ProjectTitleDropdown() {
           sideOffset={6}
           className="w-56 p-1 bg-popover text-popover-foreground border border-border shadow-md rounded-md text-xs z-50 select-none"
         >
-          <div className="px-2.5 py-1.5 text-12 font-medium text-muted-foreground select-none truncate">
-            {displayTitle}
-          </div>
+          {canEdit && (
+            <>
+              <DropdownMenuItem
+                onClick={() => setIsRenameOpen(true)}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
+              >
+                <Pencil className="size-3.5 text-muted-foreground shrink-0" />
+                <span>Rename page</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={handleMakeCopy}
+                disabled={isCopying}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
+              >
+                <Copy className="size-3.5 text-muted-foreground shrink-0" />
+                <span>{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+            </>
+          )}
 
           <DropdownMenuItem
             onClick={handleDownloadPdf}
@@ -195,43 +203,6 @@ function ProjectTitleDropdown() {
           >
             <FileArchive className="size-3.5 text-muted-foreground shrink-0" />
             <span>Download Source (.zip)</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator />
-
-          <DropdownMenuItem
-            onClick={handleOpenWordCount}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
-          >
-            <Calculator className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Word count</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator />
-
-          <DropdownMenuItem
-            onClick={() => setIsRenameOpen(true)}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
-          >
-            <Pencil className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Rename page</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            onClick={handleMakeCopy}
-            disabled={isCopying}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
-          >
-            <Copy className="size-3.5 text-muted-foreground shrink-0" />
-            <span>{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            onClick={handleOpenTemplateGallery}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
-          >
-            <LayoutTemplate className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Template gallery</span>
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />

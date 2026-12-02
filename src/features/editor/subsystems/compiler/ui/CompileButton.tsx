@@ -214,19 +214,6 @@ export const CompileButton = React.memo(function CompileButton({
         </DropdownMenuContent>
       </DropdownMenu>
       </div>
-
-      {/* Dedicated 1-click Stop button while compiling (clear separation, never half-red/half-blue) */}
-      {isRunning && (
-        <button
-          type="button"
-          onClick={handleStopCompilation}
-          aria-label="Stop compilation"
-          title="Stop compilation"
-          className="flex items-center justify-center size-7 rounded-md border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0"
-        >
-          <Square className="size-3 fill-current shrink-0" />
-        </button>
-      )}
     </div>
   );
 });

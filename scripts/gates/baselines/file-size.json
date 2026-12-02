@@ -197,9 +197,6 @@
   "src/features/projects/project-id/work-items/components/filters/FilterDropdown.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/project-id/work-items/components/modals/Activities.tsx": {
-    "over-600-loc": 1
-  },
   "src/features/projects/project-id/work-items/components/modals/Attachments.tsx": {
     "over-600-loc": 1
   },
@@ -216,9 +213,6 @@
     "over-600-loc": 1
   },
   "src/features/projects/project-id/work-items/components/views/TimelineView.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/views/list/ItemRow.tsx": {
     "over-600-loc": 1
   },
   "src/features/projects/project-id/work-items/components/views/table/RowItem.tsx": {

@@ -1,4 +1,9 @@
-export type ProjectArchiveTab = 'work-items' | 'pages';
+export const PROJECT_ARCHIVE_TABS = [
+  { key: 'work-items', label: 'Work items' },
+  { key: 'pages', label: 'Pages' },
+] as const;
+
+export type ProjectArchiveTab = (typeof PROJECT_ARCHIVE_TABS)[number]['key'];
 
 export interface ArchivedWorkItem {
   id: string;
@@ -32,6 +37,11 @@ export interface ArchivedPageItem {
   updatedAt: string;
 }
 
+export interface ArchiveCursorMeta {
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
 export interface ProjectScopedArchivesResponse {
   projectId: string;
   workItems: ArchivedWorkItem[];
@@ -40,5 +50,9 @@ export interface ProjectScopedArchivesResponse {
     workItems: number;
     pages: number;
     total: number;
+  };
+  pagination?: {
+    workItems: ArchiveCursorMeta;
+    pages: ArchiveCursorMeta;
   };
 }

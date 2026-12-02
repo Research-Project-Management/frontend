@@ -9,7 +9,7 @@ import * as Y from 'yjs';
 import { io, type Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { NAMESPACES, TRANSPORT_DEFAULTS } from '@/shared/realtime/config';
-import { getRealtimeBaseUrl, getAuthToken } from '@/shared/lib/api';
+import { getRealtimeBaseUrl, getAuthToken, tryRefresh } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
 import type { IEditorCommandBus } from '@/features/editor/core/bus/command-bus.port';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
@@ -234,7 +234,21 @@ export interface SocketListenerCallbacks {
   readonly onRelayableEvent: (eventName: string, data: unknown) => void;
 }
 
+const AUTH_CONNECT_ERROR_PATTERN = /unauthoriz|jwt|token|expired|auth/i;
+
+function isAuthConnectError(err: unknown): boolean {
+  if (!err) return false;
+  if (typeof err === 'string') return AUTH_CONNECT_ERROR_PATTERN.test(err);
+  if (typeof err === 'object') {
+    const rec = err as { message?: unknown; data?: { code?: unknown; message?: unknown } };
+    const candidates = [rec.message, rec.data?.code, rec.data?.message];
+    return candidates.some((c) => typeof c === 'string' && AUTH_CONNECT_ERROR_PATTERN.test(c));
+  }
+  return false;
+}
+
 export function registerProviderSocketListeners(socket: Socket, cb: SocketListenerCallbacks): void {
+  let authRefreshInFlight = false;
   socket.on('connect', () => {
     if (cb.isDestroyed() || !cb.canJoinDocRoom()) return;
     cb.onConnected();
@@ -266,7 +280,24 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
   });
 
   socket.on('disconnect', () => { if (!cb.isDestroyed()) cb.onDisconnect(); });
-  socket.on('connect_error', () => { if (!cb.isDestroyed()) cb.onConnectError(); });
+  socket.on('connect_error', (err: unknown) => {
+    if (cb.isDestroyed()) return;
+    cb.onConnectError();
+    if (!authRefreshInFlight && isAuthConnectError(err)) {
+      authRefreshInFlight = true;
+      const staleToken = getAuthToken();
+      void tryRefresh(staleToken)
+        .then((res) => {
+          if (res.success && !cb.isDestroyed() && cb.canJoinDocRoom() && !socket.connected) {
+            socket.connect();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          authRefreshInFlight = false;
+        });
+    }
+  });
   socket.on('error', (err: unknown) => { if (!cb.isDestroyed()) cb.onSocketError?.(err); });
 
   socket.on('doc:sync:update', (payload: { spaceId?: string; docId: string; data: Uint8Array | ArrayLike<number> }) => {

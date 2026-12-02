@@ -49,21 +49,15 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
 
   const { projects = [] } = useProjectsQuery();
 
-  const isProjectRoute =
-    Boolean(params?.projectId && params.projectId !== 'personal') ||
-    Boolean(
-      pathname?.startsWith('/projects/') &&
-        pathname !== '/projects' &&
-        !pathname.startsWith('/projects/archives')
-    );
+  const resolvedSpaceId =
+    (params?.projectId && params.projectId !== 'personal' ? params.projectId : null) ||
+    activeSpace.spaceId ||
+    null;
 
-  const isProjectMode =
-    isProjectRoute &&
-    Boolean(params?.projectId || (activeSpace.type === 'project' && activeSpace.projectId));
+  const isProjectMode = Boolean(resolvedSpaceId);
 
   const resolvedProjectId =
-    params?.projectId ||
-    (activeSpace.type === 'project' ? activeSpace.projectId : null) ||
+    resolvedSpaceId ||
     (projects && projects.length > 0 ? projects[0]?.id : '') ||
     '';
 
@@ -131,7 +125,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       <div className="h-11 px-2.5 flex items-center shrink-0">
         <div className="flex items-center justify-between h-8 px-1 font-semibold text-sm tracking-tight text-foreground select-none w-full">
           <span className="shrink-0 font-semibold text-15 tracking-tight text-foreground truncate max-w-[180px]">
-            Projects
+            {isProjectMode ? activeSpace.projectName || 'Project' : 'Personal'}
           </span>
           <Tooltip>
             <TooltipTrigger asChild>

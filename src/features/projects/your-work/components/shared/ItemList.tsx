@@ -19,7 +19,6 @@ import {
   Layers,
   UserCheck,
   PlusSquare,
-  Inbox,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { ProjectAvatar, StatusIcon } from "@/shared/components/icons";
@@ -64,7 +63,7 @@ const PRIORITY_BADGES: Record<
   },
 };
 
-export type ListVariant = 'assigned' | 'created' | 'subscribed';
+export type ListVariant = 'assigned' | 'created';
 
 const VARIANT_DEFAULTS: Record<
   ListVariant,
@@ -79,11 +78,6 @@ const VARIANT_DEFAULTS: Record<
     title: 'Work items created by you',
     emptyMessage: 'No work items created by you.',
     emptyIcon: PlusSquare,
-  },
-  subscribed: {
-    title: 'Work items subscribed & watching',
-    emptyMessage: 'No work items subscribed.',
-    emptyIcon: Inbox,
   },
 };
 
@@ -309,9 +303,7 @@ export function ItemList({
                   ? 'assigned'
                   : title.toLowerCase().includes('created')
                     ? 'created'
-                    : title.toLowerCase().includes('subscribed')
-                      ? 'subscribed'
-                      : 'default'
+                    : 'default'
               }
               title={emptyMessage}
             />

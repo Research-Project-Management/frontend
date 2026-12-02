@@ -396,9 +396,16 @@ export const ItemTableRow = React.memo(function ItemTableRow({
               item.authors[0] === 'Uploading raw file...') ? (
               <span className="text-foreground text-12 italic">Extracting authors...</span>
             ) : (
-              <span className="block truncate" title={authorTooltip || formattedAuthors}>
-                {formattedAuthors}
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="block truncate">
+                    {formattedAuthors}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-xs break-words">
+                  {authorTooltip || formattedAuthors}
+                </TooltipContent>
+              </Tooltip>
             )}
           </td>
         )}
@@ -416,9 +423,16 @@ export const ItemTableRow = React.memo(function ItemTableRow({
             {isProcessing && !item.publicationTitle ? (
               <span className="text-foreground text-12 italic">Recognizing venue...</span>
             ) : venueText ? (
-              <span className="block truncate" title={venueText}>
-                {venueText}
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="block truncate">
+                    {venueText}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-xs break-words">
+                  {venueText}
+                </TooltipContent>
+              </Tooltip>
             ) : (
               <span className="text-foreground">-</span>
             )}

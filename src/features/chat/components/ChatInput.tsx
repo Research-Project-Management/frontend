@@ -346,7 +346,7 @@ export function ChatInput({
             <div
               key={item.id}
               className={cn(
-                'relative flex items-center gap-2 px-2.5 py-1.5 rounded-md border text-12 bg-muted/60 transition-all max-w-xs overflow-hidden',
+                'relative flex items-center gap-2 px-2.5 py-1.5 rounded-md border text-12 bg-muted/60 transition-colors max-w-xs overflow-hidden',
                 item.status === 'error'
                   ? 'border-destructive/40 text-destructive'
                   : 'border-border text-foreground',
@@ -379,7 +379,7 @@ export function ChatInput({
               {item.status === 'uploading' && (
                 <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-muted">
                   <div
-                    className="h-full bg-primary transition-all duration-150"
+                    className="h-full bg-primary transition-colors duration-150"
                     style={{ width: `${item.progress}%` }}
                   />
                 </div>

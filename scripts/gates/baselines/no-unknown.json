@@ -53,9 +53,6 @@
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "9f109e356a18915b": 1
   },
-  "src/features/projects/project-id/work-items/hooks/use-archive.ts": {
-    "f30749b549ddea54": 1
-  },
   "src/features/projects/project-id/work-items/hooks/use-crud.ts": {
     "4476dfeb7bb9e74a": 8,
     "f30749b549ddea54": 2

@@ -370,10 +370,11 @@ export function LibraryFilterPopover({
       <PopoverTrigger asChild>
         <Button
           type="button"
+          variant="outline"
           size="icon"
           className={cn(
-            "size-8 rounded-md border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors shrink-0 select-none inline-flex items-center justify-center",
-            (isOpen || facets.activeCount > 0) && "bg-muted",
+            "relative size-8 rounded-md border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors shrink-0 select-none inline-flex items-center justify-center shadow-none",
+            isOpen && "bg-muted",
             className,
           )}
           aria-label="Filter references"

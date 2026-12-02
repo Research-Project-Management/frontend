@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Settings,
-  Microscope,
+  FlaskConical,
+  BookText,
+  Sparkles,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ProjectsIcon, LibraryIcon, AIIcon, WikiIcon } from '@/shared/components/icons';
+import { ProjectsIcon, LibraryIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
 import { useAiCompanionStore } from '@/features/ai';
 import { useWorkspaceContextStore } from '../store/workspace-context.store';
@@ -33,7 +35,7 @@ const CORE_PILLARS: ShellNavItem[] = [
   {
     id: 'ai',
     label: 'AI',
-    icon: AIIcon,
+    icon: Sparkles,
     getHref: () => '/ai',
   },
   {
@@ -45,13 +47,13 @@ const CORE_PILLARS: ShellNavItem[] = [
   {
     id: 'labs',
     label: 'Labs',
-    icon: Microscope,
+    icon: FlaskConical,
     getHref: (projectId) => (projectId ? `/projects/${projectId}/experiments` : '/experiments'),
   },
   {
     id: 'pages',
     label: 'Pages',
-    icon: WikiIcon,
+    icon: BookText,
     getHref: (projectId) => (projectId ? `/projects/${projectId}/pages` : '/pages'),
   },
 ];

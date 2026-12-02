@@ -119,7 +119,7 @@ function AnnotationCardCommentEditor({
         onBlur={handleTextareaBlur}
         placeholder="Add comment..."
         rows={2}
-        className="w-full resize-none bg-background p-1.5 rounded-md text-12 outline-none text-foreground leading-relaxed font-sans border border-border/80 focus:border-primary/80 focus:ring-1 focus:ring-primary/20 transition-all placeholder:text-muted-foreground"
+        className="w-full resize-none bg-background p-1.5 rounded-md text-12 outline-none text-foreground leading-relaxed font-sans border border-border/80 focus:border-primary/80 focus:ring-1 focus:ring-primary/20 transition-colors placeholder:text-muted-foreground"
       />
 
       {/* Tags row */}
@@ -302,7 +302,7 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
           role="button" tabIndex={0} draggable={!isEditing} onDragStart={handleDragStart}
           onClick={(e) => onCardClick(e, annotation)} onContextMenu={() => onCardContextMenu(annotation)}
           className={cn(
-            'group rounded-md border overflow-hidden text-12 transition-all relative cursor-pointer select-none outline-none bg-card',
+            'group rounded-md border overflow-hidden text-12 transition-colors relative cursor-pointer select-none outline-none bg-card',
             isSelected
               ? 'border-primary/60 bg-primary/10 ring-1 ring-inset ring-primary/30'
               : 'border-border/80 hover:border-border-hover',

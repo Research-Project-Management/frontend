@@ -88,7 +88,7 @@ export function ReaderScopePopover({
         align="start"
         side="top"
         sideOffset={6}
-        className="w-72 p-1.5 rounded-md shadow-md z-50 border border-border bg-popover flex flex-col gap-0.5 select-none"
+        className="w-72 p-1.5 rounded-md shadow-overlay z-50 border border-border bg-popover flex flex-col gap-0.5 select-none"
       >
         {openReaderPapers.length > 1 && (
           <div className="px-2 py-1 flex items-center justify-between gap-2 text-10 text-muted-foreground">

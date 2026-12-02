@@ -100,7 +100,7 @@ export const PdfZoomControls = React.memo(function PdfZoomControls({
         <DropdownMenuContent
           align="center"
           sideOffset={4}
-          className="w-32 p-1 text-xs bg-popover text-popover-foreground border border-border shadow-md rounded-md z-50 select-none"
+          className="w-32 p-1 text-xs bg-popover text-popover-foreground border border-border shadow-overlay rounded-md z-50 select-none"
         >
           <DropdownMenuItem
             onClick={() => {

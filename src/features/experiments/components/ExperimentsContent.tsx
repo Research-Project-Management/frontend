@@ -1975,7 +1975,7 @@ export function ExperimentsContent() {
                             variant="ghost"
                             size="icon"
                             aria-label="Run actions"
-                            className="relative size-7 rounded-md text-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted [@media(hover:none)]:opacity-100 transition-all cursor-pointer select-none before:absolute before:-inset-2 md:before:hidden"
+                            className="relative size-7 rounded-md text-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 data-[state=open]:bg-muted [@media(hover:none)]:opacity-100 transition-colors cursor-pointer select-none before:absolute before:-inset-2 md:before:hidden"
                           >
                             <MoreVertical
                               className="size-3.5 text-foreground"

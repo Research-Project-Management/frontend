@@ -14,7 +14,7 @@ import {
   HardDrive,
   Home,
   MessageSquare,
-  Microscope,
+  FlaskConical,
   Monitor,
   Moon,
   Settings,
@@ -185,7 +185,7 @@ export function GlobalCommandPalette() {
         {
           label: 'Labs & Experiments',
           href: `/projects/${activeProjectId}/experiments`,
-          icon: Microscope,
+          icon: FlaskConical,
           keywords: ['runs', 'datasets', 'metrics'],
         },
         {
@@ -244,7 +244,7 @@ export function GlobalCommandPalette() {
       {
         label: 'Labs & Experiments',
         href: '/experiments',
-        icon: Microscope,
+        icon: FlaskConical,
         keywords: ['runs', 'datasets', 'metrics'],
       },
       {

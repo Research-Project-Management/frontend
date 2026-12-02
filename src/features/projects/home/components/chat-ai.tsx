@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Composer,
   ContextPicker,
@@ -19,8 +20,10 @@ interface ChatAiProps {
 }
 
 export default function ChatAi({ onSend }: ChatAiProps) {
-  const setPendingPrompt = useAiCompanionStore((s) => s.setPendingPrompt);
-  const setOpen = useAiCompanionStore((s) => s.setOpen);
+  const router = useRouter();
+  const setPendingWorkspacePrompt = useAiCompanionStore(
+    (s) => s.setPendingWorkspacePrompt,
+  );
 
   const { spaceId: defaultSpaceId } = useActiveAiSpace();
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
@@ -38,7 +41,7 @@ export default function ChatAi({ onSend }: ChatAiProps) {
         : ['*']
       : undefined;
 
-    setPendingPrompt({
+    setPendingWorkspacePrompt({
       text,
       spaceId: defaultSpaceId,
       projectId: defaultSpaceId,
@@ -62,10 +65,14 @@ export default function ChatAi({ onSend }: ChatAiProps) {
       webSearch: turnCtx.webSearchEnabled,
       webSearchSites: webSites,
     });
-    setOpen(true);
 
     onSend?.(text, defaultSpaceId || undefined, webSites);
     turnCtx.clearSources();
+    router.push(
+      defaultSpaceId
+        ? `/ai?project=${encodeURIComponent(defaultSpaceId)}`
+        : '/ai',
+    );
   };
 
   return (

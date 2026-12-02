@@ -1,18 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
-import { UserStar, SlidersHorizontal, X } from 'lucide-react';
+import React from 'react';
+import { UserStar, Folder, ChevronDown, Check } from 'lucide-react';
 import NavigationBar from '@/features/projects/your-work/components/layout/NavigationBar';
-import ProfileSidebar from '@/features/projects/your-work/components/profile/ProfileSidebar';
 import { YourWorkProvider, useYourWorkContext } from '@/features/projects/your-work/context/your-work.context';
 import { ItemDetailModal } from '@/features/projects/your-work/components/shared/ItemDetailModal';
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from '@/shared/components/ui/sheet';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 
 function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
   const {
@@ -20,18 +19,17 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
     created,
     activities,
     projectBreakdown,
-    userData,
     selectedProjectId,
+    selectedProject,
     setSelectedProjectId,
     totalCounts,
     selectedWorkItem,
     closeWorkItem,
   } = useYourWorkContext();
-  const [profileSheetOpen, setProfileSheetOpen] = useState(false);
 
   return (
     <div className="h-full flex min-h-0 overflow-hidden bg-background">
-      {/* Main Left Column: Header, Tabs, Content */}
+      {/* Main Column: Header, Tabs, Content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
         {/* Top Header */}
         <div
@@ -45,21 +43,44 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setProfileSheetOpen(true)}
-            aria-label="Profile & filter"
-            className="lg:hidden relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-          >
-            <SlidersHorizontal className="size-3.5 text-foreground shrink-0" />
-            <span>Profile &amp; filter</span>
-            {selectedProjectId && (
-              <span
-                className="size-2 rounded-full bg-primary shrink-0"
-                aria-hidden="true"
-              />
-            )}
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Filter by project"
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <Folder className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="truncate max-w-[160px]">
+                  {selectedProject?.projectName || 'All projects'}
+                </span>
+                <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 p-1 rounded-md border border-border bg-popover shadow-overlay">
+              <DropdownMenuItem
+                onSelect={() => setSelectedProjectId(null)}
+                className="h-8 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
+              >
+                <span className="truncate font-medium">All projects</span>
+                {!selectedProjectId && <Check className="size-3.5 shrink-0 text-foreground" />}
+              </DropdownMenuItem>
+              {projectBreakdown.length > 0 && <DropdownMenuSeparator className="my-1" />}
+              {projectBreakdown.map((proj) => {
+                const isSelected = selectedProjectId === proj.projectId;
+                return (
+                  <DropdownMenuItem
+                    key={proj.projectId}
+                    onSelect={() => setSelectedProjectId(proj.projectId)}
+                    className="h-8 flex items-center justify-between gap-2 px-2 rounded-md text-12 cursor-pointer"
+                  >
+                    <span className="truncate">{proj.projectName}</span>
+                    {isSelected && <Check className="size-3.5 shrink-0 text-foreground" />}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* Tabs Bar */}
@@ -76,46 +97,6 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-
-      {/* Right Column: Inline Profile Sidebar on >= 1024px */}
-      <ProfileSidebar
-        variant="inline"
-        userData={userData}
-        projects={projectBreakdown}
-        selectedProjectId={selectedProjectId}
-        onSelectProject={setSelectedProjectId}
-      />
-
-      {/* Mobile / Tablet Profile & Filter Drawer (< 1024px) */}
-      <Sheet open={profileSheetOpen} onOpenChange={setProfileSheetOpen}>
-        <SheetContent
-          side="right"
-          showCloseButton={false}
-          className="p-0 gap-0 w-[min(320px,calc(100vw-2rem))] sm:max-w-[320px] shadow-overlay"
-        >
-          <SheetTitle className="sr-only">Profile &amp; filter</SheetTitle>
-          <SheetDescription className="sr-only">
-            View profile summary and filter work items by project.
-          </SheetDescription>
-          <ProfileSidebar
-            variant="sheet"
-            userData={userData}
-            projects={projectBreakdown}
-            selectedProjectId={selectedProjectId}
-            onSelectProject={(projectId) => {
-              setSelectedProjectId(projectId);
-            }}
-            headerAction={
-              <SheetClose
-                aria-label="Close profile drawer"
-                className="relative size-7 rounded-md bg-background hover:bg-muted text-foreground border border-border flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-              >
-                <X className="size-3.5 shrink-0" />
-              </SheetClose>
-            }
-          />
-        </SheetContent>
-      </Sheet>
 
       {/* Shared Work Item Detail Dialog */}
       {selectedWorkItem && (

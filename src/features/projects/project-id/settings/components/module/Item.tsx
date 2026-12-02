@@ -21,16 +21,9 @@ export function Item({ mod, active, disabled, onToggle }: ItemProps) {
           <Icon className="size-4 shrink-0" />
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-13 font-semibold text-foreground leading-tight">
-              {mod.label}
-            </h3>
-            {mod.locked && (
-              <span className="px-1.5 py-0.5 rounded text-10 font-medium bg-muted text-muted-foreground shrink-0">
-                Core
-              </span>
-            )}
-          </div>
+          <h3 className="text-13 font-semibold text-foreground leading-tight">
+            {mod.label}
+          </h3>
           <p className="text-12 text-muted-foreground leading-snug mt-0.5">
             {mod.desc}
           </p>

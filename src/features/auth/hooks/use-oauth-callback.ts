@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authKeys } from '../constants/auth.keys';
 import type { AuthUser } from '../types/auth.types';
-import { apiPost, setAuthToken } from "@/shared/lib/api";
+import { apiGet, apiPost, setAuthToken } from "@/shared/lib/api";
 import { getErrorMessage } from "@/shared/lib/utils";
 import { getSafeRedirectUrl } from "@/shared/utils/auth-token.util";
 import { STORAGE_KEYS } from "@/config/storage-keys";
@@ -71,13 +71,30 @@ export const useOAuthCallback = () => {
           window.history.replaceState({}, document.title, '/auth/callback');
         }
 
-        // 4. Retrieve preserved redirect or fallback to /home
+        // 4. Retrieve preserved redirect or route first-time users to /onboarding
         let targetUrl = '/home';
+        let hasPreservedRedirect = false;
         if (typeof window !== 'undefined') {
           const preservedRedirect = sessionStorage.getItem(STORAGE_KEYS.OAUTH_REDIRECT);
           if (preservedRedirect) {
             sessionStorage.removeItem(STORAGE_KEYS.OAUTH_REDIRECT);
             targetUrl = getSafeRedirectUrl(preservedRedirect, '/home');
+            hasPreservedRedirect = true;
+          }
+        }
+
+        if (!hasPreservedRedirect) {
+          try {
+            const settingsRes = await apiGet<{
+              settings?: { preferences?: { onboarding?: { completed?: boolean } } };
+            }>('/api/users/settings');
+            const isCompleted =
+              settingsRes?.settings?.preferences?.onboarding?.completed === true;
+            if (!isCompleted) {
+              targetUrl = '/onboarding';
+            }
+          } catch (_err) {
+            // Non-blocking: fall back to /home if settings lookup fails
           }
         }
 

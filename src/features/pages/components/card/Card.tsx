@@ -213,13 +213,15 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
                 <Copy className="size-3.5 text-muted-foreground" />
                 <span>Duplicate</span>
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleToggleArchive}
-                className="cursor-pointer gap-2 text-12"
-              >
-                <Archive className="size-3.5 text-muted-foreground" />
-                <span>{isArchived ? 'Restore page' : 'Archive page'}</span>
-              </DropdownMenuItem>
+              {Boolean(params?.projectId) && (
+                <DropdownMenuItem
+                  onClick={handleToggleArchive}
+                  className="cursor-pointer gap-2 text-12"
+                >
+                  <Archive className="size-3.5 text-muted-foreground" />
+                  <span>{isArchived ? 'Restore page' : 'Archive page'}</span>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={handleDelete}

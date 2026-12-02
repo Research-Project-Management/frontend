@@ -10,6 +10,7 @@ import {
   ContextPicker,
   threadPool,
   useActiveAiSpace,
+  toCompanionSpaceKey,
   useAiCompanionStore,
   useAiThread,
   useTurnContext,
@@ -81,9 +82,12 @@ export default function AiTab() {
   const activeFilename =
     activeFilePage?.title || currentPageTitle || 'document.tex';
 
+  const { spaceId: workspaceSpaceId } = useActiveAiSpace(currentProjectId);
+  const spaceKey = toCompanionSpaceKey(workspaceSpaceId);
+
   const {
-    activeChatId,
-    setActiveChatId,
+    activeChatBySpace,
+    setActiveChatIdForSpace,
     isHistoryView,
     toggleHistoryView,
     setHistoryView,
@@ -91,9 +95,15 @@ export default function AiTab() {
     setPendingPrompt,
   } = useAiCompanionStore();
 
-  const { spaceId: workspaceSpaceId } = useActiveAiSpace(currentProjectId);
+  const activeChatId = activeChatBySpace[spaceKey] ?? null;
+  const setActiveChatId = useCallback(
+    (id: string | null) => {
+      setActiveChatIdForSpace(workspaceSpaceId, id);
+    },
+    [workspaceSpaceId, setActiveChatIdForSpace],
+  );
 
-  const threadKey = activeChatId || 'draft:companion';
+  const threadKey = activeChatId || `draft:editor:${spaceKey}`;
   const thread = useAiThread({
     threadKey,
     chatId: activeChatId,

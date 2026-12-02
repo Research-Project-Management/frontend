@@ -40,7 +40,11 @@ export {
 
 export { aiNotify } from './engine/notify';
 export { threadPool } from './engine/pool';
-export { useAiCompanionStore, useAiUIStore } from './engine/shell';
+export {
+  toCompanionSpaceKey,
+  useAiCompanionStore,
+  useAiUIStore,
+} from './engine/shell';
 export { useAiThread } from './engine/use-thread';
 export { useUndoToMessage } from './engine/turn-rewind';
 

@@ -23,25 +23,25 @@ export interface CompanionSuggestionItem {
 const SUGGESTIONS: readonly CompanionSuggestionItem[] = [
   {
     id: '1',
-    text: 'Summarize overdue and high-priority work items across this project',
-    prompt:
-      'Summarize overdue and high-priority work items across this project',
+    text: 'Audit project progress, overdue work items, and workload balance',
+    prompt: 'Audit project progress, overdue work items, and workload balance',
   },
   {
     id: '2',
-    text: 'Search my Library for recent papers on this topic and compare methods',
-    prompt:
-      'Search my Library for recent papers on this topic and compare methods',
+    text: 'Compare methods and key findings across papers in this Library',
+    prompt: 'Compare methods and key findings across papers in this Library',
   },
   {
     id: '3',
-    text: 'Audit project workload balance and unassigned work items',
-    prompt: 'Audit project workload balance and unassigned work items',
+    text: 'Summarize experiment baselines, datasets, and metrics into a LaTeX table',
+    prompt:
+      'Summarize experiment baselines, datasets, and metrics into a LaTeX table',
   },
   {
     id: '4',
-    text: 'Find recent arXiv papers and summarize key baselines',
-    prompt: 'Find recent arXiv papers and summarize key baselines',
+    text: 'Create a structured LaTeX paper draft with citations from saved sources',
+    prompt:
+      'Create a structured LaTeX paper draft with citations from saved sources',
   },
 ];
 

@@ -447,7 +447,7 @@ export function CreateProjectModal({
                   <button
                     type="button"
                     title="Change project icon or emoji"
-                    className="size-12 rounded-lg border border-border bg-background hover:bg-muted flex items-center justify-center transition-all active:scale-95 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    className="size-12 rounded-lg border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors active:scale-95 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary"
                   >
                     <ProjectAvatar avatar={avatar} name={name} size="xl" className="size-full" />
                   </button>

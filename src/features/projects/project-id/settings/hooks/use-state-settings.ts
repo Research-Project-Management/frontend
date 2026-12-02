@@ -52,7 +52,7 @@ export function useStateSettings(projectId: string) {
       workItemApi.states.updateState(projectId, stateId, data),
     onSuccess: () => {
       invalidateWorkflowCache();
-      toast.success('Workflow state updated', { id: 'settings-state' });
+      // State update is immediately reflected in the list
     },
     onError: (err: Error) => toast.error(err.message || 'Failed to update state', { id: 'settings-state' }),
   });
@@ -61,7 +61,7 @@ export function useStateSettings(projectId: string) {
     mutationFn: (states: ReorderStateItem[]) => workItemApi.states.reorderStates(projectId, states),
     onSuccess: () => {
       invalidateWorkflowCache();
-      toast.success('Workflow states reordered', { id: 'settings-state' });
+      // Reorder is immediately reflected in the list
     },
     onError: (err: Error) => toast.error(err.message || 'Failed to reorder states', { id: 'settings-state' }),
   });

@@ -267,7 +267,7 @@ export function ProjectChatSubNav({ projectId }: ProjectChatSubNavProps) {
                     type="button"
                     onClick={(e) => e.stopPropagation()}
                     aria-label={`Channel options for ${ch.name || 'channel'}`}
-                    className="size-5 mr-1 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-foreground/10 opacity-0 group-hover/ch:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-all cursor-pointer shrink-0 outline-none"
+                    className="size-5 mr-1 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-foreground/10 opacity-0 group-hover/ch:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-colors cursor-pointer shrink-0 outline-none"
                   >
                     <MoreHorizontal className="size-3" />
                   </button>

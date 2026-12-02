@@ -5,8 +5,6 @@ import dynamic from 'next/dynamic';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { EmptyState } from '@/features/projects/project-id/work-items/components/views/EmptyState';
 import { BoardView } from '@/features/projects/project-id/work-items/components/views/BoardView';
-import { ListView } from '@/features/projects/project-id/work-items/components/views/ListView';
-import { TableView } from '@/features/projects/project-id/work-items/components/views/TableView';
 import {
   WorkspaceRowListSkeleton,
   WorkspaceViewTransition,
@@ -14,6 +12,14 @@ import {
 
 const ViewFallback = () => <WorkspaceRowListSkeleton variant="work-items" rows={10} />;
 
+const ListView = dynamic(
+  () => import('@/features/projects/project-id/work-items/components/views/ListView').then((m) => m.ListView),
+  { ssr: false, loading: ViewFallback }
+);
+const TableView = dynamic(
+  () => import('@/features/projects/project-id/work-items/components/views/TableView').then((m) => m.TableView),
+  { ssr: false, loading: ViewFallback }
+);
 const CalendarView = dynamic(
   () => import('@/features/projects/project-id/work-items/components/views/CalendarView').then((m) => m.CalendarView),
   { ssr: false, loading: ViewFallback }
@@ -32,6 +38,9 @@ export function ViewContainer({
   isArchivedEmpty,
   isProjectEmpty,
   hasActiveFilters = false,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  onLoadMore,
   onClearAllFilters,
   onDisableArchived,
   onCreateItemFromEmpty,
@@ -214,6 +223,18 @@ export function ViewContainer({
           onToggleSelect={onToggleSelect}
           onUpdateItem={onQuickUpdateItem}
         />
+      )}
+      {hasNextPage && onLoadMore && (
+        <div className="shrink-0 flex items-center justify-center border-t border-border bg-background/95 px-4 py-2">
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isFetchingNextPage}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+          >
+            {isFetchingNextPage ? 'Loading more work items...' : 'Load more work items'}
+          </button>
+        </div>
       )}
     </WorkspaceViewTransition>
   );

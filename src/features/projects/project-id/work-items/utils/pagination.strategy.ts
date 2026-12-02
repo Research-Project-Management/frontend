@@ -34,9 +34,10 @@ export function resolveNextPageParam<T>(
   lastPage: ReadonlyArray<T>,
   allPages: ReadonlyArray<ReadonlyArray<T>>,
   pageSize: number = DEFAULT_WORK_ITEM_PAGE_SIZE,
+  lastPageParam?: number,
 ): number | undefined {
   if (!Array.isArray(lastPage) || lastPage.length < pageSize) {
     return undefined;
   }
-  return allPages.length + 1;
+  return (lastPageParam ?? allPages.length) + 1;
 }

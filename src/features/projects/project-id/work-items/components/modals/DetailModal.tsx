@@ -128,6 +128,7 @@ export function DetailModal({
   onSave,
   onDelete,
   onDuplicate,
+  onRestore,
   onSelectItem,
   isReadOnly = false,
 }: DetailModalProps) {
@@ -200,7 +201,6 @@ export function DetailModal({
 
   const workItemId = card?.id || null;
   const currentUserId = currentUser?.id || null;
-  const canComment = Boolean(workItemId);
 
   const { data: itemComments = [] } = useComments(open && workItemId ? workItemId : '');
   const {
@@ -235,6 +235,8 @@ export function DetailModal({
     | undefined;
 
   const isArchived = Boolean(rawCard?.archivedAt);
+  const isContentReadOnly = isReadOnly || isArchived;
+  const canComment = Boolean(workItemId && !isContentReadOnly);
   const preservedTimeSpent = typeof card?.timeSpent === 'number' ? card.timeSpent : null;
 
   const authorName =
@@ -370,8 +372,48 @@ export function DetailModal({
     if (!open || !card || card.id !== prevCardIdRef.current) return;
     if (Array.isArray(card.childWorkItems)) {
       setSubItems(card.childWorkItems);
+    } else if (Array.isArray(card.subItems)) {
+      setSubItems(card.subItems);
     }
-  }, [open, card]);
+    const currentSig = JSON.stringify({
+      title: title.trim(),
+      description: description.trim(),
+    });
+    if (currentSig === initialSnapshotRef.current) {
+      const nextTitle = card.title ?? '';
+      const nextDescription = card.description || card.content || '';
+      setTitle(nextTitle);
+      setDescription(nextDescription);
+      if (card.columnId) setColumnId(card.columnId);
+      if (card.priority) setPriority(card.priority);
+      if (card.labels) setLabels(ItemHelpers.uniqueLabels(card.labels));
+      if (card.dueDate !== undefined) setDueDate(card.dueDate || '');
+      if (card.startDate !== undefined) setStartDate(card.startDate || '');
+      if (card.milestoneId !== undefined) setMilestoneId(card.milestoneId ?? null);
+      if (card.parentId !== undefined) setParentId(card.parentId || null);
+      if (card.completed !== undefined) setCompleted(Boolean(card.completed));
+      const nextAssigneeIds =
+        Array.isArray(card.assigneeIds) && card.assigneeIds.length > 0
+          ? card.assigneeIds
+          : Array.isArray(card.assignees) && card.assignees.length > 0
+            ? card.assignees.map((a: { id?: string }) => a.id).filter((id): id is string => Boolean(id))
+            : card.assigneeId
+              ? [card.assigneeId]
+              : card.assignee?.id
+                ? [card.assignee.id]
+                : [];
+      if (nextAssigneeIds.length > 0) {
+        setAssigneeIds(nextAssigneeIds);
+        setAssigneeId(nextAssigneeIds[0] ?? null);
+      }
+      const nextSig = JSON.stringify({
+        title: nextTitle.trim(),
+        description: nextDescription.trim(),
+      });
+      initialSnapshotRef.current = nextSig;
+      autosaveSignatureRef.current = nextSig;
+    }
+  }, [open, card, firstColumnId, title, description]);
 
   useEffect(() => {
     if (!open) return;
@@ -471,17 +513,17 @@ export function DetailModal({
 
   const safeSave = useCallback(
     (payload: ItemMutationInput, explicitItemId?: string) => {
-      if (isReadOnly) return;
+      if (isContentReadOnly) return;
       const targetId = explicitItemId ?? (workItemId || undefined);
       if (!targetId && !payload.title?.trim()) return;
       onSave(payload, targetId);
     },
-    [isReadOnly, workItemId, onSave],
+    [isContentReadOnly, workItemId, onSave],
   );
 
   const latestSaveContextRef = useRef({
     workItemId,
-    isReadOnly,
+    isReadOnly: isContentReadOnly,
     hasUnsavedTextChanges,
     textPayload,
     textSnapshot,
@@ -489,12 +531,12 @@ export function DetailModal({
   useEffect(() => {
     latestSaveContextRef.current = {
       workItemId,
-      isReadOnly,
+      isReadOnly: isContentReadOnly,
       hasUnsavedTextChanges,
       textPayload,
       textSnapshot,
     };
-  }, [workItemId, isReadOnly, hasUnsavedTextChanges, textPayload, textSnapshot]);
+  }, [workItemId, isContentReadOnly, hasUnsavedTextChanges, textPayload, textSnapshot]);
 
   const flushPendingSave = useCallback(() => {
     if (autosaveTimerRef.current) {
@@ -514,7 +556,7 @@ export function DetailModal({
   }, [onSave]);
 
   useEffect(() => {
-    if (!open || isReadOnly || !workItemId) return;
+    if (!open || isContentReadOnly || !workItemId) return;
 
     if (!autosaveReadyRef.current) {
       autosaveReadyRef.current = true;
@@ -541,7 +583,7 @@ export function DetailModal({
         autosaveTimerRef.current = null;
       }
     };
-  }, [open, hasUnsavedTextChanges, textPayload, textSnapshot, isReadOnly, safeSave, workItemId]);
+  }, [open, hasUnsavedTextChanges, textPayload, textSnapshot, isContentReadOnly, safeSave, workItemId]);
 
   const handleClose = useCallback(() => {
     flushPendingSave();
@@ -558,15 +600,20 @@ export function DetailModal({
   );
 
   const handleArchiveItem = async () => {
-    if (!workItemId) return;
+    if (!workItemId || !currentProjectId) return;
     flushPendingSave();
-    await archiveItemMutation.mutateAsync(workItemId);
+    await archiveItemMutation.mutateAsync({ id: workItemId, projectId: currentProjectId });
     onOpenChange(false);
   };
 
   const handleRestoreItem = async () => {
     if (!workItemId) return;
-    await restoreItemMutation.mutateAsync(workItemId);
+    if (onRestore) {
+      await onRestore();
+    } else if (currentProjectId) {
+      await restoreItemMutation.mutateAsync({ id: workItemId, projectId: currentProjectId });
+    }
+    onOpenChange(false);
   };
 
   const handleConvertSubItem = async (sub: SubItem, sIdx: number) => {
@@ -852,12 +899,12 @@ export function DetailModal({
               }}
               placeholder="Work item title"
               aria-label="Work item title"
-              disabled={isReadOnly}
-              className="w-full min-h-0 resize-none overflow-hidden rounded-md border border-transparent hover:border-border focus:border-border bg-transparent focus:bg-background px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring tracking-tight transition-colors"
+              disabled={isContentReadOnly}
+              className="w-full min-h-0 resize-none overflow-hidden rounded-md border border-transparent hover:border-border focus:border-border bg-transparent focus:bg-background px-2.5 py-1.5 -mx-2.5 text-16 sm:text-18 font-semibold leading-snug text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring tracking-tight transition-colors disabled:opacity-100 disabled:cursor-default disabled:hover:border-transparent"
             />
 
             {/* Tier 2: Single Fixed Action Bar (+ Add first, then primary actions) */}
-            {!isReadOnly && (
+            {!isContentReadOnly && (
               <div className="flex items-center flex-wrap gap-1.5">
                 <div className="relative inline-flex items-center">
                   <DropdownMenu>
@@ -1066,7 +1113,7 @@ export function DetailModal({
                   <div className="text-11 font-medium text-muted-foreground">Members</div>
                   <div className="flex items-center gap-1.5 min-h-7">
                     <AvatarStack users={assignedMembers} max={5} size="md" />
-                    {!isReadOnly && (
+                    {!isContentReadOnly && (
                       <button
                         type="button"
                         aria-label="Edit members"
@@ -1086,11 +1133,11 @@ export function DetailModal({
                   <div className="text-11 font-medium text-muted-foreground">Dates</div>
                   <button
                     type="button"
-                    disabled={isReadOnly}
-                    onClick={() => !isReadOnly && setOpenDatePopover(true)}
+                    disabled={isContentReadOnly}
+                    onClick={() => !isContentReadOnly && setOpenDatePopover(true)}
                     className={cn(
                       pillBtnClass,
-                      isReadOnly && 'cursor-default hover:bg-background',
+                      isContentReadOnly && 'cursor-default hover:bg-background',
                     )}
                   >
                     <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
@@ -1107,11 +1154,15 @@ export function DetailModal({
                     open={openPriorityPopover}
                     onOpenChange={setOpenPriorityPopover}
                     priority={priority}
+                    isReadOnly={isContentReadOnly}
                     setPriority={(p) => {
                       setPriority(p);
                       safeSave({ ...currentPayload, priority: p });
                     }}
-                    actionBtnClass={pillBtnClass}
+                    actionBtnClass={cn(
+                      pillBtnClass,
+                      isContentReadOnly && 'cursor-default hover:bg-background',
+                    )}
                   />
                 </div>
               )}
@@ -1125,7 +1176,7 @@ export function DetailModal({
                       <button
                         key={lbl.id}
                         type="button"
-                        disabled={isReadOnly}
+                        disabled={isContentReadOnly}
                         onClick={() => setOpenLabelPopover(true)}
                         aria-label={`Edit label ${lbl.name}`}
                         className="inline-flex rounded-sm cursor-pointer disabled:cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -1133,7 +1184,7 @@ export function DetailModal({
                         <LabelChip name={lbl.name} color={lbl.color} size="md" />
                       </button>
                     ))}
-                    {!isReadOnly && (
+                    {!isContentReadOnly && (
                       <button
                         type="button"
                         aria-label="Edit labels"
@@ -1161,14 +1212,14 @@ export function DetailModal({
                       safeSave({ ...currentPayload, parentId: pId ?? null }, workItemId || undefined);
                     }}
                     items={availableItems}
-                    isReadOnly={isReadOnly}
+                    isReadOnly={isContentReadOnly}
                   >
                     <button
                       type="button"
-                      disabled={isReadOnly}
+                      disabled={isContentReadOnly}
                       className={cn(
                         pillBtnClass,
-                        isReadOnly && 'cursor-default hover:bg-background',
+                        isContentReadOnly && 'cursor-default hover:bg-background',
                       )}
                     >
                       <ParentHierarchyIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -1192,10 +1243,10 @@ export function DetailModal({
                 value={description}
                 aria-label="Work item description"
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add a more detailed description..."
-                disabled={isReadOnly}
+                placeholder={isContentReadOnly ? 'No description provided.' : 'Add a more detailed description...'}
+                disabled={isContentReadOnly}
                 rows={4}
-                className="w-full resize-none rounded-md border border-border bg-background hover:border-foreground/25 focus:border-ring focus:bg-background p-3 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[96px] transition-colors"
+                className="w-full resize-none rounded-md border border-border bg-background hover:border-foreground/25 focus:border-ring focus:bg-background p-3 text-13 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring leading-relaxed min-h-[96px] transition-colors disabled:opacity-100 disabled:cursor-default disabled:hover:border-border"
               />
             </div>
 
@@ -1215,7 +1266,7 @@ export function DetailModal({
                     )}
                   </div>
 
-                  {!isReadOnly && (
+                  {!isContentReadOnly && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -1278,7 +1329,7 @@ export function DetailModal({
                           <div className="flex items-center gap-2 min-w-0 flex-1">
                             <Checkbox
                               checked={isSubDone}
-                              disabled={isReadOnly}
+                              disabled={isContentReadOnly}
                               onCheckedChange={(checked) => {
                                 const nextCompleted = Boolean(checked);
                                 const nextColumnId = nextCompleted
@@ -1338,7 +1389,7 @@ export function DetailModal({
                             )}
                           </div>
 
-                          {!isReadOnly && (
+                          {!isContentReadOnly && (
                             <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
                               <button
                                 type="button"
@@ -1365,7 +1416,7 @@ export function DetailModal({
                   </div>
                 )}
 
-                {!isReadOnly && isAddingSubItem && (
+                {!isContentReadOnly && isAddingSubItem && (
                   <form
                     onSubmit={handleAddSubItem}
                     className="flex items-center gap-1.5"
@@ -1466,7 +1517,7 @@ export function DetailModal({
                   safeSave({ ...currentPayload, relations: updated });
                 }
               }}
-              isReadOnly={isReadOnly}
+              isReadOnly={isContentReadOnly}
             />
 
             <Attachments
@@ -1488,7 +1539,7 @@ export function DetailModal({
               onDetachFile={handleDetachFile}
               onAttachLink={handleAttachLink}
               onDetachLink={handleDetachLink}
-              isReadOnly={isReadOnly}
+              isReadOnly={isContentReadOnly}
             />
           </div>
 
@@ -1514,7 +1565,7 @@ export function DetailModal({
               activityLoading={activityLoading}
               activityError={Boolean(activityError)}
               activities={visibleActivities}
-              isReadOnly={isReadOnly}
+              isReadOnly={isContentReadOnly}
             />
           </aside>
         </div>

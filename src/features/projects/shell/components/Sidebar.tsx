@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
+  Archive,
   BarChart3,
   Home,
   UserStar,
@@ -107,6 +108,12 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         icon: BarChart3,
         to: `/projects/${resolvedProjectId}/analytics`,
         moduleKey: 'analytics',
+      },
+      {
+        label: 'Archives',
+        icon: Archive,
+        to: `/projects/${resolvedProjectId}/archives`,
+        moduleKey: 'archives',
       },
     ];
   }, [resolvedProjectId]);

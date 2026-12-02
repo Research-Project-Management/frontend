@@ -2,11 +2,20 @@
 
 import { useEffect, useRef } from 'react';
 import type { Socket } from 'socket.io-client';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { NAMESPACES } from '@/shared/realtime/config';
 import { socketPool } from '@/shared/realtime/socket-pool';
-import { subscribeWorkItemsCrossTab } from '@/features/projects/project-id/work-items/utils/cross-tab';
-import type { UseRealtimeItemsOptions } from '@/features/projects/project-id/work-items/types/item.types';
+import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
+import {
+  acquireWorkItemsLeaderLock,
+  broadcastWorkItemDeleted,
+  broadcastWorkItemsMutation,
+  subscribeWorkItemsCrossTab,
+} from '@/features/projects/project-id/work-items/utils/cross-tab';
+import type {
+  Item,
+  UseRealtimeItemsOptions,
+} from '@/features/projects/project-id/work-items/types/item.types';
 
 export type { UseRealtimeItemsOptions };
 
@@ -27,6 +36,32 @@ interface WorkItemSocketPayload {
   entityId?: string;
   entityType?: string;
   verb?: string;
+}
+
+type CachedProjectItems =
+  | Item[]
+  | InfiniteData<Item[]>
+  | { items?: Item[]; workItems?: Item[] };
+
+function mapCachedItems(
+  old: CachedProjectItems | undefined,
+  transform: (items: Item[]) => Item[],
+): CachedProjectItems | undefined {
+  if (!old) return old;
+  if (Array.isArray(old)) {
+    return transform(old);
+  }
+  if ('pages' in old && Array.isArray(old.pages)) {
+    return {
+      ...old,
+      pages: old.pages.map((page) => transform(page)),
+    };
+  }
+  return {
+    ...old,
+    ...('items' in old && Array.isArray(old.items) ? { items: transform(old.items) } : {}),
+    ...('workItems' in old && Array.isArray(old.workItems) ? { workItems: transform(old.workItems) } : {}),
+  };
 }
 
 export function useRealtimeItems({
@@ -51,18 +86,42 @@ export function useRealtimeItems({
   useEffect(() => {
     if (!enabled || !projectId || typeof window === 'undefined') return;
 
-    const socket: Socket = socketPool.acquire(NAMESPACES.WORK_ITEMS);
-
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     let pendingInvalidateStates = false;
+    let pendingFullActiveRefetch = false;
     const pendingTargetIds = new Set<string>();
+    const pendingPatchIds = new Set<string>();
+    let needsRefreshOnVisible = false;
+    let disposed = false;
+
+    const removeItemInPlace = (deletedId: string) => {
+      queryClient.setQueriesData<CachedProjectItems>(
+        { queryKey: ['work-items', projectId] },
+        (old) => mapCachedItems(old, (list) => list.filter((item) => item.id !== deletedId)),
+      );
+      queryClient.invalidateQueries({
+        queryKey: ['project-state-counts', projectId],
+        refetchType: 'active',
+      });
+    };
+
+    const patchItemInPlace = (updated: Item) => {
+      queryClient.setQueriesData<CachedProjectItems>(
+        { queryKey: ['work-items', projectId] },
+        (old) =>
+          mapCachedItems(old, (list) =>
+            list.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)),
+          ),
+      );
+      queryClient.setQueryData(['work-item', updated.id], updated);
+    };
 
     const shouldInvalidateProjectStates = (
       payload: WorkItemSocketPayload | undefined,
       forceStateInvalidation: boolean,
     ): boolean => {
       if (forceStateInvalidation) return true;
-      if (!payload?.verb) return true;
+      if (!payload?.verb) return false;
       if (payload.entityType === 'project') return true;
       const verb = payload.verb.toLowerCase();
       return (
@@ -76,58 +135,93 @@ export function useRealtimeItems({
       );
     };
 
-    let needsRefreshOnVisible = false;
-
     const flushInvalidations = () => {
       const invalidateStates = pendingInvalidateStates;
+      const needsFullRefetch = pendingFullActiveRefetch;
       const targetIds = Array.from(pendingTargetIds);
+      const patchIds = Array.from(pendingPatchIds);
       pendingInvalidateStates = false;
+      pendingFullActiveRefetch = false;
       pendingTargetIds.clear();
+      pendingPatchIds.clear();
       needsRefreshOnVisible = false;
 
-      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
+      if (needsFullRefetch || patchIds.length > 3) {
+        queryClient.invalidateQueries({
+          queryKey: ['work-items', projectId],
+          refetchType: 'active',
+        });
+      } else if (patchIds.length > 0) {
+        // Fetch only the mutated item(s) and patch pages in-place to avoid
+        // sequential refetch storms across all loaded infinite-query pages.
+        void Promise.all(
+          patchIds.map(async (id) => {
+            try {
+              const { item } = await workItemApi.items.getById(id);
+              if (!disposed && item && typeof item === 'object' && 'id' in item) {
+                patchItemInPlace(item as Item);
+              }
+            } catch (_err) {
+              // Fallback to active-only invalidation if single-item fetch fails
+              if (!disposed) {
+                queryClient.invalidateQueries({
+                  queryKey: ['work-items', projectId],
+                  refetchType: 'active',
+                });
+              }
+            }
+          }),
+        );
+      }
 
       if (invalidateStates) {
-        queryClient.invalidateQueries({ queryKey: ['project-states', projectId] });
-        queryClient.invalidateQueries({ queryKey: ['project-state-counts', projectId] });
+        queryClient.invalidateQueries({
+          queryKey: ['project-states', projectId],
+          refetchType: 'active',
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['project-state-counts', projectId],
+          refetchType: 'active',
+        });
       }
 
       for (const id of targetIds) {
-        queryClient.invalidateQueries({ queryKey: ['comments', id] });
-        queryClient.invalidateQueries({ queryKey: ['work-item-comments', id] });
-        queryClient.invalidateQueries({ queryKey: ['work-item-activity', id] });
+        queryClient.invalidateQueries({ queryKey: ['comments', id], refetchType: 'active' });
+        queryClient.invalidateQueries({
+          queryKey: ['work-item-comments', id],
+          refetchType: 'active',
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['work-item-activity', id],
+          refetchType: 'active',
+        });
       }
     };
-
-    const handleVisibilityChange = () => {
-      if (typeof document !== 'undefined' && !document.hidden && needsRefreshOnVisible) {
-        flushInvalidations();
-      }
-    };
-
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-    }
-
-    const unsubscribeCrossTab = subscribeWorkItemsCrossTab(projectId, (event) => {
-      scheduleInvalidation({ projectId: event.projectId }, false);
-    });
 
     const scheduleInvalidation = (
       payload: WorkItemSocketPayload | undefined,
-      forceStateInvalidation: boolean,
+      options: { forceStateInvalidation?: boolean; requiresFullRefetch?: boolean } = {},
     ) => {
       if (payload?.projectId && payload.projectId !== projectId) {
         return;
       }
 
-      if (shouldInvalidateProjectStates(payload, forceStateInvalidation)) {
+      if (shouldInvalidateProjectStates(payload, Boolean(options.forceStateInvalidation))) {
         pendingInvalidateStates = true;
       }
 
       const targetId = payload?.workItemId || payload?.entityId;
       if (targetId && targetId !== projectId) {
         pendingTargetIds.add(targetId);
+        if (!options.requiresFullRefetch) {
+          pendingPatchIds.add(targetId);
+        }
+      } else {
+        pendingFullActiveRefetch = true;
+      }
+
+      if (options.requiresFullRefetch) {
+        pendingFullActiveRefetch = true;
       }
 
       if (debounceTimer) {
@@ -144,70 +238,152 @@ export function useRealtimeItems({
       }, 300);
     };
 
-    const joinProjectRoom = () => {
-      socket.emit(WORK_ITEMS_SOCKET_EVENTS.JOIN, { projectId });
-    };
-
-    const handleCreated = (payload?: WorkItemSocketPayload) => {
-      scheduleInvalidation(payload, true);
-    };
-
-    const handleUpdated = (payload?: WorkItemSocketPayload) => {
-      scheduleInvalidation(payload, false);
-    };
-
-    const handleDeleted = (payload?: WorkItemSocketPayload) => {
-      if (payload?.projectId && payload.projectId !== projectId) {
-        return;
-      }
-      scheduleInvalidation(payload, true);
-      const deletedId = payload?.workItemId || payload?.entityId;
-      if (deletedId && deletedId !== projectId) {
-        callbacksRef.current.onWorkItemDeleted?.(deletedId);
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden && needsRefreshOnVisible) {
+        flushInvalidations();
       }
     };
 
-    const handleStateChanged = (payload?: WorkItemSocketPayload) => {
-      scheduleInvalidation(payload, true);
-    };
-
-    const handleStateUpdated = (payload?: WorkItemSocketPayload) => {
-      if (payload?.projectId && payload.projectId !== projectId) {
-        return;
-      }
-      scheduleInvalidation(payload, true);
-      callbacksRef.current.onStateReordered?.();
-    };
-
-    const handleAccessRevoked = (payload?: { projectId?: string }) => {
-      if (payload?.projectId && payload.projectId !== projectId) {
-        return;
-      }
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-      }
-      pendingInvalidateStates = false;
-      pendingTargetIds.clear();
-      if (socket.connected) {
-        socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
-      }
-      queryClient.invalidateQueries({ queryKey: ['work-items', projectId] });
-    };
-
-    socket.on('connect', joinProjectRoom);
-    socket.on(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
-    socket.on(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);
-    socket.on(WORK_ITEMS_SOCKET_EVENTS.DELETED, handleDeleted);
-    socket.on(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, handleStateChanged);
-    socket.on(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, handleStateUpdated);
-    socket.on(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
-
-    if (socket.connected) {
-      joinProjectRoom();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
+    const unsubscribeCrossTab = subscribeWorkItemsCrossTab(projectId, (event) => {
+      if (event.type === 'ITEM_DELETED') {
+        removeItemInPlace(event.workItemId);
+        callbacksRef.current.onWorkItemDeleted?.(event.workItemId);
+        return;
+      }
+      scheduleInvalidation(
+        { projectId: event.projectId, workItemId: event.type === 'ITEM_MUTATED' ? event.workItemId : undefined },
+        { requiresFullRefetch: event.type === 'INVALIDATE_PROJECT' || !('workItemId' in event && event.workItemId) },
+      );
+    });
+
+    // Only the leader tab holds the Socket.IO room subscription for this project;
+    // follower tabs receive updates via BroadcastChannel.
+    let activeSocket: Socket | null = null;
+    let detachSocketListeners: (() => void) | null = null;
+
+    const attachLeaderSocket = () => {
+      if (disposed || activeSocket) return;
+      const socket: Socket = socketPool.acquire(NAMESPACES.WORK_ITEMS);
+      activeSocket = socket;
+
+      const joinProjectRoom = () => {
+        socket.emit(WORK_ITEMS_SOCKET_EVENTS.JOIN, { projectId });
+      };
+
+      const handleCreated = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        scheduleInvalidation(payload, {
+          forceStateInvalidation: true,
+          requiresFullRefetch: true,
+        });
+        broadcastWorkItemsMutation(projectId);
+      };
+
+      const handleUpdated = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        const targetId = payload?.workItemId || payload?.entityId;
+        scheduleInvalidation(payload, { requiresFullRefetch: !targetId });
+        broadcastWorkItemsMutation(projectId, targetId);
+      };
+
+      const handleDeleted = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        const deletedId = payload?.workItemId || payload?.entityId;
+        if (deletedId && deletedId !== projectId) {
+          removeItemInPlace(deletedId);
+          broadcastWorkItemDeleted(projectId, deletedId);
+          callbacksRef.current.onWorkItemDeleted?.(deletedId);
+        } else {
+          scheduleInvalidation(payload, {
+            forceStateInvalidation: true,
+            requiresFullRefetch: true,
+          });
+          broadcastWorkItemsMutation(projectId);
+        }
+      };
+
+      const handleStateChanged = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        const targetId = payload?.workItemId || payload?.entityId;
+        scheduleInvalidation(payload, {
+          forceStateInvalidation: true,
+          requiresFullRefetch: !targetId,
+        });
+        broadcastWorkItemsMutation(projectId, targetId);
+      };
+
+      const handleStateUpdated = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        scheduleInvalidation(payload, {
+          forceStateInvalidation: true,
+          requiresFullRefetch: true,
+        });
+        broadcastWorkItemsMutation(projectId);
+        callbacksRef.current.onStateReordered?.();
+      };
+
+      const handleAccessRevoked = (payload?: { projectId?: string }) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        if (debounceTimer) {
+          clearTimeout(debounceTimer);
+          debounceTimer = null;
+        }
+        pendingInvalidateStates = false;
+        pendingFullActiveRefetch = false;
+        pendingTargetIds.clear();
+        pendingPatchIds.clear();
+        if (socket.connected) {
+          socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
+        }
+        queryClient.invalidateQueries({
+          queryKey: ['work-items', projectId],
+          refetchType: 'active',
+        });
+      };
+
+      socket.on('connect', joinProjectRoom);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.DELETED, handleDeleted);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, handleStateChanged);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, handleStateUpdated);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
+
+      if (socket.connected) {
+        joinProjectRoom();
+      }
+
+      detachSocketListeners = () => {
+        socket.off('connect', joinProjectRoom);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.DELETED, handleDeleted);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, handleStateChanged);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, handleStateUpdated);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
+        if (socket.connected) {
+          socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
+        }
+        socketPool.release(NAMESPACES.WORK_ITEMS);
+        activeSocket = null;
+      };
+    };
+
+    const releaseLeaderLock = acquireWorkItemsLeaderLock(projectId, (isLeader) => {
+      if (isLeader) {
+        attachLeaderSocket();
+      } else {
+        detachSocketListeners?.();
+        detachSocketListeners = null;
+      }
+    });
+
     return () => {
+      disposed = true;
       if (debounceTimer) {
         clearTimeout(debounceTimer);
         debounceTimer = null;
@@ -216,18 +392,9 @@ export function useRealtimeItems({
         document.removeEventListener('visibilitychange', handleVisibilityChange);
       }
       unsubscribeCrossTab();
-      socket.off('connect', joinProjectRoom);
-      socket.off(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
-      socket.off(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);
-      socket.off(WORK_ITEMS_SOCKET_EVENTS.DELETED, handleDeleted);
-      socket.off(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, handleStateChanged);
-      socket.off(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, handleStateUpdated);
-      socket.off(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
-
-      if (socket.connected) {
-        socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });
-      }
-      socketPool.release(NAMESPACES.WORK_ITEMS);
+      releaseLeaderLock();
+      detachSocketListeners?.();
+      detachSocketListeners = null;
     };
   }, [projectId, enabled, queryClient]);
 }

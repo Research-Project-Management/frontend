@@ -88,7 +88,7 @@ export const ItemRowActions = React.memo(function ItemRowActions({
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             className={cn(
-              'size-6 rounded-md flex items-center justify-center transition-all duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'size-6 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
               isOpen
                 ? 'bg-background text-foreground border border-border'
                 : 'text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border',

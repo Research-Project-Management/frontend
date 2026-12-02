@@ -285,7 +285,7 @@ export function Composer({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         className={cn(
-          'relative flex flex-col rounded-lg border border-border bg-background transition-all focus-within:border-ai focus-within:ring-1 focus-within:ring-ai/30',
+          'relative flex flex-col rounded-lg border border-border bg-background transition-colors focus-within:border-ai focus-within:ring-1 focus-within:ring-ai/30',
           compact ? 'px-3 py-2.5' : 'p-3 sm:p-3.5',
           isDragging && 'border-ai/70 ring-2 ring-ai/20 bg-ai/[0.02]',
         )}
@@ -412,7 +412,7 @@ export function Composer({
                   align="start"
                   side="top"
                   sideOffset={8}
-                  className="w-56 p-1 rounded-lg shadow-lg border border-border bg-popover text-foreground select-none space-y-0.5"
+                  className="w-56 p-1 rounded-lg shadow-overlay border border-border bg-popover text-foreground select-none space-y-0.5"
                 >
                   {onUploadFiles && (
                     <DropdownMenuItem

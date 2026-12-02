@@ -166,7 +166,7 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
 
             {/* Hanging Avatar & Name / Email */}
             <div className="flex flex-col items-center justify-center text-center px-4 pb-2.5 -mt-8 relative z-10">
-              <Avatar className="size-14 rounded-full border-2 border-popover shadow-md shrink-0 bg-popover">
+              <Avatar className="size-14 rounded-full border-2 border-popover shadow-overlay shrink-0 bg-popover">
                 {user.avatar ? (
                   <AvatarImage
                     src={resolveFileUrl(user.avatar) || undefined}

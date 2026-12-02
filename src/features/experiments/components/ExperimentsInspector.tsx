@@ -799,7 +799,7 @@ export function ExperimentsInspector() {
                         type="button"
                         onClick={() => handleTabChange(tab.id)}
                         className={cn(
-                          'relative size-8 flex items-center justify-center rounded-md outline-none transition-all cursor-pointer focus-visible:ring-1 focus-visible:ring-primary',
+                          'relative size-8 flex items-center justify-center rounded-md outline-none transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-primary',
                           isActive
                             ? 'bg-muted text-foreground font-semibold'
                             : 'text-foreground hover:bg-muted font-normal',

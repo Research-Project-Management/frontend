@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
-import { PanelLeft, Files, Archive, Trash2 } from 'lucide-react';
+import { PanelLeft, Files, Trash2 } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -10,7 +10,7 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
-export type PagesFilterTab = 'all' | 'archived' | 'uncategorized' | 'trash';
+export type PagesFilterTab = 'all' | 'uncategorized' | 'trash';
 
 export interface PagesSidebarProps {
   /** 'personal' (userId space) vs 'project' (projectId space) */
@@ -84,23 +84,6 @@ export function PagesSidebar({
             >
               <Files className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
               <span className="min-w-0 truncate flex-1 tracking-tight">{allPagesLabel}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onSelectFilter('archived');
-                if (selectedLabelIds.length > 0) onClearLabels?.();
-              }}
-              className={cn(
-                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left',
-                activeFilter === 'archived' && selectedLabelIds.length === 0
-                  ? 'bg-muted text-foreground font-medium'
-                  : 'text-foreground hover:bg-muted font-normal'
-              )}
-            >
-              <Archive className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span className="min-w-0 truncate flex-1 tracking-tight">Archived</span>
             </button>
 
             <button

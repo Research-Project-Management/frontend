@@ -257,13 +257,6 @@ export default function LabelsPage() {
                   ? undefined
                   : 'Create labels to categorize, differentiate, and group research projects across your account.'
               }
-              action={
-                !searchQuery ? (
-                  <Button size="sm" onClick={() => openCreateModal()}>
-                    Create your first label
-                  </Button>
-                ) : undefined
-              }
             />
           ) : (
             <div className="space-y-2">

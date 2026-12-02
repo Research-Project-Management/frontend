@@ -57,7 +57,6 @@ const ImportGithubModal = dynamic(
 
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
   all: 'All pages',
-  archived: 'Archived',
   uncategorized: 'Uncategorized',
   trash: 'Trash',
 };
@@ -157,16 +156,12 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
 
     let result = pages;
 
-    // 1. Space view filter (Active vs Archived vs Uncategorized)
-    if (activeFilter === 'archived') {
-      result = result.filter((page) => page.status === 'archived');
-    } else {
-      result = result.filter((page) => page.status !== 'archived');
-      if (activeFilter === 'uncategorized') {
-        result = result.filter(
-          (page) => !Array.isArray(page.labels) || page.labels.length === 0
-        );
-      }
+    // 1. Space view filter (exclude archived pages; archived items live in Project Archives)
+    result = result.filter((page) => page.status !== 'archived');
+    if (activeFilter === 'uncategorized') {
+      result = result.filter(
+        (page) => !Array.isArray(page.labels) || page.labels.length === 0
+      );
     }
 
     // 2. Label filter
@@ -312,7 +307,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
             onSelectLabelIds={handleSelectTopbarLabels}
           />
 
-          {(selectedLabels.length >= 2 || (selectedLabels.length === 1 && activeFilter === 'archived')) && (
+          {selectedLabels.length >= 2 && (
             <div className="flex items-center flex-wrap gap-1.5 px-3 sm:px-4 py-1.5 border-b border-border bg-transparent shrink-0">
               {selectedLabels.map((label) => (
                 <span
@@ -365,13 +360,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               <PagesEmptyState
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery('')}
-                variant={
-                  isTrashTab
-                    ? 'trash'
-                    : activeFilter === 'archived'
-                      ? 'archive'
-                      : undefined
-                }
+                variant={isTrashTab ? 'trash' : undefined}
                 labelName={
                   selectedLabels.length === 1
                     ? selectedLabels[0].name

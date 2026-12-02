@@ -331,7 +331,7 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
               }
             }}
             className={cn(
-              'flex items-center justify-between px-3 py-2 rounded-md text-xs cursor-pointer border transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'flex items-center justify-between px-3 py-2 rounded-md text-xs cursor-pointer border transition-colors duration-150 select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
               selectedFolderId === currentFolderId
                 ? 'bg-muted border-primary text-primary font-medium'
                 : 'border-transparent hover:bg-muted text-foreground',
@@ -404,7 +404,7 @@ export default function MoveModal({ spaceId: propSpaceId }: MoveModalProps) {
                       }
                     }}
                     className={cn(
-                      'flex items-center justify-between px-3 py-2 rounded-md text-xs group transition-all duration-150 border select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      'flex items-center justify-between px-3 py-2 rounded-md text-xs group transition-colors duration-150 border select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                       isForbidden && 'opacity-40 pointer-events-none bg-muted border-transparent',
                       isSelected
                         ? 'bg-muted border-primary text-primary font-medium'

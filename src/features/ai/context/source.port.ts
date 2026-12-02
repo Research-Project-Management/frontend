@@ -120,9 +120,8 @@ export function getFileCategoryMeta(
       typeLabel: 'PDF',
       sizeText,
       icon: FileText,
-      iconClassName: 'text-red-600 dark:text-red-400',
-      badgeClassName:
-        'text-red-600 bg-red-500/10 border-red-500/20 dark:text-red-400 dark:bg-red-500/15',
+      iconClassName: 'text-destructive',
+      badgeClassName: 'text-destructive bg-destructive/10 border-destructive/20',
     };
   }
 
@@ -134,18 +133,16 @@ export function getFileCategoryMeta(
         typeLabel: 'PDF',
         sizeText,
         icon: FileText,
-        iconClassName: 'text-red-600 dark:text-red-400',
-        badgeClassName:
-          'text-red-600 bg-red-500/10 border-red-500/20 dark:text-red-400 dark:bg-red-500/15',
+        iconClassName: 'text-destructive',
+        badgeClassName: 'text-destructive bg-destructive/10 border-destructive/20',
       };
     }
     return {
       typeLabel: 'Paper',
       sizeText,
       icon: BookOpen,
-      iconClassName: 'text-sky-600 dark:text-sky-400',
-      badgeClassName:
-        'text-sky-600 bg-sky-500/10 border-sky-500/20 dark:text-sky-400 dark:bg-sky-500/15',
+      iconClassName: 'text-primary',
+      badgeClassName: 'text-primary bg-primary/10 border-primary/20',
     };
   }
 
@@ -155,9 +152,8 @@ export function getFileCategoryMeta(
       typeLabel: 'DOCX',
       sizeText,
       icon: FileText,
-      iconClassName: 'text-blue-600 dark:text-blue-400',
-      badgeClassName:
-        'text-blue-600 bg-blue-500/10 border-blue-500/20 dark:text-blue-400 dark:bg-blue-500/15',
+      iconClassName: 'text-primary',
+      badgeClassName: 'text-primary bg-primary/10 border-primary/20',
     };
   }
 
@@ -167,9 +163,8 @@ export function getFileCategoryMeta(
       typeLabel: 'LaTeX',
       sizeText,
       icon: FileCode,
-      iconClassName: 'text-teal-600 dark:text-teal-400',
-      badgeClassName:
-        'text-teal-600 bg-teal-500/10 border-teal-500/20 dark:text-teal-400 dark:bg-teal-500/15',
+      iconClassName: 'text-success',
+      badgeClassName: 'text-success bg-success/10 border-success/20',
     };
   }
   if (ext === 'bib') {
@@ -177,9 +172,8 @@ export function getFileCategoryMeta(
       typeLabel: 'BibTeX',
       sizeText,
       icon: FileText,
-      iconClassName: 'text-teal-600 dark:text-teal-400',
-      badgeClassName:
-        'text-teal-600 bg-teal-500/10 border-teal-500/20 dark:text-teal-400 dark:bg-teal-500/15',
+      iconClassName: 'text-success',
+      badgeClassName: 'text-success bg-success/10 border-success/20',
     };
   }
 
@@ -191,9 +185,8 @@ export function getFileCategoryMeta(
       typeLabel: sheetLabel,
       sizeText,
       icon: FileSpreadsheet,
-      iconClassName: 'text-emerald-600 dark:text-emerald-400',
-      badgeClassName:
-        'text-emerald-600 bg-emerald-500/10 border-emerald-500/20 dark:text-emerald-400 dark:bg-emerald-500/15',
+      iconClassName: 'text-success',
+      badgeClassName: 'text-success bg-success/10 border-success/20',
     };
   }
 
@@ -203,9 +196,8 @@ export function getFileCategoryMeta(
       typeLabel: ext ? ext.toUpperCase() : 'Image',
       sizeText,
       icon: FileImage,
-      iconClassName: 'text-purple-600 dark:text-purple-400',
-      badgeClassName:
-        'text-purple-600 bg-purple-500/10 border-purple-500/20 dark:text-purple-400 dark:bg-purple-500/15',
+      iconClassName: 'text-ai',
+      badgeClassName: 'text-ai bg-ai/10 border-ai/20',
     };
   }
 
@@ -215,9 +207,8 @@ export function getFileCategoryMeta(
       typeLabel: 'Markdown',
       sizeText,
       icon: FileText,
-      iconClassName: 'text-indigo-600 dark:text-indigo-400',
-      badgeClassName:
-        'text-indigo-600 bg-indigo-500/10 border-indigo-500/20 dark:text-indigo-400 dark:bg-indigo-500/15',
+      iconClassName: 'text-primary',
+      badgeClassName: 'text-primary bg-primary/10 border-primary/20',
     };
   }
   if (ext === 'txt') {
@@ -246,9 +237,8 @@ export function getFileCategoryMeta(
       typeLabel: codeLabel,
       sizeText,
       icon: FileCode,
-      iconClassName: 'text-amber-600 dark:text-amber-400',
-      badgeClassName:
-        'text-amber-600 bg-amber-500/10 border-amber-500/20 dark:text-amber-400 dark:bg-amber-500/15',
+      iconClassName: 'text-warning',
+      badgeClassName: 'text-warning bg-warning/10 border-warning/20',
     };
   }
 

@@ -533,52 +533,42 @@ export const workItemApi = {
       ),
   },
 
-  // ── 9. Archive & Retention ────────────────────────────────────────────────
+  // ── 9. Archive & Retention (Project-Scoped Archives API) ──────────────────
   archive: {
-    archive: (id: string, projectId?: string) =>
-      projectId
-        ? apiPost<{
-            success?: boolean;
-            archivedWorkItems?: number;
-            message: string;
-            workItem?: Item;
-            item?: Item;
-          }>(`/api/v1/projects/${projectId}/archives`, { workItemIds: [id] })
-        : apiPost<{ message: string; workItem?: Item; item?: Item }>(`/api/work-items/${id}/archive`),
+    archive: (id: string, projectId: string) =>
+      apiPost<{
+        success?: boolean;
+        archivedWorkItems?: number;
+        message: string;
+      }>(`/api/v1/projects/${projectId}/archives/work-items`, {
+        workItemIds: [id],
+      }),
 
-    restore: (id: string, projectId?: string) =>
-      projectId
-        ? apiPost<{
-            success?: boolean;
-            restoredWorkItems?: number;
-            message: string;
-            workItem?: Item;
-            item?: Item;
-          }>(`/api/v1/projects/${projectId}/archives/restore`, { workItemIds: [id] })
-        : apiPost<{ message: string; workItem?: Item; item?: Item }>(`/api/work-items/${id}/restore`),
+    restore: (id: string, projectId: string) =>
+      apiPost<{
+        success?: boolean;
+        restoredWorkItems?: number;
+        message: string;
+      }>(`/api/v1/projects/${projectId}/archives/restore`, {
+        workItemIds: [id],
+      }),
 
-    bulkArchive: (ids: string[], projectId?: string) => {
-      const payload = { workItemIds: ids };
-      return projectId
-        ? apiPost<{ message: string; archivedWorkItems?: number; count?: number }>(
-            `/api/v1/projects/${projectId}/archives`,
-            payload,
-          )
-        : apiPost<{ message: string; count: number }>(`/api/work-items/bulk-archive`, payload);
-    },
+    bulkArchive: (ids: string[], projectId: string) =>
+      apiPost<{ message: string; archivedWorkItems?: number }>(
+        `/api/v1/projects/${projectId}/archives/work-items`,
+        { workItemIds: ids },
+      ),
 
-    bulkRestore: (ids: string[], projectId?: string) => {
-      const payload = { workItemIds: ids };
-      return projectId
-        ? apiPost<{ message: string; restoredWorkItems?: number; count?: number }>(
-            `/api/v1/projects/${projectId}/archives/restore`,
-            payload,
-          )
-        : apiPost<{ message: string; count: number }>(`/api/work-items/bulk-restore`, payload);
-    },
+    bulkRestore: (ids: string[], projectId: string) =>
+      apiPost<{ message: string; restoredWorkItems?: number }>(
+        `/api/v1/projects/${projectId}/archives/restore`,
+        { workItemIds: ids },
+      ),
 
     getArchived: (projectId: string) =>
-      apiGet<ArchivedItemsResponse | Item[]>(`/api/v1/projects/${projectId}/archives?type=work-items`),
+      apiGet<ArchivedItemsResponse | Item[]>(
+        `/api/v1/projects/${projectId}/archives?type=work-items`,
+      ),
   },
 
   // ── 10. Analytics ─────────────────────────────────────────────────────────

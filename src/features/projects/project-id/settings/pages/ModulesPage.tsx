@@ -3,8 +3,8 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { Archive, Flag, LayoutGrid, MessageSquare, Microscope } from 'lucide-react';
-import { WorkItemsIcon, WikiIcon } from '@/shared/components/icons';
+import { Archive, Flag, FlaskConical, LayoutGrid, MessageSquare } from 'lucide-react';
+import { WorkItemsIcon } from '@/shared/components/icons';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
@@ -18,38 +18,32 @@ const MODULES: ModuleDef[] = [
   {
     id: 'work-items',
     label: 'Work items',
-    desc: 'Research activities and work item tracking',
+    desc: 'Track tasks, issues, and deliverables',
     icon: WorkItemsIcon,
     locked: true,
   },
   {
     id: 'milestones',
     label: 'Milestones',
-    desc: 'Track research phases and target submission dates',
+    desc: 'Group work into phases and target dates',
     icon: Flag,
   },
   {
     id: 'chat',
-    label: 'Project Chat',
-    desc: 'Real-time discussion channels for project collaborators',
+    label: 'Chat',
+    desc: 'Real-time channels for team discussion',
     icon: MessageSquare,
-  },
-  {
-    id: 'pages',
-    label: 'Pages',
-    desc: 'Collaborative documents, notes and manuscripts',
-    icon: WikiIcon,
   },
   {
     id: 'experiments',
     label: 'Labs',
-    desc: 'Model training runs, benchmarks, and dataset management',
-    icon: Microscope,
+    desc: 'Run experiments, benchmarks, and datasets',
+    icon: FlaskConical,
   },
   {
     id: 'archives',
     label: 'Archives',
-    desc: 'Unified archive for completed work items and pages',
+    desc: 'Store completed work items and pages',
     icon: Archive,
   },
 ];

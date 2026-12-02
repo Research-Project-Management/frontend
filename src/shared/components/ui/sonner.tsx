@@ -1,21 +1,8 @@
 'use client';
 
-/**
- * Toast notification system inspired by Plane.so (@plane/propel) design tokens
- * Flat SaaS Elevation, solid semantic circular badges, and 1px neutral border.
- * Strictly ephemeral notifications — no inline interactive action buttons or clutter.
- */
-
 import * as React from 'react';
 import { Toaster as SonnerToaster } from 'sonner';
-import {
-  TOAST_ICONS,
-  ToastSuccessIcon,
-  ToastErrorIcon,
-  ToastWarningIcon,
-  ToastInfoIcon,
-  ToastLoadingIcon,
-} from './toast-icons';
+import { TOAST_ICONS } from './toast-icons';
 
 type ToasterProps = React.ComponentProps<typeof SonnerToaster>;
 
@@ -24,11 +11,10 @@ export function Toaster({ ...props }: ToasterProps) {
     <SonnerToaster
       position="bottom-right"
       expand={false}
-      visibleToasts={2}
+      visibleToasts={3}
       duration={2400}
-      gap={10}
-      offset="16px"
-      closeButton={false}
+      gap={8}
+      offset={16}
       icons={{
         success: TOAST_ICONS.success,
         error: TOAST_ICONS.error,
@@ -41,9 +27,6 @@ export function Toaster({ ...props }: ToasterProps) {
           toast: 'group toast font-sans',
           title: 'font-medium',
           description: 'text-muted-foreground',
-          actionButton: '!hidden',
-          cancelButton: '!hidden',
-          closeButton: '!hidden',
         },
       }}
       {...props}

@@ -8,8 +8,7 @@ import { isApiError } from '@/shared/types/api.types';
 import { hasAuthToken, getAuthToken } from '@/shared/lib/api';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
-import { STORAGE_KEYS } from '@/config/storage-keys';
-import { getUser, logoutUser, setCachedUser } from '../services/auth.service';
+import { getCachedUser, getUser, logoutUser, setCachedUser } from '../services/auth.service';
 import { authKeys } from '../constants/auth.keys';
 import type { AuthState, AuthUser } from '../types/auth.types';
 import { isAuth } from '../types/auth.types';
@@ -42,12 +41,7 @@ export interface UseAuthReturn {
 function getCachedUserFallback(): AuthUser | undefined {
   if (typeof window === 'undefined') return undefined;
   if (!hasAuthToken() || !isTokenValid(getAuthToken())) return undefined;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CACHED_USER);
-    return raw ? (JSON.parse(raw) as AuthUser) : undefined;
-  } catch {
-    return undefined;
-  }
+  return getCachedUser() ?? undefined;
 }
 
 let hasClientMountedAuth = false;
@@ -147,15 +141,7 @@ export const useAuth = (): UseAuthReturn => {
     state = { status: 'authenticated', user: (data ?? cachedFallback)!, error: null };
   } else if (hasAuthToken() && isTokenValid(getAuthToken())) {
     // Session query might have encountered transient network glitch while token still exists
-    let fallbackUser: AuthUser | null = null;
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.CACHED_USER);
-        fallbackUser = raw ? (JSON.parse(raw) as AuthUser) : null;
-      } catch {
-        fallbackUser = null;
-      }
-    }
+    const fallbackUser = getCachedUser();
 
     if (fallbackUser) {
       state = {

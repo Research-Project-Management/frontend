@@ -54,7 +54,7 @@ const RegisterPage = () => {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-background" suppressHydrationWarning>
         <Loader2 className="h-8 w-8 animate-spin text-primary shrink-0" />
-        <span className="sr-only">Redirecting to workspace...</span>
+        <span className="sr-only">Redirecting...</span>
       </main>
     );
   }

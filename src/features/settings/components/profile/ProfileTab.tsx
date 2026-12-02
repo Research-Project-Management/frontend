@@ -17,6 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Loader2, AlertTriangle, Lock, Image as ImageIcon, Camera } from 'lucide-react';
 import { useUserCover } from '../../hooks/use-user-cover';
 import { CoverModal } from '@/shared/components/ui/cover-modal';
+import { ResearchProfileSection } from './ResearchProfileSection';
 
 interface ProfileAvatarDisplayProps {
   control: Control<UpdateProfileFormValues>;
@@ -299,7 +300,7 @@ export function ProfileTab() {
                 className="h-8 text-13 bg-muted/60 text-muted-foreground cursor-not-allowed select-none"
               />
               <p className="text-11 text-muted-foreground">
-                Account email is tied to your personal research workspace. Contact support to transfer.
+                Account email is tied to your Flux account. Contact support to transfer.
               </p>
             </div>
 
@@ -324,6 +325,9 @@ export function ProfileTab() {
         </Form>
       </div>
 
+      {/* ── Section 2.5: Research Profile (Role, arXiv CS Fields, Citation Style) ── */}
+      <ResearchProfileSection />
+
       {/* ── Section 3: Account Deactivation (Danger Zone) ── */}
       <div className="rounded-md border border-destructive/20 bg-destructive/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-0.5">
@@ -332,11 +336,11 @@ export function ProfileTab() {
             <h3 className="text-13 font-semibold text-destructive">Deactivate Account</h3>
           </div>
           <p className="text-11 text-muted-foreground max-w-lg">
-            Permanently remove your personal workspace and revoke access to all collaborative research projects. Contact your workspace administrator to deactivate this account.
+            Permanently remove your account and revoke access to all collaborative research projects. Contact your administrator to deactivate this account.
           </p>
         </div>
         <span
-          title="Contact workspace administrator to deactivate account"
+          title="Contact administrator to deactivate account"
           className="inline-flex shrink-0 self-start sm:self-center cursor-not-allowed"
         >
           <Button
@@ -344,7 +348,7 @@ export function ProfileTab() {
             variant="outline"
             size="sm"
             disabled
-            title="Contact workspace administrator to deactivate account"
+            title="Contact administrator to deactivate account"
             className="h-8 text-12 font-medium text-destructive border-destructive/30 shrink-0"
           >
             Deactivate account

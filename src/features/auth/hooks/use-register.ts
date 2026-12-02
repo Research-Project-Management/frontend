@@ -49,7 +49,9 @@ export const useRegister = () => {
           ? new URLSearchParams(window.location.search)
           : null;
       const rawRedirect = params?.get('redirect');
-      const safeRedirect = getSafeRedirectUrl(rawRedirect, '/home');
+      const safeRedirect = rawRedirect
+        ? getSafeRedirectUrl(rawRedirect, '/onboarding')
+        : '/onboarding';
       router.push(safeRedirect);
     },
     onError: (err: unknown) => {

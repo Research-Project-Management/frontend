@@ -30,21 +30,35 @@ export interface QuotedPassageData {
   paperTitle?: string;
 }
 
+export const PERSONAL_SPACE_KEY = '__personal__';
+
+export function toCompanionSpaceKey(spaceId?: string | null): string {
+  const trimmed = spaceId?.trim();
+  return trimmed ? trimmed : PERSONAL_SPACE_KEY;
+}
+
 export interface AiCompanionState {
   isOpen: boolean;
   width: number;
   activeChatId: string | null;
+  activeChatBySpace: Record<string, string | null>;
   isHistoryView: boolean;
   pendingPrompt: PendingPromptData | null;
+  pendingWorkspacePrompt: PendingPromptData | null;
   quotedPassage: QuotedPassageData | null;
 
   toggleOpen: () => void;
   setOpen: (open: boolean) => void;
   setWidth: (width: number) => void;
   setActiveChatId: (id: string | null) => void;
+  setActiveChatIdForSpace: (
+    spaceId: string | null | undefined,
+    id: string | null,
+  ) => void;
   toggleHistoryView: () => void;
   setHistoryView: (open: boolean) => void;
   setPendingPrompt: (prompt: PendingPromptData | null) => void;
+  setPendingWorkspacePrompt: (prompt: PendingPromptData | null) => void;
   setQuotedPassage: (passage: QuotedPassageData | null) => void;
 }
 
@@ -54,8 +68,10 @@ export const useAiCompanionStore = create<AiCompanionState>()(
       isOpen: false,
       width: 380,
       activeChatId: null,
+      activeChatBySpace: {},
       isHistoryView: false,
       pendingPrompt: null,
+      pendingWorkspacePrompt: null,
       quotedPassage: null,
 
       toggleOpen: () => set((state) => ({ isOpen: !state.isOpen })),
@@ -64,6 +80,18 @@ export const useAiCompanionStore = create<AiCompanionState>()(
         set({ width: Math.min(Math.max(width, 280), 840) }),
       setActiveChatId: (id: string | null) =>
         set({ activeChatId: id, isHistoryView: false }),
+      setActiveChatIdForSpace: (
+        spaceId: string | null | undefined,
+        id: string | null,
+      ) =>
+        set((state) => ({
+          activeChatId: id,
+          activeChatBySpace: {
+            ...state.activeChatBySpace,
+            [toCompanionSpaceKey(spaceId)]: id,
+          },
+          isHistoryView: false,
+        })),
       toggleHistoryView: () =>
         set((state) => ({ isHistoryView: !state.isHistoryView })),
       setHistoryView: (open: boolean) => set({ isHistoryView: open }),
@@ -72,6 +100,11 @@ export const useAiCompanionStore = create<AiCompanionState>()(
           pendingPrompt: prompt,
           isOpen: prompt ? true : state.isOpen,
           isHistoryView: prompt ? false : state.isHistoryView,
+        })),
+      setPendingWorkspacePrompt: (prompt: PendingPromptData | null) =>
+        set((state) => ({
+          pendingWorkspacePrompt: prompt,
+          isOpen: prompt ? false : state.isOpen,
         })),
       setQuotedPassage: (passage: QuotedPassageData | null) =>
         set((state) => ({
@@ -82,7 +115,7 @@ export const useAiCompanionStore = create<AiCompanionState>()(
     }),
     {
       name: 'flux-ai-companion-storage',
-      version: 3,
+      version: 4,
       migrate: (persistedState: unknown, version: number) => {
         const raw =
           persistedState && typeof persistedState === 'object'
@@ -95,14 +128,23 @@ export const useAiCompanionStore = create<AiCompanionState>()(
               ? 380
               : raw.width
             : 380;
-        const activeChatId =
-          typeof raw.activeChatId === 'string' ? raw.activeChatId : null;
-        return { isOpen, width, activeChatId };
+        const rawBySpace =
+          version >= 4 &&
+          raw.activeChatBySpace &&
+          typeof raw.activeChatBySpace === 'object'
+            ? (raw.activeChatBySpace as Record<string, string | null>)
+            : {};
+        return {
+          isOpen,
+          width,
+          activeChatId: null,
+          activeChatBySpace: rawBySpace,
+        };
       },
       partialize: (state) => ({
         isOpen: state.isOpen,
         width: state.width,
-        activeChatId: state.activeChatId,
+        activeChatBySpace: state.activeChatBySpace,
       }),
     },
   ),

@@ -181,7 +181,7 @@ function ProjectTitleDropdown() {
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
               >
                 <Copy className="size-3.5 text-muted-foreground shrink-0" />
-                <span>{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
+                <span>{isCopying ? 'Duplicating pageâ€¦' : 'Make a copy'}</span>
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />

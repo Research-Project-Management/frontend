@@ -172,9 +172,22 @@ export default function SpaceSwitcher() {
       return;
     }
 
-    const isPersonalSettingsRoute =
-      pathname === '/settings' || pathname?.startsWith('/settings/');
-    if (isPersonalSettingsRoute && activeSpace.type !== 'personal') {
+    const isPersonalRoute =
+      pathname === '/home' ||
+      pathname?.startsWith('/home/') ||
+      pathname === '/your-work' ||
+      pathname?.startsWith('/your-work/') ||
+      pathname === '/drafts' ||
+      pathname?.startsWith('/drafts/') ||
+      pathname === '/stickies' ||
+      pathname?.startsWith('/stickies/') ||
+      pathname === '/storage' ||
+      pathname?.startsWith('/storage/') ||
+      pathname === '/experiments' ||
+      pathname?.startsWith('/experiments/') ||
+      pathname === '/settings' ||
+      pathname?.startsWith('/settings/');
+    if (isPersonalRoute && activeSpace.type !== 'personal') {
       setPersonalSpace();
     }
   }, [
@@ -214,15 +227,20 @@ export default function SpaceSwitcher() {
     setOpen(false);
     setPersonalSpace();
 
+    if (pathname?.startsWith('/library/')) {
+      router.push('/library');
+      return;
+    }
+
     if (pathname?.startsWith('/projects/')) {
       if (pathname.includes('/settings')) {
         router.push('/settings');
       } else if (pathname.includes('/pages')) {
         router.push('/pages');
-      } else if (pathname.includes('/storage')) {
-        router.push('/storage');
       } else if (pathname.includes('/experiments')) {
         router.push('/experiments');
+      } else if (pathname.includes('/storage')) {
+        router.push('/storage');
       } else if (pathname.includes('/analytics')) {
         router.push('/your-work');
       } else {
@@ -244,8 +262,12 @@ export default function SpaceSwitcher() {
       return;
     }
 
+    if (pathname.startsWith('/library/')) {
+      router.push('/library');
+      return;
+    }
     if (
-      pathname.startsWith('/library') ||
+      pathname === '/library' ||
       pathname.startsWith('/ai')
     ) {
       return;
@@ -258,12 +280,12 @@ export default function SpaceSwitcher() {
       router.push(`/projects/${proj.id}/pages`);
       return;
     }
-    if (pathname.startsWith('/storage') || pathname.includes('/storage')) {
-      router.push(`/projects/${proj.id}/storage`);
-      return;
-    }
     if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
       router.push(`/projects/${proj.id}/experiments`);
+      return;
+    }
+    if (pathname.startsWith('/storage') || pathname.includes('/storage')) {
+      router.push(`/projects/${proj.id}/storage`);
       return;
     }
     if (pathname.startsWith('/projects/') && params?.projectId) {

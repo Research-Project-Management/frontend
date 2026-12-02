@@ -1,5 +1,6 @@
 import { apiGet, apiPut } from "@/shared/lib/api";
 import type { AuthUser } from '@/features/auth/types/auth.types';
+import type { OnboardingPreferences } from '@/features/onboarding/types/onboarding.types';
 import type { UpdateProfilePayload } from '../types/profile.types';
 
 export interface AiByokSettingsView {
@@ -17,6 +18,10 @@ export interface UserSettingsResponse {
     locale?: string;
     editorConfig?: {
       aiByok?: AiByokSettingsView;
+      [key: string]: unknown;
+    };
+    preferences?: {
+      onboarding?: OnboardingPreferences;
       [key: string]: unknown;
     };
   };

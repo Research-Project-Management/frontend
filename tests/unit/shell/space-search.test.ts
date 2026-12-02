@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BoundedSnapshotCache,
+  withProviderTimeout,
+} from '@/features/shell/search/search.cache';
+import {
+  computeMatchScore,
+  dedupeAndLimitResults,
+  type SearchResultItem,
+} from '@/features/shell/search/search.types';
+import { defaultSearchRegistry } from '@/features/shell/search/search.strategies';
+
+describe('Space Search GoF Strategy & Big-O Primitives', () => {
+  it('exposes strict space-scoped tabs without Projects in Project Space', () => {
+    const projectTabs = defaultSearchRegistry.getTabsForSpace({
+      kind: 'project',
+      projectId: 'proj-1',
+      label: 'Tepo',
+    });
+    expect(projectTabs.map((t) => t.id)).toEqual([
+      'all',
+      'work-items',
+      'pages',
+      'library',
+    ]);
+
+    const personalTabs = defaultSearchRegistry.getTabsForSpace({
+      kind: 'personal',
+      projectId: null,
+      label: 'Personal',
+    });
+    expect(personalTabs.map((t) => t.id)).toEqual([
+      'all',
+      'work-items',
+      'pages',
+      'library',
+      'projects',
+    ]);
+  });
+
+  it('ranks exact identifier matches above prefix and substring title matches in O(1)', () => {
+    const exactId = computeMatchScore('tep0-731', 'Profile Proof', 'TEP0-731');
+    const prefixTitle = computeMatchScore('profile', 'Profile Proof', 'TEP0-731');
+    const substringTitle = computeMatchScore('proof', 'Profile Proof', 'TEP0-731');
+
+    expect(exactId).toBeGreaterThan(prefixTitle);
+    expect(prefixTitle).toBeGreaterThan(substringTitle);
+  });
+
+  it('deduplicates by category:id in O(N) keeping the highest score and enforces limit', () => {
+    const raw: SearchResultItem[] = [
+      { id: '1', category: 'work-items', title: 'A', href: '/a', score: 60 },
+      { id: '1', category: 'work-items', title: 'A', href: '/a', score: 100 },
+      { id: '2', category: 'work-items', title: 'B', href: '/b', score: 75 },
+      { id: '3', category: 'work-items', title: 'C', href: '/c', score: 40 },
+    ];
+
+    const out = dedupeAndLimitResults(raw, 2);
+    expect(out.map((i) => ({ id: i.id, score: i.score }))).toEqual([
+      { id: '1', score: 100 },
+      { id: '2', score: 75 },
+    ]);
+  });
+
+  it('coalesces concurrent snapshot fetches (single-flight) and enforces O(1) LRU capacity', async () => {
+    const cache = new BoundedSnapshotCache<string>({ maxEntries: 2, ttlMs: 10_000 });
+    const fetcher = vi.fn(async () => 'payload-a');
+
+    // Concurrent calls share one in-flight request
+    const [r1, r2] = await Promise.all([
+      cache.getOrFetch('a', fetcher),
+      cache.getOrFetch('a', fetcher),
+    ]);
+    expect(r1).toBe('payload-a');
+    expect(r2).toBe('payload-a');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    // Subsequent call within TTL hits cache without calling fetcher
+    await cache.getOrFetch('a', fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    // LRU eviction: insert 'b', touch 'a', insert 'c' -> 'b' is evicted, 'a' and 'c' remain
+    cache.set('b', 'payload-b');
+    await cache.getOrFetch('a', fetcher);
+    cache.set('c', 'payload-c');
+    expect(cache.size).toBe(2);
+
+    const bFetcher = vi.fn(async () => 'payload-b-refetched');
+    expect(await cache.getOrFetch('b', bFetcher)).toBe('payload-b-refetched');
+    expect(bFetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts and rejects slow providers after deadline without hanging', async () => {
+    let aborted = false;
+    await expect(
+      withProviderTimeout(
+        (signal) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => {
+              aborted = true;
+              reject(new Error('aborted'));
+            });
+          }),
+        30,
+      ),
+    ).rejects.toThrow(/timed out|aborted/i);
+    expect(aborted).toBe(true);
+  });
+});

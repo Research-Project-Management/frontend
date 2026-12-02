@@ -17,8 +17,10 @@ const GithubIcon = ({ className, 'aria-hidden': ariaHidden }: { className?: stri
   </svg>
 );
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = CURRENT_YEAR;
 
   return (
     <footer className='border-t border-border bg-card' aria-label='Site footer'>
@@ -84,19 +86,15 @@ export default function Footer() {
           </nav>
 
           {/* Legal */}
-          <div aria-label='Legal information'>
+          <nav aria-label='Legal links'>
             <h3 className='text-sm font-semibold text-foreground mb-3'>
               Legal
             </h3>
             <ul className='space-y-1'>
-              <li className='py-2 sm:py-1'>
-                <span className='text-13 text-muted-foreground'>Privacy Policy</span>
-              </li>
-              <li className='py-2 sm:py-1'>
-                <span className='text-13 text-muted-foreground'>Terms of Service</span>
-              </li>
+              <FooterLink href='/privacy' label='Privacy Policy' />
+              <FooterLink href='/terms' label='Terms of Service' />
             </ul>
-          </div>
+          </nav>
         </div>
 
         {/* Bottom */}

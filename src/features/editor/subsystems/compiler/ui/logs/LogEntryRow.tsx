@@ -1,17 +1,59 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import {
-  AlertCircle,
-  AlertTriangle,
-  ChevronRight,
-  Info,
-  Loader2,
-} from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { LogAiFixPanel } from './AiFixPanel';
 import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
+
+function LogSeverityIcon({ type }: { type: 'error' | 'warning' | 'badbox' }) {
+  if (type === 'error') {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        className="size-3.5 shrink-0 text-destructive"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="8" r="6" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M5.75 5.75L10.25 10.25M10.25 5.75L5.75 10.25" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (type === 'warning') {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        className="size-3.5 shrink-0 text-warning"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M8 2.4L13.6 12.6a.75.75 0 0 1-.65 1.1H3.05a.75.75 0 0 1-.65-1.1L8 2.4Z"
+          fill="currentColor"
+          fillOpacity="0.14"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <path d="M8 6.2V9.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx="8" cy="11.35" r="0.75" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="size-3.5 shrink-0 text-muted-foreground"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M5.5 8H10.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export interface CompilerLogEntryRowProps {
   id?: string;
@@ -96,40 +138,40 @@ export const CompilerLogEntryRow = React.memo(function CompilerLogEntryRow({
       <div className="flex items-start gap-2">
         <button
           type="button"
-          aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+          aria-label={
+            hasExpandableContent
+              ? isExpanded
+                ? 'Collapse details'
+                : 'Expand details'
+              : type === 'error'
+                ? 'Error'
+                : type === 'warning'
+                  ? 'Warning'
+                  : 'Info'
+          }
+          aria-expanded={hasExpandableContent ? isExpanded : undefined}
+          title={
+            hasExpandableContent
+              ? isExpanded
+                ? 'Collapse details'
+                : 'Expand details'
+              : undefined
+          }
           onClick={(e) => {
+            if (!hasExpandableContent) return;
             e.stopPropagation();
             handleToggleDetails();
           }}
-          className={cn(
-            'size-5 -ml-1 mt-0.5 inline-flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-transform cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0',
-            !hasExpandableContent && 'opacity-40 cursor-default hover:bg-transparent hover:text-muted-foreground'
-          )}
           disabled={!hasExpandableContent}
+          className={cn(
+            'size-5 -ml-0.5 mt-0.5 inline-flex items-center justify-center rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-border shrink-0',
+            hasExpandableContent
+              ? 'cursor-pointer hover:bg-muted'
+              : 'cursor-default',
+          )}
         >
-          <ChevronRight
-            className={cn(
-              'size-3.5 transition-transform duration-150',
-              isExpanded && 'rotate-90'
-            )}
-          />
+          <LogSeverityIcon type={type} />
         </button>
-        {type === 'error' ? (
-          <AlertCircle
-            className="size-3.5 mt-1 shrink-0 text-destructive"
-            aria-label="Error"
-          />
-        ) : type === 'warning' ? (
-          <AlertTriangle
-            className="size-3.5 mt-1 shrink-0 text-warning"
-            aria-label="Warning"
-          />
-        ) : (
-          <Info
-            className="size-3.5 mt-1 shrink-0 text-muted-foreground"
-            aria-label="Info"
-          />
-        )}
         <div className="flex-1 min-w-0 max-w-[72ch]">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-2">
             <p className="text-foreground font-mono text-xs leading-snug break-words min-w-0 max-w-[70ch]">

@@ -72,11 +72,6 @@ export function useYourWork(projectId?: string) {
     [payload],
   );
 
-  const subscribed: YourWorkItem[] = useMemo(
-    () => payload?.subscribed || [],
-    [payload],
-  );
-
   const activities: YourWorkActivityEvent[] = useMemo(
     () => payload?.activity || [],
     [payload],
@@ -89,24 +84,17 @@ export function useYourWork(projectId?: string) {
 
   const allWorkItems: YourWorkItem[] = useMemo(() => {
     const map = new Map<string, YourWorkItem>();
-    [...assigned, ...created, ...subscribed].forEach((item) => {
+    [...assigned, ...created].forEach((item) => {
       if (item.id && !map.has(item.id)) {
         map.set(item.id, item);
       }
     });
     return Array.from(map.values());
-  }, [assigned, created, subscribed]);
+  }, [assigned, created]);
 
   const statusBreakdown = useMemo(
     () => payload?.stateGroupBreakdown || calculateStatusBreakdown(assigned),
     [payload, assigned],
-  );
-
-  const subscribedStatusBreakdown = useMemo(
-    () =>
-      payload?.subscribedStateGroupBreakdown ||
-      calculateStatusBreakdown(subscribed),
-    [payload, subscribed],
   );
 
   const priorityBreakdown = useMemo(
@@ -128,17 +116,9 @@ export function useYourWork(projectId?: string) {
         projectAvatar: p.avatar || null,
         assignedCount: 0,
         createdCount: 0,
-        subscribedCount: 0,
         totalCount: 0,
         completionRate: 0,
         stateGroupBreakdown: {
-          backlog: 0,
-          unstarted: 0,
-          started: 0,
-          completed: 0,
-          cancelled: 0,
-        },
-        subscribedStateGroupBreakdown: {
           backlog: 0,
           unstarted: 0,
           started: 0,
@@ -174,11 +154,10 @@ export function useYourWork(projectId?: string) {
     () => ({
       assigned,
       created,
-      subscribed,
       statusBreakdown,
       priorityBreakdown,
     }),
-    [assigned, created, subscribed, statusBreakdown, priorityBreakdown],
+    [assigned, created, statusBreakdown, priorityBreakdown],
   );
 
   const isEmpty = useMemo(() => {
@@ -201,13 +180,11 @@ export function useYourWork(projectId?: string) {
     currentUserId,
     assigned,
     created,
-    subscribed,
     activities,
     recent,
     allWorkItems,
     categories,
     statusBreakdown,
-    subscribedStatusBreakdown,
     priorityBreakdown,
     projectBreakdown,
     workItemProjectMap,

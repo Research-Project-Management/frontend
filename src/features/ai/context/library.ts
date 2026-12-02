@@ -357,6 +357,15 @@ export function useLibraryContextItems({
   };
 }
 
+function extractCollectionItems(res: unknown): Item[] {
+  if (Array.isArray(res)) return res;
+  if (res && typeof res === 'object') {
+    if ('papers' in res && Array.isArray(res.papers)) return res.papers;
+    if ('items' in res && Array.isArray(res.items)) return res.items;
+  }
+  return [];
+}
+
 export async function loadCollectionSources(
   collectionId: string,
   spaceId?: string | null,
@@ -365,10 +374,7 @@ export async function loadCollectionSources(
   const maxItems = Math.max(1, options?.maxItems ?? 20);
   const targetScope = normalizeSpaceId(spaceId) ?? 'user';
   const res = await ItemsService.getByCollection(targetScope, collectionId);
-  const resObj = res as unknown as Item[] | { papers?: Item[]; items?: Item[] };
-  const papers: Item[] = Array.isArray(resObj)
-    ? resObj
-    : (resObj?.papers ?? resObj?.items ?? []);
+  const papers = extractCollectionItems(res);
 
   const entries: SourceEntry[] = [];
   for (const paper of papers) {

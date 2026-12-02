@@ -1,11 +1,10 @@
 /**
  * templates.client.ts
  *
- * GoF Facade + Virtual Single-Flight Proxy (`coalesce`) for Backend `TemplatesController`.
- * Zero magic filter strings, zero duplicate query/body params, zero legacy aliases.
+ * SDK client for browsing, previewing, instantiating, and deleting LaTeX templates.
  */
 
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
 import { PAGES_API_BASE } from './base';
 
 export type TemplateCategory =
@@ -21,8 +20,6 @@ export type TemplateCategory =
   | 'thesis'
   | 'other';
 
-export type TemplateScope = 'personal' | 'project';
-
 export type TemplateCompiler = 'pdflatex' | 'xelatex' | 'lualatex' | 'latex';
 
 export interface TemplateSummary {
@@ -30,7 +27,6 @@ export interface TemplateSummary {
   slug: string;
   name: string;
   category: TemplateCategory;
-  scope: TemplateScope | null;
   isCustom: boolean;
   description: string | null;
   compiler: TemplateCompiler;
@@ -61,27 +57,10 @@ export interface TemplateDetail extends TemplateSummary {
 
 export interface QueryTemplatesParams {
   category?: TemplateCategory;
-  scope?: TemplateScope;
   search?: string;
   spaceId?: string;
   limit?: number;
   offset?: number;
-}
-
-export interface PublishTemplateInput {
-  pageId: string;
-  name: string;
-  category?: TemplateCategory;
-  scope?: TemplateScope;
-  description?: string;
-  tags?: string[];
-}
-
-export interface UpdateTemplateInput {
-  name?: string;
-  category?: TemplateCategory;
-  description?: string;
-  tags?: string[];
 }
 
 export interface InstantiateTemplateResult {
@@ -114,7 +93,6 @@ export const templatesApi = {
   list: (query?: QueryTemplatesParams): Promise<TemplateSummary[]> => {
     const params: Record<string, string> = {};
     if (query?.category) params.category = query.category;
-    if (query?.scope) params.scope = query.scope;
     if (query?.search) params.search = query.search;
     if (query?.spaceId) params.spaceId = query.spaceId;
     if (query?.limit !== undefined) params.limit = String(query.limit);
@@ -130,23 +108,17 @@ export const templatesApi = {
     });
   },
 
-  getById: (id: string): Promise<TemplateDetail> => {
+  getById: (id: string, spaceId?: string): Promise<TemplateDetail> => {
     const clean = id.trim();
-    return coalesce(`detail:${clean}`, () =>
+    const cleanSpace = spaceId?.trim();
+    const params = cleanSpace ? { spaceId: cleanSpace } : undefined;
+    return coalesce(`detail:${clean}:${cleanSpace ?? ''}`, () =>
       apiGet<TemplateDetail>(
         `${PAGES_API_BASE}/templates/${encodeURIComponent(clean)}`,
+        params ? { params } : undefined,
       ),
     );
   },
-
-  publish: (dto: PublishTemplateInput): Promise<TemplateDetail> =>
-    apiPost<TemplateDetail>(`${PAGES_API_BASE}/templates`, dto),
-
-  update: (id: string, dto: UpdateTemplateInput): Promise<TemplateDetail> =>
-    apiPatch<TemplateDetail>(
-      `${PAGES_API_BASE}/templates/${encodeURIComponent(id)}`,
-      dto,
-    ),
 
   remove: (id: string): Promise<{ success: boolean }> =>
     apiDelete<{ success: boolean }>(

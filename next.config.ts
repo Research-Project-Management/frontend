@@ -4,7 +4,7 @@ const isStandalone =
   process.env.STANDALONE === 'true' || process.env.DOCKER_BUILD === 'true';
 
 const nextConfig: NextConfig = {
-  reactCompiler: true,
+  reactCompiler: process.argv.includes('--turbopack'),
   distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: false,
   poweredByHeader: false,
@@ -26,8 +26,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     resolveAlias: {
       'pdfjs-dist': 'pdfjs-dist/legacy/build/pdf.mjs',
-      yjs: 'yjs/dist/yjs.mjs',
-      'y-codemirror.next': 'y-codemirror.next/src/index.js',
+      '@codemirror/state': '@codemirror/state',
+      '@codemirror/view': '@codemirror/view',
     },
     resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.json', '.mjs'],
   },
@@ -35,8 +35,10 @@ const nextConfig: NextConfig = {
   webpack: (config, { isServer }) => {
     config.resolve.alias = {
       ...config.resolve.alias,
-      yjs$: 'yjs/dist/yjs.mjs',
-      'y-codemirror.next$': 'y-codemirror.next/src/index.js',
+      yjs$: require.resolve('yjs'),
+      'y-codemirror.next$': require.resolve('y-codemirror.next'),
+      '@codemirror/state$': require.resolve('@codemirror/state'),
+      '@codemirror/view$': require.resolve('@codemirror/view'),
     };
 
     if (!isServer) {
@@ -87,7 +89,9 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
-    turbopackRustReactCompiler: true,
+    ...(process.argv.includes('--turbopack')
+      ? { turbopackRustReactCompiler: true }
+      : {}),
     turbopackFileSystemCacheForDev: false,
     turbopackFileSystemCacheForBuild: false,
     proxyClientMaxBodySize: '100mb',

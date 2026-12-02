@@ -9,7 +9,6 @@ export const TABS = [
   { key: 'summary', label: 'Summary', href: '' },
   { key: 'assigned', label: 'Assigned', href: '/assigned' },
   { key: 'created', label: 'Created', href: '/created' },
-  { key: 'subscribed', label: 'Subscribed', href: '/subscribed' },
   { key: 'activity', label: 'Activity', href: '/activity' },
 ] as const;
 

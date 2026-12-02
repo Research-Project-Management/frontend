@@ -24,7 +24,7 @@ describe('Web BFF Frontend Hydration', () => {
           sharedProjectIds: ['p2'],
           total: 2,
         },
-        yourWork: { assigned: [], created: [], subscribed: [] } as never,
+        yourWork: { assigned: [], created: [] } as never,
         chat: { totalConversations: 3, totalUnreadCount: 5 },
       },
       meta: {
@@ -50,7 +50,6 @@ describe('Web BFF Frontend Hydration', () => {
     expect(queryClient.getQueryData(['your-work', 'me'])).toEqual({
       assigned: [],
       created: [],
-      subscribed: [],
     });
   });
 

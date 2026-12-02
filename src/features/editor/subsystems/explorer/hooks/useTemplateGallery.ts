@@ -1,8 +1,7 @@
 /**
  * useTemplateGallery.ts
  *
- * GoF Virtual Proxy (`list` summaries + lazy `getById` multi-file detail)
- * + Command / Template Method (`runCmd`) for Pages Template Gallery.
+ * State and actions for browsing, previewing, and instantiating LaTeX templates.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -19,12 +18,10 @@ import {
   templatesApi,
   type TemplateCategory,
   type TemplateFileItem,
-  type TemplateScope,
   type TemplateSummary,
 } from '@/features/editor/sdk/pages/templates.client';
 
 export type GalleryCategoryFilter = 'all' | TemplateCategory;
-export type GalleryScopeFilter = 'all' | TemplateScope;
 
 export interface UseTemplateGalleryOptions {
   open?: boolean;
@@ -66,50 +63,28 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     [opts, setStoreOpen],
   );
 
-  // Canonical Coordinate Model (spaceId -> pageId)
   const storeSpaceId = usePageStore((s) => resolveEditorScopeFromState(s).spaceId);
-  const storeSpaceKind = usePageStore((s) => resolveEditorScopeFromState(s).spaceKind);
-  const pageId = usePageStore((s) => resolveEditorScopeFromState(s).rootPageId);
-  const activeTitle = usePageStore(
-    (s) => s.workspaceTitle || s.currentPage?.title,
-  );
-
   const spaceId = opts.spaceId || storeSpaceId || PERSONAL_SPACE_PARAM;
   const validSpaceUuid = isUuid(spaceId) ? spaceId : undefined;
-  const isPersonal =
-    !validSpaceUuid ||
-    (opts.spaceId ? opts.spaceId === PERSONAL_SPACE_PARAM : storeSpaceKind === 'personal');
-  const canPublishPage = !isControlled && isUuid(pageId);
 
   const [category, setCategory] = useState<GalleryCategoryFilter>(
     (opts.initialCategory as GalleryCategoryFilter) || 'all',
   );
-  const [scope, setScope] = useState<GalleryScopeFilter>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [customTitle, setCustomTitle] = useState<{ templateId: string; value: string } | null>(
+    null,
+  );
   const [previewPath, setPreviewPath] = useState<string>('');
   const [busy, setBusy] = useState(false);
-
-  // Inline Flat Precision publish bar state
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [publishName, setPublishName] = useState('');
-  const [publishCategory, setPublishCategory] =
-    useState<TemplateCategory>('other');
-  const [publishScope, setPublishScope] = useState<'personal' | 'project'>(
-    'personal',
-  );
 
   useEffect(() => {
     if (open && opts.initialCategory) {
       setCategory(opts.initialCategory as GalleryCategoryFilter);
     }
-    if (!open) {
-      setPublishOpen(false);
-    }
   }, [open, opts.initialCategory]);
 
-  // Virtual Proxy Stage 1: Lightweight summary list (0 blob bytes)
-  const { data: rawItems = [], isLoading: loadingList } = useQuery({
+  const { data: items = [], isLoading: loadingList } = useQuery({
     queryKey: [QUERY_ROOT, 'list', category, search, validSpaceUuid],
     queryFn: () =>
       templatesApi.list({
@@ -121,11 +96,6 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     staleTime: 2 * 60_000,
   });
 
-  const items = useMemo(() => {
-    if (scope === 'all') return rawItems;
-    return rawItems.filter((t) => t.scope === scope);
-  }, [rawItems, scope]);
-
   const selected: TemplateSummary | null = useMemo(() => {
     if (items.length === 0) return null;
     if (selectedId) {
@@ -135,13 +105,25 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     return items[0];
   }, [items, selectedId]);
 
-  // Virtual Proxy Stage 2: On-demand full file manifest for selected template
   const { data: detail, isLoading: loadingDetail } = useQuery({
-    queryKey: [QUERY_ROOT, 'detail', selected?.id],
-    queryFn: () => templatesApi.getById(selected!.id),
+    queryKey: [QUERY_ROOT, 'detail', selected?.id, validSpaceUuid],
+    queryFn: () => templatesApi.getById(selected!.id, validSpaceUuid),
     enabled: Boolean(open && selected?.id),
     staleTime: 5 * 60_000,
   });
+
+  const pageTitle =
+    selected && customTitle?.templateId === selected.id
+      ? customTitle.value
+      : (selected?.name ?? '');
+
+  const setPageTitle = useCallback(
+    (value: string) => {
+      if (!selected) return;
+      setCustomTitle({ templateId: selected.id, value });
+    },
+    [selected],
+  );
 
   const files: TemplateFileItem[] = useMemo(
     () => detail?.files ?? [],
@@ -169,7 +151,6 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     return files.find((f) => f.path === previewPath) ?? files[0];
   }, [files, previewPath]);
 
-  /** GoF Template Method for guarded async UI mutations. */
   const runCmd = useCallback(async (cmd: GalleryCommand) => {
     setBusy(true);
     const toastId = cmd.loadingMsg ? toast.loading(cmd.loadingMsg) : cmd.id;
@@ -185,17 +166,19 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
 
   const instantiate = useCallback(async () => {
     if (!selected || !spaceId) return;
+    const resolvedTitle = pageTitle.trim() || selected.name;
 
     await runCmd({
       id: 'instantiate-template',
-      loadingMsg: `Creating page from "${selected.name}"…`,
-      successMsg: `Created "${selected.name}"`,
+      loadingMsg: `Creating "${resolvedTitle}"…`,
+      successMsg: `Created "${resolvedTitle}"`,
       errorMsg: 'Failed to create page from template',
       run: async () => {
         const res = await templatesApi.instantiate(spaceId, selected.id, {
-          title: selected.name,
+          title: resolvedTitle,
         });
         await queryClient.invalidateQueries({ queryKey: ['pages'] });
+        setCustomTitle(null);
         setOpen(false);
         const dest = res.isPersonal
           ? `/pages/${res.pageId}`
@@ -203,66 +186,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
         router.push(dest);
       },
     });
-  }, [queryClient, router, runCmd, selected, setOpen, spaceId]);
-
-  const existingForPage = useMemo(() => {
-    if (!isUuid(pageId)) return null;
-    return (
-      rawItems.find(
-        (t) => t.sourcePageId === pageId && t.scope === publishScope,
-      ) ?? null
-    );
-  }, [pageId, publishScope, rawItems]);
-
-  const openPublishBar = useCallback(() => {
-    const defaultScope: 'personal' | 'project' = isPersonal
-      ? 'personal'
-      : 'project';
-    const existing = rawItems.find(
-      (t) => t.sourcePageId === pageId && t.scope === defaultScope,
-    );
-    const baseTitle = activeTitle?.replace(/\.tex$/i, '').trim() || 'Untitled';
-    setPublishScope(defaultScope);
-    setPublishName(existing?.name || `${baseTitle} Template`);
-    setPublishCategory(
-      existing?.category || (category !== 'all' ? category : 'other'),
-    );
-    setPublishOpen(true);
-  }, [activeTitle, category, isPersonal, pageId, rawItems]);
-
-  const publishCurrentPage = useCallback(async () => {
-    if (!isUuid(pageId) || !publishName.trim()) return;
-
-    await runCmd({
-      id: 'publish-template',
-      loadingMsg: existingForPage
-        ? 'Updating published template…'
-        : 'Saving page as template…',
-      successMsg: existingForPage
-        ? 'Template version updated'
-        : 'Saved template to gallery',
-      errorMsg: 'Failed to save template',
-      run: async () => {
-        const saved = await templatesApi.publish({
-          pageId,
-          name: publishName.trim(),
-          category: publishCategory,
-          scope: publishScope,
-        });
-        await queryClient.invalidateQueries({ queryKey: [QUERY_ROOT] });
-        setSelectedId(saved.id);
-        setPublishOpen(false);
-      },
-    });
-  }, [
-    existingForPage,
-    pageId,
-    publishCategory,
-    publishName,
-    publishScope,
-    queryClient,
-    runCmd,
-  ]);
+  }, [pageTitle, queryClient, router, runCmd, selected, setOpen, spaceId]);
 
   const deleteSelected = useCallback(async () => {
     if (!selected || !selected.isCustom) return;
@@ -282,35 +206,22 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
   return {
     open,
     setOpen,
-    isPersonal,
-    canPublishPage,
     category,
     setCategory,
-    scope,
-    setScope,
     search,
     setSearch,
     items,
     selected,
     setSelectedId,
+    pageTitle,
+    setPageTitle,
     files,
     activeFile,
     setPreviewPath,
     loadingList,
     loadingDetail,
     busy,
-    publishOpen,
-    setPublishOpen,
-    publishName,
-    setPublishName,
-    publishCategory,
-    setPublishCategory,
-    publishScope,
-    setPublishScope,
-    existingForPage,
-    openPublishBar,
     instantiate,
-    publishCurrentPage,
     deleteSelected,
   };
 }

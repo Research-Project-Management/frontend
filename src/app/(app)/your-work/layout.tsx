@@ -18,7 +18,6 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
   const {
     assigned,
     created,
-    subscribed,
     activities,
     projectBreakdown,
     userData,
@@ -68,7 +67,6 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
           counts={{
             assigned: selectedProjectId ? assigned.length : totalCounts.assigned,
             created: selectedProjectId ? created.length : totalCounts.created,
-            subscribed: selectedProjectId ? subscribed.length : totalCounts.subscribed,
             activity: selectedProjectId ? activities.length : totalCounts.activity,
           }}
         />

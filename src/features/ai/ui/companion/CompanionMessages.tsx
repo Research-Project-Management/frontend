@@ -100,7 +100,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
   messages,
   isStreaming,
   isLoadingHistory,
-  activeAgent,
+  activeAgent: _activeAgent,
   error,
   messagesEndRef,
   scrollContainerRef,

@@ -8,7 +8,8 @@ export type WorkspaceSpaceType = 'personal' | 'project';
 
 export interface ActiveSpace {
   type: WorkspaceSpaceType;
-  spaceId?: string | null;
+  spaceId: string | null;
+  /** @deprecated Use `spaceId` instead. Kept temporarily for existing consumers. */
   projectId: string | null;
   projectName?: string;
   projectAvatar?: string | null;
@@ -82,10 +83,11 @@ export const useWorkspaceContextStore = create<WorkspaceContextState>()(
 
       validateOrHealSpace: (validProjects) => {
         set((state) => {
-          if (state.activeSpace.type !== 'project' || !state.activeSpace.projectId) {
+          const currentSpaceId = state.activeSpace.spaceId ?? state.activeSpace.projectId;
+          if (state.activeSpace.type !== 'project' || !currentSpaceId) {
             return state;
           }
-          const exists = validProjects.some((p) => p.id === state.activeSpace.projectId);
+          const exists = validProjects.some((p) => p.id === currentSpaceId);
           if (!exists) {
             if (typeof window !== 'undefined') {
               try {
@@ -110,11 +112,18 @@ export const useWorkspaceContextStore = create<WorkspaceContextState>()(
           typeof rawSpace === 'object' &&
           (rawSpace.type === 'personal' || rawSpace.type === 'project');
 
+        const resolvedSpaceId =
+          isValid && typeof rawSpace.spaceId === 'string'
+            ? rawSpace.spaceId
+            : isValid && typeof rawSpace.projectId === 'string'
+              ? rawSpace.projectId
+              : null;
+
         const activeSpace: ActiveSpace = isValid
           ? {
               type: rawSpace.type,
-              spaceId: typeof rawSpace.spaceId === 'string' ? rawSpace.spaceId : null,
-              projectId: typeof rawSpace.projectId === 'string' ? rawSpace.projectId : null,
+              spaceId: resolvedSpaceId,
+              projectId: resolvedSpaceId,
               projectName: typeof rawSpace.projectName === 'string' ? rawSpace.projectName : undefined,
               projectAvatar: typeof rawSpace.projectAvatar === 'string' ? rawSpace.projectAvatar : null,
             }

@@ -40,7 +40,6 @@ export interface CreatePageInput {
   content?: string;
   status?: PageStatus;
   labelIds?: string[];
-  templateType?: 'blank' | 'example';
 }
 
 export interface CreatePageResponse {

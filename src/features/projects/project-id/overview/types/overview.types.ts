@@ -1,116 +1,87 @@
-export interface ProjectStateDetail {
-  id: string;
-  name: string;
-  color?: string;
-  description?: string | null;
-  sequence?: number;
-  isDefault?: boolean;
-}
+export type ProjectUpdateStatus =
+  | 'on_track'
+  | 'at_risk'
+  | 'off_track'
+  | 'paused'
+  | 'completed';
 
-export type ProjectState =
-  | 'draft'
-  | 'planning'
-  | 'execution'
-  | 'monitoring'
-  | 'completed'
-  | 'cancelled';
-
-export type ProjectPriority = 'urgent' | 'high' | 'medium' | 'low' | 'none';
-
-export interface ProjectMemberSummary {
-  id: string;
-  name: string;
-  avatar: string | null;
-  role: string;
-}
-
-export interface ProjectLeadSummary {
-  id: string;
-  name: string;
-  avatar: string | null;
-}
-
-export interface ProjectMetadata {
+export interface OverviewProjectInfo {
   id: string;
   name: string;
   identifier: string;
-  description: string | null;
-  institution?: string | null;
-  avatar: string | null;
-  coverImage: string | null;
-  state: ProjectState | ProjectStateDetail | null;
-  priority: ProjectPriority;
+  description: string;
+  institution: string | null;
   startDate: string | null;
   targetDate: string | null;
-  daysRemaining: number | null;
-  isOverdue: boolean;
-  lead: ProjectLeadSummary | null;
-  totalMembers: number;
-  members: ProjectMemberSummary[];
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface WorkItemMetrics {
-  totalWorkItems: number;
-  completed: number;
-  started: number;
-  unstarted: number;
-  backlog: number;
-  cancelled: number;
-  overdue: number;
-  completionPercentage: number;
-}
-
-export interface RecentActivity {
+export interface OverviewStatusUpdate {
   id: string;
+  status: ProjectUpdateStatus;
+  message: string;
+  createdAt: string;
+  author: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  };
+}
+
+export interface OverviewMember {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  role: string;
+}
+
+export interface OverviewPageItem {
+  id: string;
+  title: string;
+  status: string;
+  updatedAt: string;
+}
+
+export interface OverviewLibraryItem {
+  id: string;
+  title: string;
+  year: number | null;
+  firstAuthor: string | null;
+  createdAt: string;
+}
+
+export interface ProjectOverview {
+  project: OverviewProjectInfo;
+  latestUpdate: OverviewStatusUpdate | null;
+  members: OverviewMember[];
+  recentPages: OverviewPageItem[];
+  recentLibraryItems: OverviewLibraryItem[];
+}
+
+export type ProjectOverviewData = ProjectOverview;
+
+export interface ProjectActivityEvent {
+  id: string;
+  entityType: string;
+  entityId: string;
   verb: string;
   field: string | null;
   oldValue: string | null;
   newValue: string | null;
+  createdAt: string;
   actor: {
     id: string;
-    name: string;
-    avatar: string | null;
-  };
-  createdAt: string;
-}
-
-export interface ProjectOverviewAssets {
-  pagesCount: number;
-  libraryCount: number;
-  filesCount?: number;
-}
-
-export interface ProjectOverviewData {
-  project: ProjectMetadata;
-  metrics: WorkItemMetrics;
-  assets?: ProjectOverviewAssets;
-  recentActivities: RecentActivity[];
-  currentUpdate: ProjectStatusUpdate | null;
-}
-
-export type ProjectStatusIndicator = 'on_track' | 'at_risk' | 'off_track';
-
-export interface ProjectStatusUpdate {
-  id: string;
-  projectId: string;
-  status: ProjectStatusIndicator;
-  message: string;
-  createdById: string;
-  createdAt: string;
-  updatedAt: string;
-  author: {
-    id: string;
-    name: string | null;
-    avatar: string | null;
+    name?: string | null;
+    avatar?: string | null;
+    profile?: { name?: string | null; avatar?: string | null } | null;
   };
 }
 
-export interface CreateProjectStatusUpdateInput {
-  status: ProjectStatusIndicator;
-  message: string;
-}
-
-export interface UpdateProjectStatusUpdateInput {
-  status?: ProjectStatusIndicator;
-  message?: string;
+export interface ProjectActivityFeedResponse {
+  items: ProjectActivityEvent[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }

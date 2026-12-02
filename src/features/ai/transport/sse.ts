@@ -43,16 +43,13 @@ export function decodeFluxSseFrame(
     return [];
   }
 
-  const record = parsed as Record<string, unknown>;
-  const type = record.type;
-  if (
-    typeof type !== 'string' ||
-    !VALID_EVENT_TYPES.has(type as AiStreamEvent['type'])
-  ) {
-    return [];
-  }
+  return isAiStreamEvent(parsed) ? [parsed] : [];
+}
 
-  return [record as unknown as AiStreamEvent];
+function isAiStreamEvent(value: unknown): value is AiStreamEvent {
+  if (!value || typeof value !== 'object') return false;
+  if (!('type' in value) || typeof value.type !== 'string') return false;
+  return VALID_EVENT_TYPES.has(value.type as AiStreamEvent['type']);
 }
 
 export class SseFrameParser {

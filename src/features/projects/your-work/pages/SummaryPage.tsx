@@ -32,7 +32,6 @@ export function SummaryPage() {
     activities,
     assigned,
     created,
-    subscribed,
     statusBreakdown,
     priorityBreakdown,
     workItemProjectMap,
@@ -46,8 +45,7 @@ export function SummaryPage() {
   if (isLoading) {
     return (
       <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
-        <div className="grid gap-3.5 @sm:grid-cols-3">
-          <Skeleton className="h-20 rounded-md" />
+        <div className="grid gap-3.5 @sm:grid-cols-2">
           <Skeleton className="h-20 rounded-md" />
           <Skeleton className="h-20 rounded-md" />
         </div>
@@ -93,11 +91,10 @@ export function SummaryPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
-      {/* 1. Overview: 3 Cards */}
+      {/* 1. Overview: 2 Cards */}
       <OverviewCards
         createdCount={created.length}
         assignedCount={assigned.length}
-        subscribedCount={subscribed.length}
       />
 
       {/* 2. Workload: 5 Status Boxes */}

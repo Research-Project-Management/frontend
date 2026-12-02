@@ -21,9 +21,11 @@ import { buildTurnPayload } from '../../context/turn-payload';
 import { useTurnContext } from '../../context/use-context';
 import { aiNotify } from '../../engine/notify';
 import { useAiUIStore } from '../../engine/shell';
-import { collectRevertSpanFromIndex } from '../../engine/turn-rewind';
+import {
+  collectRevertSpanFromIndex,
+  useUndoToMessage,
+} from '../../engine/turn-rewind';
 import { useAiThread } from '../../engine/use-thread';
-import { useUndoToMessage } from '../../engine/use-undo-message';
 import type { HitlDecision } from '../../types/message';
 import { Composer } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';

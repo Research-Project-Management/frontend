@@ -1,14 +1,6 @@
 'use client';
 
 import React, { memo, useMemo } from 'react';
-import {
-  AlertCircle,
-  Clock,
-  KeyRound,
-  RotateCcw,
-  ShieldAlert,
-  X,
-} from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { parseAiStreamError } from '../../engine/notify';
@@ -25,21 +17,12 @@ export interface StreamErrorCardProps {
 export const StreamErrorCard = memo(function StreamErrorCard({
   error,
   onRetry,
-  onDismiss,
+  onDismiss: _onDismiss,
   compact = false,
   disabled = false,
   className,
 }: StreamErrorCardProps) {
   const parsed = useMemo(() => parseAiStreamError(error), [error]);
-
-  const Icon =
-    parsed.kind === 'forbidden'
-      ? ShieldAlert
-      : parsed.kind === 'auth'
-        ? KeyRound
-        : parsed.kind === 'rate-limit'
-          ? Clock
-          : AlertCircle;
 
   const isWarning = parsed.tone === 'warning';
 
@@ -47,42 +30,34 @@ export const StreamErrorCard = memo(function StreamErrorCard({
     <div
       role="alert"
       className={cn(
-        'flex items-start sm:items-center justify-between gap-3 rounded-md border border-border bg-card text-foreground',
+        'flex items-start sm:items-center justify-between gap-3 rounded-lg border text-foreground',
+        isWarning
+          ? 'border-warning/25 bg-warning/[0.05]'
+          : 'border-destructive/20 bg-destructive/[0.04]',
         compact
-          ? 'max-w-[min(96%,65ch)] px-3 py-2.5'
-          : 'w-full px-3.5 py-3',
+          ? 'max-w-[min(96%,65ch)] px-3 py-2'
+          : 'w-full px-3.5 py-2.5',
         className,
       )}
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <div
+        <span
           className={cn(
-            'rounded-sm border flex items-center justify-center shrink-0 mt-px',
-            compact ? 'size-6' : 'size-7',
-            isWarning
-              ? 'bg-warning/10 border-warning/25 text-warning'
-              : 'bg-destructive/10 border-destructive/25 text-destructive',
+            'size-1.5 rounded-full shrink-0 mt-2',
+            isWarning ? 'bg-warning' : 'bg-destructive',
           )}
-        >
-          <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        </div>
+          aria-hidden="true"
+        />
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span
-              className={cn(
-                'font-medium text-foreground leading-snug',
-                compact ? 'text-12' : 'text-13',
-              )}
-            >
-              {parsed.title}
-            </span>
-            {parsed.codeLabel && (
-              <span className="font-mono text-11 text-muted-foreground bg-background border border-border rounded-[3px] px-1.5 py-px leading-tight tabular-nums select-all">
-                HTTP {parsed.codeLabel}
-              </span>
+          <span
+            className={cn(
+              'font-medium text-foreground leading-snug block',
+              compact ? 'text-12' : 'text-13',
             )}
-          </div>
+          >
+            {parsed.title}
+          </span>
           <p
             className={cn(
               'text-muted-foreground mt-0.5 line-clamp-2',
@@ -94,44 +69,25 @@ export const StreamErrorCard = memo(function StreamErrorCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0 self-center">
-        {parsed.kind !== 'forbidden' && (
+      {parsed.kind !== 'forbidden' && (
+        <div className="flex items-center shrink-0 self-center">
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="ghost"
             disabled={disabled}
             onClick={onRetry}
             className={cn(
-              'bg-background hover:bg-muted border-border text-foreground font-medium cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden',
-              compact
-                ? 'h-7 px-2.5 has-[>svg]:px-2.5 text-12 gap-1.5'
-                : 'h-8 px-3 has-[>svg]:px-3 text-12 gap-1.5',
+              'h-7 px-2.5 text-12 font-medium cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden',
+              isWarning
+                ? 'text-warning hover:text-warning hover:bg-warning/10'
+                : 'text-destructive hover:text-destructive hover:bg-destructive/10',
             )}
           >
-            <RotateCcw
-              className="size-3.5 text-foreground shrink-0"
-              aria-hidden="true"
-            />
-            <span>Retry</span>
+            Retry
           </Button>
-        )}
-
-        {onDismiss && (
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label="Dismiss error"
-            title="Dismiss"
-            className={cn(
-              'inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden',
-              compact ? 'size-7' : 'size-8',
-            )}
-          >
-            <X className="size-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 });

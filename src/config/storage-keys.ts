@@ -26,9 +26,28 @@ export const STORAGE_KEYS = {
   PAGES_SIDEBAR_VISIBLE: 'flux:pages-sidebar-visible',
   PROJECTS_VIEW_MODE: 'flux:projects-view-mode',
 
-  // Work Items Timeline
+  // Work Items
+  WORK_ITEMS_VIEW_MODE: 'flux:work-items-view-mode',
   TIMELINE_SIDEBAR_WIDTH: 'flux:timeline_view:sidebar_width',
   TIMELINE_ZOOM: 'flux:timeline_view:zoom',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+
+export function safeGetStorage(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function safeSetStorage(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (_err) {
+    // Ignore storage quota or restricted-context errors
+  }
+}

@@ -14,7 +14,6 @@ export interface CreateModalProps {
   setTitle: (title: string) => void;
   handleCreate: () => void;
   isCreating: boolean;
-  templateType?: 'blank' | 'example';
 }
 
 export function CreateModal({
@@ -24,14 +23,13 @@ export function CreateModal({
   setTitle,
   handleCreate,
   isCreating,
-  templateType = 'blank',
 }: CreateModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-[420px] rounded-md p-5 gap-4 shadow-raised-200 border-border/80">
         <DialogHeader className="pb-1">
           <DialogTitle className="text-16 font-semibold tracking-tight text-foreground">
-            {templateType === 'example' ? 'New example page' : 'New page'}
+            New page
           </DialogTitle>
           <DialogDescription className="sr-only">
             Create a new page in the current project.

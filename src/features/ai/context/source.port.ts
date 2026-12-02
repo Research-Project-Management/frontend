@@ -89,28 +89,15 @@ export function getFileCategoryMeta(
   extra?: { hasPdf?: boolean; type?: string; itemId?: string; fileId?: string },
 ): FileCategoryMeta {
   const isObj = typeof input === 'object' && input !== null;
-  const name = (isObj ? input.name : input) || '';
-  const sourceType =
-    (isObj ? (input as FileCategoryMetaInput).sourceType : sourceTypeArg) ??
-    sourceTypeArg;
-  const size =
-    (isObj ? (input as FileCategoryMetaInput).size : sizeArg) ?? sizeArg;
-  const hasPdfProp =
-    isObj && 'hasPdf' in (input as unknown as Record<string, unknown>)
-      ? (input as unknown as Record<string, unknown>).hasPdf
-      : extra?.hasPdf;
+  const inputObj: FileCategoryMetaInput | null = isObj ? input : null;
+  const name = (inputObj ? inputObj.name : typeof input === 'string' ? input : '') || '';
+  const sourceType = (inputObj?.sourceType ?? sourceTypeArg) ?? sourceTypeArg;
+  const size = (inputObj?.size ?? sizeArg) ?? sizeArg;
+  const hasPdfProp = inputObj?.hasPdf ?? extra?.hasPdf;
   const hasPdf = typeof hasPdfProp === 'boolean' ? hasPdfProp : undefined;
 
-  const rawType = (
-    (isObj ? (input as FileCategoryMetaInput).type : extra?.type) ??
-    extra?.type ??
-    ''
-  ).trim();
-  const hasItemId = Boolean(
-    (isObj
-      ? (input as unknown as Record<string, unknown>).itemId
-      : extra?.itemId) ?? extra?.itemId,
-  );
+  const rawType = (inputObj?.type ?? extra?.type ?? '').trim();
+  const hasItemId = Boolean(inputObj?.itemId ?? extra?.itemId);
 
   const parts = name.split('.');
   let ext = (parts.length > 1 ? parts.pop() || '' : '').toLowerCase().trim();

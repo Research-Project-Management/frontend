@@ -46,10 +46,9 @@ export const UpdateMemberRoleInputSchema = z.object({
 });
 
 /**
- * Project Settings State Schema (lead, assignee, subscribers)
+ * Project Settings State Schema (lead, default assignee)
  */
 export const ProjectSettingsStateSchema = z.object({
   leadId: z.string().nullable().optional(),
   defaultAssigneeId: z.string().nullable().optional(),
-  subscriberIds: z.array(z.string()).optional(),
 });

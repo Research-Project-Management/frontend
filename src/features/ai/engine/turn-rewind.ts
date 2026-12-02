@@ -1,7 +1,9 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { useCallback, useContext } from 'react';
+import { QueryClientContext, type QueryClient } from '@tanstack/react-query';
 import { fluxTransport } from '../transport/flux';
 import { deleteSession } from '../transport/sessions';
 import type { FluxMessage, RevertibleTurnWidget } from '../types/message';
+import { aiNotify } from './notify';
 import { invalidateWorkspaceAfterRevert } from './queries';
 
 export interface RevertSpanSummary {
@@ -179,4 +181,69 @@ export async function executeUndoToUserMessage({
     restoredPrompt: span.restoredPrompt,
     revertedCount,
   };
+}
+
+export interface UseUndoToMessageOptions {
+  messages: readonly FluxMessage[];
+  chatId?: string | null;
+  spaceId?: string | null;
+  trimMessages: (keepCount: number) => void;
+  resetThread: () => void;
+  onSessionReset?: () => void;
+  onRestorePrompt: (prompt: string) => void;
+}
+
+export function useUndoToMessage({
+  messages,
+  chatId,
+  spaceId,
+  trimMessages,
+  resetThread,
+  onSessionReset,
+  onRestorePrompt,
+}: UseUndoToMessageOptions) {
+  const queryClient = useContext(QueryClientContext);
+
+  return useCallback(
+    async (
+      targetMessageIndex: number,
+      revertWorkspaceChanges = true,
+    ): Promise<boolean> => {
+      try {
+        const res = await executeUndoToUserMessage({
+          messages,
+          targetMessageIndex,
+          chatId,
+          spaceId,
+          revertWorkspaceChanges,
+          queryClient,
+        });
+
+        if (res.keptMessageCount <= 0) {
+          resetThread();
+          onSessionReset?.();
+        } else {
+          trimMessages(res.keptMessageCount);
+        }
+
+        if (res.restoredPrompt) {
+          onRestorePrompt(res.restoredPrompt);
+        }
+        return true;
+      } catch (err: unknown) {
+        aiNotify.error('Could not undo message', err, 'ai-undo-message');
+        return false;
+      }
+    },
+    [
+      messages,
+      chatId,
+      spaceId,
+      queryClient,
+      trimMessages,
+      resetThread,
+      onSessionReset,
+      onRestorePrompt,
+    ],
+  );
 }

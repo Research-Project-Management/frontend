@@ -24,6 +24,7 @@ export function useMilestonesQuery(
     queryKey: milestoneKeys.list(projectId, status),
     queryFn: () => MilestoneService.list(projectId, status),
     enabled: Boolean(projectId),
+    staleTime: 30_000,
   });
 }
 
@@ -35,6 +36,7 @@ export function useMilestoneDetailQuery(
     queryKey: milestoneKeys.detail(projectId, milestoneId ?? ''),
     queryFn: () => MilestoneService.getById(projectId, milestoneId!),
     enabled: Boolean(projectId && milestoneId),
+    staleTime: 30_000,
   });
 }
 

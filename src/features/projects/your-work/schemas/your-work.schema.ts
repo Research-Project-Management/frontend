@@ -118,10 +118,8 @@ export const projectWorkloadBreakdownSchema = z.object({
   projectAvatar: z.string().nullable().optional(),
   assignedCount: z.number(),
   createdCount: z.number(),
-  subscribedCount: z.number(),
   totalCount: z.number(),
   stateGroupBreakdown: z.record(z.string(), z.number()),
-  subscribedStateGroupBreakdown: z.record(z.string(), z.number()),
   completionRate: z.number(),
 });
 
@@ -136,11 +134,9 @@ export const userProfileDataSchema = z.object({
 export const yourWorkSummaryResponseSchema = z.object({
   assigned: z.array(yourWorkItemSchema).optional().default([]),
   created: z.array(yourWorkItemSchema).optional().default([]),
-  subscribed: z.array(yourWorkItemSchema).optional().default([]),
   activity: z.array(yourWorkActivityEventSchema).optional().default([]),
   recent: z.array(yourWorkItemSchemaType).optional().default([]),
   stateGroupBreakdown: z.record(z.string(), z.number()).optional(),
-  subscribedStateGroupBreakdown: z.record(z.string(), z.number()).optional(),
   priorityBreakdown: z.record(z.string(), z.number()).optional(),
   projectBreakdown: z.array(projectWorkloadBreakdownSchema).optional().default([]),
   userData: userProfileDataSchema.optional(),

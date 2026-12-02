@@ -3,16 +3,13 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { PanelLeft, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { logger } from '@/shared/lib/logger';
-import { PageService } from './services/page.service';
 import {
   pagesQueryOptions,
   trashPagesQueryOptions,
   usePageActions,
-  pageKeys,
 } from './hooks/use-page';
 import { usePagesWorkspace } from './hooks/use-pages-workspace';
 import { Topbar } from './components/layout/Topbar';
@@ -26,8 +23,6 @@ import { buildPageEditorHref } from './utils/page-url';
 import {
   useProjectLabels,
   useLabels,
-  useCreateProjectLabel,
-  useCreateLabel,
 } from '@/features/projects/project-id/settings/hooks/use-label';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import {
@@ -83,12 +78,9 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<Page | null>(null);
   const [isTemplatePickerOpen, setIsTemplatePickerOpen] = useState(false);
-  const [templatePickerCategory, setTemplatePickerCategory] = useState<string>('all');
   const [isImportDocModalOpen, setIsImportDocModalOpen] = useState(false);
-  const [importDocFormat, setImportDocFormat] = useState<'docx' | 'md'>('docx');
   const [isImportGithubOpen, setIsImportGithubOpen] = useState(false);
   const [title, setTitle] = useState('');
-  const [templateType, setTemplateType] = useState<'blank' | 'example'>('blank');
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -117,24 +109,6 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const { data: personalScopedLabels = [] } = useLabels('page', spaceId || undefined);
   const spaceLabels = spaceId ? projectScopedLabels : personalScopedLabels;
 
-  const createProjectLabelMutation = useCreateProjectLabel(spaceId);
-  const createGlobalLabelMutation = useCreateLabel();
-
-  const handleCreateSidebarLabel = async (input: { name: string; color: string }) => {
-    if (spaceId) {
-      return await createProjectLabelMutation.mutateAsync({
-        name: input.name,
-        color: input.color,
-        type: 'page',
-      });
-    }
-    return await createGlobalLabelMutation.mutateAsync({
-      name: input.name,
-      color: input.color,
-      type: 'page',
-    });
-  };
-
   const availableLabels = useMemo(() => {
     const map = new Map<string, { id: string; name: string; color?: string }>();
     for (const sl of spaceLabels) {
@@ -156,12 +130,6 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     () => availableLabels.filter((l) => selectedLabelIds.includes(l.id)),
     [availableLabels, selectedLabelIds]
   );
-
-  const handleSelectSidebarLabel = (labelId: string) => {
-    setSelectedLabelIds((prev) =>
-      prev.length === 1 && prev[0] === labelId ? [] : [labelId]
-    );
-  };
 
   const handleSelectTopbarLabels = (ids: string[]) => {
     if (ids.length > 0 && (activeFilter === 'uncategorized' || activeFilter === 'trash')) {
@@ -232,11 +200,9 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
         title: trimmedTitle,
         status: 'draft',
         labelIds: [],
-        templateType,
       });
       setIsCreateModalOpen(false);
       setTitle('');
-      setTemplateType('blank');
       const targetUrl = buildPageEditorHref(
         {
           id: data.page.id,
@@ -252,40 +218,12 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     }
   };
 
-  const queryClient = useQueryClient();
-  const handleImportZip = async (file: File) => {
-    const toastId = toast.loading(`Importing ${file.name}...`);
-    try {
-      const result = await PageService.importZip(effectiveSpaceId, file);
-      await queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      toast.success('Archive imported', { id: toastId });
-      const newId = result?.pageId || result?.rootDocId;
-      if (newId) {
-        router.push(
-          buildPageEditorHref(newId, {
-            spaceKind: isProjectMode ? 'project' : 'personal',
-            projectId: isProjectMode ? spaceId : null,
-          }),
-        );
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Import failed', { id: toastId });
-    }
-  };
-
   const sidebarElement = (
     <PagesSidebar
-      isPersonal={!isProjectMode}
       activeFilter={activeFilter}
       onSelectFilter={setActiveFilter}
-      labels={availableLabels}
       selectedLabelIds={selectedLabelIds}
-      onToggleLabel={handleSelectSidebarLabel}
       onClearLabels={() => setSelectedLabelIds([])}
-      onCreateLabel={handleCreateSidebarLabel}
-      isCreatingLabel={
-        createProjectLabelMutation.isPending || createGlobalLabelMutation.isPending
-      }
       onToggleCollapse={() => handleToggleSidebar(false)}
     />
   );
@@ -363,20 +301,10 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 ? 'My pages'
                 : FILTER_VIEW_LABELS[activeFilter]
             }
-            onCreateClick={(template) => {
-              setTemplateType(template ?? 'blank');
-              setIsCreateModalOpen(true);
-            }}
-            onImportZip={handleImportZip}
-            onOpenImportDoc={(fmt) => {
-              setImportDocFormat(fmt);
-              setIsImportDocModalOpen(true);
-            }}
+            onCreateClick={() => setIsCreateModalOpen(true)}
+            onOpenTemplates={() => setIsTemplatePickerOpen(true)}
+            onOpenImportFile={() => setIsImportDocModalOpen(true)}
             onOpenImportGithub={() => setIsImportGithubOpen(true)}
-            onOpenTemplates={(category) => {
-              setTemplatePickerCategory(category);
-              setIsTemplatePickerOpen(true);
-            }}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             labels={availableLabels}
@@ -481,7 +409,6 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               setTitle={setTitle}
               handleCreate={handleCreate}
               isCreating={createPage.isPending}
-              templateType={templateType}
             />
           )}
 
@@ -502,7 +429,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               open={isTemplatePickerOpen}
               onOpenChange={setIsTemplatePickerOpen}
               spaceId={effectiveSpaceId}
-              initialCategory={templatePickerCategory}
+              initialCategory="all"
             />
           )}
 
@@ -511,7 +438,6 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               isOpen={isImportDocModalOpen}
               setIsOpen={setIsImportDocModalOpen}
               spaceId={effectiveSpaceId}
-              initialFormat={importDocFormat}
             />
           )}
 

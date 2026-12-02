@@ -237,12 +237,12 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
       <div className="p-3.5 flex flex-col gap-2 flex-1 justify-between">
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <h3
+            <h2
               className="font-semibold text-13 leading-snug text-foreground group-hover/card:text-foreground transition-colors line-clamp-1"
               title={page.title}
             >
               {page.title}
-            </h3>
+            </h2>
           </div>
 
           <p className="text-12 text-muted-foreground line-clamp-2 leading-relaxed min-h-[2rem]">

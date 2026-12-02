@@ -429,7 +429,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
             onClose={closeSearch}
           />
           {pdfViewer === 'browser' ? (
-            <div className="flex-1 w-full h-full bg-canvas flex flex-col items-center justify-center relative font-sans">
+            <div className={cn('flex-1 w-full h-full flex flex-col items-center justify-center relative font-sans', pdfUrl ? 'bg-canvas' : 'bg-background')}>
               {pdfUrl ? (
                 <object
                   data={pdfUrl}

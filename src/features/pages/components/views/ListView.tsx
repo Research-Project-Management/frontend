@@ -107,12 +107,12 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
     <>
     <div className="flex-1 w-full overflow-x-auto select-none scrollbar-none pb-8 touch-pan-x">
       <table className="w-full min-w-[780px] table-fixed text-left border-collapse">
-        {/* Golden Ratio Proportions: 36% Title | 12% Status | 16% Author | 22% Labels | 10% Updated | 4% Actions */}
+        {/* Proportions: 46% Title | 10% Status | 15% Author | 15% Labels | 10% Updated | 4% Actions */}
         <colgroup>
-          <col style={{ width: '36%' }} />
-          <col style={{ width: '12%' }} />
-          <col style={{ width: '16%' }} />
-          <col style={{ width: '22%' }} />
+          <col style={{ width: '46%' }} />
+          <col style={{ width: '10%' }} />
+          <col style={{ width: '15%' }} />
+          <col style={{ width: '15%' }} />
           <col style={{ width: '10%' }} />
           <col style={{ width: '4%' }} />
         </colgroup>
@@ -160,9 +160,9 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
             {/* Updated Date */}
             <th
               onClick={() => handleSort('updatedAt')}
-              className="px-3 min-w-[110px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-left border-b border-border"
+              className="px-3 min-w-[110px] h-8 align-middle cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-right border-b border-border"
             >
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-end gap-1.5">
                 <span>Updated</span>
                 {renderSortIndicator('updatedAt')}
               </div>
@@ -196,10 +196,7 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                 <td className="px-4 h-10 py-0 align-middle min-w-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                    <span
-                      className="truncate text-13 font-medium text-foreground"
-                      title={page.title}
-                    >
+                    <span className="truncate text-13 font-medium text-foreground">
                       {page.title}
                     </span>
                   </div>
@@ -207,27 +204,18 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
 
                 {/* 2. Status Column */}
                 <td className="px-3 h-10 py-0 align-middle">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-11 font-mono font-medium",
-                      isArchived
-                        ? "bg-muted text-muted-foreground border border-border"
-                        : isPublished
-                          ? "bg-success/10 text-success border border-success/20"
-                          : "bg-warning/10 text-warning border border-warning/20"
-                    )}
-                  >
+                  <span className="inline-flex items-center gap-1.5 text-12 text-muted-foreground">
                     <span
                       className={cn(
-                        "size-1.5 rounded-full shrink-0",
+                        'size-1.5 rounded-full shrink-0',
                         isArchived
-                          ? "bg-muted-foreground"
+                          ? 'bg-muted-foreground/60'
                           : isPublished
-                            ? "bg-success"
-                            : "bg-warning"
+                            ? 'bg-success'
+                            : 'bg-warning',
                       )}
                     />
-                    <span>{displayStatus}</span>
+                    <span className="truncate">{displayStatus}</span>
                   </span>
                 </td>
 
@@ -243,62 +231,55 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                             className="size-5 rounded-full object-cover shrink-0 ring-1 ring-border/50"
                           />
                         ) : (
-                          <span className="size-5 rounded-full bg-muted text-muted-foreground ring-1 ring-border/50 text-10 font-mono font-medium flex items-center justify-center shrink-0">
+                          <span className="size-5 rounded-full bg-muted text-muted-foreground ring-1 ring-border/50 text-11 font-mono font-medium flex items-center justify-center shrink-0">
                             {authorName.trim().charAt(0).toUpperCase()}
                           </span>
                         )}
-                        <span className="truncate text-13 text-foreground/85 font-normal" title={authorName.trim()}>
+                        <span className="truncate text-12 text-foreground/85 font-normal">
                           {authorName.trim()}
                         </span>
                       </>
                     ) : (
-                      <span className="text-muted-foreground/60 text-12 font-normal">—</span>
+                      <span className="text-muted-foreground/40 text-12 font-normal">—</span>
                     )}
                   </div>
                 </td>
 
                 {/* 4. Labels Column */}
                 <td className="px-3 h-10 py-0 align-middle">
-                  <div className="flex items-center gap-1.5 overflow-hidden">
+                  <div className="flex items-center justify-between gap-1.5 min-w-0 overflow-hidden">
                     {labels.length > 0 ? (
-                      labels.slice(0, 2).map((label, idx) => {
-                        const labelObj = typeof label === 'object' && label !== null ? label : null;
-                        const labelId = labelObj?.id || (typeof label === 'string' ? label : `label-${idx}`);
-                        const labelName = labelObj?.name || (typeof label === 'string' ? label : '');
-                        const labelColor = labelObj?.color || 'var(--primary)';
+                      (() => {
+                        const first = labels[0];
+                        const labelObj = typeof first === 'object' && first !== null ? first : null;
+                        const labelName = labelObj?.name || (typeof first === 'string' ? first : '');
+                        const labelColor = labelObj?.color || '#94a3b8';
                         return (
-                          <span
-                            key={labelId}
-                            className="inline-flex items-center gap-1 h-5 px-1.5 rounded-sm text-11 font-medium border shrink-0 transition-colors"
-                            style={{
-                              backgroundColor: `color-mix(in srgb, ${labelColor} 8%, transparent)`,
-                              borderColor: `color-mix(in srgb, ${labelColor} 20%, transparent)`,
-                              color: labelColor,
-                            }}
-                            title={labelName}
-                          >
-                            <span
-                              className="size-1.5 rounded-full shrink-0"
-                              style={{ backgroundColor: labelColor }}
-                            />
-                            <span className="truncate max-w-[110px]">{labelName}</span>
-                          </span>
+                          <>
+                            <span className="inline-flex items-center gap-1.5 min-w-0 text-12 text-foreground/85">
+                              <span
+                                className="size-1.5 rounded-full shrink-0"
+                                style={{ backgroundColor: labelColor }}
+                              />
+                              <span className="truncate">{labelName}</span>
+                            </span>
+                            {labels.length > 1 && (
+                              <span className="text-11 font-mono text-muted-foreground tabular-nums shrink-0">
+                                +{labels.length - 1}
+                              </span>
+                            )}
+                          </>
                         );
-                      })
+                      })()
                     ) : (
-                      <span className="text-muted-foreground/40 text-12 font-normal">-</span>
-                    )}
-                    {labels.length > 2 && (
-                      <span className="inline-flex items-center h-5 text-11 font-mono font-medium text-muted-foreground px-1.5 rounded-sm bg-muted border border-border/50 shrink-0">
-                        +{labels.length - 2}
-                      </span>
+                      <span className="text-muted-foreground/40 text-12 font-normal">—</span>
                     )}
                   </div>
                 </td>
 
                 {/* 5. Updated Column */}
-                <td className="px-3 h-10 py-0 align-middle text-12 font-mono tabular-nums text-muted-foreground whitespace-nowrap">
-                  {page.updatedAt ? formatDate(page.updatedAt) : '-'}
+                <td className="px-3 h-10 py-0 align-middle text-right text-12 font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                  {page.updatedAt ? formatDate(page.updatedAt) : '—'}
                 </td>
 
                 {/* 6. Actions Column */}

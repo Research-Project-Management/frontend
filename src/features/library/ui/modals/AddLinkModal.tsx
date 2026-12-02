@@ -150,7 +150,7 @@ export function AddLinkModal({
                 htmlFor="link-url-input"
                 className="text-11 font-medium text-foreground"
               >
-                Identifier or URL
+                Identifier or URL <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="link-url-input"
@@ -177,48 +177,13 @@ export function AddLinkModal({
                 htmlFor="link-title-input"
                 className="text-11 font-medium text-foreground"
               >
-                Title (Optional)
+                Title
               </Label>
               <Input
                 id="link-title-input"
                 placeholder="Leave blank to auto-detect title"
                 {...register('title')}
                 className="h-8 text-13 text-foreground placeholder:text-muted-foreground rounded-md border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2 pt-1">
-              <Controller
-                name="attachOaPdf"
-                control={control}
-                render={({ field }) => (
-                  <label className="flex items-center gap-2 text-12 text-foreground cursor-pointer select-none">
-                    <Checkbox
-                      checked={field.value ?? true}
-                      onCheckedChange={(checked) =>
-                        field.onChange(Boolean(checked))
-                      }
-                    />
-                    <span>Automatically attach associated Open-Access PDFs</span>
-                  </label>
-                )}
-              />
-              <Controller
-                name="saveSnapshot"
-                control={control}
-                render={({ field }) => (
-                  <label className="flex items-center gap-2 text-12 text-foreground cursor-pointer select-none">
-                    <Checkbox
-                      checked={field.value ?? true}
-                      onCheckedChange={(checked) =>
-                        field.onChange(Boolean(checked))
-                      }
-                    />
-                    <span>
-                      Automatically save Web Snapshot (.html) for web pages
-                    </span>
-                  </label>
-                )}
               />
             </div>
 

@@ -270,7 +270,7 @@ export default function FeedsManagerModal({
                   >
                     <SelectValue placeholder="My Library (Root)" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper">
                     <SelectItem value="__root__" className="text-11">
                       My Library (Root)
                     </SelectItem>

@@ -45,7 +45,9 @@ export function LibraryInspector(props: LibraryInspectorProps) {
   const storeIsInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
   const setIsInspectorOpen = useLibraryUIStore((s) => s.setIsInspectorOpen);
   const onCloseRef = useRef(props.onClose);
-  onCloseRef.current = props.onClose;
+  useEffect(() => {
+    onCloseRef.current = props.onClose;
+  }, [props.onClose]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -204,10 +206,23 @@ function LibraryInspectorContent({
     }
   }, []);
 
+  // Debounce secondary inspector queries so rapid keyboard/click switching
+  // across rows does not fire a burst of cancelled HTTP requests.
+  const [debouncedItemId, setDebouncedItemId] = useState<string>(effectiveItem?.id || '');
+  useEffect(() => {
+    const nextId = effectiveItem?.id || '';
+    if (!nextId) {
+      setDebouncedItemId('');
+      return;
+    }
+    const timer = window.setTimeout(() => setDebouncedItemId(nextId), 150);
+    return () => window.clearTimeout(timer);
+  }, [effectiveItem?.id]);
+
   // Relations data
-  const { relatedItems } = useRelations(targetScope, effectiveItem?.id || '', {
+  const { relatedItems } = useRelations(targetScope, debouncedItemId, {
     enabled: Boolean(
-      effectiveItem?.id && visibleSections.has('relations') && expandedSections.relations,
+      debouncedItemId && visibleSections.has('relations') && expandedSections.relations,
     ),
   });
 

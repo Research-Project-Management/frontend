@@ -118,11 +118,9 @@ export const ItemRowActions = React.memo(function ItemRowActions({
                     className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
                   >
                     <RotateCcw className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    <span>Restore reference</span>
+                    <span>Restore</span>
                   </DropdownMenuItem>
                 )}
-
-                {canEdit && onPurge && onRestore && <DropdownMenuSeparator className="my-1" />}
 
                 {canEdit && onPurge && (
                   <DropdownMenuItem

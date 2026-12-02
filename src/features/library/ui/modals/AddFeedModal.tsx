@@ -252,7 +252,7 @@ export function AddFeedModal({
                       >
                         <SelectValue placeholder="Select retention" />
                       </SelectTrigger>
-                      <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+                      <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                         {UNREAD_RETENTION_OPTIONS.map((option) => (
                           <SelectItem
                             key={option.value}
@@ -288,7 +288,7 @@ export function AddFeedModal({
                       >
                         <SelectValue placeholder="Select cleanup time" />
                       </SelectTrigger>
-                      <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+                      <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                         {READ_RETENTION_OPTIONS.map((option) => (
                           <SelectItem
                             key={option.value}
@@ -502,7 +502,7 @@ export function EditFeedModal({ open, onOpenChange, feed }: EditFeedModalProps) 
                       >
                         <SelectValue placeholder="Select retention" />
                       </SelectTrigger>
-                      <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+                      <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                         {UNREAD_RETENTION_OPTIONS.map((option) => (
                           <SelectItem
                             key={option.value}
@@ -538,7 +538,7 @@ export function EditFeedModal({ open, onOpenChange, feed }: EditFeedModalProps) 
                       >
                         <SelectValue placeholder="Select cleanup time" />
                       </SelectTrigger>
-                      <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+                      <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                         {READ_RETENTION_OPTIONS.map((option) => (
                           <SelectItem
                             key={option.value}

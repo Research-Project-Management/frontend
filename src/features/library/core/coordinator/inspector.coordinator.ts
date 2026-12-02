@@ -227,11 +227,13 @@ export function useInspectorItemResolver({
 
           const trackedVersion = latestVersionRef.current.get(targetItemId);
           const expectedVersion =
-            typeof fallbackVersion === 'number'
-              ? fallbackVersion
+            typeof trackedVersion === 'number' && typeof fallbackVersion === 'number'
+              ? Math.max(trackedVersion, fallbackVersion)
               : typeof trackedVersion === 'number'
                 ? trackedVersion
-                : undefined;
+                : typeof fallbackVersion === 'number'
+                  ? fallbackVersion
+                  : undefined;
 
           try {
             const res = await updateMutation.mutateAsync({

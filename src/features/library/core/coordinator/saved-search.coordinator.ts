@@ -228,7 +228,7 @@ export function useSavedSearchBuilder({
 
     if (!previewResult.hasActiveConditions) {
       previewRequestSeqRef.current += 1;
-      setPreviewCount(0);
+      setPreviewCount(null);
       setPreviewSamples([]);
       setIsPreviewLoading(false);
       return;

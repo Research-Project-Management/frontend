@@ -185,7 +185,7 @@ export function UploadFilesModal({
               >
                 <SelectValue placeholder={rootLibraryName} />
               </SelectTrigger>
-              <SelectContent className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
+              <SelectContent position="popper" className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md">
                 <SelectItem value="root" className="rounded-md text-13 py-1.5 px-2">
                   {rootLibraryName}
                 </SelectItem>

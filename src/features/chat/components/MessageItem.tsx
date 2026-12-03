@@ -4,6 +4,7 @@ import React, { memo } from 'react';
 import { Reply, Smile, FileText, Download } from 'lucide-react';
 import { cn, formatBytes } from '@/shared/lib/utils';
 import { ChatMessage, ChatAttachment } from '../types/chat.types';
+import { CallMessageCard } from '@/features/call';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import {
   Popover,
@@ -26,6 +27,14 @@ export const MessageItem = memo(function MessageItem({
   onReply,
   onReaction,
 }: MessageItemProps) {
+  if (message.type === 'call') {
+    return (
+      <div id={`message-${message.id}`} className="px-4 py-1.5">
+        <CallMessageCard message={message} isSelf={isSelf} />
+      </div>
+    );
+  }
+
   const formattedTime = new Date(message.createdAt).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',

@@ -1,8 +1,14 @@
 import { useMemo } from 'react';
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatService } from '../services/chat.service';
-import { MessageType, ChatMessage } from '../types/chat.types';
+import {
+  ChatAttachment,
+  ChatMessage,
+  MessageType,
+  SendChatMessageInput,
+} from '../types/chat.types';
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { toast } from 'sonner';
 
 export const CHAT_QUERY_KEYS = {
   conversations: ['chat-conversations'] as const,
@@ -89,7 +95,10 @@ export function useChatBadgeCounts() {
   };
 }
 
-export function useSendMessage(conversationId: string | null) {
+export function useSendMessage(
+  conversationId: string | null,
+  sendMessageOverSocket: (dto: SendChatMessageInput) => Promise<ChatMessage>,
+) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -97,7 +106,7 @@ export function useSendMessage(conversationId: string | null) {
     mutationFn: async (dto: {
       content: string;
       type?: MessageType;
-      attachments?: unknown[];
+      attachments?: ChatAttachment[];
       replyToId?: string;
       replyTo?: {
         id: string;
@@ -106,7 +115,7 @@ export function useSendMessage(conversationId: string | null) {
       } | null;
     }) => {
       if (!conversationId) throw new Error('No active conversation');
-      return chatService.sendMessage(conversationId, {
+      return sendMessageOverSocket({
         content: dto.content,
         type: dto.type,
         attachments: dto.attachments,
@@ -130,7 +139,7 @@ export function useSendMessage(conversationId: string | null) {
         senderId: user?.id || '',
         content: newDto.content,
         type: newDto.type || 'text',
-        attachments: (newDto.attachments as any) || [],
+        attachments: newDto.attachments || [],
         replyToId: newDto.replyToId || null,
         replyTo: newDto.replyTo || null,
         isEdited: false,
@@ -172,7 +181,7 @@ export function useSendMessage(conversationId: string | null) {
 
       return { previousMessages, tempId };
     },
-    onError: (_err, _newDto, context: any) => {
+    onError: (err, _newDto, context: any) => {
       // Rollback on network failure
       if (conversationId && context?.previousMessages) {
         queryClient.setQueryData(
@@ -180,6 +189,9 @@ export function useSendMessage(conversationId: string | null) {
           context.previousMessages,
         );
       }
+      toast.error(
+        err instanceof Error ? err.message : 'Unable to send chat message.',
+      );
     },
     onSuccess: (savedMsg, _newDto, context: any) => {
       // Reconcile: Replace optimistic temp message with actual database message
@@ -207,10 +219,21 @@ export function useSendMessage(conversationId: string | null) {
   });
 }
 
-export function useAddReaction(conversationId: string | null) {
+export function useAddReaction(
+  sendReactionOverSocket: (
+    messageId: string,
+    emoji: string,
+    action?: 'add' | 'remove',
+  ) => Promise<void>,
+) {
   return useMutation({
     mutationFn: ({ messageId, emoji }: { messageId: string; emoji: string }) =>
-      chatService.addReaction(messageId, emoji),
+      sendReactionOverSocket(messageId, emoji, 'add'),
+    onError: (error) => {
+      toast.error(
+        error instanceof Error ? error.message : 'Unable to add reaction.',
+      );
+    },
   });
 }
 

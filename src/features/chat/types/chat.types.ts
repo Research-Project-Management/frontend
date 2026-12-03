@@ -1,5 +1,5 @@
 export type ConversationType = 'direct' | 'group' | 'project_channel';
-export type MessageType = 'text' | 'image' | 'file' | 'system';
+export type MessageType = 'text' | 'image' | 'file' | 'system' | 'call';
 export type FilterTab = 'all' | 'direct' | 'group' | 'project';
 export type FriendshipStatus = 'pending' | 'accepted' | 'declined' | 'blocked';
 
@@ -51,6 +51,13 @@ export interface ChatMessage {
   isDeleted?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SendChatMessageInput {
+  content: string;
+  type?: MessageType;
+  attachments?: ChatAttachment[];
+  replyToId?: string;
 }
 
 export interface ConversationItem {

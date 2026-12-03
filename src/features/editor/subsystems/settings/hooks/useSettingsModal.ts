@@ -164,7 +164,7 @@ export function useSettingsModal() {
     const addTexCandidate = (raw?: string | null) => {
       if (typeof raw !== 'string') return;
       const clean = normalizeVirtualPath(raw);
-      if (clean && clean.toLowerCase().endsWith('.tex') && !list.includes(clean)) {
+      if (clean && /\.(tex|ltx|rtex|rnw)$/i.test(clean) && !list.includes(clean)) {
         list.push(clean);
       }
     };

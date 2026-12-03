@@ -13,6 +13,8 @@ import {
   usePageStore,
   sessionCoordinator,
 } from '@/features/editor/core';
+import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { subscribeEditorEngineChanges } from '@/features/editor/core/bus/engine-registry';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -360,8 +362,9 @@ export class AiCoordinator {
       const { targetFileId, cleanPatchPath, engine, isActive, items } = group;
       if (!engine || engine.isReadOnly?.()) {
         if (!engine && targetKey && !isActive && items.length > 0) {
-          this.pendingStore.setPatches(targetFileId, cleanPatchPath, items, true, true);
-          if (!openedDeferred) {
+          const shouldAutoApplyNow = !openedDeferred;
+          this.pendingStore.setPatches(targetFileId, cleanPatchPath, items, shouldAutoApplyNow, true);
+          if (shouldAutoApplyNow) {
             editorCommandBus.dispatch({
               type: 'workspace:open-file',
               fileId: targetKey,
@@ -481,6 +484,7 @@ export class AiCoordinator {
 
   public applyDirect(fileId: string, line?: number, replacement?: string): boolean {
     if (!replacement) return false;
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) return false;
 
     const activeFileId = resolveEditorScopeFromState(usePageStore.getState()).activeFileId || '';
     const isTargetingActive = !fileId || fileId === activeFileId;
@@ -489,6 +493,7 @@ export class AiCoordinator {
       (isTargetingActive ? getActiveEditorEngine() : null);
 
     if (engine) {
+      if (engine.isReadOnly?.()) return false;
       engine.insertText(replacement);
       const updatedContent = engine.getContent();
       if (fileId) updateActiveYjsDocContent(fileId, updatedContent, undefined, 'ai-direct-patch');

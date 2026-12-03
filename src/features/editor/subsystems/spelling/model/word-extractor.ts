@@ -28,7 +28,7 @@ const NON_PROSE_MODES: ReadonlySet<LatexLexMode> = new Set(['comment', 'verbatim
 const maskSpaces = (match: string): string => ' '.repeat(match.length);
 
 const RE_TECHNICAL_MACROS =
-  /\\(?:(?:begin|end)\*?\{[^}]*\}(?:\[[^\]]*\])?(?:\{[^}]*\})?|(?:[a-zA-Z]*cite[a-zA-Z]*|ref|eqref|pageref|autoref|nameref|cref|Cref|label|usepackage|documentclass|input|include|subfile|includegraphics|bibliography|bibliographystyle|addbibresource|url|href)\*?(?:\[[^\]]*\])*\{[^}]*\})/g;
+  /\\(?:(?:begin|end)\*?\{[^}]*\}(?:\[[^\]]*\])?(?:\{[^}]*\})?|(?:[a-zA-Z]*cite[a-zA-Z]*|ref|eqref|pageref|autoref|nameref|cref|Cref|label|usepackage|documentclass|input|include|subfile|includegraphics|bibliography|bibliographystyle|addbibresource|url|href|hypersetup|geometry|setlength|textcolor|newtheorem)\*?(?:\[[^\]]*\])*\{[^}]*\})/g;
 const RE_URLS = /https?:\/\/[^\s{}]+/g;
 const RE_EMAILS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const RE_COMMANDS = /\\[a-zA-Z@]+\*?/g;

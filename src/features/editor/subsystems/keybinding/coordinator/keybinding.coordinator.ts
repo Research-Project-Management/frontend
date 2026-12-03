@@ -46,8 +46,20 @@ export class KeybindingCoordinator {
     };
   }
 
+  private isFormInputElement(el: Element | null): boolean {
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el instanceof HTMLElement && el.isContentEditable && !el.closest('.cm-editor')) {
+      return true;
+    }
+    return false;
+  }
+
   private handleGlobalKeyDown(e: KeyboardEvent): void {
     if (e.isComposing || e.keyCode === 229) return;
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const inFormInput = this.isFormInputElement(activeEl);
     const mod = isPrimaryModKey(e);
     const ctrl = e.ctrlKey;
     const shift = e.shiftKey;
@@ -55,6 +67,9 @@ export class KeybindingCoordinator {
     const keyLower = e.key.toLowerCase();
 
     for (const shortcut of this.shortcuts) {
+      if (inFormInput && (!shortcut.scope || shortcut.scope === 'any') && keyLower !== 'escape') {
+        continue;
+      }
       if (this.matchesKey(shortcut.key, keyLower, mod, ctrl, shift, alt, e.key)) {
         if (this.isScopeActive(shortcut.scope)) {
           shortcut.handler(e);

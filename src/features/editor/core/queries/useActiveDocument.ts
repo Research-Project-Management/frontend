@@ -329,7 +329,8 @@ export function useActiveDocument() {
     if (
       activeFileDoc?.id &&
       typeof activeFileDoc.content === 'string' &&
-      !sessionCoordinator.isDocDeleted(activeFileDoc.id)
+      !sessionCoordinator.isDocDeleted(activeFileDoc.id) &&
+      !lruDocumentCache.isDirty(activeFileDoc.id)
     ) {
       lruDocumentCache.registerModel(activeFileDoc.id, {
         content: activeFileDoc.content,
@@ -346,7 +347,12 @@ export function useActiveDocument() {
   }, [activeFileDoc, effectiveProjectId, pageId]);
 
   useEffect(() => {
-    if (parentPage?.id && typeof parentPage.content === 'string') {
+    if (
+      parentPage?.id &&
+      typeof parentPage.content === 'string' &&
+      !sessionCoordinator.isDocDeleted(parentPage.id) &&
+      !lruDocumentCache.isDirty(parentPage.id)
+    ) {
       lruDocumentCache.registerModel(parentPage.id, {
         content: parentPage.content,
         filePath: parentPage.path || parentPage.title || 'main.tex',

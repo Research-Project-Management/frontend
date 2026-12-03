@@ -26,7 +26,6 @@ export interface StartingSubsystemOption {
   readonly label: string;
   readonly description: string;
   readonly href: string;
-  readonly isAi?: boolean;
 }
 
 export const ACADEMIC_ROLES: readonly AcademicRoleOption[] = [
@@ -87,23 +86,24 @@ export const CITATION_STYLES: readonly CitationStyleOption[] = [
   { id: 'acm', label: 'ACM' },
   { id: 'springer_lncs', label: 'Springer LNCS' },
   { id: 'apa', label: 'APA' },
+  { id: 'tcvn', label: 'TCVN' },
 ] as const;
 
 /**
- * 4 Core subsystems ordered along the research lifecycle + 1 cross-cutting AI subsystem.
+ * 4 Core subsystems ordered to match PRODUCT.md (Projects -> Library -> Experiments -> Pages).
  */
 export const CORE_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
-  {
-    id: 'library',
-    label: 'Library',
-    description: 'Collect papers, read PDFs, and manage citations.',
-    href: '/library',
-  },
   {
     id: 'projects',
     label: 'Projects',
     description: 'Plan milestones, tasks, and team progress.',
     href: '/projects',
+  },
+  {
+    id: 'library',
+    label: 'Library',
+    description: 'Collect papers, read PDFs, and manage citations.',
+    href: '/library',
   },
   {
     id: 'experiments',
@@ -119,21 +119,7 @@ export const CORE_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
   },
 ] as const;
 
-export const AI_SUBSYSTEM: StartingSubsystemOption = {
-  id: 'ai',
-  label: 'AI Assistant',
-  description: 'Synthesize papers, answer questions, and refine drafts.',
-  href: '/ai',
-  isAi: true,
-};
-
-export const ALL_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
-  ...CORE_SUBSYSTEMS,
-  AI_SUBSYSTEM,
-];
-
-export const MAX_RESEARCH_FIELDS = 5;
-export const MAX_CUSTOM_TOPICS = 5;
+export const MAX_RESEARCH_FIELDS = 3;
 
 export function getRecommendedSubsystemForRole(
   role?: AcademicRoleId,
@@ -146,5 +132,5 @@ export function getRecommendedSubsystemForRole(
 
 export function getSubsystemHref(id: StartingSubsystemId | 'home'): string {
   if (id === 'home') return '/home';
-  return ALL_SUBSYSTEMS.find((item) => item.id === id)?.href ?? '/home';
+  return CORE_SUBSYSTEMS.find((item) => item.id === id)?.href ?? '/home';
 }

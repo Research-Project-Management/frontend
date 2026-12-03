@@ -46,13 +46,13 @@ export const metadata: Metadata = {
     template: '%s · Flux',
   },
   description:
-    'The all-in-one workspace for research teams. Collaborate seamlessly, manage projects efficiently, and accelerate your research workflow with AI-powered tools.',
+    'The all-in-one platform for research teams. Collaborate seamlessly, manage projects efficiently, and accelerate your research workflow with AI-powered tools.',
   keywords:
     'research management, project management, team collaboration, AI assistant, documentation, work item tracking, file storage',
   openGraph: {
     title: 'Flux',
     description:
-      'The all-in-one workspace for research teams to collaborate and deliver results faster.',
+      'The all-in-one platform for research teams to collaborate and deliver results faster.',
     type: 'website',
   },
   icons: {
@@ -78,16 +78,18 @@ export default function RootLayout({
       className={`${inter.variable} ${ibmPlexMono.variable} font-sans antialiased`}
       suppressHydrationWarning
     >
-      <body
-        className="font-sans antialiased bg-background text-foreground min-h-dvh flex flex-col"
-        suppressHydrationWarning
-      >
+      <head>
         <script
           id="flux-theme-init"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('flux-theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);if(d){document.documentElement.classList.add('dark')}else{document.documentElement.classList.remove('dark')};var s=localStorage.getItem('flux-ui-scale');if(s==='compact'){document.documentElement.style.fontSize='92%'}else if(s==='comfortable'){document.documentElement.style.fontSize='108%'}}catch(e){}})();`,
           }}
         />
+      </head>
+      <body
+        className="font-sans antialiased bg-background text-foreground min-h-dvh flex flex-col"
+        suppressHydrationWarning
+      >
         <Toaster />
         <Providers>{children}</Providers>
       </body>

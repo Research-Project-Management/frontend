@@ -39,11 +39,15 @@ export const usePages = (
 
 export const usePageActions = () => {
   const queryClient = useQueryClient();
+  const invalidatePageLists = () => {
+    queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'space'] });
+    queryClient.invalidateQueries({ queryKey: [...pageKeys.all, 'trash'] });
+  };
 
   const createPage = useMutation({
     mutationFn: (input: CreatePageInput) => PageService.create(input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      invalidatePageLists();
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to create page', { id: 'page-action' }),
   });
@@ -51,7 +55,7 @@ export const usePageActions = () => {
   const deletePage = useMutation({
     mutationFn: (pageId: string) => PageService.delete(pageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      invalidatePageLists();
       toast.success('Page moved to trash', { id: 'page-action' });
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to delete page', { id: 'page-action' }),
@@ -60,7 +64,7 @@ export const usePageActions = () => {
   const restorePage = useMutation({
     mutationFn: (pageId: string) => PageService.restore(pageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      invalidatePageLists();
       toast.success('Page restored', { id: 'page-action' });
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to restore page', { id: 'page-action' }),
@@ -69,7 +73,7 @@ export const usePageActions = () => {
   const purgePage = useMutation({
     mutationFn: (pageId: string) => PageService.purge(pageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      invalidatePageLists();
       toast.success('Page permanently deleted', { id: 'page-action' });
     },
     onError: (error: Error) =>
@@ -79,7 +83,7 @@ export const usePageActions = () => {
   const duplicatePage = useMutation({
     mutationFn: (pageId: string) => PageService.duplicate(pageId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      invalidatePageLists();
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to duplicate page', { id: 'page-action' }),
   });
@@ -87,8 +91,9 @@ export const usePageActions = () => {
   const updateTitle = useMutation({
     mutationFn: ({ pageId, title }: { pageId: string; title: string }) =>
       PageService.update(pageId, { title }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+    onSuccess: (_data, variables) => {
+      invalidatePageLists();
+      queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
     },
     onError: (error: Error) => toast.error(error.message || 'Failed to update title', { id: 'page-action' }),
   });
@@ -97,7 +102,8 @@ export const usePageActions = () => {
     mutationFn: ({ pageId, status }: { pageId: string; status: PageStatus }) =>
       PageService.update(pageId, { status }),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      invalidatePageLists();
+      queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
       toast.success(variables.status === 'archived' ? 'Page archived' : 'Page restored', {
         id: 'page-action',
       });

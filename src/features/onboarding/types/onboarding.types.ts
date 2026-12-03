@@ -22,9 +22,9 @@ export type ArxivCsFieldCode =
   | 'cs.GR'
   | 'cs.RO';
 
-export type CitationStyleId = 'ieee' | 'acm' | 'springer_lncs' | 'apa';
+export type CitationStyleId = 'ieee' | 'acm' | 'springer_lncs' | 'apa' | 'tcvn';
 
-export type StartingSubsystemId = 'library' | 'projects' | 'experiments' | 'pages' | 'ai';
+export type StartingSubsystemId = 'library' | 'projects' | 'experiments' | 'pages';
 
 export interface OnboardingPreferences {
   completed: boolean;
@@ -33,7 +33,6 @@ export interface OnboardingPreferences {
   role?: AcademicRoleId;
   customRole?: string;
   researchFields?: ArxivCsFieldCode[];
-  customTopics?: string[];
   citationStyle?: CitationStyleId;
   startingSubsystem?: StartingSubsystemId | 'home';
 }
@@ -43,7 +42,6 @@ export interface SaveOnboardingPayload {
   customRole?: string;
   institution?: string;
   researchFields: ArxivCsFieldCode[];
-  customTopics: string[];
   citationStyle: CitationStyleId;
   startingSubsystem: StartingSubsystemId | 'home';
 }

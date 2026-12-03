@@ -26,7 +26,6 @@ export async function saveOnboardingSetup(
       ? { customRole: payload.customRole.trim() }
       : {}),
     researchFields: payload.researchFields,
-    customTopics: payload.customTopics,
     citationStyle: payload.citationStyle,
     startingSubsystem: payload.startingSubsystem,
   };

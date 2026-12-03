@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ComponentType, type KeyboardEvent } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,11 +17,8 @@ import {
   Library,
   Loader2,
   Microscope,
-  Plus,
-  Sparkles,
   UserRound,
   Users,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -33,11 +30,9 @@ import { cn, getErrorMessage } from '@/shared/lib/utils';
 
 import {
   ACADEMIC_ROLES,
-  AI_SUBSYSTEM,
   ARXIV_CS_FIELDS,
   CITATION_STYLES,
   CORE_SUBSYSTEMS,
-  MAX_CUSTOM_TOPICS,
   MAX_RESEARCH_FIELDS,
   getRecommendedSubsystemForRole,
   getSubsystemHref,
@@ -70,27 +65,103 @@ const SUBSYSTEM_ICON_MAP: Record<
   projects: FolderKanban,
   experiments: FlaskConical,
   pages: FileText,
-  ai: Sparkles,
 };
 
 type StepNumber = 1 | 2 | 3;
+
+const ONBOARDING_DRAFT_KEY = 'flux_onboarding_draft';
+
+interface OnboardingDraft {
+  step: StepNumber;
+  role?: AcademicRoleId;
+  customRole: string;
+  institution: string;
+  researchFields: ArxivCsFieldCode[];
+  citationStyle: CitationStyleId;
+  selectedSubsystem: StartingSubsystemId;
+  hasPickedSubsystem: boolean;
+}
+
+function loadOnboardingDraft(): Partial<OnboardingDraft> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Partial<OnboardingDraft>)
+      : {};
+  } catch (_err) {
+    // Ignore malformed or unavailable sessionStorage draft
+    return {};
+  }
+}
+
+function clearOnboardingDraft() {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
+  } catch (_err) {
+    // Ignore storage cleanup errors
+  }
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, isLoading: isAuthLoading } = useAuth();
 
-  const [step, setStep] = useState<StepNumber>(1);
-  const [role, setRole] = useState<AcademicRoleId | undefined>(undefined);
-  const [customRole, setCustomRole] = useState('');
-  const [institution, setInstitution] = useState('');
-  const [researchFields, setResearchFields] = useState<ArxivCsFieldCode[]>([]);
-  const [customTopics, setCustomTopics] = useState<string[]>([]);
-  const [topicInput, setTopicInput] = useState('');
-  const [citationStyle, setCitationStyle] = useState<CitationStyleId>('ieee');
+  const [initialDraft] = useState<Partial<OnboardingDraft>>(() =>
+    loadOnboardingDraft(),
+  );
+
+  const [step, setStep] = useState<StepNumber>(initialDraft.step ?? 1);
+  const [role, setRole] = useState<AcademicRoleId | undefined>(
+    initialDraft.role,
+  );
+  const [customRole, setCustomRole] = useState(initialDraft.customRole ?? '');
+  const [institution, setInstitution] = useState(
+    initialDraft.institution ?? '',
+  );
+  const [researchFields, setResearchFields] = useState<ArxivCsFieldCode[]>(
+    initialDraft.researchFields ?? [],
+  );
+  const [citationStyle, setCitationStyle] = useState<CitationStyleId>(
+    initialDraft.citationStyle ?? 'ieee',
+  );
   const [selectedSubsystem, setSelectedSubsystem] =
-    useState<StartingSubsystemId>('library');
-  const [hasPickedSubsystem, setHasPickedSubsystem] = useState(false);
+    useState<StartingSubsystemId>(initialDraft.selectedSubsystem ?? 'projects');
+  const [hasPickedSubsystem, setHasPickedSubsystem] = useState(
+    initialDraft.hasPickedSubsystem ?? false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const draft: OnboardingDraft = {
+        step,
+        role,
+        customRole,
+        institution,
+        researchFields,
+        citationStyle,
+        selectedSubsystem,
+        hasPickedSubsystem,
+      };
+      sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(draft));
+    } catch (_err) {
+      // Ignore storage quota / private mode errors
+    }
+  }, [
+    step,
+    role,
+    customRole,
+    institution,
+    researchFields,
+    citationStyle,
+    selectedSubsystem,
+    hasPickedSubsystem,
+  ]);
 
   useEffect(() => {
     if (!isAuthLoading && !user) {
@@ -117,31 +188,10 @@ export default function OnboardingPage() {
     });
   };
 
-  const handleAddCustomTopic = () => {
-    const cleaned = topicInput.trim();
-    if (!cleaned || customTopics.length >= MAX_CUSTOM_TOPICS) return;
-    if (customTopics.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
-      setTopicInput('');
-      return;
-    }
-    setCustomTopics((prev) => [...prev, cleaned]);
-    setTopicInput('');
-  };
-
-  const handleTopicKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddCustomTopic();
-    }
-  };
-
-  const removeCustomTopic = (topic: string) => {
-    setCustomTopics((prev) => prev.filter((item) => item !== topic));
-  };
-
   const completeMutation = useMutation({
     mutationFn: saveOnboardingSetup,
     onSuccess: (_data, variables) => {
+      clearOnboardingDraft();
       void queryClient.invalidateQueries({ queryKey: authKeys.session() });
       void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
       router.replace(getSubsystemHref(variables.startingSubsystem));
@@ -154,10 +204,12 @@ export default function OnboardingPage() {
   const skipMutation = useMutation({
     mutationFn: skipOnboardingSetup,
     onSuccess: () => {
+      clearOnboardingDraft();
       void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
       router.replace('/home');
     },
     onError: () => {
+      clearOnboardingDraft();
       router.replace('/home');
     },
   });
@@ -170,7 +222,6 @@ export default function OnboardingPage() {
       customRole,
       institution,
       researchFields,
-      customTopics,
       citationStyle,
       startingSubsystem: target,
     });
@@ -188,8 +239,8 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col">
       {/* Top minimal bar */}
-      <header className="w-full border-b border-border/60 bg-background/80 backdrop-blur-sm">
-        <div className="mx-auto max-w-3xl px-6 h-14 flex items-center justify-between gap-4">
+      <header className="w-full border-b border-border/60 bg-background/80 backdrop-blur-sm px-6">
+        <div className="mx-auto w-full max-w-2xl h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
             <Image
               src="/Flux.svg"
@@ -223,17 +274,6 @@ export default function OnboardingPage() {
               {step} / 3
             </span>
           </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isSubmitting}
-            onClick={() => skipMutation.mutate()}
-            className="h-8 px-2.5 text-12 text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            Skip for now
-          </Button>
         </div>
       </header>
 
@@ -243,14 +283,9 @@ export default function OnboardingPage() {
           {/* ── Step 1: Role & Institution ── */}
           {step === 1 && (
             <section className="flex flex-col gap-5">
-              <div className="space-y-1.5">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  What best describes your role?
-                </h1>
-                <p className="text-13 text-muted-foreground">
-                  Helps Flux tailor your research experience and AI assistance.
-                </p>
-              </div>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                What best describes your role?
+              </h1>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {ACADEMIC_ROLES.map((option) => {
@@ -307,7 +342,7 @@ export default function OnboardingPage() {
                     id="custom-role"
                     value={customRole}
                     onChange={(e) => setCustomRole(e.target.value)}
-                    placeholder="e.g., Industry Partner, Research Assistant"
+                    placeholder="Enter your role"
                     maxLength={80}
                     className="h-9 rounded-md"
                   />
@@ -326,7 +361,7 @@ export default function OnboardingPage() {
                   id="institution"
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="e.g., Faculty of Information Technology"
+                  placeholder="University, faculty, or lab name"
                   maxLength={150}
                   className="h-9 rounded-md"
                 />
@@ -337,13 +372,13 @@ export default function OnboardingPage() {
           {/* ── Step 2: Research Areas & Citation Style ── */}
           {step === 2 && (
             <section className="flex flex-col gap-5">
-              <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-4">
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                   Select your research areas
                 </h1>
-                <p className="text-13 text-muted-foreground">
-                  Choose up to {MAX_RESEARCH_FIELDS} Computer Science fields (arXiv taxonomy) to personalize Library feeds, LaTeX templates, and AI context.
-                </p>
+                <span className="text-12 text-muted-foreground tabular-nums shrink-0">
+                  {researchFields.length} / {MAX_RESEARCH_FIELDS}
+                </span>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -370,65 +405,6 @@ export default function OnboardingPage() {
                     </button>
                   );
                 })}
-              </div>
-
-              {/* Optional custom narrow topics */}
-              <div className="flex flex-col gap-2 pt-1">
-                <label
-                  htmlFor="custom-topic"
-                  className="text-12 font-medium text-foreground"
-                >
-                  Specific research topics{' '}
-                  <span className="text-muted-foreground font-normal">
-                    (optional, up to {MAX_CUSTOM_TOPICS})
-                  </span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="custom-topic"
-                    value={topicInput}
-                    onChange={(e) => setTopicInput(e.target.value)}
-                    onKeyDown={handleTopicKeyDown}
-                    disabled={customTopics.length >= MAX_CUSTOM_TOPICS}
-                    placeholder="e.g., Graph Neural Networks, Federated Learning"
-                    maxLength={60}
-                    className="h-9 rounded-md"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleAddCustomTopic}
-                    disabled={
-                      !topicInput.trim() ||
-                      customTopics.length >= MAX_CUSTOM_TOPICS
-                    }
-                    className="h-9 px-3 shrink-0 cursor-pointer"
-                  >
-                    <Plus className="size-4 mr-1" />
-                    Add
-                  </Button>
-                </div>
-                {customTopics.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {customTopics.map((topic) => (
-                      <span
-                        key={topic}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-2.5 py-1 text-12 text-foreground"
-                      >
-                        {topic}
-                        <button
-                          type="button"
-                          onClick={() => removeCustomTopic(topic)}
-                          aria-label={`Remove ${topic}`}
-                          className="text-muted-foreground hover:text-foreground cursor-pointer"
-                        >
-                          <X className="size-3" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
 
               {/* Preferred citation style */}
@@ -464,14 +440,9 @@ export default function OnboardingPage() {
           {/* ── Step 3: Choose starting subsystem (4 Core + 1 AI) ── */}
           {step === 3 && (
             <section className="flex flex-col gap-5">
-              <div className="space-y-1.5">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  Where would you like to start?
-                </h1>
-                <p className="text-13 text-muted-foreground">
-                  Pick a starting point in your research workflow. You can switch anytime from the sidebar.
-                </p>
-              </div>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                Where would you like to start?
+              </h1>
 
               {/* 4 Core Subsystems in research lifecycle order */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -519,50 +490,6 @@ export default function OnboardingPage() {
                   );
                 })}
               </div>
-
-              {/* Cross-cutting AI Subsystem card (Dual-Engine AI Purple) */}
-              {(() => {
-                const AiIcon = SUBSYSTEM_ICON_MAP[AI_SUBSYSTEM.id];
-                const isSelected = selectedSubsystem === AI_SUBSYSTEM.id;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedSubsystem(AI_SUBSYSTEM.id);
-                      setHasPickedSubsystem(true);
-                    }}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      'group relative flex items-center gap-3.5 rounded-lg border p-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                      isSelected
-                        ? 'border-ai bg-ai-subtle'
-                        : 'border-ai-border/70 bg-card hover:bg-ai-subtle/40',
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        'flex size-9 shrink-0 items-center justify-center rounded-md border transition-colors',
-                        isSelected
-                          ? 'border-ai/40 bg-ai text-ai-foreground'
-                          : 'border-ai-border bg-ai-subtle text-ai',
-                      )}
-                    >
-                      <AiIcon className="size-4" />
-                    </div>
-                    <div className="min-w-0 flex-1 pr-6">
-                      <div className="text-13 font-semibold text-foreground">
-                        {AI_SUBSYSTEM.label}
-                      </div>
-                      <div className="mt-0.5 text-12 text-muted-foreground">
-                        {AI_SUBSYSTEM.description}
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <Check className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-ai shrink-0" />
-                    )}
-                  </button>
-                );
-              })()}
             </section>
           )}
 
@@ -578,7 +505,7 @@ export default function OnboardingPage() {
                   onClick={() => setStep((prev) => (prev - 1) as StepNumber)}
                   className="h-9 px-3 text-13 cursor-pointer"
                 >
-                  <ArrowLeft className="size-4 mr-1.5" />
+                  <ArrowLeft className="size-4" />
                   Back
                 </Button>
               )}
@@ -586,40 +513,48 @@ export default function OnboardingPage() {
 
             <div className="flex items-center gap-2">
               {step < 3 ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setStep((prev) => (prev + 1) as StepNumber)}
-                  className="h-9 px-4 text-13 cursor-pointer"
-                >
-                  Continue
-                  <ArrowRight className="size-4 ml-1.5" />
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isSubmitting}
+                    onClick={() => skipMutation.mutate()}
+                    className="h-9 px-3 text-13 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    Skip for now
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setStep((prev) => (prev + 1) as StepNumber)}
+                    className="h-9 px-4 text-13 cursor-pointer"
+                  >
+                    Continue
+                    <ArrowRight className="size-4" />
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     disabled={isSubmitting}
                     onClick={() => handleFinish('home')}
-                    className="h-9 px-3.5 text-13 cursor-pointer"
+                    className="h-9 px-3 text-13 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    Go to Home
+                    Skip for now
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     disabled={isSubmitting}
                     onClick={() => handleFinish(selectedSubsystem)}
-                    className={cn(
-                      'h-9 px-4 text-13 cursor-pointer',
-                      selectedSubsystem === 'ai' &&
-                        'bg-ai hover:bg-ai-hover text-ai-foreground',
-                    )}
+                    className="h-9 px-4 text-13 cursor-pointer"
                   >
                     {completeMutation.isPending && (
-                      <Loader2 className="size-4 mr-1.5 animate-spin shrink-0" />
+                      <Loader2 className="size-4 animate-spin shrink-0" />
                     )}
                     Get started
                   </Button>

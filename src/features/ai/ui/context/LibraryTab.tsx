@@ -2,10 +2,10 @@
 
 import React, { useId, useState } from 'react';
 import {
-  BookOpen,
   ChevronRight,
   Folder,
   FolderOpen,
+  Library,
   Search,
 } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -141,19 +141,19 @@ export function LibraryTab({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-      <div className="w-full md:w-56 max-h-36 md:max-h-none border-b md:border-b-0 md:border-r border-border p-2.5 overflow-y-auto space-y-0.5 shrink-0 bg-background">
+      <div className="w-full md:w-56 max-h-36 md:max-h-none border-b md:border-b-0 md:border-r border-border p-3 overflow-y-auto space-y-0.5 shrink-0 bg-background">
         <button
           type="button"
           onClick={() => setSelectedCollectionId(undefined)}
           className={cn(
-            'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-12 text-left cursor-pointer transition-colors outline-none',
+            'w-full h-8 flex items-center gap-2 px-2.5 rounded-md text-12 text-left cursor-pointer transition-colors outline-none',
             !selectedCollectionId
               ? 'bg-muted text-foreground font-medium'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
           )}
         >
-          <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>All items</span>
+          <Library className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{spaceId ? 'Project library' : 'My library'}</span>
         </button>
         {renderCollectionTree(tree)}
       </div>
@@ -216,7 +216,7 @@ export function LibraryTab({
                   className={cn(
                     'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isChecked
-                      ? 'bg-primary/5'
+                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30'
                       : 'hover:bg-muted/60',
                   )}
                 >

@@ -69,7 +69,9 @@ export function ReaderScopePopover({
               className="inline-flex h-6 max-w-[200px] items-center gap-1.5 rounded-md border border-border bg-background hover:bg-muted px-2 text-11 text-foreground transition-colors cursor-pointer outline-none shrink-0"
               aria-label="Select sources"
             >
-              {selectedIds.length <= 1 ? (
+              {selectedIds.length === 0 ? (
+                <Plus className="size-3 shrink-0 text-foreground" />
+              ) : selectedIds.length === 1 ? (
                 <FileText className="size-3 shrink-0 text-foreground" />
               ) : (
                 <BookOpen className="size-3 shrink-0 text-foreground" />
@@ -91,7 +93,7 @@ export function ReaderScopePopover({
         className="w-72 p-1.5 rounded-md shadow-overlay z-50 border border-border bg-popover flex flex-col gap-0.5 select-none"
       >
         {openReaderPapers.length > 1 && (
-          <div className="px-2 py-1 flex items-center justify-between gap-2 text-10 text-muted-foreground">
+          <div className="px-2 py-1 flex items-center justify-between gap-2 text-11 text-muted-foreground">
             <div className="flex items-center gap-2.5 shrink-0">
               {readerPaper?.id && (
                 <button
@@ -173,7 +175,7 @@ export function ReaderScopePopover({
           })}
         </div>
         {atDocLimit && (
-          <p className="px-2 pt-1 text-10 text-muted-foreground">
+          <p className="px-2 pt-1 text-11 text-muted-foreground">
             Up to {MAX_READER_SCOPE_DOCS} papers per chat
           </p>
         )}

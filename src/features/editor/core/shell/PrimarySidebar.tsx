@@ -79,6 +79,7 @@ export function PrimarySidebar() {
   const renderContent = () => {
     switch (activeSidebarTab) {
       case 'files':
+      case 'citations':
         return <FilesTab onClose={handleClose} />;
       case 'search':
         return <SearchTab />;
@@ -86,8 +87,11 @@ export function PrimarySidebar() {
         return <ReviewTab onClose={handleClose} />;
       case 'ai':
         return <AiTab />;
-      default:
+      default: {
+        const _exhaustive: never = activeSidebarTab;
+        void _exhaustive;
         return <FilesTab onClose={handleClose} />;
+      }
     }
   };
 

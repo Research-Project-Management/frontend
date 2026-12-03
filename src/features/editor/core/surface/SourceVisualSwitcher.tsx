@@ -10,12 +10,41 @@
  */
 
 import React from 'react';
+import { Code2, Eye } from 'lucide-react';
 import { useSettingsStore } from '@/features/editor/core';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
-export const SourceVisualSwitcher = React.memo(function SourceVisualSwitcher() {
+export interface SourceVisualSwitcherProps {
+  compact?: boolean;
+}
+
+export const SourceVisualSwitcher = React.memo(function SourceVisualSwitcher({
+  compact = false,
+}: SourceVisualSwitcherProps) {
   const editorMode = useSettingsStore((s) => s.editorMode);
   const setEditorMode = useSettingsStore((s) => s.setEditorMode);
+
+  if (compact) {
+    const isVisual = editorMode === 'visual';
+    return (
+      <Tooltip delayDuration={300}>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={() => setEditorMode(isVisual ? 'code' : 'visual')}
+            aria-label={isVisual ? 'Switch to Code mode' : 'Switch to Visual mode'}
+            className="size-7 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
+          >
+            {isVisual ? <Eye className="size-3.5" /> : <Code2 className="size-3.5" />}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6} className="text-xs">
+          {isVisual ? 'Visual mode (click for Code)' : 'Code mode (click for Visual)'}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
 
   return (
     <div

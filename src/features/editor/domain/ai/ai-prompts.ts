@@ -11,6 +11,44 @@ export interface QuickAction {
   prompt: string;
 }
 
+export interface EditorSuggestion {
+  id: string;
+  text: string;
+  prompt: string;
+}
+
+/**
+ * Four document-level suggestions ordered by the LaTeX authoring lifecycle:
+ * 1. Structure & Outline -> 2. Citations -> 3. Compile & Diagnostics -> 4. Review & Polish.
+ * Length-calibrated (61-64 chars) to match Global AI suggestions without truncation.
+ */
+export const EDITOR_SUGGESTIONS: readonly EditorSuggestion[] = [
+  {
+    id: 'structure_audit',
+    text: "Audit this document's outline, section balance, and cross-refs",
+    prompt:
+      'Audit the document structure, outline balance, cross-references (\\ref/\\label), \\input links, and missing LaTeX packages.',
+  },
+  {
+    id: 'citation_review',
+    text: 'Scan this document for unsupported claims and missing citations',
+    prompt:
+      'Scan this document for unsupported claims, undefined citation keys, and bibliography gaps.',
+  },
+  {
+    id: 'compile_fix',
+    text: 'Compile this document and fix LaTeX syntax errors or warnings',
+    prompt:
+      'Compile this document, lint for LaTeX syntax issues, and propose fixes for any errors or warnings.',
+  },
+  {
+    id: 'review_polish',
+    text: 'Review this document for clarity, academic tone, and key edits',
+    prompt:
+      'Review this document for clarity, academic tone, and conciseness, and suggest concrete edits.',
+  },
+] as const;
+
 export const QUICK_ACTIONS: readonly QuickAction[] = [
   {
     id: 'polish',
@@ -40,12 +78,12 @@ export const QUICK_ACTIONS: readonly QuickAction[] = [
     id: 'citation_review',
     label: 'Review Citations',
     prompt:
-      'Scan this manuscript for unsupported claims, undefined citation keys, and bibliography gaps.',
+      'Scan this document for unsupported claims, undefined citation keys, and bibliography gaps.',
   },
   {
     id: 'structure_audit',
     label: 'Audit Structure',
     prompt:
-      'Audit the multi-file manuscript structure, outline balance, cross-references (\\ref/\\label), \\input links, and missing LaTeX packages.',
+      'Audit the multi-file document structure, outline balance, cross-references (\\ref/\\label), \\input links, and missing LaTeX packages.',
   },
 ] as const;

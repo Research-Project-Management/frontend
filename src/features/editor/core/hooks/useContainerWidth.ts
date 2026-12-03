@@ -20,12 +20,8 @@ export function useContainerWidth<T extends HTMLElement>() {
 
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        if (entry.contentBoxSize) {
-          const borderBoxWidth = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
-          setWidth(borderBoxWidth);
-        } else {
-          setWidth(entry.contentRect.width);
-        }
+        const borderBoxWidth = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+        setWidth(borderBoxWidth);
       }
     });
 

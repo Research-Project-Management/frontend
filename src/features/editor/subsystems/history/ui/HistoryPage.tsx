@@ -78,13 +78,13 @@ export function HistoryPage({
         normalizedRole !== 'reviewer' &&
         normalizedRole !== 'viewer' &&
         normalizedRole !== 'revoked'
-      : true);
+      : false);
   const canRestoreFullVersion =
     isPersonalSpace ||
     (storePermissions
       ? storePermissions.canEdit &&
         !['reviewer', 'viewer', 'revoked', 'contributor'].includes(normalizedRole || '')
-      : true);
+      : false);
   const restoreDisabledReason = !canRestoreFullVersion
     ? normalizedRole === 'contributor'
       ? 'Only project coordinators or owners can restore an entire version'
@@ -260,7 +260,7 @@ export function HistoryPage({
             size="sm"
             onClick={handleBackToEditor}
             className="gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer -ml-1 h-8 shrink-0"
-            title="Return to the manuscript editor"
+            title="Return to editor"
           >
             <ArrowLeft className="size-4" />
             <span>Back to editor</span>

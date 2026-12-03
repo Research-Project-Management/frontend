@@ -96,6 +96,7 @@ export function sessionFsmTransition(
     }
 
     case 'SAVE_SUCCESS': {
+      if (ctx.state === 'evicted') return ctx;
       // If document was edited while save was in flight:
       const hasPendingEdits = event.currentVersion > event.savedVersion;
       return {
@@ -108,6 +109,7 @@ export function sessionFsmTransition(
     }
 
     case 'SAVE_FAILURE': {
+      if (ctx.state === 'evicted') return ctx;
       return {
         ...ctx,
         state: 'dirty',
@@ -117,6 +119,7 @@ export function sessionFsmTransition(
     }
 
     case 'CONFLICT_DETECTED': {
+      if (ctx.state === 'evicted') return ctx;
       return {
         ...ctx,
         state: 'conflict',
@@ -124,6 +127,7 @@ export function sessionFsmTransition(
     }
 
     case 'CONFLICT_RESOLVED': {
+      if (ctx.state === 'evicted') return ctx;
       if (event.resolution === 'take-remote') {
         return {
           ...ctx,
@@ -144,7 +148,10 @@ export function sessionFsmTransition(
       };
     }
 
-    default:
+    default: {
+      const _exhaustive: never = event;
+      void _exhaustive;
       return ctx;
+    }
   }
 }

@@ -69,6 +69,8 @@ export function executeCascadePathChange(params: {
   const newPrefix = normalizeVirtualPath(newPath);
 
   if (oldPrefix && oldPrefix !== newPrefix) {
+    const updatedScopes: Record<string, typeof wsStore.tabsByProject[string]> = {};
+    let anyScopeChanged = false;
     for (const [pId, tabs] of Object.entries(wsStore.tabsByProject)) {
       let changed = false;
       const nextTabs = tabs.map((t) => {
@@ -102,10 +104,14 @@ export function executeCascadePathChange(params: {
         return nextTab;
       });
       if (changed) {
-        useWorkspaceStore.setState((s) => ({
-          tabsByProject: { ...s.tabsByProject, [pId]: nextTabs },
-        }));
+        updatedScopes[pId] = nextTabs;
+        anyScopeChanged = true;
       }
+    }
+    if (anyScopeChanged) {
+      useWorkspaceStore.setState((s) => ({
+        tabsByProject: { ...s.tabsByProject, ...updatedScopes },
+      }));
     }
   }
 

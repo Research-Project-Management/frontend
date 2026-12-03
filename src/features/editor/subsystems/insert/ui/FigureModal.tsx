@@ -539,10 +539,9 @@ export function FigureModal({
             size="sm"
             onClick={handleInsert}
             disabled={!hasValidPath}
-            className="gap-1.5 h-8 text-xs font-medium cursor-pointer"
+            className="h-8 text-xs font-medium cursor-pointer"
           >
-            <Check className="size-3.5" />
-            <span>Insert</span>
+            Insert
           </Button>
         </DialogFooter>
       </DialogContent>

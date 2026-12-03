@@ -44,7 +44,8 @@ export function useTurnContext({
     readSavedWebSites,
   );
 
-  const { uploadingFiles, isUploading, uploadFiles } = useFileUpload(spaceId);
+  const { uploadingFiles, isUploading, uploadFiles, cancelUpload } =
+    useFileUpload(spaceId);
 
   const enabledDocumentIds = useMemo(
     () =>
@@ -120,9 +121,16 @@ export function useTurnContext({
     [],
   );
 
-  const removeSource = useCallback((id: string) => {
-    setSources((prev) => prev.filter((s) => s.id !== id));
-  }, []);
+  const removeSource = useCallback(
+    (id: string) => {
+      if (id.startsWith('upload-')) {
+        cancelUpload(id);
+        return;
+      }
+      setSources((prev) => prev.filter((s) => s.id !== id));
+    },
+    [cancelUpload],
+  );
 
   const toggleSource = useCallback((id: string) => {
     setSources((prev) =>

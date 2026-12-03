@@ -8,23 +8,28 @@
  * in isolated unit test environments, SSR pipelines, and decoupled components.
  */
 
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { QueryClientContext, QueryClient } from '@tanstack/react-query';
 
-const fallbackQueryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-      gcTime: 0,
+function createEphemeralQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: 0,
+      },
+      mutations: {
+        retry: false,
+        gcTime: 0,
+      },
     },
-    mutations: {
-      retry: false,
-      gcTime: 0,
-    },
-  },
-});
+  });
+}
 
 export function useSafeQueryClient(overrideClient?: QueryClient): QueryClient {
   const contextClient = useContext(QueryClientContext);
-  return overrideClient || contextClient || fallbackQueryClient;
+  const [fallbackClient] = useState<QueryClient | null>(() =>
+    overrideClient || contextClient ? null : createEphemeralQueryClient(),
+  );
+  return overrideClient || contextClient || fallbackClient || createEphemeralQueryClient();
 }

@@ -38,11 +38,11 @@ export const AGENT_META: Readonly<Record<string, AgentMeta>> = {
   },
   editor_agent: {
     label: 'Editor',
-    activityLabel: 'Analyzing manuscript…',
+    activityLabel: 'Analyzing document…',
   },
   editor: {
     label: 'Editor',
-    activityLabel: 'Analyzing manuscript…',
+    activityLabel: 'Analyzing document…',
   },
 };
 

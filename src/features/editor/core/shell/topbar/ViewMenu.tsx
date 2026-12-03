@@ -101,7 +101,10 @@ function ViewMenu() {
 
         {/* 1. Split view */}
         <MenubarItem
-          onClick={() => setLayout('split')}
+          onClick={() => {
+            setLayout('split');
+            useWorkspaceStore.getState().setPreviewCollapsed(false);
+          }}
           className={cn(
             'flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm cursor-pointer transition-colors text-xs font-medium select-none',
             layout === 'split'
@@ -172,7 +175,7 @@ function ViewMenu() {
           </MenubarItem>
         ) : (
           <MenubarItem
-            onClick={() => detachPdfPreview(params?.projectId || params?.pageId, undefined, params?.pageId)}
+            onClick={() => detachPdfPreview(params?.projectId, undefined, params?.pageId)}
             className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-foreground hover:bg-muted focus:bg-muted focus:text-foreground cursor-pointer transition-colors text-xs font-medium select-none"
           >
             <div className="size-4 flex items-center justify-center shrink-0">

@@ -55,10 +55,23 @@ export function BibEntryCardForm({
   onUpdateDraft,
   onFieldBlur,
 }: BibEntryCardFormProps) {
-  const venueField =
-    entry.type === 'inproceedings' || entry.type === 'incollection'
-      ? 'booktitle'
-      : 'journal';
+  const venueConfig: { field: string; label: string } = (() => {
+    switch (entry.type) {
+      case 'inproceedings':
+      case 'incollection':
+        return { field: 'booktitle', label: 'Booktitle / conference' };
+      case 'book':
+      case 'inbook':
+        return { field: 'publisher', label: 'Publisher' };
+      case 'phdthesis':
+      case 'mastersthesis':
+        return { field: 'school', label: 'School / university' };
+      case 'techreport':
+        return { field: 'institution', label: 'Institution' };
+      default:
+        return { field: 'journal', label: 'Journal' };
+    }
+  })();
 
   return (
     <div className="px-3.5 pb-3.5 pt-2 border-t border-border bg-canvas/50 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -144,16 +157,16 @@ export function BibEntryCardForm({
 
       <label className="flex flex-col gap-1">
         <span className="text-11 font-medium text-muted-foreground">
-          {venueField === 'booktitle' ? 'Booktitle / conference' : 'Journal'}
+          {venueConfig.label}
         </span>
         <input
           type="text"
-          value={entry.fields[venueField] ?? ''}
+          value={entry.fields[venueConfig.field] ?? ''}
           disabled={readOnly}
           onChange={(e) =>
             onUpdateDraft(index, rawEntry, (cur) => ({
               ...cur,
-              fields: { ...cur.fields, [venueField]: e.target.value },
+              fields: { ...cur.fields, [venueConfig.field]: e.target.value },
             }))
           }
           onBlur={onFieldBlur}

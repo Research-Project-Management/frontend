@@ -9,7 +9,7 @@
  */
 
 import React, { useMemo } from 'react';
-import { CheckCircle2, User, X } from 'lucide-react';
+import { User } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import type { MentionMember } from '@/features/editor/domain/collaboration/mention';
@@ -137,19 +137,17 @@ export const SuggestionCard = React.memo(function SuggestionCard({
             type="button"
             onClick={() => onReject(suggestion.id)}
             disabled={isRejecting || isAccepting}
-            className="flex items-center gap-1 px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
+            className="px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
           >
-            <X className="size-3.5 shrink-0" />
-            <span>Reject</span>
+            Reject
           </button>
           <button
             type="button"
             onClick={() => onAccept(suggestion.id)}
             disabled={isAccepting || isRejecting}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
+            className="px-2.5 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors disabled:opacity-50 cursor-pointer relative after:absolute after:-inset-1 after:content-['']"
           >
-            <CheckCircle2 className="size-3.5 shrink-0" />
-            <span>Accept</span>
+            Accept
           </button>
         </div>
       ) : (

@@ -65,8 +65,8 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
 
   const effectiveWidth = containerWidth || 360;
   const isCompactToolbar = effectiveWidth < 460;
-  const showMath = effectiveWidth >= 540;
-  const showSymbol = effectiveWidth >= 570;
+  const showMath = effectiveWidth >= 560;
+  const showSymbol = effectiveWidth >= 600;
   const showCitation = effectiveWidth >= 700;
   const showFigure = effectiveWidth >= 740;
   const showTable = effectiveWidth >= 780;
@@ -305,7 +305,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
 
       {/* ── 7. Right Side Group ── */}
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1 shrink-0 pl-1">
-        <SourceVisualSwitcher />
+        <SourceVisualSwitcher compact={isCompactToolbar} />
         {!isCompactToolbar && <ToolbarSeparator />}
         <EditingModeDropdown />
         {!isCompactToolbar && <ToolbarSeparator />}

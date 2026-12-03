@@ -292,26 +292,49 @@ export function usePdfViewportVirtualizer({
 
         clearRestoreSchedule();
         if (savedTop > 0) {
-          const restoreScroll = () => {
-            if (scrollContainerRef.current && scrollContainerRef.current.scrollHeight > savedTop) {
-              scrollContainerRef.current.scrollTop = savedTop;
+          let userInteracted = false;
+          const container = scrollContainerRef.current;
+          const cancelOnUserScroll = () => {
+            userInteracted = true;
+            isRestoringScrollRef.current = false;
+            cleanupInteractionListeners();
+          };
+          const cleanupInteractionListeners = () => {
+            if (!container) return;
+            container.removeEventListener('wheel', cancelOnUserScroll);
+            container.removeEventListener('pointerdown', cancelOnUserScroll);
+            container.removeEventListener('touchstart', cancelOnUserScroll);
+          };
+          if (container) {
+            container.addEventListener('wheel', cancelOnUserScroll, { passive: true, once: true });
+            container.addEventListener('pointerdown', cancelOnUserScroll, { passive: true, once: true });
+            container.addEventListener('touchstart', cancelOnUserScroll, { passive: true, once: true });
+          }
+
+          const restoreScroll = (): boolean => {
+            if (userInteracted) return true;
+            const el = scrollContainerRef.current;
+            if (el && el.scrollHeight > savedTop) {
+              el.scrollTop = savedTop;
               lastScrollTopRef.current = savedTop;
               isRestoringScrollRef.current = false;
+              cleanupInteractionListeners();
+              return true;
             }
+            return false;
           };
+
           restoreRaf1Ref.current = requestAnimationFrame(() => {
             restoreRaf1Ref.current = null;
-            restoreScroll();
-            restoreRaf2Ref.current = requestAnimationFrame(() => {
-              restoreRaf2Ref.current = null;
-              restoreScroll();
-            });
+            if (!restoreScroll() && !userInteracted) {
+              restoreRaf2Ref.current = requestAnimationFrame(() => {
+                restoreRaf2Ref.current = null;
+                restoreScroll();
+                isRestoringScrollRef.current = false;
+                cleanupInteractionListeners();
+              });
+            }
           });
-          restoreTimerRef.current = setTimeout(() => {
-            restoreTimerRef.current = null;
-            restoreScroll();
-            isRestoringScrollRef.current = false;
-          }, 120);
         } else {
           isRestoringScrollRef.current = false;
         }

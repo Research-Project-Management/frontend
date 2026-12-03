@@ -379,7 +379,7 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
   return (
     <div
       className={cn(
-        'flex flex-col select-none relative bg-surface',
+        'flex flex-col select-none relative bg-transparent',
         !isFileTreeOpen && isOutlineOpen ? 'flex-1 min-h-0' : 'shrink-0',
       )}
     >

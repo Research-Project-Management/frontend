@@ -52,7 +52,7 @@ export class LatexSymbolsIndex {
   private fallbackCore = new LatexSymbolsIndexCore();
   private debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private serverRefreshTimer: ReturnType<typeof setTimeout> | null = null;
-  private inFlightServerFetch: Promise<SymbolSnapshot | null> | null = null;
+  private inFlightServerFetches = new Map<string, Promise<SymbolSnapshot | null>>();
   private hydratedProjectIds = new Set<string>();
   private symbolsFetcher: ((id: string) => Promise<ProjectSymbolsResponseDto | null>) | null = null;
   private changeListeners = new Set<(snapshot: SymbolSnapshot) => void>();
@@ -210,21 +210,25 @@ export class LatexSymbolsIndex {
     if (!projectId || projectId === 'default' || projectId === 'workspace-local' || !this.symbolsFetcher) {
       return null;
     }
-    if (this.inFlightServerFetch) return this.inFlightServerFetch;
+    const existing = this.inFlightServerFetches.get(projectId);
+    if (existing) return existing;
 
     const fetchSymbols = this.symbolsFetcher;
-    this.inFlightServerFetch = (async () => {
+    const promise: Promise<SymbolSnapshot | null> = (async () => {
       try {
         const dto = await fetchSymbols(projectId);
         return this.hydrateFromDto(dto, projectId);
       } catch (err) {
         logger.warn('[LatexSymbolsIndex] Failed to hydrate symbols from server, keeping local snapshot', { error: err });
         return null;
-      } finally {
-        this.inFlightServerFetch = null;
       }
-    })();
-    return this.inFlightServerFetch;
+    })().finally(() => {
+      if (this.inFlightServerFetches.get(projectId) === promise) {
+        this.inFlightServerFetches.delete(projectId);
+      }
+    });
+    this.inFlightServerFetches.set(projectId, promise);
+    return promise;
   }
 
   public refreshFromServer(projectId: string, delayMs = 400): void {

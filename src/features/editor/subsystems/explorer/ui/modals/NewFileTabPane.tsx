@@ -86,7 +86,7 @@ export function NewFileTabPane({
       <div className="space-y-4">
         <div className="space-y-1.5 pt-1">
           <label className="text-12 font-medium text-foreground">
-            File name
+            File name <span className="text-destructive">*</span>
           </label>
           <Input
             {...registerNewFile('fileName')}
@@ -102,9 +102,6 @@ export function NewFileTabPane({
           {newFileErrors.fileName && (
             <p className="text-11 text-destructive">{newFileErrors.fileName.message}</p>
           )}
-          <p className="text-11 text-muted-foreground">
-            Files ending in .tex, .bib, .cls, .sty, or .md will be opened in the editor.
-          </p>
         </div>
       </div>
 

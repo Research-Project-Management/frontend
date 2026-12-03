@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
-import { Check, Circle, ListTodo, Loader2 } from 'lucide-react';
+import { Check, Circle, Loader2 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { TodoItem } from '../../types/message';
 
@@ -28,11 +28,8 @@ export const TodoPart = memo(function TodoPart({
       )}
     >
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <div className="flex items-center gap-1.5 text-11 font-medium text-foreground">
-          <ListTodo className="size-3.5 text-ai shrink-0" aria-hidden="true" />
-          <span>Tasks</span>
-        </div>
-        <span className="text-10 tabular-nums text-muted-foreground">
+        <span className="text-11 font-medium text-foreground">Tasks</span>
+        <span className="text-11 tabular-nums text-muted-foreground">
           {doneCount}/{todos.length}
         </span>
       </div>
@@ -49,7 +46,7 @@ export const TodoPart = memo(function TodoPart({
               />
             ) : item.status === 'in_progress' ? (
               <Loader2
-                className="size-3.5 mt-0.5 text-ai animate-spin shrink-0"
+                className="size-3.5 mt-0.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0"
                 aria-hidden="true"
               />
             ) : (

@@ -409,6 +409,22 @@ const VISUAL_COMMAND_STRATEGIES: Readonly<
   },
 });
 
+let activeContentSurfaceCount = 0;
+
+/**
+ * Registers an active CodeMirror surface that owns cursor/Yjs-preserving
+ * `editor:set-content` handling, replacing the fragile subscriber-count heuristic.
+ */
+export function registerPrimaryContentSurface(): () => void {
+  activeContentSurfaceCount++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    activeContentSurfaceCount = Math.max(0, activeContentSurfaceCount - 1);
+  };
+}
+
 let defaultBridgesUnsub: Array<() => void> = [];
 
 // Default bridges from Command Bus to Active Engine (Idempotent)
@@ -427,9 +443,9 @@ export function registerDefaultBridges(): void {
       getEditorEngineOrNoop().focus();
     }),
     editorCommandBus.subscribe('editor:set-content', (cmd) => {
-      // If a live surface subscriber (e.g. useCodeMirrorBusSync) is attached,
+      // If a live surface (e.g. useCodeMirrorBusSync) is registered,
       // let it apply cursor-preserving Yjs/CM6 diffs instead of clobbering the document.
-      if (editorCommandBus.getSubscriberCount('editor:set-content') > 1) {
+      if (activeContentSurfaceCount > 0) {
         return;
       }
       if (cmd.fileId) {

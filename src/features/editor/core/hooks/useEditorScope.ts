@@ -40,6 +40,7 @@ export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditor
   return useMemo(
     () =>
       resolveEditorScopeFromState(storeSlice, {
+        spaceKind: overrides?.spaceKind,
         spaceId: overrides?.spaceId,
         projectId: overrides?.projectId ?? params?.projectId,
         pageId: overrides?.pageId ?? params?.pageId,
@@ -47,6 +48,7 @@ export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditor
       }),
     [
       storeSlice,
+      overrides?.spaceKind,
       overrides?.spaceId,
       overrides?.projectId,
       overrides?.pageId,

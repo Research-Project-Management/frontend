@@ -46,7 +46,8 @@ function getCompiledRegex(trimmed: string): RegExp | null {
   try {
     const lastSlash = trimmed.lastIndexOf('/');
     const patternStr = trimmed.slice(1, lastSlash);
-    const flags = trimmed.slice(lastSlash + 1) || 'i';
+    // Strip stateful `g`/`y` flags so cached RegExp instances never corrupt `lastIndex` across calls.
+    const flags = (trimmed.slice(lastSlash + 1) || 'i').replace(/[gy]/g, '');
     const reg = new RegExp(patternStr, flags);
     setPatternRegexCache(trimmed, reg);
     return reg;

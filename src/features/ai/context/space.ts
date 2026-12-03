@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { normalizeSpaceId } from '../transport/flux';
 
 export interface ActiveAiSpace {
@@ -11,15 +11,14 @@ export interface ActiveAiSpace {
 }
 
 export function useActiveAiSpace(explicitSpaceId?: string | null): ActiveAiSpace {
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   return useMemo(() => {
     const cleanExplicit = normalizeSpaceId(explicitSpaceId);
     if (cleanExplicit) {
       const matchedName =
-        activeSpace.spaceId === cleanExplicit ||
-        activeSpace.projectId === cleanExplicit
-          ? activeSpace.projectName
+        activeSpace.spaceId === cleanExplicit
+          ? activeSpace.spaceName
           : undefined;
       return {
         spaceId: cleanExplicit,
@@ -29,13 +28,11 @@ export function useActiveAiSpace(explicitSpaceId?: string | null): ActiveAiSpace
     }
 
     if (activeSpace.type === 'project') {
-      const resolved =
-        normalizeSpaceId(activeSpace.spaceId) ||
-        normalizeSpaceId(activeSpace.projectId);
+      const resolved = normalizeSpaceId(activeSpace.spaceId);
       if (resolved) {
         return {
           spaceId: resolved,
-          projectName: activeSpace.projectName,
+          projectName: activeSpace.spaceName,
           isProject: true,
         };
       }

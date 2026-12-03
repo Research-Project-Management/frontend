@@ -16,7 +16,6 @@
 import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { logger } from '@/shared/lib/logger';
 import {
   pagesService,
   mapStructureNodesToStorageItems,
@@ -111,16 +110,11 @@ function useEditorStorageFiles(
           return itemsFromBoot;
         }
       }
-      try {
-        const result = pageIdOrProjectId
-          ? await pagesService.structure.getPageFiles(targetPageId)
-          : await pagesService.structure.getProjectFiles(targetPageId);
-        workspaceCoordinator.syncStructureItems(result || [], targetPageId);
-        return result || [];
-      } catch (err) {
-        logger.warn('[useEditorStorage] Could not fetch remote files', { error: err });
-        return [];
-      }
+      const result = pageIdOrProjectId
+        ? await pagesService.structure.getPageFiles(targetPageId)
+        : await pagesService.structure.getProjectFiles(targetPageId);
+      workspaceCoordinator.syncStructureItems(result || [], targetPageId);
+      return result || [];
     },
     enabled: isEnabled,
     staleTime: STORAGE_QUERY_STALE_TIME,
@@ -148,7 +142,7 @@ function useEditorStorageFiles(
     if (isFolderInTree) {
       return allItems.filter((item) => item.parentId === trimmedParentId);
     }
-    return allItems;
+    return EMPTY_STORAGE_ITEMS;
   }, [itemsData, parentId, effectivePageId, effectiveProjectId, pageIdOrProjectId]);
 
   return {

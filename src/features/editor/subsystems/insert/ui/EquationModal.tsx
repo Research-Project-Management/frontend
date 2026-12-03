@@ -319,10 +319,9 @@ export function EquationModal({
               size="sm"
               onClick={handleInsert}
               disabled={!latex.trim()}
-              className="h-8 px-3 text-xs gap-1.5 cursor-pointer"
+              className="h-8 px-3 text-xs cursor-pointer"
             >
-              <Check className="size-3.5" />
-              <span>Insert</span>
+              Insert
             </Button>
           </div>
         </DialogFooter>

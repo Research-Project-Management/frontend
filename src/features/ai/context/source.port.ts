@@ -196,8 +196,8 @@ export function getFileCategoryMeta(
       typeLabel: ext ? ext.toUpperCase() : 'Image',
       sizeText,
       icon: FileImage,
-      iconClassName: 'text-ai',
-      badgeClassName: 'text-ai bg-ai/10 border-ai/20',
+      iconClassName: 'text-muted-foreground',
+      badgeClassName: 'text-muted-foreground bg-muted border-border',
     };
   }
 

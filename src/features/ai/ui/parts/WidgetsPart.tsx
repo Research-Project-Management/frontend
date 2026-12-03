@@ -3,16 +3,10 @@
 import React from 'react';
 import {
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   ChevronRight,
   CircleDot,
-  Clock3,
-  ExternalLink,
-  FileText,
-  GitCompare,
-  ListTodo,
-  UserRound,
-  type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type {
@@ -40,26 +34,22 @@ function normalizePriority(priority?: string) {
 }
 
 function StatBadge({
-  icon: Icon,
   label,
   tone = 'default',
 }: {
-  icon: LucideIcon;
   label: string;
   tone?: 'default' | 'good' | 'warn';
 }) {
-  const toneIndicator = {
-    default: {
-      iconClass: 'text-muted-foreground',
-    },
-    good: { iconClass: 'text-success' },
-    warn: { iconClass: 'text-warning' },
+  const dotClass = {
+    default: 'bg-muted-foreground/60',
+    good: 'bg-success',
+    warn: 'bg-warning',
   }[tone];
 
   return (
     <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-sm border border-border bg-card text-11 font-medium text-foreground shrink-0">
-      <Icon
-        className={cn('size-3 shrink-0', toneIndicator.iconClass)}
+      <span
+        className={cn('size-1.5 rounded-full shrink-0', dotClass)}
         aria-hidden="true"
       />
       <span>{label}</span>
@@ -110,18 +100,10 @@ function WorkItemOverviewCard({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-11">
-          <StatBadge icon={ListTodo} label={`${widget.total} Total`} />
-          <StatBadge
-            icon={CheckCircle2}
-            label={`${widget.done} Done`}
-            tone="good"
-          />
+          <StatBadge label={`${widget.total} Total`} />
+          <StatBadge label={`${widget.done} Done`} tone="good" />
           {widget.overdue > 0 && (
-            <StatBadge
-              icon={AlertTriangle}
-              label={`${widget.overdue} Overdue`}
-              tone="warn"
-            />
+            <StatBadge label={`${widget.overdue} Overdue`} tone="warn" />
           )}
         </div>
       </div>
@@ -170,29 +152,25 @@ function WorkItemOverviewCard({
                         </span>
                       )}
                       {item.assignee && (
-                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <UserRound className="size-3 shrink-0" aria-hidden="true" />
-                          <span>{item.assignee}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {item.assignee}
                         </span>
                       )}
                       {item.dueDate && (
                         <span
-                          className={`inline-flex items-center gap-1 text-xs ${
+                          className={`text-xs ${
                             item.isOverdue
                               ? 'text-destructive font-medium'
                               : 'text-muted-foreground'
                           }`}
                         >
-                          <Clock3 className="size-3 shrink-0" aria-hidden="true" />
-                          <span>
-                            {new Date(item.dueDate).toLocaleDateString(
-                              undefined,
-                              {
-                                month: 'short',
-                                day: 'numeric',
-                              },
-                            )}
-                          </span>
+                          {new Date(item.dueDate).toLocaleDateString(
+                            undefined,
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                            },
+                          )}
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-sm border border-border bg-card text-11 font-medium text-foreground shrink-0">
@@ -341,14 +319,14 @@ function EditorPatchesCard({
           />
 
           {widget.streaming && (
-            <span className="ml-1 inline-flex items-center rounded-sm bg-ai/10 px-1.5 py-px text-10 font-medium text-ai shrink-0">
+            <span className="ml-1 inline-flex items-center rounded-sm bg-muted border border-border px-1.5 py-px text-11 font-medium text-muted-foreground shrink-0">
               Live preview
             </span>
           )}
 
           {hasLiveCoauthorConflict && (
             <span
-              className="ml-1 inline-flex items-center gap-1 rounded-sm bg-warning/10 px-1.5 py-px text-10 font-medium text-warning shrink-0"
+              className="ml-1 inline-flex items-center gap-1 rounded-sm bg-warning/10 px-1.5 py-px text-11 font-medium text-warning shrink-0"
               title="A collaborator is actively editing near the patched lines. Expand to inspect before applying."
             >
               <AlertTriangle className="size-2.5 shrink-0" aria-hidden="true" />
@@ -361,17 +339,16 @@ function EditorPatchesCard({
           <button
             type="button"
             onClick={() => onReviewEditorPatch(uniqueFiles[0]?.firstPatch || patches[0])}
-            className="inline-flex items-center gap-1.5 rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center rounded border border-border/80 bg-background px-2.5 py-1 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
             title="Review changes in Code Editor"
           >
-            <FileText className="size-3 text-muted-foreground" aria-hidden="true" />
             <span>Review</span>
           </button>
         )}
       </div>
 
       {validProvenance.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-muted/20 px-3 py-1 text-10 text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-muted/20 px-3 py-1 text-11 text-muted-foreground">
           <span className="font-medium">Source:</span>
           {validProvenance.map((item, idx) => (
             <a
@@ -383,7 +360,7 @@ function EditorPatchesCard({
               className="inline-flex items-center gap-1 font-mono hover:text-foreground transition-colors"
             >
               <span>{`${item.repo}@${item.commitSha.slice(0, 7)}`}</span>
-              <ExternalLink className="size-2.5 shrink-0" aria-hidden="true" />
+              <ArrowUpRight className="size-2.5 shrink-0" aria-hidden="true" />
             </a>
           ))}
         </div>
@@ -404,7 +381,6 @@ function EditorPatchesCard({
               <div key={patch.id || idx} className="p-2.5 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <FileText className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
                     <span
                       className="font-mono text-11 font-medium text-foreground/90 shrink-0"
                       title={patch.filePath}
@@ -412,7 +388,7 @@ function EditorPatchesCard({
                       {patch.filePath}
                     </span>
                     {lineRef && (
-                      <span className="font-mono text-10 text-muted-foreground shrink-0 tabular-nums">
+                      <span className="font-mono text-11 text-muted-foreground shrink-0 tabular-nums">
                         {lineRef}
                       </span>
                     )}
@@ -426,10 +402,9 @@ function EditorPatchesCard({
                     <button
                       type="button"
                       onClick={() => onReviewEditorPatch(patch)}
-                      className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                       title="Review diff in Code Editor"
                     >
-                      <GitCompare className="size-3 text-muted-foreground" aria-hidden="true" />
                       <span>Review Diff</span>
                     </button>
                   )}

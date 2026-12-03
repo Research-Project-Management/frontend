@@ -208,7 +208,7 @@ export function useTableEditor({
   const addColumn = useCallback(
     (afterIndex?: number) => {
       const targetIdx = afterIndex !== undefined ? afterIndex + 1 : cols;
-      setCols(cols + 1);
+      setCols((prev) => prev + 1);
 
       setHeaders((prev) => [...prev.slice(0, targetIdx), '', ...prev.slice(targetIdx)]);
       setAlignments((prev) => [...prev.slice(0, targetIdx), 'c', ...prev.slice(targetIdx)]);
@@ -232,7 +232,7 @@ export function useTableEditor({
   const removeColumn = useCallback(
     (index: number) => {
       if (cols <= 1) return;
-      setCols(cols - 1);
+      setCols((prev) => Math.max(1, prev - 1));
       setHeaders((prev) => prev.filter((_, i) => i !== index));
       setAlignments((prev) => prev.filter((_, i) => i !== index));
       setCells((prev) => prev.map((row) => row.filter((_, i) => i !== index)));

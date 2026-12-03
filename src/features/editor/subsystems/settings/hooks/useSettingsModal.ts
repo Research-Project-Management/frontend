@@ -160,11 +160,13 @@ export function useSettingsModal() {
   };
 
   const texFiles = useMemo(() => {
+    const seen = new Set<string>();
     const list: string[] = [];
     const addTexCandidate = (raw?: string | null) => {
       if (typeof raw !== 'string') return;
       const clean = normalizeVirtualPath(raw);
-      if (clean && /\.(tex|ltx|rtex|rnw)$/i.test(clean) && !list.includes(clean)) {
+      if (clean && /\.(tex|ltx|rtex|rnw)$/i.test(clean) && !seen.has(clean)) {
+        seen.add(clean);
         list.push(clean);
       }
     };

@@ -8,7 +8,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FileImage, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { formatBytes } from '@/shared/lib/utils';
 import type { AssetInfo } from '@/features/editor/domain/types/core.types';
@@ -21,14 +21,15 @@ export interface ImagePanelProps {
 export function ImagePanel({ asset }: ImagePanelProps) {
   const { src: authorizedSrc, isLoading, hasError } = useAuthorizedImageStatus(asset.url);
   const [failedDecodeSrc, setFailedDecodeSrc] = useState<string>('');
-  const ext = asset.filename.split('.').pop()?.toUpperCase() ?? '';
+  const lastDot = asset.filename.lastIndexOf('.');
+  const lastSlash = Math.max(asset.filename.lastIndexOf('/'), asset.filename.lastIndexOf('\\'));
+  const ext = lastDot > lastSlash ? asset.filename.slice(lastDot + 1).toUpperCase() : '';
   const sizeLabel = asset.size ? formatBytes(asset.size) : null;
   const decodeFailed = Boolean(authorizedSrc && failedDecodeSrc === authorizedSrc);
 
   return (
     <div className="flex flex-col h-full w-full bg-background select-none">
       <div className="flex items-center gap-2 px-4 py-2 border-b border-border text-xs text-muted-foreground shrink-0 bg-secondary/30">
-        <FileImage className="size-3.5 text-foreground shrink-0" />
         <span className="font-medium text-foreground truncate">{asset.filename}</span>
         {ext && (
           <span className="px-1.5 py-0.5 rounded-sm bg-secondary font-mono text-11 text-muted-foreground">

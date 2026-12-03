@@ -140,18 +140,8 @@ function queryIntervalsInRange<T extends { readonly from: number; readonly to: n
     }
     startIdx = low;
   } else {
-    // Fallback if caller constructed ResolvedReviewAnchors manually without prefixMaxTo
-    let low = 0;
-    let high = n;
-    while (low < high) {
-      const mid = (low + high) >>> 1;
-      if (items[mid].to < safeFrom) low = mid + 1;
-      else high = mid;
-    }
+    // Fallback when prefixMaxTo was not precomputed: linear scan from 0 (items are sorted by `from`, not `to`)
     startIdx = 0;
-    for (let k = low; k > 0; k--) {
-      if (items[k - 1].to >= safeFrom) startIdx = k - 1;
-    }
   }
 
   const out: T[] = [];

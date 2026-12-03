@@ -12,6 +12,7 @@ import {
   type CommandBusMiddleware,
 } from '@/features/editor/core';
 import { CodeMirrorEngineAdapter } from '@/features/editor/core/engine/adapters/codemirror.adapter';
+import { registerPrimaryContentSurface } from '@/features/editor/core/bus/command-bus';
 
 describe('EditorCommandBus (Dispatch, Executors, Middleware, Tracing & Engine Bridges)', () => {
   beforeEach(() => {
@@ -180,11 +181,13 @@ describe('EditorCommandBus (Dispatch, Executors, Middleware, Tracing & Engine Br
       vi.mocked(mockEngine.setContent).mockClear();
 
       const surfaceDiffSpy = vi.fn();
+      const unsubSurface = registerPrimaryContentSurface();
       const unsub = editorCommandBus.subscribe('editor:set-content', surfaceDiffSpy);
       editorCommandBus.dispatch({ type: 'editor:set-content', content: 'yjs-diff-safe' });
       expect(surfaceDiffSpy).toHaveBeenCalledTimes(1);
       expect(mockEngine.setContent).not.toHaveBeenCalled();
       unsub();
+      unsubSurface();
     });
 
     it('executes CM6 formatting/visual commands once and isolates dual-pane active engines', () => {

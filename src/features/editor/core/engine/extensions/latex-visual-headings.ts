@@ -115,7 +115,7 @@ class LabelTagWidget extends WidgetType {
   toDOM(): HTMLElement {
     const span = document.createElement('span');
     span.className = 'cm-visual-label-tag';
-    span.title = `\\label{${this.label}}`;
+    span.setAttribute('aria-label', `Label ${this.label}`);
     span.textContent = this.label;
     return span;
   }
@@ -131,7 +131,7 @@ class InputFileWidget extends WidgetType {
   toDOM(): HTMLElement {
     const span = document.createElement('span');
     span.className = 'cm-visual-input-chip';
-    span.title = `\\input{${this.filePath}}`;
+    span.setAttribute('aria-label', `Include ${this.filePath}`);
     span.textContent = this.filePath;
     return span;
   }

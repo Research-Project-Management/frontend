@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useState } from 'react';
-import { Check, ClipboardList, Loader2, MessageSquare, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import type { HitlDecision } from '../../types/message';
@@ -62,10 +62,9 @@ export const PlanReviewCard = memo(function PlanReviewCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-12 font-semibold text-foreground">
-          <ClipboardList className="size-4 text-ai shrink-0" aria-hidden="true" />
-          <span>Proposed Plan</span>
-        </div>
+        <span className="text-12 font-semibold text-foreground">
+          Proposed Plan
+        </span>
         <span className="text-11 text-muted-foreground">
           {status === 'approved'
             ? 'Approved'
@@ -88,7 +87,7 @@ export const PlanReviewCard = memo(function PlanReviewCard({
           onChange={(e) => setFeedback(e.target.value)}
           placeholder="What should be changed in this plan?"
           rows={2}
-          className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-12 text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ai"
+          className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-12 text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       )}
 
@@ -103,7 +102,6 @@ export const PlanReviewCard = memo(function PlanReviewCard({
               onClick={handleRequestRevision}
               className="h-7 text-11 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             >
-              <X className="size-3.5 mr-1" />
               Send feedback
             </Button>
           ) : (
@@ -115,7 +113,6 @@ export const PlanReviewCard = memo(function PlanReviewCard({
               onClick={() => setShowFeedback(true)}
               className="h-7 text-11 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
             >
-              <MessageSquare className="size-3.5 mr-1" />
               Keep planning
             </Button>
           )}
@@ -126,11 +123,7 @@ export const PlanReviewCard = memo(function PlanReviewCard({
             onClick={handleApprove}
             className="h-7 text-11 bg-ai text-ai-foreground hover:bg-ai-hover relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
           >
-            {isSubmitting ? (
-              <Loader2 className="size-3.5 mr-1 animate-spin" />
-            ) : (
-              <Check className="size-3.5 mr-1" />
-            )}
+            {isSubmitting && <Loader2 className="size-3.5 mr-1 animate-spin motion-reduce:animate-none" />}
             Approve plan
           </Button>
         </div>

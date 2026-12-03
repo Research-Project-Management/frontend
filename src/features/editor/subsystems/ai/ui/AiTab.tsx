@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Check, ChevronRight, FileText, History, SquarePen, X } from 'lucide-react';
+import { ArrowLeft, Check, History, SquarePen, X } from 'lucide-react';
 import {
   CompanionHistory,
   CompanionMessages,
@@ -15,7 +15,6 @@ import {
   useAiThread,
   useTurnContext,
   useUndoToMessage,
-  type CompanionSuggestionItem,
   type ContextTab,
   type EditorPatchItem,
   type MessageCodeActions,
@@ -23,7 +22,11 @@ import {
   type SourceType,
 } from '@/features/ai';
 import { buildTurnPayload } from '@/features/ai/context/turn-payload';
-import { QUICK_ACTIONS } from '@/features/editor/domain/ai/ai-prompts';
+import {
+  ClarificationCard,
+  findActiveClarification,
+} from '@/features/ai/ui/parts/ClarificationCard';
+import { EDITOR_SUGGESTIONS } from '@/features/editor/domain/ai/ai-prompts';
 import {
   getLineContext,
   parseLatexStructure,
@@ -42,16 +45,6 @@ import {
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useAiChatActions } from '../hooks/useAiChatActions';
-
-const EDITOR_SUGGESTIONS: readonly CompanionSuggestionItem[] = QUICK_ACTIONS.slice(
-  0,
-  5,
-).map((act) => ({
-  id: act.id,
-  label: act.label,
-  text: act.prompt,
-  prompt: act.prompt,
-}));
 
 export default function AiTab() {
   const params = useParams<{
@@ -85,17 +78,13 @@ export default function AiTab() {
   const { spaceId: workspaceSpaceId } = useActiveAiSpace(currentProjectId);
   const spaceKey = toCompanionSpaceKey(workspaceSpaceId);
 
-  const {
-    activeChatBySpace,
-    setActiveChatIdForSpace,
-    isHistoryView,
-    toggleHistoryView,
-    setHistoryView,
-    pendingPrompt,
-    setPendingPrompt,
-  } = useAiCompanionStore();
-
-  const activeChatId = activeChatBySpace[spaceKey] ?? null;
+  const activeChatId = useAiCompanionStore((s) => s.activeChatBySpace[spaceKey] ?? null);
+  const setActiveChatIdForSpace = useAiCompanionStore((s) => s.setActiveChatIdForSpace);
+  const isHistoryView = useAiCompanionStore((s) => s.isHistoryView);
+  const toggleHistoryView = useAiCompanionStore((s) => s.toggleHistoryView);
+  const setHistoryView = useAiCompanionStore((s) => s.setHistoryView);
+  const pendingPrompt = useAiCompanionStore((s) => s.pendingPrompt);
+  const setPendingPrompt = useAiCompanionStore((s) => s.setPendingPrompt);
   const setActiveChatId = useCallback(
     (id: string | null) => {
       setActiveChatIdForSpace(workspaceSpaceId, id);
@@ -555,13 +544,13 @@ export default function AiTab() {
   }, [pendingPrompt, thread.isStreaming, setPendingPrompt, handleSend]);
 
   const startNewChat = useCallback(() => {
-    threadPool.get('draft:companion')?.reset();
+    threadPool.get(`draft:editor:${spaceKey}`)?.reset();
     setActiveChatId(null);
     setHistoryView(false);
     setSelectionContext(null);
     setSelectionFileId(null);
     setPromptToFill('');
-  }, [setActiveChatId, setHistoryView]);
+  }, [spaceKey, setActiveChatId, setHistoryView]);
 
   const handleCopyCode = useCallback(
     async (code: string, blockId: string) => {
@@ -606,6 +595,11 @@ export default function AiTab() {
     [turnCtx.sources],
   );
 
+  const activeClarification = useMemo(
+    () => findActiveClarification(thread.messages),
+    [thread.messages],
+  );
+
   return (
       <div
         role="region"
@@ -614,24 +608,26 @@ export default function AiTab() {
       >
         {isHistoryView ? (
           <header className="flex h-10 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
-            <span className="text-13 font-semibold text-foreground tracking-tight">
-              Chat history
-            </span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => setHistoryView(false)}
-                  className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                  aria-label="Back to chat"
-                >
-                  <ChevronRight className="size-4 shrink-0 text-foreground" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={4}>
-                Back to chat
-              </TooltipContent>
-            </Tooltip>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryView(false)}
+                    className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                    aria-label="Back to chat"
+                  >
+                    <ArrowLeft className="size-4 shrink-0 text-foreground" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={4}>
+                  Back to chat
+                </TooltipContent>
+              </Tooltip>
+              <span className="text-13 font-semibold text-foreground tracking-tight truncate">
+                Chat history
+              </span>
+            </div>
           </header>
         ) : (
           <header className="flex h-10 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
@@ -696,6 +692,7 @@ export default function AiTab() {
               onResumeHitl={(decisions) =>
                 void thread.resume(decisions, effectiveSpaceId)
               }
+              dockActiveClarification={Boolean(activeClarification)}
               onRetry={() => void thread.retry()}
               onUndoMessage={handleUndoMessage}
               onReviewEditorPatch={reviewEditorPatch}
@@ -721,7 +718,6 @@ export default function AiTab() {
                         className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background border border-border text-foreground hover:border-foreground/30 hover:bg-muted/60 transition-colors cursor-pointer font-mono text-11"
                         title={`Review diff in ${file.filePath}`}
                       >
-                        <FileText className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
                         <span className="truncate max-w-[130px]">{file.filePath}</span>
                         {file.count > 1 && (
                           <span className="text-10 text-muted-foreground font-sans">
@@ -757,13 +753,27 @@ export default function AiTab() {
               </div>
             )}
 
+            {activeClarification && (
+              <div className="px-3 pb-1.5 shrink-0">
+                <ClarificationCard
+                  interruptId={activeClarification.interruptId}
+                  questions={activeClarification.questions}
+                  status={activeClarification.status}
+                  compact
+                  onResume={(decisions) =>
+                    void thread.resume(decisions, effectiveSpaceId)
+                  }
+                />
+              </div>
+            )}
+
             <Composer
               variant="companion"
               className="px-3 pb-2.5 pt-1.5 bg-background"
               placeholder={
                 selectionContext
                   ? 'Ask about the selected text…'
-                  : 'Ask about this manuscript or LaTeX…'
+                  : 'Ask about this page or LaTeX…'
               }
               showDisclaimer
               initialValue={promptToFill}

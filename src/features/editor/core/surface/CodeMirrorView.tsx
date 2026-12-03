@@ -59,6 +59,7 @@ import {
   applyExternalDiffToView,
   reconfigureYjsBindingInView,
   resolveInitialEditorDocumentText,
+  seedEmptyYTextOnce,
   type BuildEditorStateOptions,
   type PendingContentSyncHandle,
 } from './codemirror-state-factory';
@@ -453,17 +454,7 @@ export function CodeMirrorView({
     if (currentFileIdRef.current !== fileId) return;
     if (yText && yText.length > 0) return;
     if (yTextRef.current) {
-      if (yTextRef.current.length > 0) return;
-      if (value.length > 0) {
-        const targetYText = yTextRef.current;
-        if (targetYText.doc) {
-          targetYText.doc.transact(() => {
-            if (targetYText.length === 0) targetYText.insert(0, value);
-          }, 'local-init');
-        } else {
-          targetYText.insert(0, value);
-        }
-      }
+      seedEmptyYTextOnce(yTextRef.current, value);
       return;
     }
     applyExternalDiffToView(viewRef.current, value);

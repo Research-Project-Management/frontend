@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Bot, Check, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { editorCommandBus } from '@/features/editor/core';
 import type { LogEntry } from '@/features/editor/domain/types/compiler.types';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
@@ -35,14 +35,9 @@ export function LogAiFixPanel({
       className="ml-6 mt-1.5 px-3 py-2.5 border border-ai/25 bg-card rounded-md text-xs space-y-2 select-text font-sans"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          {!isOfflineCheck && (
-            <Bot className="size-3.5 text-ai shrink-0" aria-hidden="true" />
-          )}
-          <span className="text-12 font-semibold text-foreground">
-            {isOfflineCheck ? 'Suggested fix (offline check)' : 'Proposed fix'}
-          </span>
-        </div>
+        <span className="text-12 font-semibold text-foreground min-w-0">
+          {isOfflineCheck ? 'Suggested fix (offline check)' : 'Proposed fix'}
+        </span>
         {isFixApplied && (
           <span className="inline-flex items-center gap-1 text-11 text-success font-medium">
             <Check className="size-3 text-success" aria-hidden="true" />

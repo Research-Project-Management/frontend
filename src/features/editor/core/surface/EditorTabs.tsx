@@ -7,7 +7,7 @@
  * Location: `features/editor/core/surface/EditorTabs.tsx`
  */
 
-import React, { useRef, useCallback, useMemo, useEffect, useSyncExternalStore } from 'react';
+import React, { useRef, useCallback, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { X, FileText, Pin, SplitSquareHorizontal } from 'lucide-react';
 import {
@@ -79,16 +79,6 @@ const TabItem = React.memo(function TabItem({
   onOpenToSide,
   onPrefetchTab,
 }: TabItemProps) {
-  const subscribeToFile = useCallback(
-    (onStoreChange: () => void) => lruDocumentCache.subscribeFile(tab.id, onStoreChange),
-    [tab.id],
-  );
-  const isDirty = useSyncExternalStore(
-    subscribeToFile,
-    () => lruDocumentCache.isDirty(tab.id),
-    () => Boolean(tab.isDirty),
-  );
-
   const isPreview = Boolean(tab.isPreview && !tab.isPinned && !isRoot);
 
   const {
@@ -192,15 +182,6 @@ const TabItem = React.memo(function TabItem({
             >
               {displayLabel.disambiguationDir}
             </span>
-          )}
-
-          {isDirty && (
-            <span
-              data-testid={`tab-dirty-${tab.id}`}
-              aria-label="Unsaved changes"
-              title="Unsaved changes"
-              className="size-1.5 rounded-full bg-primary shrink-0"
-            />
           )}
 
           {canClose && (

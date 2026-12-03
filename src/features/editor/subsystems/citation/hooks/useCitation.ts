@@ -12,7 +12,6 @@ import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import type { Item } from '@/features/library/types/core.types';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { lruDocumentCache, useEditorScope, workspaceCoordinator } from '@/features/editor/core';
-import { pagesService } from '@/features/editor/sdk/pages.service';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import { resolveCitationScope } from '../model/scope';
 
@@ -67,11 +66,6 @@ export function useEditorCitations({
 
   useEffect(() => {
     if (!enabled) return;
-    if (targetSpaceId && activePageId) {
-      void pagesService.citations
-        .list(targetSpaceId, '', 500, activePageId)
-        .catch(() => null);
-    }
     const seenIds = new Set<string>();
     const wsFiles = workspaceCoordinator.getProjectFiles() || [];
     for (const wf of wsFiles) {

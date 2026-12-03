@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { X, SpellCheck, Cpu, Code2 } from 'lucide-react';
+import { SpellCheck, Cpu, Code2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -40,23 +40,13 @@ export function SettingsModal() {
   return (
     <Dialog open={s.open} onOpenChange={s.setOpen}>
       <DialogContent
-        showCloseButton={false}
-        className="w-[calc(100vw-1.5rem)] sm:max-w-[740px] h-[min(560px,90dvh)] max-h-[90dvh] !flex flex-col p-0 gap-0 overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-raised-200 font-sans select-none"
+        className="w-[calc(100vw-1.5rem)] sm:max-w-[820px] h-[min(640px,88dvh)] max-h-[88dvh] !flex flex-col p-0 gap-0 overflow-hidden rounded-lg border border-border bg-background text-foreground shadow-raised-200 font-sans select-none"
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-border shrink-0">
           <DialogTitle className="text-[0.9375rem] font-semibold tracking-tight text-foreground leading-tight">
             Settings
           </DialogTitle>
           <DialogDescription className="sr-only">Editor settings</DialogDescription>
-
-          <button
-            type="button"
-            onClick={() => s.setOpen(false)}
-            aria-label="Close settings"
-            className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border"
-          >
-            <X className="size-4 shrink-0" />
-          </button>
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">

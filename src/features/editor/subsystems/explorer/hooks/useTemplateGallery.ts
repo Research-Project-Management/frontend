@@ -12,6 +12,7 @@ import {
   usePageStore,
   useSettingsStore,
   resolveEditorScopeFromState,
+  buildPageScopeHref,
   PERSONAL_SPACE_PARAM,
 } from '@/features/editor/core';
 import {
@@ -70,11 +71,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
   const [category, setCategory] = useState<GalleryCategoryFilter>(
     (opts.initialCategory as GalleryCategoryFilter) || 'all',
   );
-  const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [customTitle, setCustomTitle] = useState<{ templateId: string; value: string } | null>(
-    null,
-  );
   const [previewPath, setPreviewPath] = useState<string>('');
   const [busy, setBusy] = useState(false);
 
@@ -85,11 +82,10 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
   }, [open, opts.initialCategory]);
 
   const { data: items = [], isLoading: loadingList } = useQuery({
-    queryKey: [QUERY_ROOT, 'list', category, search, validSpaceUuid],
+    queryKey: [QUERY_ROOT, 'list', category, validSpaceUuid],
     queryFn: () =>
       templatesApi.list({
         category: category === 'all' ? undefined : category,
-        search: search.trim() || undefined,
         spaceId: validSpaceUuid,
       }),
     enabled: open,
@@ -111,19 +107,6 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     enabled: Boolean(open && selected?.id),
     staleTime: 5 * 60_000,
   });
-
-  const pageTitle =
-    selected && customTitle?.templateId === selected.id
-      ? customTitle.value
-      : (selected?.name ?? '');
-
-  const setPageTitle = useCallback(
-    (value: string) => {
-      if (!selected) return;
-      setCustomTitle({ templateId: selected.id, value });
-    },
-    [selected],
-  );
 
   const files: TemplateFileItem[] = useMemo(
     () => detail?.files ?? [],
@@ -166,7 +149,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
 
   const instantiate = useCallback(async () => {
     if (!selected || !spaceId) return;
-    const resolvedTitle = pageTitle.trim() || selected.name;
+    const resolvedTitle = selected.name;
 
     await runCmd({
       id: 'instantiate-template',
@@ -178,15 +161,16 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
           title: resolvedTitle,
         });
         await queryClient.invalidateQueries({ queryKey: ['pages'] });
-        setCustomTitle(null);
         setOpen(false);
-        const dest = res.isPersonal
-          ? `/pages/${res.pageId}`
-          : `/projects/${res.spaceId}/pages/${res.pageId}`;
-        router.push(dest);
+        router.push(
+          buildPageScopeHref(res.pageId, {
+            isPersonal: res.isPersonal,
+            projectId: res.spaceId,
+          }),
+        );
       },
     });
-  }, [pageTitle, queryClient, router, runCmd, selected, setOpen, spaceId]);
+  }, [queryClient, router, runCmd, selected, setOpen, spaceId]);
 
   const deleteSelected = useCallback(async () => {
     if (!selected || !selected.isCustom) return;
@@ -208,13 +192,9 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     setOpen,
     category,
     setCategory,
-    search,
-    setSearch,
     items,
     selected,
     setSelectedId,
-    pageTitle,
-    setPageTitle,
     files,
     activeFile,
     setPreviewPath,

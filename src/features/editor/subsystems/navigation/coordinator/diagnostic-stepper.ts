@@ -18,6 +18,8 @@ import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
 
+import { resolveWorkspaceFileTarget } from '@/features/editor/core/coordinator/project-file.resolver';
+
 interface ProjectDiagnosticEntry {
   file: string;
   line: number;
@@ -32,54 +34,10 @@ export function resolveJumpTargetByFilePath(
   let resolvedTitle = filePath || fileId || 'main.tex';
 
   if (!resolvedFileId && filePath) {
-    const normalizedTarget = normalizeVirtualPath(filePath).toLowerCase();
-    const matchesTargetPath = (candidate?: string): boolean => {
-      if (!candidate) return false;
-      const norm = normalizeVirtualPath(candidate).toLowerCase();
-      return Boolean(
-        norm &&
-          (norm === normalizedTarget ||
-            norm.endsWith(`/${normalizedTarget}`) ||
-            normalizedTarget.endsWith(`/${norm}`)),
-      );
-    };
-
-    const model = lruDocumentCache.findByPath(filePath);
-    if (model) {
-      resolvedFileId = model.fileId;
-      resolvedTitle = model.filePath;
-    } else {
-      const tabsByProject = useWorkspaceStore.getState().tabsByProject;
-      const allTabs = Object.values(tabsByProject).flat();
-      const matchingTab = allTabs.find(
-        (t: EditorTab) =>
-          t.path === filePath ||
-          t.title === filePath ||
-          t.id === filePath ||
-          matchesTargetPath(t.path || t.title),
-      );
-      if (matchingTab) {
-        resolvedFileId = matchingTab.id;
-        resolvedTitle = matchingTab.title;
-      } else {
-        const projectFiles = workspaceCoordinator.getProjectFiles() || [];
-        const matchingWsFile = projectFiles.find(
-          (f) => f.id === filePath || matchesTargetPath(f.path || f.title),
-        );
-        if (matchingWsFile) {
-          resolvedFileId = matchingWsFile.id;
-          resolvedTitle = matchingWsFile.title || matchingWsFile.path || filePath;
-        } else {
-          const overlayFiles = documentFacade.getOverlayFiles() || [];
-          const matchingOverlay = overlayFiles.find(
-            (f) => f.id === filePath || matchesTargetPath(f.path),
-          );
-          if (matchingOverlay) {
-            resolvedFileId = matchingOverlay.id;
-            resolvedTitle = matchingOverlay.path || filePath;
-          }
-        }
-      }
+    const resolved = resolveWorkspaceFileTarget(filePath);
+    if (resolved) {
+      resolvedFileId = resolved.fileId;
+      resolvedTitle = resolved.filePath;
     }
   }
 

@@ -2,14 +2,8 @@
 
 import React, { memo, useId, useMemo, useState } from 'react';
 import {
-  Check,
-  CheckCircle2,
   ChevronDown,
-  FileText,
   Loader2,
-  ShieldAlert,
-  X,
-  XCircle,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -18,7 +12,7 @@ import type {
   HitlInterrupt,
   MessagePart,
 } from '../../types/message';
-import { CATEGORY_SURFACE, getToolMeta } from '../registry/tools';
+import { getToolMeta } from '../registry/tools';
 import { ClarificationCard } from './ClarificationCard';
 import {
   extractGenericFields,
@@ -37,6 +31,7 @@ export interface HitlApprovalPartProps {
   part: HitlPartData;
   onResume?: (decisions: HitlDecision[]) => void | Promise<void>;
   compact?: boolean;
+  dockActiveClarification?: boolean;
 }
 
 function AffectedItemRow({
@@ -51,7 +46,7 @@ function AffectedItemRow({
   return (
     <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 min-h-8">
       <div className="flex items-center gap-2 min-w-0">
-        {badge ? (
+        {badge && (
           <span
             className={cn(
               'h-5 px-1.5 rounded-sm text-11 font-medium inline-flex items-center shrink-0',
@@ -60,11 +55,6 @@ function AffectedItemRow({
           >
             {badge.label}
           </span>
-        ) : (
-          <FileText
-            className="size-3.5 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
         )}
         <span
           className={cn(
@@ -77,7 +67,7 @@ function AffectedItemRow({
         </span>
       </div>
 
-      {item.id && (
+      {!item.title && item.id && (
         <span
           className="font-mono text-11 text-muted-foreground bg-card border border-border rounded-[3px] px-1.5 py-0.5 shrink-0 tabular-nums"
           title={item.id}
@@ -100,7 +90,6 @@ function InterruptBody({
 }) {
   const toolName = intr.tool || '';
   const meta = toolName ? getToolMeta(toolName) : null;
-  const SubIcon = meta?.icon || ShieldAlert;
 
   const bodyTextClass = compact
     ? 'text-12 leading-snug text-muted-foreground'
@@ -108,16 +97,6 @@ function InterruptBody({
 
   const renderSubheader = showSubheader && (
     <div className="flex items-center gap-2 mb-1.5">
-      {meta ? (
-        <span className={cn('p-1 rounded-sm', CATEGORY_SURFACE[meta.category])}>
-          <SubIcon className="size-3 shrink-0" aria-hidden="true" />
-        </span>
-      ) : (
-        <SubIcon
-          className="size-3.5 text-muted-foreground shrink-0"
-          aria-hidden="true"
-        />
-      )}
       <span className="text-12 font-medium text-foreground truncate">
         {meta?.label || toolName || 'Action'}
       </span>
@@ -225,7 +204,7 @@ function InterruptBody({
   return (
     <div className="py-2.5 first:pt-0 last:pb-0 space-y-2">
       {renderSubheader}
-      {cleanedDescription && (
+      {cleanedDescription ? (
         <p
           className={cn(
             'text-foreground',
@@ -234,6 +213,17 @@ function InterruptBody({
         >
           {cleanedDescription}
         </p>
+      ) : (
+        fields.length === 0 && (
+          <p
+            className={cn(
+              'text-muted-foreground',
+              compact ? 'text-12 leading-snug' : 'text-13 leading-[1.54]',
+            )}
+          >
+            Review and confirm this action before continuing.
+          </p>
+        )
       )}
       {fields.length > 0 && (
         <div className="rounded-md border border-border bg-surface divide-y divide-border-subtle">
@@ -260,6 +250,7 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
   part,
   onResume,
   compact = false,
+  dockActiveClarification = false,
 }: HitlApprovalPartProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const headingId = useId();
@@ -274,7 +265,6 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
     () => resolveActionMeta(part.interrupts),
     [part.interrupts],
   );
-  const HeaderIcon = actionMeta.HeaderIcon;
 
   const hasTechnicalDetails = useMemo(
     () =>
@@ -306,6 +296,9 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
     primaryInterrupt?.kind === 'clarification' &&
     primaryInterrupt.questions?.length
   ) {
+    if (dockActiveClarification && (isPending || isSubmitting)) {
+      return null;
+    }
     return (
       <ClarificationCard
         interruptId={primaryInterrupt.id || part.interruptId}
@@ -357,26 +350,6 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
         )}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div
-            className={cn(
-              'size-6 rounded-md flex items-center justify-center shrink-0',
-              isApproved
-                ? 'bg-success/10 text-success'
-                : isRejected
-                  ? 'bg-muted text-muted-foreground'
-                  : actionMeta.isDestructive
-                    ? 'bg-destructive/10 text-destructive'
-                    : 'bg-warning/15 text-warning',
-            )}
-          >
-            {isApproved ? (
-              <CheckCircle2 className="size-3.5" aria-hidden="true" />
-            ) : isRejected ? (
-              <XCircle className="size-3.5" aria-hidden="true" />
-            ) : (
-              <HeaderIcon className="size-3.5" aria-hidden="true" />
-            )}
-          </div>
           <h4
             id={headingId}
             className={cn(
@@ -504,7 +477,6 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
                     : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
                 )}
               >
-                <X className="size-3.5" aria-hidden="true" />
                 <span>{actionMeta.cancelLabel}</span>
               </Button>
               <Button
@@ -519,13 +491,11 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
                     : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
                 )}
               >
-                {isSubmitting ? (
+                {isSubmitting && (
                   <Loader2
                     className="size-3.5 animate-spin motion-reduce:animate-none"
                     aria-hidden="true"
                   />
-                ) : (
-                  <Check className="size-3.5" aria-hidden="true" />
                 )}
                 <span>
                   {isSubmitting

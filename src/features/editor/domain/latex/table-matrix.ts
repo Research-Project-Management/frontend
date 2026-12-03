@@ -354,11 +354,16 @@ function splitAtTopLevel(source: string, mode: 'rows' | 'cells'): string[] {
   return parts;
 }
 
+const PAIRED_MACRO_PREFIX_RE: Record<'multicolumn' | 'multirow', RegExp> = {
+  multicolumn: /^\\multicolumn\s*\{/,
+  multirow: /^\\multirow\s*\{/,
+};
+
 function unwrapPairedMacroArgs(cellText: string, macroName: 'multicolumn' | 'multirow'): {
   firstArg: string;
   thirdArg: string;
 } | null {
-  const prefix = new RegExp(`^\\\\${macroName}\\s*\\{`).exec(cellText);
+  const prefix = PAIRED_MACRO_PREFIX_RE[macroName].exec(cellText);
   if (!prefix) return null;
   const g1 = readBalancedGroup(cellText, prefix[0].length - 1);
   if (!g1) return null;
@@ -504,19 +509,61 @@ export function parseDelimitedTextToGrid(
     else if (sampleLine.includes(';')) delimiter = ';';
   }
 
+  const parseCsvLine = (line: string): string[] => {
+    const entries: string[] = [];
+    let i = 0;
+    const len = line.length;
+    while (i <= len) {
+      if (i < len && line[i] === '"') {
+        // Quoted field (O(N) single-pass state machine, immune to ReDoS)
+        i++;
+        let field = '';
+        while (i < len) {
+          if (line[i] === '"') {
+            if (i + 1 < len && line[i + 1] === '"') {
+              field += '"';
+              i += 2;
+            } else {
+              i++;
+              break;
+            }
+          } else {
+            field += line[i++];
+          }
+        }
+        entries.push(field.trim());
+        while (i < len && line[i] !== ',') i++;
+        if (i < len && line[i] === ',') {
+          i++;
+          if (i === len) {
+            entries.push('');
+            break;
+          }
+        } else {
+          break;
+        }
+      } else {
+        const start = i;
+        while (i < len && line[i] !== ',') i++;
+        entries.push(line.slice(start, i).trim());
+        if (i < len && line[i] === ',') {
+          i++;
+          if (i === len) {
+            entries.push('');
+            break;
+          }
+        } else {
+          break;
+        }
+      }
+    }
+    return entries;
+  };
+
   const lines = text.trim().split(/\r?\n/).filter((l) => l.trim().length > 0);
   const rows: string[][] = lines.map((line) => {
     if (delimiter === ',') {
-      const regex = /(?:,|\n|^)("(?:(?:"")*[^"]*)*"|[^",\n]*|(?:\n|$))/g;
-      const entries: string[] = [];
-      let match: RegExpExecArray | null;
-      while ((match = regex.exec(line)) !== null) {
-        let val = match[1] ?? '';
-        if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1).replace(/""/g, '"');
-        entries.push(val.trim());
-        if (match.index + match[0].length >= line.length) break;
-      }
-      return entries;
+      return parseCsvLine(line);
     }
     return line.split(delimiter).map((c) => c.trim());
   });

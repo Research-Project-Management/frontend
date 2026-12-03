@@ -155,10 +155,10 @@ export function useCitationPickerState({
     setSelectedKeys(new Set());
     setSelectedNav('library');
     setServerItems([]);
-    const focusTimer = setTimeout(() => {
+    const rafId = requestAnimationFrame(() => {
       searchInputRef.current?.focus();
-    }, 60);
-    return () => clearTimeout(focusTimer);
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [open, initialQuery, initialKey]);
 
   useEffect(() => {
@@ -234,12 +234,59 @@ export function useCitationPickerState({
   }, [citedKeysSet, collectionNodeMap]);
 
   const navCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const [navId, predicate] of Object.entries(navSpecMap)) {
-      counts[navId] = allMergedItems.filter(predicate).length;
+    let libraryCount = 0;
+    let bibCount = 0;
+    let citedCount = 0;
+    const directEntriesByCollection = new Map<string, Set<string>>();
+
+    const isLibrary = CitationSpecs.isLibrarySource();
+    const isBib = CitationSpecs.isBibSource();
+    for (const entry of allMergedItems) {
+      if (isLibrary(entry)) libraryCount++;
+      if (isBib(entry)) bibCount++;
+      if (citedKeysSet.has(entry.key)) citedCount++;
+      const colIds = entry.collectionIds ?? (entry.collectionId ? [entry.collectionId] : null);
+      if (colIds) {
+        for (const cid of colIds) {
+          let set = directEntriesByCollection.get(cid);
+          if (!set) {
+            set = new Set<string>();
+            directEntriesByCollection.set(cid, set);
+          }
+          set.add(entry.key);
+        }
+      }
+    }
+
+    const counts: Record<string, number> = {
+      all: allMergedItems.length,
+      library: libraryCount,
+      bib: bibCount,
+      cited: citedCount,
+    };
+
+    interface CollectionTreeLike {
+      id: string;
+      children?: readonly CollectionTreeLike[];
+    }
+    const aggregateNode = (node: CollectionTreeLike): Set<string> => {
+      const merged = new Set<string>(directEntriesByCollection.get(node.id));
+      if (node.children) {
+        for (const child of node.children) {
+          for (const key of aggregateNode(child)) {
+            merged.add(key);
+          }
+        }
+      }
+      counts[node.id] = merged.size;
+      return merged;
+    };
+
+    for (const root of collectionTree) {
+      aggregateNode(root);
     }
     return counts;
-  }, [allMergedItems, navSpecMap]);
+  }, [allMergedItems, citedKeysSet, collectionTree]);
 
   const navFilteredItems = useMemo(() => {
     const spec = navSpecMap[selectedNav];

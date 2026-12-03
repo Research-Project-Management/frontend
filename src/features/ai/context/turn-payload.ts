@@ -1,6 +1,7 @@
 import type {
   EditorTurnContext,
   PaperTurnContext,
+  SearchMode,
   TurnContext,
   TurnMode,
 } from '../types/context';
@@ -31,9 +32,20 @@ export interface BuildTurnPayloadInput {
   modelId?: string | null;
 }
 
+const SCHOLAR_MODE_MARKER = 'scholar';
+
+function isScholarSitesSelection(sites?: readonly string[] | null): boolean {
+  return Boolean(
+    sites &&
+      sites.length === 1 &&
+      sites[0].trim().toLowerCase() === SCHOLAR_MODE_MARKER,
+  );
+}
+
 /**
  * Resolve web search site restrictions for a turn.
  * - Explicit `override` takes precedence (`null` or empty disables web search).
+ * - Scholar mode (`['scholar']`) uses `searchMode: 'scholar'` with no domain cage.
  * - Otherwise, when `enabled` is true, returns configured `sites` or `['*']` wildcard.
  * - When disabled, returns `undefined`.
  */
@@ -43,12 +55,28 @@ export function buildWebSearchSites(
   override?: readonly string[] | null,
 ): string[] | undefined {
   if (override !== undefined) {
-    return override && override.length > 0 ? [...override] : undefined;
+    if (!override || override.length === 0 || isScholarSitesSelection(override)) {
+      return undefined;
+    }
+    return [...override];
   }
-  if (!enabled) {
+  if (!enabled || isScholarSitesSelection(sites)) {
     return undefined;
   }
   return sites && sites.length > 0 ? [...sites] : ['*'];
+}
+
+export function buildSearchMode(
+  enabled: boolean,
+  sites?: readonly string[],
+  override?: readonly string[] | null,
+): SearchMode | undefined {
+  if (override !== undefined) {
+    if (!override || override.length === 0) return undefined;
+    return isScholarSitesSelection(override) ? 'scholar' : 'web';
+  }
+  if (!enabled) return undefined;
+  return isScholarSitesSelection(sites) ? 'scholar' : 'web';
 }
 
 /**
@@ -76,6 +104,11 @@ export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
     input.webSearchSites,
     input.webSearchSitesOverride,
   );
+  const searchMode = buildSearchMode(
+    Boolean(input.webSearchEnabled),
+    input.webSearchSites,
+    input.webSearchSitesOverride,
+  );
 
   return {
     mode: input.mode,
@@ -85,6 +118,7 @@ export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
     attachedSources: attachedSources.length > 0 ? attachedSources : undefined,
     attachments: attachments.length > 0 ? attachments : undefined,
     webSearchSites,
+    ...(searchMode ? { searchMode } : {}),
     ...(input.paper ? { paper: input.paper } : {}),
     ...(input.editor ? { editor: input.editor } : {}),
     ...(input.intentHint !== undefined ? { intentHint: input.intentHint } : {}),

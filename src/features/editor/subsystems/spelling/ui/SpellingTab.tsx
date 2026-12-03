@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -21,8 +21,9 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { normalizeSpellLanguage } from '../extensions/extension';
 import { useDictionary } from '../hooks/useDictionary';
@@ -48,20 +49,19 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
   });
   const rootPageId = usePageStore((s) => resolveEditorScopeFromState(s).rootPageId);
   const setPageBuildConfig = usePageStore((s) => s.setPageBuildConfig);
-  const canEdit = usePageStore((s) => s.permissions?.canEdit ?? true);
-  const isLocked = useSettingsStore((s) => s.isLocked);
   const spellCheck = useSettingsStore((s) => s.spellCheck);
   const setSpellCheck = useSettingsStore((s) => s.setSpellCheck);
   const spellCheckLanguage = useSettingsStore((s) => s.spellCheckLanguage || 'en-US');
   const setSpellCheckLanguage = useSettingsStore((s) => s.setSpellCheckLanguage);
 
-  const isReadOnly = isLocked || !canEdit;
+  const isReadOnly = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const spaceId = propProjectId?.trim() || storeSpaceId || undefined;
   const isPersonalSpace = spaceId === 'personal';
   const { words, isError, addWord, removeWord, isAddingWord } = useDictionary(spaceId, true);
   const [draftWord, setDraftWord] = useState('');
 
   const handleLanguageChange = (value: string) => {
+    if (isReadOnly) return;
     const prevSpellCheck = spellCheck;
     const prevSpellLang = spellCheckLanguage;
     const prevBuildSpellLang = usePageStore.getState().pageBuildConfig?.spellLang;
@@ -170,7 +170,6 @@ export function SpellingTab({ projectId: propProjectId }: SpellingTabProps = {})
               disabled={isAddingWord}
               className="h-8 px-3 text-xs shrink-0 cursor-pointer"
             >
-              <Plus className="size-3.5 mr-1" />
               Add
             </Button>
           </form>

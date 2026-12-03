@@ -300,7 +300,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
       };
     }),
   getSpaceId: () => get().spaceId || get().projectId,
-  getProjectId: () => get().projectId || get().spaceId,
+  getProjectId: () => get().projectId || (get().spaceType === 'personal' ? '' : get().spaceId),
   getRootPageId: () => get().rootPageId || get().parentPageId,
   getActiveDocId: () => get().activeDocId || get().activePageId,
 }));

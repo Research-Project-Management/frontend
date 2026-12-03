@@ -148,7 +148,6 @@ class FigureCardWidget extends WidgetType {
         const pathEl = document.createElement('div');
         pathEl.className = 'cm-visual-figure-path';
         pathEl.textContent = img.path;
-        if (img.options) pathEl.title = img.options;
         info.appendChild(pathEl);
         row.append(iconWrap, info);
         preview.appendChild(row);
@@ -161,7 +160,6 @@ class FigureCardWidget extends WidgetType {
           const thumbImg = document.createElement('img');
           thumbImg.className = 'cm-visual-figure-thumb';
           thumbImg.alt = this.meta.caption || img.path;
-          thumbImg.title = img.options ? `${img.path} (${img.options})` : img.path;
           thumbWrap.appendChild(thumbImg);
           preview.appendChild(thumbWrap);
 
@@ -478,13 +476,11 @@ interface VisualFloatsState {
 
 const FLOAT_BOUNDARY_RE = /\\(?:begin|end)\{(?:figure\*?|table\*?|tabular\*?|document)\}/;
 
-function computeFullFloatsState(state: EditorState): VisualFloatsState {
-  const doc = state.doc;
-  if (doc.length === 0) return { decorations: Decoration.none, blocks: [] };
-
-  const revealedPos = state.field(revealedFloatPosField, false) ?? null;
-  const blocks = findFloatBlocks(doc);
-  if (blocks.length === 0) return { decorations: Decoration.none, blocks: [] };
+function buildFloatDecorations(
+  blocks: readonly FloatBlockMatch[],
+  revealedPos: number | null,
+): DecorationSet {
+  if (blocks.length === 0) return Decoration.none;
 
   const builder = new RangeSetBuilder<Decoration>();
   for (const block of blocks) {
@@ -515,7 +511,18 @@ function computeFullFloatsState(state: EditorState): VisualFloatsState {
     );
   }
 
-  return { decorations: builder.finish(), blocks };
+  return builder.finish();
+}
+
+function computeFullFloatsState(state: EditorState): VisualFloatsState {
+  const doc = state.doc;
+  if (doc.length === 0) return { decorations: Decoration.none, blocks: [] };
+
+  const revealedPos = state.field(revealedFloatPosField, false) ?? null;
+  const blocks = findFloatBlocks(doc);
+  if (blocks.length === 0) return { decorations: Decoration.none, blocks: [] };
+
+  return { decorations: buildFloatDecorations(blocks, revealedPos), blocks };
 }
 
 const visualFloatsField = StateField.define<VisualFloatsState>({
@@ -525,7 +532,13 @@ const visualFloatsField = StateField.define<VisualFloatsState>({
     const nextRevealed = tr.state.field(revealedFloatPosField, false) ?? null;
     const hasRevealEffect = tr.effects.some((e) => e.is(revealFloatEffect));
 
-    if (!tr.docChanged && prevRevealed === nextRevealed && !hasRevealEffect) return prev;
+    if (!tr.docChanged) {
+      if (prevRevealed === nextRevealed && !hasRevealEffect) return prev;
+      return {
+        decorations: buildFloatDecorations(prev.blocks, nextRevealed),
+        blocks: prev.blocks,
+      };
+    }
 
     if (
       tr.docChanged &&

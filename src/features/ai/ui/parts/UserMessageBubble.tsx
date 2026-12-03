@@ -8,6 +8,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { getFileCategoryMeta } from '../../context/source.port';
 import type { FluxMessage, MessageAttachment } from '../../types/message';
@@ -48,7 +53,7 @@ function AttachmentChips({
           >
             <div className="size-8 rounded-md flex items-center justify-center shrink-0 border border-border/60 bg-muted/40">
               <Icon
-                className={cn('size-4', meta.iconClassName)}
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
               />
             </div>
@@ -171,10 +176,10 @@ export function UserMessageBubble({
           ? `Undo from here (${affectedMutationCount} workspace ${affectedMutationCount === 1 ? 'change' : 'changes'})`
           : 'Undo from here'
       }
-      className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+      className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       {isUndoing ? (
-        <Loader2 className="size-3.5 animate-spin shrink-0" aria-hidden="true" />
+        <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none shrink-0" aria-hidden="true" />
       ) : (
         <Undo2 className="size-3.5 shrink-0" aria-hidden="true" />
       )}
@@ -196,8 +201,8 @@ export function UserMessageBubble({
         <div
           className={cn(
             compact
-              ? 'max-w-[min(92%,65ch)] rounded-md border border-border/70 bg-muted px-3 py-2 font-normal text-foreground leading-relaxed'
-              : 'max-w-[min(85%,56ch)] bg-muted/85 text-foreground rounded-lg rounded-br-sm px-3.5 py-2.5',
+              ? 'max-w-[min(92%,65ch)] rounded-md border border-ai/15 bg-ai/10 px-3 py-2 font-normal text-foreground leading-relaxed'
+              : 'max-w-[min(85%,56ch)] bg-ai/10 text-foreground rounded-lg rounded-br-sm px-3.5 py-2.5',
           )}
         >
           <p
@@ -227,22 +232,28 @@ export function UserMessageBubble({
           )}
 
           {hasContent && (
-            <button
-              type="button"
-              onClick={() => void handleCopy()}
-              aria-label={copied ? 'Copied message' : 'Copy message'}
-              title={copied ? 'Copied' : 'Copy message'}
-              className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-            >
-              {copied ? (
-                <Check
-                  className="size-3.5 text-success shrink-0"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Copy className="size-3.5 shrink-0" aria-hidden="true" />
-              )}
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  aria-label={copied ? 'Copied message' : 'Copy message'}
+                  className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {copied ? (
+                    <Check
+                      className="size-3.5 text-success shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Copy className="size-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={4}>
+                {copied ? 'Copied' : 'Copy message'}
+              </TooltipContent>
+            </Tooltip>
           )}
 
           {onUndo &&
@@ -290,7 +301,7 @@ export function UserMessageBubble({
                       type="button"
                       disabled={isUndoing}
                       onClick={() => setConfirmOpen(false)}
-                      className="px-2.5 py-1 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                      className="px-2.5 py-1 rounded-md text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       Cancel
                     </button>
@@ -298,11 +309,11 @@ export function UserMessageBubble({
                       type="button"
                       disabled={isUndoing}
                       onClick={() => void runUndo(revertChanges)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-11 font-medium bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-11 font-medium bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {isUndoing && (
                         <Loader2
-                          className="size-3 animate-spin shrink-0"
+                          className="size-3 animate-spin motion-reduce:animate-none shrink-0"
                           aria-hidden="true"
                         />
                       )}

@@ -211,11 +211,7 @@ export const useCreateComment = (customClient?: QueryClient) => {
       },
       onSettled: (_data, _err, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        if (variables.projectId) {
-          queryClient.invalidateQueries({ queryKey: ['review-overview', variables.projectId] });
-        } else {
-          queryClient.invalidateQueries({ queryKey: ['review-overview'] });
-        }
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -280,11 +276,7 @@ export const useUpdateComment = (customClient?: QueryClient) => {
       },
       onSettled: (_data, _err, variables) => {
         queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        if (variables.projectId) {
-          queryClient.invalidateQueries({ queryKey: ['review-overview', variables.projectId] });
-        } else {
-          queryClient.invalidateQueries({ queryKey: ['review-overview'] });
-        }
+        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,

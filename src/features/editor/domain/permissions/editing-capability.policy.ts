@@ -48,6 +48,16 @@ const READ_ONLY_ROLES: ReadonlySet<string> = new Set([
   'guest',
 ]);
 
+const EDITABLE_ROLES: ReadonlySet<string> = new Set([
+  'owner',
+  'admin',
+  'coordinator',
+  'editor',
+  'contributor',
+  'member',
+  'write',
+]);
+
 export function deriveServerPermissionGrant(
   permissions?: WorkspacePermissionsSnapshot | null,
 ): ServerPermissionGrant {
@@ -67,7 +77,12 @@ export function deriveServerPermissionGrant(
   if (normalizedRole && READ_ONLY_ROLES.has(normalizedRole)) {
     return 'viewer';
   }
-  return 'editor';
+  if (normalizedRole && EDITABLE_ROLES.has(normalizedRole)) {
+    return 'editor';
+  }
+  // Fail-closed: when a permissions snapshot is present without explicit `canEdit: true`
+  // or a recognized editable role, default to read-only `'viewer'`.
+  return 'viewer';
 }
 
 export function resolveCanCompile(

@@ -18,17 +18,14 @@ export interface CitationSidebarProps {
 
 function flattenCollections(
   nodes: CollectionNode[],
-  byCollectionCounts?: Record<string, number>,
   depth = 0,
 ): Array<{ id: string; label: string }> {
   const out: Array<{ id: string; label: string }> = [];
   for (const node of nodes) {
-    const count = byCollectionCounts?.[node.id];
     const prefix = depth > 0 ? `${'  '.repeat(depth)}↳ ` : '';
-    const suffix = typeof count === 'number' ? ` (${count})` : '';
-    out.push({ id: node.id, label: `${prefix}${node.name}${suffix}` });
+    out.push({ id: node.id, label: `${prefix}${node.name}` });
     if (node.children && node.children.length > 0) {
-      out.push(...flattenCollections(node.children, byCollectionCounts, depth + 1));
+      out.push(...flattenCollections(node.children, depth + 1));
     }
   }
   return out;
@@ -37,8 +34,6 @@ function flattenCollections(
 export function CitationSidebar({
   selectedNav,
   onSelectNav,
-  libraryCount,
-  byCollectionCounts,
   collections,
   canSyncCollection,
   isSyncingCollection,
@@ -48,13 +43,12 @@ export function CitationSidebar({
     selectedNav && selectedNav !== 'library' ? selectedNav : null;
 
   const mobileOptions = useMemo(
-    () => flattenCollections(collections, byCollectionCounts),
-    [collections, byCollectionCounts],
+    () => flattenCollections(collections),
+    [collections],
   );
 
   const renderNode = (node: CollectionNode, depth = 0) => {
     const isActive = selectedNav === node.id;
-    const count = byCollectionCounts?.[node.id];
 
     return (
       <div key={node.id}>
@@ -63,7 +57,7 @@ export function CitationSidebar({
           onClick={() => onSelectNav(node.id)}
           style={{ paddingLeft: `${8 + depth * 12}px` }}
           className={cn(
-            'w-full pr-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border text-left',
+            'w-full pr-2 py-1.5 flex items-center gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border text-left',
             isActive
               ? 'bg-muted text-foreground font-medium'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -73,11 +67,6 @@ export function CitationSidebar({
             <Folder className="size-3.5 shrink-0 opacity-75" strokeWidth={1.6} />
             <span className="truncate">{node.name}</span>
           </span>
-          {typeof count === 'number' && (
-            <span className="text-10 tabular-nums opacity-70 shrink-0">
-              {count}
-            </span>
-          )}
         </button>
         {node.children && node.children.length > 0 && (
           <div className="mt-0.5 space-y-0.5">
@@ -100,7 +89,7 @@ export function CitationSidebar({
           onChange={(e) => onSelectNav(e.target.value)}
           className="flex-1 min-w-0 h-8 px-2.5 rounded-md border border-border bg-background text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
         >
-          <option value="library">All Library ({libraryCount})</option>
+          <option value="library">All Library</option>
           {mobileOptions.map((opt) => (
             <option key={opt.id} value={opt.id}>
               {opt.label}
@@ -131,11 +120,11 @@ export function CitationSidebar({
       <aside className="hidden sm:flex sm:w-[180px] lg:w-[200px] shrink-0 flex-col border-r border-border bg-muted/20 select-none">
       <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-4">
         <div className="space-y-0.5">
-          <button
+            <button
             type="button"
             onClick={() => onSelectNav('library')}
             className={cn(
-              'w-full px-2 py-1.5 flex items-center justify-between gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
+              'w-full px-2 py-1.5 flex items-center gap-1.5 rounded-md text-11 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border',
               isLibraryActive
                 ? 'bg-muted text-foreground font-medium'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -144,9 +133,6 @@ export function CitationSidebar({
             <span className="flex items-center gap-1.5 min-w-0">
               <Library className="size-3.5 shrink-0 opacity-75" strokeWidth={1.6} />
               <span className="truncate">All Library</span>
-            </span>
-            <span className="text-10 tabular-nums opacity-70 shrink-0">
-              {libraryCount}
             </span>
           </button>
         </div>

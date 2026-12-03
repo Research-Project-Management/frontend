@@ -110,8 +110,10 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
     if (wsBefore.secondaryFileId === fileId) {
       wsBefore.setSecondaryFileId(null);
     }
-    for (const projId of Object.keys(wsBefore.tabsByProject)) {
-      wsBefore.closeTab(projId, fileId);
+    for (const [projId, tabs] of Object.entries(wsBefore.tabsByProject)) {
+      if (tabs.some((t) => t.id === fileId)) {
+        wsBefore.closeTab(projId, fileId);
+      }
     }
 
     if (wasActiveInScope) {
@@ -285,11 +287,20 @@ export function runInitProjectSymbols(state: {
 } {
   const { files, projectFiles, projectFilesByScope, lastIndexedProjectKey, lastIndexedFingerprint, projectKey } =
     state;
+  const fnv1a = (input: string): string => {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < input.length; i++) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(36);
+  };
+
   const fingerprint = `${projectKey}::${files
     .map((f) => {
       const path = f.path || f.title || f.name || f.id;
-      const contentLen = extractDocumentContentString(f.content).length;
-      return `${f.id}:${path}:${contentLen}`;
+      const content = extractDocumentContentString(f.content);
+      return `${f.id}:${path}:${content.length}:${fnv1a(content)}`;
     })
     .join('|')}`;
 

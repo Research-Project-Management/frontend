@@ -26,7 +26,10 @@ const MONOCHROME_ICONS = {
 
 export function getFileIcon(filename: string, options?: { monochrome?: boolean }) {
   const palette = options?.monochrome ? MONOCHROME_ICONS : COLORED_ICONS;
-  const ext = filename?.split('.').pop()?.toLowerCase() ?? '';
+  const cleanName = filename ?? '';
+  const lastDot = cleanName.lastIndexOf('.');
+  const lastSlash = Math.max(cleanName.lastIndexOf('/'), cleanName.lastIndexOf('\\'));
+  const ext = lastDot > lastSlash ? cleanName.slice(lastDot + 1).toLowerCase() : '';
   switch (ext) {
     case 'tex':
     case 'ltx':

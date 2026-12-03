@@ -58,7 +58,6 @@ export function VersionLabels({
               key={lbl.id || lbl.label}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 text-10 font-medium bg-muted text-foreground border border-border rounded-sm"
             >
-              <Tag className="size-2.5" />
               <span>{lbl.label}</span>
               {canManageLabels && (
                 <button

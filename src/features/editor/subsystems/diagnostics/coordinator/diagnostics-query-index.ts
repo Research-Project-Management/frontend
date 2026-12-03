@@ -174,6 +174,24 @@ export function remapDiagnosticItemsWithChangeSet(
     return { remapped: null, changed: false };
   }
 
+  const overlapsChangeSpan = (from: number, to: number): boolean => {
+    // changeSpans are strictly ordered and disjoint (fromA <= toA)
+    let lo = 0;
+    let hi = changeSpans.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const span = changeSpans[mid]!;
+      if (span.toA < from) {
+        lo = mid + 1;
+      } else if (span.fromA > to) {
+        hi = mid - 1;
+      } else {
+        return true;
+      }
+    }
+    return false;
+  };
+
   let changed = false;
   const next = items.map((item) => {
     const safeOldLine = Math.max(1, Math.min(item.line, oldDoc.lines));
@@ -201,10 +219,7 @@ export function remapDiagnosticItemsWithChangeSet(
         : undefined;
 
     const touched =
-      markEditedAsStale &&
-      changeSpans.some(
-        (span) => span.fromA <= oldLineInfo.to && span.toA >= oldLineInfo.from,
-      );
+      markEditedAsStale && overlapsChangeSpan(oldLineInfo.from, oldLineInfo.to);
     const nextStale = touched ? true : item.stale;
 
     if (

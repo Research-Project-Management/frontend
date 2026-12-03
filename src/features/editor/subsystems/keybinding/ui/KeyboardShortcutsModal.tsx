@@ -9,6 +9,7 @@ import {
   DialogDescription,
 } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
+import { isMacPlatform } from '@/features/editor/domain/constants/editor.constants';
 
 export type ShortcutCategory = 'Compilation' | 'Editing' | 'Navigation' | 'Layout';
 
@@ -74,8 +75,7 @@ export const SHORTCUT_LIST: ShortcutItem[] = [
 ];
 
 function isApplePlatform(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  return isMacPlatform();
 }
 
 function formatKeyLabel(key: string, isMac: boolean): string {

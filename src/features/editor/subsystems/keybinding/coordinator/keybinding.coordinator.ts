@@ -112,22 +112,24 @@ export class KeybindingCoordinator {
 
   private isScopeActive(scope?: KeybindingScope): boolean {
     if (!scope || scope === 'any') return true;
-    if (typeof document === 'undefined') return true;
+    if (typeof document === 'undefined') return false;
 
     const activeEl = document.activeElement;
-    if (!activeEl) return true;
+    if (!activeEl) return false;
 
-    if (scope === 'editorTextFocus') {
-      return activeEl.classList.contains('cm-content') || Boolean(activeEl.closest('.cm-editor'));
+    switch (scope) {
+      case 'editorTextFocus':
+        return activeEl.classList.contains('cm-content') || Boolean(activeEl.closest('.cm-editor'));
+      case 'viewerFocus':
+        return Boolean(
+          activeEl.closest('[role="toolbar"]') || activeEl.closest('.react-pdf__Document'),
+        );
+      default: {
+        const _exhaustive: never = scope;
+        void _exhaustive;
+        return false;
+      }
     }
-
-    if (scope === 'viewerFocus') {
-      return Boolean(
-        activeEl.closest('[role="toolbar"]') || activeEl.closest('.react-pdf__Document'),
-      );
-    }
-
-    return true;
   }
 
   private isEditorFocused(): boolean {

@@ -153,6 +153,25 @@ export function hasStructuralDirectiveChange(
   return computeChangeDirectiveFlags(changes, prevDoc, nextDoc).hasStructuralChange;
 }
 
+/**
+ * Single canonical CRDT seeding helper for empty `Y.Text` instances.
+ * Eliminates triple-duplicated `yText.doc.transact(() => yText.insert(0, ...))` blocks.
+ */
+export function seedEmptyYTextOnce(
+  yText: Y.Text,
+  content: string,
+  origin = 'local-init',
+): void {
+  if (yText.length > 0 || content.length === 0) return;
+  if (yText.doc) {
+    yText.doc.transact(() => {
+      if (yText.length === 0) yText.insert(0, content);
+    }, origin);
+  } else {
+    yText.insert(0, content);
+  }
+}
+
 export function resolveInitialEditorDocumentText(
   docFileId: string,
   docValue: string,
@@ -164,14 +183,8 @@ export function resolveInitialEditorDocumentText(
       ? cachedModel.content
       : docValue;
   const effectiveYText = yText ?? null;
-  if (effectiveYText && effectiveYText.length === 0 && cachedContent) {
-    if (effectiveYText.doc) {
-      effectiveYText.doc.transact(() => {
-        if (effectiveYText.length === 0) effectiveYText.insert(0, cachedContent);
-      }, 'local-init');
-    } else {
-      effectiveYText.insert(0, cachedContent);
-    }
+  if (effectiveYText) {
+    seedEmptyYTextOnce(effectiveYText, cachedContent);
   }
   return effectiveYText ? effectiveYText.toString() : cachedContent;
 }
@@ -277,13 +290,7 @@ export function reconfigureYjsBindingInView(
     const currentDocText = view.state.doc.toString();
     const yTextContent = nextYText.toString();
     if (nextYText.length === 0 && currentDocText.length > 0) {
-      if (nextYText.doc) {
-        nextYText.doc.transact(() => {
-          if (nextYText.length === 0) nextYText.insert(0, currentDocText);
-        }, 'local-init');
-      } else {
-        nextYText.insert(0, currentDocText);
-      }
+      seedEmptyYTextOnce(nextYText, currentDocText);
     } else if (nextYText.length > 0 && currentDocText !== yTextContent) {
       applyExternalDiffToView(view, yTextContent);
     }
@@ -351,6 +358,16 @@ export function flushViewState(view: EditorView, targetFileId: string): void {
   }
 }
 
+const pendingRestoreScrollRafByView = new WeakMap<EditorView, number>();
+
+export function cancelPendingScrollRestore(view: EditorView): void {
+  const prevRaf = pendingRestoreScrollRafByView.get(view);
+  if (prevRaf !== undefined) {
+    cancelAnimationFrame(prevRaf);
+    pendingRestoreScrollRafByView.delete(view);
+  }
+}
+
 export function restoreViewState(
   view: EditorView,
   targetFileId: string,
@@ -382,13 +399,17 @@ export function restoreViewState(
     view.dispatch({ selection: { anchor, head } });
   }
 
+  cancelPendingScrollRestore(view);
   if (cachedModel?.scrollViewport) {
-    requestAnimationFrame(() => {
-      if (view.scrollDOM && cachedModel.scrollViewport) {
-        view.scrollDOM.scrollTop = cachedModel.scrollViewport.top;
-        view.scrollDOM.scrollLeft = cachedModel.scrollViewport.left;
+    const expectedScroll = cachedModel.scrollViewport;
+    const rafId = requestAnimationFrame(() => {
+      pendingRestoreScrollRafByView.delete(view);
+      if (view.scrollDOM && expectedScroll) {
+        view.scrollDOM.scrollTop = expectedScroll.top;
+        view.scrollDOM.scrollLeft = expectedScroll.left;
       }
     });
+    pendingRestoreScrollRafByView.set(view, rafId);
   }
 }
 

@@ -266,7 +266,7 @@ export function useEditorCollaboration({
     awareness: activeProvider ? activeProvider.awareness : null,
     provider: activeProvider,
     isSynced: activeSynced,
-    status: activeProvider ? status : 'connecting',
+    status: !enabled || !projectId || !fileId ? 'disconnected' : activeProvider ? status : 'connecting',
   };
 }
 

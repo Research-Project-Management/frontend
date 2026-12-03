@@ -10,24 +10,24 @@ import { type Extension } from '@codemirror/state';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
-// ── 1. Auto (Adapts to Workspace CSS Variables) ──────────────────────────────
+// ── 1. Auto (Adapts to Workspace CSS Variables — Overleaf Parity + Flux Tokens) ─
 const autoThemeStyle = EditorView.theme({
   '&': {
-    color: 'var(--foreground, #1e293b)',
+    color: 'var(--foreground, #212121)',
     backgroundColor: 'var(--editor-bg, var(--canvas, #FCFCFB))',
   },
   '.cm-content': {
-    caretColor: 'var(--foreground, #0f172a)',
+    caretColor: 'var(--foreground, #212121)',
   },
   '.cm-cursor, .cm-dropCursor': {
-    borderLeftColor: 'var(--foreground, #0f172a)',
+    borderLeftColor: 'var(--foreground, #212121)',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: 'var(--editor-selection, #bfdbfe) !important',
   },
   '.cm-gutters': {
     backgroundColor: 'var(--editor-gutter, #EEF6FF)',
-    color: 'var(--muted-foreground, #64748b)',
+    color: 'var(--muted-foreground, #5A5A5A)',
     borderRight: '1px solid var(--editor-gutter-border, #CFE3FA)',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
@@ -35,19 +35,28 @@ const autoThemeStyle = EditorView.theme({
   },
   '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
     backgroundColor: 'var(--editor-active-line-gutter, #D6EAFF)',
-    color: 'var(--foreground, #0f172a)',
+    color: 'var(--foreground, #212121)',
     fontWeight: '600',
+  },
+  '.cm-latex-env-name, .cm-latex-ref-key': {
+    color: 'var(--editor-syntax-env, #C2610C)',
+  },
+  '.cm-latex-math-delim': {
+    color: 'var(--editor-syntax-math-delim, #0969DA)',
+    fontWeight: '500',
+  },
+  '.cm-latex-math-body, .cm-latex-math-body *': {
+    color: 'var(--editor-syntax-math-body, #6E40C9)',
   },
 });
 
 const autoHighlightStyle = HighlightStyle.define([
-  { tag: t.comment, color: '#64748b', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword], color: '#2563eb', fontWeight: '600' },
-  { tag: [t.string, t.special(t.string)], color: '#0d9488' },
-  { tag: [t.number, t.atom], color: '#d97706' },
-  { tag: [t.variableName, t.propertyName], color: '#7c3aed' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#0284c7', fontWeight: '600' },
-  { tag: [t.bracket, t.punctuation], color: '#475569' },
+  { tag: t.comment, color: 'var(--editor-syntax-comment, #6E7781)', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: 'var(--editor-syntax-command, #212121)' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--editor-syntax-string, #1A7F37)' },
+  { tag: [t.number, t.atom], color: 'var(--editor-syntax-env, #C2610C)' },
+  { tag: [t.variableName, t.propertyName], color: 'var(--editor-syntax-math-body, #6E40C9)' },
+  { tag: [t.bracket, t.punctuation], color: 'var(--editor-syntax-bracket, #57606A)' },
 ]);
 
 const autoTheme: Extension = [
@@ -58,37 +67,47 @@ const autoTheme: Extension = [
 // ── 2. Overleaf Light (Default LaTeX Light) ──────────────────────────────────
 const latexLightStyle = EditorView.theme({
   '&': {
-    color: '#24292e',
+    color: '#212121',
     backgroundColor: '#FCFCFB',
   },
   '.cm-content': {
-    caretColor: '#000000',
+    caretColor: '#212121',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: '#c8e1ff !important',
   },
   '.cm-gutters': {
-    backgroundColor: 'var(--editor-gutter, #EEF6FF)',
+    backgroundColor: '#EEF6FF',
     color: '#57606a',
-    borderRight: '1px solid var(--editor-gutter-border, #CFE3FA)',
+    borderRight: '1px solid #CFE3FA',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
-    backgroundColor: 'var(--editor-active-line, #e2f2ff)',
+    backgroundColor: '#e2f2ff',
   },
   '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
-    backgroundColor: 'var(--editor-active-line-gutter, #D6EAFF)',
-    color: '#005cc5',
+    backgroundColor: '#D6EAFF',
+    color: '#212121',
     fontWeight: '600',
+  },
+  '.cm-latex-env-name, .cm-latex-ref-key': {
+    color: '#C2610C',
+  },
+  '.cm-latex-math-delim': {
+    color: '#0969DA',
+    fontWeight: '500',
+  },
+  '.cm-latex-math-body, .cm-latex-math-body *': {
+    color: '#6E40C9',
   },
 });
 
 const latexLightHighlight = HighlightStyle.define([
-  { tag: t.comment, color: '#6a737d', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword], color: '#005cc5', fontWeight: '600' },
-  { tag: [t.string, t.special(t.string)], color: '#22863a' },
-  { tag: [t.number, t.atom], color: '#005cc5' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#6f42c1', fontWeight: '600' },
-  { tag: [t.bracket, t.punctuation], color: '#24292e' },
+  { tag: t.comment, color: '#6E7781', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: '#212121' },
+  { tag: [t.string, t.special(t.string)], color: '#1A7F37' },
+  { tag: [t.number, t.atom], color: '#C2610C' },
+  { tag: [t.variableName, t.propertyName], color: '#6E40C9' },
+  { tag: [t.bracket, t.punctuation], color: '#57606A' },
 ]);
 
 const latexLightTheme: Extension = [
@@ -99,37 +118,47 @@ const latexLightTheme: Extension = [
 // ── 3. Overleaf Dark ─────────────────────────────────────────────────────────
 const latexDarkStyle = EditorView.theme({
   '&': {
-    color: '#d4d4d4',
-    backgroundColor: '#1e1e1e',
+    color: '#E6EDF3',
+    backgroundColor: '#1A1A22',
   },
   '.cm-content': {
-    caretColor: '#ffffff',
+    caretColor: '#F0F0F0',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: '#264f78 !important',
   },
   '.cm-gutters': {
-    backgroundColor: '#252526',
-    color: '#858585',
-    borderRight: '1px solid #2e2e30',
+    backgroundColor: '#131B2E',
+    color: '#8A8A8E',
+    borderRight: '1px solid #1E2D4A',
   },
   '&.cm-editor .cm-activeLine, .cm-activeLine': {
-    backgroundColor: '#2a2d2e',
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
   },
   '&.cm-editor .cm-activeLineGutter, .cm-activeLineGutter': {
-    backgroundColor: '#333738',
-    color: '#ffffff',
+    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+    color: '#F0F0F0',
     fontWeight: '600',
+  },
+  '.cm-latex-env-name, .cm-latex-ref-key': {
+    color: '#F59E0B',
+  },
+  '.cm-latex-math-delim': {
+    color: '#58A6FF',
+    fontWeight: '500',
+  },
+  '.cm-latex-math-body, .cm-latex-math-body *': {
+    color: '#BC8CFF',
   },
 }, { dark: true });
 
 const latexDarkHighlight = HighlightStyle.define([
-  { tag: t.comment, color: '#6a9955', fontStyle: 'italic' },
-  { tag: [t.keyword, t.operatorKeyword], color: '#569cd6', fontWeight: '600' },
-  { tag: [t.string, t.special(t.string)], color: '#ce9178' },
-  { tag: [t.number, t.atom], color: '#b5cea8' },
-  { tag: [t.macroName, t.standard(t.name)], color: '#4ec9b0', fontWeight: '600' },
-  { tag: [t.bracket, t.punctuation], color: '#d4d4d4' },
+  { tag: t.comment, color: '#8A8A8E', fontStyle: 'italic' },
+  { tag: [t.keyword, t.operatorKeyword, t.macroName, t.standard(t.name)], color: '#E6EDF3' },
+  { tag: [t.string, t.special(t.string)], color: '#3FB950' },
+  { tag: [t.number, t.atom], color: '#F59E0B' },
+  { tag: [t.variableName, t.propertyName], color: '#BC8CFF' },
+  { tag: [t.bracket, t.punctuation], color: '#8B949E' },
 ]);
 
 const latexDarkTheme: Extension = [

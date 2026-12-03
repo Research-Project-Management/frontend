@@ -32,7 +32,7 @@ import {
   Copy,
   ClipboardPaste,
   Trash2,
-  ExternalLink,
+  LocateFixed,
   MessageSquarePlus,
   MessageSquareCode,
   Bold,
@@ -52,6 +52,11 @@ import {
   editorCommandBus,
   useSettingsStore,
 } from '@/features/editor/core';
+import {
+  resolveCurrentSessionCapability,
+  useEffectiveSessionMode,
+} from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 
 export interface EditorContextMenuProps {
   children: React.ReactNode;
@@ -59,7 +64,7 @@ export interface EditorContextMenuProps {
 }
 
 export function EditorContextMenu({ children, disabled = false }: EditorContextMenuProps) {
-  const isLocked = useSettingsStore((s) => s.isLocked);
+  const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const [shiftBypass, setShiftBypass] = useState(false);
   const [hasSelection, setHasSelection] = useState(false);
 
@@ -92,7 +97,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   }, []);
 
   const handleCut = useCallback(async () => {
-    if (useSettingsStore.getState().isLocked) return;
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) return;
     const engine = getActiveEditorEngine();
     if (!engine || engine.isReadOnly?.()) return;
     const selected = engine.getSelectedText?.() || '';
@@ -122,7 +127,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   }, []);
 
   const handlePaste = useCallback(async () => {
-    if (useSettingsStore.getState().isLocked) return;
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) return;
     const engine = getActiveEditorEngine();
     if (!engine || engine.isReadOnly?.()) return;
 
@@ -139,12 +144,12 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   }, []);
 
   const handleDelete = useCallback(() => {
-    if (useSettingsStore.getState().isLocked || getActiveEditorEngine()?.isReadOnly?.()) return;
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability()) || getActiveEditorEngine()?.isReadOnly?.()) return;
     editorCommandBus.dispatch({ type: 'editor:delete-selection' });
   }, []);
 
   const handleToggleLineComment = useCallback(() => {
-    if (useSettingsStore.getState().isLocked || getActiveEditorEngine()?.isReadOnly?.()) return;
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability()) || getActiveEditorEngine()?.isReadOnly?.()) return;
     editorCommandBus.dispatch({ type: 'editor:toggle-comment' });
   }, []);
 
@@ -159,7 +164,8 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
     const sel = engine.getSelection?.();
     const cursor = engine.getCursorPosition?.();
     const line = sel?.startLine ?? cursor?.line ?? 1;
-    const column = sel?.startColumn ?? cursor?.column ?? 0;
+    const rawColumn = sel?.startColumn ?? cursor?.column;
+    const column = rawColumn !== undefined ? Math.max(0, rawColumn - 1) : 0;
     editorCommandBus.dispatch({
       type: 'synctex:forward',
       line,
@@ -168,7 +174,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   }, []);
 
   const handleFormat = useCallback((type: 'bold' | 'italic' | 'underline' | 'code' | 'inlineMath') => {
-    if (useSettingsStore.getState().isLocked || getActiveEditorEngine()?.isReadOnly?.()) return;
+    if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability()) || getActiveEditorEngine()?.isReadOnly?.()) return;
     if (useSettingsStore.getState().editorMode === 'visual') {
       editorCommandBus.dispatch({ type: 'editor:visual-command', command: type });
     } else {
@@ -235,7 +241,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
           {/* SyncTeX & Comments Group (Overleaf Parity) */}
           <ContextMenuItem onClick={handleJumpToPdf} className="gap-2">
-            <ExternalLink className="size-3.5 text-foreground" />
+            <LocateFixed className="size-3.5 text-foreground" />
             <span>Go to PDF location</span>
             <ContextMenuShortcut>Ctrl+Alt+J</ContextMenuShortcut>
           </ContextMenuItem>

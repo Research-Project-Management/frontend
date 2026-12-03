@@ -267,7 +267,7 @@ export const updater = {
       };
     } catch {
       return {
-        flushed: true,
+        flushed: false,
         flushedDocCount: localFlushedCount,
         flushedDocsCount: localFlushedCount,
       };

@@ -176,11 +176,11 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
     }
   };
 
-  // 1. Base project files (skip unloaded empty stubs)
+  // 1. Base project files (skip unloaded null/undefined stubs; preserve legitimately empty "")
   if (params.baseFiles && params.baseFiles.length > 0) {
     for (const file of params.baseFiles) {
+      if (file.content === undefined || file.content === null) continue;
       const content = extractDocumentContentString(file.content);
-      if (!content) continue;
       const path = resolveSnapshotFilePath(file.id, file.path || file.title || file.name, pathIndex);
       putCanonical(path, content, file.id);
     }

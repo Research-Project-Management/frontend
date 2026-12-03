@@ -6,7 +6,6 @@ import {
   ChevronRight,
   FileText,
   Globe,
-  Quote,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -24,6 +23,16 @@ function formatPageSuffix(pages: readonly number[]): string {
   if (pages.length === 0) return '';
   if (pages.length <= 3) return `p. ${pages.join(', ')}`;
   return `p. ${pages.slice(0, 3).join(', ')} +${pages.length - 3}`;
+}
+
+function formatExcerptSnippet(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/(?<!\n)\n(?!\n)/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/(?:\s*;\s*){2,}/g, ' · ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }
 
 export interface SourcesPartProps {
@@ -102,7 +111,7 @@ export function SourcesPart({
                   href={entry.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-3 px-2 -mx-1 py-1.5 rounded-md text-xs text-foreground/85 hover:text-foreground hover:bg-muted/50 transition-colors min-w-0 outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
+                  className="flex items-center justify-between gap-3 px-2 py-1.5 rounded-md text-xs text-foreground/85 hover:text-foreground hover:bg-muted/50 transition-colors min-w-0 outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
                 >
                   <span className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground group-hover/src:bg-foreground/10 group-hover/src:text-foreground text-11 font-medium tabular-nums leading-none shrink-0 transition-colors">
@@ -134,16 +143,12 @@ export function SourcesPart({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="w-full flex items-center justify-between gap-3 px-2 -mx-1 py-1.5 rounded-md text-xs text-left text-foreground/85 hover:text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/60 data-[state=open]:text-foreground transition-colors min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
+                    className="w-full flex items-center justify-between gap-3 px-2 py-1.5 rounded-md text-xs text-left text-foreground/85 hover:text-foreground hover:bg-muted/50 data-[state=open]:bg-muted/60 data-[state=open]:text-foreground transition-colors min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring group/src"
                   >
                     <span className="flex items-center gap-2 min-w-0 flex-1">
                       <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground group-hover/src:bg-foreground/10 group-hover/src:text-foreground text-11 font-medium tabular-nums leading-none shrink-0 transition-colors">
                         {entry.number}
                       </span>
-                      <FileText
-                        className="size-3 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
                       <span className="truncate font-medium">
                         {entry.label}
                       </span>
@@ -161,15 +166,9 @@ export function SourcesPart({
                   className="w-96 max-w-[90vw] p-0 overflow-hidden"
                 >
                   <div className="px-3 py-2 border-b border-border bg-secondary/40 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Quote
-                        className="size-3 text-muted-foreground shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs font-semibold text-foreground/85 truncate">
-                        {entry.label}
-                      </span>
-                    </div>
+                    <span className="text-xs font-semibold text-foreground/85 truncate min-w-0">
+                      {entry.label}
+                    </span>
                     {entry.excerpts.length > 1 && (
                       <span className="text-11 text-muted-foreground shrink-0 tabular-nums">
                         {entry.excerpts.length} excerpts
@@ -177,34 +176,36 @@ export function SourcesPart({
                     )}
                   </div>
                   <div className="max-h-64 overflow-y-auto divide-y divide-border/60">
-                    {entry.excerpts.map((excerpt, exIdx) => (
-                      <div key={exIdx} className="px-3 py-2.5 space-y-1">
-                        {excerpt.page !== undefined && (
-                          <p className="text-11 font-medium text-foreground/80 tabular-nums">
-                            Page {excerpt.page}
+                    {entry.excerpts.map((excerpt, exIdx) => {
+                      const prevPage =
+                        exIdx > 0 ? entry.excerpts[exIdx - 1]?.page : undefined;
+                      const showPageHeader =
+                        excerpt.page !== undefined && excerpt.page !== prevPage;
+                      return (
+                        <div key={exIdx} className="px-3 py-2.5 space-y-1">
+                          {showPageHeader && (
+                            <p className="text-11 font-medium text-foreground/80 tabular-nums">
+                              Page {excerpt.page}
+                            </p>
+                          )}
+                          <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-line break-words">
+                            {formatExcerptSnippet(excerpt.snippet)}
                           </p>
-                        )}
-                        <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words">
-                          {excerpt.snippet}
-                        </p>
-                      </div>
-                    ))}
+                        </div>
+                      );
+                    })}
                   </div>
                 </PopoverContent>
               </Popover>
             ) : (
               <div
                 key={entry.key}
-                className="flex items-center justify-between gap-3 px-2 -mx-1 py-1.5 text-xs text-foreground/85 min-w-0"
+                className="flex items-center justify-between gap-3 px-2 py-1.5 text-xs text-foreground/85 min-w-0"
               >
                 <span className="flex items-center gap-2 min-w-0 flex-1">
                   <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-muted-foreground text-11 font-medium tabular-nums leading-none shrink-0">
                     {entry.number}
                   </span>
-                  <FileText
-                    className="size-3 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
                   <span className="truncate font-medium">{entry.label}</span>
                 </span>
                 {pageSuffix && (

@@ -2,7 +2,7 @@
 
 import React, { useContext, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
-import { History, Loader2, RotateCcw } from 'lucide-react';
+import { History, Loader2 } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -125,7 +125,7 @@ export function RewindMenu({
           type="button"
           disabled={disabled}
           aria-label="Rewind conversation"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors cursor-pointer rounded px-2 py-1 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ai"
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors cursor-pointer rounded px-2 py-1 hover:bg-muted/60 outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <History className="size-3.5 shrink-0" aria-hidden="true" />
           <span>Rewind</span>
@@ -144,14 +144,11 @@ export function RewindMenu({
             </span>
             {loading && (
               <Loader2
-                className="size-3 text-ai animate-spin shrink-0"
+                className="size-3 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0"
                 aria-hidden="true"
               />
             )}
           </div>
-          <p className="text-10 text-muted-foreground">
-            Restores conversation to this point
-          </p>
         </div>
 
         {errorMsg && (
@@ -176,7 +173,7 @@ export function RewindMenu({
                     onClick={() => {
                       void handleRewind(ckpt);
                     }}
-                    className="w-full text-left flex items-start justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/70 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                    className="w-full text-left flex items-start justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/70 disabled:opacity-50 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs text-foreground">
@@ -189,13 +186,11 @@ export function RewindMenu({
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1 shrink-0 text-11 text-muted-foreground mt-0.5">
-                      {isBusy ? (
+                      {isBusy && (
                         <Loader2
-                          className="size-3 text-ai animate-spin"
+                          className="size-3 text-muted-foreground animate-spin motion-reduce:animate-none"
                           aria-hidden="true"
                         />
-                      ) : (
-                        <RotateCcw className="size-3" aria-hidden="true" />
                       )}
                       <span>Restore</span>
                     </span>

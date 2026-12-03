@@ -16,7 +16,10 @@ import {
   setActiveEditorEngine,
   unregisterEditorEngine,
 } from '@/features/editor/core/bus/engine-registry';
-import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import {
+  editorCommandBus,
+  registerPrimaryContentSurface,
+} from '@/features/editor/core/bus/command-bus';
 import { visibilityCoordinator } from '@/features/editor/core/coordinator/visibility.coordinator';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
@@ -64,36 +67,31 @@ export function attachCodeMirrorBusListeners(
     handleFocus,
   } = opts;
 
-  let diagSyncTimerId: ReturnType<typeof setTimeout> | null = null;
+  let diagSyncQueued = false;
+  let pendingForceLint = false;
+  let pendingSyncCompilerGutter = false;
+  let disposed = false;
   const unsubDiagnostics = diagnosticsCoordinator.subscribe((_fileKey, source) => {
     // Only re-trigger forceLinting when filter options change ('filter').
     // Compiler diagnostics arrive via push StateEffect (`setCompilerDiagnosticsEffect`) so
     // never call forceLinting on 'linter', 'shift', 'clear', or 'compiler' notifications.
-    const shouldForceLint = source === 'filter';
-    const syncCompilerGutter = source !== 'linter';
-    const runSync = () => {
-      if (viewRef.current) {
-        try {
-          if (shouldForceLint) {
-            forceLinting(viewRef.current);
-          }
-          syncErrorLens(viewRef.current, currentFilePathRef.current, { syncCompilerGutter });
-        } catch {
-          // Defer if called mid-transaction
-          if (diagSyncTimerId !== null) clearTimeout(diagSyncTimerId);
-          diagSyncTimerId = setTimeout(() => {
-            diagSyncTimerId = null;
-            if (viewRef.current) {
-              if (shouldForceLint) {
-                forceLinting(viewRef.current);
-              }
-              syncErrorLens(viewRef.current, currentFilePathRef.current, { syncCompilerGutter });
-            }
-          }, 0);
-        }
+    if (source === 'filter') pendingForceLint = true;
+    if (source !== 'linter') pendingSyncCompilerGutter = true;
+    if (diagSyncQueued) return;
+    diagSyncQueued = true;
+
+    queueMicrotask(() => {
+      diagSyncQueued = false;
+      const shouldForceLint = pendingForceLint;
+      const syncCompilerGutter = pendingSyncCompilerGutter;
+      pendingForceLint = false;
+      pendingSyncCompilerGutter = false;
+      if (disposed || !viewRef.current) return;
+      if (shouldForceLint) {
+        forceLinting(viewRef.current);
       }
-    };
-    runSync();
+      syncErrorLens(viewRef.current, currentFilePathRef.current, { syncCompilerGutter });
+    });
   });
 
   const unsubVisibility = visibilityCoordinator.subscribe((lifecycle) => {
@@ -143,11 +141,11 @@ export function attachCodeMirrorBusListeners(
     }
   });
 
+  const unsubPrimarySurface = registerPrimaryContentSurface();
   const unsubSetContent = editorCommandBus.subscribe('editor:set-content', (cmd) => {
-    const anyCmd = cmd as { type: string; content: string; fileId?: string };
     const activeDocId = usePageStore.getState().getActiveDocumentId();
-    const shouldApply = anyCmd.fileId
-      ? anyCmd.fileId === currentFileIdRef.current
+    const shouldApply = cmd.fileId
+      ? cmd.fileId === currentFileIdRef.current
       : getActiveEditorEngine() === engineAdapter ||
         (!getActiveEditorEngine() &&
           (!isSecondaryRef.current || activeDocId === currentFileIdRef.current));
@@ -155,10 +153,10 @@ export function attachCodeMirrorBusListeners(
     if (shouldApply && viewRef.current) {
       const liveYText = yTextRef.current;
       if (liveYText) {
-        applyDiffToYText(liveYText, anyCmd.content, 'local-set-content');
+        applyDiffToYText(liveYText, cmd.content, 'local-set-content');
         return;
       }
-      applyExternalDiffToView(viewRef.current, anyCmd.content);
+      applyExternalDiffToView(viewRef.current, cmd.content);
     }
   });
 
@@ -170,13 +168,14 @@ export function attachCodeMirrorBusListeners(
   });
 
   return () => {
+    disposed = true;
     if (scrollRafId !== null) cancelAnimationFrame(scrollRafId);
-    if (diagSyncTimerId !== null) clearTimeout(diagSyncTimerId);
     view.scrollDOM.removeEventListener('scroll', handleScroll);
     view.dom.removeEventListener('focus', handleFocus, true);
     view.dom.removeEventListener('mousedown', handleFocus, true);
     unsubContentUpdated();
     unsubSetContent();
+    unsubPrimarySurface();
     unsubLint();
     unsubDiagnostics();
     unsubVisibility();

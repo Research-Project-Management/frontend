@@ -107,55 +107,56 @@ function expandDirtyParagraphWindow(
   if (paraStartLine > 1) {
     const lookbackStart = Math.max(1, paraStartLine - ENV_LOOKBACK_MAX_LINES);
     const lbIter = doc.iterLines(lookbackStart, paraStartLine);
-    let activeBlockStartLine: number | null = null;
-    let activeEnv: string | null = null;
-    let inBracketMath = false;
-    let bibBraceDepth = 0;
+    type OpenBlock =
+      | { kind: 'none' }
+      | { kind: 'bib'; startLine: number; depth: number }
+      | { kind: 'bracketMath'; startLine: number }
+      | { kind: 'env'; name: string; startLine: number };
+    let block: OpenBlock = { kind: 'none' };
     let lNum = lookbackStart;
 
     while (!lbIter.next().done) {
       const raw = lbIter.value;
       const clean = raw.includes('%') ? stripLineComment(raw) : raw;
-      if (bibBraceDepth === 0 && BIB_OPEN_RE.test(clean)) {
-        activeBlockStartLine = lNum;
+      if (block.kind === 'none' && BIB_OPEN_RE.test(clean)) {
+        block = { kind: 'bib', startLine: lNum, depth: 0 };
       }
-      if (activeBlockStartLine !== null && bibBraceDepth >= 0 && clean.includes('@') || bibBraceDepth > 0) {
+      if (block.kind === 'bib') {
+        let nextDepth: number = block.depth;
         for (let k = 0; k < clean.length; k++) {
           const ch = clean[k];
           if (ch === '\\') { k++; continue; }
-          if (ch === '{' || ch === '(') bibBraceDepth++;
-          else if (ch === '}' || ch === ')') bibBraceDepth = Math.max(0, bibBraceDepth - 1);
+          if (ch === '{' || ch === '(') nextDepth++;
+          else if (ch === '}' || ch === ')') nextDepth = Math.max(0, nextDepth - 1);
         }
-        if (bibBraceDepth === 0 && !BIB_OPEN_RE.test(clean) && !activeEnv && !inBracketMath) {
-          activeBlockStartLine = null;
+        if (nextDepth === 0 && !BIB_OPEN_RE.test(clean)) {
+          block = { kind: 'none' };
+        } else {
+          block = { kind: 'bib', startLine: block.startLine, depth: nextDepth };
         }
       }
-      if (clean.includes('\\')) {
-        if (!inBracketMath && clean.includes('\\[') && !clean.includes('\\]')) {
-          inBracketMath = true;
-          if (activeBlockStartLine === null) activeBlockStartLine = lNum;
-        } else if (inBracketMath && clean.includes('\\]')) {
-          inBracketMath = false;
-          if (!activeEnv && bibBraceDepth === 0) activeBlockStartLine = null;
+      if (block.kind !== 'bib' && clean.includes('\\')) {
+        if (block.kind === 'none' && clean.includes('\\[') && !clean.includes('\\]')) {
+          block = { kind: 'bracketMath', startLine: lNum };
+        } else if (block.kind === 'bracketMath' && clean.includes('\\]')) {
+          block = { kind: 'none' };
         }
         ENV_TAG_RE.lastIndex = 0;
         let m: RegExpExecArray | null;
         while ((m = ENV_TAG_RE.exec(clean)) !== null) {
           const env = m[2]!.trim();
           if (!LATEX_VERBATIM_ENVS.has(env) && !LATEX_MATH_ENVS.has(env)) continue;
-          if (m[1] === 'begin' && !activeEnv) {
-            activeEnv = env;
-            if (activeBlockStartLine === null) activeBlockStartLine = lNum;
-          } else if (m[1] === 'end' && activeEnv === env) {
-            activeEnv = null;
-            if (!inBracketMath && bibBraceDepth === 0) activeBlockStartLine = null;
+          if (m[1] === 'begin' && block.kind === 'none') {
+            block = { kind: 'env', name: env, startLine: lNum };
+          } else if (m[1] === 'end' && block.kind === 'env' && block.name === env) {
+            block = { kind: 'none' };
           }
         }
       }
       lNum++;
     }
-    if (activeBlockStartLine !== null && activeBlockStartLine < paraStartLine) {
-      paraStartLine = activeBlockStartLine;
+    if (block.kind !== 'none' && block.startLine < paraStartLine) {
+      paraStartLine = block.startLine;
     }
   }
 

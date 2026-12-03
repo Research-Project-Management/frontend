@@ -1,4 +1,4 @@
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { getActiveEditorEngine } from '@/features/editor/core/bus/engine-registry';
 import { useDocumentCollaborationStore } from '@/features/editor/core/store/collaboration.store';
@@ -205,6 +205,18 @@ export class ReviewCoordinator {
     useWorkspaceStore.getState().setActiveSidebarTab('review');
     useWorkspaceStore.getState().setSidebarLeftOpen(true);
     editorCommandBus.dispatch({ type: 'sidebar:open-panel', panel: 'Review' });
+
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        const view = this.state.lastBoundView;
+        if (!view || !view.dom.isConnected) return;
+        const clampedLine = Math.max(1, Math.min(startLine, view.state.doc.lines));
+        const lineInfo = view.state.doc.line(clampedLine);
+        view.dispatch({
+          effects: EditorView.scrollIntoView(lineInfo.from, { y: 'center' }),
+        });
+      });
+    }
   }
 
   public bindEditorView(view: EditorView | null, docId: string): void {

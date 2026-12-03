@@ -123,13 +123,19 @@ function findUnescapedChar(line: string, target: string): boolean {
   return false;
 }
 
+function hasPrecedingDigit(line: string, index: number): boolean {
+  let k = index - 1;
+  while (k >= 0 && /\s/.test(line[k]!)) k--;
+  return k >= 0 && line[k]! >= '0' && line[k]! <= '9';
+}
+
 function escapeLineAmpersandsAndProsePercent(line: string): string {
   let out = '';
   for (let i = 0; i < line.length; i++) {
     const ch = line[i]!;
     if (ch === '&' && !isEscapedAt(line, i)) {
       out += '\\&';
-    } else if (ch === '%' && !isEscapedAt(line, i) && i > 0 && /\d/.test(line.slice(0, i).trimEnd().slice(-1))) {
+    } else if (ch === '%' && !isEscapedAt(line, i) && hasPrecedingDigit(line, i)) {
       out += '\\%';
     } else {
       out += ch;

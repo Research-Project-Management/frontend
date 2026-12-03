@@ -312,8 +312,17 @@ export const editorBootstrapQuery = (
             return data;
           }
           return null;
-        } catch (_err) {
-          return null;
+        } catch (err: unknown) {
+          const status =
+            err && typeof err === 'object' && 'status' in err
+              ? (err as { status?: number }).status
+              : undefined;
+          // Only fall back to legacy multi-query hydration when bootstrap endpoint is
+          // explicitly unavailable (404/501) or aborted; surface 401/403/500 errors.
+          if (status === 404 || status === 501 || signal?.aborted) {
+            return null;
+          }
+          throw err;
         }
       })();
 

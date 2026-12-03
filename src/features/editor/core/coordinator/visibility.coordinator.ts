@@ -20,8 +20,8 @@ class VisibilityCoordinator {
   private initialized = false;
   private hiddenTimestamp: number | null = null;
   private listeners = new Set<(state: VisibilityLifecycleState) => void>();
-  private awarenessCallback: ((isOnline: boolean) => void) | null = null;
-  private flushHandler: (() => Promise<void>) | null = null;
+  private awarenessCallbacks = new Set<(isOnline: boolean) => void>();
+  private flushHandlers = new Set<() => Promise<void>>();
 
   constructor() {
     this.init();
@@ -46,20 +46,16 @@ class VisibilityCoordinator {
   }
 
   public registerAwarenessHandler(handler: (isOnline: boolean) => void): () => void {
-    this.awarenessCallback = handler;
+    this.awarenessCallbacks.add(handler);
     return () => {
-      if (this.awarenessCallback === handler) {
-        this.awarenessCallback = null;
-      }
+      this.awarenessCallbacks.delete(handler);
     };
   }
 
   public registerFlushHandler(handler: () => Promise<void>): () => void {
-    this.flushHandler = handler;
+    this.flushHandlers.add(handler);
     return () => {
-      if (this.flushHandler === handler) {
-        this.flushHandler = null;
-      }
+      this.flushHandlers.delete(handler);
     };
   }
 
@@ -92,11 +88,17 @@ class VisibilityCoordinator {
 
     if (nextState === 'hibernated') {
       this.hiddenTimestamp = Date.now();
-      void this.flushHandler?.();
-      this.awarenessCallback?.(false);
+      for (const handler of this.flushHandlers) {
+        void handler();
+      }
+      for (const cb of this.awarenessCallbacks) {
+        cb(false);
+      }
     } else {
       this.hiddenTimestamp = null;
-      this.awarenessCallback?.(true);
+      for (const cb of this.awarenessCallbacks) {
+        cb(true);
+      }
     }
 
     this.notify();

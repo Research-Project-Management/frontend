@@ -264,7 +264,7 @@ export function createEditableFloatCaption(
   if (!readOnly) {
     captionEl.contentEditable = 'true';
     captionEl.spellcheck = false;
-    captionEl.title = 'Click to edit caption inline';
+    captionEl.setAttribute('aria-label', 'Edit caption inline');
     const stopEvt = (e: Event) => e.stopPropagation();
     captionEl.addEventListener('mousedown', stopEvt);
     captionEl.addEventListener('click', stopEvt);
@@ -332,7 +332,7 @@ export function makeFloatActionBtn(
   btn.type = 'button';
   btn.className = className;
   btn.textContent = label;
-  btn.title = title;
+  btn.setAttribute('aria-label', title);
   btn.addEventListener('mousedown', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -347,7 +347,6 @@ export function createFloatCardShell(opts: FloatCardShellOptions): {
 } {
   const card = document.createElement('div');
   card.className = `cm-visual-float-card ${opts.kindClass}`;
-  if (opts.label || opts.metaText) card.title = [opts.label, opts.metaText].filter(Boolean).join(' · ');
   card.addEventListener('dblclick', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -391,12 +390,14 @@ export const visualFloatsTheme = EditorView.theme({
     opacity: '1',
   },
   '.cm-visual-float-edit-btn, .cm-visual-float-wizard-btn': {
-    fontSize: '11px', fontWeight: '500', padding: '2px 8px', borderRadius: '6px',
+    display: 'inline-flex', alignItems: 'center', height: '24px',
+    fontSize: '11px', fontWeight: '500', padding: '0 8px', borderRadius: '4px',
     border: '1px solid var(--border)', backgroundColor: 'var(--background)',
-    color: 'var(--muted-foreground)', cursor: 'pointer', flexShrink: '0',
+    color: 'var(--foreground)', cursor: 'pointer', flexShrink: '0',
+    transition: 'background-color 120ms ease',
   },
   '.cm-visual-float-edit-btn:hover, .cm-visual-float-wizard-btn:hover': {
-    color: 'var(--foreground)', borderColor: 'var(--primary)',
+    backgroundColor: 'var(--muted)',
   },
   '.cm-visual-float-edit-btn:focus-visible, .cm-visual-float-wizard-btn:focus-visible': {
     outline: '1.5px solid var(--primary)', outlineOffset: '1px',
@@ -426,7 +427,9 @@ export const visualFloatsTheme = EditorView.theme({
     userSelect: 'text', cursor: 'text', outline: 'none',
   },
   '.cm-visual-table th[contenteditable="true"]:focus, .cm-visual-table td[contenteditable="true"]:focus': {
-    outline: '1.5px solid var(--primary)', outlineOffset: '-1.5px',
+    outline: 'none',
+    borderRadius: '4px',
+    boxShadow: 'inset 0 0 0 1.5px var(--primary)',
     backgroundColor: 'color-mix(in srgb, var(--primary) 6%, transparent)',
   },
   '.cm-visual-table th': { fontWeight: '600' },

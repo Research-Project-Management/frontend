@@ -7,21 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  ChevronRight,
-  History,
-  Maximize2,
-  SquarePen,
-  X,
-} from 'lucide-react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { useReaderStore } from '@/features/library/core/store/reader.store';
 import { useActiveAiSpace } from '../../context/space';
@@ -34,6 +21,11 @@ import { useUndoToMessage } from '../../engine/turn-rewind';
 import type { HitlDecision } from '../../types/message';
 import { Composer, MAX_READER_SCOPE_DOCS } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
+import {
+  ClarificationCard,
+  findActiveClarification,
+} from '../parts/ClarificationCard';
+import { CompanionDrawerHeader } from './CompanionDrawerHeader';
 import { CompanionHistory } from './CompanionHistory';
 import { CompanionMessages } from './CompanionMessages';
 import { useCompanionSend } from './use-companion-send';
@@ -206,6 +198,24 @@ function CompanionDrawerInner() {
 
   const { resume: resumeThread, retry: retryThread } = thread;
 
+  const handleRestoreAttachments = useCallback(
+    (attachments: readonly { id: string; name: string; size?: number; sourceType?: string }[]) => {
+      turnCtx.addSources(
+        attachments.map((a) => ({
+          id: a.id,
+          name: a.name,
+          size: a.size,
+          enabled: true,
+          sourceType:
+            a.sourceType === 'library' || a.sourceType === 'paper'
+              ? a.sourceType
+              : 'upload',
+        })),
+      );
+    },
+    [turnCtx],
+  );
+
   const handleUndoMessage = useUndoToMessage({
     messages: thread.messages,
     chatId: activeChatId,
@@ -214,6 +224,7 @@ function CompanionDrawerInner() {
     resetThread: thread.reset,
     onSessionReset: () => setActiveChatId(null),
     onRestorePrompt: handleSelectPrompt,
+    onRestoreAttachments: handleRestoreAttachments,
   });
 
   const handleResumeHitl = useCallback(
@@ -295,6 +306,11 @@ function CompanionDrawerInner() {
     [isPaperReader, selectedReaderPaperIds, turnCtx.sources],
   );
 
+  const activeClarification = useMemo(
+    () => findActiveClarification(thread.messages),
+    [thread.messages],
+  );
+
   return (
     <>
       <div
@@ -358,130 +374,22 @@ function CompanionDrawerInner() {
         >
           <div
             className={cn(
-              'w-0.5 h-full transition-colors duration-150 bg-transparent group-hover:bg-ai/60',
-              isResizing && 'bg-ai',
+              'w-0.5 h-full transition-colors duration-150 bg-transparent group-hover:bg-foreground/30',
+              isResizing && 'bg-foreground/50',
             )}
           />
         </div>
 
         <div className="flex flex-col h-full w-full min-h-0 overflow-hidden rounded-[inherit]">
-          {isHistoryView ? (
-            <header
-              className={cn(
-                'flex items-center justify-between px-2.5 sm:px-3 border-b border-border bg-transparent shrink-0 select-none',
-                isPaperReader ? 'h-10 text-12' : 'h-11 text-13',
-              )}
-            >
-              <span
-                className={cn(
-                  'font-semibold text-foreground tracking-tight',
-                  isPaperReader ? 'text-12' : 'text-13',
-                )}
-              >
-                Chat history
-              </span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => setHistoryView(false)}
-                    className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                    aria-label="Back to chat"
-                  >
-                    <ChevronRight className="size-4 shrink-0 text-foreground" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={4}>
-                  Back to chat
-                </TooltipContent>
-              </Tooltip>
-            </header>
-          ) : (
-            <header
-              className={cn(
-                'flex items-center justify-between px-2.5 sm:px-3 border-b border-border bg-transparent shrink-0 select-none',
-                isPaperReader ? 'h-10 text-12' : 'h-11 text-13',
-              )}
-            >
-              <div className="flex items-center min-w-0 flex-1 mr-2">
-                <span
-                  className={cn(
-                    'font-semibold text-foreground tracking-tight truncate',
-                    isPaperReader ? 'text-12' : 'text-13',
-                  )}
-                  title="AI Assistant"
-                >
-                  AI Assistant
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={startNewChat}
-                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                      aria-label="New chat"
-                    >
-                      <SquarePen className="size-3.5 shrink-0 text-foreground" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" sideOffset={4}>
-                    New chat
-                  </TooltipContent>
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={toggleHistoryView}
-                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                      aria-label="Chat history"
-                    >
-                      <History className="size-3.5 shrink-0 text-foreground" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" sideOffset={4}>
-                    Chat history
-                  </TooltipContent>
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={activeChatId ? `/ai/${activeChatId}` : '/ai'}
-                      onClick={() => setOpen(false)}
-                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                      aria-label="Full screen"
-                    >
-                      <Maximize2 className="size-3.5 shrink-0 text-foreground" />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" sideOffset={4}>
-                    Full screen
-                  </TooltipContent>
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={() => setOpen(false)}
-                      className="relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                      aria-label="Collapse (Ctrl+J)"
-                    >
-                      <X className="size-3.5 shrink-0 text-foreground" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" sideOffset={4}>
-                    Collapse (Ctrl+J)
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            </header>
-          )}
+          <CompanionDrawerHeader
+            isHistoryView={isHistoryView}
+            isPaperReader={isPaperReader}
+            activeChatId={activeChatId}
+            onBackFromHistory={() => setHistoryView(false)}
+            onStartNewChat={startNewChat}
+            onToggleHistoryView={toggleHistoryView}
+            onClose={() => setOpen(false)}
+          />
 
           {isHistoryView ? (
             <CompanionHistory
@@ -500,10 +408,29 @@ function CompanionDrawerInner() {
                 scrollContainerRef={scrollContainerRef}
                 onSelectPrompt={handleSelectPrompt}
                 onResumeHitl={handleResumeHitl}
+                dockActiveClarification={Boolean(activeClarification)}
                 onRetry={handleRetry}
                 onUndoMessage={handleUndoMessage}
                 isReaderContext={isPaperReader}
               />
+
+              {activeClarification && (
+                <div
+                  className={
+                    isPaperReader
+                      ? 'px-3 pt-1.5 bg-background'
+                      : 'px-3.5 pt-2 bg-background'
+                  }
+                >
+                  <ClarificationCard
+                    interruptId={activeClarification.interruptId}
+                    questions={activeClarification.questions}
+                    status={activeClarification.status}
+                    onResume={handleResumeHitl}
+                    compact
+                  />
+                </div>
+              )}
 
               <Composer
                 variant="companion"

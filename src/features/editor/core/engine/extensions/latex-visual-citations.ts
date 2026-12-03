@@ -82,7 +82,7 @@ class CitationBadgeWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const chip = document.createElement('span');
     chip.className = 'cm-visual-citation-chip';
-    chip.title = `${this.rawText} (click to edit citation)`;
+    chip.setAttribute('aria-label', `${this.rawText} — edit citation`);
 
     const text = document.createElement('span');
     text.className = 'cm-visual-citation-label';
@@ -235,7 +235,7 @@ class ReferenceBadgeWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const chip = document.createElement('span');
     chip.className = 'cm-visual-ref-chip';
-    chip.title = `Cross-reference: ${this.label} (click to edit)`;
+    chip.setAttribute('aria-label', `Cross-reference ${this.label}`);
 
     const text = document.createElement('span');
     text.className = 'cm-visual-ref-label';
@@ -280,7 +280,7 @@ class LinkBadgeWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const chip = document.createElement('span');
     chip.className = 'cm-visual-link-chip';
-    chip.title = `${this.url} (Click to edit · Ctrl+Click to open)`;
+    chip.setAttribute('aria-label', this.url);
     chip.textContent = this.label;
 
     chip.addEventListener('click', (e) => {
@@ -321,9 +321,7 @@ class FootnoteBadgeWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const chip = document.createElement('span');
     chip.className = 'cm-visual-footnote-chip';
-    chip.title = this.preview
-      ? `Footnote: ${this.preview} (click to edit)`
-      : 'Footnote (click to edit)';
+    chip.setAttribute('aria-label', this.preview ? `Footnote: ${this.preview}` : 'Footnote');
     chip.textContent = 'fn';
 
     chip.addEventListener('click', (e) => {
@@ -344,7 +342,7 @@ const visualCitationsTheme = EditorView.theme({
     alignItems: 'center',
     gap: '3px',
     margin: '0 2px',
-    borderRadius: '4px',
+    borderRadius: '6px',
     fontSize: '0.85em',
     lineHeight: '1.4',
     cursor: 'pointer',
@@ -352,12 +350,13 @@ const visualCitationsTheme = EditorView.theme({
     color: 'var(--foreground)',
     border: '1px solid var(--border)',
     verticalAlign: 'baseline',
+    transition: 'background-color 120ms ease, border-color 120ms ease',
     '&:hover': {
       backgroundColor: 'var(--accent)',
-      borderColor: 'var(--primary)',
+      borderColor: 'color-mix(in srgb, var(--foreground) 25%, transparent)',
     },
     '&:focus-visible': {
-      outline: '1.5px solid var(--primary)',
+      outline: '1.5px solid var(--ring)',
       outlineOffset: '1px',
     },
   },
@@ -369,7 +368,7 @@ const visualCitationsTheme = EditorView.theme({
   },
   '.cm-visual-citation-label, .cm-visual-ref-label': {
     fontWeight: '500',
-    fontFamily: 'var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace',
+    fontFamily: 'inherit',
   },
   '.cm-visual-link-chip': {
     display: 'inline',

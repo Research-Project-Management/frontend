@@ -2,7 +2,11 @@ import { useCallback, useContext } from 'react';
 import { QueryClientContext, type QueryClient } from '@tanstack/react-query';
 import { fluxTransport } from '../transport/flux';
 import { deleteSession } from '../transport/sessions';
-import type { FluxMessage, RevertibleTurnWidget } from '../types/message';
+import type {
+  FluxMessage,
+  MessageAttachment,
+  RevertibleTurnWidget,
+} from '../types/message';
 import { aiNotify } from './notify';
 import { invalidateWorkspaceAfterRevert } from './queries';
 
@@ -10,6 +14,7 @@ export interface RevertSpanSummary {
   readonly traceIds: readonly string[];
   readonly mutationCount: number;
   readonly restoredPrompt: string;
+  readonly restoredAttachments: readonly MessageAttachment[];
 }
 
 function extractRevertWidgetsFromMessage(
@@ -74,6 +79,10 @@ export function collectRevertSpanFromIndex(
     traceIds,
     mutationCount,
     restoredPrompt: cleanPrompt,
+    restoredAttachments:
+      targetMsg?.role === 'user' && Array.isArray(targetMsg.attachments)
+        ? targetMsg.attachments
+        : [],
   };
 }
 
@@ -90,6 +99,7 @@ export interface ExecuteUndoToMessageResult {
   readonly keptMessageCount: number;
   readonly sessionDeleted: boolean;
   readonly restoredPrompt: string;
+  readonly restoredAttachments: readonly MessageAttachment[];
   readonly revertedCount: number;
 }
 
@@ -127,6 +137,7 @@ export async function executeUndoToUserMessage({
       keptMessageCount: 0,
       sessionDeleted: Boolean(chatId),
       restoredPrompt: span.restoredPrompt,
+      restoredAttachments: span.restoredAttachments,
       revertedCount,
     };
   }
@@ -165,6 +176,7 @@ export async function executeUndoToUserMessage({
       keptMessageCount: rewound.message_count,
       sessionDeleted: false,
       restoredPrompt: span.restoredPrompt,
+      restoredAttachments: span.restoredAttachments,
       revertedCount: rewound.reverted_count || 0,
     };
   }
@@ -179,6 +191,7 @@ export async function executeUndoToUserMessage({
     keptMessageCount: targetMessageIndex,
     sessionDeleted: false,
     restoredPrompt: span.restoredPrompt,
+    restoredAttachments: span.restoredAttachments,
     revertedCount,
   };
 }
@@ -191,6 +204,7 @@ export interface UseUndoToMessageOptions {
   resetThread: () => void;
   onSessionReset?: () => void;
   onRestorePrompt: (prompt: string) => void;
+  onRestoreAttachments?: (attachments: readonly MessageAttachment[]) => void;
 }
 
 export function useUndoToMessage({
@@ -201,6 +215,7 @@ export function useUndoToMessage({
   resetThread,
   onSessionReset,
   onRestorePrompt,
+  onRestoreAttachments,
 }: UseUndoToMessageOptions) {
   const queryClient = useContext(QueryClientContext);
 
@@ -229,6 +244,9 @@ export function useUndoToMessage({
         if (res.restoredPrompt) {
           onRestorePrompt(res.restoredPrompt);
         }
+        if (res.restoredAttachments.length > 0) {
+          onRestoreAttachments?.(res.restoredAttachments);
+        }
         return true;
       } catch (err: unknown) {
         aiNotify.error('Could not undo message', err, 'ai-undo-message');
@@ -244,6 +262,7 @@ export function useUndoToMessage({
       resetThread,
       onSessionReset,
       onRestorePrompt,
+      onRestoreAttachments,
     ],
   );
 }

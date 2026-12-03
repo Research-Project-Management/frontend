@@ -10,7 +10,7 @@ import type { EditorView } from '@codemirror/view';
 import type { LatexFormatType } from '@/features/editor/domain/types/ports/editor-engine.port';
 
 export const LATEX_WRAP_FORMAT_SPECS: Readonly<
-  Partial<Record<LatexFormatType, readonly [prefix: string, suffix: string]>>
+  Record<Exclude<LatexFormatType, 'normal'>, readonly [prefix: string, suffix: string]>
 > = {
   bold: ['\\textbf{', '}'],
   italic: ['\\textit{', '}'],
@@ -263,8 +263,5 @@ export function applyCodeMirrorLatexFormat(
 
   if (spec) {
     wrapSelection(spec[0], spec[1]);
-    return;
   }
-
-  wrapSelection(`\\${type}{`, '}');
 }

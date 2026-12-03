@@ -253,6 +253,9 @@ export class FluxHttpTransport implements AiTransportPort {
     if (context.attachedSources && context.attachedSources.length > 0) {
       contextPayload.attached_sources = context.attachedSources;
     }
+    if (context.searchMode) {
+      contextPayload.search_mode = context.searchMode;
+    }
     const selectedModelId = (context.modelId ?? getStoredModelId()).trim();
     const resolvedModelId =
       selectedModelId && selectedModelId !== 'auto'

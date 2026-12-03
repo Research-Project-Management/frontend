@@ -279,7 +279,10 @@ export class SessionCoordinator {
         fileId,
         setTimeout(() => {
           this.dagDebounceTimers.delete(fileId);
-          if (!this.isDocDeleted(fileId)) latexDependencyGraph.parseAndRegister(filePath, content);
+          if (!this.isDocDeleted(fileId)) {
+            const latestContent = lruDocumentCache.getContent(fileId) ?? content;
+            latexDependencyGraph.parseAndRegister(filePath, latestContent, fileId);
+          }
         }, 400),
       );
     }

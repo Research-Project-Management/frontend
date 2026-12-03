@@ -254,34 +254,8 @@ export function useReviewState() {
   const reviewMode = useSettingsStore((s) => s.reviewMode);
   const trackChangesViewMode = useSettingsStore((s) => s.trackChangesViewMode);
 
-  const effectiveComments = useMemo<PageComment[]>(() => {
-    if (!pageId || !activeDraftComment) return comments;
-    const draftComment: PageComment = {
-      id: '__draft-comment__',
-      page: pageId,
-      projectPageId: pageId,
-      author: { id: '', name: '' },
-      content: '',
-      status: 'open',
-      line: activeDraftComment.startLine,
-      lineEnd: activeDraftComment.endLine,
-      replies: [],
-      createdAt: '',
-      updatedAt: '',
-    };
-    return [...comments, draftComment];
-  }, [comments, pageId, activeDraftComment]);
-
-  useEffect(() => {
-    reviewCoordinator.syncEditorDecorations(
-      null,
-      suggestions,
-      effectiveComments,
-      trackChangesViewMode,
-      Boolean(reviewMode),
-      pageId,
-    );
-  }, [suggestions, effectiveComments, trackChangesViewMode, reviewMode, pageId]);
+  // CodeMirror decoration synchronization is owned exclusively by `useReviewSync`
+  // to avoid duplicate transactions and fake `__draft-comment__` construction.
 
   const currentFileResolvedCount = resolvedComments.length;
   const activeResolvedCount = scope === 'current' ? currentFileResolvedCount : overviewResolvedCount;

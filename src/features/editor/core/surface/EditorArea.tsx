@@ -63,7 +63,7 @@ function EmptyEditorState({ onOpenDefaultFile, fileName = DEFAULT_MAIN_FILE }: E
     <PlaneEmptyState
       variant="document"
       title="No file open"
-      description="Select a document from the Files explorer or reopen the default manuscript to start writing."
+      description="Select a document from the Files explorer or reopen the default document to start writing."
       action={
         onOpenDefaultFile ? (
           <Button

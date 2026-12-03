@@ -9,8 +9,8 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSub, MenubarSubTrigger, MenubarSubContent, MenubarSeparator } from '@/shared/components/ui/menubar';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
-import { useSettingsStore } from '@/features/editor/core/store/settings.store';
+import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { useCompileStore } from '@/features/editor/subsystems/compiler';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
@@ -23,7 +23,7 @@ import { usePageTitleActions } from '@/features/editor/core/hooks/usePageTitleAc
 export function FileMenu({ value = 'file' }: { value?: string } = {}) {
   const params = useParams<{ pageId?: string; projectId?: string }>();
   const { getContent } = useEditorInstance();
-  const isLocked = useSettingsStore((s) => s.isLocked);
+  const isLocked = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const pdfUrl = useCompileStore((s) => s.pdfUrl);
   const currentPage = usePageStore((s) => s.currentPage);
   const activeFilePage = usePageStore((s) => s.activeFilePage);
@@ -69,7 +69,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
     if (isLocked) return;
     useWorkspaceStore.getState().setActiveSidebarTab('files');
     useWorkspaceStore.getState().setSidebarLeftOpen(true);
-    editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'add-files', payload: { initialTab: 'new-file' } });
+    editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'new-file' });
   };
 
   const handleNewFolder = () => {

@@ -9,7 +9,6 @@ import type { Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
-import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 
 interface SelectionGutterAiAction {
   id: 'polish' | 'rewrite' | 'concise' | 'grammar' | 'explain' | 'ask';
@@ -114,8 +113,8 @@ const selectionGutterActionsTheme = EditorView.theme({
     flexDirection: 'row',
     alignItems: 'center',
     width: 'auto',
-    height: '30px',
-    padding: '3px',
+    height: '28px',
+    padding: '2px',
     gap: '2px',
     borderRadius: '6px',
     backgroundColor: 'var(--popover)',
@@ -133,10 +132,10 @@ const selectionGutterActionsTheme = EditorView.theme({
     height: '24px',
     padding: '0',
     border: 'none',
-    borderRadius: '4px',
+    borderRadius: '6px',
     background: 'transparent',
     cursor: 'pointer',
-    transition: 'none',
+    transition: 'background-color 120ms ease, color 120ms ease',
   },
   '.cm-selection-gutter-btn-comment': {
     color: 'var(--muted-foreground)',
@@ -152,12 +151,6 @@ const selectionGutterActionsTheme = EditorView.theme({
       color: 'var(--ai)',
     },
   },
-  '.cm-selection-gutter-divider': {
-    width: '1px',
-    height: '14px',
-    margin: '0 1px',
-    backgroundColor: 'var(--border)',
-  },
 });
 
 interface PillMeasureLayout {
@@ -172,11 +165,23 @@ function createSelectionGutterActionsPlugin() {
       private view: EditorView;
       private pill: HTMLDivElement;
       private commentBtn: HTMLButtonElement;
-      private divider: HTMLDivElement;
       private aiBtn: HTMLButtonElement;
       private aiMenu: HTMLDivElement | null = null;
       private menuSelectedText = '';
       private menuListenersAttached = false;
+      private hasNonWhitespaceInRange(
+        doc: EditorView['state']['doc'],
+        from: number,
+        to: number,
+      ): boolean {
+        if (from >= to) return false;
+        const iter = doc.iterRange(from, to);
+        while (!iter.next().done) {
+          if (/\S/.test(iter.value)) return true;
+        }
+        return false;
+      }
+
       private destroyed = false;
       private isPointerSelecting = false;
       private readonly measureSpec = {
@@ -187,8 +192,7 @@ function createSelectionGutterActionsPlugin() {
           }
 
           const sel = view.state.selection.main;
-          const selectedText = view.state.sliceDoc(sel.from, sel.to);
-          if (sel.empty || selectedText.trim().length === 0) {
+          if (sel.empty || !this.hasNonWhitespaceInRange(view.state.doc, sel.from, sel.to)) {
             return { visible: false, top: 0, left: 0 };
           }
 
@@ -245,8 +249,7 @@ function createSelectionGutterActionsPlugin() {
           if (this.destroyed) return;
 
           const sel = this.view.state.selection.main;
-          const selectedText = this.view.state.sliceDoc(sel.from, sel.to);
-          if (!layout.visible || sel.empty || selectedText.trim().length === 0) {
+          if (!layout.visible || sel.empty || !this.hasNonWhitespaceInRange(this.view.state.doc, sel.from, sel.to)) {
             this.pill.style.display = 'none';
             this.closeAiMenu();
             return;
@@ -273,25 +276,18 @@ function createSelectionGutterActionsPlugin() {
         this.commentBtn.className = 'cm-selection-gutter-btn cm-selection-gutter-btn-comment';
         this.commentBtn.setAttribute('data-testid', 'selection-gutter-comment-btn');
         this.commentBtn.setAttribute('aria-label', 'Add comment');
-        this.commentBtn.title = 'Add comment (Ctrl+Alt+M)';
         this.commentBtn.appendChild(createCommentSvgIcon());
-
-        this.divider = document.createElement('div');
-        this.divider.className = 'cm-selection-gutter-divider';
-        this.divider.setAttribute('data-testid', 'selection-gutter-divider');
 
         this.aiBtn = document.createElement('button');
         this.aiBtn.type = 'button';
         this.aiBtn.className = 'cm-selection-gutter-btn cm-selection-gutter-btn-ai';
         this.aiBtn.setAttribute('data-testid', 'selection-gutter-ai-btn');
         this.aiBtn.setAttribute('aria-label', 'AI writing tools');
-        this.aiBtn.title = 'AI writing tools';
         this.aiBtn.setAttribute('aria-haspopup', 'menu');
         this.aiBtn.setAttribute('aria-expanded', 'false');
         this.aiBtn.appendChild(createAiLogoIcon());
 
         this.pill.appendChild(this.commentBtn);
-        this.pill.appendChild(this.divider);
         this.pill.appendChild(this.aiBtn);
 
         this.pill.addEventListener('mousedown', this.handlePillMouseDown);
@@ -371,13 +367,17 @@ function createSelectionGutterActionsPlugin() {
           return;
         }
 
-        this.openAiMenu(selectedText);
+        this.closeAiMenu();
+        editorCommandBus.dispatch({
+          type: 'sidebar:open-ai-panel',
+          selectedText,
+        });
       };
 
       private handleScroll = (): void => {
         this.closeAiMenu();
         const sel = this.view.state.selection.main;
-        if (sel.empty || this.view.state.sliceDoc(sel.from, sel.to).trim().length === 0) {
+        if (sel.empty || !this.hasNonWhitespaceInRange(this.view.state.doc, sel.from, sel.to)) {
           this.pill.style.display = 'none';
           return;
         }
@@ -387,7 +387,7 @@ function createSelectionGutterActionsPlugin() {
       private handleWindowResize = (): void => {
         this.closeAiMenu();
         const sel = this.view.state.selection.main;
-        if (sel.empty || this.view.state.sliceDoc(sel.from, sel.to).trim().length === 0) {
+        if (sel.empty || !this.hasNonWhitespaceInRange(this.view.state.doc, sel.from, sel.to)) {
           this.pill.style.display = 'none';
           return;
         }
@@ -409,16 +409,11 @@ function createSelectionGutterActionsPlugin() {
       };
 
       private isAiUnavailable(): boolean {
-        return (
-          this.view.state.readOnly ||
-          !useSettingsStore.getState().aiAssistEnabled
-        );
+        return false;
       }
 
       private syncReadOnlyState(): void {
         const hideAi = this.isAiUnavailable();
-        this.divider.style.display = hideAi ? 'none' : '';
-        this.divider.hidden = hideAi;
         this.aiBtn.style.display = hideAi ? 'none' : '';
         this.aiBtn.hidden = hideAi;
         this.aiBtn.disabled = hideAi;

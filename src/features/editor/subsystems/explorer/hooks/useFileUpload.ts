@@ -508,32 +508,38 @@ export function useFileUpload({
 
     const uploadTargetProjectId = effectiveUploadSpaceId;
 
-    if (assetFlat.length && uploadTargetProjectId) {
-      await Promise.all(
-        assetFlat.map(async ({ file, name }) => {
-          try {
-            const renamedFile =
-              name !== file.name ? new File([file], name, { type: file.type }) : file;
-            await uploadFile.mutateAsync({
-              file: renamedFile,
-              projectId: uploadTargetProjectId,
-              pageId: parentPageId,
-              skipInvalidation: true,
-              silent: true,
-            });
-            uploadedCount++;
-          } catch (err) {
-            logger.error('[useFileUpload] Failed to upload asset', err);
-          } finally {
-            onFileSettled();
-          }
-        }),
-      );
+    if (assetFlat.length) {
+      if (!uploadTargetProjectId) {
+        for (let i = 0; i < assetFlat.length; i++) onFileSettled();
+      } else {
+        await Promise.all(
+          assetFlat.map(async ({ file, name }) => {
+            try {
+              const renamedFile =
+                name !== file.name ? new File([file], name, { type: file.type }) : file;
+              await uploadFile.mutateAsync({
+                file: renamedFile,
+                projectId: uploadTargetProjectId,
+                pageId: parentPageId,
+                skipInvalidation: true,
+                silent: true,
+              });
+              uploadedCount++;
+            } catch (err) {
+              logger.error('[useFileUpload] Failed to upload asset', err);
+            } finally {
+              onFileSettled();
+            }
+          }),
+        );
+      }
     }
 
-    if (folderItems.length && uploadTargetProjectId) {
-      void (async () => {
-        try {
+    if (folderItems.length) {
+      if (!uploadTargetProjectId) {
+        for (let i = 0; i < folderItems.length; i++) onFileSettled();
+      } else {
+        void (async () => {
           await Promise.all(
             folderItems.map(async ({ file, name, conflict, resolution }) => {
               const cleanRelativePath = name.replace(/^\/+/, '');
@@ -562,11 +568,8 @@ export function useFileUpload({
               }
             }),
           );
-        } catch (err) {
-          logger.error('[useFileUpload] Fatal folder upload error', err);
-          for (let i = 0; i < folderItems.length; i++) onFileSettled();
-        }
-      })();
+        })();
+      }
     }
   };
 

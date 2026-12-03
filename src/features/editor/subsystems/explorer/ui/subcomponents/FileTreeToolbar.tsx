@@ -16,7 +16,9 @@ import {
   ChevronRight,
   FilePlus,
   FolderPlus,
+  FolderUp,
   Library,
+  Link2,
   ListFilter,
   Plus,
   Upload,
@@ -129,7 +131,34 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                     editorCommandBus.dispatch({
                       type: 'dialog:open',
                       dialog: 'add-files',
-                      payload: { initialTab: 'library' },
+                      payload: { initialTab: 'upload-folder' },
+                    })
+                  }
+                  className="flex items-center gap-2 cursor-pointer text-xs"
+                >
+                  <FolderUp className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <span>Upload Folder</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() =>
+                    editorCommandBus.dispatch({
+                      type: 'dialog:open',
+                      dialog: 'add-files',
+                      payload: { initialTab: 'url' },
+                    })
+                  }
+                  className="flex items-center gap-2 cursor-pointer text-xs"
+                >
+                  <Link2 className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <span>Import from URL</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() =>
+                    editorCommandBus.dispatch({
+                      type: 'dialog:open',
+                      dialog: 'citation-picker',
                     })
                   }
                   className="flex items-center gap-2 cursor-pointer text-xs"

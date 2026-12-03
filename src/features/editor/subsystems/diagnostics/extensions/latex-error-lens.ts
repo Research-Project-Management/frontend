@@ -122,7 +122,7 @@ export class ErrorLensWidget extends WidgetType {
 
 // ── StateField for Error Lens Decorations ─────────────────────────────────────
 
-const DECO_LINE_BY_SEVERITY: Record<string, Decoration> = {
+const DECO_LINE_BY_SEVERITY: Readonly<Record<'error' | 'warning' | 'info', Decoration>> = {
   error: Decoration.line({ class: 'cm-error-lens-line cm-error-lens-line-error' }),
   warning: Decoration.line({ class: 'cm-error-lens-line cm-error-lens-line-warning' }),
   info: Decoration.line({ class: 'cm-error-lens-line cm-error-lens-line-info' }),
@@ -161,17 +161,11 @@ function buildDecorations(
   for (const lineNum of sortedLines) {
     const d = lineMap.get(lineNum)!;
     const line = doc.line(lineNum);
-    const sev = d.severity || 'error';
+    const sev: 'error' | 'warning' | 'info' =
+      d.severity === 'error' || d.severity === 'warning' ? d.severity : 'info';
 
     // 1. Line Background Tint Decoration
-    builder.add(
-      line.from,
-      line.from,
-      DECO_LINE_BY_SEVERITY[sev] ??
-        Decoration.line({
-          class: `cm-error-lens-line cm-error-lens-line-${sev}`,
-        }),
-    );
+    builder.add(line.from, line.from, DECO_LINE_BY_SEVERITY[sev]);
 
     // 2. End-of-line Inline Error Lens Widget
     builder.add(

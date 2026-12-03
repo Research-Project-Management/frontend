@@ -33,11 +33,10 @@ export function isFolderOpen(
   openFolders: ReadonlySet<string>,
   node: { id: string; name: string; fullPath?: string; path?: string },
 ): boolean {
-  const folderKey = node.fullPath || node.path || node.name;
+  const folderKey = normalizeVirtualPath(node.fullPath || node.path || node.name) || node.name;
   return (
     openFolders.has(folderKey) ||
     openFolders.has(`folder:${folderKey}`) ||
-    openFolders.has(node.name) ||
     openFolders.has(node.id)
   );
 }

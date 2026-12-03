@@ -47,7 +47,7 @@ describe('HitlApprovalPart', () => {
     expect(screen.getByRole('heading', { level: 4, name: 'Move to Trash' })).toBeInTheDocument();
     expect(screen.getByText('Confirmation required')).toBeInTheDocument();
     expect(screen.getByText('Attention Is All You Need')).toBeInTheDocument();
-    expect(screen.getByText('01a1b589')).toBeInTheDocument();
+    expect(screen.queryByText('01a1b589')).not.toBeInTheDocument();
 
     // Raw JSON and tool slug are hidden by default
     expect(screen.queryByText(/"item_ids"/)).not.toBeInTheDocument();

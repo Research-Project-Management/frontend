@@ -77,7 +77,6 @@ export function PagesEmptyState({
         };
       default: {
         const _exhaustive: never = variant;
-        void _exhaustive;
         return {
           illustration: PagesStackIllustration,
           title: 'No pages yet',

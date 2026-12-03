@@ -89,7 +89,6 @@ export function PrimarySidebar() {
         return <AiTab />;
       default: {
         const _exhaustive: never = activeSidebarTab;
-        void _exhaustive;
         return <FilesTab onClose={handleClose} />;
       }
     }

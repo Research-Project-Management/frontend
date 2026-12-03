@@ -126,7 +126,6 @@ export class KeybindingCoordinator {
         );
       default: {
         const _exhaustive: never = scope;
-        void _exhaustive;
         return false;
       }
     }

@@ -69,7 +69,7 @@ export function ProjectOverviewPage() {
           title="Unable to load project overview"
           description={error?.message ?? 'Please try again.'}
           action={
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
               Retry
             </Button>
           }

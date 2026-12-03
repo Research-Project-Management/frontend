@@ -80,6 +80,7 @@ const diagnosticsBindingFacet = Facet.define<
 const LOCAL_LINTER_SOURCES = new Set([
   'LaTeX Linter',
   'Retraction Watch Guard',
+  'Retraction check',
   'linter',
 ]);
 

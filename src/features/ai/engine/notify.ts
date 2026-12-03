@@ -12,7 +12,13 @@ function shortFileName(filePath?: string | null): string {
 
 export type AiErrorTone = 'destructive' | 'warning';
 
-export type AiErrorKind = 'auth' | 'forbidden' | 'rate-limit' | 'general';
+export type AiErrorKind =
+  | 'auth'
+  | 'forbidden'
+  | 'rate-limit'
+  | 'byok'
+  | 'context-limit'
+  | 'general';
 
 export interface ParsedAiStreamError {
   readonly title: string;
@@ -20,6 +26,7 @@ export interface ParsedAiStreamError {
   readonly codeLabel: string | null;
   readonly tone: AiErrorTone;
   readonly kind: AiErrorKind;
+  readonly retryable: boolean;
 }
 
 const GENERIC_BACKEND_PHRASES =
@@ -87,13 +94,90 @@ export function formatAiError(err: unknown, fallback: string): string {
 export function parseAiStreamError(err: unknown): ParsedAiStreamError {
   const status = extractStatusCode(err);
   const rawMessage = extractRawDetail(err);
+  const errCode =
+    err instanceof AiHttpError && typeof err.code === 'string'
+      ? err.code.toLowerCase()
+      : '';
+  const lower = `${errCode} ${rawMessage}`.toLowerCase();
   const specificDetail =
     rawMessage &&
     !/^\d{3}$/.test(rawMessage) &&
     !GENERIC_BACKEND_PHRASES.test(rawMessage) &&
-    rawMessage.length <= 160
+    rawMessage.length <= 200
       ? rawMessage
       : '';
+
+  const isByokQuota =
+    errCode === 'byok_insufficient_quota' ||
+    status === 402 ||
+    lower.includes('insufficient_quota') ||
+    lower.includes('out of credits') ||
+    lower.includes('spending limit');
+
+  if (isByokQuota) {
+    return {
+      title: 'API quota exceeded',
+      description:
+        'Your personal API account has run out of credits or reached its spending limit.',
+      codeLabel: '402',
+      tone: 'warning',
+      kind: 'byok',
+      retryable: false,
+    };
+  }
+
+  const isByokKey =
+    errCode === 'byok_invalid_key' ||
+    lower.includes('personal api key was rejected') ||
+    lower.includes('invalid api key') ||
+    lower.includes('incorrect api key');
+
+  if (isByokKey) {
+    return {
+      title: 'Personal API key rejected',
+      description:
+        'Your personal API key is invalid or expired. Update it in Settings or switch to default.',
+      codeLabel: '401',
+      tone: 'warning',
+      kind: 'byok',
+      retryable: false,
+    };
+  }
+
+  const isByokConfig =
+    errCode.startsWith('byok_') ||
+    lower.includes('personal api') ||
+    lower.includes('personal model');
+
+  if (isByokConfig) {
+    return {
+      title: 'Personal API configuration error',
+      description:
+        'Your personal API model or endpoint rejected this request. Check Settings or switch to default.',
+      codeLabel: status ? String(status) : null,
+      tone: 'warning',
+      kind: 'byok',
+      retryable: false,
+    };
+  }
+
+  if (
+    errCode === 'context_length_exceeded' ||
+    status === 413 ||
+    lower.includes('context_length_exceeded') ||
+    lower.includes('maximum context length') ||
+    lower.includes('context limit')
+  ) {
+    return {
+      title: 'Context exceeds limit',
+      description:
+        specificDetail || 'Shorten your prompt or detach large files before trying again.',
+      codeLabel: '413',
+      tone: 'warning',
+      kind: 'context-limit',
+      retryable: false,
+    };
+  }
 
   if (status === 401) {
     return {
@@ -103,6 +187,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
       codeLabel: '401',
       tone: 'warning',
       kind: 'auth',
+      retryable: true,
     };
   }
 
@@ -114,6 +199,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
       codeLabel: '403',
       tone: 'destructive',
       kind: 'forbidden',
+      retryable: false,
     };
   }
 
@@ -125,17 +211,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
       codeLabel: '404',
       tone: 'destructive',
       kind: 'general',
-    };
-  }
-
-  if (status === 413) {
-    return {
-      title: 'Context exceeds limit',
-      description:
-        specificDetail || 'Shorten your prompt or detach large files before trying again.',
-      codeLabel: '413',
-      tone: 'warning',
-      kind: 'general',
+      retryable: true,
     };
   }
 
@@ -147,6 +223,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
       codeLabel: '429',
       tone: 'warning',
       kind: 'rate-limit',
+      retryable: true,
     };
   }
 
@@ -158,6 +235,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
       codeLabel: String(status),
       tone: 'destructive',
       kind: 'general',
+      retryable: true,
     };
   }
 
@@ -168,6 +246,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
     codeLabel: status ? String(status) : null,
     tone: 'destructive',
     kind: 'general',
+    retryable: true,
   };
 }
 

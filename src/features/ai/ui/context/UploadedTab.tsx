@@ -1,11 +1,22 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Eye, Loader2, Search, Trash2, Upload } from 'lucide-react';
+import { Check, Eye, ListFilter, Loader2, Search, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import {
   ACCEPTED_FILE_TYPES,
@@ -28,6 +39,18 @@ export interface UploadedTabProps {
   onUploadedEntries: (entries: SourceEntry[]) => void;
 }
 
+type UploadedFileFilter = 'all' | 'document' | 'image' | 'data';
+
+const UPLOADED_FILTER_OPTIONS: ReadonlyArray<{
+  value: UploadedFileFilter;
+  label: string;
+}> = [
+  { value: 'all', label: 'All files' },
+  { value: 'document', label: 'Documents' },
+  { value: 'image', label: 'Images' },
+  { value: 'data', label: 'Data & Code' },
+];
+
 export function UploadedTab({
   spaceId = null,
   pending,
@@ -37,6 +60,7 @@ export function UploadedTab({
   onUploadedEntries,
 }: UploadedTabProps) {
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<UploadedFileFilter>('all');
   const [previewTarget, setPreviewTarget] = useState<{
     id: string;
     title: string;
@@ -59,13 +83,31 @@ export function UploadedTab({
 
   const filteredUploaded = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return uploadedDocs;
-    return uploadedDocs.filter(
-      (d) =>
+    return uploadedDocs.filter((d) => {
+      if (typeFilter !== 'all') {
+        const meta = getFileCategoryMeta(d.title || '');
+        const label = meta.typeLabel.toLowerCase();
+        if (typeFilter === 'image' && label !== 'img') return false;
+        if (
+          typeFilter === 'document' &&
+          !['pdf', 'doc', 'md', 'txt', 'tex'].includes(label)
+        ) {
+          return false;
+        }
+        if (
+          typeFilter === 'data' &&
+          !['csv', 'xls', 'json', 'code'].includes(label)
+        ) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return (
         (d.title || '').toLowerCase().includes(q) ||
-        (d.tags || []).some((t) => t.toLowerCase().includes(q)),
-    );
-  }, [uploadedDocs, search]);
+        (d.tags || []).some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [uploadedDocs, search, typeFilter]);
 
   const handleUploadFromTab = async (files: File[]) => {
     if (!files.length) return;
@@ -90,8 +132,8 @@ export function UploadedTab({
           void handleUploadFromTab(files);
         }}
       />
-      <div className="p-3 border-b border-border flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 border border-border rounded-md px-2 h-8 flex-1 bg-background">
+      <div className="px-5 pt-1 pb-2 flex items-center gap-2">
+        <div className="flex items-center gap-1.5 border border-border rounded-md px-2.5 h-8 flex-1 bg-background focus-within:border-primary transition-colors">
           <Search className="size-3.5 text-muted-foreground shrink-0" />
           <input
             aria-label="Search uploaded files"
@@ -101,27 +143,71 @@ export function UploadedTab({
             className="w-full bg-transparent text-12 outline-none"
           />
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={isUploading}
-          onClick={() => fileInputRef.current?.click()}
-          className="h-8 gap-1.5 text-12"
-        >
-          {isUploading ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Upload className="size-3.5" />
-          )}
-          <span>
+
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  aria-label="Filter uploaded files"
+                  className={cn(
+                    'size-8 shrink-0 rounded-md shadow-none cursor-pointer',
+                    typeFilter !== 'all'
+                      ? 'border-primary/40 text-primary bg-primary/5'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <ListFilter className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6} className="text-11">
+              Filter by type
+            </TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end" className="w-40">
+            {UPLOADED_FILTER_OPTIONS.map((opt) => (
+              <DropdownMenuItem
+                key={opt.value}
+                className="text-12 cursor-pointer flex items-center justify-between"
+                onSelect={() => setTypeFilter(opt.value)}
+              >
+                <span>{opt.label}</span>
+                {typeFilter === opt.value && <Check className="size-3.5 text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              disabled={isUploading}
+              aria-label="Upload file"
+              onClick={() => fileInputRef.current?.click()}
+              className="size-8 shrink-0 rounded-md shadow-none cursor-pointer text-muted-foreground hover:text-foreground"
+            >
+              {isUploading ? (
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Upload className="size-3.5" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6} className="text-11">
             {isUploading
               ? uploadingFiles[0]?.stage === 'processing'
                 ? 'Indexing…'
-                : `${uploadingFiles[0]?.progress ?? 0}%`
+                : `Uploading ${uploadingFiles[0]?.progress ?? 0}%`
               : 'Upload file'}
-          </span>
-        </Button>
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       {previewTarget ? (
@@ -215,7 +301,7 @@ export function UploadedTab({
                     <p className="text-12 font-medium text-foreground truncate">
                       {entry.name}
                     </p>
-                    <p className="text-10 text-muted-foreground">
+                    <p className="text-11 text-muted-foreground">
                       {meta.typeLabel}
                       {meta.sizeText ? ` • ${meta.sizeText}` : ''}
                     </p>
@@ -253,27 +339,39 @@ export function UploadedTab({
                       </>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPreviewTarget({ id: doc.id, title: entry.name })
-                          }
-                          className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                          title="Preview text"
-                          aria-label={`Preview ${entry.name}`}
-                        >
-                          <Eye className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deleteDocMutation.isPending}
-                          onClick={() => setConfirmDeleteId(doc.id)}
-                          className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer"
-                          title="Delete document"
-                          aria-label={`Delete ${entry.name}`}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewTarget({ id: doc.id, title: entry.name })
+                              }
+                              className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                              aria-label={`Preview ${entry.name}`}
+                            >
+                              <Eye className="size-3.5" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" sideOffset={4}>
+                            Preview extracted text
+                          </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={deleteDocMutation.isPending}
+                              onClick={() => setConfirmDeleteId(doc.id)}
+                              className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer"
+                              aria-label={`Delete ${entry.name}`}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" sideOffset={4}>
+                            Delete document
+                          </TooltipContent>
+                        </Tooltip>
                       </>
                     )}
                   </div>

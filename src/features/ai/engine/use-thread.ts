@@ -93,13 +93,15 @@ export function useAiThread({
       prevEngineRef.current !== engine &&
       snap.messages.length > 0 &&
       Boolean(snap.spaceId);
+    const hasPersistedChatSpace =
+      Boolean(chatId) && snap.chatId === chatId && Boolean(snap.spaceId);
     prevEngineRef.current = engine;
 
     engine.setMeta({
       chatId,
       mode,
       callbacks: engineCallbacks,
-      ...(isWarmSwitch ? {} : { spaceId }),
+      ...(isWarmSwitch || hasPersistedChatSpace ? {} : { spaceId }),
     });
   }, [engine, chatId, spaceId, mode, engineCallbacks]);
 

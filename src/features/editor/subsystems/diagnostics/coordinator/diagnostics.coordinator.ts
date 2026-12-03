@@ -174,6 +174,7 @@ export class DiagnosticsCoordinator {
     const normAlias = normalizeLatexPath(alias);
     this.setBoundedAlias(alias, normCanonical);
     this.setBoundedAlias(normAlias, normCanonical);
+    this.canonicalKeyCache.clear();
   }
 
   private hasIndexedPrefix(prefix: string): boolean {
@@ -530,8 +531,16 @@ export class DiagnosticsCoordinator {
   }
 
   public getDiagnosticsCount(severity?: 'error' | 'warning' | 'info', applyFilter = true): number {
-    const all = this.getAllDiagnostics(applyFilter);
-    return severity ? all.filter((d) => d.severity === severity).length : all.length;
+    const summary = this.getProjectSummary(applyFilter);
+    if (!severity) return summary.total;
+    switch (severity) {
+      case 'error':
+        return summary.errorCount;
+      case 'warning':
+        return summary.warningCount;
+      case 'info':
+        return summary.infoCount;
+    }
   }
 
   public subscribe(callback: (fileKey?: string, source?: DiagnosticsChangeSource) => void): () => void {
@@ -553,6 +562,7 @@ export class DiagnosticsCoordinator {
   }
 
   private notify(fileKey?: string, source?: DiagnosticsChangeSource): void {
+    this.canonicalKeyCache.clear();
     this.combinedFileIndexCache.clear();
     this.fileSummaryCache.clear();
     this.folderSummaryCache.clear();

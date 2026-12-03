@@ -122,10 +122,10 @@ export interface RichEditorContext {
 export function parseLatexStructure(latex: string): LatexStructure {
   const sections: LatexSection[] = [];
   const environments: LatexEnvironment[] = [];
-  const packages: string[] = [];
-  const labels: string[] = [];
-  const citations: string[] = [];
-  if (!latex) return { sections, environments, packages, labels, citations };
+  const packageSet = new Set<string>();
+  const labelSet = new Set<string>();
+  const citationSet = new Set<string>();
+  if (!latex) return { sections, environments, packages: [], labels: [], citations: [] };
 
   const lines = latex.split(/\r?\n/);
   const envStack: Array<{ type: string; startLine: number }> = [];
@@ -139,35 +139,48 @@ export function parseLatexStructure(latex: string): LatexStructure {
     while ((pkgMatch = pkgRegex.exec(line)) !== null) {
       for (const p of pkgMatch[1].split(',')) {
         const cleanPkg = p.trim();
-        if (cleanPkg && !packages.includes(cleanPkg)) packages.push(cleanPkg);
+        if (cleanPkg) packageSet.add(cleanPkg);
       }
     }
     const labelRegex = /\\label\{([^}]+)\}/g;
     let lblMatch: RegExpExecArray | null;
     while ((lblMatch = labelRegex.exec(line)) !== null) {
       const cleanLbl = lblMatch[1].trim();
-      if (cleanLbl && !labels.includes(cleanLbl)) labels.push(cleanLbl);
+      if (cleanLbl) labelSet.add(cleanLbl);
     }
     const citeRegex = /\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?(?:\[[^\]]*\])*\{([^}]+)\}/g;
     let citeMatch: RegExpExecArray | null;
     while ((citeMatch = citeRegex.exec(line)) !== null) {
       for (const c of citeMatch[1].split(',')) {
         const cleanCite = c.trim();
-        if (cleanCite && !citations.includes(cleanCite)) citations.push(cleanCite);
+        if (cleanCite) citationSet.add(cleanCite);
       }
     }
     const bMatch = line.match(/\\begin\{([^}]+)\}/);
     if (bMatch) envStack.push({ type: bMatch[1].trim(), startLine: lineNum });
     const eMatch = line.match(/\\end\{([^}]+)\}/);
     if (eMatch) {
-      const idx = envStack.map((e) => e.type).lastIndexOf(eMatch[1].trim());
+      const targetEnv = eMatch[1].trim();
+      let idx = -1;
+      for (let k = envStack.length - 1; k >= 0; k--) {
+        if (envStack[k]!.type === targetEnv) {
+          idx = k;
+          break;
+        }
+      }
       if (idx !== -1) {
         const [m] = envStack.splice(idx, 1);
         environments.push({ type: m.type, startLine: m.startLine, endLine: lineNum });
       }
     }
   }
-  return { sections, environments, packages, labels, citations };
+  return {
+    sections,
+    environments,
+    packages: Array.from(packageSet),
+    labels: Array.from(labelSet),
+    citations: Array.from(citationSet),
+  };
 }
 
 export function getLineContext(

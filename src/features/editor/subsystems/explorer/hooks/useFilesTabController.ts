@@ -100,7 +100,7 @@ export function useFilesTabController() {
 
   const [isFileTreeOpen, setIsFileTreeOpen] = useState(true);
   const [isAddFilesModalOpen, setIsAddFilesModalOpen] = useState(false);
-  const [addFilesTab, setAddFilesTab] = useState<AddFilesTab>('new-file');
+  const [addFilesTab, setAddFilesTab] = useState<AddFilesTab>('upload');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [fileFilter, setFileFilter] = useState('');
@@ -242,7 +242,7 @@ export function useFilesTabController() {
   }, []);
 
   const handleOpenFileModal = useCallback(() => {
-    setAddFilesTab('new-file');
+    setAddFilesTab('upload');
     setIsAddFilesModalOpen(true);
   }, []);
 
@@ -255,12 +255,20 @@ export function useFilesTabController() {
     return editorCommandBus.subscribe('dialog:open', (cmd) => {
       if (cmd.dialog === 'add-files') {
         setIsFileTreeOpen(true);
-        if (cmd.payload?.initialTab) setAddFilesTab(cmd.payload.initialTab as AddFilesTab);
+        const tab = cmd.payload?.initialTab;
+        if (tab === 'upload' || tab === 'upload-folder' || tab === 'url') {
+          setAddFilesTab(tab);
+        } else {
+          setAddFilesTab('upload');
+        }
         setIsAddFilesModalOpen(true);
       } else if (cmd.dialog === 'new-file') {
         setIsFileTreeOpen(true);
-        setAddFilesTab('new-file');
-        setIsAddFilesModalOpen(true);
+        setIsCreatingFolder(false);
+        setNewFolderName('');
+        setIsCreatingFile(true);
+        setNewFileName('');
+        setCreateParentFolderPath(null);
       } else if (cmd.dialog === 'new-folder') {
         setIsFileTreeOpen(true);
         handleStartCreateFolder();

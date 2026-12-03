@@ -190,6 +190,15 @@ export function Composer({
     }
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!onUploadFiles || isStreaming || disabled) return;
+    const pastedFiles = Array.from(e.clipboardData?.files || []);
+    if (pastedFiles.length > 0) {
+      e.preventDefault();
+      void onUploadFiles(pastedFiles);
+    }
+  };
+
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -226,7 +235,7 @@ export function Composer({
   };
 
   const toolButtonClass = cn(
-    'relative flex items-center justify-center rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai',
+    'relative flex items-center justify-center rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
     compact
       ? 'size-7 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
       : 'size-8 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
@@ -261,7 +270,7 @@ export function Composer({
                 type="button"
                 onClick={onAddDriftPaperToChat}
                 disabled={atDocLimit}
-                className="px-1.5 py-0.5 rounded border border-border bg-background hover:bg-muted text-10 font-medium text-foreground disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="px-1.5 py-0.5 rounded border border-border bg-background hover:bg-muted text-11 font-medium text-foreground disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 + Add to chat
               </button>
@@ -270,7 +279,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={onNewChatForDriftPaper}
-                className="px-1.5 py-0.5 rounded bg-foreground text-background hover:opacity-90 text-10 font-medium cursor-pointer transition-opacity"
+                className="px-1.5 py-0.5 rounded bg-foreground text-background hover:opacity-90 text-11 font-medium cursor-pointer transition-opacity"
               >
                 New chat
               </button>
@@ -285,14 +294,14 @@ export function Composer({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         className={cn(
-          'relative flex flex-col rounded-lg border border-border bg-background transition-colors focus-within:border-ai focus-within:ring-1 focus-within:ring-ai/30',
+          'relative flex flex-col rounded-lg border border-border bg-background transition-colors focus-within:border-ai focus-within:ring-1 focus-within:ring-ai',
           compact ? 'px-3 py-2.5' : 'p-3 sm:p-3.5',
-          isDragging && 'border-ai/70 ring-2 ring-ai/20 bg-ai/[0.02]',
+          isDragging && 'border-ai/70 ring-2 ring-ai/20 bg-muted/30',
         )}
       >
         {isDragging && (
           <div className="absolute inset-0 z-30 rounded-lg bg-background/95 backdrop-blur-xs border-2 border-dashed border-ai flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-            <FileUp className="size-5 text-ai animate-pulse motion-reduce:animate-none" />
+            <FileUp className="size-5 text-muted-foreground animate-pulse motion-reduce:animate-none" />
             <p className="text-12 font-medium text-foreground">
               Drop files to attach to chat
             </p>
@@ -338,7 +347,7 @@ export function Composer({
         {quotedPassage && (
           <div className="flex items-start justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-md bg-muted/60 border border-border text-11">
             <div className="flex flex-col min-w-0 flex-1 border-l border-border pl-2">
-              <span className="text-10 text-muted-foreground font-medium truncate">
+              <span className="text-11 text-muted-foreground font-medium truncate">
                 {quotedPassage.label || 'Selected passage'}
                 {quotedPassage.pageNumber ? ` • p. ${quotedPassage.pageNumber}` : ''}
               </span>
@@ -372,7 +381,8 @@ export function Composer({
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          disabled={isStreaming || disabled}
+          onPaste={handlePaste}
+          disabled={disabled}
           placeholder={placeholder}
           rows={compact ? 1 : 2}
           className={cn(
@@ -391,15 +401,14 @@ export function Composer({
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        disabled={isStreaming || disabled}
+                        disabled={disabled}
                         className={cn(
                           toolButtonClass,
-                          'text-foreground hover:bg-muted',
-                          sources.length > 0 && 'bg-muted',
+                          'text-foreground hover:bg-muted data-[state=open]:bg-ai/10 data-[state=open]:text-ai',
                         )}
                         aria-label="Attach sources"
                       >
-                        <Plus className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+                        <Plus className="size-4 shrink-0" aria-hidden="true" />
                       </button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
@@ -451,14 +460,14 @@ export function Composer({
               <WebSearchPopover
                 enabled={webSearchEnabled}
                 sites={webSearchSites}
-                disabled={isStreaming || disabled}
+                disabled={disabled}
                 buttonClass={toolButtonClass}
                 onEnabledChange={onWebSearchChange}
                 onSitesChange={onWebSearchSitesChange}
               />
             )}
 
-            <ModelSelector compact={compact} disabled={isStreaming || disabled} />
+            <ModelSelector compact={compact} disabled={disabled} />
           </div>
 
           {/* Right tools: Send/Stop */}
@@ -507,7 +516,7 @@ export function Composer({
                     }
                   >
                     {uploadingActive ? (
-                      <Loader2 className="size-3.5 animate-spin text-ai" />
+                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground" />
                     ) : (
                       <ArrowUp className="size-3.5 shrink-0 stroke-[2.5] translate-y-[1px]" />
                     )}

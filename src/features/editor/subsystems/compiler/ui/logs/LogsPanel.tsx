@@ -132,18 +132,6 @@ export function CompilerLogs({
             variant="review"
             title="No compilation issues"
             description="Your document compiled cleanly with zero errors or warnings."
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onClose}
-                className="h-8 px-3 rounded-md text-xs font-medium gap-1.5 cursor-pointer shadow-none"
-              >
-                <ChevronLeft className="size-3.5 shrink-0" />
-                <span>Back to PDF</span>
-              </Button>
-            }
           />
         </div>
       ) : (

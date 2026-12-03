@@ -416,7 +416,7 @@ export const reviewTheme = EditorView.baseTheme({
     userSelect: 'none',
   },
   '.cm-review-gutter .cm-gutterElement': {
-    padding: '0 3px 0 1px',
+    padding: '0 2px 0 0',
   },
   '.cm-lineNumbers .cm-gutterElement.cm-track-gutter-insert': {
     boxShadow: 'inset -2px 0 0 var(--success)',
@@ -433,7 +433,7 @@ export const reviewTheme = EditorView.baseTheme({
     justifyContent: 'center',
     cursor: 'pointer',
     position: 'relative',
-    width: '16px',
+    width: '14px',
     height: '100%',
   },
   '.cm-review-gutter-count': {

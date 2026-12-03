@@ -10,7 +10,6 @@
 import React from 'react';
 import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSeparator, MenubarShortcut } from '@/shared/components/ui/menubar';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
-import { ShieldCheck } from 'lucide-react';
 import { useSearchStore } from '@/features/editor/core/store/search.store';
 import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
@@ -74,7 +73,6 @@ export function EditMenu({ value = 'edit' }: { value?: string } = {}) {
         </MenubarItem>
         <MenubarSeparator />
         <MenubarItem onClick={handleLintPage} className="cursor-pointer">
-          <ShieldCheck className="size-3.5 mr-2 text-foreground shrink-0" />
           <span className="whitespace-nowrap">Check syntax</span>
         </MenubarItem>
       </MenubarContent>

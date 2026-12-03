@@ -149,7 +149,6 @@ export function SnapshotFileView({
     <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
       <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border text-xs shrink-0 select-none gap-2 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-2 min-w-0">
-          <FileText className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
           <span className="font-mono font-semibold text-foreground truncate">
             {activeFile.replace(/^\//, '')}
           </span>

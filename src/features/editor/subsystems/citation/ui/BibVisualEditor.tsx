@@ -14,7 +14,7 @@
  */
 
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react';
-import { AlignLeft, ChevronDown, ChevronRight, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import {
   appendBibEntryToSource,
   deleteBibEntryInSource,
@@ -28,6 +28,16 @@ import { BibEntryCardForm, type EntryDraftState } from './BibEntryCardForm';
 
 const DRAFT_COMMIT_DEBOUNCE_MS = 400;
 
+function cleanBibDisplayText(raw?: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/\\LaTeX\b/g, 'LaTeX')
+    .replace(/\\TeX\b/g, 'TeX')
+    .replace(/[{}]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export interface BibVisualEditorProps {
   value: string;
   readOnly?: boolean;
@@ -40,7 +50,6 @@ export function BibVisualEditor({
   onChange,
 }: BibVisualEditorProps) {
   const parsedDoc = useMemo(() => parseBibDocument(value), [value]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(
     () => parsedDoc.entries[0]?.id ?? null,
   );
@@ -246,86 +255,50 @@ export function BibVisualEditor({
     }
   }, [flushDraftToSource, onChange, readOnly]);
 
-  const filteredWithIndex = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return parsedDoc.entries
-      .map((entry, index) => {
-        const effectiveEntry: BibFormEntry =
-          draft && (draft.entryId === entry.id || draft.entryIndex === index)
-            ? { ...entry, type: draft.type, key: draft.key, fields: draft.fields }
-            : entry;
-        return { rawEntry: entry, entry: effectiveEntry, index };
-      })
-      .filter(({ entry }) => {
-        if (!q) return true;
-        return (
-          entry.key.toLowerCase().includes(q) ||
-          entry.type.toLowerCase().includes(q) ||
-          (entry.fields.title ?? '').toLowerCase().includes(q) ||
-          (entry.fields.author ?? '').toLowerCase().includes(q) ||
-          (entry.fields.year ?? '').toLowerCase().includes(q)
-        );
-      });
-  }, [parsedDoc.entries, draft, searchQuery]);
+  const entriesWithIndex = useMemo(() => {
+    return parsedDoc.entries.map((entry, index) => {
+      const effectiveEntry: BibFormEntry =
+        draft && draft.entryId === entry.id
+          ? { ...entry, type: draft.type, key: draft.key, fields: draft.fields }
+          : entry;
+      return { rawEntry: entry, entry: effectiveEntry, index };
+    });
+  }, [parsedDoc.entries, draft]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-canvas text-foreground overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-surface shrink-0">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="text-xs font-semibold tracking-tight whitespace-nowrap">
-            Bibliography ({parsedDoc.entries.length})
-          </span>
-          <div className="relative flex-1 max-w-xs">
-            <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Filter bibliography entries"
-              placeholder="Filter by key, author, title..."
-              className="w-full h-7 pl-8 pr-2.5 rounded-md border border-border bg-canvas text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!readOnly && (
-            <>
-              <button
-                type="button"
-                onClick={handleFormatAll}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border bg-canvas hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer"
-                title="Format & Tidy BibTeX"
-              >
-                <AlignLeft className="size-3.5 text-muted-foreground" />
-                <span>Format</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleAddEntry}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors cursor-pointer"
-              >
-                <Plus className="size-3.5" />
-                <span>Add entry</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-        {filteredWithIndex.length === 0 ? (
+        {!readOnly && (
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={handleFormatAll}
+              className="inline-flex items-center h-7 px-2.5 rounded-md border border-border bg-surface hover:bg-muted text-12 font-medium text-foreground transition-colors cursor-pointer"
+              title="Format & Tidy BibTeX"
+            >
+              <span>Format</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAddEntry}
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-12 font-medium transition-colors cursor-pointer"
+            >
+              <Plus className="size-3.5" />
+              <span>Add entry</span>
+            </button>
+          </div>
+        )}
+
+        {entriesWithIndex.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center border border-dashed border-border rounded-lg bg-surface/40">
-            <p className="text-xs text-muted-foreground">
-              {parsedDoc.entries.length === 0
-                ? 'No BibTeX entries in this file yet.'
-                : 'No entries match your filter.'}
+            <p className="text-12 text-muted-foreground">
+              No BibTeX entries in this file yet.
             </p>
-            {!readOnly && parsedDoc.entries.length === 0 && (
+            {!readOnly && (
               <button
                 type="button"
                 onClick={handleAddEntry}
-                className="mt-3 inline-flex items-center gap-1 h-7 px-3 rounded-md bg-primary text-primary-foreground text-xs font-medium cursor-pointer"
+                className="mt-3 inline-flex items-center gap-1 h-7 px-3 rounded-md bg-primary text-primary-foreground text-12 font-medium cursor-pointer"
               >
                 <Plus className="size-3.5" />
                 <span>Add first entry</span>
@@ -333,11 +306,13 @@ export function BibVisualEditor({
             )}
           </div>
         ) : (
-          filteredWithIndex.map(({ rawEntry, entry, index }) => {
+          entriesWithIndex.map(({ rawEntry, entry, index }) => {
             const isExpanded = expandedId === rawEntry.id;
+            const displayTitle = cleanBibDisplayText(entry.fields.title) || 'Untitled';
+            const displayAuthor = cleanBibDisplayText(entry.fields.author);
             return (
               <div
-                key={`bib-card-${index}`}
+                key={rawEntry.id}
                 className="rounded-md border border-border bg-surface overflow-hidden"
               >
                 <div
@@ -350,28 +325,30 @@ export function BibVisualEditor({
                       handleToggleExpand(rawEntry.id, isExpanded);
                     }
                   }}
-                  className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-muted/40 cursor-pointer select-none"
+                  className="group flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer select-none"
                 >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     {isExpanded ? (
-                      <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+                      <ChevronDown className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
                     ) : (
-                      <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
+                      <ChevronRight className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
                     )}
-                    <span className="px-1.5 py-0.5 rounded bg-muted text-11 font-mono text-muted-foreground shrink-0">
-                      @{entry.type}
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-foreground shrink-0">
-                      {entry.key}
-                    </span>
-                    <span className="text-xs text-muted-foreground truncate">
-                      {entry.fields.title || 'Untitled'}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-13 font-medium text-foreground truncate leading-snug">
+                        {displayTitle}
+                      </p>
+                      <p className="text-11 text-muted-foreground truncate mt-0.5">
+                        <span className="font-mono">{entry.key}</span>
+                        {' · '}
+                        <span>@{entry.type}</span>
+                        {displayAuthor && ` · ${displayAuthor}`}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     {entry.fields.year && (
-                      <span className="text-11 text-muted-foreground font-mono">
+                      <span className="text-12 text-muted-foreground tabular-nums">
                         {entry.fields.year}
                       </span>
                     )}
@@ -380,7 +357,7 @@ export function BibVisualEditor({
                         type="button"
                         onClick={(e) => handleDeleteEntry(rawEntry, e)}
                         aria-label={`Delete ${entry.key}`}
-                        className="p-1 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                        className="p-1 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
                       >
                         <Trash2 className="size-3.5" />
                       </button>

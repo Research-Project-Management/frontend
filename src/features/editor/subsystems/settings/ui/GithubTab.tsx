@@ -7,21 +7,19 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import {
-  GitCommit,
-  GitPullRequest,
-  ExternalLink,
-  Upload,
-  Download,
-  Plus,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowUpRight, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useIntegrations } from '@/features/settings/hooks/use-integrations';
 import { useGithubSync } from '../hooks/useGithubSync';
 import { GitHubIcon } from '@/shared/components/icons/IntegrationIcons';
 import { Button } from '@/shared/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
@@ -94,7 +92,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
   } = useForm<PushChangesFormValues>({
     resolver: zodResolver(pushChangesSchema),
     defaultValues: {
-      commitMessage: 'Update manuscript from Flux',
+      commitMessage: 'Update document from Flux',
       targetBranch: linkedRepo?.branch || 'main',
     },
   });
@@ -128,7 +126,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
   } = useForm<CreateRepoFormValues>({
     resolver: zodResolver(createRepoSchema),
     defaultValues: {
-      newRepoName: (pageTitle || 'latex-manuscript')
+      newRepoName: (pageTitle || 'my-document')
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '-')
         .replace(/-+/g, '-'),
@@ -147,18 +145,34 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
   };
 
   const onLinkSubmit = (data: LinkRepoFormValues) => {
-    linkMutation.mutate({
-      repoFullName: data.selectedRepo,
-      branch: data.targetBranch.trim() || 'main',
-    });
+    linkMutation.mutate(
+      {
+        repoFullName: data.selectedRepo,
+        branch: data.targetBranch.trim() || 'main',
+      },
+      {
+        onSuccess: () => {
+          setShowChangeRepo(false);
+          setIsCreatingNew(false);
+        },
+      },
+    );
   };
 
   const onCreateSubmit = (data: CreateRepoFormValues) => {
-    createAndLinkMutation.mutate({
-      name: data.newRepoName.trim(),
-      isPrivate: data.newRepoPrivate,
-      defaultBranch: 'main',
-    });
+    createAndLinkMutation.mutate(
+      {
+        name: data.newRepoName.trim(),
+        isPrivate: data.newRepoPrivate,
+        defaultBranch: 'main',
+      },
+      {
+        onSuccess: () => {
+          setShowChangeRepo(false);
+          setIsCreatingNew(false);
+        },
+      },
+    );
   };
 
   if (!isGithubConnected) {
@@ -181,7 +195,7 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
           disabled={isConnecting}
           className="h-8 text-xs gap-1.5 shrink-0 cursor-pointer"
         >
-          {isConnecting && <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />}
+          {isConnecting && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />}
           Connect
         </Button>
       </div>
@@ -189,12 +203,12 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/50">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
-          <GitHubIcon className="size-3.5 text-foreground shrink-0" />
-          <span className="truncate">
-            {githubIntegration?.accountName || 'GitHub connected'}
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+        <div className="flex items-center gap-2 text-xs text-foreground min-w-0">
+          <GitHubIcon className="size-4 text-foreground shrink-0" />
+          <span className="font-medium truncate">
+            {githubIntegration?.accountName || 'GitHub'}
           </span>
         </div>
         <Button
@@ -204,209 +218,231 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
           disabled={isConnecting}
           className="h-7 text-xs px-2.5 shrink-0 cursor-pointer"
         >
-          {isConnecting && <RefreshCw className="size-3 animate-spin motion-reduce:animate-none mr-1.5" />}
+          {isConnecting && <Loader2 className="size-3 animate-spin motion-reduce:animate-none mr-1.5" />}
           Reconnect
         </Button>
       </div>
 
-      {isLinked && linkedRepo && (
+      {isLinked && linkedRepo && !showChangeRepo && (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-lg border border-border bg-card/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <a
                   href={`https://github.com/${linkedRepo.repoFullName}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-13 font-medium text-foreground hover:underline flex items-center gap-1 truncate"
+                  className="text-13 font-medium text-foreground hover:underline inline-flex items-center gap-1 truncate"
                 >
                   <span className="truncate">{linkedRepo.repoFullName}</span>
-                  <ExternalLink className="size-3 shrink-0" />
+                  <ArrowUpRight className="size-3 shrink-0 text-muted-foreground" />
                 </a>
                 <span className="font-mono text-11 px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                   {linkedRepo.branch || 'main'}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-11 text-muted-foreground mt-0.5">
                 {linkedRepo.lastSyncedAt
-                  ? `Last synced ${new Date(linkedRepo.lastSyncedAt).toLocaleString()}`
+                  ? `Last synced ${new Date(linkedRepo.lastSyncedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
                   : 'Not synced yet'}
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowChangeRepo(true)}
-              className="text-xs h-7 px-2.5 cursor-pointer shrink-0"
-            >
-              Change
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+                >
+                  Change
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44 text-xs">
+                <DropdownMenuItem
+                  className="text-xs cursor-pointer"
+                  onClick={() => {
+                    setIsCreatingNew(false);
+                    setShowChangeRepo(true);
+                  }}
+                >
+                  Switch repository
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-xs cursor-pointer"
+                  onClick={() => {
+                    setIsCreatingNew(true);
+                    setShowChangeRepo(true);
+                  }}
+                >
+                  Create new repository
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <form
-              onSubmit={handleSubmitPush(onPushSubmit)}
-              className="p-3.5 rounded-lg border border-border bg-card/40 flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-13 font-medium text-foreground">
-                  <Upload className="size-3.5" />
-                  <span>Push</span>
-                </div>
-                <Input
-                  {...registerPush('commitMessage')}
-                  aria-label="Commit message"
-                  placeholder="Commit message..."
-                  className="h-8 text-xs bg-background"
-                />
-                {pushErrors.commitMessage && (
-                  <p className="text-11 text-destructive">{pushErrors.commitMessage.message}</p>
-                )}
-              </div>
+          <form onSubmit={handleSubmitPush(onPushSubmit)} className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Input
+                {...registerPush('commitMessage')}
+                aria-label="Commit message"
+                placeholder="Commit message"
+                className="h-8 text-xs bg-background flex-1 min-w-0"
+              />
               <Button
-                type="submit"
-                size="sm"
-                disabled={pushMutation.isPending}
-                className="gap-1.5 w-full h-8 text-xs cursor-pointer"
-              >
-                {pushMutation.isPending ? (
-                  <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <GitCommit className="size-3.5" />
-                )}
-                Push changes
-              </Button>
-            </form>
-
-            <div className="p-3.5 rounded-lg border border-border bg-card/40 flex flex-col justify-between space-y-3">
-              <div>
-                <div className="flex items-center gap-1.5 text-13 font-medium text-foreground">
-                  <Download className="size-3.5" />
-                  <span>Pull</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Fetch latest commits from{' '}
-                  <code className="text-foreground">{linkedRepo.branch || 'main'}</code>.
-                </p>
-              </div>
-              <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setIsPullConfirmOpen(true)}
                 disabled={pullMutation.isPending}
-                className="gap-1.5 w-full h-8 text-xs cursor-pointer border-border"
+                className="h-8 px-3 text-xs gap-1.5 shrink-0 cursor-pointer"
               >
-                {pullMutation.isPending ? (
-                  <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <GitPullRequest className="size-3.5" />
+                {pullMutation.isPending && (
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                 )}
-                Pull changes
+                Pull
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={pushMutation.isPending}
+                className="h-8 px-3.5 text-xs gap-1.5 shrink-0 cursor-pointer"
+              >
+                {pushMutation.isPending && (
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                )}
+                Push
               </Button>
             </div>
-          </div>
+            {pushErrors.commitMessage && (
+              <p className="text-11 text-destructive">{pushErrors.commitMessage.message}</p>
+            )}
+          </form>
         </div>
       )}
 
       {(!isLinked || showChangeRepo) && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-13 font-medium text-foreground">
-              {isCreatingNew ? 'New repository' : 'Link repository'}
-            </h4>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsCreatingNew(!isCreatingNew)}
-              className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground cursor-pointer"
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h4 className="text-13 font-medium text-foreground">GitHub sync</h4>
+              <p className="text-11 text-muted-foreground">
+                Sync this document with a GitHub repository
+              </p>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Repository mode"
+              className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-muted text-11 font-medium text-muted-foreground shrink-0"
             >
-              {isCreatingNew ? 'Use existing' : 'Create new'}
-            </Button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isCreatingNew}
+                onClick={() => setIsCreatingNew(false)}
+                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                  !isCreatingNew
+                    ? 'bg-background text-foreground shadow-2xs'
+                    : 'hover:text-foreground'
+                }`}
+              >
+                Existing
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isCreatingNew}
+                onClick={() => setIsCreatingNew(true)}
+                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                  isCreatingNew
+                    ? 'bg-background text-foreground shadow-2xs'
+                    : 'hover:text-foreground'
+                }`}
+              >
+                Create new
+              </button>
+            </div>
           </div>
 
           {!isCreatingNew ? (
-            <form
-              onSubmit={handleSubmitLink(onLinkSubmit)}
-              className="p-3.5 rounded-lg border border-border bg-card/40 space-y-3"
-            >
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Repository</label>
-                <Select
-                  value={selectedRepo}
-                  onValueChange={(val) =>
-                    setLinkValue('selectedRepo', val, { shouldValidate: true })
-                  }
-                >
-                  <SelectTrigger
-                    aria-label="Select GitHub repository"
-                    className="w-full h-8 text-xs bg-background"
+            <form onSubmit={handleSubmitLink(onLinkSubmit)} className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px_auto] items-end gap-2">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-foreground">Repository</label>
+                  <Select
+                    value={selectedRepo}
+                    onValueChange={(val) =>
+                      setLinkValue('selectedRepo', val, { shouldValidate: true })
+                    }
                   >
-                    <SelectValue
-                      placeholder={isLoadingRepos ? 'Loading...' : 'Select repository'}
-                    />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-56">
-                    {userRepos.map((repo) => (
-                      <SelectItem key={repo.id} value={repo.id} className="text-xs cursor-pointer">
-                        {repo.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {linkErrors.selectedRepo && (
-                  <p className="text-11 text-destructive">{linkErrors.selectedRepo.message}</p>
-                )}
-              </div>
+                    <SelectTrigger
+                      size="sm"
+                      aria-label="Select GitHub repository"
+                      className="w-full h-8 text-xs bg-background"
+                    >
+                      <SelectValue
+                        placeholder={isLoadingRepos ? 'Loading...' : 'Select repository'}
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-56">
+                      {userRepos.map((repo) => (
+                        <SelectItem key={repo.id} value={repo.id} className="text-xs cursor-pointer">
+                          {repo.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Branch</label>
-                <Input
-                  {...registerLink('targetBranch')}
-                  aria-label="Target Branch"
-                  placeholder="main"
-                  className="h-8 text-xs bg-background"
-                />
-                {linkErrors.targetBranch && (
-                  <p className="text-11 text-destructive">{linkErrors.targetBranch.message}</p>
-                )}
-              </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-foreground">Branch</label>
+                  <Input
+                    {...registerLink('targetBranch')}
+                    aria-label="Target Branch"
+                    placeholder="main"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
-                {showChangeRepo && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowChangeRepo(false)}
-                    className="h-8 text-xs cursor-pointer"
-                  >
-                    Cancel
-                  </Button>
-                )}
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={!selectedRepo || linkMutation.isPending}
-                  className="h-8 text-xs gap-1.5 cursor-pointer"
-                >
-                  {linkMutation.isPending && (
-                    <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
+                <div className="flex items-center gap-1.5">
+                  {showChangeRepo && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowChangeRepo(false)}
+                      className="h-8 text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
                   )}
-                  Link
-                </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!selectedRepo || linkMutation.isPending}
+                    className="h-8 px-3.5 text-xs gap-1.5 cursor-pointer"
+                  >
+                    {linkMutation.isPending && (
+                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                    )}
+                    Link
+                  </Button>
+                </div>
               </div>
+
+              {(linkErrors.selectedRepo || linkErrors.targetBranch) && (
+                <p className="text-11 text-destructive">
+                  {linkErrors.selectedRepo?.message || linkErrors.targetBranch?.message}
+                </p>
+              )}
             </form>
           ) : (
-            <form
-              onSubmit={handleSubmitCreate(onCreateSubmit)}
-              className="p-3.5 rounded-lg border border-border bg-card/40 space-y-3"
-            >
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Name</label>
+            <form onSubmit={handleSubmitCreate(onCreateSubmit)} className="space-y-3">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-foreground">Repository name</label>
                 <Input
                   {...registerCreate('newRepoName')}
                   aria-label="New Repository Name"
-                  placeholder="paper-manuscript"
+                  placeholder="my-document"
                   className="h-8 text-xs bg-background"
                 />
                 {createErrors.newRepoName && (
@@ -416,44 +452,45 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="private-repo-check"
-                  checked={newRepoPrivate}
-                  onCheckedChange={(checked) => setCreateValue('newRepoPrivate', Boolean(checked))}
-                />
-                <label
-                  htmlFor="private-repo-check"
-                  className="text-xs text-foreground cursor-pointer select-none"
-                >
-                  Private repository
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
-                {showChangeRepo && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowChangeRepo(false)}
-                    className="h-8 text-xs cursor-pointer"
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="private-repo-check"
+                    checked={newRepoPrivate}
+                    onCheckedChange={(checked) => setCreateValue('newRepoPrivate', Boolean(checked))}
+                  />
+                  <label
+                    htmlFor="private-repo-check"
+                    className="text-xs text-foreground cursor-pointer select-none"
                   >
-                    Cancel
-                  </Button>
-                )}
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={createAndLinkMutation.isPending}
-                  className="h-8 text-xs gap-1.5 cursor-pointer"
-                >
-                  {createAndLinkMutation.isPending && (
-                    <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
+                    Private repository
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {showChangeRepo && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowChangeRepo(false)}
+                      className="h-8 text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
                   )}
-                  <Plus className="size-3.5" />
-                  Create & link
-                </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={createAndLinkMutation.isPending}
+                    className="h-8 px-4 text-xs gap-1.5 cursor-pointer"
+                  >
+                    {createAndLinkMutation.isPending && (
+                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                    )}
+                    Create & link
+                  </Button>
+                </div>
               </div>
             </form>
           )}
@@ -462,18 +499,26 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
 
       {isPullConfirmOpen && (
         <AlertDialog open={isPullConfirmOpen} onOpenChange={setIsPullConfirmOpen}>
-          <AlertDialogContent className="w-[95vw] sm:max-w-md">
+          <AlertDialogContent className="w-[95vw] sm:max-w-md font-sans">
             <AlertDialogHeader>
-              <AlertDialogTitle>Pull from GitHub?</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs">
-                Local files will be updated with commits from{' '}
-                <code className="text-foreground font-mono">{linkedRepo?.branch || 'main'}</code>.
+              <AlertDialogTitle className="text-sm font-semibold">
+                Pull from GitHub
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-xs leading-relaxed">
+                This will overwrite files in this document with the latest commits from{' '}
+                <code className="text-foreground font-mono">
+                  {linkedRepo?.repoFullName}
+                </code>{' '}
+                (<code className="text-foreground font-mono">{linkedRepo?.branch || 'main'}</code>).
+                Any unpushed changes will be replaced.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="h-8 text-xs">Cancel</AlertDialogCancel>
+              <AlertDialogCancel className="h-8 text-xs cursor-pointer">
+                Cancel
+              </AlertDialogCancel>
               <AlertDialogAction
-                className="h-8 text-xs"
+                className="h-8 text-xs cursor-pointer"
                 onClick={() => {
                   setIsPullConfirmOpen(false);
                   pullMutation.mutate({ branch: linkedRepo?.branch || 'main' });

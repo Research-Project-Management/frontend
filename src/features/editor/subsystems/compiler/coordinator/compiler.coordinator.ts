@@ -277,9 +277,9 @@ export class CompilerCoordinator {
     const fallbackActiveContent =
       registeredCount === 0 && effectiveActiveFileId === activeDoc?.id ? getActiveEditorContent() : null;
     const currentVal =
-      activeEngine?.getContent?.() ||
-      fallbackActiveContent ||
-      (effectiveActiveFileId ? lruDocumentCache.getContent(effectiveActiveFileId) : undefined) ||
+      activeEngine?.getContent?.() ??
+      fallbackActiveContent ??
+      (effectiveActiveFileId ? lruDocumentCache.getContent(effectiveActiveFileId) : undefined) ??
       extractDocumentContentString(activeDoc?.content);
 
     await executeFlushBarrier(effectiveActiveFileId, currentVal);
@@ -392,7 +392,7 @@ export class CompilerCoordinator {
       const isAborted =
         res.aborted || res.status === 'aborted' || res.outcome === 'terminated' || currentController.signal.aborted ||
         res.error === 'Compilation superseded' || res.error === 'Compilation stopped' ||
-        res.error?.toLowerCase().includes('aborted') || rawLog.toLowerCase().includes('signal is aborted');
+        res.error?.toLowerCase().includes('aborted');
       if (isAborted) {
         return this.abortRun(runId, currentController, resolvedMainFile, {
           pdfUrl: res.pdfUrl, logText: rawLog || null, serverTerminated: res.outcome === 'terminated',

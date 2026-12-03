@@ -89,7 +89,6 @@ class InlineDiffWidget extends WidgetType {
     const titleSpan = document.createElement('span');
     titleSpan.className = 'cm-inline-diff-label';
     titleSpan.textContent = this.proposal.title || 'Proposed Edit';
-    titleSpan.title = this.proposal.title || 'Proposed Edit';
     titleBox.appendChild(titleSpan);
 
     const actions = document.createElement('div');
@@ -98,7 +97,7 @@ class InlineDiffWidget extends WidgetType {
     const acceptBtn = document.createElement('button');
     acceptBtn.type = 'button';
     acceptBtn.className = 'cm-diff-btn cm-diff-btn-accept';
-    acceptBtn.title = 'Accept suggestion (Tab or ⌘⏎)';
+    acceptBtn.setAttribute('aria-label', 'Accept suggestion (Tab or Cmd+Enter)');
     acceptBtn.textContent = 'Accept [Tab]';
     acceptBtn.onclick = (e) => {
       e.preventDefault();
@@ -109,7 +108,7 @@ class InlineDiffWidget extends WidgetType {
     const rejectBtn = document.createElement('button');
     rejectBtn.type = 'button';
     rejectBtn.className = 'cm-diff-btn cm-diff-btn-reject';
-    rejectBtn.title = 'Reject suggestion (Esc)';
+    rejectBtn.setAttribute('aria-label', 'Reject suggestion (Esc)');
     rejectBtn.textContent = 'Reject [Esc]';
     rejectBtn.onclick = (e) => {
       e.preventDefault();

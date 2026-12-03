@@ -73,11 +73,11 @@ export const PdfFindBar = React.memo(function PdfFindBar({
 
   useEffect(() => {
     if (isOpen) {
-      const timerId = setTimeout(() => {
+      const rafId = requestAnimationFrame(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
-      }, 50);
-      return () => clearTimeout(timerId);
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [isOpen]);
 

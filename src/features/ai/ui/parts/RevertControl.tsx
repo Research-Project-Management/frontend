@@ -195,7 +195,7 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
         >
           {status === 'reverting' ? (
             <Loader2
-              className="size-3.5 text-ai animate-spin motion-reduce:animate-none shrink-0"
+              className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0"
               aria-hidden="true"
             />
           ) : (
@@ -283,9 +283,8 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
               onClick={() => {
                 void runRevert(selectedTargetIds);
               }}
-              className="inline-flex items-center gap-1.5 h-7 rounded-md px-2.5 text-12 font-medium text-foreground bg-background border border-border hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="inline-flex items-center h-7 rounded-md px-2.5 text-12 font-medium text-foreground bg-background border border-border hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <RotateCcw className="size-3 shrink-0" aria-hidden="true" />
               <span className="tabular-nums">
                 Undo selected ({selectedTargetIds.length})
               </span>

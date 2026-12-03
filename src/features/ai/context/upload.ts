@@ -1,12 +1,18 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { aiNotify } from '../engine/notify';
 import { uploadDocument } from '../transport/docs';
 import type { SourceEntry, UploadingFile } from './source.port';
 
 export function useFileUpload(spaceId?: string | null) {
   const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
+  const cancelledIdsRef = useRef<Set<string>>(new Set());
+
+  const cancelUpload = useCallback((id: string) => {
+    cancelledIdsRef.current.add(id);
+    setUploadingFiles((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   const uploadFiles = useCallback(
     async (
@@ -46,7 +52,7 @@ export function useFileUpload(spaceId?: string | null) {
               ),
             );
           });
-          if (res.id) {
+          if (res.id && !cancelledIdsRef.current.has(tempId)) {
             uploaded.push({
               id: res.id,
               name: res.name || file.name || 'Document',
@@ -56,8 +62,11 @@ export function useFileUpload(spaceId?: string | null) {
             });
           }
         } catch (err) {
-          aiNotify.uploadFailed(file.name, err);
+          if (!cancelledIdsRef.current.has(tempId)) {
+            aiNotify.uploadFailed(file.name, err);
+          }
         } finally {
+          cancelledIdsRef.current.delete(tempId);
           setUploadingFiles((prev) => prev.filter((item) => item.id !== tempId));
         }
       }
@@ -71,5 +80,6 @@ export function useFileUpload(spaceId?: string | null) {
     uploadingFiles,
     isUploading: uploadingFiles.length > 0,
     uploadFiles,
+    cancelUpload,
   };
 }

@@ -2,6 +2,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +42,8 @@ export function SessionHistoryList({
 }: SessionHistoryListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const editInputRef = useRef<HTMLInputElement>(null);
   const savingRef = useRef(false);
 
@@ -66,12 +77,18 @@ export function SessionHistoryList({
     }
   };
 
-  const handleDelete = async (chatId: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
     try {
-      await onDelete(chatId);
+      await onDelete(deleteTarget.id);
     } catch (_err) {
       // Error feedback is already emitted by useDeleteAiSession onError
+      return;
+    } finally {
+      setIsDeleting(false);
     }
+    setDeleteTarget(null);
   };
 
   if (loading) {
@@ -132,13 +149,13 @@ export function SessionHistoryList({
                     }
                   }}
                   onBlur={() => void handleSaveRename(chat.id)}
-                  className="h-6 flex-1 min-w-0 bg-background px-1.5 text-12 rounded border border-ai focus:outline-none focus-visible:ring-1 focus-visible:ring-ai text-foreground"
+                  className="h-6 flex-1 min-w-0 bg-background px-1.5 text-12 rounded border border-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-ring text-foreground"
                 />
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void handleSaveRename(chat.id)}
-                  className="size-6 relative before:absolute before:-inset-2 md:before:hidden flex items-center justify-center rounded hover:bg-background/80 text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai shrink-0"
+                  className="size-6 relative before:absolute before:-inset-2 md:before:hidden flex items-center justify-center rounded hover:bg-background/80 text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                   aria-label="Save rename"
                   title="Save rename"
                 >
@@ -148,7 +165,7 @@ export function SessionHistoryList({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setEditingId(null)}
-                  className="size-6 relative before:absolute before:-inset-2 md:before:hidden flex items-center justify-center rounded hover:bg-background/80 text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai shrink-0"
+                  className="size-6 relative before:absolute before:-inset-2 md:before:hidden flex items-center justify-center rounded hover:bg-background/80 text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                   aria-label="Cancel rename"
                   title="Cancel"
                 >
@@ -162,7 +179,7 @@ export function SessionHistoryList({
                   onClick={() => onSelect(chat.id)}
                   aria-current={isActive ? 'page' : undefined}
                   title={displayTitle}
-                  className="flex-1 min-w-0 h-full pl-1.5 pr-7 md:pr-1.5 md:group-hover:pr-7 md:group-focus-within:pr-7 md:group-has-[[data-state=open]]:pr-7 text-left truncate rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ai cursor-pointer"
+                  className="flex-1 min-w-0 h-full pl-1.5 pr-7 md:pr-1.5 md:group-hover:pr-7 md:group-focus-within:pr-7 md:group-has-[[data-state=open]]:pr-7 text-left truncate rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                 >
                   {displayTitle}
                 </button>
@@ -172,14 +189,22 @@ export function SessionHistoryList({
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="size-6 relative before:absolute before:-inset-2 md:before:hidden rounded-md hover:bg-background/80 hover:text-foreground text-muted-foreground flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                        className="size-6 relative before:absolute before:-inset-2 md:before:hidden rounded-md hover:bg-background/80 hover:text-foreground text-muted-foreground flex items-center justify-center cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         title={`More actions for ${displayTitle}`}
                         aria-label={`More actions for ${displayTitle}`}
                       >
                         <MoreVertical className="size-3.5 shrink-0" aria-hidden="true" />
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-36 p-1">
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-36 p-1"
+                      onCloseAutoFocus={(e) => {
+                        if (editingId === chat.id) {
+                          e.preventDefault();
+                        }
+                      }}
+                    >
                       <DropdownMenuItem
                         onClick={() => handleStartRename(chat)}
                         className="flex items-center gap-2 px-2.5 py-1.5 text-12 rounded-sm cursor-pointer"
@@ -188,7 +213,7 @@ export function SessionHistoryList({
                         <span>Rename</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        onClick={() => void handleDelete(chat.id)}
+                        onClick={() => setDeleteTarget(chat)}
                         className="flex items-center gap-2 px-2.5 py-1.5 text-12 rounded-sm text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
@@ -202,6 +227,50 @@ export function SessionHistoryList({
           </div>
         );
       })}
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-15 font-semibold">
+              Delete chat?
+            </DialogTitle>
+            <DialogDescription className="text-13 text-muted-foreground">
+              This will permanently delete{' '}
+              <span className="font-medium text-foreground">
+                {deleteTarget?.title || 'Untitled chat'}
+              </span>{' '}
+              and its messages. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => setDeleteTarget(null)}
+              className="h-8 text-12 rounded-md cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => void handleConfirmDelete()}
+              className="h-8 text-12 rounded-md cursor-pointer"
+            >
+              {isDeleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

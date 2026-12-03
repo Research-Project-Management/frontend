@@ -16,7 +16,7 @@
 
 import React, { useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { FileCode, Users } from 'lucide-react';
+import { FileCode } from 'lucide-react';
 
 import {
   Tooltip,
@@ -246,10 +246,9 @@ export function CollaboratorAvatarStack({
             className="w-72 max-w-[90vw] p-3 space-y-2 text-xs shadow-overlay border-border"
           >
             <div className="flex items-center justify-between pb-1.5 border-b border-border">
-              <div className="flex items-center gap-1.5 font-medium text-foreground">
-                <Users className="size-3.5 text-foreground" />
-                <span>Active Collaborators ({collaborators.length})</span>
-              </div>
+              <span className="font-medium text-foreground">
+                Active Collaborators ({collaborators.length})
+              </span>
             </div>
 
             <div className="max-h-60 overflow-y-auto space-y-1 pr-1">

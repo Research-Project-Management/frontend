@@ -396,19 +396,23 @@ export class AiCoordinator {
     });
 
     const resolveTargetEngine = (cmdFileId?: string): IEditorEngine | null => {
-      const targetFileId =
-        cmdFileId || resolveEditorScopeFromState(usePageStore.getState()).activeFileId;
+      const activeFileId = resolveEditorScopeFromState(usePageStore.getState()).activeFileId;
+      if (cmdFileId && cmdFileId !== activeFileId) {
+        // Explicit target file differs from active file: never silently corrupt the active editor.
+        return getEditorEngineForFile(cmdFileId);
+      }
+      const targetFileId = cmdFileId || activeFileId;
       return (targetFileId ? getEditorEngineForFile(targetFileId) : null) ?? getActiveEditorEngine();
     };
 
     editorCommandBus.subscribe('ai:propose-diff', (cmd) => {
-      resolveTargetEngine((cmd as { fileId?: string }).fileId)?.proposeDiff?.(cmd.proposal);
+      resolveTargetEngine(cmd.fileId)?.proposeDiff?.(cmd.proposal);
     });
     editorCommandBus.subscribe('ai:accept-diff', (cmd) => {
-      resolveTargetEngine((cmd as { fileId?: string }).fileId)?.acceptDiff?.(cmd.diffId);
+      resolveTargetEngine(cmd.fileId)?.acceptDiff?.(cmd.diffId);
     });
     editorCommandBus.subscribe('ai:reject-diff', (cmd) => {
-      resolveTargetEngine((cmd as { fileId?: string }).fileId)?.rejectDiff?.(cmd.diffId);
+      resolveTargetEngine(cmd.fileId)?.rejectDiff?.(cmd.diffId);
     });
     editorCommandBus.subscribe('ai:diff-resolved', (cmd) => {
       if (cmd.action === 'accept') {

@@ -13,6 +13,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { cn } from '@/shared/lib/utils';
 import { loadCollectionSources } from '../../context/library';
 import type { ContextTab, SourceEntry } from '../../context/source.port';
@@ -33,55 +34,18 @@ import { useAiThread } from '../../engine/use-thread';
 import type { HitlDecision } from '../../types/message';
 import { Composer } from '../composer/Composer';
 import { ContextPicker } from '../context/ContextPicker';
+import {
+  ClarificationCard,
+  findActiveClarification,
+} from '../parts/ClarificationCard';
 import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts } from '../parts/MessageParts';
 import { StreamErrorCard } from '../parts/StreamErrorCard';
-
-const PERSONAL_SUGGESTIONS = [
-  {
-    id: 'p1',
-    text: 'Search my personal Library and compare methods across saved papers',
-  },
-  {
-    id: 'p2',
-    text: 'Outline a LaTeX literature review draft from my saved papers',
-  },
-  {
-    id: 'p3',
-    text: 'Design an experiment protocol with datasets, baselines, and metrics',
-  },
-  {
-    id: 'p4',
-    text: 'Review my upcoming tasks and priorities across my projects',
-  },
-];
-
-const WORKSPACE_SUGGESTIONS = [
-  {
-    id: '1',
-    text: 'Audit project progress, overdue work items, and workload balance',
-  },
-  {
-    id: '2',
-    text: 'Compare methods and key findings across papers in this Library',
-  },
-  {
-    id: '3',
-    text: 'Summarize experiment baselines, datasets, and metrics into a LaTeX table',
-  },
-  {
-    id: '4',
-    text: 'Create a structured LaTeX paper draft with citations from saved sources',
-  },
-];
-
-function EmptyConversation() {
-  return (
-    <div className="h-full flex flex-col items-center justify-center text-center px-4">
-      <CompanionHero />
-    </div>
-  );
-}
+import {
+  EmptyConversation,
+  PERSONAL_SUGGESTIONS,
+  WORKSPACE_SUGGESTIONS,
+} from './chat-page.constants';
 
 export function ChatPage() {
   const { chatId: routeChatId } = useParams<{ chatId?: string }>();
@@ -158,6 +122,48 @@ export function ChatPage() {
     }
   }, [workspaceSpaceKey, handleSessionReset]);
 
+  useEffect(() => {
+    if (!effectiveChatId || thread.isLoadingHistory || thread.messages.length === 0) {
+      return;
+    }
+    const targetSpaceId = thread.spaceId ?? null;
+    if (targetSpaceId === workspaceSpaceId) return;
+
+    prevWorkspaceSpaceKeyRef.current = toCompanionSpaceKey(targetSpaceId);
+    const spaceStore = useSpaceStore.getState();
+    if (targetSpaceId) {
+      spaceStore.setProjectSpace({ id: targetSpaceId });
+    } else {
+      spaceStore.setPersonalSpace();
+    }
+  }, [
+    effectiveChatId,
+    thread.isLoadingHistory,
+    thread.messages.length,
+    thread.spaceId,
+    workspaceSpaceId,
+  ]);
+
+  const turnCtx = useTurnContext({ spaceId: effectiveSpaceId });
+
+  const handleRestoreAttachments = useCallback(
+    (attachments: readonly { id: string; name: string; size?: number; sourceType?: string }[]) => {
+      turnCtx.addSources(
+        attachments.map((a) => ({
+          id: a.id,
+          name: a.name,
+          size: a.size,
+          enabled: true,
+          sourceType:
+            a.sourceType === 'library' || a.sourceType === 'paper'
+              ? a.sourceType
+              : 'upload',
+        })),
+      );
+    },
+    [turnCtx],
+  );
+
   const handleUndoMessage = useUndoToMessage({
     messages: thread.messages,
     chatId: effectiveChatId,
@@ -166,9 +172,8 @@ export function ChatPage() {
     resetThread: thread.reset,
     onSessionReset: handleSessionReset,
     onRestorePrompt: handleRestorePrompt,
+    onRestoreAttachments: handleRestoreAttachments,
   });
-
-  const turnCtx = useTurnContext({ spaceId: effectiveSpaceId });
 
   // Preload collection papers when ?collectionId= is passed
   const preloadedCollectionRef = useRef<string | null>(null);
@@ -309,6 +314,11 @@ export function ChatPage() {
     [turnCtx.sources],
   );
 
+  const activeClarification = useMemo(
+    () => findActiveClarification(thread.messages),
+    [thread.messages],
+  );
+
   const lastMessage = thread.messages[thread.messages.length - 1];
   const isWaitingFirstChunk =
     thread.isStreaming && (!lastMessage || lastMessage.role === 'user');
@@ -324,79 +334,81 @@ export function ChatPage() {
       <>
         <div
           className={cn(
-            'h-full flex flex-col items-center justify-center overflow-y-auto px-4 pb-8',
-            !isSidebarOpen ? 'pt-12 lg:pt-8' : 'pt-8',
+            'h-full flex flex-col items-center overflow-y-auto px-4',
+            !isSidebarOpen ? 'pt-12 lg:pt-0' : '',
           )}
         >
-          <CompanionHero
-            size="welcome"
-            active={isComposerFocused}
-            className="mb-3.5"
-          />
+          <div className="w-full max-w-2xl flex-1 flex flex-col items-center justify-center py-8">
+            <div className="flex flex-col items-center gap-3 mb-7">
+              <CompanionHero size="welcome" active={isComposerFocused} />
+              <h1 className="text-24 font-semibold tracking-tight text-foreground text-center">
+                What can I do for you?
+              </h1>
+            </div>
 
-          <h1 className="text-24 sm:text-28 font-semibold tracking-tight text-foreground text-center mb-6">
-            What can I do for you?
-          </h1>
+            <div
+              className="w-full"
+              onFocusCapture={() => setIsComposerFocused(true)}
+              onBlurCapture={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setIsComposerFocused(false);
+                }
+              }}
+            >
+              <Composer
+                variant="workspace"
+                placeholder="Ask about your project, library papers, or drafts…"
+                initialValue={promptToFill}
+                draftRevision={draftRevision}
+                sources={turnCtx.sources}
+                uploadingFiles={turnCtx.uploadingFiles}
+                isUploading={turnCtx.isUploading}
+                onUploadFiles={turnCtx.uploadFiles}
+                onRemoveSource={turnCtx.removeSource}
+                onToggleSource={turnCtx.toggleSource}
+                onOpenPicker={setPickerTab}
+                webSearchEnabled={turnCtx.webSearchEnabled}
+                webSearchSites={turnCtx.webSearchSites}
+                onWebSearchChange={turnCtx.setWebSearchEnabled}
+                onWebSearchSitesChange={turnCtx.setWebSearchSites}
+                isStreaming={thread.isStreaming}
+                onSend={sendMessage}
+                onStop={() => void thread.stop()}
+                className="max-w-2xl"
+              />
+            </div>
 
-          <div
-            className="w-full max-w-2xl"
-            onFocusCapture={() => setIsComposerFocused(true)}
-            onBlurCapture={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                setIsComposerFocused(false);
-              }
-            }}
-          >
-            <Composer
-              variant="workspace"
-              placeholder="Ask about your project, library papers, or drafts…"
-              initialValue={promptToFill}
-              draftRevision={draftRevision}
-              sources={turnCtx.sources}
-              uploadingFiles={turnCtx.uploadingFiles}
-              isUploading={turnCtx.isUploading}
-              onUploadFiles={turnCtx.uploadFiles}
-              onRemoveSource={turnCtx.removeSource}
-              onToggleSource={turnCtx.toggleSource}
-              onOpenPicker={setPickerTab}
-              webSearchEnabled={turnCtx.webSearchEnabled}
-              webSearchSites={turnCtx.webSearchSites}
-              onWebSearchChange={turnCtx.setWebSearchEnabled}
-              onWebSearchSitesChange={turnCtx.setWebSearchSites}
-              isStreaming={thread.isStreaming}
-              onSend={sendMessage}
-              onStop={() => void thread.stop()}
-              className="max-w-2xl"
-            />
-          </div>
-
-          <div className="w-full max-w-2xl mt-6">
-            <p className="text-11 font-medium text-muted-foreground mb-3 select-none">
-              Suggestions
-            </p>
-            <div className="space-y-0.5">
-              {(workspaceSpaceId
-                ? WORKSPACE_SUGGESTIONS
-                : PERSONAL_SUGGESTIONS
-              ).map((item, idx, list) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => void sendMessage(item.text)}
-                  className={cn(
-                    'w-full flex items-start gap-2.5 py-2.5 px-2 -mx-2 rounded-md text-left text-13 leading-5 text-foreground hover:bg-muted transition-colors cursor-pointer',
-                    idx !== list.length - 1 &&
-                      'border-b border-border/40',
-                  )}
-                >
-                  <CornerDownRight className="size-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <span className="leading-snug">{item.text}</span>
-                </button>
-              ))}
+            <div className="w-full mt-7">
+              <p className="px-4 text-11 font-medium text-muted-foreground mb-2 select-none">
+                Suggestions
+              </p>
+              <div className="flex flex-col">
+                {(workspaceSpaceId
+                  ? WORKSPACE_SUGGESTIONS
+                  : PERSONAL_SUGGESTIONS
+                ).map((item, idx, list) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => void sendMessage(item.text)}
+                    className={cn(
+                      'group w-full flex items-start gap-3 px-4 py-2.5 rounded-md text-left text-13 leading-5 text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      idx !== list.length - 1 &&
+                        'border-b border-border/40 rounded-b-none hover:rounded-b-md',
+                    )}
+                  >
+                    <CornerDownRight
+                      className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0 mt-[3px] transition-colors"
+                      aria-hidden="true"
+                    />
+                    <span className="leading-5">{item.text}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          <p className="text-11 text-muted-foreground text-center select-none mt-12">
+          <p className="shrink-0 py-4 text-11 text-muted-foreground text-center select-none">
             Flux AI can make mistakes. Verify citations and key claims.
           </p>
         </div>
@@ -426,7 +438,7 @@ export function ChatPage() {
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
-                  className="size-2 rounded-full bg-ai/40 animate-typing-dot motion-reduce:animate-none"
+                  className="size-2 rounded-full bg-muted-foreground/40 animate-typing-dot motion-reduce:animate-none"
                   style={{ animationDelay: `${i * 0.2}s` }}
                 />
               ))}
@@ -460,6 +472,7 @@ export function ChatPage() {
                       : undefined
                   }
                   onResumeHitl={handleResumeHitl}
+                  dockActiveClarification={Boolean(activeClarification)}
                 />
               );
             })}
@@ -467,7 +480,7 @@ export function ChatPage() {
             {isWaitingFirstChunk && (
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-panel/70 border border-border">
-                  <Loader2 className="size-3.5 animate-spin text-ai shrink-0" />
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
                   <span className="text-xs text-muted-foreground">
                     Thinking…
                   </span>
@@ -500,6 +513,17 @@ export function ChatPage() {
           >
             <ArrowDown className="size-4 shrink-0" />
           </button>
+        )}
+
+        {activeClarification && (
+          <div className="max-w-3xl mx-auto mb-2.5">
+            <ClarificationCard
+              interruptId={activeClarification.interruptId}
+              questions={activeClarification.questions}
+              status={activeClarification.status}
+              onResume={handleResumeHitl}
+            />
+          </div>
         )}
 
         <Composer

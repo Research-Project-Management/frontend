@@ -83,12 +83,9 @@ export function UploadConflictDialog({
                   <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   <div className="flex-1 min-w-0">
                     {folderPath && (
-                      <div className="flex items-center gap-1 min-w-0">
-                        <Folder className="size-3 text-muted-foreground shrink-0" />
-                        <span className="text-xs text-muted-foreground truncate">
-                          {folderPath}
-                        </span>
-                      </div>
+                      <span className="text-xs text-muted-foreground truncate block">
+                        {folderPath}/
+                      </span>
                     )}
                     <span className="text-xs text-foreground truncate block">
                       {item.file.name}

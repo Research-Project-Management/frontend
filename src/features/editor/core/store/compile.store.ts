@@ -158,6 +158,20 @@ class DirtyContentReadThroughMap extends Map<string, string> {
       callbackfn.call(thisArg, model.content, model.fileId, this);
     }
   }
+  override set(key: string, value: string): this {
+    lruDocumentCache.updateContent(key, value, true);
+    return this;
+  }
+  override delete(key: string): boolean {
+    const had = lruDocumentCache.isDirty(key);
+    if (had) lruDocumentCache.markClean(key);
+    return had;
+  }
+  override clear(): void {
+    for (const id of lruDocumentCache.getDirtyFileIds()) {
+      lruDocumentCache.markClean(id);
+    }
+  }
   override [Symbol.iterator](): MapIterator<[string, string]> {
     return this.entries();
   }
@@ -468,6 +482,16 @@ const EMPTY_FILTERED_DIAGNOSTICS: FilteredCompileDiagnosticsResult = {
   totalVisible: 0,
 };
 
+const parsedDiagnosticsCache = new WeakMap<readonly CompilerDiagnostic[], ParsedLog>();
+
+function getCachedParsedDiagnostics(diagnostics: readonly CompilerDiagnostic[]): ParsedLog {
+  const cached = parsedDiagnosticsCache.get(diagnostics);
+  if (cached) return cached;
+  const parsed = diagnosticsToParsedLog(diagnostics as CompilerDiagnostic[]);
+  parsedDiagnosticsCache.set(diagnostics, parsed);
+  return parsed;
+}
+
 export function selectFilteredCompileDiagnostics(
   report: CompileReport | null | undefined,
   filterSettings: CompileFilterSettings = {},
@@ -475,7 +499,7 @@ export function selectFilteredCompileDiagnostics(
 ): FilteredCompileDiagnosticsResult {
   const baseParsed: ParsedLog | null =
     report && report.diagnostics.length > 0
-      ? diagnosticsToParsedLog(report.diagnostics)
+      ? getCachedParsedDiagnostics(report.diagnostics)
       : fallbackParsedLog ?? null;
 
   if (!baseParsed) return EMPTY_FILTERED_DIAGNOSTICS;

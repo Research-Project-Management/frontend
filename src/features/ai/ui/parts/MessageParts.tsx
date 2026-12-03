@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -16,95 +16,21 @@ import type {
   FluxMessage,
   HitlDecision,
   MessagePart,
-  SourceItem,
 } from '../../types/message';
 import {
   buildCitationCatalog,
   parseCitationHref,
   preprocessCitationMarkdown,
 } from './citations';
+import { groupPartsChronologically } from './group-message-parts';
 import { HitlApprovalPart } from './HitlApprovalPart';
 import { InlineCitation } from './InlineCitation';
 import { SourcesPart } from './SourcesPart';
 import { ThinkingPart } from './ThinkingPart';
 import { TodoPart } from './TodoPart';
-import { ToolTraceGroup, type TracePartData } from './ToolPart';
+import { ToolTraceGroup } from './ToolPart';
 import { UserMessageBubble } from './UserMessageBubble';
 import { WidgetsPart } from './WidgetsPart';
-
-type RenderSegment =
-  | { kind: 'trace'; items: TracePartData[] }
-  | { kind: 'part'; part: MessagePart };
-
-function groupPartsChronologically(
-  parts: readonly MessagePart[],
-): RenderSegment[] {
-  const segments: RenderSegment[] = [];
-  let traceBuffer: TracePartData[] = [];
-  let deferredWidgets: MessagePart[] = [];
-  const collectedSources: SourceItem[] = [];
-
-  const hasPatches = parts.some(
-    (p) =>
-      p.type === 'widgets' &&
-      p.widgets.some(
-        (w) => w.type === 'editor_patches' && (w.patches?.length ?? 0) > 0,
-      ),
-  );
-
-  const flushTraceAndWidgets = () => {
-    if (traceBuffer.length > 0) {
-      segments.push({ kind: 'trace', items: traceBuffer });
-      traceBuffer = [];
-    }
-    if (deferredWidgets.length > 0) {
-      for (const w of deferredWidgets) {
-        segments.push({ kind: 'part', part: w });
-      }
-      deferredWidgets = [];
-    }
-  };
-
-  for (const part of parts) {
-    if (part.type === 'sources') {
-      collectedSources.push(...part.sources);
-      continue;
-    }
-    if (part.type === 'tool' || part.type === 'agent-handoff') {
-      if (
-        hasPatches &&
-        part.type === 'tool' &&
-        part.toolName === 'propose_edit'
-      ) {
-        continue;
-      }
-      traceBuffer.push(part);
-    } else if (part.type === 'widgets' && traceBuffer.length > 0) {
-      deferredWidgets.push(part);
-    } else {
-      flushTraceAndWidgets();
-      segments.push({ kind: 'part', part });
-    }
-  }
-  flushTraceAndWidgets();
-
-  if (collectedSources.length > 0) {
-    const sourcesSegment: RenderSegment = {
-      kind: 'part',
-      part: { type: 'sources', sources: collectedSources },
-    };
-    const firstTextIdx = segments.findIndex(
-      (s) => s.kind === 'part' && s.part.type === 'text',
-    );
-    if (firstTextIdx !== -1) {
-      segments.splice(firstTextIdx, 0, sourcesSegment);
-    } else {
-      segments.push(sourcesSegment);
-    }
-  }
-
-  return segments;
-}
 
 export interface MessageCodeActions {
   hasSelection?: boolean;
@@ -136,6 +62,81 @@ function extractReactText(node: React.ReactNode): string {
   return '';
 }
 
+const LATEX_TOKEN_RE = /(\\[a-zA-Z@]+|\\[%$&#_{}]|(?<!\\)%[^\n]*|\$[^$\n]+\$)/g;
+const GENERIC_CODE_TOKEN_RE = /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/g;
+const LATEX_LANGS = new Set(['latex', 'tex', 'bibtex', 'bib']);
+const CODE_HIGHLIGHT_LANGS = new Set([
+  'python',
+  'py',
+  'ts',
+  'tsx',
+  'typescript',
+  'js',
+  'jsx',
+  'javascript',
+  'json',
+  'bash',
+  'sh',
+  'shell',
+  'sql',
+]);
+
+function renderHighlightedCode(code: string, lang: string): React.ReactNode {
+  if (LATEX_LANGS.has(lang)) {
+    return code.split(LATEX_TOKEN_RE).map((part, idx) => {
+      if (!part) return null;
+      if (part.startsWith('%')) {
+        return (
+          <span key={idx} className="text-muted-foreground italic">
+            {part}
+          </span>
+        );
+      }
+      if (part.startsWith('\\')) {
+        return (
+          <span key={idx} className="text-ai font-medium">
+            {part}
+          </span>
+        );
+      }
+      if (part.startsWith('$') && part.endsWith('$')) {
+        return (
+          <span key={idx} className="text-primary">
+            {part}
+          </span>
+        );
+      }
+      return part;
+    });
+  }
+
+  if (CODE_HIGHLIGHT_LANGS.has(lang)) {
+    return code.split(GENERIC_CODE_TOKEN_RE).map((part, idx) => {
+      if (!part) return null;
+      if (part.startsWith('//') || part.startsWith('#')) {
+        return (
+          <span key={idx} className="text-muted-foreground italic">
+            {part}
+          </span>
+        );
+      }
+      if (
+        (part.startsWith('"') && part.endsWith('"')) ||
+        (part.startsWith("'") && part.endsWith("'"))
+      ) {
+        return (
+          <span key={idx} className="text-success">
+            {part}
+          </span>
+        );
+      }
+      return part;
+    });
+  }
+
+  return code;
+}
+
 export interface MessagePartsProps {
   message: FluxMessage;
   isStreaming?: boolean;
@@ -145,6 +146,7 @@ export interface MessagePartsProps {
     revertWorkspaceChanges?: boolean,
   ) => Promise<boolean | void> | void;
   onResumeHitl?: (decisions: HitlDecision[]) => void | Promise<void>;
+  dockActiveClarification?: boolean;
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
   codeActions?: MessageCodeActions;
 }
@@ -156,6 +158,7 @@ export const MessageParts = memo(function MessageParts({
   affectedMutationCount = 0,
   onUndoMessage,
   onResumeHitl,
+  dockActiveClarification = false,
   onReviewEditorPatch,
   codeActions,
 }: MessagePartsProps) {
@@ -223,6 +226,25 @@ export const MessageParts = memo(function MessageParts({
     [effectiveParts],
   );
 
+  const [localCopiedBlockId, setLocalCopiedBlockId] = useState<string | null>(null);
+
+  const handleCopyCodeBlock = useCallback(
+    (code: string, blockId: string) => {
+      if (codeActions?.onCopyCode) {
+        codeActions.onCopyCode(code, blockId);
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        void navigator.clipboard.writeText(code);
+        setLocalCopiedBlockId(blockId);
+        setTimeout(() => {
+          setLocalCopiedBlockId((prev) => (prev === blockId ? null : prev));
+        }, 1500);
+      }
+    },
+    [codeActions],
+  );
+
   const citationMarkdownComponents = useMemo<Partial<Components>>(() => {
     const components: Partial<Components> = {
       a({ href, children }) {
@@ -248,10 +270,7 @@ export const MessageParts = memo(function MessageParts({
           </a>
         );
       },
-    };
-
-    if (codeActions) {
-      components.pre = ({ children }) => {
+      pre({ children }) {
         const childNodes = React.Children.toArray(children);
         const firstElement = childNodes.find((child): child is React.ReactElement =>
           React.isValidElement(child),
@@ -261,7 +280,9 @@ export const MessageParts = memo(function MessageParts({
           : undefined;
         const match = /language-([\w-]+)/.exec(codeProps?.className || '');
         const lang = (match ? match[1] : 'text').toLowerCase();
-        const codeString = extractReactText(codeProps?.children ?? children).replace(/\n$/, '');
+        const codeString = extractReactText(codeProps?.children ?? children)
+          .replace(/\n$/, '')
+          .replace(/\s*\[\[?cite:\d+\]?\]/g, '');
 
         if (lang === 'diff' || lang === 'patch') {
           return (
@@ -272,46 +293,47 @@ export const MessageParts = memo(function MessageParts({
         }
 
         const blockId = `${lang}-${codeString.slice(0, 16)}`;
-        const isCopied = codeActions.copiedBlockId === blockId;
+        const isCopied = codeActions
+          ? codeActions.copiedBlockId === blockId
+          : localCopiedBlockId === blockId;
         const canReviewInEditor =
+          Boolean(codeActions) &&
           !hasStructuredPatches &&
           EDITOR_SNIPPET_LANGS.has(lang) &&
-          Boolean(codeActions.onProposeDiff || codeActions.onInsertAtCursor);
-        const reviewActionLabel = codeActions.hasSelection
+          Boolean(codeActions?.onProposeDiff || codeActions?.onInsertAtCursor);
+        const reviewActionLabel = codeActions?.hasSelection
           ? 'Replace Selection'
           : 'Review in Editor';
 
         return (
-          <div className="my-2 overflow-hidden rounded-md border border-border bg-card text-foreground not-prose select-text">
-            <div className="flex items-center justify-between border-b border-border bg-muted/40 px-2.5 py-1 text-11 select-none">
+          <div className="my-2 max-w-full overflow-hidden rounded-md border border-border bg-card text-foreground not-prose select-text">
+            <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-1.5 text-11 select-none">
               <span className="font-mono text-11 text-muted-foreground">{lang}</span>
               <div className="flex items-center gap-1">
-                {codeActions.onCopyCode && (
-                  <button
-                    type="button"
-                    onClick={() => codeActions.onCopyCode?.(codeString, blockId)}
-                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                    title={isCopied ? 'Copied snippet' : 'Copy snippet'}
-                    aria-label={isCopied ? 'Copied snippet' : 'Copy snippet'}
-                  >
-                    {isCopied ? (
-                      <Check className="size-3 text-success" aria-hidden="true" />
-                    ) : (
-                      <Copy className="size-3" aria-hidden="true" />
-                    )}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleCopyCodeBlock(codeString, blockId)}
+                  className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                  title={isCopied ? 'Copied' : 'Copy'}
+                  aria-label={isCopied ? 'Copied' : 'Copy'}
+                >
+                  {isCopied ? (
+                    <Check className="size-3 text-success" aria-hidden="true" />
+                  ) : (
+                    <Copy className="size-3" aria-hidden="true" />
+                  )}
+                </button>
                 {canReviewInEditor && (
                   <button
                     type="button"
                     onClick={() => {
-                      if (codeActions.onProposeDiff) {
+                      if (codeActions?.onProposeDiff) {
                         codeActions.onProposeDiff(codeString);
                       } else {
-                        codeActions.onInsertAtCursor?.(codeString);
+                        codeActions?.onInsertAtCursor?.(codeString);
                       }
                     }}
-                    className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-11 font-medium text-ai bg-ai/10 hover:bg-ai/15 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
                     title="Preview edit in editor (Tab to accept, Esc to reject)"
                   >
                     <GitCompare className="size-3" aria-hidden="true" />
@@ -322,17 +344,24 @@ export const MessageParts = memo(function MessageParts({
             </div>
             <pre
               data-code-body=""
-              className="m-0 overflow-x-auto border-0 bg-transparent p-2.5 font-mono text-12 leading-relaxed text-foreground whitespace-pre-wrap break-words"
+              className="m-0 max-w-full overflow-x-auto border-0 bg-transparent p-3 font-mono text-12 leading-relaxed text-foreground whitespace-pre"
             >
-              <code>{codeString}</code>
+              <code>{renderHighlightedCode(codeString, lang)}</code>
             </pre>
           </div>
         );
-      };
-    }
+      },
+    };
 
     return components;
-  }, [citationCatalog, isStreaming, codeActions, hasStructuredPatches]);
+  }, [
+    citationCatalog,
+    isStreaming,
+    codeActions,
+    hasStructuredPatches,
+    localCopiedBlockId,
+    handleCopyCodeBlock,
+  ]);
 
   const segments = useMemo(
     () => groupPartsChronologically(effectiveParts),
@@ -364,7 +393,7 @@ export const MessageParts = memo(function MessageParts({
       >
         <div className="w-full text-11 text-muted-foreground flex items-center gap-1.5 py-1">
           <Loader2
-            className="size-3 animate-spin motion-reduce:animate-none text-ai shrink-0"
+            className="size-3 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0"
             aria-hidden="true"
           />
           <span>Thinking…</span>
@@ -417,7 +446,7 @@ export const MessageParts = memo(function MessageParts({
                   key={`text-${idx}`}
                   className={cn(
                     compact
-                      ? 'prose prose-sm dark:prose-invert min-w-0 max-w-full overflow-x-hidden text-13 space-y-2 break-words select-text [&>p]:leading-relaxed [&>ul]:pl-4 [&>ol]:pl-4 [&_code]:font-mono [&_code]:text-11 [&_pre:not([data-code-body])]:p-2.5 [&_pre:not([data-code-body])]:rounded-md [&_pre:not([data-code-body])]:bg-background/80 [&_pre:not([data-code-body])]:border [&_pre:not([data-code-body])]:border-border'
+                      ? 'min-w-0 max-w-full overflow-x-hidden text-13 space-y-2 break-words select-text [&>p]:leading-relaxed [&>ul]:pl-4 [&>ol]:pl-4 [&_code]:font-mono [&_code]:text-11 [&_pre:not([data-code-body])]:p-2.5 [&_pre:not([data-code-body])]:rounded-md [&_pre:not([data-code-body])]:bg-background/80 [&_pre:not([data-code-body])]:border [&_pre:not([data-code-body])]:border-border'
                       : 'min-w-0 max-w-full overflow-x-hidden space-y-2.5 break-words select-text',
                   )}
                 >
@@ -430,7 +459,7 @@ export const MessageParts = memo(function MessageParts({
                   )}
                   {part.streaming && isStreaming && (
                     <span
-                      className="inline-block w-1.5 h-3.5 bg-ai ml-0.5 animate-pulse motion-reduce:animate-none align-text-bottom"
+                      className="inline-block w-1.5 h-3.5 bg-foreground/70 ml-0.5 animate-pulse motion-reduce:animate-none align-text-bottom"
                       aria-hidden="true"
                     />
                   )}
@@ -444,6 +473,7 @@ export const MessageParts = memo(function MessageParts({
                   part={part}
                   onResume={onResumeHitl}
                   compact={compact}
+                  dockActiveClarification={dockActiveClarification}
                 />
               );
 
@@ -482,7 +512,8 @@ export const MessageParts = memo(function MessageParts({
         {!isStreaming &&
           message.stopReason &&
           message.stopReason !== 'completed' &&
-          message.stopReason !== 'interrupted' && (
+          message.stopReason !== 'interrupted' &&
+          !(message.stopReason === 'error' && !message.content.trim()) && (
             <div
               role="status"
               className={cn(

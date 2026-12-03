@@ -21,7 +21,7 @@ import {
   History,
   PanelLeft,
   Home,
-  ExternalLink,
+  Minimize2,
 } from 'lucide-react';
 
 import { Menubar } from "@/shared/components/ui/menubar";
@@ -43,6 +43,7 @@ import ProjectTitleDropdown from './topbar/ProjectTitleDropdown';
 import CollaboratorAvatarStack from './topbar/CollaboratorAvatarStack';
 
 import { editorCommandBus } from '../bus/command-bus';
+import { buildBackToPagesHref } from '../coordinator/editor-scope';
 import { sessionCoordinator } from '../coordinator/session.coordinator';
 import { useSettingsStore } from '../store/settings.store';
 import { useWorkspaceStore } from '../store/workspace.store';
@@ -50,10 +51,7 @@ import { useWorkspaceStore } from '../store/workspace.store';
 export function Topbar() {
   const params = useParams<{ projectId?: string; pageId?: string }>();
   const routeProjectId = params?.projectId as string | undefined;
-  const isPersonalPage = !routeProjectId || routeProjectId === 'personal';
-  const homeHref = isPersonalPage
-    ? '/pages'
-    : `/projects/${routeProjectId}/pages`;
+  const homeHref = buildBackToPagesHref(routeProjectId);
 
   const isHistoryOpen = useSettingsStore((s) => s.isHistoryOpen);
 
@@ -67,10 +65,10 @@ export function Topbar() {
   return (
       <nav
         aria-label="Editor toolbar"
-        className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] h-10 items-center gap-2 px-2.5 py-0.5 bg-background border-b border-border shrink-0 z-30 select-none"
+        className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] h-10 items-center gap-2 px-2.5 py-0.5 bg-background border-b border-border shrink-0 z-30 select-none"
       >
         {/* ── Left: Back / Logo, Full Menubar ── */}
-        <div className="flex items-center min-w-0 shrink-0 gap-1">
+        <div className="col-start-1 flex items-center min-w-0 justify-self-start gap-1">
           {/* Mobile sidebar drawer trigger */}
           <button
             type="button"
@@ -119,8 +117,8 @@ export function Topbar() {
           </Menubar>
         </div>
 
-        {/* ── Center: Project Title Dropdown (in-flow below xl: so it never collides with Menubar or History) ── */}
-        <div className="min-w-0 flex items-center justify-center xl:col-start-2 xl:absolute xl:left-1/2 xl:top-1/2 xl:-translate-x-1/2 xl:-translate-y-1/2 xl:max-w-[420px] pointer-events-auto">
+        {/* ── Center: Project Title Dropdown (true horizontal center via 1fr / auto / 1fr grid) ── */}
+        <div className="col-start-2 min-w-0 max-w-[420px] flex items-center justify-center justify-self-center pointer-events-auto">
           <ProjectTitleDropdown />
         </div>
 
@@ -155,7 +153,7 @@ export function Topbar() {
                   aria-label="Re-attach PDF to editor"
                   className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
                 >
-                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Minimize2 className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="hidden md:inline">Re-attach PDF</span>
                 </button>
               </TooltipTrigger>

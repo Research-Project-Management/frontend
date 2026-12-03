@@ -8,8 +8,10 @@ import {
   FilePlus,
   FileText,
   FolderKanban,
+  ListChecks,
   ListTodo,
   MessageSquare,
+  MessageSquarePlus,
   Pencil,
   Plus,
   Search,
@@ -399,6 +401,24 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: Search,
     category: 'read',
   },
+  ask_user_question: {
+    label: 'Asking for clarification',
+    doneLabel: 'Clarified',
+    icon: MessageSquarePlus,
+    category: 'analyze',
+  },
+  exit_plan_mode: {
+    label: 'Submitting plan for review',
+    doneLabel: 'Plan reviewed',
+    icon: ListChecks,
+    category: 'analyze',
+  },
+  todo_write: {
+    label: 'Updating task checklist',
+    doneLabel: 'Updated task checklist',
+    icon: ListChecks,
+    category: 'update',
+  },
 };
 
 export const CATEGORY_SURFACE: Record<ToolCategory, string> = {
@@ -406,7 +426,7 @@ export const CATEGORY_SURFACE: Record<ToolCategory, string> = {
   create: 'bg-success/10 text-success',
   update: 'bg-warning/10 text-warning',
   delete: 'bg-destructive/10 text-destructive',
-  analyze: 'bg-ai/10 text-ai',
+  analyze: 'bg-muted text-foreground',
 };
 
 export function getToolMeta(toolName: string): ToolMeta {

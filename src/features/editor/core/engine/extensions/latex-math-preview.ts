@@ -81,6 +81,7 @@ function detectMathAtPosition(lineText: string, col: number): MathMatchResult | 
 export const latexMathHoverTooltip = hoverTooltip((view, pos): Tooltip | null => {
   const doc = view.state.doc;
   const line = doc.lineAt(pos);
+  if (line.length > 4000) return null;
   const col = pos - line.from;
   const match = detectMathAtPosition(line.text, col);
 
@@ -93,43 +94,54 @@ export const latexMathHoverTooltip = hoverTooltip((view, pos): Tooltip | null =>
     );
   }
 
-  // Multiline environment fallback (equation, align, gather, etc.)
-  const MATH_ENVS = ['equation', 'equation*', 'align', 'align*', 'gather', 'gather*', 'multline', 'multline*', 'matrix', 'pmatrix', 'bmatrix'];
+  // Multiline environment fallback (single-pass backward scan instead of 11x nested scans)
+  const MATH_ENV_RE =
+    /\\(begin|end)\{(equation\*?|align\*?|gather\*?|multline\*?|matrix|pmatrix|bmatrix)\}/g;
   const maxScan = 35;
   const startLine = Math.max(1, line.number - maxScan);
   const endLine = Math.min(doc.lines, line.number + maxScan);
 
-  for (const env of MATH_ENVS) {
-    const beginTag = `\\begin{${env}}`;
-    const endTag = `\\end{${env}}`;
-    let beginPos = -1;
-    let endPos = -1;
+  let matchedEnv: string | null = null;
+  let beginPos = -1;
+  const closedEnvs = new Set<string>();
 
-    for (let l = line.number; l >= startLine; l--) {
-      const text = doc.line(l).text;
-      const idx = text.indexOf(beginTag);
-      if (idx !== -1) {
-        beginPos = doc.line(l).from + idx;
+  for (let l = line.number; l >= startLine && matchedEnv === null; l--) {
+    const lineObj = doc.line(l);
+    const text = lineObj.text;
+    if (!text.includes('\\begin{') && !text.includes('\\end{')) continue;
+    MATH_ENV_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = MATH_ENV_RE.exec(text)) !== null) {
+      const kind = m[1];
+      const env = m[2]!;
+      if (kind === 'end' && l < line.number) {
+        closedEnvs.add(env);
+      } else if (kind === 'begin' && !closedEnvs.has(env)) {
+        matchedEnv = env;
+        beginPos = lineObj.from + m.index;
         break;
       }
-      if (l < line.number && text.includes(endTag)) break;
+    }
+  }
+
+  if (matchedEnv !== null && beginPos !== -1) {
+    const beginTag = `\\begin{${matchedEnv}}`;
+    const endTag = `\\end{${matchedEnv}}`;
+    let endPos = -1;
+    for (let l = line.number; l <= endLine; l++) {
+      const lineObj = doc.line(l);
+      const text = lineObj.text;
+      const idx = text.indexOf(endTag);
+      if (idx !== -1) {
+        endPos = lineObj.from + idx + endTag.length;
+        break;
+      }
+      if (l > line.number && text.includes(beginTag)) break;
     }
 
-    if (beginPos !== -1) {
-      for (let l = line.number; l <= endLine; l++) {
-        const text = doc.line(l).text;
-        const idx = text.indexOf(endTag);
-        if (idx !== -1) {
-          endPos = doc.line(l).from + idx + endTag.length;
-          break;
-        }
-        if (l > line.number && text.includes(beginTag)) break;
-      }
-
-      if (endPos !== -1 && pos >= beginPos && pos <= endPos) {
-        const formula = doc.sliceString(beginPos, endPos);
-        return renderMathTooltip(beginPos, endPos, formula, true);
-      }
+    if (endPos !== -1 && pos >= beginPos && pos <= endPos) {
+      const formula = doc.sliceString(beginPos, endPos);
+      return renderMathTooltip(beginPos, endPos, formula, true);
     }
   }
 
@@ -149,7 +161,7 @@ function renderMathTooltip(
     create() {
       const dom = document.createElement('div');
       dom.className =
-        'cm-math-preview-tooltip px-3 py-2 bg-popover text-popover-foreground border border-border rounded-md shadow-overlay text-sm max-w-md overflow-x-auto select-none';
+        'cm-math-preview-tooltip px-4 py-2.5 bg-popover text-popover-foreground border border-border rounded-md shadow-overlay text-sm max-w-xl overflow-x-auto overflow-y-hidden select-none [&_.katex-display]:my-0 [&_.katex-display>.katex]:whitespace-nowrap [&_.katex-display_.tag]:static [&_.katex-display_.tag]:ml-4 [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border';
 
       try {
         katex.render(mathSource, dom, {

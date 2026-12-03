@@ -11,7 +11,7 @@ import { Switch } from '@/shared/components/ui/switch';
 import { cn } from '@/shared/lib/utils';
 
 export const EDITOR_FONT_FAMILIES = [
-  { id: 'default', label: 'IBM Plex Mono (Default)' },
+  { id: 'default', label: 'IBM Plex Mono' },
   { id: 'system-mono', label: 'System Monospace' },
   { id: 'consolas', label: 'Consolas / Menlo' },
 ];

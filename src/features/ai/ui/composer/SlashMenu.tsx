@@ -1,7 +1,6 @@
 'use client';
 
 import React, { memo, useMemo } from 'react';
-import { Terminal } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export interface SlashMenuCommand {
@@ -76,20 +75,17 @@ export const SlashMenu = memo(function SlashMenu({
           role="option"
           aria-selected={false}
           onClick={() => onSelect(cmd)}
-          className="w-full flex flex-col gap-0.5 px-2.5 py-1.5 rounded-md text-left hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
+          className="w-full flex flex-col gap-0.5 px-2.5 py-1.5 rounded-md text-left hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 w-full min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Terminal className="size-3.5 text-ai shrink-0" aria-hidden="true" />
-              <span className="text-12 font-medium text-foreground shrink-0">
-                /{cmd.name}
-              </span>
-            </div>
-            <span className="text-10 font-mono text-muted-foreground truncate max-w-full">
+            <span className="text-12 font-mono font-medium text-foreground shrink-0">
+              /{cmd.name}
+            </span>
+            <span className="text-11 font-mono text-muted-foreground truncate max-w-full">
               {cmd.usage}
             </span>
           </div>
-          <span className="pl-5 text-11 text-muted-foreground leading-snug break-words">
+          <span className="text-11 text-muted-foreground leading-snug break-words">
             {cmd.description}
           </span>
         </button>

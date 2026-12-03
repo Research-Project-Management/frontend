@@ -310,10 +310,12 @@ const activeIncludedChildAncestorRule: RootInferenceRule = ({
       : graph.serverRootDocPath
         ? normalizeLatexPath(graph.serverRootDocPath)
         : null;
+  const scoreByPath = new Map<string, number>();
+  for (const candidate of rootAncestors) {
+    scoreByPath.set(candidate.path, scoreAncestorRootCandidate(candidate, graph, normDefault));
+  }
   rootAncestors.sort(
-    (a, b) =>
-      scoreAncestorRootCandidate(b, graph, normDefault) -
-      scoreAncestorRootCandidate(a, graph, normDefault),
+    (a, b) => (scoreByPath.get(b.path) ?? 0) - (scoreByPath.get(a.path) ?? 0),
   );
   const best = rootAncestors[0]!;
   return makeRes(best.path, best.id || graph.pathToIdMap.get(best.path), 'dag-backtracking', hasCycleWarning);

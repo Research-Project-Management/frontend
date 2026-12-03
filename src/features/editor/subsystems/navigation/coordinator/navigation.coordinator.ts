@@ -137,12 +137,7 @@ export class NavigationCoordinator {
 
   private scheduleDeterministicAction(action: () => void): void {
     if (typeof queueMicrotask === 'function') {
-      queueMicrotask(() => {
-        action();
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(() => action());
-        }
-      });
+      queueMicrotask(action);
     } else if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => action());
     } else {

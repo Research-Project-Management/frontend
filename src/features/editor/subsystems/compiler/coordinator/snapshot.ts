@@ -221,9 +221,9 @@ export function createCompilationSnapshot(
   const fallbackActiveContent =
     registeredCount === 0 && targetFileId === activeDoc?.id ? getActiveEditorContent() : null;
   const activeContent =
-    sampledTargetEngineContent ||
-    fallbackActiveContent ||
-    (targetFileId ? lruDocumentCache.getContent(targetFileId) : undefined) ||
+    sampledTargetEngineContent ??
+    fallbackActiveContent ??
+    (targetFileId ? lruDocumentCache.getContent(targetFileId) : undefined) ??
     extractDocumentContentString(activeDoc?.content);
 
   return assembleCompilationSnapshot({

@@ -24,6 +24,8 @@ import {
   type KeybindingMode,
   type EditorTheme,
 } from '@/features/editor/core';
+import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import {
   SettingRow,
   SettingsSwitch,
@@ -46,10 +48,8 @@ export function CompilerEditorSection({
   const setEngine = useSettingsStore((s) => s.setEngine);
   const mainFilePath = usePageStore((s) => s.mainFilePath);
   const rootPageId = usePageStore((s) => resolveEditorScopeFromState(s).rootPageId);
-  const canEdit = usePageStore((s) => s.permissions?.canEdit ?? true);
-  const isLocked = useSettingsStore((s) => s.isLocked);
   const setPageBuildConfig = usePageStore((s) => s.setPageBuildConfig);
-  const isCompilerReadOnly = !canEdit || isLocked;
+  const isCompilerReadOnly = isEffectiveSessionReadOnly(useEffectiveSessionMode());
 
   const persistMetadata = (patch: { compiler?: CompilerEngine }, prevEngine?: CompilerEngine) => {
     if (!rootPageId || isCompilerReadOnly) return;

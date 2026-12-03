@@ -12,6 +12,7 @@ export interface AttachedSourcePayload {
 }
 
 export type TurnMode = 'chat' | 'editor' | 'paper';
+export type SearchMode = 'web' | 'scholar';
 
 export interface EditorTurnContext {
   pageId?: string | null;
@@ -52,6 +53,7 @@ export interface TurnContext {
   attachedSources?: AttachedSourcePayload[];
   attachments?: MessageAttachment[];
   webSearchSites?: string[] | null;
+  searchMode?: SearchMode | null;
   intentHint?: string | null;
   modelId?: string | null;
   editor?: EditorTurnContext;

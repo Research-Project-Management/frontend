@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { ExternalLink, Minimize2, CheckCircle2, AlertCircle, Loader2, Maximize2 } from 'lucide-react';
+import { ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { editorCommandBus, useSettingsStore } from '@/features/editor/core';
 import { useCompileStore } from '@/features/editor/subsystems/compiler/store/compiler.store';
@@ -84,10 +84,9 @@ export function DetachedPdfPlaceholder() {
             variant="default"
             size="sm"
             onClick={handleReattach}
-            className="w-full sm:flex-1 h-8 text-xs gap-1.5 font-medium cursor-pointer"
+            className="w-full sm:flex-1 h-8 text-xs font-medium cursor-pointer"
           >
-            <Minimize2 className="size-3.5" />
-            <span>Re-attach PDF</span>
+            Re-attach PDF
           </Button>
 
           {layout !== 'editor-only' && (
@@ -96,10 +95,9 @@ export function DetachedPdfPlaceholder() {
               variant="outline"
               size="sm"
               onClick={handleExpandEditor}
-              className="w-full sm:flex-1 h-8 text-xs gap-1.5 font-medium cursor-pointer border-border hover:bg-muted"
+              className="w-full sm:flex-1 h-8 text-xs font-medium cursor-pointer border-border hover:bg-muted"
             >
-              <Maximize2 className="size-3.5" />
-              <span>Full-width editor</span>
+              Full-width editor
             </Button>
           )}
         </div>

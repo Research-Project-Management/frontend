@@ -27,6 +27,7 @@ import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useChatStore } from '../store/chat.store';
+import { ConversationCallActions } from '@/features/call';
 import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { useIsMobile } from '@/shared/hooks/use-media-query';
 
@@ -236,6 +237,9 @@ export default function FloatingChatWidget() {
 
             {(!isSearchExpanded && !searchQuery || selectedConversation) && (
               <div className="flex items-center gap-1">
+                {selectedConversation && (
+                  <ConversationCallActions conversation={selectedConversation} compact />
+                )}
                 {!selectedConversation && (
                   <Tooltip delayDuration={150}>
                     <TooltipTrigger asChild>
@@ -406,8 +410,11 @@ function FloatingConversationView({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading, isError, error } = useInfiniteMessages(conversation.id);
-  const { emitTyping } = useChatSocket(conversation.id);
-  const sendMessageMutation = useSendMessage(conversation.id);
+  const { emitTyping, sendSocketMessage } = useChatSocket(conversation.id);
+  const sendMessageMutation = useSendMessage(
+    conversation.id,
+    sendSocketMessage,
+  );
   const typingDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
   // Flatten messages
@@ -438,7 +445,10 @@ function FloatingConversationView({
     if (typingDebounceRef.current) clearTimeout(typingDebounceRef.current);
     emitTyping(false);
 
-    sendMessageMutation.mutate({ content: trimmed });
+    sendMessageMutation.mutate(
+      { content: trimmed },
+      { onError: () => setContent((current) => current || trimmed) },
+    );
     setContent('');
 
     requestAnimationFrame(() => {

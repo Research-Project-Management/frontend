@@ -6,7 +6,11 @@ import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useChatStore } from '../store/chat.store';
 import { CHAT_QUERY_KEYS } from '../hooks/use-chat-queries';
-import type { ChatMessage, MessagesPageResponse, MessageType } from '../types/chat.types';
+import type {
+  ChatMessage,
+  MessagesPageResponse,
+  SendChatMessageInput,
+} from '../types/chat.types';
 import {
   CHAT_SOCKET_EVENTS,
   acquireChatSocket,
@@ -14,6 +18,10 @@ import {
   leaveConversationRoom,
   releaseChatSocket,
 } from './room-manager';
+import {
+  sendChatSocketMessage,
+  sendChatSocketReaction,
+} from './socket-transport';
 
 interface TypingStatusPayload {
   conversationId: string;
@@ -274,38 +282,25 @@ export function useChatSocket(activeConversationId: string | null) {
   }, [user?.id, activeConversationId]);
 
   const sendSocketMessage = useCallback(
-    (
-      content: string,
-      type: MessageType = 'text',
-      attachments: unknown[] = [],
-      replyToId?: string,
-    ) => {
+    (dto: SendChatMessageInput) => {
       const socket = socketRef.current;
-      if (!socket || !socket.connected || !activeConversationId) return;
+      if (!socket || !activeConversationId) {
+        return Promise.reject(new Error('Chat connection is unavailable.'));
+      }
 
-      socket.emit(CHAT_SOCKET_EVENTS.MESSAGE_SEND, {
-        conversationId: activeConversationId,
-        dto: {
-          content,
-          type,
-          attachments,
-          replyToId,
-        },
-      });
+      return sendChatSocketMessage(socket, activeConversationId, dto);
     },
     [activeConversationId],
   );
 
   const emitReaction = useCallback(
-    (messageId: string, emoji: string, action: 'add' | 'remove' = 'add') => {
+    async (messageId: string, emoji: string, action: 'add' | 'remove' = 'add') => {
       const socket = socketRef.current;
-      if (!socket || !socket.connected) return;
+      if (!socket) {
+        throw new Error('Chat connection is unavailable.');
+      }
 
-      socket.emit(CHAT_SOCKET_EVENTS.MESSAGE_REACTION, {
-        messageId,
-        emoji,
-        action,
-      });
+      await sendChatSocketReaction(socket, messageId, emoji, action);
     },
     [],
   );

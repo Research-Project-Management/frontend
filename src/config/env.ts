@@ -26,7 +26,7 @@ const envSchema = z.object({
         message: 'NEXT_PUBLIC_REALTIME_URL must be a valid URL, relative path, or empty',
       },
     )
-    .default('http://127.0.0.1:3014'),
+    .default('http://127.0.0.1:18314'),
   NEXT_PUBLIC_APP_NAME: z.string().default('Flux'),
   NEXT_PUBLIC_ENABLE_ANALYTICS: z
     .preprocess((val) => String(val ?? 'false').toLowerCase().trim(), z.string())
@@ -89,17 +89,17 @@ const resolveRawRealtimeUrl = (): string => {
   // On the server (Node.js SSR / Route Handlers), prefer INTERNAL_REALTIME_URL, then NEXT_PUBLIC_REALTIME_URL
   if (typeof window === 'undefined') {
     const internal = (process.env.INTERNAL_REALTIME_URL ?? '').trim().replace(/\/$/, '');
-    return internal || configured || 'http://127.0.0.1:3014';
+    return internal || configured || 'http://127.0.0.1:18314';
   }
 
   const isLocalBrowser =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
   // If NEXT_PUBLIC_REALTIME_URL was not explicitly set:
-  // default to standalone local Realtime service (:3014) on localhost, or same-origin ('') in prod.
+  // default to the local Docker Realtime service (:18314) on localhost, or same-origin ('') in prod.
   if (rawConfigured === undefined) {
     return isLocalBrowser && window.location.protocol === 'http:'
-      ? 'http://127.0.0.1:3014'
+      ? 'http://127.0.0.1:18314'
       : '';
   }
 

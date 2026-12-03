@@ -13,7 +13,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useChatStore } from '../store/chat.store';
 import {
@@ -22,10 +21,10 @@ import {
   useAddReaction,
   CHAT_QUERY_KEYS,
 } from '../hooks/use-chat-queries';
-import { chatService } from '../services/chat.service';
 import { useChatSocket } from '../realtime/useChatRealtime';
 import { MessageItem } from './MessageItem';
 import { ChatInput } from './ChatInput';
+import { ConversationCallActions } from '@/features/call';
 import { ChatMessage, ConversationItem, ChatAttachment } from '../types/chat.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Badge } from '@/shared/components/ui/badge';
@@ -83,11 +82,15 @@ export function ChatWindow({
   } = useInfiniteMessages(conversationId);
 
   // Realtime Socket
-  const { emitTyping } = useChatSocket(conversationId);
+  const { emitTyping, sendSocketMessage, emitReaction } =
+    useChatSocket(conversationId);
 
   // Mutations
-  const sendMessageMutation = useSendMessage(conversationId);
-  const addReactionMutation = useAddReaction(conversationId);
+  const sendMessageMutation = useSendMessage(
+    conversationId,
+    sendSocketMessage,
+  );
+  const addReactionMutation = useAddReaction(emitReaction);
 
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const isInitialScrollRef = useRef(true);
@@ -371,6 +374,8 @@ export function ChatWindow({
             </div>
           </nav>
         </div>
+
+        <ConversationCallActions conversation={conversation} />
       </header>
 
       {/* Messages Scroll Area */}

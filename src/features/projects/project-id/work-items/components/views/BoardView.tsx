@@ -933,7 +933,7 @@ export const Column = React.memo(function Column({
                 return (
                   <div
                     key={compositeId}
-                    ref={cardVirtualizer.measureElement}
+                    ref={(el) => cardVirtualizer.measureElement(el)}
                     data-index={virtualRow.index}
                     style={{
                       position: 'absolute',

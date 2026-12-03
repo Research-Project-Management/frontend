@@ -196,6 +196,7 @@ export function useGithubSync({
   const pullMutation = useMutation({
     mutationFn: async ({ branch }: { branch: string }) => {
       if (!effectivePageId) throw new Error('Page ID is required');
+      sessionCoordinator.cancelAllPendingAutoSaves();
       return await integrationService.pullPageGithub({
         pageId: effectivePageId,
         branch,

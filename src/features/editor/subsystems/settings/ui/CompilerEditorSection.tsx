@@ -51,9 +51,13 @@ export function CompilerEditorSection({
   const setPageBuildConfig = usePageStore((s) => s.setPageBuildConfig);
   const isCompilerReadOnly = !canEdit || isLocked;
 
-  const persistMetadata = (patch: { compiler?: CompilerEngine }) => {
+  const persistMetadata = (patch: { compiler?: CompilerEngine }, prevEngine?: CompilerEngine) => {
     if (!rootPageId || isCompilerReadOnly) return;
     void pagesService.docs.updateMetadata(rootPageId, patch).catch((err: unknown) => {
+      if (prevEngine) {
+        setEngine(prevEngine);
+        setPageBuildConfig({ compiler: prevEngine });
+      }
       toast.error(
         err instanceof Error ? err.message : 'Failed to save compiler settings',
         { id: 'compiler-metadata-save' },
@@ -63,10 +67,11 @@ export function CompilerEditorSection({
 
   const handleEngineChange = (val: string) => {
     if (isCompilerReadOnly) return;
+    const prevEngine = engine;
     const nextEngine = val as CompilerEngine;
     setEngine(nextEngine);
     setPageBuildConfig({ compiler: nextEngine });
-    persistMetadata({ compiler: nextEngine });
+    persistMetadata({ compiler: nextEngine }, prevEngine);
   };
   const autoCloseBrackets = useSettingsStore((s) => s.autoCloseBrackets);
   const setAutoCloseBrackets = useSettingsStore((s) => s.setAutoCloseBrackets);

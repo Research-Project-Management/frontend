@@ -188,12 +188,13 @@ export function EditorPane({
 
   const handleBibVisualChange = React.useCallback(
     (nextBibtex: string) => {
+      if (effectiveReadOnly) return;
       setBibVisualValue(nextBibtex);
       if (fileId) {
         getEditorEngineForFile(fileId)?.setContent(nextBibtex);
       }
     },
-    [fileId],
+    [effectiveReadOnly, fileId],
   );
 
   const { icon: ActiveFileIcon } = getFileIcon(fileName, { monochrome: true });

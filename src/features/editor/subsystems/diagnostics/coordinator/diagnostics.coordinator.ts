@@ -47,6 +47,7 @@ export class DiagnosticsCoordinator {
   private prevFolderSummaryCache = new Map<string, FileDiagnosticsSummary>();
   private projectSummaryCache = new Map<boolean, FileDiagnosticsSummary>();
   private prevProjectSummaryCache = new Map<boolean, FileDiagnosticsSummary>();
+  private canonicalKeyCache = new Map<string, string>();
   private telemetry: DiagnosticsTelemetry = {
     totalIngested: 0,
     linterIngested: 0,
@@ -61,6 +62,7 @@ export class DiagnosticsCoordinator {
     this.compilerOwnerByFile.clear();
     this.linterIndex.clear();
     this.aliasMap.clear();
+    this.canonicalKeyCache.clear();
     if (!wasEmpty) this.notify(undefined, 'clear');
   }
 
@@ -298,12 +300,35 @@ export class DiagnosticsCoordinator {
   }
 
   private resolveCanonicalKey(fileIdOrPath: string): string {
-    if (this.aliasMap.has(fileIdOrPath)) return this.aliasMap.get(fileIdOrPath)!;
+    const cached = this.canonicalKeyCache.get(fileIdOrPath);
+    if (cached !== undefined) return cached;
+
+    if (this.aliasMap.has(fileIdOrPath)) {
+      const resolved = this.aliasMap.get(fileIdOrPath)!;
+      this.canonicalKeyCache.set(fileIdOrPath, resolved);
+      return resolved;
+    }
     const norm = normalizeLatexPath(fileIdOrPath);
-    if (this.aliasMap.has(norm)) return this.aliasMap.get(norm)!;
-    if (this.fileIndex.has(norm)) return norm;
+    if (this.aliasMap.has(norm)) {
+      const resolved = this.aliasMap.get(norm)!;
+      this.canonicalKeyCache.set(fileIdOrPath, resolved);
+      return resolved;
+    }
+    if (this.fileIndex.has(norm) || this.linterIndex.has(norm)) {
+      this.canonicalKeyCache.set(fileIdOrPath, norm);
+      return norm;
+    }
     for (const key of this.fileIndex.keys()) {
-      if (key.endsWith(`/${norm}`) || norm.endsWith(`/${key}`)) return key;
+      if (key.endsWith(`/${norm}`) || norm.endsWith(`/${key}`)) {
+        this.canonicalKeyCache.set(fileIdOrPath, key);
+        return key;
+      }
+    }
+    for (const key of this.linterIndex.keys()) {
+      if (key.endsWith(`/${norm}`) || norm.endsWith(`/${key}`)) {
+        this.canonicalKeyCache.set(fileIdOrPath, key);
+        return key;
+      }
     }
     return norm;
   }

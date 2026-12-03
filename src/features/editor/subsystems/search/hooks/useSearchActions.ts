@@ -280,6 +280,10 @@ export function useSearchActions({
 
       const targetEngine =
         (fileId === activeFileId ? engine : null) ?? getEditorEngineForFile(fileId);
+      if (targetEngine?.isReadOnly?.()) {
+        toast.warning('Document is read-only', { id: 'search-replace-status' });
+        return;
+      }
       if (!targetEngine) {
         void (async () => {
           let sourceContent = lruDocumentCache.get(fileId)?.content;
@@ -314,7 +318,7 @@ export function useSearchActions({
             path: fileName,
             content: applied.nextContent,
             line,
-            column: matchStart + 1,
+            column: matchStart,
             length: applied.replacement.length,
           });
           sessionCoordinator.notifyContentChange(fileId, applied.nextContent);

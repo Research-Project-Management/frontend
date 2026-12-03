@@ -1,6 +1,8 @@
 import { toast } from 'sonner';
 import { logger } from '@/shared/lib/logger';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { pagesService } from '@/features/editor/sdk/pages.service';
@@ -127,6 +129,12 @@ export function scheduleLocalCreate(
             ...created,
             id: created.id,
             pageId: created.pageId || docId,
+            suggestedText: currentLocal.suggestedText,
+            originalText: currentLocal.originalText,
+            fromIndex: currentLocal.fromIndex,
+            toIndex: currentLocal.toIndex,
+            fromLine: currentLocal.fromLine,
+            toLine: currentLocal.toLine,
             fromColumn: currentLocal.fromColumn,
             toColumn: currentLocal.toColumn,
             status: currentLocal.status ?? created.status ?? 'pending',
@@ -183,6 +191,9 @@ export async function resolveOne(
   suggestionId: string,
   action: SuggestionResolutionAction,
 ): Promise<boolean> {
+  if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) {
+    return false;
+  }
   const effectiveId = state.localToPersistedId.get(suggestionId) ?? suggestionId;
   if (
     state.inFlightResolutions.has(suggestionId) ||
@@ -301,6 +312,26 @@ export async function resolveAll(
   docId: string,
   action: SuggestionResolutionAction,
 ): Promise<boolean> {
+  if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) {
+    return false;
+  }
+  const bulkKey = `__bulk_all__:${docId || state.activePageId || 'active'}`;
+  if (state.inFlightResolutions.has(bulkKey)) {
+    return false;
+  }
+  state.inFlightResolutions.add(bulkKey);
+  try {
+    return await executeResolveAll(state, docId, action);
+  } finally {
+    state.inFlightResolutions.delete(bulkKey);
+  }
+}
+
+async function executeResolveAll(
+  state: ReviewCoordinatorState,
+  docId: string,
+  action: SuggestionResolutionAction,
+): Promise<boolean> {
   for (const [localId, timer] of state.pendingPersistTimers.entries()) {
     const localSug = state.currentSuggestions.get(localId);
     if (!docId || !localSug?.pageId || localSug.pageId === docId) {
@@ -403,6 +434,9 @@ export async function resolveSelected(
   suggestionIds: string[],
   action: SuggestionResolutionAction,
 ): Promise<boolean> {
+  if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability())) {
+    return false;
+  }
   if (!suggestionIds || suggestionIds.length === 0) return true;
   if (docId) sessionCoordinator.cancelPendingAutoSave(docId);
 

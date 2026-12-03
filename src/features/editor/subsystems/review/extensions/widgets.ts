@@ -1,6 +1,8 @@
 import { EditorView, GutterMarker, WidgetType } from '@codemirror/view';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
+import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import {
   formatReviewDate,
   getAuthorColor,
@@ -248,23 +250,10 @@ export function createSuggestionTooltipDom(
     ? `<div class="cm-track-desc">&ldquo;${escapeHtml(s.description)}&rdquo;</div>`
     : '';
 
-  dom.innerHTML = `
-    <div class="cm-track-header">
-      <div class="cm-track-author-info">
-        <div class="cm-track-avatar" style="background-color: ${authorColor}">
-          ${escapeHtml(authorInitials)}
-        </div>
-        <div class="cm-track-author-details">
-          <span class="cm-track-author-name">${escapeHtml(author)}</span>
-          <span class="cm-track-time">${escapeHtml(timeDisplay)}</span>
-        </div>
-      </div>
-      <span class="cm-track-type-badge ${typeBadgeColor}">${typeLabel}</span>
-    </div>
-
-    ${diffPreviewHtml ? `<div class="cm-track-diff-preview">${diffPreviewHtml}</div>` : ''}
-    ${descHtml}
-
+  const isReadOnly = isEffectiveSessionReadOnly(resolveCurrentSessionCapability());
+  const actionsHtml = isReadOnly
+    ? ''
+    : `
     <div class="cm-track-actions">
       <button
         type="button"
@@ -291,7 +280,25 @@ export function createSuggestionTooltipDom(
         </svg>
         <span>Accept</span>
       </button>
+    </div>`;
+
+  dom.innerHTML = `
+    <div class="cm-track-header">
+      <div class="cm-track-author-info">
+        <div class="cm-track-avatar" style="background-color: ${authorColor}">
+          ${escapeHtml(authorInitials)}
+        </div>
+        <div class="cm-track-author-details">
+          <span class="cm-track-author-name">${escapeHtml(author)}</span>
+          <span class="cm-track-time">${escapeHtml(timeDisplay)}</span>
+        </div>
+      </div>
+      <span class="cm-track-type-badge ${typeBadgeColor}">${typeLabel}</span>
     </div>
+
+    ${diffPreviewHtml ? `<div class="cm-track-diff-preview">${diffPreviewHtml}</div>` : ''}
+    ${descHtml}
+    ${actionsHtml}
   `;
 
   const acceptBtn = dom.querySelector('.cm-track-btn-accept') as HTMLButtonElement | null;

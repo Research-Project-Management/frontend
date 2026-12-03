@@ -3,6 +3,8 @@
 import React from 'react';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { useReviewState } from '../hooks/useReviewState';
 import {
   useDeleteComment,
@@ -26,6 +28,7 @@ import {
 import { OverviewView } from './subcomponents/Overview';
 
 export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: () => void }) {
+  const isReadOnly = isEffectiveSessionReadOnly(useEffectiveSessionMode());
   const {
     pageId,
     projectId,
@@ -178,21 +181,23 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
       ) : scope === 'current' ? (
         <div className="flex flex-1 flex-col overflow-hidden min-h-0">
           {/* Bulk Actions for Pending Suggestions */}
-          <SuggestionBulkActions
-            count={pendingSuggestions.length}
-            onRejectAll={() => {
-              if (pageId) {
-                rejectAllMutation.mutate({ pageId });
-              }
-            }}
-            onAcceptAll={() => {
-              if (pageId) {
-                acceptAllMutation.mutate({ pageId });
-              }
-            }}
-            isRejecting={rejectAllMutation.isPending}
-            isAccepting={acceptAllMutation.isPending}
-          />
+          {!isReadOnly && (
+            <SuggestionBulkActions
+              count={pendingSuggestions.length}
+              onRejectAll={() => {
+                if (pageId) {
+                  rejectAllMutation.mutate({ pageId });
+                }
+              }}
+              onAcceptAll={() => {
+                if (pageId) {
+                  acceptAllMutation.mutate({ pageId });
+                }
+              }}
+              isRejecting={rejectAllMutation.isPending}
+              isAccepting={acceptAllMutation.isPending}
+            />
+          )}
 
           {/* Add comment form */}
           {showAddForm && pageId && (

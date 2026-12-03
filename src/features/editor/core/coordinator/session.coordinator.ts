@@ -70,7 +70,7 @@ export class SessionCoordinator {
   private compileTimer: NodeJS.Timeout | null = null;
   private readonly dagDebounceTimers = new Map<string, NodeJS.Timeout>();
   private readonly lastCompiledContentMap = new Map<string, string>();
-  private isFlushingAll = false;
+  private inFlightFlushAllPromise: Promise<FlushAllResult> | null = null;
   private beforeUnloadInitialized = false;
   private readonly inFlightFileFlushes = new Map<string, Promise<boolean>>();
   private readonly fsmContexts = new Map<string, SessionFsmContext>();
@@ -348,22 +348,22 @@ export class SessionCoordinator {
   }
 
   public async flushAllPending(): Promise<FlushAllResult> {
-    if (this.isFlushingAll) return { total: 0, succeeded: 0, failed: 0, results: [] };
-    this.isFlushingAll = true;
+    if (this.inFlightFlushAllPromise) return this.inFlightFlushAllPromise;
     this.cancelAllPendingAutoSaves();
     const dirtyModels = lruDocumentCache.getDirtyModels().filter((m) => !this.isDocDeleted(m.fileId));
     if (dirtyModels.length === 0) {
-      this.isFlushingAll = false;
       return { total: 0, succeeded: 0, failed: 0, results: [] };
     }
-    try {
-      return await executeFlushAllDirtyModelsHelper({
-        dirtyModels,
-        flushFile: (fid) => this.flushFile(fid),
-      });
-    } finally {
-      this.isFlushingAll = false;
-    }
+    const flushPromise = executeFlushAllDirtyModelsHelper({
+      dirtyModels,
+      flushFile: (fid) => this.flushFile(fid),
+    }).finally(() => {
+      if (this.inFlightFlushAllPromise === flushPromise) {
+        this.inFlightFlushAllPromise = null;
+      }
+    });
+    this.inFlightFlushAllPromise = flushPromise;
+    return flushPromise;
   }
 
   public async syncBeforeServerRead(spaceOrPageId?: string | null): Promise<void> {

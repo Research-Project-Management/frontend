@@ -436,7 +436,9 @@ export class CompilerCoordinator {
       }
 
       if (res.flushedFileIds && res.flushedFileIds.length > 0) {
-        res.flushedFileIds.forEach((fid) => compileStore.clearDirty(fid));
+        res.flushedFileIds.forEach((fid) => {
+          if (!lruDocumentCache.isDirty(fid)) compileStore.clearDirty(fid);
+        });
       }
 
       editorCommandBus.dispatch({ type: 'compiler:finished', success: false, aborted: false });

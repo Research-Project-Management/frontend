@@ -194,12 +194,34 @@ class FigureCardWidget extends WidgetType {
           const { from, to } = resolveRange();
           if (from <= to) {
             const rawSlice = view.state.doc.sliceString(from, to);
-            const updatedSlice = rawSlice.replace(
-              /(\\caption(?:\[[^\]]*\])?\{)[^{}]*(\})/,
-              (_, prefix: string, suffix: string) => `${prefix}${nextCap}${suffix}`,
-            );
-            if (updatedSlice !== rawSlice) {
-              view.dispatch({ changes: { from, to, insert: updatedSlice } });
+            const capMatch = /\\caption(?:\[[^\]]*\])?\{/.exec(rawSlice);
+            if (capMatch) {
+              const openIdx = capMatch.index + capMatch[0].length - 1;
+              let depth = 1;
+              let closeIdx = -1;
+              for (let i = openIdx + 1; i < rawSlice.length; i++) {
+                const ch = rawSlice[i];
+                if (ch === '\\') {
+                  i++;
+                  continue;
+                }
+                if (ch === '{') depth++;
+                else if (ch === '}') {
+                  depth--;
+                  if (depth === 0) {
+                    closeIdx = i;
+                    break;
+                  }
+                }
+              }
+              if (closeIdx !== -1) {
+                const safeCap = nextCap.replace(/(?<!\\)%/g, '\\%');
+                const updatedSlice =
+                  rawSlice.slice(0, openIdx + 1) + safeCap + rawSlice.slice(closeIdx);
+                if (updatedSlice !== rawSlice) {
+                  view.dispatch({ changes: { from, to, insert: updatedSlice } });
+                }
+              }
             }
           }
         }),

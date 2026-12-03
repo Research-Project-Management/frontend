@@ -125,7 +125,7 @@ export function usePageActions() {
           });
         }
       }
-      lruDocumentCache.markClean(pageId);
+      lruDocumentCache.markCleanIfUnchanged(pageId, content);
       return res;
     },
     onSuccess: (updated, variables) => {

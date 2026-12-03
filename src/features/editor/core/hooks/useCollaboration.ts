@@ -193,12 +193,12 @@ export function useEditorCollaboration({
         }
       : undefined;
 
+    let isEffectActive = true;
+
     const { provider: instance, release } = acquireYjsProvider(projectId, fileId, {
       user,
       initialContent: initialValueRef.current,
       commandBus: editorCommandBus,
-      onStatusChange: (s) => setStatus(s),
-      onSynced: () => setIsSynced(true),
       onUpdatesAcked: (ackedDocId) => {
         import('@/features/editor/core/coordinator/session.coordinator')
           .then(({ sessionCoordinator }) => {
@@ -222,15 +222,22 @@ export function useEditorCollaboration({
     setProviderState({ fileId, provider: instance });
     setIsSynced(instance.isSynced);
     setStatus(instance.status);
-    // Pooled providers keep the first caller's onStatusChange/onSynced; subscribe explicitly so this
-    // hook instance always reflects the real socket status and sync readiness.
-    const unsubscribeStatus = instance.subscribeStatus((s) => setStatus(s));
-    const unsubscribeSynced = instance.subscribeSynced(() => setIsSynced(true));
+    // Pooled providers keep the first caller's options; subscribe explicitly with cleanup so this
+    // hook instance only reflects the active fileId's socket status and sync readiness.
+    const unsubscribeStatus = instance.subscribeStatus((s) => {
+      if (isEffectActive) setStatus(s);
+    });
+    const unsubscribeSynced = instance.subscribeSynced(() => {
+      if (isEffectActive) setIsSynced(true);
+    });
     // After a rebuild-from-server the provider swaps doc/yText/awareness; re-render so the
     // editor binding reconfigures onto the new instances.
-    const unsubscribeReplaced = instance.onDocReplaced(() => setDocGeneration((g) => g + 1));
+    const unsubscribeReplaced = instance.onDocReplaced(() => {
+      if (isEffectActive) setDocGeneration((g) => g + 1);
+    });
 
     return () => {
+      isEffectActive = false;
       unsubscribeStatus();
       unsubscribeSynced();
       unsubscribeReplaced();

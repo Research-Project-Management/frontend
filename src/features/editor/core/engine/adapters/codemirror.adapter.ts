@@ -59,6 +59,7 @@ export function supportsLazyDocumentMutation(
 
 export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutationSubscribable {
   private view: EditorView;
+  private highlightTimeout: ReturnType<typeof setTimeout> | null = null;
   private contentListeners = new Set<(content: string) => void>();
   private mutationListeners = new Set<(getText: () => string) => void>();
   private cursorListeners = new Set<(line: number, col: number) => void>();
@@ -260,7 +261,12 @@ export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutat
 
     if (highlight === 'error' || highlight === 'synctex') {
       effects.push(highlightLineEffect.of({ line: targetLineNum, type: highlight }));
-      setTimeout(() => {
+      if (this.highlightTimeout) {
+        clearTimeout(this.highlightTimeout);
+        this.highlightTimeout = null;
+      }
+      this.highlightTimeout = setTimeout(() => {
+        this.highlightTimeout = null;
         try {
           if (this.view?.dom?.parentNode) this.view.dispatch({ effects: [clearHighlightEffect.of()] });
         } catch (_err) {

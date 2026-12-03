@@ -32,7 +32,14 @@ function renderKaTeXCached(formula: string, displayMode: boolean): string | null
     return cached;
   }
   try {
-    const html = katex.renderToString(formula, { displayMode, throwOnError: true, output: 'htmlAndMathml' });
+    const html = katex.renderToString(formula, {
+      displayMode,
+      throwOnError: true,
+      output: 'htmlAndMathml',
+      trust: false,
+      maxExpand: 1000,
+      maxSize: 100,
+    });
     if (katexHtmlCache.size >= KATEX_CACHE_MAX) {
       const oldestKey = katexHtmlCache.keys().next().value;
       if (oldestKey !== undefined) katexHtmlCache.delete(oldestKey);
@@ -106,12 +113,21 @@ export interface MathSpan {
   readonly to: number;
 }
 
-const DISPLAY_DOLLAR_REGEX = /(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$/g;
-const BRACKET_MATH_REGEX = /(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g;
+const DISPLAY_DOLLAR_REGEX = /(?<!(?<!\\)(?:\\\\)*\\)\$\$([\s\S]*?)(?<!(?<!\\)(?:\\\\)*\\)\$\$/g;
+const BRACKET_MATH_REGEX = /(?<!(?<!\\)(?:\\\\)*\\)\\\[([\s\S]*?)(?<!(?<!\\)(?:\\\\)*\\)\\\]/g;
 const ENV_MATH_REGEX = /\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}([\s\S]*?)\\end\{\1\}/g;
-const INLINE_DOLLAR_REGEX = /(?<!\\|\$)\$(?!\$)([^$\n]+?)(?<!\\|\$)\$(?!\$)/g;
-const PAREN_MATH_REGEX = /(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g;
+const INLINE_DOLLAR_REGEX = /(?<!(?<!\\)(?:\\\\)*\\|\$)\$(?!\$)([^$\n]+?)(?<!(?<!\\)(?:\\\\)*\\|\$)\$(?!\$)/g;
+const PAREN_MATH_REGEX = /(?<!(?<!\\)(?:\\\\)*\\)\\\(([\s\S]*?)(?<!(?<!\\)(?:\\\\)*\\)\\\)/g;
 const CE_PREFIX_REGEX = /\\ce\{/g;
+const VERBATIM_ENV_REGEX =
+  /\\begin\{(verbatim\*?|lstlisting|minted|Verbatim|alltt)\}[\s\S]*?\\end\{\1\}/g;
+const INLINE_VERB_REGEX = /\\verb\*?([^a-zA-Z\s])[^\n]*?\1/g;
+
+function maskVerbatimPreservingOffsets(text: string): string {
+  if (text.indexOf('\\begin{') === -1 && text.indexOf('\\verb') === -1) return text;
+  const blank = (m: string) => m.replace(/[^\n]/g, ' ');
+  return text.replace(VERBATIM_ENV_REGEX, blank).replace(INLINE_VERB_REGEX, blank);
+}
 
 function buildMonotonicOuterSpans(sortedByFrom: readonly MathSpan[]): MathSpan[] {
   if (sortedByFrom.length <= 1) return [...sortedByFrom];
@@ -160,7 +176,9 @@ function mergeSortedSpans(a: readonly MathSpan[], b: readonly MathSpan[]): MathS
 }
 
 export function findMathSpans(rawText: string, offset: number): MathSpan[] {
-  const text = maskPathologicalLongLinesForMath(maskLatexCommentsPreservingOffsets(rawText));
+  const text = maskVerbatimPreservingOffsets(
+    maskPathologicalLongLinesForMath(maskLatexCommentsPreservingOffsets(rawText)),
+  );
   const hasDollar = text.indexOf('$') !== -1;
   const hasBackslash = text.indexOf('\\') !== -1;
   if (!hasDollar && !hasBackslash) return [];

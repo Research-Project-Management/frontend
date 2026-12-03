@@ -107,16 +107,24 @@ export default function ClientEditor() {
     };
   }, [bootstrapTargetId]);
 
+  const initialFileIdRef = React.useRef<{ targetId: string; fileId: string | null }>({
+    targetId: bootstrapTargetId,
+    fileId,
+  });
+  if (initialFileIdRef.current.targetId !== bootstrapTargetId) {
+    initialFileIdRef.current = { targetId: bootstrapTargetId, fileId };
+  }
+
   useEffect(() => {
     if (bootstrapTargetId && readyTargetId === bootstrapTargetId) {
       void queryClient.prefetchQuery(
         editorBootstrapQuery(queryClient, bootstrapTargetId, {
-          fileId,
+          fileId: initialFileIdRef.current.fileId,
           isProjectRoute,
         }),
       );
     }
-  }, [queryClient, bootstrapTargetId, readyTargetId, fileId, isProjectRoute]);
+  }, [queryClient, bootstrapTargetId, readyTargetId, isProjectRoute]);
 
   useEffect(() => {
     const unsubBeforeUnload = sessionCoordinator.initBeforeUnloadProtection();

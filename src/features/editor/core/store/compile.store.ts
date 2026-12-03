@@ -302,7 +302,8 @@ export const useCompileStore = create<DocumentCompilerState>()((set, get) => ({
         logs: prevTargetEntry?.logs ?? state.compileLog,
         lastCompiledAt: prevTargetEntry?.lastCompiledAt ?? state.lastCompiledAt,
       };
-    } else if (
+    }
+    if (
       prevActiveUrl &&
       prevActiveUrl !== url &&
       !Object.values(nextArtifacts).some((a) => a.pdfUrl === prevActiveUrl)

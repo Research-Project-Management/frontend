@@ -128,7 +128,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
         </MenubarItem>
         <MenubarItem
           onClick={handleMakeCopy}
-          disabled={isCopying}
+          disabled={isLocked || isCopying}
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">{isCopying ? 'Duplicating page…' : 'Make a copy'}</span>
@@ -161,6 +161,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
         </MenubarItem>
 
         <MenubarItem
+          disabled={isLocked}
           onClick={handleProjectSettings}
           className="cursor-pointer flex items-center gap-2"
         >
@@ -171,6 +172,7 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
         <MenubarSeparator />
 
         <MenubarItem
+          disabled={isLocked}
           onClick={handleGithubSync}
           className="cursor-pointer flex items-center gap-2"
         >

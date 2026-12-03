@@ -94,7 +94,6 @@ export function EditorToolbarOverflowMenu({
             <Button
               variant="ghost"
               size="sm"
-              disabled={readOnly}
               className="size-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:bg-muted shrink-0"
               aria-label="More formatting options"
             >
@@ -108,43 +107,43 @@ export function EditorToolbarOverflowMenu({
       </Tooltip>
       <DropdownMenuContent align="start" className="w-56 text-xs z-50">
         {!showMath && (
-          <DropdownMenuItem onClick={onInsertMath} className="flex items-center gap-2 cursor-pointer">
+          <DropdownMenuItem disabled={readOnly} onClick={onInsertMath} className="flex items-center gap-2 cursor-pointer">
             <Sigma className="size-3.5 text-muted-foreground" />
             <span>Math formula</span>
           </DropdownMenuItem>
         )}
         {!showSymbol && (
-          <DropdownMenuItem onClick={onInsertSymbol} className="flex items-center gap-2 cursor-pointer">
+          <DropdownMenuItem disabled={readOnly} onClick={onInsertSymbol} className="flex items-center gap-2 cursor-pointer">
             <OmegaIcon />
             <span>Symbol</span>
           </DropdownMenuItem>
         )}
         {!showCitation && (
-          <DropdownMenuItem onClick={onInsertCitation} className="flex items-center gap-2 cursor-pointer">
+          <DropdownMenuItem disabled={readOnly} onClick={onInsertCitation} className="flex items-center gap-2 cursor-pointer">
             <BookOpen className="size-3.5 text-muted-foreground" />
             <span>Cite reference</span>
             <span className="ml-auto text-11 text-muted-foreground">Ctrl+Shift+K</span>
           </DropdownMenuItem>
         )}
         {!showFigure && (
-          <DropdownMenuItem onClick={onInsertFigure} className="flex items-center gap-2 cursor-pointer">
+          <DropdownMenuItem disabled={readOnly} onClick={onInsertFigure} className="flex items-center gap-2 cursor-pointer">
             <ImageIcon className="size-3.5 text-muted-foreground" />
             <span>Insert figure</span>
           </DropdownMenuItem>
         )}
         {!showTable && (
-          <DropdownMenuItem onClick={onInsertTable} className="flex items-center gap-2 cursor-pointer">
+          <DropdownMenuItem disabled={readOnly} onClick={onInsertTable} className="flex items-center gap-2 cursor-pointer">
             <TableIcon className="size-3.5 text-muted-foreground" />
             <span>Insert table</span>
           </DropdownMenuItem>
         )}
         {!showLists && (
           <>
-            <DropdownMenuItem onClick={() => onInsertEnvironment('itemize')} className="flex items-center gap-2 cursor-pointer">
+            <DropdownMenuItem disabled={readOnly} onClick={() => onInsertEnvironment('itemize')} className="flex items-center gap-2 cursor-pointer">
               <List className="size-3.5 text-muted-foreground" />
               <span>Bulleted list</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onInsertEnvironment('enumerate')} className="flex items-center gap-2 cursor-pointer">
+            <DropdownMenuItem disabled={readOnly} onClick={() => onInsertEnvironment('enumerate')} className="flex items-center gap-2 cursor-pointer">
               <ListOrdered className="size-3.5 text-muted-foreground" />
               <span>Numbered list</span>
             </DropdownMenuItem>
@@ -153,24 +152,24 @@ export function EditorToolbarOverflowMenu({
 
         {hasHiddenMainItems && <DropdownMenuSeparator />}
 
-        <DropdownMenuItem onClick={onInsertLink} className="flex items-center gap-2 cursor-pointer">
+        <DropdownMenuItem disabled={readOnly} onClick={onInsertLink} className="flex items-center gap-2 cursor-pointer">
           <Link2 className="size-3.5 text-muted-foreground" />
           <span>Insert link</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={onInsertCrossRef} className="flex items-center gap-2 cursor-pointer">
+        <DropdownMenuItem disabled={readOnly} onClick={onInsertCrossRef} className="flex items-center gap-2 cursor-pointer">
           <Bookmark className="size-3.5 text-muted-foreground" />
           <span>Cross-reference</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onInlineFormat('underline')} className="flex items-center gap-2 cursor-pointer">
+        <DropdownMenuItem disabled={readOnly} onClick={() => onInlineFormat('underline')} className="flex items-center gap-2 cursor-pointer">
           <Underline className="size-3.5 text-muted-foreground" />
           <span>Underline</span>
           <span className="ml-auto text-11 text-muted-foreground">Ctrl+U</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onInsertEnvironment('quote')} className="flex items-center gap-2 cursor-pointer">
+        <DropdownMenuItem disabled={readOnly} onClick={() => onInsertEnvironment('quote')} className="flex items-center gap-2 cursor-pointer">
           <Quote className="size-3.5 text-muted-foreground" />
           <span>Quote</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onInsertEnvironment('code')} className="flex items-center gap-2 cursor-pointer">
+        <DropdownMenuItem disabled={readOnly} onClick={() => onInsertEnvironment('code')} className="flex items-center gap-2 cursor-pointer">
           <Code className="size-3.5 text-muted-foreground" />
           <span>Code block</span>
         </DropdownMenuItem>

@@ -225,6 +225,7 @@ export function SearchTab() {
           title: fileName,
           line,
           column: matchStart,
+          length,
         });
       }
     },

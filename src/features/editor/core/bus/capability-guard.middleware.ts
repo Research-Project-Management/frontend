@@ -41,6 +41,8 @@ const MUTATING_DIALOGS: ReadonlySet<DialogName> = new Set<DialogName>([
   'add-files',
   'rename-symbol',
   'rename-citation',
+  'github-sync',
+  'project-settings',
 ]);
 
 const MUTATING_COMMAND_TYPES: ReadonlySet<EditorCommand['type']> = new Set<EditorCommand['type']>([

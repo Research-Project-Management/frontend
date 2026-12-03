@@ -11,6 +11,8 @@ import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } f
 import { useQuery } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
+import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { useEditorCitations } from './useCitation';
 import { useBibMutationActions } from './useBibMutationActions';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
@@ -337,6 +339,10 @@ export function useCitationPickerState({
         onSelectCitation(snippet, list[0]!.key, list[0]);
       } else {
         const engine = getActiveEditorEngine();
+        if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability()) || engine?.isReadOnly?.()) {
+          onOpenChange(false);
+          return;
+        }
         if (engine) {
           engine.insertText(snippet);
           engine.focus();

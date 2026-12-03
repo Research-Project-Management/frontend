@@ -48,17 +48,28 @@ export function resolvePreferredBibFile(explicitBibFile?: string): string {
   return 'references.bib';
 }
 
+function hasBibEntryKey(bibText: string, key: string): boolean {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`@[a-zA-Z]+\\s*[{(]\\s*${escaped}\\s*,`, 'i').test(bibText);
+}
+
 function appendMissingEntriesToBibBuffer(
   existingText: string,
   entriesToSync: readonly BibEntry[],
   libraryItems: readonly Item[],
 ): string {
+  const libraryByKey = new Map<string, Item>();
+  for (const it of libraryItems) {
+    const lookupKey = (it.citationKey || it.id)?.toLowerCase();
+    if (lookupKey && !libraryByKey.has(lookupKey)) {
+      libraryByKey.set(lookupKey, it);
+    }
+  }
+
   let current = existingText;
   for (const item of entriesToSync) {
-    if (!item.key || current.includes(`{${item.key},`)) continue;
-    const matchedLib = libraryItems.find(
-      (it) => (it.citationKey || it.id)?.toLowerCase() === item.key.toLowerCase(),
-    );
+    if (!item.key || hasBibEntryKey(current, item.key)) continue;
+    const matchedLib = libraryByKey.get(item.key.toLowerCase());
     const snippet = matchedLib
       ? formatItemToBibtex(matchedLib)
       : formatBibEntryToBibtex(item);

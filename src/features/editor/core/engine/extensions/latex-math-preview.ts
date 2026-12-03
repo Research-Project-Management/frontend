@@ -155,6 +155,9 @@ function renderMathTooltip(
         katex.render(mathSource, dom, {
           displayMode,
           throwOnError: false,
+          trust: false,
+          maxExpand: 1000,
+          maxSize: 100,
         });
       } catch (_err) {
         dom.textContent = mathSource;

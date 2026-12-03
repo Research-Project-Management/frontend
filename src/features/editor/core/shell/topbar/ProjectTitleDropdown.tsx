@@ -1,5 +1,8 @@
 'use client';
 
+import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
+import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
+
 /**
  * ProjectTitleDropdown.tsx
  *
@@ -65,7 +68,7 @@ function ProjectTitleDropdown() {
   const workspaceTitle = usePageStore((s) => s.workspaceTitle);
   const storeProjectName = usePageStore((s) => s.projectName);
   const spaceId = usePageStore((s) => s.spaceId);
-  const canEdit = usePageStore((s) => s.permissions?.canEdit !== false);
+  const canEdit = !isEffectiveSessionReadOnly(useEffectiveSessionMode());
 
   const effectiveProjectId =
     params?.projectId ||

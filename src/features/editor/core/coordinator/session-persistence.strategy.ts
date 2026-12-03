@@ -259,6 +259,9 @@ export async function handleSaveConflictOrError(
   }
 
   host.transitionFsm(fileId, { type: 'SAVE_FAILURE', error: err });
+  if (!host.isDocDeleted?.(fileId) && lruDocumentCache.isDirty(fileId)) {
+    host.scheduleAutoSave(fileId, Math.max(host.autoSaveDelay * 4, 5000));
+  }
   return false;
 }
 
@@ -371,11 +374,17 @@ export function executeResolveConflictHelper(params: {
       fileId,
     });
   } else if (resolution === 'custom-merge' && typeof mergedContent === 'string') {
+    if (typeof conflict.currentRev === 'number') {
+      lruDocumentCache.updateServerVersion(fileId, { rev: conflict.currentRev });
+    }
     lruDocumentCache.updateContent(fileId, mergedContent, true);
     reindex(fileId, mergedContent);
     editorCommandBus.dispatch({ type: 'editor:set-content', content: mergedContent, fileId });
     host.scheduleAutoSave(fileId, host.autoSaveDelay);
   } else {
+    if (typeof conflict.currentRev === 'number') {
+      lruDocumentCache.updateServerVersion(fileId, { rev: conflict.currentRev });
+    }
     host.scheduleAutoSave(fileId, host.autoSaveDelay);
   }
 }

@@ -275,16 +275,15 @@ export const useProcessModalStore = create<ProcessModalStore>()(
       const recalculated = recalculateBatchProgressData(baseData, mergedItems, mergedItems.length);
       const isMinimized = opts.autoMinimize ?? (hasActiveBatch ? s.state.isMinimized : false);
 
+      const initialKeys = initialProcessingItems.length > 0
+        ? new Set(initialProcessingItems.map((n) => `${n.fileName}\0${n.fileSize}`))
+        : null;
+
       return {
-        ...(initialProcessingItems.length > 0
+        ...(initialKeys
           ? {
               processingItems: [
-                ...s.processingItems.filter(
-                  (p) =>
-                    !initialProcessingItems.some(
-                      (n) => n.fileName === p.fileName && n.fileSize === p.fileSize,
-                    ),
-                ),
+                ...s.processingItems.filter((p) => !initialKeys.has(`${p.fileName}\0${p.fileSize}`)),
                 ...initialProcessingItems,
               ],
             }
@@ -321,28 +320,26 @@ export const useProcessModalStore = create<ProcessModalStore>()(
       }
 
       const incomingItems = Array.isArray(run.items) ? run.items : null;
-      const mergedItems = incomingItems && incomingItems.length > 0
-        ? currentData.items.map((it) => {
-            const trimmedItTitle = it.title?.trim();
-            const match = incomingItems.find((pi) => {
-              if (pi.id && it.id && pi.id === it.id) return true;
-              const trimmedPiTitle = pi.title?.trim();
-              return Boolean(
-                trimmedPiTitle &&
-                  trimmedItTitle &&
-                  (trimmedPiTitle === trimmedItTitle || trimmedPiTitle.includes(trimmedItTitle)),
-              );
-            });
-            return match
-              ? {
-                  ...it,
-                  ...match,
-                  status: (match.status || it.status) as IngestionProgressItem['status'],
-                  title: match.title || it.title,
-                }
-              : it;
-          })
-        : currentData.items;
+      let mergedItems = currentData.items;
+      if (incomingItems && incomingItems.length > 0) {
+        const byId = new Map<string, (typeof incomingItems)[number]>();
+        const byTitle = new Map<string, (typeof incomingItems)[number]>();
+        for (const pi of incomingItems) {
+          if (pi.id && !byId.has(pi.id)) byId.set(pi.id, pi);
+          const t = pi.title?.trim();
+          if (t && !byTitle.has(t)) byTitle.set(t, pi);
+        }
+        mergedItems = currentData.items.map((it) => {
+          const title = it.title?.trim();
+          const match =
+            (it.id ? byId.get(it.id) : undefined) ??
+            (title ? byTitle.get(title) : undefined) ??
+            (title ? incomingItems.find((pi) => pi.title?.trim().includes(title)) : undefined);
+          return match
+            ? { ...it, ...match, status: (match.status || it.status) as IngestionProgressItem['status'], title: match.title || it.title }
+            : it;
+        });
+      }
 
       const recalculated = recalculateBatchProgressData(
         currentData,

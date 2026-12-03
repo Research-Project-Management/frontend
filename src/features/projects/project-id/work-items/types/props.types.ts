@@ -227,6 +227,7 @@ export interface TopbarProps {
   onPropertyToggle?: (key: DisplayPropertyKey, value: boolean) => void;
   displayOpen?: boolean;
   onDisplayOpenChange?: (open: boolean) => void;
+  extraControls?: React.ReactNode;
   onUpdateDisplayOption?: <K extends keyof DisplayOptions>(
     key: K,
     value: DisplayOptions[K]

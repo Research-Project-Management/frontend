@@ -64,6 +64,7 @@ export function Topbar({
   onDisplayOpenChange,
   onAddItem,
   isReadOnly = false,
+  extraControls,
   className,
 }: TopbarProps) {
   const HeaderIcon = (icon || PropIcon || WorkItemsIcon) as React.ComponentType<{
@@ -137,6 +138,9 @@ export function Topbar({
 
   const secondaryControlsNode = (
     <>
+      {/* Optional scope controls (e.g. Project selector on Personal Work Items) */}
+      {extraControls}
+
       {/* 1. View Toggle Segmented Control */}
       <div
         role="tablist"

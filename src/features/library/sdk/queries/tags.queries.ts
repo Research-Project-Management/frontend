@@ -47,7 +47,6 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
     }) => TagsService.create(effectiveScope, name, color, type, shortcut),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
       toast.success('Tag created', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {

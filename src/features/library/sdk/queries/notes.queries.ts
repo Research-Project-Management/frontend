@@ -37,6 +37,7 @@ export function useNotes(spaceId?: string, itemId?: string) {
       return NotesService.list(effectiveScope, itemId);
     },
     enabled: !!itemId,
+    staleTime: 30_000,
   });
 
   const createMutation = useMutation({
@@ -59,9 +60,10 @@ export function useNotes(spaceId?: string, itemId?: string) {
         );
       }
       queryClient.invalidateQueries({
-        queryKey: noteKeys.list(effectiveScope, targetItemId),
+        queryKey: targetItemId
+          ? noteKeys.list(effectiveScope, targetItemId)
+          : noteKeys.all(effectiveScope),
       });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
       void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
         itemId: targetItemId,
         itemsList: true,

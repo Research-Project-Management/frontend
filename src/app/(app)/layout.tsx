@@ -27,16 +27,18 @@ const CompanionDrawer = dynamic(
   { ssr: false, loading: () => null }
 );
 
-const PROJECT_WORKSPACE_PREFIXES = [
+const PROJECT_SHELL_PREFIXES = [
   '/home',
   '/projects',
   '/drafts',
   '/stickies',
   '/your-work',
+  '/work-items',
+  '/milestones',
   '/storage',
 ];
 
-function isProjectWorkspaceRoute(pathname: string): boolean {
+function usesProjectShell(pathname: string): boolean {
   if (
     /^\/projects\/[^/]+\/pages(\/|$)/.test(pathname) ||
     /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname) ||
@@ -44,7 +46,7 @@ function isProjectWorkspaceRoute(pathname: string): boolean {
   ) {
     return false;
   }
-  return PROJECT_WORKSPACE_PREFIXES.some(
+  return PROJECT_SHELL_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
@@ -65,7 +67,7 @@ export default function AppLayout({
   const { user, isLoading } = useAuth();
   useWebWorkspaceShell(Boolean(user));
   const isPaperReader = pathname.includes('/library/papers/');
-  const isProjectWorkspace = isProjectWorkspaceRoute(pathname);
+  const showProjectShell = usesProjectShell(pathname);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -140,7 +142,7 @@ export default function AppLayout({
           tabIndex={-1}
           className='order-1 flex-1 min-w-0 rounded-md border border-border bg-background md:order-2 md:mr-2 md:mb-2 flex flex-col relative min-h-0 overflow-hidden focus:outline-hidden'
         >
-          {isProjectWorkspace ? (
+          {showProjectShell ? (
             <ProjectLayout>
               <ErrorBoundary resetKeys={[pathname]} variant="full" featureName="Page Content">
                 <Suspense fallback={<AppLoading />}>

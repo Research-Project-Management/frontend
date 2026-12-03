@@ -43,28 +43,43 @@ export { attachmentKeys, citationKeys, exportKeys };
 
 // ── Citation & Export Queries ─────────────────────────────────────────────────
 
+export interface CitationStyleSummary {
+  id: string;
+  name: string;
+  shortTitle?: string;
+  category?: string;
+}
+
+const EMPTY_CITATION_STYLES: CitationStyleSummary[] = [];
+
 export function useCitationStyles(spaceId?: string, options?: { enabled?: boolean }) {
   const query = useQuery({
     queryKey: citationKeys.styles(spaceId),
     queryFn: () => CitationService.getStyles(spaceId),
     enabled: options?.enabled ?? true,
     staleTime: 1000 * 60 * 60 * 24,
+    select: (rawData): CitationStyleSummary[] =>
+      Array.isArray(rawData)
+        ? rawData
+            .map((s: unknown): CitationStyleSummary | null => {
+              if (typeof s === 'string') return { id: s, name: s };
+              if (s && typeof s === 'object' && 'id' in s) {
+                const obj = s as Record<string, unknown>;
+                const id = String(obj.id);
+                return {
+                  id,
+                  name: typeof obj.name === 'string' ? obj.name : id,
+                  shortTitle: typeof obj.shortTitle === 'string' ? obj.shortTitle : undefined,
+                  category: typeof obj.category === 'string' ? obj.category : undefined,
+                };
+              }
+              return null;
+            })
+            .filter((s): s is CitationStyleSummary => s !== null && Boolean(s.id))
+        : EMPTY_CITATION_STYLES,
   });
 
-  const rawData = query.data;
-  const styles: string[] = Array.isArray(rawData)
-    ? rawData
-        .map((s: unknown) => {
-          if (typeof s === 'string') return s;
-          if (s && typeof s === 'object' && 'id' in s) {
-            return String((s as { id: string }).id);
-          }
-          return '';
-        })
-        .filter(Boolean)
-    : [];
-
-  return Object.assign(query, { styles });
+  return Object.assign(query, { styles: query.data ?? EMPTY_CITATION_STYLES });
 }
 
 export function useCslCitation(
@@ -133,6 +148,7 @@ export function useAttachments(
     queryFn: () =>
       AttachmentsService.list(spaceId || "", itemId || ""),
     enabled: Boolean(itemId),
+    staleTime: 30_000,
   });
 
   const addMutation = useMutation({

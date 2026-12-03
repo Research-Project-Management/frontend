@@ -630,19 +630,20 @@ async function executeLibraryDeltaSync(
           }),
         );
       }
-      for (const attachmentId of batchCtx.annotationAttachmentIdsToInvalidate) {
-        postSyncInvalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: libraryKeys.annotations(effectiveScope, attachmentId),
-          }),
-        );
-      }
       if (batchCtx.shouldInvalidateAnnotations) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
             queryKey: libraryKeys.annotationsAll(effectiveScope),
           }),
         );
+      } else {
+        for (const attachmentId of batchCtx.annotationAttachmentIdsToInvalidate) {
+          postSyncInvalidations.push(
+            queryClient.invalidateQueries({
+              queryKey: libraryKeys.annotations(effectiveScope, attachmentId),
+            }),
+          );
+        }
       }
       if (batchCtx.shouldInvalidateAllAttachments) {
         postSyncInvalidations.push(
@@ -652,10 +653,14 @@ async function executeLibraryDeltaSync(
         );
       }
       for (const parentItemId of batchCtx.attachmentItemIdsToInvalidate) {
+        if (!batchCtx.shouldInvalidateAllAttachments) {
+          postSyncInvalidations.push(
+            queryClient.invalidateQueries({
+              queryKey: libraryKeys.attachments(effectiveScope, parentItemId),
+            }),
+          );
+        }
         postSyncInvalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: libraryKeys.attachments(effectiveScope, parentItemId),
-          }),
           queryClient.invalidateQueries({
             queryKey: itemKeys.byId(effectiveScope, parentItemId),
             refetchType: 'active',
@@ -668,30 +673,29 @@ async function executeLibraryDeltaSync(
             queryKey: libraryKeys.relationsAll(effectiveScope),
           }),
         );
-      }
-      for (const parentItemId of batchCtx.relationItemIdsToInvalidate) {
-        postSyncInvalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: libraryKeys.relations(effectiveScope, parentItemId),
-          }),
-        );
+      } else {
+        for (const parentItemId of batchCtx.relationItemIdsToInvalidate) {
+          postSyncInvalidations.push(
+            queryClient.invalidateQueries({
+              queryKey: libraryKeys.relations(effectiveScope, parentItemId),
+            }),
+          );
+        }
       }
       if (batchCtx.shouldInvalidateAllNotes) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: noteKeys.lists(),
-          }),
-          queryClient.invalidateQueries({
             queryKey: noteKeys.all(effectiveScope),
           }),
         );
-      }
-      for (const parentItemId of batchCtx.noteItemIdsToInvalidate) {
-        postSyncInvalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: noteKeys.list(effectiveScope, parentItemId),
-          }),
-        );
+      } else {
+        for (const parentItemId of batchCtx.noteItemIdsToInvalidate) {
+          postSyncInvalidations.push(
+            queryClient.invalidateQueries({
+              queryKey: noteKeys.list(effectiveScope, parentItemId),
+            }),
+          );
+        }
       }
       await Promise.all(postSyncInvalidations);
 

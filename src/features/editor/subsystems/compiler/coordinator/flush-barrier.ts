@@ -42,7 +42,7 @@ export async function executeFlushBarrier(
       const engineContent = engine?.getContent?.();
       if (typeof engineContent === 'string') {
         const model = lruDocumentCache.getModel(fid);
-        if (model && model.content !== engineContent) {
+        if (!model || model.content !== engineContent) {
           lruDocumentCache.updateContent(fid, engineContent, true);
           useCompileStore.getState().markDirty(fid, engineContent);
           if (fid === activeFileId) {
@@ -56,7 +56,7 @@ export async function executeFlushBarrier(
   // 2. Synchronize active document content if explicitly provided
   if (activeFileId && activeContent !== undefined) {
     const model = lruDocumentCache.getModel(activeFileId);
-    if (model && model.content !== activeContent) {
+    if (!model || model.content !== activeContent) {
       lruDocumentCache.updateContent(activeFileId, activeContent, true);
       useCompileStore.getState().markDirty(activeFileId, activeContent);
       activeFlushed = true;

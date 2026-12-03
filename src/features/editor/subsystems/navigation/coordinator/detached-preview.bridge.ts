@@ -302,8 +302,6 @@ export class DetachedPreviewBridge {
         }
       }),
       editorCommandBus.subscribe('preview:detach', (cmd) => {
-        useWorkspaceStore.getState().setPdfDetached(true);
-        useCompileStore.getState().setIsViewerPoppedOut(true);
         const pageStore = usePageStore.getState();
         const routeProjectMatch =
           typeof window !== 'undefined'
@@ -323,14 +321,15 @@ export class DetachedPreviewBridge {
         if (!this.isCustomChannel) {
           this.syncScopedChannel(true);
         }
+        let popup: Window | null = null;
         if (typeof window !== 'undefined') {
           if (isPersonal && pageId) {
-            window.open(
+            popup = window.open(
               buildPageScopeHref(pageId, { spaceKind: 'personal', subpath: 'preview' }),
               '_blank',
             );
           } else if (projectId) {
-            window.open(
+            popup = window.open(
               buildPageScopeHref(pageId || projectId, {
                 spaceKind: 'project',
                 projectId,
@@ -339,6 +338,10 @@ export class DetachedPreviewBridge {
               '_blank',
             );
           }
+        }
+        if (popup) {
+          useWorkspaceStore.getState().setPdfDetached(true);
+          useCompileStore.getState().setIsViewerPoppedOut(true);
         }
       }),
       editorCommandBus.subscribe('preview:attach', () => {

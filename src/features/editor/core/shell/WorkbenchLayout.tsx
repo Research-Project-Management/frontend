@@ -246,6 +246,9 @@ export function WorkbenchLayout() {
       if (!cmd.dialog || cmd.dialog === 'quick-open') {
         setQuickOpenOpen(false);
       }
+      if (!cmd.dialog || cmd.dialog === 'project-settings' || cmd.dialog === 'github-sync') {
+        useSettingsStore.getState().setSettingsPanelOpen(false);
+      }
     });
 
     const normalizeTab = (panel: string): ActivityBarTab => {

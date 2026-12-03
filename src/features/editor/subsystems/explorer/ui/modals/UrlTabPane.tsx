@@ -81,7 +81,7 @@ export function UrlTabPane({
       <div className="space-y-4">
         <div className="space-y-1.5 pt-1">
           <label htmlFor="import-url-input" className="text-12 font-medium text-foreground">
-            URL to fetch file from
+            URL to fetch file from <span className="text-destructive">*</span>
           </label>
           <Input
             id="import-url-input"
@@ -104,12 +104,9 @@ export function UrlTabPane({
             type="text"
             value={filename}
             onChange={(e) => setFilename(e.target.value)}
-            placeholder="Optional — inferred from URL if left blank"
+            placeholder="e.g. references.bib"
             className="h-8 text-12 bg-muted/40 rounded-md border-border/60 focus:bg-background"
           />
-          <p className="text-11 text-muted-foreground">
-            Supports HTTP/HTTPS URLs up to 25 MB (.tex, .bib, .sty, .cls, figures, PDFs).
-          </p>
         </div>
       </div>
 

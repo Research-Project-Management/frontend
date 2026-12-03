@@ -232,7 +232,7 @@ export function WorkbenchShell({
             />
             <aside
               aria-label="Primary Sidebar Drawer"
-              className="fixed top-10 bottom-0 left-0 md:left-12 z-40 w-[min(280px,calc(100vw-3rem))] flex flex-col bg-panel border-r border-border shadow-raised-200 overflow-hidden"
+              className="fixed top-10 bottom-0 left-0 md:left-12 z-40 w-[min(280px,calc(100vw-3rem))] flex flex-col bg-background border-r border-border shadow-raised-200 overflow-hidden"
             >
               {leftSidebar}
             </aside>
@@ -244,7 +244,7 @@ export function WorkbenchShell({
             {sidebarLeftOpen && (
               <aside
                 style={{ width: `${sidebarLeftWidth}px`, minWidth: `${sidebarLeftWidth}px`, maxWidth: `${sidebarLeftWidth}px` }}
-                className="h-full shrink-0 flex flex-col bg-panel overflow-hidden z-20"
+                className="h-full shrink-0 flex flex-col bg-background overflow-hidden z-20"
               >
                 {leftSidebar}
               </aside>

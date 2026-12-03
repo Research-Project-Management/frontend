@@ -239,7 +239,6 @@ function buildDecorations(state: EditorView['state']): DecorationSet {
           class: 'cm-comment-highlight',
           attributes: {
             'data-comment-id': c.id,
-            title: `Comment by ${c.author?.name || 'Reviewer'}: ${c.content.slice(0, 50)}`,
           },
         }),
         isReplace: false,

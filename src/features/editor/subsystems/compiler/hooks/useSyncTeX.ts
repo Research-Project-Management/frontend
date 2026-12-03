@@ -82,10 +82,12 @@ export function useViewerSyncTeX({
       const bareName = cleanName.split('/').pop() || cleanName;
       const bareNoExt = bareName.replace(/\.(tex|bib|sty|cls)$/i, '');
 
+      const seenCandidateIds = new Set<string>(pageFiles.map((c) => c.id));
       const candidateFiles: ViewerPageFileEntry[] = [...pageFiles];
       const wsFiles = workspaceCoordinator.getProjectFiles() || [];
       for (const wf of wsFiles) {
-        if (wf.id && !candidateFiles.some((c) => c.id === wf.id)) {
+        if (wf.id && !seenCandidateIds.has(wf.id)) {
+          seenCandidateIds.add(wf.id);
           candidateFiles.push({
             id: wf.id,
             title: wf.title || wf.path || wf.id,
@@ -149,13 +151,27 @@ export function useViewerSyncTeX({
       });
       if (bareMatch) return bareMatch;
 
-      // 5. Match open tabs in useWorkspaceStore
-      const tabsByProject = useWorkspaceStore.getState().tabsByProject;
-      const allTabs = Object.values(tabsByProject).flat();
-      const matchingTab = allTabs.find((t: EditorTab) => {
-        const tPath = (t.path || t.title || '').replace(/\\/g, '/').toLowerCase();
+      // 5. Match open tabs in the active workspace scope only (never cross-project)
+      const wsState = useWorkspaceStore.getState();
+      const pageState = usePageStore.getState();
+      const scopeKeys = [
+        pageState.rootPageId,
+        pageState.parentPageId,
+        pageState.projectId,
+        pageState.spaceId,
+      ].filter((k): k is string => Boolean(k));
+      const scopedTabs: EditorTab[] =
+        scopeKeys.length > 0
+          ? scopeKeys.flatMap((key) => wsState.tabsByProject[key] ?? [])
+          : Object.values(wsState.tabsByProject).flat();
+      const matchingTab = scopedTabs.find((t: EditorTab) => {
+        const tPath = (t.path || t.title || '').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
         const tBare = tPath.split('/').pop() || tPath;
-        return tPath === cleanName || tBare === bareName || cleanName.endsWith(tPath);
+        return (
+          tPath === cleanName ||
+          tBare === bareName ||
+          (tPath.length > 0 && cleanName.endsWith('/' + tPath))
+        );
       });
       if (matchingTab) {
         return {

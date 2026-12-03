@@ -24,6 +24,7 @@ import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.t
 import {
   allowTrackChangesMutation,
   isLocalSuggestionId,
+  resolveSuggestionAnchor,
   resolveSuggestionRange,
 } from '../extensions/state';
 import { syncViewToCache, type SuggestionMemento } from './buffer';
@@ -53,7 +54,11 @@ export function computeSuggestionChangeSpec(
   sug: PageSuggestion,
   range: { from: number; to: number },
   action: SuggestionResolutionAction,
+  anchorStatus?: 'resolved' | 'already_applied' | 'ambiguous' | 'orphaned',
 ): ComputedSuggestionChange | null {
+  if (anchorStatus === 'orphaned' || anchorStatus === 'ambiguous') {
+    return null;
+  }
   const { from, to } = range;
   const currentSlice = from < to && to <= doc.length ? doc.sliceString(from, to) : '';
 
@@ -223,12 +228,13 @@ export function executeBatchedSuggestionSplice(params: {
   const doc = primaryView.state.doc;
 
   const resolvedItems = targetSuggestions.map((sug) => {
+    const anchor = resolveSuggestionAnchor(doc, sug, yDoc);
     const range = resolveSuggestionRange(doc, sug, yDoc);
     const originalSlice =
       range.from < range.to && range.to <= doc.length
         ? doc.sliceString(range.from, range.to)
         : '';
-    const change = computeSuggestionChangeSpec(doc, sug, range, action);
+    const change = computeSuggestionChangeSpec(doc, sug, range, action, anchor.status);
     return { sug, range, originalSlice, change };
   });
 

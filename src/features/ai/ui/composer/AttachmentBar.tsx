@@ -57,6 +57,17 @@ export function AttachmentBar({
                     {up.progress}%
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveSource(up.id);
+                  }}
+                  className="size-5 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  aria-label={`Cancel uploading ${up.name}`}
+                >
+                  <X className="size-2.5" aria-hidden="true" />
+                </button>
               </div>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={4} className="max-w-xs text-11">
@@ -105,12 +116,12 @@ export function AttachmentBar({
                   aria-pressed={canToggle ? src.enabled : undefined}
                   onClick={() => canToggle && onToggleSource?.(src.id)}
                   className={cn(
-                    'flex items-center gap-1.5 min-w-0 text-left rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ai',
+                    'flex items-center gap-1.5 min-w-0 text-left rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     canToggle ? 'cursor-pointer' : 'cursor-default',
                   )}
                 >
                   <IconComp
-                    className={cn('size-3.5 shrink-0', meta.iconClassName)}
+                    className="size-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <span
@@ -150,7 +161,7 @@ export function AttachmentBar({
                     e.stopPropagation();
                     onRemoveSource(src.id);
                   }}
-                  className="size-5 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ai"
+                  className="size-5 relative before:absolute before:-inset-2.5 md:before:hidden flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={`Remove ${src.name}`}
                 >
                   <X className="size-2.5" aria-hidden="true" />

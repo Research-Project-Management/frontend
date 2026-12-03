@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Upload } from 'lucide-react';
+import { UploadCloud, FolderUp } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { extractDroppedFileItems } from './directory-reader';
 
 export interface UploadTabPaneProps {
+  mode?: 'files' | 'folder';
   onPickItems?: (items: { file: File; name: string }[]) => void;
   onClose: () => void;
 }
@@ -20,9 +21,11 @@ const folderInputProps: React.InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export function UploadTabPane({
+  mode = 'files',
   onPickItems,
   onClose,
 }: UploadTabPaneProps) {
+  const isFolderMode = mode === 'folder';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -79,8 +82,10 @@ export function UploadTabPane({
         {...folderInputProps}
       />
 
-      <div className="space-y-4 pt-1">
+      <div className="space-y-4">
         <div
+          role="button"
+          tabIndex={0}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDraggingOver(true);
@@ -92,44 +97,71 @@ export function UploadTabPane({
             }
           }}
           onDrop={handleModalDrop}
+          onClick={() => (isFolderMode ? folderInputRef.current?.click() : fileInputRef.current?.click())}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              if (isFolderMode) {
+                folderInputRef.current?.click();
+              } else {
+                fileInputRef.current?.click();
+              }
+            }
+          }}
           className={cn(
-            'border-2 border-dashed rounded-md p-8 flex flex-col items-center justify-center gap-3 transition-colors text-center cursor-pointer',
+            'border border-dashed rounded-lg transition-colors text-center cursor-pointer select-none py-10 px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             isDraggingOver
-              ? 'border-primary bg-primary/5'
-              : 'border-border/80 hover:border-foreground/30 bg-muted/10',
+              ? 'border-primary bg-primary/10 ring-2 ring-primary scale-[0.99]'
+              : 'border-border hover:border-border-hover hover:bg-muted',
           )}
         >
-          <div className="size-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
-            <Upload className="size-5" strokeWidth={1.5} />
+          <div className="flex flex-col items-center justify-center gap-2.5">
+            {isFolderMode ? (
+              <FolderUp
+                className="size-8 text-foreground transition-colors"
+                strokeWidth={1.5}
+              />
+            ) : (
+              <UploadCloud
+                className="size-8 text-foreground transition-colors"
+                strokeWidth={1.5}
+              />
+            )}
+            <div className="space-y-1">
+              <p className="text-13 font-medium text-foreground">
+                {isFolderMode ? (
+                  <>
+                    Drag and drop a folder here, or{' '}
+                    <span className="text-primary underline-offset-2 hover:underline">
+                      browse folder
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Drag and drop files here, or{' '}
+                    <span className="text-primary underline-offset-2 hover:underline">
+                      browse
+                    </span>
+                  </>
+                )}
+              </p>
+              <p className="text-11 text-muted-foreground pt-0.5">
+                Max 50 MB per file
+              </p>
+            </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-12 font-medium text-foreground">
-              Drop files or folders here
-            </p>
-            <p className="text-11 text-muted-foreground">
-              Maximum file size: 50MB. LaTeX files, images, PDFs, and folders are supported.
-            </p>
-          </div>
+        </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              className="h-8 px-3.5 text-12 font-medium cursor-pointer rounded-md bg-primary hover:bg-primary-hover text-primary-foreground shadow-none"
-            >
-              Select files
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => folderInputRef.current?.click()}
-              className="h-8 px-3.5 text-12 font-medium cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground shadow-none"
-            >
-              Select a folder
-            </Button>
-          </div>
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            className="text-13 h-8 px-3.5 cursor-pointer"
+          >
+            Cancel
+          </Button>
         </div>
       </div>
     </div>

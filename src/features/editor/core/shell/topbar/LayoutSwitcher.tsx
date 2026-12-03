@@ -20,10 +20,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from "@/shared/lib/utils";
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useCompileStore } from '@/features/editor/subsystems/compiler';
-import { extractProjectId } from '@/features/editor/domain/types/core.types';
 
 export function PenIcon({ className }: { className?: string }) {
   return (
@@ -93,19 +92,11 @@ export function detachPdfPreview(
   pdfUrl?: string | null,
   pageId?: string | null,
 ) {
-  const pageStore = usePageStore.getState();
-  const effectiveProjectId =
-    projectId ||
-    pageStore.projectId ||
-    extractProjectId(pageStore.currentPage) ||
-    (typeof window !== 'undefined' ? window.location.pathname.match(/\/projects\/([^/]+)/)?.[1] : null);
-  const resolvedPageId =
-    pageId ||
-    pageStore.rootPageId ||
-    pageStore.parentPageId ||
-    pageStore.currentPage?.id ||
-    (typeof window !== 'undefined' ? window.location.pathname.match(/\/pages\/([^/]+)/)?.[1] : null);
-  const detachScopeId = effectiveProjectId || resolvedPageId;
+  const scope = resolveEditorScope({
+    projectId: projectId ?? undefined,
+    pageId: pageId ?? undefined,
+  });
+  const detachScopeId = scope.projectId || scope.rootPageId || scope.spaceId;
   const setIsViewerPoppedOut = useCompileStore.getState().setIsViewerPoppedOut;
   const setPdfDetached = useWorkspaceStore.getState().setPdfDetached;
   const effectivePdfUrl = pdfUrl ?? useCompileStore.getState().pdfUrl;

@@ -38,8 +38,14 @@ export const PageFileMapper = {
       raw.name ||
       (options.includePath ? undefined : raw.path?.replace(/^\//, '')) ||
       options.defaultTitle;
+    const resolvedId = (raw.id || raw._id || '').trim();
+    if (!resolvedId) {
+      throw new Error(
+        `[PageFileMapper] Server record for "${resolvedTitle}" is missing required id/_id`,
+      );
+    }
     const base: PageFile = {
-      id: raw.id || raw._id || `file-${Date.now()}`,
+      id: resolvedId,
       pageId: raw.pageId || options.defaultPageId,
       title: resolvedTitle,
       content: raw.content ?? options.fallbackContent ?? '',

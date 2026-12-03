@@ -103,7 +103,7 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
   const cloneUrl = info?.cloneUrl || null;
 
   const maxTokens = info?.maxTokens ?? DEFAULT_MAX_TOKENS;
-  const canPush = info ? info.canPush : true;
+  const canPush = Boolean(info?.canPush);
   const atLimit = tokens.length >= maxTokens;
 
   const createToken = useCallback(async () => {
@@ -113,7 +113,7 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
     }
     setCreating(true);
     try {
-      const name = label.trim() || `Token ${new Date().toLocaleDateString()}`;
+      const name = label.trim() || `Token ${new Date().toLocaleDateString('en-US')}`;
       const created = await gitApi.createToken(name);
       setNewToken(created.token);
       setLabel('');

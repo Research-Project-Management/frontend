@@ -403,7 +403,7 @@ export function loadEditorTabsForPage(
   const activeTabId =
     candidate && tabs.some((t) => t.id === candidate)
       ? candidate
-      : (tabs[0]?.id ?? candidate ?? null);
+      : (tabs[0]?.id ?? null);
 
   return {
     tabs,

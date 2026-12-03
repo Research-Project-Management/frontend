@@ -128,8 +128,8 @@ function ProjectTitleDropdown() {
   useEffect(() => {
     if (isRenameOpen) {
       renameForm.reset({ name: displayTitle });
-      const timer = setTimeout(() => renameInputRef.current?.select(), 50);
-      return () => clearTimeout(timer);
+      const rafId = requestAnimationFrame(() => renameInputRef.current?.select());
+      return () => cancelAnimationFrame(rafId);
     }
   }, [isRenameOpen, displayTitle, renameForm]);
 
@@ -215,7 +215,7 @@ function ProjectTitleDropdown() {
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm cursor-pointer hover:bg-muted"
           >
             <Settings className="size-3.5 text-muted-foreground shrink-0" />
-            <span>Page settings</span>
+            <span>Settings</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

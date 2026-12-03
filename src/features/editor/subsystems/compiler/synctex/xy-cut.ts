@@ -335,6 +335,30 @@ export function buildXyCutTree(
     const hasColumnar = items.some((it) => !isSpanning(it));
 
     if (hasSpanning && hasColumnar) {
+      let minSpanY = Infinity;
+      let maxSpanY = -Infinity;
+      for (const it of items) {
+        if (isSpanning(it)) {
+          const cy = it.y + it.h / 2;
+          if (cy < minSpanY) minSpanY = cy;
+          if (cy > maxSpanY) maxSpanY = cy;
+        }
+      }
+
+      // Only valleys strictly above all spanning items (`v.center < minSpanY`) or
+      // at/below all spanning items (`v.center >= maxSpanY`) can separate pure-columnar
+      // from spanning; among each side, the boundary valley closest to the spanning block
+      // maximizes `columnarItems.length` and `pureSpanningIsolation`.
+      let upperBoundary: Valley | null = null;
+      let lowerBoundary: Valley | null = null;
+      for (const v of horizontalValleys) {
+        if (v.center < minSpanY) {
+          if (!upperBoundary || v.center > upperBoundary.center) upperBoundary = v;
+        } else if (v.center >= maxSpanY) {
+          if (!lowerBoundary || v.center < lowerBoundary.center) lowerBoundary = v;
+        }
+      }
+
       const scoreValley = (v: Valley) => {
         const top = items.filter((it) => it.y + it.h / 2 <= v.center);
         const bottom = items.filter((it) => it.y + it.h / 2 > v.center);
@@ -360,7 +384,13 @@ export function buildXyCutTree(
         return v.width;
       };
       const valleyScores = new Map<Valley, number>();
-      for (const v of horizontalValleys) valleyScores.set(v, scoreValley(v));
+      for (const v of horizontalValleys) {
+        if (v === upperBoundary || v === lowerBoundary) {
+          valleyScores.set(v, scoreValley(v));
+        } else {
+          valleyScores.set(v, v.width);
+        }
+      }
       horizontalValleys.sort((a, b) => (valleyScores.get(b) ?? 0) - (valleyScores.get(a) ?? 0));
     } else {
       horizontalValleys.sort((a, b) => b.width - a.width);

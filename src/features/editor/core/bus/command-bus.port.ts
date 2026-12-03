@@ -138,9 +138,9 @@ export type EditorCommand =
   | { type: 'navigation:next-error' }
   | { type: 'navigation:prev-error' }
   | { type: 'ai:apply-fix'; fileId: string; line?: number; replacement: string }
-  | { type: 'ai:propose-diff'; proposal: DiffProposal }
-  | { type: 'ai:accept-diff'; diffId?: string }
-  | { type: 'ai:reject-diff'; diffId?: string }
+  | { type: 'ai:propose-diff'; proposal: DiffProposal; fileId?: string }
+  | { type: 'ai:accept-diff'; diffId?: string; fileId?: string }
+  | { type: 'ai:reject-diff'; diffId?: string; fileId?: string }
   | {
       type: 'ai:diff-resolved';
       action: 'accept' | 'reject';

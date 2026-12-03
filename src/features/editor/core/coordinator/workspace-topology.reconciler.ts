@@ -20,28 +20,14 @@ import { editorCommandBus } from '../bus/command-bus';
 import { sessionCoordinator } from './session.coordinator';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { usePageStore } from '../store/editor.store';
-import { documentFacade } from './document.facade';
+import { documentFacade, runWithLatexBatch } from './document.facade';
 import {
   findWorkspaceProjectItem,
   type WorkspaceProjectItem,
 } from './workspace-file-index';
 
-interface BatchMutable {
-  withBatchMutation?: <R>(fn: () => R) => R;
-  withBatchUpdate?: <R>(fn: () => R) => R;
-}
-
 export function runWithLatexIndexBatch<T>(fn: () => T): T {
-  const sym = latexSymbolsIndex as typeof latexSymbolsIndex & BatchMutable;
-  const dag = latexDependencyGraph as typeof latexDependencyGraph & BatchMutable;
-  const runSymbols = (): T =>
-    typeof sym.withBatchMutation === 'function' ? sym.withBatchMutation(fn) : fn();
-  if (typeof dag.withBatchUpdate === 'function') {
-    return dag.withBatchUpdate(runSymbols);
-  }
-  return typeof dag.withBatchMutation === 'function'
-    ? dag.withBatchMutation(runSymbols)
-    : runSymbols();
+  return runWithLatexBatch(fn);
 }
 
 export function matchesPathOrFolderInSet(

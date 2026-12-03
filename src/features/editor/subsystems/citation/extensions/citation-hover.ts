@@ -48,54 +48,17 @@ function isFileLookupCandidate(val: object | null | undefined): val is FileLooku
   return 'id' in val && typeof val.id === 'string' && val.id.length > 0;
 }
 
-function normalizeBibLookupPath(raw: string): string {
-  return raw.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').replace(/^\/+/, '').trim();
-}
+import {
+  normalizeLookupPath,
+  resolveWorkspaceFileTarget,
+} from '@/features/editor/core/coordinator/project-file.resolver';
 
 function resolveBibFileTarget(sourceFile: string): { fileId: string; filePath: string } {
-  const cleanPath = normalizeBibLookupPath(sourceFile);
-  const lowerPath = cleanPath.toLowerCase();
-  const baseName = lowerPath.split('/').pop() || lowerPath;
-
-  const storeState = usePageStore.getState();
-  const storeRecord: Record<string, object | string | boolean | null | undefined> = { ...storeState };
-  const rawStoreFiles = Array.isArray(storeRecord.files) ? storeRecord.files : [];
-  const storeFiles = rawStoreFiles.filter(isFileLookupCandidate);
-  const coordinatorFiles: FileLookupCandidate[] = workspaceCoordinator.getProjectFiles?.() ?? [];
-  const overlayFiles: FileLookupCandidate[] = documentFacade.getOverlayFiles?.() ?? [];
-  const extraPages: FileLookupCandidate[] = [];
-  if (storeState.activeFilePage) extraPages.push(storeState.activeFilePage);
-  if (storeState.currentPage) extraPages.push(storeState.currentPage);
-  const allCandidates = [...storeFiles, ...coordinatorFiles, ...overlayFiles, ...extraPages];
-
-  const getCandidatePaths = (f: FileLookupCandidate): string[] =>
-    [f.path, f.title, f.name]
-      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
-      .map(normalizeBibLookupPath);
-
-  const exactMatch =
-    allCandidates.find((f) =>
-      getCandidatePaths(f).some((p) => p.toLowerCase() === lowerPath),
-    ) ||
-    allCandidates.find((f) =>
-      getCandidatePaths(f).some((p) => {
-        const lower = p.toLowerCase();
-        return lower === baseName || lower.endsWith(`/${baseName}`);
-      }),
-    );
-
-  if (exactMatch) {
-    const resolvedId = exactMatch.docId || exactMatch.id;
-    const resolvedPath =
-      exactMatch.path || exactMatch.title || exactMatch.name || cleanPath || sourceFile;
-    return { fileId: resolvedId, filePath: normalizeBibLookupPath(resolvedPath) || sourceFile };
+  const cleanPath = normalizeLookupPath(sourceFile);
+  const resolved = resolveWorkspaceFileTarget(sourceFile);
+  if (resolved) {
+    return resolved;
   }
-
-  const cached = lruDocumentCache.findByPath(cleanPath) || lruDocumentCache.findByPath(sourceFile);
-  if (cached?.fileId) {
-    return { fileId: cached.fileId, filePath: cleanPath || sourceFile };
-  }
-
   return { fileId: sourceFile, filePath: cleanPath || sourceFile };
 }
 

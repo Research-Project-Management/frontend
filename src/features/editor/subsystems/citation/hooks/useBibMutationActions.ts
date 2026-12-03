@@ -48,9 +48,16 @@ export function resolvePreferredBibFile(explicitBibFile?: string): string {
   return 'references.bib';
 }
 
-function hasBibEntryKey(bibText: string, key: string): boolean {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`@[a-zA-Z]+\\s*[{(]\\s*${escaped}\\s*,`, 'i').test(bibText);
+const BIB_ENTRY_KEY_RE = /@[a-zA-Z]+\s*[{(]\s*([^,\s})]+)\s*,/g;
+
+function extractBibEntryKeys(bibText: string): Set<string> {
+  const keys = new Set<string>();
+  BIB_ENTRY_KEY_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = BIB_ENTRY_KEY_RE.exec(bibText)) !== null) {
+    if (match[1]) keys.add(match[1].toLowerCase());
+  }
+  return keys;
 }
 
 function appendMissingEntriesToBibBuffer(
@@ -66,15 +73,18 @@ function appendMissingEntriesToBibBuffer(
     }
   }
 
+  const existingKeys = extractBibEntryKeys(existingText);
   let current = existingText;
   for (const item of entriesToSync) {
-    if (!item.key || hasBibEntryKey(current, item.key)) continue;
-    const matchedLib = libraryByKey.get(item.key.toLowerCase());
+    const lowerKey = item.key?.toLowerCase();
+    if (!lowerKey || existingKeys.has(lowerKey)) continue;
+    const matchedLib = libraryByKey.get(lowerKey);
     const snippet = matchedLib
       ? formatItemToBibtex(matchedLib)
       : formatBibEntryToBibtex(item);
     if (snippet) {
       current = appendBibEntryToSource(current, snippet);
+      existingKeys.add(lowerKey);
     }
   }
   return current;

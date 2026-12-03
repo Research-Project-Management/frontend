@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight, FileText } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -47,7 +47,18 @@ export function InlineCitation({
   }
 
   const fullTitle = extractSourceDocumentLabel(source);
-  const originLabel = formatSourceOrigin(source);
+  const rawOrigin = formatSourceOrigin(source);
+  const normalizedTitle = fullTitle.trim().toLowerCase();
+  const normalizedOrigin = rawOrigin.replace(/\.+$/, '').trim().toLowerCase();
+  const isDuplicateOrigin =
+    !normalizedOrigin ||
+    normalizedOrigin === normalizedTitle ||
+    normalizedTitle.startsWith(normalizedOrigin);
+  const originLabel = isDuplicateOrigin
+    ? source.url
+      ? 'Web source'
+      : 'Document'
+    : rawOrigin;
   const page = extractSourcePage(source);
   const sourceId = source.id?.trim();
   const cleanedSnippet = source.snippet
@@ -76,73 +87,84 @@ export function InlineCitation({
         align="center"
         className="w-80 max-w-[90vw] p-0 overflow-hidden"
       >
-        <div className="px-3 py-2 border-b border-border bg-secondary/40 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-foreground text-11 font-medium tabular-nums leading-none shrink-0">
-              {badgeNumber}
-            </span>
-            {!source.url && (
-              <FileText
-                className="size-3 text-muted-foreground shrink-0"
+        {source.url ? (
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block max-h-56 overflow-y-auto px-3 py-2.5 space-y-1.5 hover:bg-muted/40 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-foreground text-11 font-medium tabular-nums leading-none shrink-0">
+                  {badgeNumber}
+                </span>
+                <span className="text-11 text-muted-foreground truncate">
+                  {originLabel}
+                </span>
+              </div>
+              <ArrowUpRight
+                className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0"
                 aria-hidden="true"
               />
+            </div>
+            <p className="text-13 font-semibold text-foreground group-hover:text-primary transition-colors leading-snug break-words line-clamp-2">
+              {fullTitle}
+            </p>
+            {metaLine && (
+              <p className="text-11 text-muted-foreground truncate">
+                {metaLine}
+              </p>
             )}
-            <span className="text-11 font-mono text-muted-foreground truncate">
-              {originLabel}
-            </span>
+            {cleanedSnippet && (
+              <p className="text-12 leading-relaxed text-muted-foreground whitespace-pre-wrap break-words line-clamp-4">
+                {cleanedSnippet}
+              </p>
+            )}
+          </a>
+        ) : (
+          <div className="max-h-56 overflow-y-auto px-3 py-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-muted text-foreground text-11 font-medium tabular-nums leading-none shrink-0">
+                  {badgeNumber}
+                </span>
+                <span className="text-11 text-muted-foreground truncate">
+                  {originLabel}
+                </span>
+              </div>
+              {page !== undefined &&
+                (sourceId ? (
+                  <button
+                    type="button"
+                    onClick={() => requestCitationNavigate(sourceId, page)}
+                    aria-label={`Jump to page ${page}`}
+                    className="inline-flex items-center gap-0.5 text-11 font-medium text-primary hover:underline shrink-0 tabular-nums cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
+                  >
+                    <span>Page {page}</span>
+                    <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span className="text-11 font-medium text-muted-foreground shrink-0 tabular-nums">
+                    Page {page}
+                  </span>
+                ))}
+            </div>
+            <p className="text-13 font-semibold text-foreground leading-snug break-words line-clamp-2">
+              {fullTitle}
+            </p>
+            {metaLine && (
+              <p className="text-11 text-muted-foreground truncate">
+                {metaLine}
+              </p>
+            )}
+            {cleanedSnippet && (
+              <p className="text-12 leading-relaxed text-muted-foreground whitespace-pre-wrap break-words line-clamp-4">
+                {cleanedSnippet}
+              </p>
+            )}
           </div>
-          {source.url ? (
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-11 font-medium text-ai hover:underline shrink-0"
-            >
-              <span>Open</span>
-              <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
-            </a>
-          ) : (
-            page !== undefined &&
-            (sourceId ? (
-              <button
-                type="button"
-                onClick={() => requestCitationNavigate(sourceId, page)}
-                aria-label={`Jump to page ${page}`}
-                className="text-11 font-medium text-ai hover:underline shrink-0 tabular-nums cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai rounded-xs"
-              >
-                Page {page} →
-              </button>
-            ) : (
-              <span className="text-11 font-medium text-ai/85 shrink-0 tabular-nums">
-                Page {page}
-              </span>
-            ))
-          )}
-        </div>
-        <div className="max-h-56 overflow-y-auto px-3 py-2.5 space-y-1.5">
-          {source.url ? (
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block text-xs font-semibold text-foreground hover:text-ai transition-colors leading-snug break-words"
-            >
-              {fullTitle}
-            </a>
-          ) : (
-            <p className="text-xs font-semibold text-foreground leading-snug break-words">
-              {fullTitle}
-            </p>
-          )}
-          {metaLine && (
-            <p className="text-11 text-muted-foreground truncate">{metaLine}</p>
-          )}
-          {cleanedSnippet && (
-            <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words">
-              {cleanedSnippet}
-            </p>
-          )}
-        </div>
+        )}
       </PopoverContent>
     </Popover>
   );

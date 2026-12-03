@@ -76,7 +76,7 @@ class KaTeXWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const container = document.createElement(this.displayMode ? 'div' : 'span');
     container.className = this.displayMode ? 'cm-visual-math-display' : 'cm-visual-math-inline';
-    container.title = 'Click to edit LaTeX formula';
+    container.setAttribute('aria-label', 'Edit LaTeX formula');
 
     const renderedHtml = renderKaTeXCached(this.latex, this.displayMode);
     if (renderedHtml !== null) container.innerHTML = renderedHtml;
@@ -267,23 +267,24 @@ export function findMathSpans(rawText: string, offset: number): MathSpan[] {
 const visualMathTheme = EditorView.theme({
   '.cm-visual-math-inline': {
     display: 'inline-block', padding: '0 3px', margin: '0 1px', borderRadius: '4px', cursor: 'pointer',
-    backgroundColor: 'color-mix(in srgb, var(--primary) 5%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)',
     border: '1px solid transparent', verticalAlign: 'baseline',
     '&:hover': {
-      backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)',
-      borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)',
+      backgroundColor: 'var(--muted)',
+      borderColor: 'var(--border)',
     },
-    '&:focus-visible': { outline: '1.5px solid var(--primary)', outlineOffset: '1px' },
+    '&:focus-visible': { outline: '1.5px solid var(--ring)', outlineOffset: '1px' },
   },
   '.cm-visual-math-display': {
     display: 'flex', justifyContent: 'center', padding: '12px 16px', margin: '8px 0', borderRadius: '6px',
-    cursor: 'pointer', backgroundColor: 'color-mix(in srgb, var(--primary) 3%, transparent)',
-    border: '1px solid var(--border-subtle)',
+    maxWidth: '100%', overflowX: 'auto', boxSizing: 'border-box',
+    cursor: 'pointer', backgroundColor: 'color-mix(in srgb, var(--muted) 35%, transparent)',
+    border: '1px solid var(--border)',
     '&:hover': {
-      backgroundColor: 'color-mix(in srgb, var(--primary) 7%, transparent)',
-      borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)',
+      backgroundColor: 'color-mix(in srgb, var(--muted) 60%, transparent)',
+      borderColor: 'color-mix(in srgb, var(--foreground) 25%, transparent)',
     },
-    '&:focus-visible': { outline: '1.5px solid var(--primary)', outlineOffset: '1px' },
+    '&:focus-visible': { outline: '1.5px solid var(--ring)', outlineOffset: '1px' },
   },
 });
 
@@ -363,27 +364,27 @@ function applySelectionRevealDelta(
     if (!nextSet.has(idx) && spans[idx]) toAdd.push(createMathRangeDecoration(spans[idx]!));
   }
 
-  const removeRanges: Array<{ from: number; to: number }> = [];
+  const removeByFrom = new Map<number, number>();
   let minRemoveFrom = Infinity;
   let maxRemoveTo = -1;
   for (const idx of nextRevealed) {
     if (!prevSet.has(idx) && spans[idx]) {
       const s = spans[idx]!;
-      removeRanges.push({ from: s.from, to: s.to });
+      removeByFrom.set(s.from, s.to);
       if (s.from < minRemoveFrom) minRemoveFrom = s.from;
       if (s.to > maxRemoveTo) maxRemoveTo = s.to;
     }
   }
 
-  if (toAdd.length === 0 && removeRanges.length === 0) return decorations;
+  if (toAdd.length === 0 && removeByFrom.size === 0) return decorations;
 
   return decorations.update({
     ...(toAdd.length > 0 ? { add: toAdd, sort: true } : {}),
-    ...(removeRanges.length > 0
+    ...(removeByFrom.size > 0
       ? {
           filterFrom: minRemoveFrom,
           filterTo: maxRemoveTo,
-          filter: (from, to) => !removeRanges.some((r) => r.from === from && r.to === to),
+          filter: (from, to) => removeByFrom.get(from) !== to,
         }
       : {}),
   });

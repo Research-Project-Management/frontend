@@ -29,6 +29,7 @@ import {
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { latexLanguage, lineHighlightField, synctexHighlightTheme } from '@/features/editor/core/engine/extensions/latex-language';
+import { latexSemanticHighlight } from '@/features/editor/core/engine/extensions/latex-semantic-highlight';
 import { createLatexAutocompleteExtension } from '@/features/editor/core/engine/extensions/latex-autocomplete';
 import { createLatexSmartPasteExtension } from '@/features/editor/core/engine/extensions/latex-smart-paste';
 import {
@@ -234,6 +235,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     rectangularSelection(),
     crosshairCursor(),
     latexLanguage,
+    latexSemanticHighlight,
     lineHighlightField,
     synctexHighlightTheme,
     keymap.of([
@@ -296,7 +298,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     compartments.spellCheck.of(
       enableSpellCheck
         ? createSpellingExtension({ projectId, language: spellCheckLanguage, enabled: true })
-        : [],
+        : EditorView.contentAttributes.of({ spellcheck: 'false' }),
     ),
     compartments.smartPaste.of(
       enableSmartPaste ? createLatexSmartPasteExtension({ projectId, enableSmartPaste: true }) : [],
@@ -426,7 +428,7 @@ const COMPARTMENT_RECONFIG_STRATEGIES: readonly CompartmentReconfigStrategy[] = 
             language: next.spellCheckLanguage,
             enabled: true,
           })
-        : [],
+        : EditorView.contentAttributes.of({ spellcheck: 'false' }),
   },
   {
     key: 'theme',

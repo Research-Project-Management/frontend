@@ -33,9 +33,7 @@ export interface ProjectFileCandidate {
   path?: string;
 }
 
-function normalizeLogPath(filePath: string): string {
-  return filePath.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').replace(/^\/+/, '');
-}
+import { resolveProjectFileFromList } from '@/features/editor/core/coordinator/project-file.resolver';
 
 export function resolveProjectFileByLogPath<T extends ProjectFileCandidate>(
   logFile: string | undefined,
@@ -43,20 +41,7 @@ export function resolveProjectFileByLogPath<T extends ProjectFileCandidate>(
   projectFiles: T[],
 ): T | undefined {
   const rawTarget = (logFile || '').trim() || mainFile;
-  const normalizedTarget = normalizeLogPath(rawTarget);
-  if (!normalizedTarget || projectFiles.length === 0) return undefined;
-  const targetLower = normalizedTarget.toLowerCase();
-
-  const getCandidates = (file: T): string[] =>
-    [file.path, file.title, file.name].filter((value): value is string => Boolean(value)).map(normalizeLogPath);
-
-  return (
-    projectFiles.find((file) => getCandidates(file).some((candidate) => candidate === normalizedTarget)) ||
-    projectFiles.find((file) => getCandidates(file).some((candidate) => candidate.toLowerCase() === targetLower)) ||
-    projectFiles.find((file) =>
-      getCandidates(file).some((candidate) => candidate.toLowerCase().endsWith(`/${targetLower}`)),
-    )
-  );
+  return resolveProjectFileFromList(rawTarget, projectFiles);
 }
 
 export interface UseLogViewerActionsOptions {
@@ -116,7 +101,9 @@ export function useLogViewerActions({
         return;
       }
 
+      const isTargetActive = !targetFileId || targetFileId === pageStore.activeFilePage?.id;
       if (
+        isTargetActive &&
         engine &&
         typeof engine.getContent === 'function' &&
         typeof engine.setContent === 'function' &&

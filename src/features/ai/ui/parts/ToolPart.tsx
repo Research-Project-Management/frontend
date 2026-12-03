@@ -71,18 +71,14 @@ function ToolInspectorPanel({
             <button
               type="button"
               onClick={() => handleCopy(part, idx)}
-              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
+              aria-label={copiedIdx === idx ? 'Copied' : 'Copy JSON'}
+              title={copiedIdx === idx ? 'Copied' : 'Copy JSON'}
+              className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded p-0.5"
             >
               {copiedIdx === idx ? (
-                <>
-                  <Check className="size-3 text-success" aria-hidden="true" />
-                  <span className="text-success">Copied</span>
-                </>
+                <Check className="size-3 text-success" aria-hidden="true" />
               ) : (
-                <>
-                  <Copy className="size-3" aria-hidden="true" />
-                  <span>Copy JSON</span>
-                </>
+                <Copy className="size-3" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -129,6 +125,40 @@ function ToolInspectorPanel({
   );
 }
 
+const INTERNAL_ID_KEYS = new Set([
+  'project_id',
+  'projectId',
+  'space_id',
+  'spaceId',
+  'thread_id',
+  'threadId',
+  'chat_id',
+  'chatId',
+  'user_id',
+  'userId',
+]);
+
+function hasMeaningfulInput(input: unknown): boolean {
+  if (!input || typeof input !== 'object') return Boolean(input);
+  if (Array.isArray(input)) return input.length > 0;
+  return Object.entries(input as Record<string, unknown>).some(
+    ([key, val]) =>
+      !INTERNAL_ID_KEYS.has(key) &&
+      val !== undefined &&
+      val !== null &&
+      val !== '',
+  );
+}
+
+function hasInspectablePayload(part: ToolPartData): boolean {
+  return Boolean(
+    hasMeaningfulInput(part.input) ||
+      part.output ||
+      part.spilled ||
+      part.advisory,
+  );
+}
+
 export interface ToolPartProps {
   part: ToolPartData;
   /** Omit repeated verb/icon prefix when rendered inside a homogeneous batch sublist */
@@ -143,9 +173,7 @@ export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
   const displayLabel = getToolDisplayLabel(part.toolName, part.status);
   const summary = useMemo(() => extractToolRowSummary(part), [part]);
 
-  const hasInspectorData = Boolean(
-    part.input || part.output || part.spilled || part.advisory,
-  );
+  const hasInspectorData = hasInspectablePayload(part);
 
   const visibleLabels = summary.labels.slice(0, 3);
   const extraLabelCount = summary.labels.length - visibleLabels.length;
@@ -160,7 +188,7 @@ export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
           />
         ) : part.status === 'calling' ? (
           <Loader2
-            className="size-3.5 text-ai animate-spin motion-reduce:animate-none shrink-0"
+            className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0"
             aria-label="Executing"
           />
         ) : part.status === 'error' ? (
@@ -266,9 +294,7 @@ function GroupedInlineListRow({
   const [open, setOpen] = useState(false);
   const meta = getToolMeta(entry.toolName);
   const Icon = meta.icon;
-  const hasInspectorData = entry.parts.some(
-    (p) => p.input || p.output || p.spilled || p.advisory,
-  );
+  const hasInspectorData = entry.parts.some(hasInspectablePayload);
 
   return (
     <div className="group/tool py-0.5">
@@ -387,7 +413,7 @@ export function ToolTraceGroup({
     }
     return (
       <div className="my-1 inline-flex items-center gap-1.5 text-12 text-muted-foreground">
-        <Loader2 className="size-3 text-ai animate-spin motion-reduce:animate-none shrink-0" />
+        <Loader2 className="size-3 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0" />
         <span>{getAgentActivityLabel(runningHandoff.to)}</span>
       </div>
     );
@@ -425,7 +451,7 @@ export function ToolTraceGroup({
         className="inline-flex items-center gap-1.5 max-w-full text-12 text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary rounded py-0.5"
       >
         {runningTool ? (
-          <Loader2 className="size-3.5 text-ai animate-spin motion-reduce:animate-none shrink-0" />
+          <Loader2 className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0" />
         ) : hasErrors ? (
           <AlertCircle className="size-3.5 text-destructive shrink-0" />
         ) : (

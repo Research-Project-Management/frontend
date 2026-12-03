@@ -85,12 +85,11 @@ function resolveFileKeyForView(view: EditorView, explicitFilePath?: string): str
     }
   }
 
+  // Do NOT cache the transient activeDoc fallback in `viewBoundFileKeyCache`:
+  // during `new EditorView(...)`, the engine is not yet registered in `engine-registry`,
+  // so caching activeDoc here would permanently poison split-pane / secondary views.
   const activeDoc = usePageStore.getState().getActiveDocument();
-  const fallbackKey = activeDoc?.path || activeDoc?.title || activeDoc?.id || '';
-  if (fallbackKey) {
-    viewBoundFileKeyCache.set(view, fallbackKey);
-  }
-  return fallbackKey;
+  return activeDoc?.path || activeDoc?.title || activeDoc?.id || '';
 }
 
 function createLatexLinterPlugin(boundFilePath?: string) {

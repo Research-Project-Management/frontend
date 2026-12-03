@@ -212,12 +212,12 @@ export function useSearchActions({
             } catch (_err) {
               // Yjs or next query refetch will reconcile if server fetch fails
             }
-            const freshText = extractDocumentContentString(freshPage?.content);
-            if (freshText) {
+            if (freshPage !== null) {
+              const freshText = extractDocumentContentString(freshPage.content);
               sessionCoordinator.applyServerDocSnapshot({
                 docId: affectedId,
                 content: freshText,
-                rev: freshPage?.rev,
+                rev: freshPage.rev,
                 evictYjs: false,
               });
             }

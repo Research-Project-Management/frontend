@@ -139,7 +139,6 @@ export function DiffPane({
         {activeFileDiff && (
           <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border text-xs shrink-0 select-none overflow-x-auto overflow-y-hidden scrollbar-none gap-2">
             <div className="flex items-center gap-2 shrink-0">
-              <FileText className={cn("size-3.5", activeFileDiff.status === 'deleted' ? "text-destructive" : "text-muted-foreground")} strokeWidth={1.5} />
               <span className={cn(
                 "font-mono font-semibold text-xs",
                 activeFileDiff.status === 'deleted' ? "text-destructive line-through" : "text-foreground"

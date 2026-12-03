@@ -82,6 +82,7 @@ export interface CompanionMessagesProps {
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   onSelectPrompt: (prompt: string) => void;
   onResumeHitl: (decisions: HitlDecision[]) => void;
+  dockActiveClarification?: boolean;
   onRetry: () => void;
   onUndoMessage?: (
     messageIndex: number,
@@ -104,6 +105,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
   scrollContainerRef,
   onSelectPrompt,
   onResumeHitl,
+  dockActiveClarification = false,
   onRetry,
   onUndoMessage,
   isReaderContext = false,
@@ -183,7 +185,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
                   type="button"
                   onClick={() => onSelectPrompt(item.prompt)}
                   className={cn(
-                    'w-full flex items-start gap-2 px-2.5 text-left text-foreground hover:bg-muted/60 rounded-md transition-colors cursor-pointer group outline-none focus-visible:ring-1 focus-visible:ring-ai',
+                    'w-full flex items-start gap-2 px-2.5 text-left text-foreground hover:bg-muted/60 rounded-md transition-colors cursor-pointer group outline-none focus-visible:ring-1 focus-visible:ring-ring',
                     isReaderContext
                       ? 'py-1.5 text-12'
                       : 'py-2 text-13 rounded-lg gap-2.5',
@@ -191,7 +193,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
                 >
                   <CornerDownRight
                     className={cn(
-                      'text-muted-foreground group-hover:text-foreground shrink-0 mt-0.5 transition-colors',
+                      'text-muted-foreground/70 group-hover:text-foreground shrink-0 mt-0.5 transition-colors',
                       isReaderContext ? 'size-3' : 'size-3.5',
                     )}
                     aria-hidden="true"
@@ -247,6 +249,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
                     : undefined
                 }
                 onResumeHitl={onResumeHitl}
+                dockActiveClarification={dockActiveClarification}
                 onReviewEditorPatch={onReviewEditorPatch}
                 codeActions={codeActions}
               />
@@ -262,7 +265,7 @@ export const CompanionMessages = React.memo(function CompanionMessages({
               <div className="relative max-w-[min(92%,65ch)] rounded-md px-3 py-2 leading-relaxed bg-muted/50 border border-border/80 text-foreground">
                 <div className="text-11 text-muted-foreground flex items-center gap-1.5">
                   <Loader2
-                    className="size-3 animate-spin motion-reduce:animate-none text-ai shrink-0"
+                    className="size-3 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0"
                     aria-hidden="true"
                   />
                   <span>Thinking…</span>

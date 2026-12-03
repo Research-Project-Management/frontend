@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, ChevronDown, KeyRound } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,25 +41,7 @@ export function ModelSelector({
   const [selectedModelId, setSelectedModelId] = useSelectedAiModel();
 
   if (byok.isActive) {
-    const detail = byok.model?.trim()
-      ? `Using personal API key (${byok.model.trim()}) — manage in Settings`
-      : 'Using personal API key — manage in Settings';
-
-    return (
-      <span
-        role="status"
-        aria-label={detail}
-        title={detail}
-        className={cn(
-          'inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 text-muted-foreground select-none max-w-[160px]',
-          compact ? 'h-7 px-2 text-11' : 'h-8 px-2.5 text-12',
-          disabled && 'opacity-40',
-        )}
-      >
-        <KeyRound className="size-3 text-ai shrink-0" aria-hidden="true" />
-        <span className="truncate font-medium">Personal key</span>
-      </span>
-    );
+    return null;
   }
 
   const models = data && data.length > 0 ? data : FALLBACK_MODELS;
@@ -69,6 +51,7 @@ export function ModelSelector({
     models[0];
 
   const triggerLabel = active?.label || 'Auto';
+  const isCustomModel = Boolean(active && !active.is_default);
 
   return (
     <DropdownMenu>
@@ -78,7 +61,10 @@ export function ModelSelector({
           disabled={disabled}
           aria-label="Select AI model"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai select-none max-w-[160px]',
+            'inline-flex items-center gap-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none max-w-[160px]',
+            isCustomModel
+              ? 'bg-ai/10 text-ai hover:bg-ai/15'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-ai/10 data-[state=open]:text-ai',
             compact ? 'h-7 px-2 text-11' : 'h-8 px-2.5 text-12',
             disabled && 'opacity-40 cursor-not-allowed',
           )}

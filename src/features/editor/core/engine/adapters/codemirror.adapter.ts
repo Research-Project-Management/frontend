@@ -426,6 +426,10 @@ export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutat
       cancelAnimationFrame(this.cursorRafId);
       this.cursorRafId = null;
     }
+    if (this.highlightTimeout !== null) {
+      clearTimeout(this.highlightTimeout);
+      this.highlightTimeout = null;
+    }
     this.contentListeners.clear();
     this.mutationListeners.clear();
     this.cursorListeners.clear();

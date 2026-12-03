@@ -45,12 +45,24 @@ interface PreambleMetadata {
   date?: string;
 }
 
+const BALANCED_MACRO_RE_CACHE = new Map<string, RegExp>();
+
+function getBalancedMacroRegex(macroName: string): RegExp {
+  let re = BALANCED_MACRO_RE_CACHE.get(macroName);
+  if (!re) {
+    re = new RegExp(`\\\\${macroName}(?:\\[[^\\]]*\\])?\\{`, 'g');
+    BALANCED_MACRO_RE_CACHE.set(macroName, re);
+  }
+  re.lastIndex = 0;
+  return re;
+}
+
 function extractBalancedMacroValue(
   text: string,
   macroName: string,
   preserveLineBreaks = false,
 ): string | undefined {
-  const re = new RegExp(`\\\\${macroName}(?:\\[[^\\]]*\\])?\\{`, 'g');
+  const re = getBalancedMacroRegex(macroName);
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
     // Skip matches inside line comments

@@ -9,9 +9,9 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  Code2,
   FileArchive,
   Loader2,
-  Search,
   Trash2,
   X,
 } from 'lucide-react';
@@ -32,7 +32,6 @@ import {
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
 import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
@@ -56,7 +55,7 @@ const CATEGORIES = [
   { id: 'book', label: 'Books' },
   { id: 'presentation', label: 'Presentations' },
   { id: 'report', label: 'Reports' },
-  { id: 'cv', label: 'CVs & résumés' },
+  { id: 'cv', label: 'CVs' },
   { id: 'poster', label: 'Posters' },
   { id: 'assignment', label: 'Assignments' },
   { id: 'letter', label: 'Formal letters' },
@@ -85,49 +84,22 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
     <Dialog open={g.open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[calc(100vw-1.5rem)] sm:max-w-4xl max-h-[90dvh] h-[85dvh] sm:h-[600px] flex flex-col p-0 overflow-hidden rounded-md bg-background border border-border/80 shadow-raised-200 text-foreground select-none"
+        className="w-[calc(100vw-1.5rem)] sm:max-w-4xl max-h-[90dvh] h-[85dvh] sm:h-[600px] flex flex-col gap-0 p-0 overflow-hidden rounded-md bg-background border border-border shadow-raised-200 text-foreground select-none"
       >
-        {/* Header: Title + Search + Close aligned on one clean bar */}
+        {/* Header */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-border shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight shrink-0">
             Template gallery
           </DialogTitle>
 
-          <div className="flex items-center gap-2 flex-1 justify-end max-w-xs">
-            <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-              <input
-                type="text"
-                value={g.search}
-                onChange={(e) => {
-                  g.setSearch(e.target.value);
-                  setShowCodePreview(false);
-                }}
-                placeholder="Search templates..."
-                aria-label="Search templates"
-                className="w-full h-8 pl-8 pr-7 text-12 rounded-md border border-border bg-background focus:border-ring focus:ring-1 focus:ring-ring text-foreground placeholder:text-muted-foreground outline-none select-text"
-              />
-              {g.search && (
-                <button
-                  type="button"
-                  onClick={() => g.setSearch('')}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 size-4 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <X className="size-3" />
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleOpenChange(false)}
-              aria-label="Close template gallery"
-              className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
-            >
-              <X className="size-4" strokeWidth={1.5} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleOpenChange(false)}
+            aria-label="Close template gallery"
+            className="relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden size-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+          >
+            <X className="size-4" strokeWidth={1.5} />
+          </button>
         </div>
         <DialogDescription className="sr-only">
           Browse, preview, and instantiate LaTeX page templates
@@ -136,7 +108,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
         {/* Mobile Category Horizontal Pill Strip (< md) */}
         <nav
           aria-label="Template categories"
-          className="md:hidden flex items-center gap-1 px-3 py-2 border-b border-border bg-muted/20 overflow-x-auto scrollbar-none shrink-0"
+          className="md:hidden flex items-center gap-1 px-3 py-2 border-b border-border bg-background overflow-x-auto scrollbar-none shrink-0"
         >
           {CATEGORIES.map((cat) => {
             const active = g.category === cat.id;
@@ -150,10 +122,10 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   setShowCodePreview(false);
                 }}
                 className={cn(
-                  'px-2.5 py-1 rounded-full text-11 font-medium shrink-0 border transition-colors cursor-pointer',
+                  'px-2.5 py-1 rounded-md text-12 font-medium shrink-0 transition-colors cursor-pointer',
                   active
-                    ? 'bg-background text-foreground border-border'
-                    : 'bg-transparent text-muted-foreground hover:text-foreground border-transparent',
+                    ? 'bg-muted text-foreground'
+                    : 'bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50',
                 )}
               >
                 {cat.label}
@@ -167,7 +139,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
           {/* Column 1: Categories Sidebar */}
           <nav
             aria-label="Template categories"
-            className="hidden md:flex w-44 bg-muted/20 border-r border-border/60 p-2.5 flex-col gap-0.5 overflow-y-auto shrink-0"
+            className="hidden md:flex w-44 bg-background border-r border-border p-2.5 flex-col gap-0.5 overflow-y-auto shrink-0"
           >
             {CATEGORIES.map((cat) => {
               const active = g.category === cat.id;
@@ -183,8 +155,8 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   className={cn(
                     'w-full flex items-center px-2.5 py-1.5 rounded-md text-12 text-left cursor-pointer transition-colors',
                     active
-                      ? 'bg-background text-foreground font-medium border border-border/60'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent',
+                      ? 'bg-muted text-foreground font-medium'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
                   )}
                 >
                   <span className="truncate">{cat.label}</span>
@@ -197,7 +169,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
           <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden">
             {showCodePreview && g.selected ? (
               <>
-                <div className="px-4 py-2.5 border-b border-border bg-muted/20 flex items-center justify-between gap-2 shrink-0">
+                <div className="px-4 py-2.5 border-b border-border bg-background flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 min-w-0 overflow-x-auto scrollbar-none">
                     <button
                       type="button"
@@ -250,7 +222,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   )}
                 </div>
 
-                <div className="flex-1 overflow-auto p-4 bg-muted/5 font-mono text-xs text-foreground/90 leading-relaxed whitespace-pre select-text">
+                <div className="flex-1 overflow-auto p-4 bg-muted/20 font-mono text-xs text-foreground leading-relaxed whitespace-pre select-text">
                   {g.loadingDetail && !g.activeFile ? (
                     <div className="space-y-2">
                       <Skeleton className="h-3.5 w-56 rounded-sm" />
@@ -297,18 +269,13 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                       isCompact
                       variant="search"
                       title="No templates found"
-                      description="Try another category or clear your search."
+                      description="Try selecting another category."
                     />
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {g.items.map((tpl) => {
                       const isSelected = g.selected?.id === tpl.id;
-                      const metaParts = [
-                        tpl.author || null,
-                        tpl.compiler !== 'pdflatex' ? tpl.compiler : null,
-                        `${tpl.fileCount} ${tpl.fileCount === 1 ? 'file' : 'files'}`,
-                      ].filter(Boolean);
                       return (
                         <div
                           key={tpl.id}
@@ -326,30 +293,16 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                             }
                           }}
                           className={cn(
-                            'group text-left p-3.5 rounded-md border transition-colors cursor-pointer flex flex-col justify-between gap-2 outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                            'group text-left p-3.5 rounded-md border transition-colors cursor-pointer flex flex-col gap-1.5 outline-none focus-visible:ring-1 focus-visible:ring-ring',
                             isSelected
-                              ? 'border-primary bg-primary/[0.04]'
-                              : 'border-border/70 hover:border-border hover:bg-muted/30',
+                              ? 'border-foreground/30 bg-muted/60'
+                              : 'border-border bg-background hover:bg-muted/40',
                           )}
                         >
-                          <div className="space-y-1 min-w-0">
-                            <div
-                              className={cn(
-                                'text-13 font-medium truncate',
-                                isSelected ? 'text-primary' : 'text-foreground',
-                              )}
-                            >
+                          <div className="flex items-start justify-between gap-2 min-w-0">
+                            <div className="text-13 font-medium text-foreground truncate">
                               {tpl.name}
                             </div>
-                            {tpl.description && (
-                              <p className="text-11 text-muted-foreground line-clamp-2 leading-relaxed">
-                                {tpl.description}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2 pt-1 text-11 text-muted-foreground/80">
-                            <span className="truncate">{metaParts.join(' · ')}</span>
                             <button
                               type="button"
                               onClick={(e) => {
@@ -357,16 +310,23 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                                 g.setSelectedId(tpl.id);
                                 setShowCodePreview(true);
                               }}
+                              title="Preview source"
+                              aria-label={`Preview ${tpl.name}`}
                               className={cn(
-                                'text-11 font-medium shrink-0 cursor-pointer transition-opacity hover:underline',
+                                'size-6 -mr-1 -mt-0.5 rounded-md flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity cursor-pointer',
                                 isSelected
-                                  ? 'text-primary opacity-100'
-                                  : 'text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100',
+                                  ? 'opacity-100'
+                                  : 'opacity-0 group-hover:opacity-100 focus:opacity-100',
                               )}
                             >
-                              Preview
+                              <Code2 className="size-3.5" strokeWidth={1.75} />
                             </button>
                           </div>
+                          {tpl.description && (
+                            <p className="text-11 text-muted-foreground line-clamp-2 leading-relaxed">
+                              {tpl.description}
+                            </p>
+                          )}
                         </div>
                       );
                     })}
@@ -378,55 +338,30 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-5 py-2.5 border-t border-border bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 flex-1 min-w-0 sm:max-w-sm">
-            <label
-              htmlFor="template-page-title"
-              className="text-11 font-medium text-muted-foreground shrink-0"
-            >
-              Title
-            </label>
-            <Input
-              id="template-page-title"
-              value={g.pageTitle}
-              onChange={(e) => g.setPageTitle(e.target.value)}
-              disabled={!g.selected || g.busy}
-              placeholder="Page title..."
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && g.selected && !g.busy) {
-                  e.preventDefault();
-                  void g.instantiate();
-                }
-              }}
-              className="h-8 text-12 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
+        <div className="px-4 sm:px-5 py-3 border-t border-border bg-background flex items-center justify-end gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={g.busy}
+            onClick={() => g.setOpen(false)}
+            className="h-8 px-3.5 text-12 font-medium cursor-pointer"
+          >
+            Cancel
+          </Button>
 
-          <div className="flex items-center justify-end gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={g.busy}
-              onClick={() => g.setOpen(false)}
-              className="h-8 px-3.5 text-12 font-medium cursor-pointer"
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              disabled={!g.selected || g.busy}
-              onClick={g.instantiate}
-              className="h-8 gap-1.5 px-3.5 text-12 font-medium cursor-pointer"
-            >
-              {g.busy && (
-                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-              )}
-              <span>{g.busy ? 'Creating…' : 'Use template'}</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!g.selected || g.busy}
+            onClick={g.instantiate}
+            className="h-8 gap-1.5 px-3.5 text-12 font-medium cursor-pointer"
+          >
+            {g.busy && (
+              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+            )}
+            <span>{g.busy ? 'Creating…' : 'Use template'}</span>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

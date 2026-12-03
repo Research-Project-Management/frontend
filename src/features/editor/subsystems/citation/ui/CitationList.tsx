@@ -9,7 +9,7 @@
 
 import React from 'react';
 import type { Virtualizer } from '@tanstack/react-virtual';
-import { Search, X, Loader2, ListFilter, Check } from 'lucide-react';
+import { Search, X, Loader2, ArrowUpDown, Check } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -112,7 +112,7 @@ export function CitationPickerListPane({
               title="Sort references"
               aria-label="Sort references"
             >
-              <ListFilter className="size-3.5" />
+              <ArrowUpDown className="size-3.5" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 text-xs">

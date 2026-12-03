@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { Brain, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
 export interface ThinkingPartProps {
@@ -36,19 +36,16 @@ export function ThinkingPart({
         aria-controls={!collapsed ? contentId : undefined}
         aria-label={active ? 'AI is thinking' : 'Toggle thought process'}
         className={cn(
-          'inline-flex items-center gap-1.5 text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai select-none rounded py-0.5 px-1 -ml-1 group',
+          'inline-flex items-center gap-1.5 text-left text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none rounded py-0.5 px-1 -ml-1 group',
           compact ? 'text-11' : 'text-xs',
         )}
       >
-        <Brain
+        <span
           className={cn(
-            'shrink-0 text-muted-foreground group-hover:text-foreground transition-colors',
-            compact ? 'size-3' : 'size-3.5',
-            active && 'animate-pulse text-ai motion-reduce:animate-none',
+            'font-medium',
+            active && 'animate-pulse text-foreground motion-reduce:animate-none',
           )}
-          aria-hidden="true"
-        />
-        <span className="font-medium">
+        >
           {active ? 'Thinking…' : 'Thought process'}
         </span>
         <ChevronDown

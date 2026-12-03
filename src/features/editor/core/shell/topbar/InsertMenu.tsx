@@ -8,7 +8,6 @@
  */
 
 import React from 'react';
-import { AlignLeft, Tag, Heading } from 'lucide-react';
 import {
   MenubarMenu,
   MenubarTrigger,
@@ -261,9 +260,8 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
         <MenubarItem
           disabled={isLocked}
           onClick={() => insertSnippet('\\begin{abstract}\n  \n\\end{abstract}\n')}
-          className="flex items-center gap-2 cursor-pointer"
+          className="cursor-pointer"
         >
-          <AlignLeft className="size-3.5 text-foreground shrink-0" />
           <span className="whitespace-nowrap">Abstract</span>
         </MenubarItem>
 
@@ -280,9 +278,8 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
                 : '\\noindent\\textbf{Keywords:} keyword1, keyword2\n',
             );
           }}
-          className="flex items-center gap-2 cursor-pointer"
+          className="cursor-pointer"
         >
-          <Tag className="size-3.5 text-foreground shrink-0" />
           <span className="whitespace-nowrap">Keywords</span>
         </MenubarItem>
 
@@ -290,9 +287,8 @@ function InsertMenu({ value = 'insert' }: { value?: string } = {}) {
         <MenubarItem
           disabled={isLocked}
           onClick={() => insertSnippet('\\title{}\n')}
-          className="flex items-center gap-2 cursor-pointer"
+          className="cursor-pointer"
         >
-          <Heading className="size-3.5 text-foreground shrink-0" />
           <span className="whitespace-nowrap">Title</span>
         </MenubarItem>
       </MenubarContent>

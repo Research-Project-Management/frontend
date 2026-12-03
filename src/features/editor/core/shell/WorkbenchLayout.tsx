@@ -27,6 +27,7 @@ import { WorkbenchShell } from './WorkbenchShell';
 import { ActivityBar } from './ActivityBar';
 import Topbar from './Topbar';
 import { PrimarySidebar } from './PrimarySidebar';
+import { buildPageScopeHref } from '../coordinator/editor-scope';
 import { EditorArea } from '@/features/editor/core/surface/EditorArea';
 
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
@@ -57,7 +58,7 @@ const QuickOpenModal = dynamic(() => import('@/features/editor/subsystems/naviga
 
 /** Safely extracts LaTeX string content from active engine or document entity */
 function getDocContent(doc: unknown, fallbackEngineContent?: string): string {
-  return fallbackEngineContent || extractDocumentContentString(doc);
+  return fallbackEngineContent ?? extractDocumentContentString(doc);
 }
 
 interface ConnectedWordCountModalProps {
@@ -291,11 +292,12 @@ export function WorkbenchLayout() {
     return editorCommandBus.subscribe('history:open', () => {
       const targetPageId = rootPageId || currentPageId;
       if (!targetPageId) return;
-      const isPersonal = !routeProjectId || routeProjectId === 'personal';
-      const url = isPersonal
-        ? `/pages/${targetPageId}/history`
-        : `/projects/${routeProjectId}/pages/${targetPageId}/history`;
-      router.push(url);
+      router.push(
+        buildPageScopeHref(targetPageId, {
+          projectId: routeProjectId,
+          subpath: 'history',
+        }),
+      );
     });
   }, [currentPageId, rootPageId, routeProjectId, router]);
 

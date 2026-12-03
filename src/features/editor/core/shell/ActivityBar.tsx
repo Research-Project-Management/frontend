@@ -17,7 +17,7 @@ import {
   Files,
   Search,
   MessageSquareText,
-  Bot,
+  Sparkles,
   Settings,
 } from 'lucide-react';
 import {
@@ -41,7 +41,7 @@ export const PRIMARY_ACTIVITIES: ActivityItem[] = [
   { id: 'files', label: 'File Tree', shortLabel: 'Files', tooltip: 'Files', icon: Files },
   { id: 'search', label: 'Search in files', shortLabel: 'Search', tooltip: 'Search', icon: Search },
   { id: 'review', label: 'Review & Comments', shortLabel: 'Review', tooltip: 'Review', icon: MessageSquareText },
-  { id: 'ai', label: 'AI Assistant', shortLabel: 'AI', tooltip: 'AI Assistant', icon: Bot },
+  { id: 'ai', label: 'AI Assistant', shortLabel: 'AI', tooltip: 'AI Assistant', icon: Sparkles },
 ];
 
 export function ActivityBar() {
@@ -59,7 +59,7 @@ export function ActivityBar() {
   return (
     <aside
       aria-label="Activity Bar"
-      className="hidden md:flex h-full w-12 shrink-0 flex-col items-center justify-between border-r border-border bg-panel py-2.5 select-none z-30"
+      className="hidden md:flex h-full w-12 shrink-0 flex-col items-center justify-between border-r border-border bg-background py-2.5 select-none z-30"
     >
       {/* Top Section: Primary Viewlets */}
         <div
@@ -70,7 +70,6 @@ export function ActivityBar() {
         >
           {visibleActivities.map((item) => {
             const isActive = sidebarLeftOpen && activeSidebarTab === item.id;
-            const isAiTab = item.id === 'ai';
             const Icon = item.icon;
 
             const handleClick = () => {
@@ -94,7 +93,7 @@ export function ActivityBar() {
                     )}
                   >
                     <Icon
-                      className={cn('size-4.5 shrink-0', isAiTab ? 'text-ai' : 'text-foreground')}
+                      className="size-4.5 shrink-0 text-foreground"
                       strokeWidth={1.8}
                     />
                   </button>

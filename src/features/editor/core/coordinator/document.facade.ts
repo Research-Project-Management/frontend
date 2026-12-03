@@ -46,22 +46,8 @@ interface ServerFileEntry {
   content: string;
 }
 
-interface BatchMutable {
-  withBatchMutation?: <R>(fn: () => R) => R;
-  withBatchUpdate?: <R>(fn: () => R) => R;
-}
-
-function runWithLatexBatch<T>(fn: () => T): T {
-  const sym = latexSymbolsIndex as typeof latexSymbolsIndex & BatchMutable;
-  const dag = latexDependencyGraph as typeof latexDependencyGraph & BatchMutable;
-  const runSymbols = (): T =>
-    typeof sym.withBatchMutation === 'function' ? sym.withBatchMutation(fn) : fn();
-  if (typeof dag.withBatchUpdate === 'function') {
-    return dag.withBatchUpdate(runSymbols);
-  }
-  return typeof dag.withBatchMutation === 'function'
-    ? dag.withBatchMutation(runSymbols)
-    : runSymbols();
+export function runWithLatexBatch<T>(fn: () => T): T {
+  return latexDependencyGraph.withBatchUpdate(() => latexSymbolsIndex.withBatchMutation(fn));
 }
 
 export class DocumentFacade {

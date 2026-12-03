@@ -191,9 +191,15 @@ export function transitionSyncSession(
       return { ...state, phase: 'synced' };
 
     case 'REBUILD_STARTED':
+      if (state.phase === 'evicted') {
+        return state;
+      }
       return { ...state, phase: 'rebuilding' };
 
     case 'REBUILD_COMPLETED':
+      if (state.phase === 'evicted') {
+        return state;
+      }
       return {
         ...state,
         phase: 'synced',
@@ -202,6 +208,9 @@ export function transitionSyncSession(
       };
 
     case 'REBUILD_FAILED':
+      if (state.phase === 'evicted') {
+        return state;
+      }
       return { ...state, phase: 'handshaking' };
 
     case 'LOCAL_DOC_EDITED':

@@ -134,6 +134,18 @@ export function buildPageScopeHref(
   return cleanFileId ? `${basePath}?file=${encodeURIComponent(cleanFileId)}` : basePath;
 }
 
+/**
+ * Builds the canonical "Back to Pages" URL for Personal Space (`/pages`) or
+ * Project Space (`/projects/:projectId/pages`).
+ */
+export function buildBackToPagesHref(projectId?: string | null): string {
+  const cleanProjectId = projectId?.trim();
+  if (!cleanProjectId || cleanProjectId === 'personal') {
+    return '/pages';
+  }
+  return `/projects/${encodeURIComponent(cleanProjectId)}/pages`;
+}
+
 export interface EditorScopeOverrides {
   spaceKind?: PageSpaceKind | null;
   spaceId?: string | null;
@@ -227,7 +239,34 @@ export function resolveEditorScopeFromState(
   };
 }
 
+export type WorkspaceScope =
+  | { readonly kind: 'unloaded' }
+  | { readonly kind: 'personal'; readonly spaceId: string; readonly rootPageId: string }
+  | { readonly kind: 'project'; readonly projectId: string; readonly rootPageId: string };
+
+export function toWorkspaceScope(scope: ResolvedEditorScope): WorkspaceScope {
+  if (!scope.rootPageId && !scope.projectId && !scope.spaceId) {
+    return { kind: 'unloaded' };
+  }
+  if (scope.spaceKind === 'project' && scope.projectId) {
+    return {
+      kind: 'project',
+      projectId: scope.projectId,
+      rootPageId: scope.rootPageId,
+    };
+  }
+  return {
+    kind: 'personal',
+    spaceId: scope.spaceId || scope.routeSpaceParam,
+    rootPageId: scope.rootPageId,
+  };
+}
+
 export function resolveEditorScope(overrides?: EditorScopeOverrides): ResolvedEditorScope {
   const state = usePageStore.getState();
   return resolveEditorScopeFromState(state, overrides);
+}
+
+export function resolveWorkspaceScope(overrides?: EditorScopeOverrides): WorkspaceScope {
+  return toWorkspaceScope(resolveEditorScope(overrides));
 }

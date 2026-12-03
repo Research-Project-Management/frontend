@@ -491,7 +491,7 @@ export function preprocessCitationMarkdown(
         const num = Number.parseInt(linkMatch[1], 10);
         const src = opts.byIndex.get(num);
         const dedupeKey = src
-          ? `doc:${getDistinctDocKey(src)}::p:${extractSourcePage(src) ?? ''}`
+          ? `doc:${getDistinctDocKey(src)}`
           : `idx:${num}`;
         if (seenTargets.has(dedupeKey)) {
           continue;

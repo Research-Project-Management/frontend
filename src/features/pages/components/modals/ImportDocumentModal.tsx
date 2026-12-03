@@ -59,6 +59,7 @@ export function ImportDocumentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isSubmitting) return;
     if (!nextOpen) {
       setSelectedFile(null);
       setDetectedFormat(null);
@@ -219,7 +220,10 @@ export function ImportDocumentModal({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setSelectedFile(null)}
+              onClick={() => {
+                setSelectedFile(null);
+                setDetectedFormat(null);
+              }}
               aria-label="Remove selected file"
               className="size-7 p-0 rounded-md text-muted-foreground hover:text-foreground cursor-pointer relative before:absolute before:-inset-2 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
             >

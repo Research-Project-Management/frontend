@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { UserStar, Folder, ChevronDown, Check } from 'lucide-react';
+import { UserStar, ChevronDown, Check } from 'lucide-react';
 import NavigationBar from '@/features/projects/your-work/components/layout/NavigationBar';
 import { YourWorkProvider, useYourWorkContext } from '@/features/projects/your-work/context/your-work.context';
 import { ItemDetailModal } from '@/features/projects/your-work/components/shared/ItemDetailModal';
@@ -50,7 +50,6 @@ function YourWorkLayoutContent({ children }: { children: React.ReactNode }) {
                 aria-label="Filter by project"
                 className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <Folder className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="truncate max-w-[160px]">
                   {selectedProject?.projectName || 'All projects'}
                 </span>

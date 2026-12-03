@@ -312,24 +312,8 @@ export const ItemsService = {
       payload.expectedVersion = resolvedVersion;
     }
     const url = getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId));
-    try {
-      const res = await libraryClient.patch<Record<string, unknown>>(url, payload);
-      return unwrapItemResponse(res);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : '';
-      const match = /current version is (\d+)/i.exec(msg);
-      if (match && payload.expectedVersion !== undefined) {
-        const nextVersion = Number(match[1]);
-        if (Number.isFinite(nextVersion) && nextVersion !== payload.expectedVersion) {
-          const retryRes = await libraryClient.patch<Record<string, unknown>>(url, {
-            ...payload,
-            expectedVersion: nextVersion,
-          });
-          return unwrapItemResponse(retryRes);
-        }
-      }
-      throw err;
-    }
+    const res = await libraryClient.patch<Record<string, unknown>>(url, payload);
+    return unwrapItemResponse(res);
   },
 
   delete: (spaceId: string | undefined, itemId: string) =>
@@ -382,15 +366,16 @@ export const ItemsService = {
         failedIds?: string[];
       }>(getCatalogUrl(spaceId || 'user', 'bulk-purge'), { itemIds })
       .then((res) => {
-        const succeededIds = res?.succeededIds ?? res?.purgedIds ?? itemIds;
+        const succeededIds = res?.succeededIds ?? res?.purgedIds ?? [];
+        const failedIds = res?.failedIds ?? [];
         const count = res?.count ?? res?.purgedCount ?? succeededIds.length;
         return {
-          success: res?.success ?? true,
+          success: res?.success ?? (failedIds.length === 0 && (count > 0 || itemIds.length === 0)),
           count,
           purgedCount: count,
           purgedIds: succeededIds,
           succeededIds,
-          failedIds: res?.failedIds ?? [],
+          failedIds,
         };
       }),
 
@@ -405,15 +390,16 @@ export const ItemsService = {
         failedIds?: string[];
       }>(getCatalogUrl(spaceId || 'user', 'bulk-trash'), { itemIds })
       .then((res) => {
-        const succeededIds = res?.succeededIds ?? res?.trashedIds ?? itemIds;
+        const succeededIds = res?.succeededIds ?? res?.trashedIds ?? [];
+        const failedIds = res?.failedIds ?? [];
         const count = res?.count ?? res?.trashedCount ?? succeededIds.length;
         return {
-          success: res?.success ?? true,
+          success: res?.success ?? (failedIds.length === 0 && (count > 0 || itemIds.length === 0)),
           count,
           trashedCount: count,
           trashedIds: succeededIds,
           succeededIds,
-          failedIds: res?.failedIds ?? [],
+          failedIds,
         };
       }),
 
@@ -428,15 +414,16 @@ export const ItemsService = {
         failedIds?: string[];
       }>(getCatalogUrl(spaceId || 'user', 'bulk-restore'), { itemIds })
       .then((res) => {
-        const succeededIds = res?.succeededIds ?? res?.restoredIds ?? itemIds;
+        const succeededIds = res?.succeededIds ?? res?.restoredIds ?? [];
+        const failedIds = res?.failedIds ?? [];
         const count = res?.count ?? res?.restoredCount ?? succeededIds.length;
         return {
-          success: res?.success ?? true,
+          success: res?.success ?? (failedIds.length === 0 && (count > 0 || itemIds.length === 0)),
           count,
           restoredCount: count,
           restoredIds: succeededIds,
           succeededIds,
-          failedIds: res?.failedIds ?? [],
+          failedIds,
         };
       }),
 

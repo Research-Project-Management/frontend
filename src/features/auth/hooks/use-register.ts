@@ -52,7 +52,7 @@ export const useRegister = () => {
       const safeRedirect = rawRedirect
         ? getSafeRedirectUrl(rawRedirect, '/onboarding')
         : '/onboarding';
-      router.push(safeRedirect);
+      router.replace(safeRedirect);
     },
     onError: (err: unknown) => {
       const message =
@@ -78,12 +78,12 @@ export const useRegister = () => {
     }
   }, []);
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated (skip when registration just succeeded so /onboarding is not overridden)
   useEffect(() => {
-    if (!isAuthLoading && user) {
+    if (!isAuthLoading && user && !registerMutation.isSuccess) {
       router.replace('/home');
     }
-  }, [isAuthLoading, user, router]);
+  }, [isAuthLoading, user, registerMutation.isSuccess, router]);
 
   const handleOAuthLogin = (provider: 'google' | 'github') => {
     if (typeof window !== 'undefined') {

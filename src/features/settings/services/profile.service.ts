@@ -1,10 +1,22 @@
-import { apiGet, apiPut } from "@/shared/lib/api";
+import { apiGet, apiPost, apiPut } from "@/shared/lib/api";
 import type { AuthUser } from '@/features/auth/types/auth.types';
 import type { OnboardingPreferences } from '@/features/onboarding/types/onboarding.types';
 import type { UpdateProfilePayload } from '../types/profile.types';
 
+export interface AiByokProviderView {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
+  baseUrl: string;
+  hasApiKey: boolean;
+  apiKeyHint: string;
+}
+
 export interface AiByokSettingsView {
   enabled: boolean;
+  activeProvider?: string;
+  providers?: Record<string, AiByokProviderView>;
   provider: string;
   model: string;
   baseUrl: string;
@@ -28,12 +40,16 @@ export interface UserSettingsResponse {
 }
 
 export interface UpdateAiByokPayload {
-  enabled: boolean;
-  provider: string;
-  model: string;
+  enabled?: boolean;
+  activeProvider?: string;
+  id?: string;
+  name?: string;
+  provider?: string;
+  model?: string;
   baseUrl?: string;
   apiKey?: string;
   clearApiKey?: boolean;
+  setActive?: boolean;
 }
 
 export const updateProfile = async (
@@ -59,4 +75,19 @@ export const updateAiByokSettings = async (
       },
     },
   });
+};
+
+export interface TestAiByokResponse {
+  ok: boolean;
+  code?: string;
+  message: string;
+  latencyMs?: number;
+}
+
+export const testAiByokConnection = async (payload: {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+}): Promise<TestAiByokResponse> => {
+  return apiPost<TestAiByokResponse>('/api/ai/byok/test', payload);
 };

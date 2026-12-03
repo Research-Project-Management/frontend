@@ -33,7 +33,7 @@ import Topbar from '../components/layout/Topbar';
 import { BulkActionBar } from '../components/actions/BulkActionBar';
 import StorageDropzoneOverlay from '../components/dropzone/StorageDropzoneOverlay';
 import { useTopbar } from '../hooks/use-topbar';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 
 const Preview = dynamic(
   () => import('@/features/storage/components/preview/Preview'),
@@ -63,7 +63,7 @@ export default function HomePage({
 }: UnifiedStoragePageProps = {}) {
   const params = useParams<{ projectId?: string }>();
   const searchParams = useSearchParams();
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   const routeProjectId =
     params?.projectId && params.projectId !== 'personal'
@@ -73,9 +73,9 @@ export default function HomePage({
   const activeSpaceId =
     routeProjectId ||
     (activeSpace.type === 'project' &&
-    activeSpace.projectId &&
-    activeSpace.projectId !== 'personal'
-      ? activeSpace.projectId
+    activeSpace.spaceId &&
+    activeSpace.spaceId !== 'personal'
+      ? activeSpace.spaceId
       : undefined);
 
   // Storage UI Store State

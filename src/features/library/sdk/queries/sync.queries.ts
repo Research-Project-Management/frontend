@@ -92,8 +92,9 @@ const handleAnnotationChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchCo
   );
   if (attachmentId) {
     ctx.annotationAttachmentIdsToInvalidate.add(attachmentId);
+  } else {
+    ctx.shouldInvalidateAnnotations = true;
   }
-  ctx.shouldInvalidateAnnotations = true;
 };
 
 const handleAttachmentChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext) => {
@@ -451,8 +452,7 @@ async function executeLibraryDeltaSync(
             errObj?.status === 410 ||
             errObj?.response?.status === 410 ||
             errObj?.code === 'SYNC_RESET_REQUIRED' ||
-            String(errObj?.message || '').includes('SYNC_RESET_REQUIRED') ||
-            String(errObj?.message || '').includes('410');
+            String(errObj?.message || '').includes('SYNC_RESET_REQUIRED');
           if (is410) {
             lastSyncSeqRef.current = remoteVersion;
             await invalidateFullSyncScopeCaches();

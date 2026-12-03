@@ -9,7 +9,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from '@/shared/hooks/use-media-query';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
@@ -28,7 +28,7 @@ export function usePagesWorkspace(propSpaceId?: string) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams() as { projectId?: string };
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -36,17 +36,17 @@ export function usePagesWorkspace(propSpaceId?: string) {
   const isProjectMode = Boolean(
     propSpaceId ||
       params?.projectId ||
-      (activeSpace.type === 'project' && activeSpace.projectId),
+      (activeSpace.type === 'project' && activeSpace.spaceId),
   );
 
   const spaceId = useMemo(() => {
     if (propSpaceId) return propSpaceId;
     if (params?.projectId) return params.projectId;
-    if (activeSpace.type === 'project' && activeSpace.projectId) {
-      return activeSpace.projectId;
+    if (activeSpace.type === 'project' && activeSpace.spaceId) {
+      return activeSpace.spaceId;
     }
     return '';
-  }, [propSpaceId, params?.projectId, activeSpace.type, activeSpace.projectId]);
+  }, [propSpaceId, params?.projectId, activeSpace.type, activeSpace.spaceId]);
 
   useEffect(() => {
     if (!propSpaceId && !params?.projectId && activeSpace.type === 'project' && spaceId) {

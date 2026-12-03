@@ -62,13 +62,13 @@ export function QuicklinkModal({
     }}>
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="sm:max-w-[500px] p-0 border border-border overflow-hidden rounded-md shadow-raised-200 bg-popover"
+        className="sm:max-w-[500px] p-0 border border-border overflow-hidden rounded-md shadow-raised-200 bg-background"
         showCloseButton={false}
       >
         <div className="px-5 pt-5 pb-2">
           <DialogHeader>
             <DialogTitle className="text-16 font-semibold text-foreground">
-              {initialData ? "Edit Quicklink" : "Add Quicklink"}
+              {initialData ? "Edit quicklink" : "Add quicklink"}
             </DialogTitle>
             <DialogDescription className="sr-only">
               Add or edit a quicklink bookmark for this project.
@@ -108,7 +108,7 @@ export function QuicklinkModal({
             </div>
           </div>
 
-          <div className="px-5 py-3.5 border-t border-border bg-muted flex items-center justify-end gap-2">
+          <DialogFooter className="px-5 py-3.5 border-t border-border bg-background flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -121,9 +121,9 @@ export function QuicklinkModal({
               type="submit"
               className="relative h-8 px-4 text-13 font-medium shadow-none transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
             >
-              {initialData ? "Save changes" : "Add Quicklink"}
+              {initialData ? "Save changes" : "Add link"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

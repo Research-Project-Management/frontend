@@ -111,10 +111,15 @@ export function useReorderProjectLabels(projectId: string) {
 
 // ── Global / Project-Independent Hooks ───────────────────────────────────────
 
-export function useLabels(type?: LabelType, projectId?: string) {
+export function useLabels(
+  type?: LabelType,
+  projectId?: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery<Label[]>({
     queryKey: projectId ? labelKeys.project(projectId) : labelKeys.list(type),
     queryFn: () => LabelService.list(type, projectId),
+    enabled: options?.enabled ?? true,
   });
 }
 

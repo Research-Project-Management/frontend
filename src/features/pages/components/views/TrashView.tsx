@@ -1,8 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FileText, RotateCcw, Trash2 } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { FileText, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,22 +35,28 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
       <div className="flex-1 w-full overflow-x-auto select-none pb-8">
         <table className="w-full min-w-[680px] table-fixed text-left border-collapse">
           <colgroup>
-            <col style={{ width: '44%' }} />
-            <col style={{ width: '20%' }} />
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '20%' }} />
+            <col />
+            <col style={{ width: '200px' }} />
+            <col style={{ width: '150px' }} />
+            <col style={{ width: '56px' }} />
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-background">
+          <thead className="sticky top-0 z-10 bg-canvas select-none">
             <tr className="h-8 text-12 font-medium text-muted-foreground border-b border-border">
-              <th className="px-4 h-8 align-middle text-left border-b border-border">Page</th>
-              <th className="px-3 h-8 align-middle text-left border-b border-border">Author</th>
-              <th className="px-3 h-8 align-middle text-left border-b border-border">Deleted</th>
-              <th className="px-4 h-8 align-middle text-right border-b border-border">Actions</th>
+              <th className="px-4 h-8 align-middle text-left font-medium text-muted-foreground border-b border-border">
+                Page
+              </th>
+              <th className="px-3 h-8 align-middle text-left font-medium text-muted-foreground border-b border-border">
+                Author
+              </th>
+              <th className="px-3 h-8 align-middle text-left font-medium text-muted-foreground border-b border-border">
+                Deleted
+              </th>
+              <th className="px-4 h-8 align-middle text-right font-medium text-muted-foreground border-b border-border" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {pages.map((page) => (
-              <tr key={page.id} className="h-11 hover:bg-muted/40 transition-colors">
+              <tr key={page.id} className="group h-11 hover:bg-muted/40 transition-colors">
                 <td className="px-4 py-0 align-middle min-w-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
@@ -57,35 +68,42 @@ export const TrashView = React.memo(function TrashView({ pages }: TrashViewProps
                 <td className="px-3 py-0 align-middle text-12 text-muted-foreground truncate">
                   {page.author?.name?.trim() || '—'}
                 </td>
-                <td className="px-3 py-0 align-middle text-12 text-muted-foreground">
+                <td className="px-3 py-0 align-middle text-12 text-muted-foreground text-left whitespace-nowrap">
                   {page.deletedAt || page.updatedAt
                     ? formatDate(page.deletedAt || page.updatedAt || '')
                     : '—'}
                 </td>
                 <td className="px-4 py-0 align-middle text-right">
-                  <div className="inline-flex items-center justify-end gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={restorePage.isPending}
-                      onClick={() => restorePage.mutate(page.id)}
-                      className="h-7 px-2.5 text-12 gap-1.5 cursor-pointer shadow-none"
-                    >
-                      <RotateCcw className="size-3.5" strokeWidth={1.5} />
-                      Restore
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={purgePage.isPending}
-                      onClick={() => setPendingPurge({ id: page.id, title: page.title })}
-                      className="h-7 px-2.5 text-12 gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                    >
-                      <Trash2 className="size-3.5" strokeWidth={1.5} />
-                      Delete permanently
-                    </Button>
+                  <div className="flex items-center justify-end">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${page.title}`}
+                          className="relative flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+                        >
+                          <MoreHorizontal className="size-4 shrink-0" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44 bg-popover border-border shadow-overlay">
+                        <DropdownMenuItem
+                          disabled={restorePage.isPending}
+                          onClick={() => restorePage.mutate(page.id)}
+                          className="cursor-pointer gap-2 text-12"
+                        >
+                          <RotateCcw className="size-3.5 text-muted-foreground" />
+                          <span>Restore</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={purgePage.isPending}
+                          onClick={() => setPendingPurge({ id: page.id, title: page.title })}
+                          className="cursor-pointer gap-2 text-12 text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                          <span>Delete permanently</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </td>
               </tr>

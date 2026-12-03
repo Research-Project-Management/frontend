@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Loader2,
   Tag,
@@ -16,7 +16,7 @@ import { Label } from '@/shared/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import { usePageActions } from '@/features/pages/hooks/use-page';
-import type { Page, PageLabelItem } from '@/features/pages/types/page.types';
+import type { Page, PageLabelItem, PageStatus } from '@/features/pages/types/page.types';
 
 interface EditModalProps {
   isOpen: boolean;
@@ -26,12 +26,16 @@ interface EditModalProps {
   labels?: PageLabelItem[];
 }
 
-type EditablePageStatus = 'draft' | 'archived';
+type EditablePageStatus = PageStatus;
 
 const STATUS_CONFIG: Record<EditablePageStatus, { label: string; color: string }> = {
   draft: {
     label: 'Draft',
     color: 'var(--warning)',
+  },
+  published: {
+    label: 'Published',
+    color: 'var(--success)',
   },
   archived: {
     label: 'Archived',
@@ -47,30 +51,21 @@ export function EditModal({
   labels = [],
 }: EditModalProps) {
   const { savePage } = usePageActions();
-  const [title, setTitle] = useState('');
-  const [status, setStatus] = useState<EditablePageStatus>('draft');
-  const [description, setDescription] = useState('');
-  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
+  const [title, setTitle] = useState(() => page?.title || '');
+  const [status, setStatus] = useState<EditablePageStatus>(() =>
+    page?.status === 'archived' || page?.status === 'published' ? page.status : 'draft',
+  );
+  const [description, setDescription] = useState(() => page?.description || '');
+  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>(() =>
+    (page?.labels || [])
+      .map((l) => (typeof l === 'string' ? l : l.id))
+      .filter(Boolean),
+  );
   const [labelSearch, setLabelSearch] = useState('');
   const [isLabelPopoverOpen, setIsLabelPopoverOpen] = useState(false);
   const [isStatusPopoverOpen, setIsStatusPopoverOpen] = useState(false);
 
   const isSaving = savePage.isPending;
-
-  useEffect(() => {
-    if (page && isOpen) {
-      setTitle(page.title || '');
-      setStatus(page.status === 'archived' ? 'archived' : 'draft');
-      setDescription(page.description || '');
-      const existingLabelIds = (page.labels || [])
-        .map((l) => (typeof l === 'string' ? l : l.id))
-        .filter(Boolean);
-      setSelectedLabelIds(existingLabelIds);
-      setLabelSearch('');
-      setIsLabelPopoverOpen(false);
-      setIsStatusPopoverOpen(false);
-    }
-  }, [page, isOpen]);
 
   const filteredLabels = useMemo(() => {
     if (!labelSearch.trim()) return labels;
@@ -79,7 +74,8 @@ export function EditModal({
   }, [labels, labelSearch]);
 
   const selectedLabels = useMemo(() => {
-    return labels.filter((l) => selectedLabelIds.includes(l.id));
+    const selectedSet = new Set(selectedLabelIds);
+    return labels.filter((l) => selectedSet.has(l.id));
   }, [labels, selectedLabelIds]);
 
   const handleToggleLabel = (labelId: string) => {

@@ -76,7 +76,9 @@ export function ImportGithubModal({
   const githubStatus = useMemo(
     () =>
       Array.isArray(statuses)
-        ? statuses.find((s) => s.provider === 'github' && s.status === 'connected')
+        ? statuses.find(
+            (s) => s.provider === 'github' && s.status === 'connected' && !s.needsReconnect,
+          )
         : undefined,
     [statuses],
   );
@@ -189,7 +191,7 @@ export function ImportGithubModal({
       <DialogContent className="sm:max-w-[540px] p-6 bg-background border border-border/80 shadow-raised-200 rounded-md gap-4">
         <DialogHeader>
           <DialogTitle className="text-16 font-semibold text-foreground tracking-tight">
-            Import GitHub Repository
+            Import GitHub repository
           </DialogTitle>
           <DialogDescription className="sr-only">
             Select and import a GitHub repository into this project.
@@ -247,7 +249,7 @@ export function ImportGithubModal({
             {/* Repository search and list */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-12 font-medium text-foreground">
-                <span>Select Repository</span>
+                <span>Select repository</span>
                 <span className="text-11 text-muted-foreground">{filteredRepos.length} repositories</span>
               </div>
 
@@ -348,6 +350,7 @@ export function ImportGithubModal({
           <Button
             type="button"
             variant="ghost"
+            disabled={isImporting}
             onClick={() => setIsOpen(false)}
             className="h-8 px-3 text-12 font-medium cursor-pointer text-foreground rounded-md hover:bg-muted relative before:absolute before:-inset-1 md:before:hidden focus-visible:ring-1 focus-visible:ring-ring"
           >

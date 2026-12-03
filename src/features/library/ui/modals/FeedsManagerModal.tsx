@@ -160,8 +160,11 @@ export default function FeedsManagerModal({
       } else {
         setEntries([]);
       }
-    } catch {
+    } catch (err: unknown) {
       setEntries([]);
+      toast.error('Failed to load feed articles', {
+        description: err instanceof Error ? err.message : 'Please try refreshing the feed.',
+      });
     } finally {
       setIsLoadingEntries(false);
     }
@@ -450,8 +453,10 @@ export default function FeedsManagerModal({
               />
             ) : (
               <div className="flex-1 overflow-y-auto divide-y divide-border">
-                {entries.map((entry) => {
-                  const isSaving = savingEntryIds.includes(entry.id);
+                {(() => {
+                  const savingEntryIdSet = new Set(savingEntryIds);
+                  return entries.map((entry) => {
+                  const isSaving = savingEntryIdSet.has(entry.id);
                   const isSaved = isFeedEntryInLibrary(entry, savedEntryIds);
 
                   return (
@@ -539,7 +544,8 @@ export default function FeedsManagerModal({
                       </div>
                     </div>
                   );
-                })}
+                  });
+                })()}
               </div>
             )}
           </div>

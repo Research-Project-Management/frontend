@@ -20,12 +20,15 @@ export interface PersonalProjectScope {
 export interface PersonalWorkItem {
   id: string;
   projectId: string;
-  sequenceId: number;
+  identifier?: string | null;
+  sequenceId?: number;
   title: string;
   priority: string;
   stateId: string | null;
   columnId: string | null;
+  startDate?: string | null;
   dueDate: string | null;
+  createdAt?: string;
   updatedAt: string;
   author?: {
     id: string;

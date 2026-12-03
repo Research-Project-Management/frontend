@@ -6,6 +6,32 @@ import type { Quicklink } from '../types/home.types';
 
 const quicklinksMemoryCache = new Map<string, Quicklink[]>();
 
+const DEFAULT_QUICKLINKS: ReadonlyArray<{ id: string; title: string; url: string }> = [
+  {
+    id: 'default-google-scholar',
+    title: 'Google Scholar',
+    url: 'https://scholar.google.com',
+  },
+  {
+    id: 'default-ieee-xplore',
+    title: 'IEEE Xplore',
+    url: 'https://ieeexplore.ieee.org',
+  },
+  {
+    id: 'default-springer-link',
+    title: 'SpringerLink',
+    url: 'https://link.springer.com',
+  },
+];
+
+function createInitialQuicklinks(): Quicklink[] {
+  const now = new Date().toISOString();
+  return DEFAULT_QUICKLINKS.map((item) => ({
+    ...item,
+    createdAt: now,
+  }));
+}
+
 export function useQuicklinks(spaceId: string = 'default') {
   const storageKey = `flux-quicklinks-${spaceId || 'default'}`;
 
@@ -19,7 +45,7 @@ export function useQuicklinks(spaceId: string = 'default') {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      if (raw) {
+      if (raw !== null) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           const valid = parsed as Quicklink[];
@@ -27,9 +53,15 @@ export function useQuicklinks(spaceId: string = 'default') {
           setLinks(valid);
         } else {
           quicklinksMemoryCache.set(storageKey, []);
+          setLinks([]);
         }
       } else {
-        quicklinksMemoryCache.set(storageKey, []);
+        // First-time initialization only (`raw === null`). If the user deletes all links,
+        // `localStorage` stores `'[]'` (non-null), so defaults are never re-seeded.
+        const defaults = createInitialQuicklinks();
+        quicklinksMemoryCache.set(storageKey, defaults);
+        localStorage.setItem(storageKey, JSON.stringify(defaults));
+        setLinks(defaults);
       }
     } catch (e) {
       logger.error('[useQuicklinks] Failed to load quicklinks', e);

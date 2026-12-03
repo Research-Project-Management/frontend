@@ -84,13 +84,18 @@ async function executeSaveFeedEntryToLibrary<TCreatePayload extends Record<strin
         initialStatus === 'DUPLICATE';
       if (runId && !isAlreadyDone) {
         const outcome = await pollIngestionRunCompletion(spaceId, runId);
-        savedViaPipeline =
-          outcome.status !== 'FAILED' && outcome.status !== 'BLOCKED';
+        if (outcome.kind === 'timed_out') {
+          throw new Error('Ingestion is still running; check the process panel before retrying.');
+        }
+        savedViaPipeline = outcome.kind === 'completed';
       } else {
         savedViaPipeline = true;
       }
-    } catch {
-      savedViaPipeline = pipelineRunCreated;
+    } catch (err: unknown) {
+      if (pipelineRunCreated) {
+        throw err;
+      }
+      savedViaPipeline = false;
     }
   }
 

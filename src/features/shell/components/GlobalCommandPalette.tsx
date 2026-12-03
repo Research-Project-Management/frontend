@@ -28,7 +28,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
 import { APP_EVENTS, onAppEvent } from '@/config/events';
-import { useWorkspaceContextStore } from '../store/workspace-context.store';
+import { useSpaceStore } from '../store/space.store';
 import { useSpaceSearch } from '../search/use-space-search';
 import type {
   SearchCategory,
@@ -47,19 +47,19 @@ export function GlobalCommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
-  const setProjectSpace = useWorkspaceContextStore((s) => s.setProjectSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
 
   const space = useMemo<SearchSpace>(() => {
-    if (activeSpace.type === 'project' && activeSpace.projectId) {
+    if (activeSpace.type === 'project' && activeSpace.spaceId) {
       return {
         kind: 'project',
-        projectId: activeSpace.projectId,
-        label: activeSpace.projectName || 'Project',
+        projectId: activeSpace.spaceId,
+        label: activeSpace.spaceName || 'Project',
       };
     }
     return { kind: 'personal', projectId: null, label: 'Personal' };
-  }, [activeSpace.type, activeSpace.projectId, activeSpace.projectName]);
+  }, [activeSpace]);
 
   const {
     query,

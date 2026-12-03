@@ -4,96 +4,94 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 
-export type WorkspaceSpaceType = 'personal' | 'project';
+export type SpaceType = 'personal' | 'project';
 
-export interface ActiveSpace {
-  type: WorkspaceSpaceType;
-  spaceId: string | null;
-  /** @deprecated Use `spaceId` instead. Kept temporarily for existing consumers. */
-  projectId: string | null;
-  projectName?: string;
-  projectAvatar?: string | null;
-}
+export type ActiveSpace =
+  | {
+      type: 'personal';
+      spaceId: null;
+    }
+  | {
+      type: 'project';
+      spaceId: string;
+      spaceName?: string;
+      spaceAvatar?: string | null;
+    };
 
-interface WorkspaceContextState {
+interface SpaceState {
   activeSpace: ActiveSpace;
   setPersonalSpace: () => void;
-  setProjectSpace: (project: {
+  setProjectSpace: (space: {
     id: string;
     name?: string;
     avatar?: string | null;
   }) => void;
-  validateOrHealSpace: (validProjects: Array<{ id: string }>) => void;
+  validateOrHealSpace: (validSpaces: Array<{ id: string }>) => void;
 }
 
 const DEFAULT_PERSONAL_SPACE: ActiveSpace = {
   type: 'personal',
   spaceId: null,
-  projectId: null,
 };
 
-export const useWorkspaceContextStore = create<WorkspaceContextState>()(
+function syncActiveProjectStorage(projectId: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (projectId) {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT_ID, projectId);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
+    }
+  } catch (_err) {
+    // Ignore restricted/private-mode storage quota errors.
+  }
+}
+
+export const useSpaceStore = create<SpaceState>()(
   persist(
     (set) => ({
       activeSpace: DEFAULT_PERSONAL_SPACE,
 
       setPersonalSpace: () => {
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
-          } catch {}
-        }
+        syncActiveProjectStorage(null);
         set({
           activeSpace: DEFAULT_PERSONAL_SPACE,
         });
       },
 
-      setProjectSpace: (project) => {
+      setProjectSpace: (space) => {
         if (
-          !project.id ||
-          project.id === 'personal' ||
-          project.id === 'me' ||
-          project.id === 'user'
+          !space.id ||
+          space.id === 'personal' ||
+          space.id === 'me' ||
+          space.id === 'user'
         ) {
-          if (typeof window !== 'undefined') {
-            try {
-              localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
-            } catch {}
-          }
+          syncActiveProjectStorage(null);
           set({
             activeSpace: DEFAULT_PERSONAL_SPACE,
           });
           return;
         }
-        if (typeof window !== 'undefined' && project.id) {
-          try {
-            localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT_ID, project.id);
-          } catch {}
-        }
+        syncActiveProjectStorage(space.id);
         set({
           activeSpace: {
             type: 'project',
-            spaceId: project.id,
-            projectId: project.id,
-            projectName: project.name,
-            projectAvatar: project.avatar ?? null,
+            spaceId: space.id,
+            spaceName: space.name,
+            spaceAvatar: space.avatar ?? null,
           },
         });
       },
 
-      validateOrHealSpace: (validProjects) => {
+      validateOrHealSpace: (validSpaces) => {
         set((state) => {
-          const currentSpaceId = state.activeSpace.spaceId ?? state.activeSpace.projectId;
-          if (state.activeSpace.type !== 'project' || !currentSpaceId) {
+          if (state.activeSpace.type !== 'project') {
             return state;
           }
-          const exists = validProjects.some((p) => p.id === currentSpaceId);
+          const currentSpaceId = state.activeSpace.spaceId;
+          const exists = validSpaces.some((s) => s.id === currentSpaceId);
           if (!exists) {
-            if (typeof window !== 'undefined') {
-              try {
-                localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
-              } catch {}
-            }
+            syncActiveProjectStorage(null);
             return {
               activeSpace: DEFAULT_PERSONAL_SPACE,
             };
@@ -105,29 +103,35 @@ export const useWorkspaceContextStore = create<WorkspaceContextState>()(
     {
       name: 'flux_workspace_space_v1',
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState as Partial<WorkspaceContextState>) || {};
+        const persisted = (persistedState as { activeSpace?: Record<string, unknown> } | null) || {};
         const rawSpace = persisted.activeSpace;
-        const isValid =
-          rawSpace &&
-          typeof rawSpace === 'object' &&
-          (rawSpace.type === 'personal' || rawSpace.type === 'project');
-
+        const isProject = rawSpace && typeof rawSpace === 'object' && rawSpace.type === 'project';
         const resolvedSpaceId =
-          isValid && typeof rawSpace.spaceId === 'string'
+          isProject && typeof rawSpace.spaceId === 'string' && rawSpace.spaceId
             ? rawSpace.spaceId
-            : isValid && typeof rawSpace.projectId === 'string'
+            : isProject && typeof rawSpace.projectId === 'string' && rawSpace.projectId
               ? rawSpace.projectId
               : null;
 
-        const activeSpace: ActiveSpace = isValid
-          ? {
-              type: rawSpace.type,
-              spaceId: resolvedSpaceId,
-              projectId: resolvedSpaceId,
-              projectName: typeof rawSpace.projectName === 'string' ? rawSpace.projectName : undefined,
-              projectAvatar: typeof rawSpace.projectAvatar === 'string' ? rawSpace.projectAvatar : null,
-            }
-          : currentState.activeSpace;
+        const activeSpace: ActiveSpace =
+          isProject && resolvedSpaceId
+            ? {
+                type: 'project',
+                spaceId: resolvedSpaceId,
+                spaceName:
+                  typeof rawSpace.spaceName === 'string'
+                    ? rawSpace.spaceName
+                    : typeof rawSpace.projectName === 'string'
+                      ? rawSpace.projectName
+                      : undefined,
+                spaceAvatar:
+                  typeof rawSpace.spaceAvatar === 'string'
+                    ? rawSpace.spaceAvatar
+                    : typeof rawSpace.projectAvatar === 'string'
+                      ? rawSpace.projectAvatar
+                      : null,
+              }
+            : currentState.activeSpace;
 
         return {
           ...currentState,

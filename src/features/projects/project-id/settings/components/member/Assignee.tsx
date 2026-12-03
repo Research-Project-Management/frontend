@@ -3,9 +3,16 @@
 import React, { useState } from 'react';
 import { User as UserIcon, ChevronDown, Check, X } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avatar';
-import { Input } from '@/shared/components/ui/input';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/shared/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
-import { cn } from "@/shared/lib/utils";
+import { cn } from '@/shared/lib/utils';
 import type { ProjectMemberItem } from '../../types/member.types';
 
 interface AssigneeProps {
@@ -22,14 +29,8 @@ export function Assignee({
   disabled,
 }: AssigneeProps) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
 
   const selected = members.find((m) => m.userId === defaultAssigneeId);
-
-  const filtered = members.filter((m) =>
-    m.user.name.toLowerCase().includes(search.toLowerCase()) ||
-    (m.user.email || '').toLowerCase().includes(search.toLowerCase())
-  );
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -76,70 +77,60 @@ export function Assignee({
           </button>
         </PopoverTrigger>
 
-        <PopoverContent align="end" className="w-72 p-1.5 rounded-md shadow-overlay">
-          <div className="p-1 pb-1.5">
-            <Input
-              placeholder="Search members..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-8 text-12 border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
-
-          <div className="max-h-48 overflow-y-auto space-y-0.5 pt-1">
-            {selected && (
-              <button
-                type="button"
-                onClick={() => {
-                  onSelect(null);
-                  setOpen(false);
-                }}
-                className="relative w-full h-8 flex items-center gap-2 px-2 rounded-md text-12 text-muted-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden"
-              >
-                <X className="size-3.5 shrink-0 text-muted-foreground" />
-                <span>None (Clear default assignee)</span>
-              </button>
-            )}
-
-            {filtered.length === 0 ? (
-              <div className="p-4 text-center text-12 text-muted-foreground">
-                No members found
-              </div>
-            ) : (
-              filtered.map((m) => {
-                const isSelected = m.userId === defaultAssigneeId;
-                return (
-                  <button
-                    key={m.userId}
-                    type="button"
-                    onClick={() => {
-                      onSelect(m.userId);
+        <PopoverContent
+          align="end"
+          className="w-72 p-0 rounded-md border border-border bg-popover shadow-overlay overflow-hidden"
+        >
+          <Command className="bg-transparent">
+            <CommandInput placeholder="Search members..." className="h-8 text-12" />
+            <CommandList className="max-h-56">
+              <CommandEmpty className="py-4 text-center text-12 text-muted-foreground">
+                No members found.
+              </CommandEmpty>
+              <CommandGroup>
+                {selected && (
+                  <CommandItem
+                    value="__unassigned__"
+                    onSelect={() => {
+                      onSelect(null);
                       setOpen(false);
                     }}
-                    className={cn(
-                      'relative w-full h-8 flex items-center justify-between px-2 rounded-md text-12 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 md:before:hidden',
-                      isSelected
-                        ? 'bg-muted text-foreground font-medium'
-                        : 'text-foreground hover:bg-muted'
-                    )}
+                    className="h-8 gap-2 px-2 text-12 text-muted-foreground cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Avatar className="size-5 shrink-0 rounded-full border border-border">
-                        {m.user.avatar && (
-                          <AvatarImage src={m.user.avatar} className="object-cover" />
-                        )}
-                        <AvatarFallback className="text-11 bg-muted font-medium">
-                          {m.user.name.charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="truncate">{m.user.name}</span>
-                    </div>
-                    {isSelected && <Check className="size-3.5 text-primary shrink-0 ml-2" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
+                    <X className="size-3.5 shrink-0" />
+                    <span>Unassigned</span>
+                  </CommandItem>
+                )}
+                {members.map((m) => {
+                  const isSelected = m.userId === defaultAssigneeId;
+                  return (
+                    <CommandItem
+                      key={m.userId}
+                      value={`${m.user.name} ${m.user.email || ''}`}
+                      onSelect={() => {
+                        onSelect(m.userId);
+                        setOpen(false);
+                      }}
+                      className="h-8 justify-between px-2 text-12 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Avatar className="size-5 shrink-0 rounded-full border border-border/60">
+                          {m.user.avatar && (
+                            <AvatarImage src={m.user.avatar} className="object-cover" />
+                          )}
+                          <AvatarFallback className="text-10 bg-muted font-medium">
+                            {m.user.name.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="truncate">{m.user.name}</span>
+                      </div>
+                      {isSelected && <Check className="size-3.5 text-primary shrink-0 ml-2" />}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
         </PopoverContent>
       </Popover>
     </div>

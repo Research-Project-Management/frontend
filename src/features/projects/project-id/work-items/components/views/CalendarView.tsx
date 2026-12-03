@@ -68,6 +68,7 @@ import {
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from "@/shared/lib/utils";
+import { useWeekStart } from "@/shared/providers/theme-provider";
 import { createPortal } from 'react-dom';
 
 interface CalendarCardProps {
@@ -159,6 +160,7 @@ export type { CalendarLayoutMode };
 
 export const DATE_KEY_FORMAT = 'yyyy-MM-dd';
 export const WEEK_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const SUNDAY_FIRST_WEEK_DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isMidnightDueDate(value: string): boolean {
@@ -231,18 +233,21 @@ export const CalendarView = memo(function CalendarView({
     })
   );
 
+  const weekStartsOn = useWeekStart();
+  const weekDayLabels = weekStartsOn === 0 ? SUNDAY_FIRST_WEEK_DAY_LABELS : WEEK_DAY_LABELS;
+
   const calendarDays = useMemo(() => {
     if (layoutMode === "week") {
-      const weekStart = startOfWeek(currentMonth, { weekStartsOn: 1 });
-      const weekEnd = endOfWeek(currentMonth, { weekStartsOn: 1 });
+      const weekStart = startOfWeek(currentMonth, { weekStartsOn });
+      const weekEnd = endOfWeek(currentMonth, { weekStartsOn });
       return eachDayOfInterval({ start: weekStart, end: weekEnd });
     }
 
     const monthStart = startOfMonth(currentMonth);
-    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-    const calendarEnd = endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 });
+    const calendarStart = startOfWeek(monthStart, { weekStartsOn });
+    const calendarEnd = endOfWeek(endOfMonth(currentMonth), { weekStartsOn });
     return eachDayOfInterval({ start: calendarStart, end: calendarEnd });
-  }, [currentMonth, layoutMode]);
+  }, [currentMonth, layoutMode, weekStartsOn]);
 
   const singleDayItemsByDate = useMemo(() => {
     const singleDay = new Map<string, Item[]>();
@@ -571,7 +576,7 @@ export const CalendarView = memo(function CalendarView({
           <div className="min-h-full min-w-[560px] bg-background">
             {/* Week Day Labels (Row 1 of Grid - Sticky header - NO bottom line per design) */}
             <div className="grid grid-cols-7 bg-muted/50 dark:bg-muted/20 sticky top-0 z-20 backdrop-blur-sm">
-              {WEEK_DAY_LABELS.map((label) => (
+              {weekDayLabels.map((label) => (
                 <div
                   key={label}
                   className="h-8 px-3 flex items-center justify-end text-11 font-semibold text-muted-foreground [&:not(:nth-child(7n))]:border-r border-border select-none"
@@ -596,7 +601,7 @@ export const CalendarView = memo(function CalendarView({
                       const isQuickAdding = quickAddDateKey === dateKey;
                       const isCurrentMonth =
                         layoutMode === "week"
-                          ? isSameWeek(day, currentMonth, { weekStartsOn: 1 })
+                          ? isSameWeek(day, currentMonth, { weekStartsOn })
                           : isSameMonth(day, currentMonth);
                       const isThisToday = isToday(day);
                       const dayTextClass = !isCurrentMonth

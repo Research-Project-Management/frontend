@@ -62,7 +62,7 @@ export function SideBar() {
       {/* Topbar Header */}
       <div className="h-11 px-3.5 flex items-center shrink-0">
         <span className="font-semibold text-13 tracking-tight text-foreground">
-          Personal Settings
+          Settings
         </span>
       </div>
 

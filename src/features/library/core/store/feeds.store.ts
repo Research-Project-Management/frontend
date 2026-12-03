@@ -152,10 +152,11 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
         });
         return;
       }
+      set({ isLoadingFeeds: false, hasInitializedFeeds: true });
     } catch {
-      // Backend offline or error: keep current state
+      // Backend offline or error: allow subsequent retries instead of permanently locking initialization
+      set({ isLoadingFeeds: false });
     }
-    set({ isLoadingFeeds: false, hasInitializedFeeds: true });
   },
 
   setActiveFeedId: (id) => set({ activeFeedId: id, selectedFeedEntry: null }),
@@ -166,11 +167,13 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     const serverSavedIds: string[] = [];
     const currentRead = get().readEntryIds;
     const currentSaved = get().savedEntryIds;
+    const currentSavedSet = new Set(currentSaved);
     for (const entry of entries || []) {
       if (entry?.id && entry.isRead === true && !currentRead.has(entry.id)) {
         serverReadIds.push(entry.id);
       }
-      if (entry?.id && (entry.isSaved === true || Boolean(entry.savedItemId)) && !currentSaved.includes(entry.id)) {
+      if (entry?.id && (entry.isSaved === true || Boolean(entry.savedItemId)) && !currentSavedSet.has(entry.id)) {
+        currentSavedSet.add(entry.id);
         serverSavedIds.push(entry.id);
       }
     }

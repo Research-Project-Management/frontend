@@ -102,13 +102,20 @@ export default function ExternalSyncModal({
   } = useRemoteCollections('zotero', Boolean(open && isConnected));
 
   useEffect(() => {
-    if (
-      remoteCollections.length > 0 &&
-      selectedRemoteCollections.length === 0
-    ) {
-      setSelectedRemoteCollections([remoteCollections[0]!.id]);
+    const first = remoteCollections[0];
+    if (first && selectedRemoteCollections.length === 0) {
+      setSelectedRemoteCollections([first.id]);
     }
   }, [remoteCollections, selectedRemoteCollections.length]);
+
+  const selectedRemoteSet = React.useMemo(
+    () => new Set(selectedRemoteCollections),
+    [selectedRemoteCollections],
+  );
+  const targetCollectionSet = React.useMemo(
+    () => new Set(targetCollectionIds),
+    [targetCollectionIds],
+  );
 
   const handleSyncToLibrary = async () => {
     if (selectedRemoteCollections.length === 0) {
@@ -119,16 +126,19 @@ export default function ExternalSyncModal({
     setIsSyncing(true);
 
     try {
-      const destinations = targetCollectionIds.includes('__root__')
+      const destinations = targetCollectionSet.has('__root__')
         ? [undefined]
         : targetCollectionIds;
+      const remoteNameById = new Map(
+        remoteCollections.map((c) => [
+          c.id,
+          c.name.replace(/\s*\(Entire Library\)\s*$/i, ''),
+        ]),
+      );
 
       let importedAny = false;
       for (const remoteId of selectedRemoteCollections) {
-        const remoteColName =
-          remoteCollections
-            .find((c) => c.id === remoteId)
-            ?.name.replace(/\s*\(Entire Library\)\s*$/i, '') || 'Zotero';
+        const remoteColName = remoteNameById.get(remoteId) || 'Zotero';
         for (const destinationCollectionId of destinations) {
           const syncRes = await syncExternalBibtexMutation.mutateAsync({
             provider: 'zotero',
@@ -281,7 +291,7 @@ export default function ExternalSyncModal({
                         className="max-h-52 overflow-y-auto overscroll-contain space-y-0.5"
                       >
                         {remoteCollections.map((col) => {
-                          const checked = selectedRemoteCollections.includes(col.id);
+                          const checked = selectedRemoteSet.has(col.id);
                           const label = col.name.replace(/\s*\(Entire Library\)\s*$/i, '');
                           return (
                             <button
@@ -343,7 +353,7 @@ export default function ExternalSyncModal({
                           { id: '__root__', name: 'My Library' },
                           ...collections.map((col) => ({ id: col.id, name: col.name })),
                         ].map((col) => {
-                          const checked = targetCollectionIds.includes(col.id);
+                          const checked = targetCollectionSet.has(col.id);
                           return (
                             <button
                               key={col.id}

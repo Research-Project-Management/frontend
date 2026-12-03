@@ -118,7 +118,7 @@ function renderWithLineBreaks(children: React.ReactNode): React.ReactNode {
 const markdownComponents: Components = {
   p({ children }) {
     return (
-      <p className="max-w-[56ch] leading-relaxed text-foreground/90">
+      <p className="max-w-prose leading-relaxed text-foreground/90">
         {renderWithLineBreaks(children)}
       </p>
     );
@@ -130,22 +130,22 @@ const markdownComponents: Components = {
     return <em className="italic">{children}</em>;
   },
   h1({ children }) {
-    return <h2 className="mt-5 mb-2 max-w-[56ch] text-24 font-semibold text-foreground tracking-tight">{children}</h2>;
+    return <h2 className="mt-5 mb-2 max-w-prose text-18 leading-snug font-semibold text-foreground tracking-tight">{children}</h2>;
   },
   h2({ children }) {
-    return <h3 className="mt-4 mb-1.5 max-w-[56ch] text-20 font-semibold text-foreground tracking-tight">{children}</h3>;
+    return <h3 className="mt-4 mb-1.5 max-w-prose text-16 leading-snug font-semibold text-foreground tracking-tight">{children}</h3>;
   },
   h3({ children }) {
-    return <h4 className="mt-3.5 mb-1.5 max-w-[56ch] text-sub font-semibold text-foreground">{children}</h4>;
+    return <h4 className="mt-3.5 mb-1 max-w-prose text-14 leading-snug font-semibold text-foreground">{children}</h4>;
   },
   h4({ children }) {
-    return <h5 className="mt-3 mb-1 max-w-[56ch] text-13 font-semibold text-foreground/90">{children}</h5>;
+    return <h5 className="mt-3 mb-1 max-w-prose text-13 leading-snug font-semibold text-foreground/90">{children}</h5>;
   },
   ul({ children }) {
-    return <ul className="my-2 ml-4 max-w-[56ch] list-disc space-y-1.5 marker:text-muted-foreground">{children}</ul>;
+    return <ul className="my-2 ml-4 max-w-prose list-disc space-y-1.5 marker:text-muted-foreground">{children}</ul>;
   },
   ol({ children }) {
-    return <ol className="my-2 ml-4 max-w-[56ch] list-decimal space-y-1.5 marker:text-muted-foreground">{children}</ol>;
+    return <ol className="my-2 ml-4 max-w-prose list-decimal space-y-1.5 marker:text-muted-foreground">{children}</ol>;
   },
   li({ children }) {
     return (
@@ -156,7 +156,7 @@ const markdownComponents: Components = {
   },
   blockquote({ children }) {
     return (
-      <blockquote className="my-2.5 max-w-[56ch] py-0.5 italic text-muted-foreground">
+      <blockquote className="my-2.5 max-w-prose rounded-r-md border-l-2 border-border bg-muted/35 py-2 pl-3.5 pr-3 text-foreground/85 not-italic">
         {renderWithLineBreaks(children)}
       </blockquote>
     );
@@ -175,7 +175,7 @@ const markdownComponents: Components = {
   },
   table({ children }) {
     return (
-      <div className="my-2.5 w-full overflow-x-auto rounded-lg border border-border bg-card/40 text-foreground not-prose shadow-none">
+      <div className="my-2.5 w-full overflow-x-auto rounded-md border border-border bg-card/40 text-foreground not-prose shadow-none">
         <table className="w-full min-w-full border-collapse text-12 text-left">{children}</table>
       </div>
     );

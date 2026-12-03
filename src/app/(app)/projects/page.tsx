@@ -2,19 +2,19 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 
 export default function ProjectsRedirectRoute() {
   const router = useRouter();
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   useEffect(() => {
-    if (activeSpace.type === 'project' && activeSpace.projectId) {
-      router.replace(`/projects/${activeSpace.projectId}/overview`);
+    if (activeSpace.type === 'project' && activeSpace.spaceId) {
+      router.replace(`/projects/${activeSpace.spaceId}/overview`);
       return;
     }
     router.replace('/home');
-  }, [activeSpace.type, activeSpace.projectId, router]);
+  }, [activeSpace.type, activeSpace.spaceId, router]);
 
   return null;
 }

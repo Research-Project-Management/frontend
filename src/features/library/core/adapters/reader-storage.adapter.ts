@@ -594,16 +594,25 @@ class DocumentStorageService {
     const db = await this.openIndexedDb();
     if (!db) return [];
     try {
-      const rows = await db.getAll(STORAGE_STORE_NAME);
-      return rows
-        .filter((val) => val && typeof val.key === 'string')
-        .map((val) => ({
-          key: val.key,
-          sizeBytes: val.sizeBytes ?? 0,
-          lastAccessedAt: val.lastAccessedAt ?? 0,
-          createdAt: val.createdAt ?? 0,
-          mimeType: val.mimeType || 'application/pdf',
-        }));
+      // Iterate via cursor so only one binary record is materialized at a time instead of all PDFs in RAM.
+      const metas: StoredDocumentMeta[] = [];
+      const tx = db.transaction(STORAGE_STORE_NAME, 'readonly');
+      let cursor = await tx.store.openCursor();
+      while (cursor) {
+        const val = cursor.value;
+        if (val && typeof val.key === 'string') {
+          metas.push({
+            key: val.key,
+            sizeBytes: val.sizeBytes ?? 0,
+            lastAccessedAt: val.lastAccessedAt ?? 0,
+            createdAt: val.createdAt ?? 0,
+            mimeType: val.mimeType || 'application/pdf',
+          });
+        }
+        cursor = await cursor.continue();
+      }
+      await tx.done;
+      return metas;
     } catch {
       return [];
     }
@@ -658,13 +667,31 @@ class DocumentStorageService {
     );
   }
 
+  private static readonly MAX_MEMORY_FALLBACK_BYTES = 64 * 1024 * 1024;
+
   private async enforceMemoryQuota(): Promise<void> {
-    if (this.memoryFallback.size <= this.maxCachedDocs) return;
+    let totalBytes = 0;
+    for (const entry of this.memoryFallback.values()) {
+      totalBytes += entry.meta.sizeBytes || entry.buffer.byteLength || 0;
+    }
+    if (
+      this.memoryFallback.size <= this.maxCachedDocs &&
+      totalBytes <= DocumentStorageService.MAX_MEMORY_FALLBACK_BYTES
+    ) {
+      return;
+    }
     const entries = Array.from(this.memoryFallback.entries());
     entries.sort((a, b) => a[1].meta.lastAccessedAt - b[1].meta.lastAccessedAt);
-    while (this.memoryFallback.size > this.maxCachedDocs && entries.length > 0) {
+    while (
+      (this.memoryFallback.size > this.maxCachedDocs ||
+        totalBytes > DocumentStorageService.MAX_MEMORY_FALLBACK_BYTES) &&
+      entries.length > 0
+    ) {
       const oldest = entries.shift();
-      if (oldest) this.memoryFallback.delete(oldest[0]);
+      if (oldest) {
+        totalBytes -= oldest[1].meta.sizeBytes || oldest[1].buffer.byteLength || 0;
+        this.memoryFallback.delete(oldest[0]);
+      }
     }
   }
 }

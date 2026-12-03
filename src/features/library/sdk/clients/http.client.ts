@@ -431,11 +431,11 @@ export const fetchPdfBlob = async (
     const effectiveScope = isProjectScope(options?.spaceId)
       ? options?.spaceId
       : (() => {
-          const match = normalizedTarget.match(/\/projects\/([^/?#]+)\//);
+          const match = normalizedTarget.match(/\/(?:spaces|projects)\/([^/?#]+)\//);
           return match?.[1] && isProjectScope(match[1]) ? match[1] : undefined;
         })();
     if (effectiveScope && trustedTargetOrigin && !isLocalStatic) {
-      headers['X-Project-Id'] = effectiveScope;
+      headers['X-Space-Id'] = effectiveScope;
     }
 
     let timedOut = false;
@@ -467,7 +467,7 @@ export const fetchPdfBlob = async (
           const proxyUrl = `${proxyBase}${sep}url=${encodeURIComponent(resolvedUrl)}`;
           const proxyHeaders: Record<string, string> = {};
           if (token) proxyHeaders.Authorization = `Bearer ${token}`;
-          if (effectiveScope) proxyHeaders['X-Project-Id'] = effectiveScope;
+          if (effectiveScope) proxyHeaders['X-Space-Id'] = effectiveScope;
           response = await fetch(proxyUrl, {
             credentials: 'same-origin',
             headers: proxyHeaders,
@@ -655,6 +655,37 @@ export function toIngestionSubmission(payload: UnifiedIngestionPayload): Record<
     };
   }
   return { ...base, kind: p.kind || (p.fileId ? 'FILE' : 'URL') };
+}
+
+export interface ZodLikeSchema<T> {
+  safeParse: (
+    data: unknown,
+  ) =>
+    | { success: true; data: T }
+    | { success: false; error: { message?: string } };
+}
+
+/**
+ * Canonical boundary parser for Library SDK responses.
+ * Unwraps `{ data }` envelope when present and validates against a Zod schema,
+ * failing loudly on contract drift rather than silently coercing invalid payloads.
+ */
+export function parseApiResponse<T>(
+  raw: unknown,
+  schema: ZodLikeSchema<T>,
+  context: string,
+): T {
+  const candidate =
+    raw && typeof raw === 'object' && 'data' in raw && (raw as { data?: unknown }).data !== undefined
+      ? (raw as { data: unknown }).data
+      : raw;
+  const parsed = schema.safeParse(candidate);
+  if (!parsed.success) {
+    throw new Error(
+      `Library API contract mismatch in ${context}: ${parsed.error?.message || 'invalid payload'}`,
+    );
+  }
+  return parsed.data;
 }
 
 export function unwrapList<T>(res: unknown, key: string): T[] {

@@ -1,34 +1,32 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useState, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { Button } from '@/shared/components/ui/button';
-import { Form } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/shared/components/ui/dialog';
-import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from '@/shared/components/ui/popover';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/shared/components/ui/dropdown-menu';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { PageToolbar } from '@/shared/components/layout/PageToolbar';
-import { EmptyState } from '@/shared/components/layout/EmptyState';
+import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import {
   Tag,
   Search,
-  Plus,
-  ChevronRight,
-  ChevronDown,
+  MoreHorizontal,
   Pencil,
   Trash2,
-  CornerDownRight,
+  Check,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
@@ -38,21 +36,233 @@ import {
   useUpdateUserLabel,
   useDeleteUserLabel,
 } from '../hooks/use-workspace-labels';
-import { labelFormSchema, type LabelFormValues } from '../types/label.schema';
 import type { Label } from '../types/label.types';
+
+const ConfirmDeleteDialog = dynamic(
+  () =>
+    import('@/shared/components/ui/confirm-delete-dialog').then(
+      (m) => m.ConfirmDeleteDialog,
+    ),
+  { ssr: false },
+);
+
+// ── Color Preset Palette (synchronized with Project Settings LabelPage) ──
 
 export const COLOR_PALETTE = [
   { name: 'Red', hex: '#ef4444' },
+  { name: 'Rose', hex: '#f43f5e' },
   { name: 'Orange', hex: '#f97316' },
   { name: 'Amber', hex: '#f59e0b' },
   { name: 'Emerald', hex: '#10b981' },
+  { name: 'Teal', hex: '#14b8a6' },
   { name: 'Cyan', hex: '#06b6d4' },
-  { name: 'Blue', hex: '#3b82f6' },
+  { name: 'Blue', hex: '#0c66e4' },
   { name: 'Indigo', hex: '#6366f1' },
   { name: 'Violet', hex: '#8b5cf6' },
   { name: 'Pink', hex: '#ec4899' },
   { name: 'Slate', hex: '#64748b' },
 ];
+
+// ── Empty State 3D Illustration ──────────────────────────────────────────
+
+function EmptyStateIllustration({ className }: { className?: string }) {
+  return (
+    <svg
+      width="96"
+      height="96"
+      viewBox="0 0 96 96"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      <rect
+        x="36"
+        y="14"
+        width="44"
+        height="56"
+        rx="8"
+        className="stroke-border/50 fill-muted/30"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="28"
+        y="22"
+        width="44"
+        height="56"
+        rx="8"
+        className="stroke-border fill-card"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="20"
+        y="30"
+        width="44"
+        height="56"
+        rx="8"
+        className="stroke-border fill-background"
+        strokeWidth="1.5"
+      />
+      <g transform="translate(34, 48) scale(0.68)">
+        <path
+          d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8 8a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-8-8z"
+          className="stroke-muted-foreground/50"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <circle
+          cx="7"
+          cy="7"
+          r="1.5"
+          className="fill-muted-foreground/50"
+        />
+      </g>
+    </svg>
+  );
+}
+
+// ── Inline Form Component (for Add & Edit) ───────────────────────────────
+
+interface LabelInlineFormProps {
+  initialName?: string;
+  initialColor?: string;
+  initialDescription?: string;
+  placeholder?: string;
+  submitLabel?: string;
+  onSubmit: (name: string, color: string, description?: string) => Promise<void> | void;
+  onCancel: () => void;
+  isSubmitting?: boolean;
+}
+
+function LabelInlineForm({
+  initialName = '',
+  initialColor = '#0c66e4',
+  initialDescription = '',
+  placeholder = 'Label name',
+  submitLabel = 'Add',
+  onSubmit,
+  onCancel,
+  isSubmitting = false,
+}: LabelInlineFormProps) {
+  const [name, setName] = useState(initialName);
+  const [color, setColor] = useState(initialColor);
+  const [description, setDescription] = useState(initialDescription);
+  const [isColorOpen, setIsColorOpen] = useState(false);
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!name.trim() || isSubmitting) return;
+    onSubmit(name.trim(), color, description.trim() || undefined);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3 w-full">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(220px,280px)_1fr] gap-2.5 w-full">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Popover open={isColorOpen} onOpenChange={setIsColorOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Choose label color"
+                className="relative size-9 rounded-md border border-border bg-background flex items-center justify-center hover:bg-muted/50 cursor-pointer shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+                title="Choose color"
+              >
+                <span
+                  className="size-3.5 rounded-full ring-1 ring-border/30 shrink-0"
+                  style={{ backgroundColor: color }}
+                />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="w-auto p-2.5 bg-popover border-border shadow-overlay"
+            >
+              <div className="grid grid-cols-6 gap-2">
+                {COLOR_PALETTE.map((c) => (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    aria-label={c.name}
+                    onClick={() => {
+                      setColor(c.hex);
+                      setIsColorOpen(false);
+                    }}
+                    className={cn(
+                      'relative size-6 rounded-full transition-transform hover:scale-110 cursor-pointer flex items-center justify-center ring-offset-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden',
+                      color.toLowerCase() === c.hex.toLowerCase() &&
+                        'ring-2 ring-primary ring-offset-2 scale-105',
+                    )}
+                    style={{ backgroundColor: c.hex }}
+                    title={c.name}
+                  >
+                    {color.toLowerCase() === c.hex.toLowerCase() && (
+                      <Check className="size-3 text-white stroke-[3]" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Input
+            autoFocus
+            aria-label="Label name"
+            placeholder={placeholder}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                onCancel();
+              }
+            }}
+            maxLength={255}
+            className="flex-1 min-w-0 h-9 text-13 bg-background border-border rounded-md px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </div>
+
+        <Input
+          aria-label="Label description"
+          placeholder="Description (optional)"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          }}
+          maxLength={500}
+          className="w-full min-w-0 h-9 text-13 bg-background border-border rounded-md px-3 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
+      </div>
+
+      <div className="flex items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onCancel}
+          className="relative h-8 px-3 text-12 font-medium rounded-md border-border bg-background hover:bg-muted text-foreground cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+        >
+          Cancel
+        </Button>
+
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!name.trim() || isSubmitting}
+          className="relative h-8 px-3.5 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
+        >
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+// ── Main Page Component ──────────────────────────────────────────────────
 
 export default function LabelsPage() {
   const { data: rawLabels = [], isLoading: isLoadingLabels, isError } = useUserLabels();
@@ -61,117 +271,62 @@ export default function LabelsPage() {
   const deleteMutation = useDeleteUserLabel();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const toggleGroup = (id: string) => setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const isSearching = isSearchExpanded || searchQuery.length > 0;
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingLabel, setEditingLabel] = useState<Label | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [deletingLabel, setDeletingLabel] = useState<Label | null>(null);
 
-  const form = useForm<LabelFormValues>({
-    resolver: zodResolver(labelFormSchema),
-    defaultValues: { name: '', color: '#3b82f6', description: '', parentId: null },
-  });
-
-  const { register, handleSubmit, reset, setValue, setError, control, formState: { errors } } = form;
-  const formColor = useWatch({ control, name: 'color' });
-  const formParentId = useWatch({ control, name: 'parentId' });
-
-  const { rootLabels, childMap, allLabelsCount } = useMemo(() => {
-    const roots: Label[] = [];
-    const childrenByParent: Record<string, Label[]> = {};
-
-    rawLabels.forEach((label) => {
-      if (label.parentId) {
-        (childrenByParent[label.parentId] ??= []).push(label);
-      } else {
-        roots.push(label);
-      }
-    });
-
-    roots.forEach((root) => {
-      if (root.children && root.children.length > 0 && !childrenByParent[root.id]) {
-        childrenByParent[root.id] = root.children;
-      }
-    });
-
-    return { rootLabels: roots, childMap: childrenByParent, allLabelsCount: rawLabels.length };
-  }, [rawLabels]);
-
-  const filteredRoots = useMemo(() => {
-    if (!searchQuery.trim()) return rootLabels;
+  const filteredLabels = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return rootLabels.filter((root) => {
-      const matchRoot = root.name.toLowerCase().includes(q);
-      const matchChildren = (childMap[root.id] || []).some((c) => c.name.toLowerCase().includes(q));
-      return matchRoot || matchChildren;
-    });
-  }, [rootLabels, childMap, searchQuery]);
-
-  const openCreateModal = (parentId?: string) => {
-    setEditingLabel(null);
-    reset({
-      name: '',
-      color: COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)].hex,
-      description: '',
-      parentId: parentId || null,
-    });
-    setIsFormOpen(true);
-  };
-
-  const openEditModal = (label: Label) => {
-    setEditingLabel(label);
-    reset({
-      name: label.name,
-      color: label.color || '#3b82f6',
-      description: label.description || '',
-      parentId: label.parentId || null,
-    });
-    setIsFormOpen(true);
-  };
-
-  const handleSaveLabel = async (values: LabelFormValues) => {
-    const normalized = values.name.trim().toLowerCase();
-    const isDuplicate = rawLabels.some(
-      (l) => l.name.toLowerCase() === normalized && l.id !== editingLabel?.id,
+    if (!q) return rawLabels;
+    return rawLabels.filter(
+      (label) =>
+        label.name.toLowerCase().includes(q) ||
+        (label.description && label.description.toLowerCase().includes(q)),
     );
-    if (isDuplicate) {
-      setError('name', { message: `A label with name "${values.name.trim()}" already exists` });
+  }, [rawLabels, searchQuery]);
+
+  const handleCreateLabel = async (name: string, color: string, description?: string) => {
+    const normalized = name.toLowerCase();
+    if (rawLabels.some((l) => l.name.toLowerCase() === normalized)) {
+      toast.error(`A label with name "${name}" already exists`);
       return;
     }
-
-    const request = editingLabel
-      ? updateMutation.mutateAsync({
-          labelId: editingLabel.id,
-          name: values.name.trim(),
-          color: values.color,
-          description: values.description.trim() || null,
-          parentId: values.parentId,
-        })
-      : createMutation.mutateAsync({
-          name: values.name.trim(),
-          color: values.color,
-          description: values.description.trim() || undefined,
-          parentId: values.parentId || undefined,
-        });
-
     try {
-      await request;
+      await createMutation.mutateAsync({ name, color, description });
     } catch (_err) {
       /* Mutation onError handles toast feedback */
       return;
     }
-    setIsFormOpen(false);
+    setIsCreating(false);
   };
 
-  const handleUngroup = async (label: Label) => {
+  const handleUpdateLabel = async (
+    labelId: string,
+    name: string,
+    color: string,
+    description?: string,
+  ) => {
+    const normalized = name.toLowerCase();
+    if (rawLabels.some((l) => l.name.toLowerCase() === normalized && l.id !== labelId)) {
+      toast.error(`A label with name "${name}" already exists`);
+      return;
+    }
     try {
-      await updateMutation.mutateAsync({ labelId: label.id, parentId: null });
+      await updateMutation.mutateAsync({
+        labelId,
+        name,
+        color,
+        description: description ?? null,
+      });
     } catch (_err) {
       /* Mutation onError handles toast feedback */
       return;
     }
-    toast.success(`Ungrouped "${label.name}"`);
+    setEditingLabelId(null);
   };
 
   const confirmDelete = async () => {
@@ -191,8 +346,12 @@ export default function LabelsPage() {
         <PageHeader title="Labels" icon={Tag} />
         <PageContent maxWidth="lg">
           <div className="space-y-6">
-            <Skeleton className="h-8 w-44 rounded-md" />
-            <Skeleton className="h-48 w-full rounded-md" />
+            <Skeleton className="h-8 w-48 rounded motion-reduce:animate-none" />
+            <div className="flex justify-between gap-4">
+              <Skeleton className="h-8 w-32 rounded-md motion-reduce:animate-none" />
+              <Skeleton className="h-8 w-24 rounded-md motion-reduce:animate-none" />
+            </div>
+            <Skeleton className="h-48 w-full rounded-lg motion-reduce:animate-none" />
           </div>
         </PageContent>
       </PageLayout>
@@ -204,362 +363,237 @@ export default function LabelsPage() {
       <PageLayout>
         <PageHeader title="Labels" icon={Tag} />
         <PageContent maxWidth="lg">
-          <EmptyState
-            icon={Tag}
-            title="Error loading labels"
-            body="An error occurred while fetching labels. Please try again."
+          <PlaneErrorState
+            title="Unable to load labels"
+            description="An error occurred while fetching your labels. Please try again."
           />
         </PageContent>
       </PageLayout>
     );
   }
 
+  const hasLabels = rawLabels.length > 0;
+
   return (
     <PageLayout>
       <PageHeader title="Labels" icon={Tag} />
 
       <PageContent maxWidth="lg">
-        <div className="space-y-5">
-          <PageToolbar
-            left={
-              <div className="relative w-full max-w-xs">
+        <div className="space-y-4">
+          {/* ── Unified Header Bar: Collapsible Search + Add Label ── */}
+          <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                role="search"
+                tabIndex={isSearching ? -1 : 0}
+                aria-label="Search labels"
+                className={cn(
+                  'flex items-center transition-[width,background-color,border-color] duration-150 ease-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none shrink-0',
+                  isSearching
+                    ? 'relative w-48 sm:w-56 border border-border bg-background'
+                    : 'relative w-8 hover:bg-muted cursor-pointer',
+                )}
+                onClick={() => {
+                  if (!isSearchExpanded) {
+                    setIsSearchExpanded(true);
+                    requestAnimationFrame(() => searchInputRef.current?.focus());
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (!isSearchExpanded && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setIsSearchExpanded(true);
+                    requestAnimationFrame(() => searchInputRef.current?.focus());
+                  }
+                }}
+              >
                 <Search
-                  className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground pointer-events-none shrink-0"
-                  strokeWidth={1.5}
+                  className={cn(
+                    'absolute top-1/2 -translate-y-1/2 size-3.5 transition-[left,transform,color] duration-150 ease-out z-10 text-muted-foreground shrink-0',
+                    isSearching
+                      ? 'left-2.5 translate-x-0'
+                      : 'left-1/2 -translate-x-1/2 group-hover:text-foreground',
+                  )}
                 />
                 <Input
+                  ref={searchInputRef}
                   aria-label="Search labels"
                   placeholder="Search labels..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-8 pl-8 text-13 rounded-md border-border bg-background hover:border-foreground/30 transition-colors"
+                  onBlur={() => !searchQuery && setIsSearchExpanded(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setIsSearchExpanded(false);
+                      setSearchQuery('');
+                    }
+                  }}
+                  className={cn(
+                    'h-full text-13 py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground transition-opacity duration-150 pl-8 pr-8 text-foreground',
+                    isSearching ? 'opacity-100' : 'opacity-0 pointer-events-none',
+                  )}
                 />
-              </div>
-            }
-            right={
-              <div className="flex items-center gap-3">
-                <span className="text-12 text-muted-foreground hidden sm:inline-block">
-                  {allLabelsCount} {allLabelsCount === 1 ? 'label' : 'labels'}
-                </span>
-                <Button size="sm" onClick={() => openCreateModal()}>
-                  Add label
-                </Button>
-              </div>
-            }
-          />
-
-          {filteredRoots.length === 0 ? (
-            <EmptyState
-              icon={Tag}
-              title={searchQuery ? `No labels matching "${searchQuery}"` : 'No labels yet'}
-              body={
-                searchQuery
-                  ? undefined
-                  : 'Create labels to categorize, differentiate, and group research projects across your account.'
-              }
-            />
-          ) : (
-            <div className="space-y-2">
-              {filteredRoots.map((root) => {
-                const children = childMap[root.id] || [];
-                const hasChildren = children.length > 0;
-                const isCollapsed = collapsedGroups[root.id] ?? false;
-
-                return (
-                  <div
-                    key={root.id}
-                    className="rounded-md border border-border bg-background overflow-hidden transition-colors shadow-none"
+                {isSearching && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchQuery('');
+                      setIsSearchExpanded(false);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-sm cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors group">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        {hasChildren && (
-                          <button
-                            type="button"
-                            onClick={() => toggleGroup(root.id)}
-                            className="size-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                            title={isCollapsed ? 'Expand group' : 'Collapse group'}
-                            aria-expanded={!isCollapsed}
-                            aria-label={isCollapsed ? `Expand ${root.name} group` : `Collapse ${root.name} group`}
-                          >
-                            {isCollapsed ? (
-                              <ChevronRight className="size-3.5 shrink-0" />
-                            ) : (
-                              <ChevronDown className="size-3.5 shrink-0" />
-                            )}
-                          </button>
-                        )}
+                    <X className="size-3.5 shrink-0" />
+                  </button>
+                )}
+              </div>
 
-                        <span
-                          className="size-3.5 rounded-full shrink-0 ring-1 ring-border"
-                          style={{ backgroundColor: root.color || '#3b82f6' }}
-                        />
-                        <span className="text-13 font-semibold text-foreground truncate">{root.name}</span>
-
-                        {hasChildren && (
-                          <span className="text-11 font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0 hidden sm:inline-block">
-                            {children.length} {children.length === 1 ? 'sub-label' : 'sub-labels'}
-                          </span>
-                        )}
-
-                        {root.description && (
-                          <span className="text-12 text-muted-foreground truncate hidden md:inline max-w-md">
-                            - {root.description}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openCreateModal(root.id)}
-                          className="size-7 rounded-md text-foreground/75 hover:text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                          title="Add sub-label"
-                          aria-label={`Add sub-label inside ${root.name}`}
-                        >
-                          <Plus className="size-3.5 shrink-0" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openEditModal(root)}
-                          className="size-7 rounded-md text-foreground/75 hover:text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                          title="Edit label"
-                          aria-label={`Edit ${root.name}`}
-                        >
-                          <Pencil className="size-3.5 shrink-0" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setDeletingLabel(root)}
-                          className="size-7 rounded-md text-foreground/75 hover:text-destructive hover:bg-destructive/10 cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                          title="Delete label"
-                          aria-label={`Delete ${root.name}`}
-                        >
-                          <Trash2 className="size-3.5 shrink-0" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    {hasChildren && !isCollapsed && (
-                      <div className="border-t border-border/60 bg-muted/20 pl-4 sm:pl-8 pr-2.5 sm:pr-3.5 divide-y divide-border/40">
-                        {children.map((child) => (
-                          <div
-                            key={child.id}
-                            className="flex items-center justify-between gap-2 sm:gap-3 py-2 text-12 hover:bg-muted/40 transition-colors group/sub px-2 rounded-sm"
-                          >
-                            <div className="flex items-center gap-2 min-w-0 flex-1">
-                              <CornerDownRight className="size-3.5 text-muted-foreground/50 shrink-0" />
-                              <span
-                                className="size-2.5 rounded-full shrink-0 ring-1 ring-border"
-                                style={{ backgroundColor: child.color || '#3b82f6' }}
-                              />
-                              <span className="font-medium text-foreground truncate">{child.name}</span>
-                              {child.description && (
-                                <span className="text-muted-foreground truncate hidden md:inline">
-                                  - {child.description}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1 opacity-0 group-hover/sub:opacity-100 group-focus-within/sub:opacity-100 [@media(hover:none)]:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleUngroup(child)}
-                                className="h-6 text-11 px-2 text-muted-foreground hover:text-foreground cursor-pointer relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
-                                title="Ungroup into independent label"
-                              >
-                                Ungroup
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => openEditModal(child)}
-                                className="size-6 text-muted-foreground hover:text-foreground cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                                title="Edit sub-label"
-                                aria-label={`Edit ${child.name}`}
-                              >
-                                <Pencil className="size-3 shrink-0" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setDeletingLabel(child)}
-                                className="size-6 text-muted-foreground hover:text-destructive cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                                title="Delete sub-label"
-                                aria-label={`Delete ${child.name}`}
-                              >
-                                <Trash2 className="size-3 shrink-0" />
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setIsCreating(true);
+                  setEditingLabelId(null);
+                }}
+                className="relative h-8 px-3 text-12 font-medium cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                Add label
+              </Button>
             </div>
-          )}
+          </div>
 
-          <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-md p-5 bg-card border-border shadow-overlay">
-              <DialogHeader>
-                <DialogTitle className="text-14 font-semibold text-foreground">
-                  {editingLabel ? 'Edit Label' : formParentId ? 'Add Sub-label' : 'Create Label'}
-                </DialogTitle>
-                <DialogDescription className="text-12 text-muted-foreground">
-                  Configure label properties, color badge, and grouping hierarchy.
-                </DialogDescription>
-              </DialogHeader>
+          {/* ── Main Content Area ── */}
+          {!hasLabels && !isCreating ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <EmptyStateIllustration className="size-24 mb-4 text-muted-foreground" />
+              <h3 className="text-16 font-semibold text-foreground">No labels yet</h3>
+              <p className="text-13 text-muted-foreground mt-1.5 max-w-sm leading-normal">
+                Create labels to categorize, differentiate, and organize your personal work across Flux.
+              </p>
+            </div>
+          ) : !hasLabels && isCreating ? (
+            <div className="rounded-lg border border-border bg-background p-3.5 sm:p-4">
+              <LabelInlineForm
+                initialName=""
+                initialColor="#0c66e4"
+                placeholder="Label name"
+                submitLabel="Add"
+                onSubmit={handleCreateLabel}
+                onCancel={() => setIsCreating(false)}
+                isSubmitting={createMutation.isPending}
+              />
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border bg-background divide-y divide-border overflow-hidden">
+              {isCreating && (
+                <div className="p-3 sm:px-4 bg-muted/15">
+                  <LabelInlineForm
+                    initialName=""
+                    initialColor="#0c66e4"
+                    placeholder="Label name"
+                    submitLabel="Add"
+                    onSubmit={handleCreateLabel}
+                    onCancel={() => setIsCreating(false)}
+                    isSubmitting={createMutation.isPending}
+                  />
+                </div>
+              )}
 
-              <Form {...form}>
-                <form onSubmit={handleSubmit(handleSaveLabel)} className="space-y-4 pt-2">
-                  <div className="space-y-1.5">
-                    <label htmlFor="label-name-input" className="text-12 font-medium text-foreground">
-                      Label Name *
-                    </label>
-                    <Input
-                      id="label-name-input"
-                      placeholder="e.g. Theoretical Physics, Quantum Optics, Clinical Trials"
-                      {...register('name')}
-                      maxLength={255}
-                      autoFocus
-                      className={cn(
-                        'h-8 text-12 bg-background border-border',
-                        errors.name && 'border-destructive focus-visible:ring-destructive/30',
-                      )}
-                    />
-                    {errors.name && <p className="text-11 text-destructive pl-0.5">{errors.name.message}</p>}
-                  </div>
-
-                  <div className="space-y-2">
-                    <span id="label-color-palette-heading" className="block text-12 font-medium text-foreground">
-                      Color Palette
-                    </span>
-                    <div
-                      role="group"
-                      aria-labelledby="label-color-palette-heading"
-                      className="grid grid-cols-2 sm:grid-cols-5 gap-2"
-                    >
-                      {COLOR_PALETTE.map((c) => {
-                        const isSelected = formColor.toLowerCase() === c.hex.toLowerCase();
-                        return (
-                          <button
-                            key={c.hex}
-                            type="button"
-                            onClick={() => setValue('color', c.hex, { shouldValidate: true })}
-                            title={c.name}
-                            aria-label={`${c.name} color swatch`}
-                            aria-pressed={isSelected}
-                            className={cn(
-                              'h-8 rounded-md border border-border bg-background px-2 flex items-center justify-start sm:justify-center gap-1.5 text-12 font-medium text-foreground hover:bg-muted/60 transition-colors cursor-pointer shadow-none relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                              isSelected && 'bg-primary/10 border-primary/40 ring-1 ring-inset ring-primary/30 font-semibold',
-                            )}
-                          >
-                            <span
-                              className="size-2.5 rounded-full shrink-0 ring-1 ring-border"
-                              style={{ backgroundColor: c.hex }}
-                              aria-hidden="true"
-                            />
-                            <span className="truncate">{c.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="flex items-center gap-2 pt-1">
-                      <label htmlFor="label-custom-hex" className="text-12 text-muted-foreground">
-                        Custom Hex:
-                      </label>
-                      <Input
-                        id="label-custom-hex"
-                        value={formColor}
-                        onChange={(e) => setValue('color', e.target.value, { shouldValidate: true })}
-                        className={cn('h-8 w-28 text-12 font-mono bg-background border-border', errors.color && 'border-destructive')}
-                        placeholder="#000000"
+              {filteredLabels.length === 0 ? (
+                <div className="px-4 py-12 text-center text-13 text-muted-foreground">
+                  No labels matching &ldquo;{searchQuery}&rdquo;
+                </div>
+              ) : (
+                filteredLabels.map((label) =>
+                  editingLabelId === label.id ? (
+                    <div key={label.id} className="p-3 sm:px-4 bg-muted/15">
+                      <LabelInlineForm
+                        initialName={label.name}
+                        initialColor={label.color || '#0c66e4'}
+                        initialDescription={label.description || ''}
+                        placeholder="Label name"
+                        submitLabel="Save"
+                        onSubmit={(name, color, desc) =>
+                          handleUpdateLabel(label.id, name, color, desc)
+                        }
+                        onCancel={() => setEditingLabelId(null)}
+                        isSubmitting={updateMutation.isPending}
                       />
                     </div>
-                    {errors.color && <p className="text-11 text-destructive pl-0.5">{errors.color.message}</p>}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="label-description-input" className="text-12 font-medium text-foreground">
-                      Description (Optional)
-                    </label>
-                    <Input
-                      id="label-description-input"
-                      placeholder="Context or criteria for applying this label"
-                      {...register('description')}
-                      maxLength={1000}
-                      className="h-8 text-12 bg-background border-border"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="label-parent-select" className="text-12 font-medium text-foreground">
-                      Parent Group (Optional)
-                    </label>
-                    <select
-                      id="label-parent-select"
-                      value={formParentId || ''}
-                      onChange={(e) => setValue('parentId', e.target.value || null)}
-                      disabled={Boolean(editingLabel && childMap[editingLabel.id]?.length > 0)}
-                      className="w-full h-8 text-12 max-md:text-base rounded-md border border-border bg-background px-3 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                  ) : (
+                    <div
+                      key={label.id}
+                      className="relative bg-background hover:bg-muted/40 px-4 py-2.5 min-h-10 flex items-center justify-between transition-colors group select-none"
                     >
-                      <option value="">None (Independent Root Label)</option>
-                      {rootLabels
-                        .filter((r) => r.id !== editingLabel?.id)
-                        .map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                    </select>
-                    {editingLabel && childMap[editingLabel.id]?.length > 0 && (
-                      <p className="text-11 text-muted-foreground">
-                        This label contains sub-labels. Nesting is limited to 1 level deep.
-                      </p>
-                    )}
-                  </div>
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
+                        <Tag
+                          className="size-3.5 shrink-0 fill-current"
+                          style={{ color: label.color || '#0c66e4' }}
+                        />
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0 flex-1">
+                          <span className="text-13 font-medium text-foreground truncate">
+                            {label.name}
+                          </span>
+                          {label.description && (
+                            <span className="text-12 text-muted-foreground truncate hidden md:inline-block max-w-md">
+                              {label.description}
+                            </span>
+                          )}
+                        </div>
+                      </div>
 
-                  <DialogFooter className="pt-3 gap-2">
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} className="h-8 text-12">
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={createMutation.isPending || updateMutation.isPending}
-                      className="h-8 text-12 px-4"
-                    >
-                      {editingLabel ? 'Save Changes' : 'Create Label'}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-
-          {Boolean(deletingLabel) && (
-            <ConfirmDeleteDialog
-              open={Boolean(deletingLabel)}
-              onOpenChange={(open) => !open && setDeletingLabel(null)}
-              onConfirm={confirmDelete}
-              isLoading={deleteMutation.isPending}
-              title="Delete label"
-              description={
-                deletingLabel && childMap[deletingLabel.id]?.length > 0
-                  ? `Warning: "${deletingLabel.name}" contains ${childMap[deletingLabel.id].length} sub-labels. Deleting this parent group will delete all sub-labels.`
-                  : `Are you sure you want to delete "${deletingLabel?.name || ''}"?`
-              }
-              confirmLabel="Delete permanently"
-              cancelLabel="Cancel"
-            />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className="relative size-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            aria-label="More label options"
+                          >
+                            <MoreHorizontal className="size-3.5" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-36 p-1 shadow-overlay">
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setIsCreating(false);
+                              setEditingLabelId(label.id);
+                            }}
+                            className="cursor-pointer gap-2 text-12 py-1.5 rounded-md"
+                          >
+                            <Pencil className="size-3.5 text-muted-foreground" />
+                            <span>Edit label</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setDeletingLabel(label)}
+                            className="cursor-pointer gap-2 text-12 py-1.5 rounded-md text-destructive focus:text-destructive focus:bg-destructive/10"
+                          >
+                            <Trash2 className="size-3.5" />
+                            <span>Delete label</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  ),
+                )
+              )}
+            </div>
           )}
         </div>
       </PageContent>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deletingLabel)}
+        onOpenChange={(open) => !open && setDeletingLabel(null)}
+        title="Delete label"
+        description={
+          deletingLabel
+            ? `Are you sure you want to delete "${deletingLabel.name}"? This action cannot be undone.`
+            : ''
+        }
+        onConfirm={confirmDelete}
+        isLoading={deleteMutation.isPending}
+      />
     </PageLayout>
   );
 }

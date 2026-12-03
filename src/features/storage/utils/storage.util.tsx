@@ -10,7 +10,7 @@ import {
   File as FileIcon,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { formatBytes } from '@/shared/utils/format';
+import { formatBytes, getPreferredTimezone } from '@/shared/utils/format';
 import type { FileType, StorageItem } from '../types/storage.types';
 
 const SCIENTIFIC_TEXT_EXTENSIONS = new Set([
@@ -169,16 +169,17 @@ export function formatDate(dateString?: string | null): string {
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '-';
 
+  const timeZone = getPreferredTimezone();
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  if (diff < 0) return date.toLocaleDateString('en-US');
+  if (diff < 0) return date.toLocaleDateString('en-US', { timeZone });
 
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days} days ago`;
   if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-  return date.toLocaleDateString('en-US');
+  return date.toLocaleDateString('en-US', { timeZone });
 }
 
 // ============================================================================

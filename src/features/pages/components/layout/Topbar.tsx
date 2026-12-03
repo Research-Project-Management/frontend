@@ -121,8 +121,6 @@ export function Topbar({
           <>
             {activeFilter === 'trash' ? (
               <Trash2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            ) : activeFilter === 'uncategorized' ? (
-              <Tag className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
             ) : (
               <Files className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
@@ -149,14 +147,14 @@ export function Topbar({
           onClick={() => {
             if (!isSearchExpanded) {
               setIsSearchExpanded(true);
-              setTimeout(() => inputRef.current?.focus(), 50);
+              requestAnimationFrame(() => inputRef.current?.focus());
             }
           }}
           onKeyDown={(e) => {
             if (!isSearchExpanded && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               setIsSearchExpanded(true);
-              setTimeout(() => inputRef.current?.focus(), 50);
+              requestAnimationFrame(() => inputRef.current?.focus());
             }
           }}
         >
@@ -202,7 +200,8 @@ export function Topbar({
           )}
         </div>
 
-        {/* Label Filter Popover Icon Button */}
+        {/* Label Filter Popover Icon Button (hidden in Trash view) */}
+        {activeFilter !== 'trash' && (
         <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -211,7 +210,7 @@ export function Topbar({
                   variant="outline"
                   size="icon"
                   className={cn(
-                    'relative size-8 rounded-md bg-transparent border-border/60 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                    'relative size-8 rounded-md bg-transparent border-border/60 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors shadow-none shrink-0 before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
                   )}
                   aria-label={
                     activeLabelIds.length > 0
@@ -234,49 +233,44 @@ export function Topbar({
 
           <PopoverContent
             align="end"
-            sideOffset={6}
-            className="w-60 p-0 py-1.5 bg-popover border border-border rounded-md shadow-overlay text-foreground overflow-hidden"
+            sideOffset={4}
+            className="w-56 p-0 bg-popover border border-border rounded-md shadow-overlay text-foreground overflow-hidden"
           >
-            {/* Search Input: Clean background, proper border and active styling */}
             {labels.length > 0 && (
-              <div className="px-2 pb-1.5">
-                <div className="relative flex items-center">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground shrink-0 pointer-events-none" />
-                  <input
-                    type="text"
-                    aria-label="Search labels"
-                    placeholder="Search labels..."
-                    value={filterSearch}
-                    onChange={(e) => setFilterSearch(e.target.value)}
-                    className="h-8 w-full pl-8 pr-7 text-13 bg-background border border-border rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none focus:border-border text-foreground placeholder:text-muted-foreground transition-colors"
-                    autoFocus
-                  />
-                  {filterSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setFilterSearch('')}
-                      className="absolute right-2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-sm relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                      aria-label="Clear search"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  )}
-                </div>
+              <div className="flex items-center gap-1.5 px-2.5 h-8 border-b border-border">
+                <Search className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Search labels"
+                  placeholder="Search..."
+                  value={filterSearch}
+                  onChange={(e) => setFilterSearch(e.target.value)}
+                  className="w-full bg-transparent text-12 text-foreground placeholder:text-muted-foreground outline-none"
+                  autoFocus
+                />
+                {filterSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterSearch('')}
+                    className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-sm shrink-0"
+                    aria-label="Clear search"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
               </div>
             )}
 
-            <div
-              className="space-y-0.5 max-h-56 overflow-y-auto pl-1.5 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/40 [&::-webkit-scrollbar-button]:hidden"
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--border) transparent' }}
-            >
+            <div className="max-h-56 overflow-y-auto p-1 space-y-0.5">
               {filteredLabels.map((label) => {
                 const isSelected = activeLabelIds.includes(label.id);
-                const color = label.color || 'var(--primary)';
+                const tint = label.color || '#64748b';
                 return (
                   <div
                     key={label.id}
-                    role="button"
+                    role="menuitemcheckbox"
                     tabIndex={0}
+                    aria-checked={isSelected}
                     onClick={() => handleToggleLabel(label.id)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -284,28 +278,25 @@ export function Topbar({
                         handleToggleLabel(label.id);
                       }
                     }}
-                    className={cn(
-                      'w-full flex items-center gap-2.5 px-2 py-1.5 text-12 rounded-md cursor-pointer transition-colors text-left select-none group',
-                      isSelected
-                        ? 'bg-muted/70 text-foreground font-medium'
-                        : 'text-foreground/80 hover:bg-muted/50 hover:text-foreground'
-                    )}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-12 font-normal text-foreground hover:bg-muted/70 transition-colors cursor-pointer text-left outline-none focus-visible:bg-muted"
                   >
                     <Checkbox
                       checked={isSelected}
-                      className="pointer-events-none shrink-0"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="size-3.5 rounded-sm pointer-events-none shrink-0"
                     />
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: color }}
+                    <Tag
+                      className="size-3.5 shrink-0"
+                      style={{ color: tint, fill: tint }}
                     />
-                    <span className="truncate flex-1">{label.name}</span>
+                    <span className="truncate">{label.name}</span>
                   </div>
                 );
               })}
 
               {labels.length > 0 && filteredLabels.length === 0 && (
-                <p className="text-12 text-muted-foreground py-2 text-center">
+                <p className="text-12 text-muted-foreground py-3 text-center">
                   No labels found
                 </p>
               )}
@@ -330,8 +321,10 @@ export function Topbar({
             )}
           </PopoverContent>
         </Popover>
+        )}
 
-        {/* Segmented View Switcher matching Storage and Work-Items */}
+        {/* Segmented View Switcher matching Storage and Work-Items (hidden in Trash view) */}
+        {activeFilter !== 'trash' && (
         <div
           role="tablist"
           aria-label="View mode"
@@ -372,6 +365,7 @@ export function Topbar({
             );
           })}
         </div>
+        )}
 
         {/* Primary Action CTA: Create or import a page */}
         <DropdownMenu>

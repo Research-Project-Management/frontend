@@ -1,16 +1,24 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   useProjectDetails,
-  useAddProjectMember,
   useUpdateProjectMemberRole,
   useRemoveProjectMember,
   useUpdateProject,
   useTransferProjectOwnership,
   type UpdateProjectVariables,
 } from '@/features/projects/shell/hooks/use-project';
+import {
+  useProjectInvitations,
+  useRevokeProjectInvitation,
+} from '@/features/projects/invitation/hooks/use-project-invitations';
+import {
+  createProjectInvitation,
+  invitationKeys,
+} from '@/features/projects/invitation/services/invitation.service';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { getErrorMessage } from "@/shared/lib/utils";
 import type { ProjectMemberItem, ProjectRole } from '../types/member.types';
@@ -21,7 +29,9 @@ import {
 } from '../utils/member.util';
 
 export function useMembers(projectId: string) {
+  const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
+  const [isInviting, setIsInviting] = useState(false);
 
   const {
     project,
@@ -32,11 +42,11 @@ export function useMembers(projectId: string) {
   } = useProjectDetails(projectId);
 
   // Mutations
-  const addMutation = useAddProjectMember();
   const updateRoleMutation = useUpdateProjectMemberRole();
   const removeMutation = useRemoveProjectMember();
   const updateProjectMutation = useUpdateProject();
   const transferOwnershipMutation = useTransferProjectOwnership();
+  const revokeInvitationMutation = useRevokeProjectInvitation(projectId);
 
   // Search & Filter state
   const [search, setSearch] = useState('');
@@ -60,21 +70,25 @@ export function useMembers(projectId: string) {
     return members.find((m) => m.userId === defaultAssigneeId) || null;
   }, [members, defaultAssigneeId]);
 
-  // Handlers for Project Settings
-  const updateSettings = useCallback(
-    (newSettings: Record<string, unknown>) => {
+  const setDefaultAssignee = useCallback(
+    (userId: string | null) => {
       const merged = {
         ...projectSettings,
-        ...newSettings,
+        defaultAssigneeId: userId,
       };
       updateProjectMutation.mutate(
         { projectId, settings: merged } as UpdateProjectVariables,
         {
           onSuccess: () => {
-            toast.success('Project settings updated', { id: 'settings-member' });
+            toast.success(
+              userId ? 'Default assignee updated' : 'Default assignee cleared',
+              { id: 'settings-member' },
+            );
           },
           onError: (err: unknown) => {
-            toast.error((err as Error)?.message || 'Failed to update project settings', { id: 'settings-member' });
+            toast.error(getErrorMessage(err) || 'Failed to update default assignee', {
+              id: 'settings-member',
+            });
           },
         },
       );
@@ -82,25 +96,32 @@ export function useMembers(projectId: string) {
     [projectId, projectSettings, updateProjectMutation],
   );
 
-  const setDefaultAssignee = useCallback(
-    (userId: string | null) => {
-      updateSettings({ defaultAssigneeId: userId });
-    },
-    [updateSettings],
-  );
-
   const addMembers = useCallback(
-    async (userIds: string[], role: ProjectRole | string = 'contributor') => {
+    async (emails: string[], role: ProjectRole | string = 'contributor') => {
+      setIsInviting(true);
       try {
-        for (const userId of userIds) {
-          await addMutation.mutateAsync({ projectId, userId, role });
+        for (const email of emails) {
+          await createProjectInvitation(projectId, {
+            email,
+            role: role as ProjectRole,
+          });
         }
-        toast.success('Member(s) added successfully', { id: 'settings-member' });
+        await queryClient.invalidateQueries({
+          queryKey: invitationKeys.projectInvitations(projectId),
+        });
+        toast.success(
+          emails.length > 1 ? 'Invitations sent' : 'Invitation sent',
+          { id: 'settings-member' },
+        );
       } catch (err: unknown) {
-        toast.error(getErrorMessage(err) || 'Failed to add member', { id: 'settings-member' });
+        toast.error(getErrorMessage(err) || 'Failed to send invitation', {
+          id: 'settings-member',
+        });
+      } finally {
+        setIsInviting(false);
       }
     },
-    [projectId, addMutation],
+    [projectId, queryClient],
   );
 
   const updateRole = useCallback(
@@ -108,8 +129,11 @@ export function useMembers(projectId: string) {
       updateRoleMutation.mutate(
         { projectId, userId, role, newRole: role },
         {
-          onSuccess: () => toast.success('Member role updated', { id: 'settings-member' }),
-          onError: (err: unknown) => toast.error(getErrorMessage(err) || 'Failed to update role', { id: 'settings-member' }),
+          onSuccess: () => toast.success('Role updated', { id: 'settings-member' }),
+          onError: (err: unknown) =>
+            toast.error(getErrorMessage(err) || 'Failed to update role', {
+              id: 'settings-member',
+            }),
         },
       );
     },
@@ -121,8 +145,11 @@ export function useMembers(projectId: string) {
       removeMutation.mutate(
         { projectId, userId },
         {
-          onSuccess: () => toast.success('Member removed from project', { id: 'settings-member' }),
-          onError: (err: unknown) => toast.error(err instanceof Error ? err.message : 'Failed to remove member', { id: 'settings-member' }),
+          onSuccess: () => toast.success('Member removed', { id: 'settings-member' }),
+          onError: (err: unknown) =>
+            toast.error(getErrorMessage(err) || 'Failed to remove member', {
+              id: 'settings-member',
+            }),
         },
       );
     },
@@ -166,11 +193,27 @@ export function useMembers(projectId: string) {
     return Boolean(project?.permissions?.canManageMembers);
   }, [yourRole, permissions, project]);
 
+  const { data: projectInvitations = [] } = useProjectInvitations(
+    isOwner ? projectId : undefined,
+  );
+  const pendingInvitations = useMemo(
+    () => projectInvitations.filter((inv) => inv.status === 'pending'),
+    [projectInvitations],
+  );
+
+  const revokeInvitation = useCallback(
+    (invitationId: string) => {
+      revokeInvitationMutation.mutate(invitationId);
+    },
+    [revokeInvitationMutation],
+  );
+
   return {
     state: {
       project,
       members,
       filteredMembers,
+      pendingInvitations,
       currentUser,
       isOwner,
       isOwnerOrAdmin: isOwner,
@@ -182,9 +225,10 @@ export function useMembers(projectId: string) {
       sortAsc,
       isLoading: isProjectLoading,
       isError,
-      isAdding: addMutation.isPending,
+      isAdding: isInviting,
       isUpdatingRole: updateRoleMutation.isPending,
       isRemoving: removeMutation.isPending,
+      isRevokingInvitation: revokeInvitationMutation.isPending,
       isTransferringOwnership: transferOwnershipMutation.isPending,
     },
     actions: {
@@ -192,6 +236,7 @@ export function useMembers(projectId: string) {
       addMembers,
       updateRole,
       removeMember,
+      revokeInvitation,
       transferOwnership,
       setSearch,
       setRoleFilter,

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { usePathname } from 'next/navigation';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -16,11 +15,11 @@ export interface PagesEmptyStateProps {
   onClearSearch?: () => void;
   labelName?: string;
   onClearFilter?: () => void;
-  variant?: 'default' | 'search' | 'label' | 'archive' | 'trash';
+  variant?: 'default' | 'search' | 'label' | 'trash';
   className?: string;
 }
 
-type PagesEmptyVariant = 'default' | 'search' | 'label' | 'archive' | 'trash';
+type PagesEmptyVariant = 'default' | 'search' | 'label' | 'trash';
 
 interface PagesEmptyConfig {
   illustration: React.ComponentType<{ className?: string }>;
@@ -36,14 +35,12 @@ export function PagesEmptyState({
   variant: propVariant,
   className,
 }: PagesEmptyStateProps) {
-  const pathname = usePathname();
   const isSearchActive = Boolean(searchQuery.trim());
 
   const variant: PagesEmptyVariant = (() => {
     if (isSearchActive) return 'search';
     if (labelName || propVariant === 'label') return 'label';
-    if (propVariant === 'trash' || pathname?.includes('/trash')) return 'trash';
-    if (propVariant === 'archive' || pathname?.includes('/archive')) return 'archive';
+    if (propVariant === 'trash') return 'trash';
     if (propVariant) return propVariant;
     return 'default';
   })();
@@ -72,19 +69,21 @@ export function PagesEmptyState({
           title: 'Trash is empty',
           description: 'Deleted pages will appear here so you can restore or permanently remove them.',
         };
-      case 'archive':
-        return {
-          illustration: PagesArchivedStackIllustration,
-          title: 'No archived pages',
-          description: 'Archived pages will appear here.',
-        };
       case 'default':
-      default:
         return {
           illustration: PagesStackIllustration,
           title: 'No pages yet',
           description: 'Create your first page to start writing and collaborating.',
         };
+      default: {
+        const _exhaustive: never = variant;
+        void _exhaustive;
+        return {
+          illustration: PagesStackIllustration,
+          title: 'No pages yet',
+          description: 'Create your first page to start writing and collaborating.',
+        };
+      }
     }
   };
 
@@ -96,7 +95,7 @@ export function PagesEmptyState({
       role="region"
       aria-label="Empty pages state"
       className={cn(
-        'flex-1 w-full h-full min-h-[440px] flex flex-col items-center justify-center p-8 text-center select-none animate-in fade-in-50 duration-200 bg-background',
+        'flex-1 w-full h-full min-h-[440px] flex flex-col items-center justify-center p-8 text-center select-none animate-in fade-in-50 duration-200 bg-transparent',
         className,
       )}
     >

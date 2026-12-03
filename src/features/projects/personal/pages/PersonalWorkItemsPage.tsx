@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Folder, Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -82,6 +82,7 @@ function toWorkItem(item: PersonalWorkItem): Item {
   return {
     id: item.id,
     projectId: item.projectId,
+    identifier: item.identifier ?? undefined,
     title: item.title,
     content: '',
     description: '',
@@ -89,9 +90,10 @@ function toWorkItem(item: PersonalWorkItem): Item {
     columnId: groupId,
     stateId: groupId,
     priority: (item.priority || 'none') as Priority,
+    startDate: item.startDate ?? null,
     dueDate: item.dueDate,
     updatedAt: item.updatedAt,
-    createdAt: item.updatedAt,
+    createdAt: item.createdAt ?? item.updatedAt,
     assignees: item.assignee
       ? [
           {
@@ -337,7 +339,6 @@ export default function PersonalWorkItemsPage() {
                 aria-label="Filter by project"
                 className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <Folder className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="truncate max-w-[140px]">
                   {selectedProjectLabel}
                 </span>

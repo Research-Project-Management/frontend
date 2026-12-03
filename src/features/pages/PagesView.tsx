@@ -57,7 +57,6 @@ const ImportGithubModal = dynamic(
 
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
   all: 'All pages',
-  uncategorized: 'Uncategorized',
   trash: 'Trash',
 };
 
@@ -91,6 +90,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isPagesLoading,
     isError: isPagesError,
     error: pagesError,
+    refetch: refetchPages,
   } = useQuery(pagesQueryOptions(effectiveSpaceId));
 
   const {
@@ -98,6 +98,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isLoading: isTrashLoading,
     isError: isTrashError,
     error: trashError,
+    refetch: refetchTrash,
   } = useQuery(trashPagesQueryOptions(effectiveSpaceId, isTrashTab));
 
   const isLoading = isTrashTab ? isTrashLoading : isPagesLoading;
@@ -105,7 +106,9 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
   const error = isTrashTab ? trashError : pagesError;
 
   const { data: projectScopedLabels = [] } = useProjectLabels(spaceId, 'page');
-  const { data: personalScopedLabels = [] } = useLabels('page', spaceId || undefined);
+  const { data: personalScopedLabels = [] } = useLabels('page', undefined, {
+    enabled: !spaceId,
+  });
   const spaceLabels = spaceId ? projectScopedLabels : personalScopedLabels;
 
   const availableLabels = useMemo(() => {
@@ -125,13 +128,18 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     return Array.from(map.values());
   }, [pages, spaceLabels]);
 
+  const selectedLabelIdSet = useMemo(
+    () => new Set(selectedLabelIds),
+    [selectedLabelIds],
+  );
+
   const selectedLabels = useMemo(
-    () => availableLabels.filter((l) => selectedLabelIds.includes(l.id)),
-    [availableLabels, selectedLabelIds]
+    () => availableLabels.filter((l) => selectedLabelIdSet.has(l.id)),
+    [availableLabels, selectedLabelIdSet]
   );
 
   const handleSelectTopbarLabels = (ids: string[]) => {
-    if (ids.length > 0 && (activeFilter === 'uncategorized' || activeFilter === 'trash')) {
+    if (ids.length > 0 && activeFilter === 'trash') {
       setActiveFilter('all');
     }
     setSelectedLabelIds(ids);
@@ -154,34 +162,22 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       return trashPages.filter((page) => matchesSearch(page, q));
     }
 
-    let result = pages;
+    const q = searchQuery.toLowerCase().trim();
+    const hasLabelFilter = selectedLabelIdSet.size > 0;
 
-    // 1. Space view filter (exclude archived pages; archived items live in Project Archives)
-    result = result.filter((page) => page.status !== 'archived');
-    if (activeFilter === 'uncategorized') {
-      result = result.filter(
-        (page) => !Array.isArray(page.labels) || page.labels.length === 0
-      );
-    }
-
-    // 2. Label filter
-    if (selectedLabelIds.length > 0) {
-      result = result.filter((page) =>
-        page.labels?.some((label) => {
+    return pages.filter((page) => {
+      if (page.status === 'archived') return false;
+      if (hasLabelFilter) {
+        const hasMatch = page.labels?.some((label) => {
           const lid = typeof label === 'string' ? label : label?.id || label?.name;
-          return lid ? selectedLabelIds.includes(lid) : false;
-        }),
-      );
-    }
-
-    // 3. Search query filter (title + label name)
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter((page) => matchesSearch(page, q));
-    }
-
-    return result;
-  }, [isTrashTab, trashPages, pages, activeFilter, selectedLabelIds, searchQuery]);
+          return lid ? selectedLabelIdSet.has(lid) : false;
+        });
+        if (!hasMatch) return false;
+      }
+      if (q && !matchesSearch(page, q)) return false;
+      return true;
+    });
+  }, [isTrashTab, trashPages, pages, selectedLabelIdSet, searchQuery]);
 
   const { createPage } = usePageActions();
 
@@ -215,6 +211,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
 
   const sidebarElement = (
     <PagesSidebar
+      spaceType={isProjectMode ? 'project' : 'personal'}
       activeFilter={activeFilter}
       onSelectFilter={setActiveFilter}
       selectedLabelIds={selectedLabelIds}
@@ -344,7 +341,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
           <PageContent maxWidth="full" noPadding className="pb-8">
             {isLoading ? (
               viewMode === 'grid' ? (
-                <div className="p-4 sm:p-6 pb-12 w-full">
+                <div className="p-4 pb-12 w-full">
                   <WorkspaceCardGridSkeleton variant="pages" count={8} />
                 </div>
               ) : (
@@ -355,6 +352,9 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 title="Unable to load pages"
                 description="An issue occurred while loading pages. Please try again."
                 error={error}
+                reset={() => {
+                  void (isTrashTab ? refetchTrash() : refetchPages());
+                }}
               />
             ) : filteredPages.length === 0 ? (
               <PagesEmptyState
@@ -366,13 +366,10 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                     ? selectedLabels[0].name
                     : selectedLabels.length > 1
                       ? `${selectedLabels.length} labels`
-                      : activeFilter === 'uncategorized'
-                        ? 'Uncategorized'
-                        : undefined
+                      : undefined
                 }
                 onClearFilter={() => {
                   setSelectedLabelIds([]);
-                  if (activeFilter === 'uncategorized') setActiveFilter('all');
                 }}
               />
             ) : isTrashTab ? (
@@ -403,6 +400,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
 
           {editingPage && (
             <EditModal
+              key={editingPage.id}
               isOpen={!!editingPage}
               setIsOpen={(open) => {
                 if (!open) setEditingPage(null);

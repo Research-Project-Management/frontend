@@ -509,10 +509,24 @@ async function withBoundedBackgroundPoll<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 const EDGE_UPLOAD_HASH_TTL_MS = 60_000;
+const MAX_EDGE_UPLOAD_HASH_ENTRIES = 128;
 const edgeUploadHashInFlight = new Map<
   string,
   { expiresAt: number; promise: Promise<UploadedMultipartFile> }
 >();
+
+function pruneEdgeUploadHashCache(now: number): void {
+  for (const [key, entry] of edgeUploadHashInFlight) {
+    if (entry.expiresAt <= now) {
+      edgeUploadHashInFlight.delete(key);
+    }
+  }
+  while (edgeUploadHashInFlight.size >= MAX_EDGE_UPLOAD_HASH_ENTRIES) {
+    const oldestKey = edgeUploadHashInFlight.keys().next().value;
+    if (oldestKey === undefined) break;
+    edgeUploadHashInFlight.delete(oldestKey);
+  }
+}
 
 export const BinaryAttachmentFileStrategy: FileIngestionStrategy = {
   id: 'binary-attachment',
@@ -551,6 +565,7 @@ export const BinaryAttachmentFileStrategy: FileIngestionStrategy = {
           signal: ctx.signal,
         });
         if (hashCacheKey) {
+          pruneEdgeUploadHashCache(now);
           edgeUploadHashInFlight.set(hashCacheKey, {
             expiresAt: now + EDGE_UPLOAD_HASH_TTL_MS,
             promise: uploadTask,

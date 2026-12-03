@@ -12,6 +12,7 @@ import Topbar from '@/features/shell/components/Topbar';
 import Sidebar from '@/features/shell/components/Sidebar';
 import { GlobalOfflineBanner } from '@/features/shell/components/GlobalOfflineBanner';
 import { GlobalCommandPalette } from '@/features/shell/components/GlobalCommandPalette';
+import { ProductTourController } from '@/features/onboarding/tour/ProductTourController';
 import { useWebWorkspaceShell } from '@/features/shell/hooks/use-web-bff';
 import ProjectLayout from '@/features/projects/shell/components/ProjectLayout';
 
@@ -171,6 +172,9 @@ export default function AppLayout({
       </ErrorBoundary>
       <ErrorBoundary fallback={null} featureName="Command Palette">
         <GlobalCommandPalette />
+      </ErrorBoundary>
+      <ErrorBoundary fallback={null} featureName="Product Tour">
+        <ProductTourController />
       </ErrorBoundary>
     </div>
   );

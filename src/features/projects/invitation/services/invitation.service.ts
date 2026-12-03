@@ -19,7 +19,7 @@ export const invitationKeys = {
  * Fetch all pending incoming invitations for the current user.
  */
 export const fetchMyInvitations = async (signal?: AbortSignal) => {
-  return apiGet<ProjectInvitation[]>('/api/projects/invitations/me', { signal });
+  return apiGet<ProjectInvitation[]>('/api/v1/projects/invitations/me', { signal });
 };
 
 /**
@@ -27,7 +27,7 @@ export const fetchMyInvitations = async (signal?: AbortSignal) => {
  */
 export const acceptProjectInvitation = async (invitationId: string) => {
   return apiPost<{ message: string; projectId: string }>(
-    `/api/projects/invitations/${invitationId}/accept`,
+    `/api/v1/projects/invitations/${invitationId}/accept`,
     {},
   );
 };
@@ -37,7 +37,7 @@ export const acceptProjectInvitation = async (invitationId: string) => {
  */
 export const declineProjectInvitation = async (invitationId: string) => {
   return apiPost<{ message: string }>(
-    `/api/projects/invitations/${invitationId}/decline`,
+    `/api/v1/projects/invitations/${invitationId}/decline`,
     {},
   );
 };
@@ -47,7 +47,7 @@ export const declineProjectInvitation = async (invitationId: string) => {
  */
 export const joinProjectByCode = async (data: JoinByCodeInput) => {
   return apiPost<{ message: string; projectId: string }>(
-    '/api/projects/invitations/join',
+    '/api/v1/projects/invitations/join',
     data,
   );
 };
@@ -59,7 +59,7 @@ export const fetchProjectInvitations = async (
   projectId: string,
   signal?: AbortSignal,
 ) => {
-  return apiGet<ProjectInvitation[]>(`/api/projects/${projectId}/invitations`, {
+  return apiGet<ProjectInvitation[]>(`/api/v1/projects/${projectId}/invitations`, {
     signal,
   });
 };
@@ -72,7 +72,7 @@ export const createProjectInvitation = async (
   data: CreateInvitationInput,
 ) => {
   return apiPost<{ message: string; invitation: ProjectInvitation; token: string }>(
-    `/api/projects/${projectId}/invitations`,
+    `/api/v1/projects/${projectId}/invitations`,
     data,
   );
 };
@@ -85,7 +85,7 @@ export const revokeProjectInvitation = async (
   invitationId: string,
 ) => {
   return apiDelete<{ message: string }>(
-    `/api/projects/${projectId}/invitations/${invitationId}`,
+    `/api/v1/projects/${projectId}/invitations/${invitationId}`,
   );
 };
 
@@ -105,7 +105,7 @@ export const fetchProjectLinkSharing = async (
   signal?: AbortSignal,
 ) => {
   return apiGet<ProjectLinkSharingConfig>(
-    `/api/projects/${projectId}/link-sharing`,
+    `/api/v1/projects/${projectId}/link-sharing`,
     { signal },
   );
 };
@@ -118,7 +118,7 @@ export const toggleProjectLinkSharing = async (
   data: { enabled: boolean; regenerate?: boolean },
 ) => {
   return apiPost<ProjectLinkSharingConfig>(
-    `/api/projects/${projectId}/link-sharing`,
+    `/api/v1/projects/${projectId}/link-sharing`,
     data,
   );
 };

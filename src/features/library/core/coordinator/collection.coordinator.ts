@@ -21,7 +21,7 @@ export {
 import { triggerBrowserTextDownload } from '@/features/library/core/coordinator/citation.coordinator';
 import { canMoveCollection } from '@/features/library/domain/collection-tree';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import type {
   Collection,
   CollectionInput,
@@ -96,8 +96,8 @@ export function useCollectionCoordinator({
   );
 
   const openModal = useLibraryUIStore((s) => s.openModal);
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
-  const isInProjectContext = activeSpace.type === 'project' && Boolean(activeSpace.projectId);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const isInProjectContext = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
 
   const openCreateModalForScope = useCallback(
     (targetSpaceId: string, defaultParentId: string | null) => {
@@ -111,7 +111,7 @@ export function useCollectionCoordinator({
         targetSpaceId === 'user'
           ? 'My Library'
           : isInProjectContext
-            ? (activeSpace.projectName || 'Project')
+            ? (activeSpace.spaceName || 'Project')
             : 'My Library';
       const rootType: 'user' | 'project' =
         targetSpaceId === 'user'
@@ -153,7 +153,7 @@ export function useCollectionCoordinator({
       });
     },
     [
-      activeSpace.projectName,
+      activeSpace,
       isInProjectContext,
       allCollectionsByScope,
       collectionService,

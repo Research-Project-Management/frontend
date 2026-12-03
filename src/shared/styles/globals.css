@@ -310,6 +310,13 @@
   --editor-gutter-border: #CFE3FA;
   --editor-active-line: #e2f2ff;
   --editor-active-line-gutter: #D6EAFF;
+  --editor-syntax-command: #212121;
+  --editor-syntax-env: #C2610C;
+  --editor-syntax-math-delim: #0969DA;
+  --editor-syntax-math-body: #6E40C9;
+  --editor-syntax-bracket: #57606A;
+  --editor-syntax-comment: #6E7781;
+  --editor-syntax-string: #1A7F37;
   --border: #E4E4E4;
   --border-subtle: #EBEBEB;
   --divide-subtle: #EBEBEB;
@@ -469,6 +476,13 @@
   --editor-gutter-border: #1E2D4A;
   --editor-active-line: rgba(56, 189, 248, 0.12);
   --editor-active-line-gutter: rgba(56, 189, 248, 0.2);
+  --editor-syntax-command: #E6EDF3;
+  --editor-syntax-env: #F59E0B;
+  --editor-syntax-math-delim: #58A6FF;
+  --editor-syntax-math-body: #BC8CFF;
+  --editor-syntax-bracket: #8B949E;
+  --editor-syntax-comment: #8A8A8E;
+  --editor-syntax-string: #3FB950;
   --border: #2D2D31;
   --border-subtle: #222226;
   --divide-subtle: #222226;
@@ -1227,3 +1241,91 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 230px;
 }
+
+/* ── Driver.js Product Tour Theme (DESIGN.md Semantic Tokens) ─────────────── */
+.driver-popover.flux-driver-popover {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  max-width: 320px;
+  font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, sans-serif;
+  box-shadow: var(--shadow-raised-200);
+}
+
+.driver-popover.flux-driver-popover .driver-popover-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.4;
+}
+
+.driver-popover.flux-driver-popover .driver-popover-description {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.driver-popover.flux-driver-popover .driver-popover-progress-text {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-popover.flux-driver-popover .driver-popover-footer {
+  margin-top: 12px;
+  gap: 6px;
+}
+
+.driver-popover.flux-driver-popover button {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  padding: 5px 10px;
+  text-shadow: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.driver-popover.flux-driver-popover .driver-popover-next-btn {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid transparent;
+}
+
+.driver-popover.flux-driver-popover .driver-popover-next-btn:hover {
+  background-color: var(--primary-hover);
+}
+
+.driver-popover.flux-driver-popover .driver-popover-prev-btn {
+  background-color: transparent;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+}
+
+.driver-popover.flux-driver-popover .driver-popover-prev-btn:hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.driver-popover.flux-driver-popover .driver-popover-close-btn {
+  color: var(--muted-foreground);
+  padding: 2px;
+}
+
+.driver-popover.flux-driver-popover .driver-popover-close-btn:hover {
+  color: var(--foreground);
+}
+
+/* Respect user-configured Reduce motion preference */
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+

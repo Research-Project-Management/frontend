@@ -1,0 +1,80 @@
+/**
+ * Pure routing helpers for switching between Personal and Project spaces.
+ */
+
+const PERSONAL_ROUTE_PREFIXES = [
+  '/home',
+  '/your-work',
+  '/drafts',
+  '/stickies',
+  '/storage',
+  '/experiments',
+  '/settings',
+  '/milestones',
+  '/work-items',
+  '/chat',
+] as const;
+
+export function isPersonalSpaceRoute(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return PERSONAL_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+export function resolvePersonalSwitchPath(pathname: string | null | undefined): string | null {
+  if (!pathname) return null;
+  if (pathname.startsWith('/library/')) return '/library';
+  if (!pathname.startsWith('/projects/')) return null;
+
+  if (pathname.includes('/settings')) return '/settings';
+  if (pathname.includes('/pages')) return '/pages';
+  if (pathname.includes('/experiments')) return '/experiments';
+  if (pathname.includes('/storage')) return '/storage';
+  if (pathname.includes('/analytics')) return '/your-work';
+  return '/home';
+}
+
+export function resolveProjectSwitchPath(
+  pathname: string | null | undefined,
+  targetProjectId: string,
+  currentProjectId?: string,
+): string | null {
+  if (!pathname) return `/projects/${targetProjectId}/overview`;
+  if (pathname.startsWith('/library/')) return '/library';
+  if (pathname === '/library' || pathname.startsWith('/ai')) return null;
+
+  if (pathname.startsWith('/settings') || pathname.includes('/settings')) {
+    return `/projects/${targetProjectId}/settings`;
+  }
+  if (pathname.startsWith('/pages') || pathname.includes('/pages')) {
+    return `/projects/${targetProjectId}/pages`;
+  }
+  if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
+    return `/projects/${targetProjectId}/experiments`;
+  }
+  if (pathname.startsWith('/storage') || pathname.includes('/storage')) {
+    return `/projects/${targetProjectId}/storage`;
+  }
+  if (pathname.startsWith('/projects/') && currentProjectId) {
+    return pathname.replace(`/projects/${currentProjectId}`, `/projects/${targetProjectId}`);
+  }
+  return `/projects/${targetProjectId}/overview`;
+}
+
+export function getProjectMemberCount(project: {
+  members?: readonly unknown[] | null;
+  memberCount?: number | null;
+  _count?: { members?: number | null } | null;
+}): number {
+  if (Array.isArray(project.members) && project.members.length > 0) {
+    return project.members.length;
+  }
+  if (typeof project.memberCount === 'number' && project.memberCount > 0) {
+    return project.memberCount;
+  }
+  if (typeof project._count?.members === 'number' && project._count.members > 0) {
+    return project._count.members;
+  }
+  return 1;
+}

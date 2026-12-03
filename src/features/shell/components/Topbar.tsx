@@ -34,7 +34,10 @@ export default function Topbar() {
       className='relative flex h-11 max-h-11 w-full shrink-0 items-center justify-between bg-muted px-2.5 sm:px-3 select-none gap-2'
     >
       {/* Left: Space Switcher (Personal Space vs Project Spaces) */}
-      <div className='flex items-center justify-start min-w-0 max-w-[136px] sm:max-w-none shrink relative z-10'>
+      <div
+        data-tour='space-switcher'
+        className='flex items-center justify-start min-w-0 max-w-[136px] sm:max-w-none shrink relative z-10'
+      >
         <SpaceSwitcher />
       </div>
 

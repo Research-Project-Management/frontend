@@ -43,7 +43,7 @@ import {
   selectBestMasterItemId,
 } from '@/features/library/domain/diff';
 import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/core/store/feeds.store';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
@@ -156,12 +156,12 @@ export function LibraryPage({
 
   const currentFeed = useMemo(() => {
     if (!effectiveFeedId) return feeds[0];
-    return feeds.find((f) => f.id === effectiveFeedId) || feeds[0];
+    return feeds.find((f) => f.id === effectiveFeedId);
   }, [feeds, effectiveFeedId]);
 
   const { spaceId: activeSpaceId, isProject, name: spaceName } = useActiveLibrarySpace();
   const { projects = [], isLoading: isLoadingProjects, isError: isProjectsError } = useProjects();
-  const validateOrHealSpace = useWorkspaceContextStore((s) => s.validateOrHealSpace);
+  const validateOrHealSpace = useSpaceStore((s) => s.validateOrHealSpace);
 
   // Proactive auto-heal workspace space and library scope if active project is inaccessible / deleted
   React.useEffect(() => {
@@ -377,10 +377,15 @@ export function LibraryPage({
 
     const crumbs: BreadcrumbItem[] = [{ id: '__root__', name: rootName, clickable: false }];
     const chain = getCollectionBreadcrumbPath(collections, currentCollection.id);
+    const collectionsByParent = new Map<string | null, typeof collections>();
+    for (const col of collections) {
+      const key = col.parentId || null;
+      const group = collectionsByParent.get(key);
+      if (group) group.push(col);
+      else collectionsByParent.set(key, [col]);
+    }
     for (const c of chain) {
-      const siblings = collections.filter(
-        (col) => (col.parentId || null) === (c.parentId || null),
-      );
+      const siblings = collectionsByParent.get(c.parentId || null) ?? [];
       crumbs.push({
         id: c.id,
         name: c.name,

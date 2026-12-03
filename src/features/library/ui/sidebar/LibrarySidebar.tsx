@@ -47,7 +47,7 @@ import {
 } from '@/features/library/core/manager/command.manager';
 import { useLibraryPermissions } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useLibraryProjectContext } from '@/features/library/core/adapters/project-context.adapter';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 
@@ -76,16 +76,16 @@ export function LibrarySidebar() {
   const router = useRouter();
   const id = useId();
 
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
   const isSidebarOpen = useLibraryUIStore((s) => s.isSidebarOpen);
   const setSidebarOpen = useLibraryUIStore((s) => s.setSidebarOpen);
   const sidebarWidth = useLibraryUIStore((s) => s.sidebarWidth);
   const setSidebarWidth = useLibraryUIStore((s) => s.setSidebarWidth);
   const toggleSidebar = useLibraryUIStore((s) => s.toggleSidebar);
   const openModal = useLibraryUIStore((s) => s.openModal);
-  const isInProjectContext = activeSpace.type === 'project' && Boolean(activeSpace.projectId);
-  const projectId = isInProjectContext ? activeSpace.projectId! : '';
-  const effectiveSpaceId = isInProjectContext ? activeSpace.projectId! : 'user';
+  const isInProjectContext = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
+  const projectId = isInProjectContext ? activeSpace.spaceId! : '';
+  const effectiveSpaceId = isInProjectContext ? activeSpace.spaceId! : 'user';
   const moveMutation = useMoveCollectionItemsMutation(effectiveSpaceId);
   const assignMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
   const detachMutation = useBatchDetachItemsMutation(effectiveSpaceId);
@@ -517,7 +517,7 @@ export function LibrarySidebar() {
                           isLibraryActive ? "font-medium" : "font-normal"
                         )}
                       >
-                        {isInProjectContext ? (activeSpace.projectName || 'Project Library') : 'My Library'}
+                        {isInProjectContext ? (activeSpace.spaceName || 'Project Library') : 'My Library'}
                       </span>
                     </Link>
                   </ContextMenuTrigger>

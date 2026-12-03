@@ -5,6 +5,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 export type Theme = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 export type UiScale = 'compact' | 'default' | 'comfortable';
+export type WeekStart = 0 | 1;
 
 export const BRAND_COLOR_PRESETS = {
   blue: { label: 'Precision Blue', hue: 265, colorHex: '#2563eb' },
@@ -35,11 +36,20 @@ interface ThemeContextValue {
   setBrandPreset: (preset: BrandPresetKey) => void;
   uiScale: UiScale;
   setUiScale: (scale: UiScale) => void;
+  weekStart: WeekStart;
+  setWeekStart: (weekStart: WeekStart) => void;
+  timezone: string;
+  setTimezone: (timezone: string) => void;
+  reduceMotion: boolean;
+  setReduceMotion: (reduceMotion: boolean) => void;
 }
 
 const STORAGE_KEY = 'flux-theme';
 const BRAND_HUE_KEY = 'flux-brand-hue';
 const UI_SCALE_KEY = 'flux-ui-scale';
+const WEEK_START_KEY = 'flux-week-start';
+const TIMEZONE_KEY = 'flux-timezone';
+const REDUCE_MOTION_KEY = 'flux-reduce-motion';
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -61,16 +71,26 @@ function isUiScale(val: string | null): val is UiScale {
   return val === 'compact' || val === 'default' || val === 'comfortable';
 }
 
+function parseWeekStart(val: string | null): WeekStart | null {
+  if (val === '0') return 0;
+  if (val === '1') return 1;
+  return null;
+}
+
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
   defaultBrandHue = DEFAULT_BRAND_HUE,
   defaultUiScale = 'default',
+  defaultWeekStart = 1,
+  defaultTimezone = 'Asia/Ho_Chi_Minh',
 }: {
   children: React.ReactNode;
   defaultTheme?: Theme;
   defaultBrandHue?: number;
   defaultUiScale?: UiScale;
+  defaultWeekStart?: WeekStart;
+  defaultTimezone?: string;
 }) {
   const [theme, setThemeState] = useState<Theme>(() => {
     if (typeof window === 'undefined') return defaultTheme;
@@ -112,6 +132,43 @@ export function ThemeProvider({
       // localStorage may be unavailable
     }
     return defaultUiScale;
+  });
+
+  const [weekStart, setWeekStartState] = useState<WeekStart>(() => {
+    if (typeof window === 'undefined') return defaultWeekStart;
+    try {
+      const stored = parseWeekStart(localStorage.getItem(WEEK_START_KEY));
+      if (stored !== null) {
+        return stored;
+      }
+    } catch {
+      // localStorage may be unavailable
+    }
+    return defaultWeekStart;
+  });
+
+  const [timezone, setTimezoneState] = useState<string>(() => {
+    if (typeof window === 'undefined') return defaultTimezone;
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(TIMEZONE_KEY);
+    } catch (_err) {
+      // localStorage may be unavailable
+    }
+    if (stored && stored.trim().length > 0 && stored !== 'auto') {
+      return stored;
+    }
+    return defaultTimezone;
+  });
+
+  const [reduceMotion, setReduceMotionState] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return localStorage.getItem(REDUCE_MOTION_KEY) === 'true';
+    } catch {
+      // localStorage may be unavailable
+    }
+    return false;
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
@@ -198,12 +255,12 @@ export function ThemeProvider({
   const setBrandHue = useCallback((hue: number) => {
     const validHue = Math.min(360, Math.max(0, Math.round(hue)));
     setBrandHueState((prev) => (prev === validHue ? prev : validHue));
+    if (typeof window !== 'undefined') {
+      document.documentElement.style.setProperty('--brand-hue', `${validHue}`);
+    }
     try {
       localStorage.setItem(BRAND_HUE_KEY, `${validHue}`);
-      if (typeof window !== 'undefined') {
-        document.documentElement.style.setProperty('--brand-hue', `${validHue}`);
-      }
-    } catch {
+    } catch (_err) {
       // Storage access error handling
     }
   }, []);
@@ -219,7 +276,43 @@ export function ThemeProvider({
     setUiScaleState((prev) => (prev === nextScale ? prev : nextScale));
     try {
       localStorage.setItem(UI_SCALE_KEY, nextScale);
-    } catch {
+    } catch (_err) {
+      // Storage access error handling
+    }
+  }, []);
+
+  const setWeekStart = useCallback((nextWeekStart: WeekStart) => {
+    setWeekStartState((prev) => (prev === nextWeekStart ? prev : nextWeekStart));
+    try {
+      localStorage.setItem(WEEK_START_KEY, `${nextWeekStart}`);
+    } catch (_err) {
+      // Storage access error handling
+    }
+  }, []);
+
+  const setTimezone = useCallback((nextTimezone: string) => {
+    setTimezoneState((prev) => (prev === nextTimezone ? prev : nextTimezone));
+    try {
+      localStorage.setItem(TIMEZONE_KEY, nextTimezone);
+    } catch (_err) {
+      // Storage access error handling
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (reduceMotion) {
+      document.documentElement.dataset.reduceMotion = 'true';
+    } else {
+      delete document.documentElement.dataset.reduceMotion;
+    }
+  }, [reduceMotion]);
+
+  const setReduceMotion = useCallback((nextReduceMotion: boolean) => {
+    setReduceMotionState((prev) => (prev === nextReduceMotion ? prev : nextReduceMotion));
+    try {
+      localStorage.setItem(REDUCE_MOTION_KEY, String(nextReduceMotion));
+    } catch (_err) {
       // Storage access error handling
     }
   }, []);
@@ -237,8 +330,14 @@ export function ThemeProvider({
       setBrandPreset,
       uiScale,
       setUiScale,
+      weekStart,
+      setWeekStart,
+      timezone,
+      setTimezone,
+      reduceMotion,
+      setReduceMotion,
     }),
-    [theme, resolvedTheme, setTheme, brandHue, setBrandHue, brandPreset, setBrandPreset, uiScale, setUiScale],
+    [theme, resolvedTheme, setTheme, brandHue, setBrandHue, brandPreset, setBrandPreset, uiScale, setUiScale, weekStart, setWeekStart, timezone, setTimezone, reduceMotion, setReduceMotion],
   );
 
   return (
@@ -254,4 +353,14 @@ export function useTheme(): ThemeContextValue {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;
+}
+
+export function useWeekStart(): WeekStart {
+  const context = useContext(ThemeContext);
+  return context?.weekStart ?? 1;
+}
+
+export function useTimezone(): string {
+  const context = useContext(ThemeContext);
+  return context?.timezone ?? 'Asia/Ho_Chi_Minh';
 }

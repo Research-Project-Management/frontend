@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
 import { useYourWork } from '../hooks/use-your-work';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
   calculateStatusBreakdown,
   calculatePriorityBreakdown,
@@ -66,9 +66,9 @@ export interface YourWorkContextType {
 const YourWorkContext = createContext<YourWorkContextType | null>(null);
 
 export function YourWorkProvider({ children }: { children: React.ReactNode }) {
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
   const activeSpaceProjectId =
-    activeSpace.type === 'project' ? activeSpace.projectId : null;
+    activeSpace.type === 'project' ? activeSpace.spaceId : null;
 
   const [selectedProjectId, setSelectedProjectIdState] = useState<string | null>(
     activeSpaceProjectId

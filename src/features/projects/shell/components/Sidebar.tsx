@@ -24,7 +24,7 @@ import {
 } from '@/shared/components/icons';
 import { useProjectsQuery } from '../hooks/use-project';
 import { useQueryClient } from '@tanstack/react-query';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
   prefetchWorkspaceRoute,
   prefetchProjectSubmodule,
@@ -46,7 +46,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const params = useParams<{ projectId?: string }>();
   const pathname = usePathname();
 
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   const { projects = [] } = useProjectsQuery();
 
@@ -132,7 +132,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       <div className="h-11 px-2.5 flex items-center shrink-0">
         <div className="flex items-center justify-between h-8 px-1 font-semibold text-sm tracking-tight text-foreground select-none w-full">
           <span className="shrink-0 font-semibold text-15 tracking-tight text-foreground truncate max-w-[180px]">
-            {isProjectMode ? activeSpace.projectName || 'Project' : 'Personal'}
+            {activeSpace.type === 'project' ? activeSpace.spaceName || 'Project' : 'Personal'}
           </span>
           <Tooltip>
             <TooltipTrigger asChild>

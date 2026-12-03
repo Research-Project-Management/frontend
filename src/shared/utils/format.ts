@@ -5,6 +5,23 @@
 
 // ─── Date ─────────────────────────────────────────────────────────────────────
 
+export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
+export const TIMEZONE_STORAGE_KEY = 'flux-timezone';
+
+export function getPreferredTimezone(): string {
+  if (typeof window === 'undefined') return DEFAULT_TIMEZONE;
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(TIMEZONE_STORAGE_KEY);
+  } catch (_err) {
+    // localStorage may be unavailable
+  }
+  if (stored && stored.trim().length > 0 && stored !== 'auto') {
+    return stored;
+  }
+  return DEFAULT_TIMEZONE;
+}
+
 /**
  * Format a date to a human-readable string.
  * @example formatDate('2026-01-07') → "Jan 7, 2026"
@@ -21,7 +38,10 @@ export const formatDate = (
   if (!date) return '-';
   const d = typeof date === 'string' ? new Date(date) : date;
   if (isNaN(d.getTime())) return '-';
-  return new Intl.DateTimeFormat(locale, options).format(d);
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: getPreferredTimezone(),
+    ...options,
+  }).format(d);
 };
 
 /**

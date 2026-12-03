@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { StateCreator } from 'zustand';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore, type ActiveSpace } from '@/features/shell/store/space.store';
 import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
 import type { LibraryScope } from '@/features/library/types/core.types';
 import {
@@ -490,26 +490,26 @@ export const useIsActiveItem = (id: string): boolean =>
 
 // Synchronize LibraryUIStore activeScope with WorkspaceContextStore canonical activeSpace
 if (typeof window !== 'undefined') {
-  const syncWithWorkspace = (state: { activeSpace: { type: string; projectId: string | null; projectName?: string } }) => {
-    const isProj = state.activeSpace.type === 'project' && Boolean(state.activeSpace.projectId);
-    const targetScope: LibraryScope = isProj
-      ? {
-          type: 'project',
-          id: state.activeSpace.projectId!,
-          projectId: state.activeSpace.projectId!,
-          name: state.activeSpace.projectName || 'Project Library',
-        }
-      : {
-          type: 'user',
-          id: 'user',
-          name: 'My Library',
-          role: 'owner',
-        };
+  const syncWithSpace = (state: { activeSpace: ActiveSpace }) => {
+    const targetScope: LibraryScope =
+      state.activeSpace.type === 'project'
+        ? {
+            type: 'project',
+            id: state.activeSpace.spaceId,
+            projectId: state.activeSpace.spaceId,
+            name: state.activeSpace.spaceName || 'Project Library',
+          }
+        : {
+            type: 'user',
+            id: 'user',
+            name: 'My Library',
+            role: 'owner',
+          };
     useLibraryUIStore.getState().setActiveScope(targetScope);
   };
 
-  useWorkspaceContextStore.subscribe(syncWithWorkspace);
-  syncWithWorkspace(useWorkspaceContextStore.getState());
+  useSpaceStore.subscribe(syncWithSpace);
+  syncWithSpace(useSpaceStore.getState());
 }
 
 if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {

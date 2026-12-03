@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Search, X, Loader2, MessageSquare, Sparkles, StickyNote } from 'lucide-react';
+import { Plus, Search, X, Loader2, MessageSquare, StickyNote } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useChatBadgeCounts } from '@/features/chat/hooks/use-chat-queries';
 import { useSticky } from '@/features/projects/stickies/hooks/use-sticky';
@@ -246,7 +246,13 @@ export default function StickyDock({
                         aiButtonActive && 'bg-muted'
                       )}
                     >
-                      <Sparkles className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
+                      <img
+                        src="/Chat.svg"
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        className="size-5 rounded-full object-contain shrink-0 select-none"
+                      />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side={tooltipSide} sideOffset={12}>

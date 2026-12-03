@@ -49,12 +49,14 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
 
     render(<ToolPart part={singleToolDone} />);
 
-    expect(screen.queryByText('Call: propose_edit')).toBeNull();
+    expect(screen.queryByText(/propose_edit/)).toBeNull();
+    expect(screen.queryByText('Input:')).toBeNull();
 
     const detailsBtn = screen.getByRole('button', { name: /details/i });
     fireEvent.click(detailsBtn);
 
-    expect(screen.getByText('Call: propose_edit')).toBeDefined();
+    expect(screen.queryByText(/propose_edit/)).toBeNull();
+    expect(screen.getAllByText('Proposed edit')).toHaveLength(2);
     expect(screen.getByText('Input:')).toBeDefined();
     expect(screen.getByText('Output:')).toBeDefined();
     expect(
@@ -72,7 +74,7 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
 
     const hideBtn = screen.getByRole('button', { name: /hide/i });
     fireEvent.click(hideBtn);
-    expect(screen.queryByText('Call: propose_edit')).toBeNull();
+    expect(screen.queryByText('Input:')).toBeNull();
   });
 
   it('renders accordion summary with preview when collapsed and past-tense steps when expanded', () => {

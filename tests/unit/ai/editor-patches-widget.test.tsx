@@ -92,13 +92,11 @@ describe('SSE meta widget decoding & EditorPatchesCard', () => {
     ];
 
     const onReview = vi.fn();
-    const onApplyAll = vi.fn();
 
     render(
       <WidgetsPart
         widgets={widgets}
         onReviewEditorPatch={onReview}
-        onApplyAllEditorPatches={onApplyAll}
       />,
     );
 

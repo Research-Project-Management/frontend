@@ -74,6 +74,15 @@ export type MultiTabEventPayload =
       projectId?: string;
       content: string;
       updatedAt: number;
+    }
+  | {
+      type: 'CALL_CLAIMED_BY_TAB';
+      callId: string;
+      conversationName: string;
+    }
+  | {
+      type: 'CALL_ENDED_IN_TAB';
+      callId: string;
     };
 
 export type MultiTabMessage<T extends MultiTabEventPayload = MultiTabEventPayload> = T & {

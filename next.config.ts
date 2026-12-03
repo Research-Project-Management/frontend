@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   devIndicators: false,
+  // Preserve Socket.IO's trailing slash so the rewrite can proxy polling and upgrades.
+  skipTrailingSlashRedirect: true,
   output: isStandalone ? 'standalone' : undefined,
   serverExternalPackages: ['pdfjs-dist'],
   allowedDevOrigins: [
@@ -177,7 +179,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            value: 'camera=(self), microphone=(self), display-capture=(self), geolocation=()',
           },
           {
             key: 'Content-Security-Policy',
@@ -186,6 +188,7 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
               "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
               "img-src 'self' blob: data: https:",
+              "media-src 'self' blob: data:",
               "font-src 'self' data: https:",
               "connect-src 'self' blob: data: http: https: ws: wss:",
               "frame-src 'self' blob: https:",
@@ -320,8 +323,12 @@ const nextConfig: NextConfig = {
     const realtimeUrl =
       process.env.INTERNAL_REALTIME_URL ||
       process.env.NEXT_PUBLIC_REALTIME_URL ||
-      'http://127.0.0.1:3014';
+      'http://127.0.0.1:18314';
     return [
+      {
+        source: '/socket.io',
+        destination: `${realtimeUrl}/socket.io/`,
+      },
       {
         source: '/api/:path*',
         destination: `${backendUrl}/api/:path*`,

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Loader2, Plus, X } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/shared/components/ui/button';
@@ -13,7 +13,6 @@ import {
   ACADEMIC_ROLES,
   ARXIV_CS_FIELDS,
   CITATION_STYLES,
-  MAX_CUSTOM_TOPICS,
   MAX_RESEARCH_FIELDS,
 } from '@/features/onboarding/constants/onboarding.constants';
 import { saveOnboardingSetup } from '@/features/onboarding/services/onboarding.service';
@@ -42,10 +41,6 @@ function ResearchProfileForm({ initialOnboarding }: ResearchProfileFormProps) {
   const [researchFields, setResearchFields] = useState<ArxivCsFieldCode[]>(
     initialOnboarding?.researchFields ?? [],
   );
-  const [customTopics, setCustomTopics] = useState<string[]>(
-    initialOnboarding?.customTopics ?? [],
-  );
-  const [topicInput, setTopicInput] = useState('');
   const [citationStyle, setCitationStyle] = useState<CitationStyleId>(
     initialOnboarding?.citationStyle ?? 'ieee',
   );
@@ -56,24 +51,6 @@ function ResearchProfileForm({ initialOnboarding }: ResearchProfileFormProps) {
       if (prev.length >= MAX_RESEARCH_FIELDS) return prev;
       return [...prev, code];
     });
-  };
-
-  const handleAddTopic = () => {
-    const cleaned = topicInput.trim();
-    if (!cleaned || customTopics.length >= MAX_CUSTOM_TOPICS) return;
-    if (customTopics.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
-      setTopicInput('');
-      return;
-    }
-    setCustomTopics((prev) => [...prev, cleaned]);
-    setTopicInput('');
-  };
-
-  const handleTopicKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddTopic();
-    }
   };
 
   const saveMutation = useMutation({
@@ -93,7 +70,6 @@ function ResearchProfileForm({ initialOnboarding }: ResearchProfileFormProps) {
       customRole,
       institution,
       researchFields,
-      customTopics,
       citationStyle,
       startingSubsystem: initialOnboarding?.startingSubsystem ?? 'home',
     });
@@ -149,7 +125,7 @@ function ResearchProfileForm({ initialOnboarding }: ResearchProfileFormProps) {
           id="settings-institution"
           value={institution}
           onChange={(e) => setInstitution(e.target.value)}
-          placeholder="e.g., Faculty of Information Technology"
+          placeholder="University, faculty, or lab name"
           maxLength={150}
           className="h-8 text-13"
         />
@@ -190,65 +166,6 @@ function ResearchProfileForm({ initialOnboarding }: ResearchProfileFormProps) {
             );
           })}
         </div>
-      </div>
-
-      {/* Specific topics */}
-      <div className="space-y-2 max-w-md">
-        <label
-          htmlFor="settings-custom-topic"
-          className="text-12 font-medium text-foreground"
-        >
-          Specific research topics
-        </label>
-        <div className="flex items-center gap-2">
-          <Input
-            id="settings-custom-topic"
-            value={topicInput}
-            onChange={(e) => setTopicInput(e.target.value)}
-            onKeyDown={handleTopicKeyDown}
-            disabled={customTopics.length >= MAX_CUSTOM_TOPICS}
-            placeholder="Add topic and press Enter"
-            maxLength={60}
-            className="h-8 text-13"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleAddTopic}
-            disabled={
-              !topicInput.trim() || customTopics.length >= MAX_CUSTOM_TOPICS
-            }
-            className="h-8 px-2.5 shrink-0 cursor-pointer"
-          >
-            <Plus className="size-3.5 mr-1" />
-            Add
-          </Button>
-        </div>
-        {customTopics.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {customTopics.map((topic) => (
-              <span
-                key={topic}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-0.5 text-12 text-foreground"
-              >
-                {topic}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCustomTopics((prev) =>
-                      prev.filter((item) => item !== topic),
-                    )
-                  }
-                  aria-label={`Remove ${topic}`}
-                  className="text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <X className="size-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Preferred citation style */}

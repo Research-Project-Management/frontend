@@ -32,7 +32,13 @@ const nextConfig: NextConfig = {
     resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.json', '.mjs'],
   },
 
-  webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, dev }) => {
+    // Avoid massive multi-MB inline eval-source-map strings in webpack dev chunks
+    // which can truncate mid-stream on Fast Refresh and cause SyntaxError / ChunkLoadError.
+    if (dev && !isServer) {
+      config.devtool = 'cheap-module-source-map';
+    }
+
     config.resolve.alias = {
       ...config.resolve.alias,
       yjs$: require.resolve('yjs'),
@@ -196,7 +202,7 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     const excludedPrefixes =
-      'api|git|auth|health|projects|library|storage|settings|stickies|your-work|ai|chat|friends|dashboard|editor|invite|workspace-invites|login|register|forgot-password|reset-password|pages|experiments|drafts|home';
+      'api|git|auth|health|projects|library|storage|settings|stickies|your-work|work-items|milestones|ai|chat|friends|dashboard|editor|invite|workspace-invites|login|register|forgot-password|reset-password|onboarding|privacy|terms|pages|experiments|drafts|home';
     return [
       {
         source: `/:workspaceId((?!${excludedPrefixes}).+)/projects/:projectId/:path*`,

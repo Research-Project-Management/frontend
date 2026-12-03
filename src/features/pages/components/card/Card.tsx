@@ -113,6 +113,8 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
   return (
     <>
     <div
+      onMouseEnter={() => router.prefetch(linkHref)}
+      onFocus={() => router.prefetch(linkHref)}
       onClick={() => router.push(linkHref)}
       className="group/card relative flex flex-col rounded-md border border-border bg-card text-card-foreground hover:border-foreground/30 transition-colors duration-150 cursor-pointer overflow-hidden select-none"
     >

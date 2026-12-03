@@ -67,6 +67,8 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     () => [
       { label: 'Home', icon: Home, to: '/home', exact: true },
       { label: 'Your work', icon: UserStar, to: '/your-work', exact: false },
+      { label: 'Work items', icon: WorkItemsIcon, to: '/work-items', exact: false },
+      { label: 'Milestones', icon: Flag, to: '/milestones', exact: false },
       { label: 'Stickies', icon: StickiesIcon, to: '/stickies', exact: false },
     ],
     []

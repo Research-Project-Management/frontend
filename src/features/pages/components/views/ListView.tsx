@@ -189,6 +189,8 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
             return (
               <tr
                 key={page.id}
+                onMouseEnter={() => router.prefetch(linkHref)}
+                onFocus={() => router.prefetch(linkHref)}
                 onClick={() => router.push(linkHref)}
                 className="cursor-pointer transition-colors duration-150 group select-none h-10 hover:bg-muted/40"
               >

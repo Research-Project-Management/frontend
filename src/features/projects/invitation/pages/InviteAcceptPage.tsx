@@ -68,14 +68,14 @@ export function InviteAcceptPage({ token }: InviteAcceptPageProps) {
 
         <div className="space-y-2">
           <h1 className="text-18 font-semibold tracking-tight text-foreground">
-            {isSuccess ? 'Welcome to the project' : 'Project Collaboration Invitation'}
+            {isSuccess ? 'Joined project' : 'Project Invitation'}
           </h1>
           <p className="text-13 text-muted-foreground leading-relaxed">
             {isSuccess
-              ? 'You have successfully joined the research project. Redirecting to workspace...'
+              ? 'You have joined the project. Redirecting...'
               : user
-                ? 'You have been invited to collaborate on a research project in Flux. Click below to accept the invitation.'
-                : 'You have been invited to collaborate on a research project in Flux. Please sign in or create an account to accept this invitation.'}
+                ? 'You have been invited to join this project. Click below to accept.'
+                : 'Sign in or create an account to accept this project invitation.'}
           </p>
         </div>
 

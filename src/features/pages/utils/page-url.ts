@@ -49,11 +49,13 @@ export function buildPageEditorHref(
   const cleanRouteProjectId =
     routeProjectId && routeProjectId !== 'personal' ? routeProjectId : null;
   const pageProjectId = extractEntityId(pageOrId.projectId);
-  const isPersonal = !cleanRouteProjectId || !pageProjectId || pageProjectId === 'personal';
+  const resolvedProjectId =
+    cleanRouteProjectId ?? (pageProjectId && pageProjectId !== 'personal' ? pageProjectId : null);
+  const isPersonal = !resolvedProjectId || pageProjectId === 'personal';
 
   return buildPageScopeHref(pageOrId.id, {
     spaceKind: isPersonal ? 'personal' : 'project',
-    projectId: isPersonal ? null : cleanRouteProjectId,
+    projectId: isPersonal ? null : resolvedProjectId,
     fileId: mainFileId,
   });
 }

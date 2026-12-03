@@ -41,6 +41,7 @@ import {
   saveOnboardingSetup,
   skipOnboardingSetup,
 } from '../services/onboarding.service';
+import { markProductTourPending } from '../tour/use-product-tour';
 import type {
   AcademicRoleId,
   ArxivCsFieldCode,
@@ -137,17 +138,17 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const draft: OnboardingDraft = {
+      step,
+      role,
+      customRole,
+      institution,
+      researchFields,
+      citationStyle,
+      selectedSubsystem,
+      hasPickedSubsystem,
+    };
     try {
-      const draft: OnboardingDraft = {
-        step,
-        role,
-        customRole,
-        institution,
-        researchFields,
-        citationStyle,
-        selectedSubsystem,
-        hasPickedSubsystem,
-      };
       sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(draft));
     } catch (_err) {
       // Ignore storage quota / private mode errors
@@ -192,6 +193,7 @@ export default function OnboardingPage() {
     mutationFn: saveOnboardingSetup,
     onSuccess: (_data, variables) => {
       clearOnboardingDraft();
+      markProductTourPending(user?.id);
       void queryClient.invalidateQueries({ queryKey: authKeys.session() });
       void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
       router.replace(getSubsystemHref(variables.startingSubsystem));
@@ -205,11 +207,13 @@ export default function OnboardingPage() {
     mutationFn: skipOnboardingSetup,
     onSuccess: () => {
       clearOnboardingDraft();
+      markProductTourPending(user?.id);
       void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
       router.replace('/home');
     },
     onError: () => {
       clearOnboardingDraft();
+      markProductTourPending(user?.id);
       router.replace('/home');
     },
   });

@@ -502,7 +502,7 @@ export function CreateProjectModal({
                         <button
                           type="button"
                           aria-label="Project ID help"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-help p-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-default p-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
                         >
                           <Info className="size-4 shrink-0" />
                         </button>

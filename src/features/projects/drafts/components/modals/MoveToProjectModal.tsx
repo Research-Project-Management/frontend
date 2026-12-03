@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import { FolderInput, Loader2 } from 'lucide-react';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import type { WorkItemDraft } from '../../types/draft.types';
 
 interface MoveToProjectModalProps {
@@ -40,9 +40,9 @@ export const MoveToProjectModal: React.FC<MoveToProjectModalProps> = ({
   isMoving,
 }) => {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
   const activeSpaceProjectId =
-    activeSpace.type === 'project' ? activeSpace.projectId : null;
+    activeSpace.type === 'project' ? activeSpace.spaceId : null;
 
   useEffect(() => {
     if (isOpen && draft) {

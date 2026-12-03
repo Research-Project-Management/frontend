@@ -2,6 +2,7 @@
 
 import type { QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
 import { IngestionService } from '../clients/ingestion.client';
 import { lookupAcademicIdentifierDirect } from '../clients/external-lookup.client';
 import type { UnifiedIngestionPayload } from '@/features/library/types/core.types';
@@ -15,14 +16,33 @@ import {
 } from '@/features/library/domain/identifiers';
 export { lookupAcademicIdentifierDirect };
 
-export interface PollRunOutcome {
-  ok: boolean;
-  status?: string;
-  timedOut?: boolean;
-  title?: string;
-  itemId?: string;
-  error?: string;
-}
+export type PollRunOutcome =
+  | {
+      kind: 'completed';
+      ok: true;
+      status: string;
+      timedOut?: false;
+      title?: string;
+      itemId?: string;
+    }
+  | {
+      kind: 'timed_out';
+      ok: false;
+      status: 'PENDING';
+      timedOut: true;
+      title?: string;
+      itemId?: string;
+      error: string;
+    }
+  | {
+      kind: 'failed';
+      ok: false;
+      status: 'FAILED' | 'BLOCKED';
+      timedOut?: false;
+      title?: string;
+      itemId?: string;
+      error: string;
+    };
 
 export interface PollIngestionRunOptions {
   fallbackTitle?: string;
@@ -88,7 +108,7 @@ export async function pollIngestionRunCompletion(
 
   while (Date.now() - startTime < maxWaitMs) {
     if (opts.signal?.aborted) {
-      return { ok: false, error: 'Polling aborted' };
+      return { kind: 'failed', ok: false, status: 'FAILED', error: 'Polling aborted' };
     }
     const nextDelayMs = computeNextPollDelayMs(
       pollIntervalMs,
@@ -98,7 +118,7 @@ export async function pollIngestionRunCompletion(
     attempt++;
     await abortableSleep(nextDelayMs, opts.signal);
     if (opts.signal?.aborted) {
-      return { ok: false, error: 'Polling aborted' };
+      return { kind: 'failed', ok: false, status: 'FAILED', error: 'Polling aborted' };
     }
 
     if (
@@ -143,6 +163,7 @@ export async function pollIngestionRunCompletion(
         currentResolutionStatus === 'BLOCKED'
       ) {
         return {
+          kind: 'failed',
           ok: false,
           status: 'BLOCKED',
           error:
@@ -167,7 +188,13 @@ export async function pollIngestionRunCompletion(
         if (currentRun?.itemId) {
           finalItemId = currentRun.itemId;
         }
-        return { ok: true, status: currentStatus || 'COMPLETED', title: finalTitle, itemId: finalItemId };
+        return {
+          kind: 'completed',
+          ok: true,
+          status: currentStatus || 'COMPLETED',
+          title: finalTitle,
+          itemId: finalItemId,
+        };
       }
 
       if (
@@ -178,6 +205,7 @@ export async function pollIngestionRunCompletion(
         currentStatus === 'FAILED'
       ) {
         return {
+          kind: 'failed',
           ok: false,
           status: 'FAILED',
           error: currentRun?.lastError || currentRun?.errorMessage || 'Extraction failed',
@@ -194,8 +222,15 @@ export async function pollIngestionRunCompletion(
     }
   }
 
-  // Non-blocking graceful handoff: file was safely stored and queued on server
-  return { ok: true, timedOut: true, title: finalTitle, itemId: finalItemId };
+  return {
+    kind: 'timed_out',
+    ok: false,
+    status: 'PENDING',
+    timedOut: true,
+    title: finalTitle,
+    itemId: finalItemId,
+    error: 'Ingestion is still processing on the server.',
+  };
 }
 
 
@@ -233,7 +268,9 @@ export function buildIdentifierIngestionPayload(
   }
 
   const lines = raw.split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length > 1) return { source: 'bibtex', content: lines.join('\n'), collectionId, ...(overrides ? { overrides } : {}) };
+  if (lines.length > 1 && lines.some((l) => /^@[a-zA-Z]+\s*\{/.test(l))) {
+    return { source: 'bibtex', content: lines.join('\n'), collectionId, ...(overrides ? { overrides } : {}) };
+  }
 
   const arxivCandidate = extractArxivId(raw);
   if (arxivCandidate && (/arxiv/i.test(raw) || /^\(?\[?(?:arxiv:\s*)?(\d{4}\.\d{4,5}|[a-z-]+\/\d{7})/i.test(raw))) {
@@ -409,10 +446,22 @@ export async function ingestByIdentifier({
           extractedTitle: effectiveDisplayTitle,
           createdAt: new Date().toISOString(),
         });
-        toast.loading('Processing document in background...', {
-          id: toastId,
-          description: 'Extracting metadata. Your library will update automatically once ready.',
-        });
+        useProcessModalStore.getState().initializeBatchRun(
+          runId,
+          effectiveDisplayTitle,
+          [
+            {
+              id: provisionalId,
+              title: effectiveDisplayTitle,
+              status: 'PROCESSING',
+            },
+          ],
+          {
+            spaceId,
+            currentTitle: effectiveDisplayTitle,
+            autoMinimize: false,
+          },
+        );
       },
     });
 
@@ -425,33 +474,50 @@ export async function ingestByIdentifier({
     if (provisionalAdded) {
       onDismissProvisionalItem(provisionalId);
     }
+    if (handedOffToBackground) {
+      const pm = useProcessModalStore.getState();
+      pm.patchBatchItemAndRecalculate(provisionalId, {
+        status: pollOutcome.timedOut ? 'PROCESSING' : 'SUCCEEDED',
+        title: finalTitle || effectiveDisplayTitle,
+      });
+      if (!pollOutcome.timedOut) {
+        pm.completeBatchRun();
+      }
+    }
     if (!handedOffToBackground && !modalClosed) {
       modalClosed = true;
       onCloseModal();
     }
 
     if (pollOutcome.timedOut) {
-      toast.info('Ingestion queued', {
-        description: 'Document is taking longer than usual to process. It will appear once finished.',
-        id: toastId,
-      });
       return;
     }
 
-    toast.success('Document imported', {
-      description: finalTitle
-        ? `"${finalTitle}" has been added to your library.`
-        : 'Successfully added to your library.',
-      id: toastId,
-    });
+    if (!handedOffToBackground) {
+      toast.success('Document imported', {
+        description: finalTitle
+          ? `"${finalTitle}" has been added to your library.`
+          : 'Successfully added to your library.',
+        id: toastId,
+      });
+    }
   } catch (err: unknown) {
     if (provisionalAdded) {
       onDismissProvisionalItem(provisionalId);
     }
-    toast.error('Import failed', {
-      description: err instanceof Error ? err.message : 'Could not import reference.',
-      id: toastId,
-    });
+    const pm = useProcessModalStore.getState();
+    if (pm.state.data?.items.some((item) => item.id === provisionalId)) {
+      pm.patchBatchItemAndRecalculate(provisionalId, {
+        status: 'FAILED',
+        error: err instanceof Error ? err.message : 'Could not import reference.',
+      });
+      pm.completeBatchRun(err instanceof Error ? err.message : 'Could not import reference.');
+    } else {
+      toast.error('Import failed', {
+        description: err instanceof Error ? err.message : 'Could not import reference.',
+        id: toastId,
+      });
+    }
     if (rethrowOnError && !provisionalAdded) {
       throw err instanceof Error ? err : new Error('Could not import reference.');
     }

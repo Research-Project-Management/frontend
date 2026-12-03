@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   User,
   SlidersHorizontal,
+  Compass,
   LogOut,
   Image as ImageIcon,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/shared/components/ui/avat
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { resolveFileUrl } from "@/shared/lib/file-client";
 import { useUserCover } from '@/features/settings/hooks/use-user-cover';
+import { useProductTour } from '@/features/onboarding/tour/use-product-tour';
 import { useUpload } from "@/shared/hooks/use-upload";
 import dynamic from 'next/dynamic';
 
@@ -39,6 +41,7 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
   const { cover, setCover } = useUserCover();
+  const { startTour } = useProductTour();
   const { uploadFile, isUploading } = useUpload();
   const [mounted, setMounted] = useState(false);
   const [isCoverModalOpen, setIsCoverModalOpen] = useState(false);
@@ -213,6 +216,16 @@ export default function AccountDropdown({ align = 'end' }: AccountDropdownProps 
             >
               <SlidersHorizontal className="size-4 text-muted-foreground shrink-0" />
               <span className="font-medium">Preferences</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={() => {
+                window.setTimeout(() => startTour(), 150);
+              }}
+              className="cursor-pointer gap-2.5 px-3 py-1.5 text-13 text-foreground hover:bg-muted focus:bg-muted rounded-md transition-colors"
+            >
+              <Compass className="size-4 text-muted-foreground shrink-0" />
+              <span className="font-medium">Quick tour</span>
             </DropdownMenuItem>
           </div>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronLeft, ShieldCheck, AlertCircle, Unplug } from 'lucide-react';
+import { ChevronLeft, AlertCircle } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { Card } from '@/shared/components/ui/card';
@@ -55,48 +55,56 @@ export function IntegrationDetailView({
 
   const getActionDescription = () => {
     if (item.provider === 'orcid') {
-      return 'Connect your ORCID researcher record with Flux';
+      return 'Connect your ORCID researcher record with Flux.';
     }
-    return `Connect your ${item.name} library and account with Flux`;
+    return `Connect your ${item.name} account with Flux.`;
   };
 
+  const accountLabel = item.accountName || item.accountEmail || 'Connected account';
+  const secondaryEmail =
+    item.accountName && item.accountEmail && item.accountEmail !== item.accountName
+      ? item.accountEmail
+      : null;
+
   return (
-    <div className="w-full max-w-5xl mx-auto p-6 md:p-8 space-y-6">
-      {/* Back navigation using global Button */}
+    <div className="w-full max-w-5xl mx-auto p-6 md:p-8 space-y-5">
+      {/* Back navigation */}
       <Button
         variant="ghost"
         size="sm"
         onClick={onBack}
-        className="h-8 px-2 text-13 font-medium text-foreground hover:text-foreground hover:bg-muted -ml-2 gap-1.5 relative before:absolute before:-inset-1.5 md:before:hidden"
+        className="h-8 px-2 text-13 font-medium text-muted-foreground hover:text-foreground hover:bg-muted -ml-2 gap-1.5 relative before:absolute before:-inset-1.5 md:before:hidden"
       >
-        <ChevronLeft className="size-4 text-foreground" />
+        <ChevronLeft className="size-4" />
         <span>Back to integrations</span>
       </Button>
 
-      {/* Header Banner */}
-      <div className="rounded-lg bg-muted/40 border border-border/40 p-5 flex items-center gap-4">
-        <Icon className="size-12 shrink-0" />
+      {/* Header Banner: white surface, gray container only wrapping the provider logo */}
+      <div className="rounded-lg bg-background border border-border p-5 flex items-center gap-4">
+        <div className="size-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
+          <Icon className="size-7 shrink-0" />
+        </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-16 font-semibold text-foreground">
             {item.name}
           </h2>
-          <p className="text-13 font-normal text-foreground mt-0.5">
+          <p className="text-13 font-normal text-muted-foreground mt-0.5">
             {item.description}
           </p>
         </div>
       </div>
 
-      {/* Connection Action Box using global Card */}
-      <Card className="p-5 py-5 gap-0 flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+      {/* Connection Action Box */}
+      <Card className="p-5 py-5 gap-4 flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border border-border bg-background shadow-none">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-14 font-semibold text-foreground">
-              {isConnected ? 'Connected Account' : getActionTitle()}
+              {isConnected ? accountLabel : getActionTitle()}
             </h3>
             {isConnected && (
               <Badge
                 variant="outline"
-                className="bg-success/10 text-success border-success/20 text-11 px-1.5 py-0 h-4.5 gap-1 shrink-0 font-normal"
+                className="bg-success/10 text-success border-success/20 gap-1.5 shrink-0"
               >
                 <span className="size-1.5 rounded-full bg-success" />
                 Connected
@@ -105,42 +113,42 @@ export function IntegrationDetailView({
             {needsReconnect && (
               <Badge
                 variant="outline"
-                className="bg-warning/10 text-warning border-warning/20 text-11 px-1.5 py-0 h-4.5 gap-1 shrink-0 font-normal"
+                className="bg-warning/10 text-warning border-warning/20 gap-1.5 shrink-0"
               >
-                <AlertCircle className="size-2.5" />
+                <AlertCircle className="size-3" />
                 Action required
               </Badge>
             )}
           </div>
-          <p className="text-13 font-normal text-foreground mt-0.5">
-            {isConnected
-              ? `Connected as ${item.accountName || item.accountEmail || 'Authorized User'}`
-              : getActionDescription()}
-          </p>
-          {isConnected && item.lastSyncedAt && (
-            <div className="flex items-center gap-2 text-11 text-foreground font-normal mt-1.5">
-              <span>Last synced: {new Date(item.lastSyncedAt).toLocaleString()}</span>
-              <span>·</span>
-              <span className="flex items-center gap-1 text-success">
-                <ShieldCheck className="size-3" />
-                AES-256 Vault Secured
-              </span>
+          {isConnected ? (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-12 text-muted-foreground">
+              {secondaryEmail && <span>{secondaryEmail}</span>}
+              {secondaryEmail && item.lastSyncedAt && <span aria-hidden="true">·</span>}
+              {item.lastSyncedAt && (
+                <span>Last synced {new Date(item.lastSyncedAt).toLocaleString()}</span>
+              )}
+              {!secondaryEmail && !item.lastSyncedAt && (
+                <span>Connected to {item.name}</span>
+              )}
             </div>
+          ) : (
+            <p className="text-13 font-normal text-muted-foreground">
+              {getActionDescription()}
+            </p>
           )}
         </div>
 
         {/* Action Button on the Right */}
-        <div className="shrink-0 pt-3 sm:pt-0">
+        <div className="shrink-0">
           {isConnected ? (
             <Button
-              variant="outline"
+              variant="destructive"
               size="sm"
               disabled={isProcessing}
               onClick={handleDisconnect}
-              className="text-13 text-destructive hover:bg-destructive/10 hover:text-destructive h-8 px-3 relative before:absolute before:-inset-1 md:before:hidden"
+              className="text-12 font-medium h-8 px-3.5 cursor-pointer shadow-none relative before:absolute before:-inset-1 md:before:hidden"
             >
-              <Unplug className="size-3.5 mr-1.5" />
-              Disconnect
+              {isProcessing ? 'Disconnecting...' : 'Disconnect'}
             </Button>
           ) : needsReconnect ? (
             <Button
@@ -148,7 +156,7 @@ export function IntegrationDetailView({
               size="sm"
               disabled={isProcessing}
               onClick={handleConnect}
-              className="text-13 font-medium h-8 px-4 relative before:absolute before:-inset-1 md:before:hidden"
+              className="text-12 font-medium h-8 px-4 cursor-pointer shadow-none relative before:absolute before:-inset-1 md:before:hidden"
             >
               {isProcessing ? 'Connecting...' : 'Reconnect'}
             </Button>
@@ -158,7 +166,7 @@ export function IntegrationDetailView({
               size="sm"
               disabled={isProcessing}
               onClick={handleConnect}
-              className="text-13 font-medium h-8 px-4 relative before:absolute before:-inset-1 md:before:hidden"
+              className="text-12 font-medium h-8 px-4 cursor-pointer shadow-none relative before:absolute before:-inset-1 md:before:hidden"
             >
               {isProcessing ? 'Connecting...' : 'Connect'}
             </Button>

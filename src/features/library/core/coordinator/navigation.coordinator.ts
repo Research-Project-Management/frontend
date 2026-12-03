@@ -8,24 +8,24 @@ import { resolveEffectiveLibraryPermissions } from '@/features/library/domain/pe
 import { useLibraryCountsQuery } from '@/features/library/sdk/queries/catalog.queries';
 import { useLibraryDeltaSync } from '@/features/library/sdk/queries/sync.queries';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 
 export { useLibraryDeltaSync };
 
 /**
  * Unified Space Hook for features/library
- * Directly consumes the canonical activeSpace from useWorkspaceContextStore,
+ * Directly consumes the canonical activeSpace from useSpaceStore,
  * eliminating the legacy activeScope technical debt.
  */
 export function useActiveLibrarySpace() {
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
-  const isProject = activeSpace.type === 'project' && Boolean(activeSpace.projectId);
-  const spaceId = isProject ? activeSpace.projectId! : 'user';
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const isProject = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
+  const spaceId = isProject ? activeSpace.spaceId! : 'user';
   return {
     isProject,
     spaceId,
-    projectId: isProject ? activeSpace.projectId! : undefined,
-    name: isProject ? (activeSpace.projectName || 'Project Library') : 'My Library',
+    projectId: isProject ? activeSpace.spaceId! : undefined,
+    name: isProject ? (activeSpace.spaceName || 'Project Library') : 'My Library',
     activeSpace,
   };
 }
@@ -37,16 +37,16 @@ export function useActiveLibrarySpace() {
  * Server Permissions & Capability Counts (TanStack Query), and Pure RBAC Policies.
  */
 export function useLibraryPermissions(): LibraryPermissions {
-  const activeSpace = useWorkspaceContextStore((state) => state.activeSpace);
-  const isProject = activeSpace.type === 'project' && Boolean(activeSpace.projectId);
-  const effectiveSpaceId = isProject ? activeSpace.projectId! : 'user';
+  const activeSpace = useSpaceStore((state) => state.activeSpace);
+  const isProject = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
+  const effectiveSpaceId = isProject ? activeSpace.spaceId! : 'user';
   const { data: countsData } = useLibraryCountsQuery(effectiveSpaceId);
 
   return useMemo(
     () =>
       resolveEffectiveLibraryPermissions(
         isProject
-          ? { type: 'project', id: activeSpace.projectId!, name: activeSpace.projectName || 'Project Library' }
+          ? { type: 'project', id: activeSpace.spaceId!, name: activeSpace.spaceName || 'Project Library' }
           : { type: 'user', id: 'user', name: 'My Library' },
         countsData
           ? {
@@ -57,7 +57,7 @@ export function useLibraryPermissions(): LibraryPermissions {
             }
           : null,
       ),
-    [isProject, activeSpace.projectId, activeSpace.projectName, countsData],
+    [isProject, activeSpace, countsData],
   );
 }
 

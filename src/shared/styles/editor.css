@@ -124,7 +124,7 @@
 
 :where(.manuscript-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLineGutter {
   background-color: var(--editor-active-line-gutter);
-  color: var(--primary);
+  color: var(--foreground);
   font-weight: 600;
 }
 

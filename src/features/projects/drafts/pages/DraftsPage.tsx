@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
   useDrafts,
   useCreateDraft,
@@ -41,9 +41,9 @@ const ConfirmDeleteDialog = dynamic(
 
 export default function DraftsPage() {
   const { projects = [] } = useProjectsQuery();
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
   const activeProjectId =
-    activeSpace.type === 'project' ? activeSpace.projectId ?? undefined : undefined;
+    activeSpace.type === 'project' ? activeSpace.spaceId ?? undefined : undefined;
 
   // Modal States
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);

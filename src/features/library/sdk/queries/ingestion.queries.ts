@@ -445,7 +445,7 @@ export function useIngestMutation(spaceId?: string) {
         initialStatus === 'DUPLICATE';
       if (runId && !isAlreadyDone) {
         const outcome = await pollIngestionRunCompletion(effectiveScope, runId);
-        if (outcome.status === 'FAILED' || outcome.status === 'BLOCKED') {
+        if (outcome.kind === 'failed') {
           throw new Error(outcome.error || 'Ingestion run failed to complete');
         }
         if (res && typeof res === 'object') {

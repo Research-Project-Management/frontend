@@ -262,7 +262,7 @@ export function useBatchPurgeItemsMutation(spaceId?: string) {
       return rawIds;
     },
     onSuccess: (ids) => {
-      removeItemsFromScopeCaches(queryClient, effectiveScope, ids);
+      removeItemsFromScopeCaches(queryClient, effectiveScope, ids, { permanent: true });
       toast.success(
         `Permanently deleted ${ids.length} ${ids.length === 1 ? 'item' : 'items'}`,
         { id: 'item-purge' },

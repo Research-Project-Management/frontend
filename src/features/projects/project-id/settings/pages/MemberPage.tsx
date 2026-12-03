@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowDownAZ, ArrowUpZA, ChevronDown, Search, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
@@ -18,6 +18,8 @@ import { AddMemberDialog } from '../components/member/Dialog';
 import { useMembers } from '../hooks/use-member';
 import type { ProjectMemberItem } from '../types/member.types';
 import { cn } from "@/shared/lib/utils";
+
+const EMPTY_SUBSCRIBE = () => () => {};
 
 type SortFieldType = 'name' | 'displayName' | 'email' | 'role' | 'date';
 
@@ -93,6 +95,7 @@ export default function MemberPage() {
     project,
     members,
     filteredMembers,
+    pendingInvitations,
     currentUser,
     isOwner,
     isOwnerOrAdmin,
@@ -104,6 +107,7 @@ export default function MemberPage() {
     isLoading,
     isError,
     isAdding,
+    isRevokingInvitation,
     isTransferringOwnership,
   } = state;
 
@@ -112,6 +116,7 @@ export default function MemberPage() {
     addMembers,
     updateRole,
     removeMember,
+    revokeInvitation,
     transferOwnership,
     setSearch,
     setRoleFilter,
@@ -154,7 +159,13 @@ export default function MemberPage() {
     }
   };
 
-  if (isLoading) {
+  const isHydrated = useSyncExternalStore(
+    EMPTY_SUBSCRIBE,
+    () => true,
+    () => false,
+  );
+
+  if (!isHydrated || isLoading) {
     return (
       <PageLayout>
         <PageHeader title="Members" icon={Users} />
@@ -195,7 +206,7 @@ export default function MemberPage() {
                 Members
               </h1>
               <p className="mt-1 text-13 text-muted-foreground">
-                Manage access to this project.
+                Invite collaborators, assign roles, and manage access to this project.
               </p>
             </div>
 
@@ -325,6 +336,41 @@ export default function MemberPage() {
               </table>
             </div>
           </div>
+
+          {/* Pending Invitations */}
+          {isOwner && pendingInvitations.length > 0 && (
+            <div className="space-y-2.5">
+              <h3 className="text-13 font-medium text-foreground">
+                Pending invitations
+              </h3>
+              <div className="border border-border rounded-lg bg-background divide-y divide-border overflow-hidden">
+                {pendingInvitations.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-12"
+                  >
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      <span className="font-medium text-foreground truncate">
+                        {inv.email}
+                      </span>
+                      <span className="capitalize text-11 px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                        {inv.role}
+                      </span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={isRevokingInvitation}
+                      onClick={() => revokeInvitation(inv.id)}
+                      className="h-7 px-2.5 text-12 text-muted-foreground hover:text-destructive cursor-pointer shrink-0"
+                    >
+                      Revoke
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Default Assignee Setting */}
           <Assignee

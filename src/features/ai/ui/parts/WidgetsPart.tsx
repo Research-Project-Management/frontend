@@ -219,13 +219,38 @@ function WorkItemOverviewCard({
 
 const NO_PATCHES: EditorPatchItem[] = [];
 
+const PATCH_WARNING_COPY: Readonly<Record<string, string>> = {
+  live_coauthor_conflict:
+    'A collaborator is actively editing near these lines. Review carefully before applying.',
+  anchor_not_found:
+    'The target text may have changed since this edit was drafted. Review before applying.',
+  stale_file:
+    'This file was modified after the edit was generated. Review before applying.',
+  missing_citation:
+    'A referenced citation key was not found in the project bibliography.',
+};
+
+function formatPatchWarning(warning: string): string {
+  const trimmed = warning.trim();
+  if (!trimmed) return '';
+  const direct = PATCH_WARNING_COPY[trimmed.toLowerCase()];
+  if (direct) return direct;
+  const codePrefix = trimmed.split(/[:\s]/)[0]?.toLowerCase() ?? '';
+  if (PATCH_WARNING_COPY[codePrefix]) {
+    return PATCH_WARNING_COPY[codePrefix];
+  }
+  if (/^[a-z][a-z0-9_]+$/.test(trimmed)) {
+    return 'Review this edit carefully before applying.';
+  }
+  return trimmed;
+}
+
 function EditorPatchesCard({
   widget,
   onReviewEditorPatch,
 }: {
   widget: EditorPatchesWidget;
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
-  onApplyAllEditorPatches?: (patches: EditorPatchItem[]) => void;
 }) {
   const [expanded, setExpanded] = React.useState(false);
   const patches = widget.patches ?? NO_PATCHES;
@@ -413,7 +438,12 @@ function EditorPatchesCard({
                 {patch.warnings && patch.warnings.length > 0 && (
                   <div className="flex items-start gap-1 text-11 text-warning bg-warning/5 rounded px-2 py-0.5">
                     <AlertTriangle className="size-3 mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>{patch.warnings.join(' ')}</span>
+                    <span>
+                      {patch.warnings
+                        .map(formatPatchWarning)
+                        .filter(Boolean)
+                        .join(' ')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -428,34 +458,36 @@ function EditorPatchesCard({
 export interface WidgetsPartProps {
   widgets?: ResponseWidget[];
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
-  onApplyAllEditorPatches?: (patches: EditorPatchItem[]) => void;
 }
 
 export function WidgetsPart({
   widgets,
   onReviewEditorPatch,
-  onApplyAllEditorPatches,
 }: WidgetsPartProps) {
   if (!widgets || widgets.length === 0) return null;
 
   return (
     <div className="my-2.5 space-y-2.5">
-      {widgets.map((widget, index) =>
-        widget.type === 'work_item_overview' ? (
-          <WorkItemOverviewCard key={index} widget={widget} />
-        ) : widget.type === 'editor_patches' ? (
-          <EditorPatchesCard
-            key={index}
-            widget={widget}
-            onReviewEditorPatch={onReviewEditorPatch}
-            onApplyAllEditorPatches={onApplyAllEditorPatches}
-          />
-        ) : widget.type === 'revertible_turn' ? (
-          <RevertControl key={index} widget={widget} />
-        ) : (
-          <MetricSummaryCard key={index} widget={widget} />
-        ),
-      )}
+      {widgets.map((widget, index) => {
+        switch (widget.type) {
+          case 'work_item_overview':
+            return <WorkItemOverviewCard key={index} widget={widget} />;
+          case 'editor_patches':
+            return (
+              <EditorPatchesCard
+                key={index}
+                widget={widget}
+                onReviewEditorPatch={onReviewEditorPatch}
+              />
+            );
+          case 'revertible_turn':
+            return <RevertControl key={index} widget={widget} />;
+          case 'metric_summary':
+            return <MetricSummaryCard key={index} widget={widget} />;
+          default:
+            return null;
+        }
+      })}
     </div>
   );
 }

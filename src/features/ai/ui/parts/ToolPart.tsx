@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { MessagePart } from '../../types/message';
+import { getAgentActivityLabel } from '../registry/agents';
 import {
   getToolDisplayLabel,
   getToolMeta,
@@ -51,7 +52,11 @@ function ToolInspectorPanel({
 
   return (
     <div className="mt-1.5 ml-5 rounded-md border border-border bg-card p-2.5 text-11 font-mono space-y-3 max-h-64 overflow-y-auto">
-      {parts.map((part, idx) => (
+      {parts.map((part, idx) => {
+        const meta = getToolMeta(part.toolName);
+        const inspectorLabel =
+          part.status === 'calling' ? meta.label : meta.doneLabel;
+        return (
         <div
           key={part.toolCallId || idx}
           className={cn(
@@ -61,7 +66,7 @@ function ToolInspectorPanel({
         >
           <div className="flex items-center justify-between pb-1 border-b border-border/50 text-muted-foreground font-sans text-11">
             <span className="font-medium text-foreground/85">
-              Call: {part.toolName}
+              {inspectorLabel}
             </span>
             <button
               type="button"
@@ -118,7 +123,8 @@ function ToolInspectorPanel({
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -336,26 +342,6 @@ function GroupedSublistSection({
   );
 }
 
-function getActivityLabel(target: string): string {
-  const first = target.split(',')[0]?.trim().toLowerCase() ?? '';
-  if (first === 'library_agent' || first === 'library') {
-    return 'Searching library…';
-  }
-  if (first === 'rag_agent' || first === 'rag') {
-    return 'Reading documents…';
-  }
-  if (first === 'web_search_agent' || first === 'web_search') {
-    return 'Searching web…';
-  }
-  if (first === 'project_agent' || first === 'project') {
-    return 'Checking project workspace…';
-  }
-  if (first === 'editor_agent' || first === 'editor') {
-    return 'Analyzing manuscript…';
-  }
-  return 'Working…';
-}
-
 export function ToolTraceGroup({
   items,
   isStreaming = false,
@@ -402,7 +388,7 @@ export function ToolTraceGroup({
     return (
       <div className="my-1 inline-flex items-center gap-1.5 text-12 text-muted-foreground">
         <Loader2 className="size-3 text-ai animate-spin motion-reduce:animate-none shrink-0" />
-        <span>{getActivityLabel(runningHandoff.to)}</span>
+        <span>{getAgentActivityLabel(runningHandoff.to)}</span>
       </div>
     );
   }

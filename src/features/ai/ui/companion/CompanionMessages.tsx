@@ -83,7 +83,6 @@ export interface CompanionMessagesProps {
   onSelectPrompt: (prompt: string) => void;
   onResumeHitl: (decisions: HitlDecision[]) => void;
   onRetry: () => void;
-  onDismissError?: () => void;
   onUndoMessage?: (
     messageIndex: number,
     revertWorkspaceChanges?: boolean,
@@ -92,7 +91,6 @@ export interface CompanionMessagesProps {
   suggestions?: readonly CompanionSuggestionItem[];
   suggestionsTitle?: string;
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
-  onApplyAllEditorPatches?: (patches: EditorPatchItem[]) => void;
   codeActions?: MessageCodeActions;
 }
 
@@ -107,13 +105,11 @@ export const CompanionMessages = React.memo(function CompanionMessages({
   onSelectPrompt,
   onResumeHitl,
   onRetry,
-  onDismissError,
   onUndoMessage,
   isReaderContext = false,
   suggestions,
   suggestionsTitle,
   onReviewEditorPatch,
-  onApplyAllEditorPatches,
   codeActions,
 }: CompanionMessagesProps) {
   if (isLoadingHistory) {
@@ -252,7 +248,6 @@ export const CompanionMessages = React.memo(function CompanionMessages({
                 }
                 onResumeHitl={onResumeHitl}
                 onReviewEditorPatch={onReviewEditorPatch}
-                onApplyAllEditorPatches={onApplyAllEditorPatches}
                 codeActions={codeActions}
               />
             );
@@ -282,7 +277,6 @@ export const CompanionMessages = React.memo(function CompanionMessages({
               compact
               disabled={isStreaming}
               onRetry={onRetry}
-              onDismiss={onDismissError}
             />
           )}
 

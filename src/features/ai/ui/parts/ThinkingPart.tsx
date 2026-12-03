@@ -18,7 +18,8 @@ export function ThinkingPart({
   compact = false,
 }: ThinkingPartProps) {
   const active = Boolean(isStreaming ?? isOpen);
-  const [collapsed, setCollapsed] = useState(!active);
+  const [manualCollapsed, setManualCollapsed] = useState<boolean | null>(null);
+  const collapsed = manualCollapsed !== null ? manualCollapsed : !active;
   const contentId = useId();
 
   return (
@@ -30,7 +31,7 @@ export function ThinkingPart({
     >
       <button
         type="button"
-        onClick={() => setCollapsed((v) => !v)}
+        onClick={() => setManualCollapsed(!collapsed)}
         aria-expanded={!collapsed}
         aria-controls={!collapsed ? contentId : undefined}
         aria-label={active ? 'AI is thinking' : 'Toggle thought process'}

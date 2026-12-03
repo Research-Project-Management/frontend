@@ -160,17 +160,39 @@ async function* iterateSseEvents(
   }
 }
 
-async function extractErrorDetail(response: Response): Promise<string> {
-  if (typeof response.text !== 'function') return '';
+export interface AiHttpErrorOptions {
+  readonly status: number;
+  readonly code?: string | null;
+  readonly detail?: string | null;
+}
+
+export class AiHttpError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  readonly detail: string | null;
+
+  constructor(message: string, options: AiHttpErrorOptions) {
+    super(message);
+    this.name = 'AiHttpError';
+    this.status = options.status;
+    this.code = options.code ?? null;
+    this.detail = options.detail ?? null;
+  }
+}
+
+async function extractErrorPayload(
+  response: Response,
+): Promise<{ code: string | null; detail: string }> {
+  if (typeof response.text !== 'function') return { code: null, detail: '' };
   let raw = '';
   try {
     raw = await response.text();
   } catch (_readErr) {
     // Fall back to HTTP status when body stream cannot be read
-    return '';
+    return { code: null, detail: '' };
   }
   const trimmed = raw.trim();
-  if (!trimmed) return '';
+  if (!trimmed) return { code: null, detail: '' };
 
   let parsed: Record<string, unknown> | null = null;
   try {
@@ -180,10 +202,15 @@ async function extractErrorDetail(response: Response): Promise<string> {
   }
 
   if (parsed && typeof parsed === 'object') {
-    const nestedError =
+    const nestedErrorObj =
       parsed.error && typeof parsed.error === 'object'
-        ? (parsed.error as Record<string, unknown>).message
-        : undefined;
+        ? (parsed.error as Record<string, unknown>)
+        : null;
+    const code =
+      (typeof parsed.code === 'string' && parsed.code.trim()) ||
+      (typeof nestedErrorObj?.code === 'string' && nestedErrorObj.code.trim()) ||
+      null;
+    const nestedError = nestedErrorObj?.message;
     const candidate =
       (typeof parsed.message === 'string' && parsed.message) ||
       (Array.isArray(parsed.message) &&
@@ -193,11 +220,14 @@ async function extractErrorDetail(response: Response): Promise<string> {
       (typeof parsed.error === 'string' && parsed.error) ||
       (typeof nestedError === 'string' && nestedError) ||
       '';
-    return candidate.replace(/\s+/g, ' ').trim().slice(0, 180);
+    return {
+      code,
+      detail: candidate.replace(/\s+/g, ' ').trim().slice(0, 180),
+    };
   }
 
-  if (trimmed.startsWith('<')) return '';
-  return trimmed.replace(/\s+/g, ' ').slice(0, 180);
+  if (trimmed.startsWith('<')) return { code: null, detail: '' };
+  return { code: null, detail: trimmed.replace(/\s+/g, ' ').slice(0, 180) };
 }
 
 export class FluxHttpTransport implements AiTransportPort {
@@ -297,11 +327,12 @@ export class FluxHttpTransport implements AiTransportPort {
     });
 
     if (!response.ok) {
-      const detail = await extractErrorDetail(response);
-      throw new Error(
+      const { code, detail } = await extractErrorPayload(response);
+      throw new AiHttpError(
         detail
           ? `AI request failed: ${response.status} — ${detail}`
           : `AI request failed: ${response.status}`,
+        { status: response.status, code, detail: detail || null },
       );
     }
 
@@ -346,11 +377,12 @@ export class FluxHttpTransport implements AiTransportPort {
     );
 
     if (!response.ok) {
-      const detail = await extractErrorDetail(response);
-      throw new Error(
+      const { code, detail } = await extractErrorPayload(response);
+      throw new AiHttpError(
         detail
           ? `AI resume failed: ${response.status} — ${detail}`
           : `AI resume failed: ${response.status}`,
+        { status: response.status, code, detail: detail || null },
       );
     }
 
@@ -517,7 +549,13 @@ export class FluxHttpTransport implements AiTransportPort {
       return { chatIdHeader: request.chatId, events: empty() };
     }
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: Failed to attach to AI stream`);
+      const { code, detail } = await extractErrorPayload(res);
+      throw new AiHttpError(
+        detail
+          ? `HTTP ${res.status}: ${detail}`
+          : `HTTP ${res.status}: Failed to attach to AI stream`,
+        { status: res.status, code, detail: detail || null },
+      );
     }
     return {
       chatIdHeader: request.chatId,

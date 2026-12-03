@@ -1,6 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
+import { AiHttpError } from '../transport/flux';
 
 function shortFileName(filePath?: string | null): string {
   const clean = (filePath || '').trim().replace(/^\/+/, '');
@@ -25,6 +26,9 @@ const GENERIC_BACKEND_PHRASES =
   /^(?:forbidden|forbidden resource|unauthorized|bad request|not found|internal server error|too many requests|service unavailable|bad gateway|gateway timeout|access denied|no response body)$/i;
 
 function extractStatusCode(err: unknown): number | null {
+  if (err instanceof AiHttpError) {
+    return err.status;
+  }
   if (err && typeof err === 'object') {
     const rec = err as { status?: unknown; statusCode?: unknown };
     if (typeof rec.status === 'number' && rec.status >= 400 && rec.status < 600) {
@@ -54,9 +58,16 @@ function cleanRawErrorMessage(message: string): string {
     .trim();
 }
 
+function extractRawDetail(err: unknown): string {
+  if (err instanceof AiHttpError) {
+    return (err.detail ?? '').trim();
+  }
+  return err instanceof Error ? cleanRawErrorMessage(err.message) : '';
+}
+
 export function formatAiError(err: unknown, fallback: string): string {
   if (!(err instanceof Error)) return fallback;
-  const cleaned = cleanRawErrorMessage(err.message);
+  const cleaned = extractRawDetail(err);
   if (
     !cleaned ||
     cleaned.length > 96 ||
@@ -75,7 +86,7 @@ export function formatAiError(err: unknown, fallback: string): string {
 
 export function parseAiStreamError(err: unknown): ParsedAiStreamError {
   const status = extractStatusCode(err);
-  const rawMessage = err instanceof Error ? cleanRawErrorMessage(err.message) : '';
+  const rawMessage = extractRawDetail(err);
   const specificDetail =
     rawMessage &&
     !/^\d{3}$/.test(rawMessage) &&

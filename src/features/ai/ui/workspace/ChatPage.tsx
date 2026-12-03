@@ -480,7 +480,6 @@ export function ChatPage() {
                 error={thread.error}
                 disabled={thread.isStreaming}
                 onRetry={handleRetry}
-                onDismiss={thread.clearError}
               />
             )}
 

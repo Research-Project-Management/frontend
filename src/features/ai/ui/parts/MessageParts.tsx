@@ -120,8 +120,6 @@ const EDITOR_SNIPPET_LANGS = new Set([
   'tex',
   'bibtex',
   'bib',
-  'text',
-  'plaintext',
 ]);
 
 function extractReactText(node: React.ReactNode): string {
@@ -148,7 +146,6 @@ export interface MessagePartsProps {
   ) => Promise<boolean | void> | void;
   onResumeHitl?: (decisions: HitlDecision[]) => void | Promise<void>;
   onReviewEditorPatch?: (patch: EditorPatchItem) => void;
-  onApplyAllEditorPatches?: (patches: EditorPatchItem[]) => void;
   codeActions?: MessageCodeActions;
 }
 
@@ -160,7 +157,6 @@ export const MessageParts = memo(function MessageParts({
   onUndoMessage,
   onResumeHitl,
   onReviewEditorPatch,
-  onApplyAllEditorPatches,
   codeActions,
 }: MessagePartsProps) {
   const isUser = message.role === 'user';
@@ -172,6 +168,7 @@ export const MessageParts = memo(function MessageParts({
     const fallback: MessagePart[] = [];
     const { reasoning, text, isReasoningOpen } = parseThinkBlocks(
       message.content || '',
+      { isStreaming },
     );
     if (reasoning !== null) {
       fallback.push({
@@ -263,7 +260,7 @@ export const MessageParts = memo(function MessageParts({
           ? (firstElement.props as { className?: string; children?: React.ReactNode })
           : undefined;
         const match = /language-([\w-]+)/.exec(codeProps?.className || '');
-        const lang = (match ? match[1] : 'latex').toLowerCase();
+        const lang = (match ? match[1] : 'text').toLowerCase();
         const codeString = extractReactText(codeProps?.children ?? children).replace(/\n$/, '');
 
         if (lang === 'diff' || lang === 'patch') {
@@ -456,7 +453,6 @@ export const MessageParts = memo(function MessageParts({
                   key={`widgets-${idx}`}
                   widgets={part.widgets}
                   onReviewEditorPatch={onReviewEditorPatch}
-                  onApplyAllEditorPatches={onApplyAllEditorPatches}
                 />
               );
 

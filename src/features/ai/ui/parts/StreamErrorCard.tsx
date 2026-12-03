@@ -8,7 +8,6 @@ import { parseAiStreamError } from '../../engine/notify';
 export interface StreamErrorCardProps {
   error: Error;
   onRetry: () => void;
-  onDismiss?: () => void;
   compact?: boolean;
   disabled?: boolean;
   className?: string;
@@ -17,7 +16,6 @@ export interface StreamErrorCardProps {
 export const StreamErrorCard = memo(function StreamErrorCard({
   error,
   onRetry,
-  onDismiss: _onDismiss,
   compact = false,
   disabled = false,
   className,

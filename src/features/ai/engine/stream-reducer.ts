@@ -19,9 +19,10 @@ export interface StreamTurnState {
   readonly activeHandoffIndices: readonly number[];
   readonly streamedEditorPatches: readonly EditorPatchItem[];
   readonly metaWidgetsPartIndex: number | null;
+  readonly editorPatchesPartIndex: number | null;
   readonly sourcesPartIndex: number | null;
   readonly todoPartIndex: number | null;
-  readonly finalizedMetaWidgets: boolean;
+  readonly finalizedEditorPatches: boolean;
   readonly seq: number;
 }
 
@@ -114,6 +115,15 @@ function appendStreamDelta(
   };
 }
 
+function handoffMatchesAgent(to: string, agent: string): boolean {
+  const target = agent.trim().toLowerCase();
+  if (!target) return true;
+  return to
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .some((token) => token === target);
+}
+
 export function createStreamTurnState(messageId = createMessageId()): StreamTurnState {
   return {
     message: { id: messageId, role: 'assistant', content: '', parts: [] },
@@ -125,9 +135,10 @@ export function createStreamTurnState(messageId = createMessageId()): StreamTurn
     activeHandoffIndices: [],
     streamedEditorPatches: [],
     metaWidgetsPartIndex: null,
+    editorPatchesPartIndex: null,
     sourcesPartIndex: null,
     todoPartIndex: null,
-    finalizedMetaWidgets: false,
+    finalizedEditorPatches: false,
     seq: 0,
   };
 }
@@ -137,7 +148,12 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
     case 'meta': {
       let parts: readonly MessagePart[] = state.message.parts;
       let sources = state.message.sources;
-      let { sourcesPartIndex, metaWidgetsPartIndex, finalizedMetaWidgets } = state;
+      let {
+        sourcesPartIndex,
+        metaWidgetsPartIndex,
+        editorPatchesPartIndex,
+        finalizedEditorPatches,
+      } = state;
       let changed = Boolean(ev.agent && ev.agent !== state.message.agent);
 
       if (ev.sources?.length) {
@@ -149,12 +165,24 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
         changed = true;
       }
       if (ev.widgets?.length) {
-        finalizedMetaWidgets = true;
-        ({ parts, index: metaWidgetsPartIndex } = upsertPart(parts, metaWidgetsPartIndex, {
-          type: 'widgets',
-          widgets: ev.widgets,
-        }));
-        changed = true;
+        const editorPatchWidgets = ev.widgets.filter((w) => w.type === 'editor_patches');
+        const otherMetaWidgets = ev.widgets.filter((w) => w.type !== 'editor_patches');
+
+        if (editorPatchWidgets.length > 0) {
+          finalizedEditorPatches = true;
+          ({ parts, index: editorPatchesPartIndex } = upsertPart(parts, editorPatchesPartIndex, {
+            type: 'widgets',
+            widgets: editorPatchWidgets,
+          }));
+          changed = true;
+        }
+        if (otherMetaWidgets.length > 0) {
+          ({ parts, index: metaWidgetsPartIndex } = upsertPart(parts, metaWidgetsPartIndex, {
+            type: 'widgets',
+            widgets: otherMetaWidgets,
+          }));
+          changed = true;
+        }
       }
 
       if (!changed) return state;
@@ -169,7 +197,8 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
         },
         sourcesPartIndex,
         metaWidgetsPartIndex,
-        finalizedMetaWidgets,
+        editorPatchesPartIndex,
+        finalizedEditorPatches,
       };
     }
 
@@ -225,7 +254,10 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
     case 'agent-done': {
       const idx = state.activeHandoffIndices.find((i) => {
         const p = state.message.parts[i];
-        return p?.type === 'agent-handoff' && (!ev.agent || p.to.includes(ev.agent));
+        return (
+          p?.type === 'agent-handoff' &&
+          (!ev.agent || handoffMatchesAgent(p.to, ev.agent))
+        );
       });
       const nextStopReason =
         ev.stopReason && ev.stopReason !== 'completed'
@@ -393,7 +425,7 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
       if (existingIdx >= 0) nextPatches[existingIdx] = ev.patch;
       else nextPatches.push(ev.patch);
 
-      const { parts, index } = upsertPart(state.message.parts, state.metaWidgetsPartIndex, {
+      const { parts, index } = upsertPart(state.message.parts, state.editorPatchesPartIndex, {
         type: 'widgets',
         widgets: [buildEditorPatchesWidget(nextPatches, true)],
       });
@@ -401,7 +433,8 @@ export function reduceStreamEvent(state: StreamTurnState, ev: AiStreamEvent): St
         ...state,
         message: { ...state.message, parts, widgets: collectWidgets(parts) },
         streamedEditorPatches: nextPatches,
-        metaWidgetsPartIndex: index,
+        editorPatchesPartIndex: index,
+        finalizedEditorPatches: false,
       };
     }
 
@@ -428,10 +461,10 @@ export function finalizeStreamTurn(state: StreamTurnState): StreamTurnState {
 
   if (
     state.streamedEditorPatches.length > 0 &&
-    !state.finalizedMetaWidgets &&
-    state.metaWidgetsPartIndex !== null
+    !state.finalizedEditorPatches &&
+    state.editorPatchesPartIndex !== null
   ) {
-    nextParts[state.metaWidgetsPartIndex] = {
+    nextParts[state.editorPatchesPartIndex] = {
       type: 'widgets',
       widgets: [buildEditorPatchesWidget(state.streamedEditorPatches, false)],
     };

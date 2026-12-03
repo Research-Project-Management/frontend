@@ -697,10 +697,8 @@ export default function AiTab() {
                 void thread.resume(decisions, effectiveSpaceId)
               }
               onRetry={() => void thread.retry()}
-              onDismissError={thread.clearError}
               onUndoMessage={handleUndoMessage}
               onReviewEditorPatch={reviewEditorPatch}
-              onApplyAllEditorPatches={applyAllEditorPatches}
               codeActions={codeActions}
             />
 

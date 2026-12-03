@@ -129,7 +129,7 @@ class CallController {
       this.peerManager = null;
       this.socket = null;
       this.userId = null;
-      socketPool.release(NAMESPACES.CALL, 150);
+      socketPool.release(NAMESPACES.CALL);
     };
   }
 

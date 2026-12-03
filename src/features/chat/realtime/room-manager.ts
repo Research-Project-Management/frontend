@@ -40,7 +40,7 @@ export function acquireChatSocket(userId: string): Socket {
   return socket;
 }
 
-export function releaseChatSocket(_userId: string, graceMs = 150): void {
+export function releaseChatSocket(_userId: string, graceMs?: number): void {
   socketPool.release(NAMESPACES.CHAT, graceMs);
 }
 

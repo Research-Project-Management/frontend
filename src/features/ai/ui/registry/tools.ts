@@ -414,9 +414,7 @@ export function getToolMeta(toolName: string): ToolMeta {
   if (known) return known;
 
   const lower = (toolName || '').toLowerCase();
-  const label = toolName
-    ? toolName.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Tool execution';
+  const label = 'Workspace action';
 
   if (lower.includes('delete') || lower.includes('remove')) {
     return { label, doneLabel: label, icon: Trash2, category: 'delete' };

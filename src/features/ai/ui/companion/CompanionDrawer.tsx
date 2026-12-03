@@ -204,7 +204,7 @@ function CompanionDrawerInner() {
     setPendingPrompt,
   });
 
-  const { resume: resumeThread, retry: retryThread, clearError } = thread;
+  const { resume: resumeThread, retry: retryThread } = thread;
 
   const handleUndoMessage = useUndoToMessage({
     messages: thread.messages,
@@ -501,7 +501,6 @@ function CompanionDrawerInner() {
                 onSelectPrompt={handleSelectPrompt}
                 onResumeHitl={handleResumeHitl}
                 onRetry={handleRetry}
-                onDismissError={clearError}
                 onUndoMessage={handleUndoMessage}
                 isReaderContext={isPaperReader}
               />

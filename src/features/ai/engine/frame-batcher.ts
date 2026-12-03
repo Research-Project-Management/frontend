@@ -1,3 +1,5 @@
+import { AiHttpError } from '../transport/flux';
+
 export interface FrameScheduler {
   request(cb: () => void): number;
   cancel(id: number): void;
@@ -67,6 +69,14 @@ export function createFrameBatcher(scheduler: FrameScheduler = defaultScheduler(
  * Normalize transport/HTTP errors into concise, user-actionable stream errors.
  */
 export function normalizeStreamError(err: unknown): Error {
+  if (
+    err instanceof AiHttpError &&
+    (err.status === 409 || err.code === 'thread_busy')
+  ) {
+    return new Error(
+      'Another response is already running in this chat. Wait for it to finish and try again.',
+    );
+  }
   const base = err instanceof Error ? err : new Error(String(err));
   const msg = base.message || '';
   if (/\b409\b|thread_busy|already in progress/i.test(msg)) {

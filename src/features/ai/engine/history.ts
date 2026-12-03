@@ -211,30 +211,56 @@ export function buildWidgetsFromActions(
   return widgets;
 }
 
-export function parseThinkBlocks(raw: string): {
+export function parseThinkBlocks(
+  raw: string,
+  options?: { isStreaming?: boolean },
+): {
   reasoning: string | null;
   text: string;
   isReasoningOpen: boolean;
 } {
-  const openIdx = raw.indexOf('<think>');
-  if (openIdx === -1) {
+  if (!raw.includes('<think>')) {
     return { reasoning: null, text: raw, isReasoningOpen: false };
   }
-  const closeIdx = raw.indexOf('</think>', openIdx);
-  if (closeIdx === -1) {
-    return {
-      reasoning: raw.slice(openIdx + 7),
-      text: raw.slice(0, openIdx).trim(),
-      isReasoningOpen: true,
-    };
+
+  const reasoningParts: string[] = [];
+  const textParts: string[] = [];
+  let cursor = 0;
+  let isReasoningOpen = false;
+
+  while (cursor < raw.length) {
+    const openIdx = raw.indexOf('<think>', cursor);
+    if (openIdx === -1) {
+      const tail = raw.slice(cursor).trim();
+      if (tail) textParts.push(tail);
+      break;
+    }
+
+    const before = raw.slice(cursor, openIdx).trim();
+    if (before) textParts.push(before);
+
+    const contentStart = openIdx + 7;
+    const closeIdx = raw.indexOf('</think>', contentStart);
+    if (closeIdx === -1) {
+      if (options?.isStreaming) {
+        reasoningParts.push(raw.slice(contentStart));
+        isReasoningOpen = true;
+      } else {
+        const cleaned = raw.slice(openIdx).replace(/<\/?think>/gi, '').trim();
+        if (cleaned) textParts.push(cleaned);
+      }
+      break;
+    }
+
+    const block = raw.slice(contentStart, closeIdx).trim();
+    if (block) reasoningParts.push(block);
+    cursor = closeIdx + 8;
   }
-  const before = raw.slice(0, openIdx).trim();
-  const after = raw.slice(closeIdx + 8).trimStart();
-  const combined = [before, after].filter(Boolean).join('\n\n');
+
   return {
-    reasoning: raw.slice(openIdx + 7, closeIdx).trim(),
-    text: combined,
-    isReasoningOpen: false,
+    reasoning: reasoningParts.length > 0 ? reasoningParts.join('\n\n') : null,
+    text: textParts.join('\n\n'),
+    isReasoningOpen,
   };
 }
 

@@ -1,19 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowUpRight,
-  Circle,
-  Loader2,
-  Plus,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { ChevronDown, Folder, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useAuth } from '@/features/auth/hooks/use-auth';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
 import {
   Dialog,
@@ -23,23 +18,47 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
-import { cn, getErrorMessage } from '@/shared/lib/utils';
-import { WorkItemsIcon } from '@/shared/components/icons';
+import { getErrorMessage } from '@/shared/lib/utils';
+import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
+import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { Topbar } from '@/features/projects/project-id/work-items/components/layout/Topbar';
+import { ViewContainer } from '@/features/projects/project-id/work-items/components/layout/ViewContainer';
+import {
+  DEFAULT_DISPLAY_OPTIONS,
+  type Column,
+  type DisplayOptions,
+  type DisplayPropertyKey,
+  type Item,
+  type Priority,
+  type ViewMode,
+} from '@/features/projects/project-id/work-items/types/item.types';
 import {
   createPersonalWorkItem,
   getPersonalWorkItems,
   type PersonalWorkItem,
-  type ProjectStateOption,
 } from '../services/personal-work.service';
 
+const PERSONAL_STATE_COLUMNS: Column[] = [
+  { id: 'backlog', name: 'Backlog', title: 'Backlog', group: 'backlog', color: '#6B7280', sequence: 0, isDefault: true },
+  { id: 'unstarted', name: 'Todo', title: 'Todo', group: 'unstarted', color: '#94A3B8', sequence: 1, isDefault: false },
+  { id: 'started', name: 'In Progress', title: 'In Progress', group: 'started', color: '#D97706', sequence: 2, isDefault: false },
+  { id: 'completed', name: 'Done', title: 'Done', group: 'completed', color: '#1A7F37', sequence: 3, isDefault: false },
+  { id: 'cancelled', name: 'Cancelled', title: 'Cancelled', group: 'cancelled', color: '#9CA3AF', sequence: 4, isDefault: false },
+];
+
 const PRIORITY_OPTIONS = [
-  { value: 'all', label: 'All priorities' },
   { value: 'urgent', label: 'Urgent' },
   { value: 'high', label: 'High' },
   { value: 'medium', label: 'Medium' },
@@ -47,40 +66,75 @@ const PRIORITY_OPTIONS = [
   { value: 'none', label: 'None' },
 ] as const;
 
-const PRIORITY_BADGE_CLASS: Record<string, string> = {
-  urgent: 'text-destructive bg-destructive/10 border-destructive/20',
-  high: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
-  medium: 'text-primary bg-primary/10 border-primary/20',
-  low: 'text-muted-foreground bg-muted border-border',
-  none: 'text-muted-foreground bg-muted/60 border-border',
+const PRIORITY_RANK: Record<string, number> = {
+  urgent: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+  none: 0,
 };
 
-function resolveState(item: PersonalWorkItem): ProjectStateOption | undefined {
+function toWorkItem(item: PersonalWorkItem): Item {
   const states = Array.isArray(item.project.states) ? item.project.states : [];
-  const targetId = item.stateId || item.columnId;
-  return states.find((s) => s.id === targetId);
+  const rawState = states.find((s) => s.id === (item.stateId || item.columnId));
+  const groupId = rawState?.group || 'backlog';
+
+  return {
+    id: item.id,
+    projectId: item.projectId,
+    title: item.title,
+    content: '',
+    description: '',
+    relations: [],
+    columnId: groupId,
+    stateId: groupId,
+    priority: (item.priority || 'none') as Priority,
+    dueDate: item.dueDate,
+    updatedAt: item.updatedAt,
+    createdAt: item.updatedAt,
+    assignees: item.assignee
+      ? [
+          {
+            id: item.assignee.id,
+            name: item.assignee.name || 'User',
+            avatar: item.assignee.avatar,
+          },
+        ]
+      : [],
+    assigneeId: item.assignee?.id ?? null,
+    assigneeIds: item.assignee ? [item.assignee.id] : [],
+    labels: [],
+    attachments: {},
+    completed: groupId === 'completed',
+    rank: 0,
+    subItems: [],
+    childWorkItems: [],
+  };
 }
 
 export default function PersonalWorkItemsPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
-  const [priorityFilter, setPriorityFilter] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([]);
+  const [selectedColumnIds, setSelectedColumnIds] = useState<string[]>([]);
+  const [selectedPriorities, setSelectedPriorities] = useState<Priority[]>([]);
+  const [displayOptions, setDisplayOptions] = useState<DisplayOptions>(
+    DEFAULT_DISPLAY_OPTIONS,
+  );
+  const [displayOpen, setDisplayOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Quick Create form state
   const [newProjectId, setNewProjectId] = useState<string>('');
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState('medium');
   const [newStateId, setNewStateId] = useState<string>('');
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['personal-work-items', selectedProjectId],
-    queryFn: () =>
-      getPersonalWorkItems(
-        selectedProjectId === 'all' ? undefined : selectedProjectId,
-      ),
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ['personal-work-items'],
+    queryFn: () => getPersonalWorkItems(),
     staleTime: 30_000,
   });
 
@@ -102,28 +156,89 @@ export default function PersonalWorkItemsPage() {
     [selectedCreateProject],
   );
 
-  const filteredItems = useMemo(() => {
-    const items = data?.workItems ?? [];
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      if (priorityFilter !== 'all' && item.priority !== priorityFilter) {
+  const allItems = useMemo(
+    () => (data?.workItems ?? []).map(toWorkItem),
+    [data?.workItems],
+  );
+
+  const activeFilteredItems = useMemo(() => {
+    const filtered = allItems.filter((item) => {
+      if (
+        selectedProjectIds.length > 0 &&
+        !selectedProjectIds.includes(item.projectId)
+      ) {
         return false;
       }
-      if (!q) return true;
-      const code = `${item.project.identifier ?? ''}-${item.sequenceId}`.toLowerCase();
-      return (
-        item.title.toLowerCase().includes(q) ||
-        code.includes(q) ||
-        item.project.name.toLowerCase().includes(q)
-      );
+      if (
+        selectedColumnIds.length > 0 &&
+        !selectedColumnIds.includes(item.columnId)
+      ) {
+        return false;
+      }
+      if (
+        selectedPriorities.length > 0 &&
+        !selectedPriorities.includes(item.priority || 'none')
+      ) {
+        return false;
+      }
+      return true;
     });
-  }, [data?.workItems, priorityFilter, searchQuery]);
 
-  const openCreateModal = () => {
-    const defaultProj =
-      (selectedProjectId !== 'all'
-        ? writableProjects.find((p) => p.id === selectedProjectId)
-        : undefined) ?? writableProjects[0];
+    const dir = displayOptions.orderDirection === 'asc' ? 1 : -1;
+    const orderBy = displayOptions.orderBy;
+    if (orderBy === 'manual') return filtered;
+
+    return [...filtered].sort((a, b) => {
+      if (orderBy === 'priority') {
+        return (
+          ((PRIORITY_RANK[a.priority || 'none'] ?? 0) -
+            (PRIORITY_RANK[b.priority || 'none'] ?? 0)) *
+          dir
+        );
+      }
+      if (orderBy === 'dueDate') {
+        const ta = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const tb = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+        return (ta - tb) * dir;
+      }
+      const field = orderBy === 'createdAt' ? 'createdAt' : 'updatedAt';
+      const ta = a[field] ? new Date(a[field] as string).getTime() : 0;
+      const tb = b[field] ? new Date(b[field] as string).getTime() : 0;
+      return (ta - tb) * dir;
+    });
+  }, [
+    allItems,
+    selectedProjectIds,
+    selectedColumnIds,
+    selectedPriorities,
+    displayOptions.orderBy,
+    displayOptions.orderDirection,
+  ]);
+
+  const itemsByColumnId = useMemo(() => {
+    const map = new Map<string, Item[]>();
+    for (const col of PERSONAL_STATE_COLUMNS) {
+      map.set(col.id, []);
+    }
+    for (const item of activeFilteredItems) {
+      const bucket = map.get(item.columnId) ?? map.get('backlog');
+      bucket?.push(item);
+    }
+    return map;
+  }, [activeFilteredItems]);
+
+  const visibleColumns = useMemo(() => {
+    if (displayOptions.showEmptyGroups) return PERSONAL_STATE_COLUMNS;
+    return PERSONAL_STATE_COLUMNS.filter(
+      (col) => (itemsByColumnId.get(col.id)?.length ?? 0) > 0,
+    );
+  }, [displayOptions.showEmptyGroups, itemsByColumnId]);
+
+  const emptyLabelMap = useMemo(() => new Map(), []);
+  const emptySelectedIds = useMemo<string[]>(() => [], []);
+
+  const openCreateModal = useCallback(() => {
+    const defaultProj = writableProjects[0];
     setNewProjectId(defaultProj?.id ?? '');
     const firstState = Array.isArray(defaultProj?.states)
       ? defaultProj.states[0]?.id ?? ''
@@ -132,7 +247,7 @@ export default function PersonalWorkItemsPage() {
     setNewTitle('');
     setNewPriority('medium');
     setCreateOpen(true);
-  };
+  }, [writableProjects]);
 
   const handleProjectChangeInModal = (projId: string) => {
     setNewProjectId(projId);
@@ -168,156 +283,200 @@ export default function PersonalWorkItemsPage() {
     });
   };
 
-  return (
-    <div className="flex flex-col h-full bg-background">
-      {/* Header toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 border-b border-border bg-background shrink-0">
-        <div className="flex items-center gap-2.5">
-          <WorkItemsIcon className="size-4 text-muted-foreground shrink-0" />
-          <h1 className="text-sm font-semibold text-foreground tracking-tight">
-            Work items
-          </h1>
-          <span className="text-11 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground tabular-nums">
-            {filteredItems.length}
-          </span>
-        </div>
+  const handleOpenItem = useCallback(
+    (item: Item) => {
+      if (item.projectId) {
+        router.push(`/projects/${item.projectId}/work-items`);
+      }
+    },
+    [router],
+  );
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-52">
-            <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search work items..."
-              className="h-8 pl-8 text-12"
+  const updateDisplayProperty = useCallback(
+    (prop: DisplayPropertyKey, value: boolean) => {
+      setDisplayOptions((prev) => ({
+        ...prev,
+        properties: { ...prev.properties, [prop]: value },
+      }));
+    },
+    [],
+  );
+
+  const noop = useCallback(() => {}, []);
+
+  const selectedProjectLabel =
+    selectedProjectIds.length === 0
+      ? 'All projects'
+      : selectedProjectIds.length === 1
+        ? projects.find((p) => p.id === selectedProjectIds[0])?.name ??
+          '1 project'
+        : `${selectedProjectIds.length} projects`;
+
+  const toggleProjectFilter = (projectId: string) => {
+    setSelectedProjectIds((prev) =>
+      prev.includes(projectId)
+        ? prev.filter((id) => id !== projectId)
+        : [...prev, projectId],
+    );
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-background overflow-hidden">
+      <Topbar
+        title="Work items"
+        count={activeFilteredItems.length}
+        items={allItems}
+        columns={PERSONAL_STATE_COLUMNS}
+        viewMode={viewMode}
+        onViewChange={setViewMode}
+        extraControls={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Filter by project"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-background hover:bg-muted text-12 font-medium text-foreground transition-colors shrink-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <Folder className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="truncate max-w-[140px]">
+                  {selectedProjectLabel}
+                </span>
+                <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-56 p-1 rounded-md border border-border bg-popover shadow-overlay space-y-0.5"
+            >
+              <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setSelectedProjectIds([]);
+                }}
+                className="flex items-center gap-2 text-12 cursor-pointer"
+              >
+                <Checkbox
+                  checked={selectedProjectIds.length === 0}
+                  className="pointer-events-none shrink-0"
+                />
+                <span>All projects</span>
+              </DropdownMenuItem>
+              {projects.map((p) => {
+                const isChecked = selectedProjectIds.includes(p.id);
+                return (
+                  <DropdownMenuItem
+                    key={p.id}
+                    onSelect={(e) => {
+                      e.preventDefault();
+                      toggleProjectFilter(p.id);
+                    }}
+                    className="flex items-center gap-2 text-12 cursor-pointer"
+                  >
+                    <Checkbox
+                      checked={isChecked}
+                      className="pointer-events-none shrink-0"
+                    />
+                    <span className="truncate">{p.name}</span>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+        selectedColumnIds={selectedColumnIds}
+        onToggleColumn={(colId) =>
+          setSelectedColumnIds((prev) =>
+            prev.includes(colId)
+              ? prev.filter((id) => id !== colId)
+              : [...prev, colId],
+          )
+        }
+        selectedPriorities={selectedPriorities}
+        onTogglePriority={(p) =>
+          setSelectedPriorities((prev) =>
+            prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p],
+          )
+        }
+        onClearAllFilters={() => {
+          setSelectedProjectIds([]);
+          setSelectedColumnIds([]);
+          setSelectedPriorities([]);
+        }}
+        displayOptions={displayOptions}
+        onDisplayOptionsChange={setDisplayOptions}
+        onPropertyToggle={(prop) =>
+          updateDisplayProperty(prop, !displayOptions.properties[prop])
+        }
+        displayOpen={displayOpen}
+        onDisplayOpenChange={setDisplayOpen}
+        onAddItem={openCreateModal}
+        isReadOnly={writableProjects.length === 0}
+      />
+
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        {isLoading ? (
+          <WorkspaceRowListSkeleton variant="work-items" rows={10} />
+        ) : isError ? (
+          <div className="p-6">
+            <PlaneErrorState
+              title="Unable to load work items"
+              description="An error occurred while loading work items across your projects."
+              error={
+                error instanceof Error
+                  ? error
+                  : new Error('Failed to load work items')
+              }
             />
           </div>
-
-          <Select
-            value={selectedProjectId}
-            onValueChange={setSelectedProjectId}
-          >
-            <SelectTrigger className="h-8 w-44 text-12">
-              <SelectValue placeholder="All projects" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All projects</SelectItem>
-              {projects.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="h-8 w-36 text-12">
-              <SlidersHorizontal className="size-3.5 text-muted-foreground mr-1.5 shrink-0" />
-              <SelectValue placeholder="All priorities" />
-            </SelectTrigger>
-            <SelectContent>
-              {PRIORITY_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Button
-            type="button"
-            size="sm"
-            disabled={writableProjects.length === 0}
-            onClick={openCreateModal}
-            className="h-8 px-3 text-12 cursor-pointer"
-          >
-            <Plus className="size-3.5" />
-            New work item
-          </Button>
-        </div>
-      </div>
-
-      {/* Main list */}
-      <div className="flex-1 overflow-y-auto px-6 py-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-16 text-13 text-muted-foreground gap-2">
-            <Loader2 className="size-4 animate-spin shrink-0" />
-            Loading work items...
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center gap-2">
-            <WorkItemsIcon className="size-8 text-muted-foreground/50" />
-            <p className="text-13 font-medium text-foreground">
-              No work items found
-            </p>
-            <p className="text-12 text-muted-foreground max-w-sm">
-              {projects.length === 0
-                ? 'Create or join a project to start tracking work items.'
-                : 'Try adjusting your project or priority filters, or create a new work item.'}
-            </p>
-          </div>
         ) : (
-          <div className="rounded-md border border-border divide-y divide-border bg-card overflow-hidden">
-            {filteredItems.map((item) => {
-              const state = resolveState(item);
-              const identifier = `${item.project.identifier ?? 'ITEM'}-${item.sequenceId}`;
-              const priorityStyle =
-                PRIORITY_BADGE_CLASS[item.priority] ?? PRIORITY_BADGE_CLASS.none;
-
-              return (
-                <Link
-                  key={item.id}
-                  href={`/projects/${item.projectId}/work-items`}
-                  className="group flex items-center justify-between gap-4 px-4 py-2.5 hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span className="text-11 font-mono text-muted-foreground shrink-0 w-20 truncate">
-                      {identifier}
-                    </span>
-                    <span className="text-13 font-medium text-foreground truncate">
-                      {item.title}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="text-11 px-2 py-0.5 rounded-md border border-border bg-muted/50 text-muted-foreground max-w-36 truncate">
-                      {item.project.name}
-                    </span>
-
-                    {state && (
-                      <span className="inline-flex items-center gap-1.5 text-11 px-2 py-0.5 rounded-md border border-border bg-background text-foreground">
-                        <Circle
-                          className="size-2 shrink-0 fill-current"
-                          style={{ color: state.color || 'currentColor' }}
-                        />
-                        {state.name}
-                      </span>
-                    )}
-
-                    <span
-                      className={cn(
-                        'text-11 px-2 py-0.5 rounded-md border capitalize',
-                        priorityStyle,
-                      )}
-                    >
-                      {item.priority || 'none'}
-                    </span>
-
-                    <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          <ViewContainer
+            viewMode={viewMode}
+            isArchivedEmpty={false}
+            isProjectEmpty={allItems.length === 0}
+            hasActiveFilters={
+              selectedColumnIds.length > 0 || selectedPriorities.length > 0
+            }
+            onClearAllFilters={() => {
+              setSelectedColumnIds([]);
+              setSelectedPriorities([]);
+            }}
+            onDisableArchived={noop}
+            onCreateItemFromEmpty={openCreateModal}
+            isReadOnly={true}
+            projectId=""
+            activeFilteredItems={activeFilteredItems}
+            itemsByColumnId={itemsByColumnId}
+            visibleColumns={visibleColumns}
+            columns={PERSONAL_STATE_COLUMNS}
+            displayOptions={displayOptions}
+            currentUserId={user?.id}
+            members={[]}
+            labels={[]}
+            labelMap={emptyLabelMap}
+            selectedIds={emptySelectedIds}
+            onToggleSelect={noop}
+            onSelectAll={noop}
+            onOpenAddDialog={openCreateModal}
+            onOpenEditDialog={handleOpenItem}
+            onDeleteItem={noop}
+            onDuplicateItem={noop}
+            onMoveItem={noop}
+            onReorderItem={noop}
+            onQuickUpdateItem={noop}
+            onQuickUpdateItemFromCard={noop}
+            onAssignExistingItemsToDate={noop}
+            updateDisplayProperty={updateDisplayProperty}
+            onDisplayOptionsChange={setDisplayOptions}
+          />
         )}
       </div>
 
-      {/* Quick Create Work Item Modal (writable projects only) */}
+      {/* Quick Create Work Item Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold">
-              New work item
+              Add work item
             </DialogTitle>
           </DialogHeader>
 
@@ -373,13 +532,11 @@ export default function PersonalWorkItemsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {PRIORITY_OPTIONS.filter((o) => o.value !== 'all').map(
-                      (opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ),
-                    )}
+                    {PRIORITY_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

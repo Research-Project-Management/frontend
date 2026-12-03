@@ -532,7 +532,7 @@ async function decompressFirstFlateStreams(rawBytes: Uint8Array, maxStreams = 3)
       try {
         const ds = new DecompressionStream(format);
         const writer = ds.writable.getWriter();
-        void writer.write(compressedSlice as unknown as BufferSource).catch(() => {});
+        void writer.write(new Uint8Array(compressedSlice)).catch(() => {});
         void writer.close().catch(() => {});
         const text = await new Response(ds.readable).text();
         if (text && text.length > 0) {

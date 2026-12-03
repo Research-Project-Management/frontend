@@ -42,6 +42,7 @@ export function useRelations(
       return RelationsService.getRelated(spaceId || '', effectiveItemId);
     },
     enabled: explicitEnabled && Boolean(effectiveItemId && effectiveItemId !== 'user'),
+    staleTime: 30_000,
     select: (data) => ({
       items: data.relatedItems || [],
       total: data.total || 0,

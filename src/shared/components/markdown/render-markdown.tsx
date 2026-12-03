@@ -3,19 +3,10 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { ExternalLink } from "lucide-react";
 import "katex/dist/katex.min.css";
 
 function normalizeMarkdown(text: string): string {
-  let result = text
-    .replace(/\u200B/g, "")
-    .replace(/\\+([*_`[\]()#>+\-.!|%])/g, "$1");
-
-  // Unescape literal \n if present (e.g. from SSE streaming or database serialization)
-  // Ensures paragraphs, bullet lists, and numbered lists render cleanly instead of printing raw \n
-  if (result.includes("\\n")) {
-    result = result.replace(/\\r\\n|\\n/g, "\n");
-  }
+  let result = text.replace(/\u200B/g, "");
 
   // Convert inline HTML spans/font styling to bold markdown to prevent raw HTML leak
   result = result.replace(/<span\s+style="[^"]*">([\s\S]*?)<\/span>/gi, "**$1**");
@@ -103,9 +94,34 @@ export function renderDiffContent(code: string): React.ReactNode {
   );
 }
 
+const BR_TAG_RE = /<br\s*\/?>/i;
+
+function renderWithLineBreaks(children: React.ReactNode): React.ReactNode {
+  return React.Children.map(children, (child, idx) => {
+    if (typeof child !== "string" || !BR_TAG_RE.test(child)) {
+      return child;
+    }
+    const parts = child.split(BR_TAG_RE);
+    return (
+      <React.Fragment key={idx}>
+        {parts.map((part, partIdx) => (
+          <React.Fragment key={partIdx}>
+            {partIdx > 0 && <br />}
+            {part}
+          </React.Fragment>
+        ))}
+      </React.Fragment>
+    );
+  });
+}
+
 const markdownComponents: Components = {
   p({ children }) {
-    return <p className="max-w-[56ch] leading-relaxed text-foreground/90">{children}</p>;
+    return (
+      <p className="max-w-[56ch] leading-relaxed text-foreground/90">
+        {renderWithLineBreaks(children)}
+      </p>
+    );
   },
   strong({ children }) {
     return <strong className="font-semibold text-foreground">{children}</strong>;
@@ -132,12 +148,16 @@ const markdownComponents: Components = {
     return <ol className="my-2 ml-4 max-w-[56ch] list-decimal space-y-1.5 marker:text-muted-foreground">{children}</ol>;
   },
   li({ children }) {
-    return <li className="pl-1 leading-relaxed text-foreground/90">{children}</li>;
+    return (
+      <li className="pl-1 leading-relaxed text-foreground/90">
+        {renderWithLineBreaks(children)}
+      </li>
+    );
   },
   blockquote({ children }) {
     return (
       <blockquote className="my-2.5 max-w-[56ch] py-0.5 italic text-muted-foreground">
-        {children}
+        {renderWithLineBreaks(children)}
       </blockquote>
     );
   },
@@ -177,14 +197,14 @@ const markdownComponents: Components = {
   th({ children }) {
     return (
       <th className="px-3.5 py-2 text-left text-11 font-semibold text-foreground/90 whitespace-nowrap">
-        {children}
+        {renderWithLineBreaks(children)}
       </th>
     );
   },
   td({ children }) {
     return (
       <td className="px-3.5 py-2 align-top text-12 leading-relaxed text-foreground/85">
-        {children}
+        {renderWithLineBreaks(children)}
       </td>
     );
   },
@@ -239,124 +259,6 @@ const markdownComponents: Components = {
     return <input {...props} disabled className="mr-1.5 align-middle" />;
   },
 };
-
-function normalizeInlineMarkdown(text: string): string {
-  return text
-    .replace(/\u200B/g, "")
-    .replace(/\\+([*_`[\]()#>+\-.!|%])/g, "$1");
-}
-
-function processItalic(text: string, baseKey: number): React.ReactNode[] {
-  const nodes: React.ReactNode[] = [];
-  const pattern = /(^|[^*])\*(?!\*)([^*]+?)\*(?!\*)|(^|[^_])_([^_]+?)_/g;
-  let cursor = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = pattern.exec(text))) {
-    const prefix = match[1] ?? match[3] ?? "";
-    const content = match[2] ?? match[4] ?? "";
-    const markerStart = match.index + prefix.length;
-
-    if (markerStart > cursor) {
-      nodes.push(text.slice(cursor, markerStart));
-    }
-
-    nodes.push(
-      <em key={`i${baseKey}-${key++}`} className="italic">
-        {content}
-      </em>,
-    );
-
-    cursor = markerStart + content.length + 2;
-  }
-
-  if (cursor < text.length) {
-    nodes.push(text.slice(cursor));
-  }
-
-  return nodes;
-}
-
-function processEmphasis(text: string, baseKey: number): React.ReactNode {
-  const normalized = normalizeInlineMarkdown(text);
-  const nodes: React.ReactNode[] = [];
-  const pattern = /(\*\*|__)([\s\S]+?)\1/g;
-  let cursor = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = pattern.exec(normalized))) {
-    if (match.index > cursor) {
-      nodes.push(...processItalic(normalized.slice(cursor, match.index), baseKey + key * 100));
-    }
-
-    nodes.push(
-      <strong key={`b${baseKey}-${key++}`} className="font-semibold text-foreground">
-        {processItalic(match[2], baseKey + key * 100)}
-      </strong>,
-    );
-
-    cursor = match.index + match[0].length;
-  }
-
-  if (cursor < normalized.length) {
-    nodes.push(...processItalic(normalized.slice(cursor), baseKey + key * 100));
-  }
-
-  return nodes.length === 1 ? nodes[0] : nodes;
-}
-
-export function formatInline(text: string): React.ReactNode {
-  const parts: React.ReactNode[] = [];
-  let remaining = text;
-  let key = 0;
-
-  while (remaining.length > 0) {
-    const linkMatch = remaining.match(/\[([^\]]+)\]\(([^)]+)\)/);
-    if (linkMatch && linkMatch.index !== undefined) {
-      if (linkMatch.index > 0) {
-        parts.push(processEmphasis(remaining.slice(0, linkMatch.index), key++));
-      }
-      parts.push(
-        <a
-          key={`l${key++}`}
-          href={linkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mx-0.5 inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary no-underline transition-colors hover:bg-primary/20"
-        >
-          {linkMatch[1]}
-          <ExternalLink className="size-2.5 opacity-70 shrink-0" />
-        </a>,
-      );
-      remaining = remaining.slice(linkMatch.index + linkMatch[0].length);
-      continue;
-    }
-
-    const codeMatch = remaining.match(/`([^`]+)`/);
-    if (codeMatch && codeMatch.index !== undefined) {
-      if (codeMatch.index > 0) {
-        parts.push(processEmphasis(remaining.slice(0, codeMatch.index), key++));
-      }
-      parts.push(
-        <code
-          key={`c${key++}`}
-          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground [overflow-wrap:anywhere] [pre_&]:[overflow-wrap:normal]"
-        >
-          {codeMatch[1]}
-        </code>,
-      );
-      remaining = remaining.slice(codeMatch.index + codeMatch[0].length);
-      continue;
-    }
-
-    parts.push(processEmphasis(remaining, key++));
-    break;
-  }
-
-  return parts;
-}
 
 export interface RenderMarkdownOptions {
   components?: Partial<Components>;

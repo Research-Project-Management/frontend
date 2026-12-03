@@ -1,109 +1,58 @@
 'use client';
 
-import { useRef, useMemo, useEffect } from 'react';
-import { useAuth } from '@/features/auth/hooks/use-auth';
-import { useUpload } from '@/shared/hooks/use-upload';
-import { useUpdateProfile } from '../../hooks/use-profile';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Camera, Image as ImageIcon, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
-import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avatar';
+
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import { authKeys } from '@/features/auth/constants/auth.keys';
+import { useUpload } from '@/shared/hooks/use-upload';
+import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
-import { getErrorMessage } from '@/shared/lib/utils';
-import { useForm, useWatch, type Control } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { updateProfileSchema } from '../../types/profile.schema';
-import type { UpdateProfileFormValues } from '../../types/profile.types';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/ui/form';
-import { Loader2, AlertTriangle, Lock, Image as ImageIcon, Camera } from 'lucide-react';
-import { useUserCover } from '../../hooks/use-user-cover';
 import { CoverModal } from '@/shared/components/ui/cover-modal';
-import { ResearchProfileSection } from './ResearchProfileSection';
+import { Input } from '@/shared/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
+import { cn, getErrorMessage } from '@/shared/lib/utils';
+import {
+  ACADEMIC_ROLES,
+  ARXIV_CS_FIELDS,
+  CITATION_STYLES,
+  MAX_RESEARCH_FIELDS,
+} from '@/features/onboarding/constants/onboarding.constants';
+import { saveOnboardingSetup } from '@/features/onboarding/services/onboarding.service';
+import type {
+  AcademicRoleId,
+  ArxivCsFieldCode,
+  CitationStyleId,
+  OnboardingPreferences,
+} from '@/features/onboarding/types/onboarding.types';
+import { useUserCover } from '../../hooks/use-user-cover';
+import { getUserSettings, updateProfile } from '../../services/profile.service';
 
-interface ProfileAvatarDisplayProps {
-  control: Control<UpdateProfileFormValues>;
-  fallbackName: string;
+interface ProfileFormProps {
+  initialName: string;
+  initialEmail: string;
+  initialAvatar: string;
+  initialOnboarding?: OnboardingPreferences;
 }
 
-function ProfileAvatarDisplay({ control, fallbackName }: ProfileAvatarDisplayProps) {
-  const avatar = useWatch({ control, name: 'avatar' });
-  const firstName = useWatch({ control, name: 'firstName' });
-  const lastName = useWatch({ control, name: 'lastName' });
-  const currentName = `${firstName || ''} ${lastName || ''}`.trim() || fallbackName;
-  const initials = currentName.substring(0, 2).toUpperCase() || 'U';
-
-  return (
-    <Avatar className="size-16 rounded-full border border-border bg-muted text-lg font-semibold shrink-0">
-      {avatar ? <AvatarImage src={avatar} alt={currentName} referrerPolicy="no-referrer" /> : null}
-      <AvatarFallback>{initials}</AvatarFallback>
-    </Avatar>
-  );
-}
-
-export function ProfileTab() {
-  const { user, isLoading } = useAuth();
+function UnifiedProfileForm({
+  initialName,
+  initialEmail,
+  initialAvatar,
+  initialOnboarding,
+}: ProfileFormProps) {
+  const queryClient = useQueryClient();
   const { uploadFile, isUploading } = useUpload();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const updateProfileMutation = useUpdateProfile();
-
-  const userProfileValues = useMemo(() => {
-    if (!user) return undefined;
-    const parts = (user.name || '').split(' ');
-    const firstName = parts[0] || '';
-    const lastName = parts.slice(1).join(' ') || '';
-    return {
-      firstName,
-      lastName,
-      displayName: user.name || '',
-      avatar: user.avatar || '',
-    };
-  }, [user]);
-
-  const form = useForm<UpdateProfileFormValues>({
-    resolver: zodResolver(updateProfileSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      displayName: '',
-      avatar: '',
-    },
-    values: userProfileValues,
-    resetOptions: {
-      keepDirtyValues: true,
-    },
-  });
-
-  const handleAvatarUpload = async (file: File) => {
-    let finalUrl: string | undefined;
-    try {
-      finalUrl = await uploadFile(file, { prefix: 'workspace/avatars' });
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err) || 'Failed to upload avatar');
-      return;
-    }
-
-    form.setValue('avatar', finalUrl, { shouldDirty: true });
-    const currentValues = form.getValues();
-    const currentName = `${currentValues.firstName || ''} ${currentValues.lastName || ''}`.trim();
-    const computedName = currentValues.displayName?.trim() || currentName || user?.name || '';
-    updateProfileMutation.mutate({
-      name: computedName,
-      avatar: finalUrl,
-    });
-  };
-
-  const onSubmit = (values: UpdateProfileFormValues) => {
-    const computedName =
-      values.displayName?.trim() ||
-      `${values.firstName.trim()} ${values.lastName?.trim() || ''}`.trim() ||
-      user?.name ||
-      '';
-    updateProfileMutation.mutate({
-      name: computedName,
-      avatar: values.avatar || null,
-    });
-  };
-
   const { cover, setCover } = useUserCover();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
@@ -123,7 +72,7 @@ export function ProfileTab() {
     try {
       url = await uploadFile(file, { prefix: 'user/covers' });
     } catch (_err) {
-      /* Fallback to local object URL when remote cover upload fails */
+      // Fallback to local object URL when remote cover upload fails
       setCover(URL.createObjectURL(file));
       return;
     }
@@ -131,12 +80,92 @@ export function ProfileTab() {
     toast.success('Background uploaded');
   };
 
-  if (isLoading || !user) return null;
+  const [fullName, setFullName] = useState(initialName);
+  const [avatar, setAvatar] = useState(initialAvatar);
+  const [role, setRole] = useState<AcademicRoleId | undefined>(
+    initialOnboarding?.role,
+  );
+  const [customRole, setCustomRole] = useState(
+    initialOnboarding?.customRole ?? '',
+  );
+  const [institution, setInstitution] = useState('');
+  const [researchFields, setResearchFields] = useState<ArxivCsFieldCode[]>(
+    initialOnboarding?.researchFields ?? [],
+  );
+  const [citationStyle, setCitationStyle] = useState<CitationStyleId>(
+    initialOnboarding?.citationStyle ?? 'ieee',
+  );
+
+  const initials = (fullName || initialEmail || 'U').substring(0, 2).toUpperCase();
+
+  const toggleField = (code: ArxivCsFieldCode) => {
+    setResearchFields((prev) => {
+      if (prev.includes(code)) return prev.filter((item) => item !== code);
+      if (prev.length >= MAX_RESEARCH_FIELDS) return prev;
+      return [...prev, code];
+    });
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const trimmedName = fullName.trim() || initialName;
+      await Promise.all([
+        updateProfile({ name: trimmedName, avatar: avatar || null }),
+        saveOnboardingSetup({
+          role,
+          customRole,
+          institution,
+          researchFields,
+          citationStyle,
+          startingSubsystem: initialOnboarding?.startingSubsystem ?? 'home',
+        }),
+      ]);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.session() });
+      void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
+      toast.success('Profile updated');
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err) || 'Failed to update profile');
+    },
+  });
+
+  const handleAvatarUpload = async (file: File) => {
+    let finalUrl: string | undefined;
+    try {
+      finalUrl = await uploadFile(file, { prefix: 'user/avatars' });
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err) || 'Failed to upload avatar');
+      return;
+    }
+
+    setAvatar(finalUrl);
+    try {
+      await updateProfile({
+        name: fullName.trim() || initialName,
+        avatar: finalUrl,
+      });
+      void queryClient.invalidateQueries({ queryKey: authKeys.session() });
+      toast.success('Profile photo updated');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err) || 'Failed to save profile photo');
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullName.trim()) {
+      toast.error('Full name is required');
+      return;
+    }
+    saveMutation.mutate();
+  };
 
   return (
-    <div className="w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8 space-y-6">
-      {/* ── Section 1: Visual Banner & Identity ── */}
-      <div className="relative w-full rounded-lg border border-border overflow-hidden bg-muted min-h-48 sm:h-56 flex flex-col justify-end p-4 sm:p-5">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* ── 1. Visual Cover Banner & Identity ── */}
+      <div className="relative w-full rounded-lg border border-border overflow-hidden bg-muted h-40 sm:h-44 flex flex-col justify-end p-4 sm:p-5">
         {cover ? (
           <img
             src={cover}
@@ -146,214 +175,296 @@ export function ProfileTab() {
         ) : (
           <div className="absolute inset-0 bg-muted" />
         )}
-
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
 
         <div className="relative z-10 flex items-end justify-between gap-4 flex-wrap sm:flex-nowrap">
-          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              disabled={isUploading || updateProfileMutation.isPending}
-              className="cursor-pointer group relative block shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-              title="Upload new picture"
-              aria-label="Upload new profile picture"
+              disabled={isUploading || saveMutation.isPending}
+              aria-label="Upload profile picture"
+              className="group relative rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <div className="size-16 sm:size-18 rounded-full border-2 border-white/85 bg-background flex items-center justify-center overflow-hidden">
-                <ProfileAvatarDisplay control={form.control} fallbackName={user.name || ''} />
-              </div>
-              <div className="absolute inset-0 rounded-full bg-black/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center text-12 text-white font-medium">
-                {isUploading ? (
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none text-white" />
-                ) : (
-                  'Edit'
-                )}
-              </div>
-              <span
-                aria-hidden="true"
-                className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm"
-              >
-                {isUploading ? (
-                  <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <Camera className="size-3" />
-                )}
+              <Avatar className="size-16 rounded-full border-2 border-background bg-muted text-lg font-semibold">
+                {avatar ? (
+                  <AvatarImage
+                    src={avatar}
+                    alt={fullName}
+                    referrerPolicy="no-referrer"
+                  />
+                ) : null}
+                <AvatarFallback>{initials}</AvatarFallback>
+              </Avatar>
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                <Camera className="size-4" />
               </span>
             </button>
 
             <div className="min-w-0 text-white">
-              <h2 className="text-16 sm:text-18 font-semibold truncate leading-tight tracking-tight text-white">
-                {user.name || 'User'}
-              </h2>
-              <p className="text-12 text-white/85 font-medium mt-0.5 tracking-wide truncate">
-                {user.email}
-              </p>
+              <div className="text-base font-semibold truncate drop-shadow-xs">
+                {fullName || initialName}
+              </div>
+              <div className="text-12 text-white/80 truncate">
+                {initialEmail}
+              </div>
             </div>
           </div>
+
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleAvatarUpload(file);
+              e.target.value = '';
+            }}
+          />
 
           <CoverModal
             currentCover={cover}
             onSelectCover={handleSelectCover}
             onUploadCustomCover={handleUploadCustomCover}
-            isUploading={isUploading}
           >
-            <button
+            <Button
               type="button"
-              className="h-8 px-3 rounded-md border border-white/20 bg-background/90 hover:bg-background text-foreground text-12 font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 backdrop-blur-xs relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+              variant="secondary"
+              size="sm"
+              className="h-7 px-2.5 text-12 bg-background/85 hover:bg-background text-foreground backdrop-blur-xs border border-border/60 cursor-pointer shrink-0"
             >
-              <ImageIcon className="size-3.5 text-foreground shrink-0" />
-              <span>Change cover</span>
-            </button>
+              <ImageIcon className="size-3.5 shrink-0" />
+              Change cover
+            </Button>
           </CoverModal>
         </div>
-
-        <input
-          id="profile-avatar-upload"
-          type="file"
-          ref={fileRef}
-          className="hidden"
-          accept="image/*"
-          aria-label="Upload profile picture file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleAvatarUpload(file);
-          }}
-        />
       </div>
 
-      {/* ── Section 2: Personal Information Form ── */}
-      <div className="space-y-6">
-        <div className="pb-4 border-b border-border">
-          <h3 className="text-14 font-semibold text-foreground tracking-tight">Personal Details</h3>
-          <p className="text-12 text-muted-foreground mt-1">
-            Manage your personal profile and display credentials across research projects.
-          </p>
-        </div>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 max-w-2xl">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel className="text-12 font-medium text-foreground">
-                      First name <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder="First name" className="h-8 text-13" {...field} />
-                    </FormControl>
-                    <FormMessage className="text-11" />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel className="text-12 font-medium text-foreground">
-                      Last name
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder="Last name" className="h-8 text-13" {...field} />
-                    </FormControl>
-                    <FormMessage className="text-11" />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="displayName"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel className="text-12 font-medium text-foreground">
-                    Display name <span className="text-destructive">*</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input placeholder="Display name" className="h-8 text-13" {...field} />
-                  </FormControl>
-                  <p className="text-11 text-muted-foreground">
-                    Your primary identifier displayed on work items, peer reviews, and collaborative papers.
-                  </p>
-                  <FormMessage className="text-11" />
-                </FormItem>
-              )}
+      {/* ── 2. Account & Research Fields (Unified) ── */}
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-full-name"
+              className="text-12 font-medium text-foreground"
+            >
+              Full name <span className="text-destructive">*</span>
+            </label>
+            <Input
+              id="profile-full-name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Your full name"
+              maxLength={100}
+              className="h-8 text-13"
             />
+          </div>
 
-            <div className="space-y-1.5 pt-1">
-              <label
-                htmlFor="profile-email-address"
-                className="text-12 font-medium text-foreground flex items-center gap-1.5"
-              >
-                <span>Email address</span>
-                <Lock className="size-3 text-muted-foreground shrink-0" />
-              </label>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-email-address"
+              className="text-12 font-medium text-foreground flex items-center gap-1.5"
+            >
+              <span>Email</span>
+              <Lock className="size-3 text-muted-foreground shrink-0" />
+            </label>
+            <Input
+              id="profile-email-address"
+              value={initialEmail}
+              disabled
+              className="h-8 text-13 bg-muted/60 text-muted-foreground cursor-not-allowed select-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-institution"
+              className="text-12 font-medium text-foreground"
+            >
+              Institution or Laboratory
+            </label>
+            <Input
+              id="profile-institution"
+              value={institution}
+              onChange={(e) => setInstitution(e.target.value)}
+              placeholder="University, faculty, or lab name"
+              maxLength={150}
+              className="h-8 text-13"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-academic-role"
+              className="text-12 font-medium text-foreground"
+            >
+              Academic role
+            </label>
+            <Select
+              value={role ?? ''}
+              onValueChange={(val) => setRole(val as AcademicRoleId)}
+            >
+              <SelectTrigger id="profile-academic-role" size="sm" className="h-8 w-fit min-w-44 text-13">
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent>
+                {ACADEMIC_ROLES.map((opt) => (
+                  <SelectItem key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {role === 'other' && (
               <Input
-                id="profile-email-address"
-                value={user.email}
-                disabled
-                className="h-8 text-13 bg-muted/60 text-muted-foreground cursor-not-allowed select-none"
+                value={customRole}
+                onChange={(e) => setCustomRole(e.target.value)}
+                placeholder="Enter your role"
+                maxLength={80}
+                className="h-8 text-13 mt-1.5"
               />
-              <p className="text-11 text-muted-foreground">
-                Account email is tied to your Flux account. Contact support to transfer.
-              </p>
-            </div>
+            )}
+          </div>
+        </div>
 
-            <div className="flex items-center justify-start pt-2">
-              <Button
-                type="submit"
-                size="sm"
-                className="h-8 px-4 text-13 font-medium cursor-pointer shadow-none relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
-                disabled={!form.formState.isDirty || updateProfileMutation.isPending}
-              >
-                {updateProfileMutation.isPending ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none mr-1.5 shrink-0" />
-                    <span>Saving...</span>
-                  </>
-                ) : (
-                  'Save changes'
-                )}
-              </Button>
-            </div>
-          </form>
-        </Form>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-12 font-medium text-foreground">
+              Research areas
+            </span>
+            <span className="text-11 text-muted-foreground tabular-nums">
+              {researchFields.length} / {MAX_RESEARCH_FIELDS}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ARXIV_CS_FIELDS.map((field) => {
+              const isSelected = researchFields.includes(field.code);
+              const isDisabled =
+                !isSelected && researchFields.length >= MAX_RESEARCH_FIELDS;
+              return (
+                <button
+                  key={field.code}
+                  type="button"
+                  disabled={isDisabled}
+                  onClick={() => toggleField(field.code)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'inline-flex items-center rounded-md border px-2.5 py-1 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
+                    isSelected
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-foreground hover:bg-muted/60',
+                  )}
+                >
+                  <span>{field.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="text-12 font-medium text-foreground">
+            Preferred citation style
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {CITATION_STYLES.map((style) => {
+              const isSelected = citationStyle === style.id;
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => setCitationStyle(style.id)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'h-8 rounded-md border px-3 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    isSelected
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60',
+                  )}
+                >
+                  {style.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      {/* ── Section 2.5: Research Profile (Role, arXiv CS Fields, Citation Style) ── */}
-      <ResearchProfileSection />
+      {/* ── 4. Save Action ── */}
+      <div className="flex items-center">
+        <Button
+          type="submit"
+          size="sm"
+          disabled={saveMutation.isPending}
+          className="h-8 px-4 text-13 font-medium cursor-pointer shadow-none"
+        >
+          {saveMutation.isPending ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin shrink-0" />
+              Saving...
+            </>
+          ) : (
+            'Save changes'
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
-      {/* ── Section 3: Account Deactivation (Danger Zone) ── */}
-      <div className="rounded-md border border-destructive/20 bg-destructive/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+export function ProfileTab() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { data: settingsData, isLoading: isSettingsLoading } = useQuery({
+    queryKey: ['user-settings'],
+    queryFn: getUserSettings,
+    staleTime: 60_000,
+  });
+
+  if (isAuthLoading || !user) return null;
+
+  const onboarding = settingsData?.settings?.preferences?.onboarding;
+
+  return (
+    <div className="w-full max-w-3xl mx-auto p-4 sm:p-6 md:p-8 space-y-6">
+      {isSettingsLoading ? (
+        <div className="flex items-center gap-2 py-8 text-12 text-muted-foreground">
+          <Loader2 className="size-4 animate-spin shrink-0" />
+          Loading profile...
+        </div>
+      ) : (
+        <UnifiedProfileForm
+          key={`${user.id}-${onboarding?.completedAt ?? 'initial'}`}
+          initialName={user.name || ''}
+          initialEmail={user.email}
+          initialAvatar={user.avatar || ''}
+          initialOnboarding={onboarding}
+        />
+      )}
+
+      {/* ── Account Deactivation ── */}
+      <div className="rounded-lg border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5">
-            <AlertTriangle className="size-4 text-destructive shrink-0" strokeWidth={1.5} />
-            <h3 className="text-13 font-semibold text-destructive">Deactivate Account</h3>
-          </div>
-          <p className="text-11 text-muted-foreground max-w-lg">
-            Permanently remove your account and revoke access to all collaborative research projects. Contact your administrator to deactivate this account.
+          <h3 className="text-13 font-medium text-foreground">
+            Deactivate account
+          </h3>
+          <p className="text-12 text-muted-foreground">
+            Permanently deactivate your account and revoke access to all projects.
           </p>
         </div>
-        <span
-          title="Contact administrator to deactivate account"
-          className="inline-flex shrink-0 self-start sm:self-center cursor-not-allowed"
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            toast.info('Contact your administrator to deactivate this account.')
+          }
+          className="h-8 px-3 text-12 font-medium text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive shrink-0 self-start sm:self-center cursor-pointer"
         >
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled
-            title="Contact administrator to deactivate account"
-            className="h-8 text-12 font-medium text-destructive border-destructive/30 shrink-0"
-          >
-            Deactivate account
-          </Button>
-        </span>
+          Deactivate account
+        </Button>
       </div>
     </div>
   );

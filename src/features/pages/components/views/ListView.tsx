@@ -68,28 +68,27 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
   };
 
   const sortedPages = useMemo(() => {
-    return [...pages].sort((a, b) => {
-      let aVal: string | number = '';
-      let bVal: string | number = '';
-
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    const keyed = pages.map((page) => {
+      let sortKey: string | number;
       if (sortColumn === 'title') {
-        aVal = a.title?.toLowerCase() || '';
-        bVal = b.title?.toLowerCase() || '';
+        sortKey = page.title?.toLowerCase() || '';
       } else if (sortColumn === 'author') {
-        aVal = a.author?.name?.toLowerCase() || '';
-        bVal = b.author?.name?.toLowerCase() || '';
+        sortKey = page.author?.name?.toLowerCase() || '';
       } else if (sortColumn === 'status') {
-        aVal = a.status || 'draft';
-        bVal = b.status || 'draft';
-      } else if (sortColumn === 'updatedAt') {
-        aVal = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-        bVal = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+        sortKey = page.status || 'draft';
+      } else {
+        const parsed = page.updatedAt ? Date.parse(page.updatedAt) : 0;
+        sortKey = Number.isNaN(parsed) ? 0 : parsed;
       }
-
-      if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-      if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+      return { page, sortKey };
+    });
+    keyed.sort((a, b) => {
+      if (a.sortKey < b.sortKey) return -dir;
+      if (a.sortKey > b.sortKey) return dir;
       return 0;
     });
+    return keyed.map((entry) => entry.page);
   }, [pages, sortColumn, sortDirection]);
 
   const handleToggleArchive = (pageId: string, isArchived: boolean) => {
@@ -255,7 +254,7 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                         const first = labels[0];
                         const labelObj = typeof first === 'object' && first !== null ? first : null;
                         const labelName = labelObj?.name || (typeof first === 'string' ? first : '');
-                        const labelColor = labelObj?.color || '#94a3b8';
+                        const labelColor = labelObj?.color || 'var(--primary)';
                         return (
                           <>
                             <span className="inline-flex items-center gap-1.5 min-w-0 text-12 text-foreground/85">
@@ -333,13 +332,15 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                           <Copy className="size-3.5 text-muted-foreground" />
                           <span>Duplicate</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleToggleArchive(page.id, isArchived)}
-                          className="cursor-pointer gap-2 text-12"
-                        >
-                          <Archive className="size-3.5 text-muted-foreground" />
-                          <span>{isArchived ? 'Restore page' : 'Archive page'}</span>
-                        </DropdownMenuItem>
+                        {Boolean(params?.projectId) && (
+                          <DropdownMenuItem
+                            onClick={() => handleToggleArchive(page.id, isArchived)}
+                            className="cursor-pointer gap-2 text-12"
+                          >
+                            <Archive className="size-3.5 text-muted-foreground" />
+                            <span>{isArchived ? 'Restore page' : 'Archive page'}</span>
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={() => handleDelete(page.id, page.title)}

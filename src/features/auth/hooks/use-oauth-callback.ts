@@ -84,17 +84,18 @@ export const useOAuthCallback = () => {
         }
 
         if (!hasPreservedRedirect) {
+          let settingsRes:
+            | { settings?: { preferences?: { onboarding?: { completed?: boolean } } } }
+            | undefined;
           try {
-            const settingsRes = await apiGet<{
+            settingsRes = await apiGet<{
               settings?: { preferences?: { onboarding?: { completed?: boolean } } };
             }>('/api/users/settings');
-            const isCompleted =
-              settingsRes?.settings?.preferences?.onboarding?.completed === true;
-            if (!isCompleted) {
-              targetUrl = '/onboarding';
-            }
           } catch (_err) {
             // Non-blocking: fall back to /home if settings lookup fails
+          }
+          if (settingsRes && settingsRes.settings?.preferences?.onboarding?.completed !== true) {
+            targetUrl = '/onboarding';
           }
         }
 

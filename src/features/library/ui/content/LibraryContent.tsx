@@ -28,7 +28,7 @@ import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { BatchBar } from './BatchBar';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
 import { createProvisionalUploadItem } from '@/features/library/domain/metadata/mapper';
 import { useQuickCopyCoordinator } from '@/features/library/core/coordinator/citation.coordinator';
@@ -363,7 +363,7 @@ export function LibraryContent({
         name: 'My Library',
         role: 'owner',
       });
-      useWorkspaceContextStore.getState().setPersonalSpace();
+      useSpaceStore.getState().setPersonalSpace();
     }
   }, [isError, isAccessDenied, spaceId]);
 
@@ -692,7 +692,7 @@ export function LibraryContent({
                   name: 'My Library',
                   role: 'owner',
                 });
-                useWorkspaceContextStore.getState().setPersonalSpace();
+                useSpaceStore.getState().setPersonalSpace();
               }}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer select-none"
             >

@@ -10,11 +10,11 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
-export type PagesFilterTab = 'all' | 'uncategorized' | 'trash';
+export type PagesFilterTab = 'all' | 'trash';
 
 export interface PagesSidebarProps {
   /** 'personal' (userId space) vs 'project' (projectId space) */
-  spaceType?: 'personal' | 'project';
+  spaceType: 'personal' | 'project';
   activeFilter: PagesFilterTab;
   onSelectFilter: (filter: PagesFilterTab) => void;
   selectedLabelIds?: string[];
@@ -23,7 +23,7 @@ export interface PagesSidebarProps {
 }
 
 export function PagesSidebar({
-  spaceType = 'project',
+  spaceType,
   activeFilter,
   onSelectFilter,
   selectedLabelIds = [],

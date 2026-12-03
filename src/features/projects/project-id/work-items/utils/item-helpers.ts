@@ -1,5 +1,6 @@
 import type { Column, StateGroup, Item } from "@/features/projects/project-id/work-items/types/item.types";
 import { STATE_GROUPS } from "@/features/projects/project-id/work-items/types/item.types";
+import { getPreferredTimezone } from "@/shared/utils/format";
 import { parseDateOnly } from "./cpm";
 import { resolveColumnId, inferStateGroup } from "./item-state";
 
@@ -19,14 +20,26 @@ export const ItemHelpers = {
     if (diff < 60) return "Just now";
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-    const day = targetDate.getDate();
-    const month = targetDate.toLocaleDateString("en-US", { month: "short" });
-    const year = targetDate.getFullYear();
-    const currentYear = new Date().getFullYear();
-    if (year === currentYear) {
-      return `${month} ${day}`;
+    const timeZone = getPreferredTimezone();
+    const targetYear = Number(
+      new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone }).format(targetDate),
+    );
+    const currentYear = Number(
+      new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone }).format(new Date()),
+    );
+    if (targetYear === currentYear) {
+      return new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone,
+      }).format(targetDate);
     }
-    return `${month} ${day}, ${year}`;
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone,
+    }).format(targetDate);
   },
 
   formatDate: (val?: string | null | Date): string => {

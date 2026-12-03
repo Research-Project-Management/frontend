@@ -119,22 +119,8 @@ function CurationModalsHost({
     }
     if (payload?.item) return payload.item;
     if (cached) return cached;
-    if (payload?.itemId) {
-      return {
-        id: payload.itemId,
-        itemType: (payload.currentType || 'journalArticle') as Item['itemType'],
-        title: payload.itemTitle || '',
-      } as Item;
-    }
     return undefined;
-  }, [
-    effectiveScope,
-    payload?.currentType,
-    payload?.item,
-    payload?.itemId,
-    payload?.itemTitle,
-    resolveCachedItem,
-  ]);
+  }, [effectiveScope, payload?.item, payload?.itemId, resolveCachedItem]);
 
   const mergeDuplicates = payload?.items || payload?.duplicates || [];
 
@@ -171,12 +157,14 @@ function CurationModalsHost({
   };
 
   if (isConvertOpen) {
-    const targetType = payload?.targetType || 'journalArticle';
+    if (!sourceItemForConversion || !payload?.targetType) {
+      return null;
+    }
+    const targetType = payload.targetType;
     const targetTypeLabel =
       ALL_ITEM_TYPES_FLAT.find((t) => t.value === targetType)?.label || targetType;
-    const preConversionSnapshot: Partial<Item> | undefined = sourceItemForConversion
-      ? buildPreConversionSnapshot(sourceItemForConversion)
-      : undefined;
+    const preConversionSnapshot: Partial<Item> =
+      buildPreConversionSnapshot(sourceItemForConversion);
 
     return (
       <TypeConversionModal

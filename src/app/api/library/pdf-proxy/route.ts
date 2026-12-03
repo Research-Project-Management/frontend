@@ -179,34 +179,41 @@ interface ResolvedHostTarget {
   family: 4 | 6;
 }
 
+type ResolveHostResult =
+  | { ok: true; target: ResolvedHostTarget }
+  | { ok: false; reason: 'disallowed_host' | 'dns_failed' };
+
 async function resolveSafeHost(
   hostname: string,
   port?: string,
-): Promise<ResolvedHostTarget | null> {
+): Promise<ResolveHostResult> {
   if (port && port !== '80' && port !== '443') {
-    return null;
+    return { ok: false, reason: 'disallowed_host' };
   }
   const norm = normalizeHostname(hostname);
   if (isPrivateOrDisallowedHost(norm)) {
-    return null;
+    return { ok: false, reason: 'disallowed_host' };
   }
   try {
     const addresses = await dns.lookup(norm, { all: true });
     if (!addresses || addresses.length === 0) {
-      return null;
+      return { ok: false, reason: 'dns_failed' };
     }
     for (const addr of addresses) {
       if (isDisallowedIp(addr.address)) {
-        return null;
+        return { ok: false, reason: 'disallowed_host' };
       }
     }
     const first = addresses[0];
     return {
-      address: first.address,
-      family: first.family === 6 ? 6 : 4,
+      ok: true,
+      target: {
+        address: first.address,
+        family: first.family === 6 ? 6 : 4,
+      },
     };
   } catch {
-    return null;
+    return { ok: false, reason: 'dns_failed' };
   }
 }
 
@@ -317,14 +324,21 @@ export async function GET(request: NextRequest) {
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const currentParsed = new URL(currentUrl);
-      const pinnedTarget = await resolveSafeHost(currentParsed.hostname, currentParsed.port);
-      if (!pinnedTarget) {
+      const hostResolution = await resolveSafeHost(currentParsed.hostname, currentParsed.port);
+      if (!hostResolution.ok) {
         clearTimeout(timeoutId);
+        if (hostResolution.reason === 'dns_failed') {
+          return NextResponse.json(
+            { error: 'Unable to resolve upstream host' },
+            { status: 502 },
+          );
+        }
         return NextResponse.json(
           { error: 'Requests to internal or disallowed networks are prohibited' },
           { status: 403 },
         );
       }
+      const pinnedTarget = hostResolution.target;
 
       const upstreamHeaders: Record<string, string> = {
         'User-Agent':

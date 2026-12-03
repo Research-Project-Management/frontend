@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ProjectsIcon, LibraryIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
 import { useAiCompanionStore } from '@/features/ai';
-import { useWorkspaceContextStore } from '../store/workspace-context.store';
+import { useSpaceStore } from '../store/space.store';
 import { prefetchAppSection } from '@/features/shell/lib/navigation-prefetch';
 
 type NavItemId = 'projects' | 'ai' | 'library' | 'labs' | 'pages' | 'settings';
@@ -73,10 +73,10 @@ export default function Sidebar() {
   const pathname = usePathname();
   const isOpen = useAiCompanionStore((s) => s.isOpen);
   const toggleOpen = useAiCompanionStore((s) => s.toggleOpen);
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
 
   const activeProjectId =
-    activeSpace.type === 'project' ? activeSpace.projectId : null;
+    activeSpace.type === 'project' ? activeSpace.spaceId : null;
 
   const isNavItemActive = (id: NavItemId): boolean => {
     if (!pathname) return false;
@@ -148,6 +148,7 @@ export default function Sidebar() {
       <Link
         key={item.id}
         href={fullPath}
+        data-tour={`nav-${item.id}`}
         onMouseEnter={handlePrefetch}
         onFocus={handlePrefetch}
         aria-current={isActive ? 'page' : undefined}

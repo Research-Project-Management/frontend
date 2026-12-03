@@ -249,7 +249,10 @@ export function DuplicatesContent({
           await dismissMutation.mutateAsync(itemIds);
           toast.success('Dismissed duplicate group', { id: 'duplicate-group-action' });
         } else {
-          toast.success('Dismissed duplicate group', { id: 'duplicate-group-action' });
+          toast.error('Cannot dismiss a duplicate group with fewer than 2 items', {
+            id: 'duplicate-group-action',
+          });
+          return;
         }
         setDismissedGroupKeys((prev) => new Set(prev).add(groupKey));
       } catch {

@@ -88,16 +88,6 @@ export const usePageActions = () => {
     onError: (error: Error) => toast.error(error.message || 'Failed to duplicate page', { id: 'page-action' }),
   });
 
-  const updateTitle = useMutation({
-    mutationFn: ({ pageId, title }: { pageId: string; title: string }) =>
-      PageService.update(pageId, { title }),
-    onSuccess: (_data, variables) => {
-      invalidatePageLists();
-      queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
-    },
-    onError: (error: Error) => toast.error(error.message || 'Failed to update title', { id: 'page-action' }),
-  });
-
   const updateStatus = useMutation({
     mutationFn: ({ pageId, status }: { pageId: string; status: PageStatus }) =>
       PageService.update(pageId, { status }),
@@ -146,7 +136,6 @@ export const usePageActions = () => {
     restorePage,
     purgePage,
     duplicatePage,
-    updateTitle,
     updateStatus,
     savePage,
   };

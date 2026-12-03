@@ -317,16 +317,15 @@ export function buildOutlineSections(
       page: s.page,
       level: s.num ? Math.min(4, s.num.split('.').filter(Boolean).length) : 1,
     }));
+    const headingStack: Array<{ id: string; level: number }> = [];
     return raw.map((item, idx) => {
       const next = raw[idx + 1];
       const hasChildren = Boolean(next && next.level > item.level);
-      let parentId: string | null = null;
-      for (let j = idx - 1; j >= 0; j--) {
-        if (raw[j]!.level < item.level) {
-          parentId = raw[j]!.id;
-          break;
-        }
+      while (headingStack.length > 0 && headingStack[headingStack.length - 1]!.level >= item.level) {
+        headingStack.pop();
       }
+      const parentId = headingStack.length > 0 ? headingStack[headingStack.length - 1]!.id : null;
+      headingStack.push({ id: item.id, level: item.level });
       return { ...item, hasChildren, parentId };
     });
   }

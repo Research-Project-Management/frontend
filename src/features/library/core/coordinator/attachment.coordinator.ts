@@ -82,6 +82,8 @@ export function useAttachmentCoordinator({
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
+  const activeItemIdRef = useRef(paper.id);
+  activeItemIdRef.current = paper.id;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -174,7 +176,7 @@ export function useAttachmentCoordinator({
       try {
         setIsUploadingFile(true);
         const uploaded = await uploadAttachmentMutation.mutateAsync(file);
-        if (!isMountedRef.current || paper.id !== targetItemId) return;
+        if (!isMountedRef.current || activeItemIdRef.current !== targetItemId) return;
         const isFirstPdf =
           file.type === 'application/pdf' &&
           !allAttachments.some((a) => classifyAttachmentDescriptor(a).isPdf);

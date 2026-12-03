@@ -34,7 +34,7 @@ import { useReadingProgress } from './use-reader-tabs';
 import { useAnnotationBatch } from './use-annotation-batch';
 import { useReaderStore } from '@/features/library/core/store/reader.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useWorkspaceContextStore } from '@/features/shell/store/workspace-context.store';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import type {
   ReaderDocument,
   ReaderAnnotation,
@@ -445,17 +445,17 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
 export function useReader(overridePaperId?: string | null, onBackOverride?: () => void) {
   const params = useParams() as { paperId?: string; projectId?: string };
   const router = useRouter();
-  const activeSpace = useWorkspaceContextStore((s) => s.activeSpace);
+  const activeSpace = useSpaceStore((s) => s.activeSpace);
   const searchParams = useSearchParams();
   const queryProjectId = searchParams?.get('projectId') || undefined;
   const isProject =
-    (activeSpace.type === 'project' && Boolean(activeSpace.projectId)) ||
+    (activeSpace.type === 'project' && Boolean(activeSpace.spaceId)) ||
     Boolean(params?.projectId) ||
     Boolean(queryProjectId);
   const rawProjectId =
     (params?.projectId as string) ||
     queryProjectId ||
-    (activeSpace.type === 'project' ? activeSpace.projectId : undefined);
+    (activeSpace.type === 'project' ? activeSpace.spaceId : undefined);
   const projectId = rawProjectId || 'user';
   const spaceId = normalizeSpaceId(projectId);
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Check, MoreHorizontal } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avatar';
 import {
   DropdownMenu,
@@ -167,9 +167,8 @@ export function Item({
               )}
               <DropdownMenuItem
                 onClick={onRemove}
-                className="px-2 py-1.5 text-12 font-medium cursor-pointer rounded-sm flex items-center gap-2 text-destructive focus:text-destructive focus:bg-muted"
+                className="px-2 py-1.5 text-12 font-medium cursor-pointer rounded-sm text-destructive focus:text-destructive focus:bg-muted"
               >
-                <Trash2 className="size-3.5 shrink-0" />
                 <span>Remove member</span>
               </DropdownMenuItem>
             </DropdownMenuContent>

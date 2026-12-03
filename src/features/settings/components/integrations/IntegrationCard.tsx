@@ -50,7 +50,7 @@ export const IntegrationCard = React.memo(function IntegrationCard({ item, onCon
             {isConnected && (
               <Badge
                 variant="outline"
-                className="bg-success/10 text-success border-success/20 text-11 px-1.5 py-0 h-4.5 gap-1 shrink-0 font-normal"
+                className="bg-success/10 text-success border-success/20 gap-1.5 shrink-0"
               >
                 <span className="size-1.5 rounded-full bg-success" />
                 Connected
@@ -59,9 +59,9 @@ export const IntegrationCard = React.memo(function IntegrationCard({ item, onCon
             {needsReconnect && (
               <Badge
                 variant="outline"
-                className="bg-warning/10 text-warning border-warning/20 text-11 px-1.5 py-0 h-4.5 gap-1 shrink-0 font-normal"
+                className="bg-warning/10 text-warning border-warning/20 gap-1.5 shrink-0"
               >
-                <AlertCircle className="size-2.5" />
+                <AlertCircle className="size-3" />
                 Action required
               </Badge>
             )}

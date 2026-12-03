@@ -20,17 +20,6 @@ import type {
   ProjectRole,
 } from '@/features/library/types/core.types';
 
-const CAP_PRIME = {
-  READ: 2,
-  CREATE: 3,
-  EDIT: 5,
-  DELETE: 7,
-  PURGE: 11,
-  COLLECTIONS: 13,
-  IMPORT: 17,
-  EXPORT: 19,
-} as const;
-
 const CAP_BIT = {
   READ: 1 << 0,
   CREATE: 1 << 1,
@@ -42,34 +31,6 @@ const CAP_BIT = {
   EXPORT: 1 << 7,
   ALL: 0xff,
 } as const;
-
-const ROLE_PRIME_PRODUCT: Readonly<Record<ProjectRole, number>> = {
-  reviewer: CAP_PRIME.READ * CAP_PRIME.EXPORT,
-  contributor:
-    CAP_PRIME.READ *
-    CAP_PRIME.CREATE *
-    CAP_PRIME.EDIT *
-    CAP_PRIME.COLLECTIONS *
-    CAP_PRIME.IMPORT *
-    CAP_PRIME.EXPORT,
-  coordinator:
-    CAP_PRIME.READ *
-    CAP_PRIME.CREATE *
-    CAP_PRIME.EDIT *
-    CAP_PRIME.DELETE *
-    CAP_PRIME.COLLECTIONS *
-    CAP_PRIME.IMPORT *
-    CAP_PRIME.EXPORT,
-  owner:
-    CAP_PRIME.READ *
-    CAP_PRIME.CREATE *
-    CAP_PRIME.EDIT *
-    CAP_PRIME.DELETE *
-    CAP_PRIME.PURGE *
-    CAP_PRIME.COLLECTIONS *
-    CAP_PRIME.IMPORT *
-    CAP_PRIME.EXPORT,
-};
 
 const ROLE_MASK: Readonly<Record<ProjectRole, number>> = {
   reviewer: CAP_BIT.READ | CAP_BIT.EXPORT,
@@ -91,47 +52,31 @@ const ROLE_MASK: Readonly<Record<ProjectRole, number>> = {
   owner: CAP_BIT.ALL,
 };
 
-const CAP_DESCRIPTORS: ReadonlyArray<readonly [keyof LibraryPermissions, number, number]> = [
-  ['canRead', CAP_BIT.READ, CAP_PRIME.READ],
-  ['canCreateItem', CAP_BIT.CREATE, CAP_PRIME.CREATE],
-  ['canEditItem', CAP_BIT.EDIT, CAP_PRIME.EDIT],
-  ['canDeleteItem', CAP_BIT.DELETE, CAP_PRIME.DELETE],
-  ['canPurgeItem', CAP_BIT.PURGE, CAP_PRIME.PURGE],
-  ['canManageCollections', CAP_BIT.COLLECTIONS, CAP_PRIME.COLLECTIONS],
-  ['canImport', CAP_BIT.IMPORT, CAP_PRIME.IMPORT],
-  ['canExport', CAP_BIT.EXPORT, CAP_PRIME.EXPORT],
+const CAP_DESCRIPTORS: ReadonlyArray<readonly [keyof LibraryPermissions, number]> = [
+  ['canRead', CAP_BIT.READ],
+  ['canCreateItem', CAP_BIT.CREATE],
+  ['canEditItem', CAP_BIT.EDIT],
+  ['canDeleteItem', CAP_BIT.DELETE],
+  ['canPurgeItem', CAP_BIT.PURGE],
+  ['canManageCollections', CAP_BIT.COLLECTIONS],
+  ['canImport', CAP_BIT.IMPORT],
+  ['canExport', CAP_BIT.EXPORT],
 ];
 
-function primeProductToPermissions(product: number, includePurge = true): LibraryPermissions {
-  return {
-    canRead: product % CAP_PRIME.READ === 0,
-    canCreateItem: product % CAP_PRIME.CREATE === 0,
-    canEditItem: product % CAP_PRIME.EDIT === 0,
-    canDeleteItem: product % CAP_PRIME.DELETE === 0,
-    ...(includePurge ? { canPurgeItem: product % CAP_PRIME.PURGE === 0 } : {}),
-    canManageCollections: product % CAP_PRIME.COLLECTIONS === 0,
-    canImport: product % CAP_PRIME.IMPORT === 0,
-    canExport: product % CAP_PRIME.EXPORT === 0,
-  };
-}
-
-function maskToPermissions(mask: number, includePurge = true): LibraryPermissions {
+function maskToPermissions(mask: number): LibraryPermissions {
   return {
     canRead: (mask & CAP_BIT.READ) !== 0,
     canCreateItem: (mask & CAP_BIT.CREATE) !== 0,
     canEditItem: (mask & CAP_BIT.EDIT) !== 0,
     canDeleteItem: (mask & CAP_BIT.DELETE) !== 0,
-    ...(includePurge ? { canPurgeItem: (mask & CAP_BIT.PURGE) !== 0 } : {}),
+    canPurgeItem: (mask & CAP_BIT.PURGE) !== 0,
     canManageCollections: (mask & CAP_BIT.COLLECTIONS) !== 0,
     canImport: (mask & CAP_BIT.IMPORT) !== 0,
     canExport: (mask & CAP_BIT.EXPORT) !== 0,
   };
 }
 
-const USER_SOVEREIGN_PERMISSIONS: LibraryPermissions = primeProductToPermissions(
-  ROLE_PRIME_PRODUCT.owner,
-  true,
-);
+const USER_SOVEREIGN_PERMISSIONS: LibraryPermissions = maskToPermissions(CAP_BIT.ALL);
 
 const TOKEN_GRANT_MASK: Readonly<Record<string, number>> = {
   '*': CAP_BIT.ALL,
@@ -224,7 +169,7 @@ export function resolveEffectiveLibraryPermissions(
           .toLowerCase();
 
   if (scopeType === 'user' || scopeType === 'personal') {
-    return maskToPermissions(CAP_BIT.ALL, true);
+    return maskToPermissions(CAP_BIT.ALL);
   }
 
   const rawRole =
@@ -319,7 +264,7 @@ export function resolveEffectiveLibraryPermissions(
     }
   }
 
-  return maskToPermissions(mask, true);
+  return maskToPermissions(mask);
 }
 
 export function getLibraryPermissions(
@@ -358,10 +303,7 @@ export function getLibraryPermissions(
     .trim()
     .toLowerCase() as ProjectRole;
 
-  return primeProductToPermissions(
-    ROLE_PRIME_PRODUCT[normalizedRole] ?? ROLE_PRIME_PRODUCT.reviewer,
-    false,
-  );
+  return maskToPermissions(ROLE_MASK[normalizedRole] ?? ROLE_MASK.reviewer);
 }
 
 export function getScopeTarget(scope: LibraryScope): {

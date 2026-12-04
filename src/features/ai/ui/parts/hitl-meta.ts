@@ -79,6 +79,13 @@ const STATIC_TOOL_ACTIONS: Readonly<Record<string, StaticActionSpec>> = {
     submittingLabel: 'Creating…',
     cancelLabel: 'Reject',
   },
+  push_to_github: {
+    isDestructive: false,
+    headerTitle: 'Push to GitHub',
+    confirmLabel: 'Push',
+    submittingLabel: 'Pushing…',
+    cancelLabel: 'Cancel',
+  },
   remove_project_member: {
     isDestructive: true,
     headerTitle: 'Remove Project Member',

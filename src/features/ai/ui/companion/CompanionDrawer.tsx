@@ -441,10 +441,9 @@ function CompanionDrawerInner() {
                 }
                 placeholder={
                   isPaperReader
-                    ? 'Ask about this paper, methods, or findings…'
-                    : 'Ask about your project, library papers, or drafts…'
+                    ? 'Ask about this paper…'
+                    : 'Ask about your project or library…'
                 }
-                showDisclaimer
                 initialValue={promptToFill}
                 draftRevision={draftRevision}
                 sources={turnCtx.sources}

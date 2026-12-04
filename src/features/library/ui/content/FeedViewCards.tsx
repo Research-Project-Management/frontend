@@ -69,7 +69,7 @@ export function FeedSubNavigationBar({
       <div className="ml-auto flex items-center gap-2">
         {lastRefreshed && (
           <span className="hidden sm:inline text-11 text-muted-foreground">
-            Pool synced{' '}
+            Synced{' '}
             {new Date(lastRefreshed).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',
@@ -79,13 +79,14 @@ export function FeedSubNavigationBar({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           onClick={onSync}
           disabled={isFetching}
-          className="h-7 px-2 text-11 text-muted-foreground hover:text-foreground gap-1 cursor-pointer"
+          aria-label="Sync feeds"
+          title="Sync feeds"
+          className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
         >
-          <RefreshCw className={cn('size-3', isFetching && 'animate-spin')} />
-          <span>Sync</span>
+          <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} />
         </Button>
       </div>
     </nav>
@@ -136,7 +137,12 @@ export function FeedArticleRow({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="text-14 sm:text-[0.9375rem] font-semibold text-foreground leading-snug tracking-tight block">
+          <h3
+            className={cn(
+              'text-14 sm:text-[0.9375rem] leading-snug tracking-tight block',
+              isRead ? 'font-normal text-muted-foreground' : 'font-semibold text-foreground',
+            )}
+          >
             {entry.title}
           </h3>
 
@@ -270,7 +276,7 @@ export function FeedArticleRow({
                       className="h-7.5 px-2 text-12 font-medium cursor-pointer rounded hover:bg-muted"
                     >
                       <BookPlus className="size-3.5 mr-2 text-muted-foreground" />
-                      <span>My Library (Root)</span>
+                      <span>My Library</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="my-1" />
                     <div className="max-h-48 overflow-y-auto space-y-0.5 scrollbar-none">

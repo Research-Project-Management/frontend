@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, Check, ChevronDown, FileText, Plus } from 'lucide-react';
+import { BookOpen, ChevronDown, FileText } from 'lucide-react';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Popover,
   PopoverContent,
@@ -92,42 +93,6 @@ export function ReaderScopePopover({
         sideOffset={6}
         className="w-72 p-1.5 rounded-md shadow-overlay z-50 border border-border bg-popover flex flex-col gap-0.5 select-none"
       >
-        {openReaderPapers.length > 1 && (
-          <div className="px-2 py-1 flex items-center justify-between gap-2 text-11 text-muted-foreground">
-            <div className="flex items-center gap-2.5 shrink-0">
-              {readerPaper?.id && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSelectedIdsChange([readerPaper.id]);
-                    setOpen(false);
-                  }}
-                  className="hover:text-foreground cursor-pointer transition-colors"
-                >
-                  Current
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  const remainingCap = Math.max(
-                    0,
-                    MAX_READER_SCOPE_DOCS - extraEnabledCount,
-                  );
-                  onSelectedIdsChange(
-                    openReaderPapers.slice(0, remainingCap).map((p) => p.id),
-                  );
-                }}
-                className="hover:text-foreground cursor-pointer transition-colors"
-              >
-                All
-              </button>
-            </div>
-            <span className="tabular-nums">
-              {totalSelected}/{MAX_READER_SCOPE_DOCS}
-            </span>
-          </div>
-        )}
         <div className="max-h-52 overflow-y-auto flex flex-col gap-0.5">
           {tabsForPopover.map((tab) => {
             const isChecked = selectedIds.includes(tab.id);
@@ -149,26 +114,18 @@ export function ReaderScopePopover({
                   }
                 }}
                 className={cn(
-                  'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-11 text-left transition-colors',
+                  'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-12 text-left transition-colors',
                   isDisabled
                     ? 'opacity-45 cursor-not-allowed text-muted-foreground'
-                    : isChecked
-                      ? 'bg-muted text-foreground font-medium cursor-pointer'
-                      : 'hover:bg-muted text-foreground cursor-pointer',
+                    : 'hover:bg-muted/70 text-foreground cursor-pointer',
                 )}
               >
-                <span
-                  className={cn(
-                    'size-3.5 rounded-[3px] border flex items-center justify-center shrink-0 transition-colors',
-                    isChecked
-                      ? 'bg-foreground border-foreground text-background'
-                      : 'border-border bg-background',
-                  )}
-                >
-                  {isChecked && (
-                    <Check className="size-2.5" strokeWidth={2.5} />
-                  )}
-                </span>
+                <Checkbox
+                  checked={isChecked}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="size-3.5 rounded-sm pointer-events-none shrink-0"
+                />
                 <span className="truncate flex-1">{tab.title}</span>
               </button>
             );
@@ -178,22 +135,6 @@ export function ReaderScopePopover({
           <p className="px-2 pt-1 text-11 text-muted-foreground">
             Up to {MAX_READER_SCOPE_DOCS} papers per chat
           </p>
-        )}
-        {onOpenPicker && (
-          <>
-            <div className="my-1 border-t border-border/60" />
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onOpenPicker('library');
-              }}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-11 text-left cursor-pointer hover:bg-muted text-foreground transition-colors"
-            >
-              <Plus className="size-3.5 shrink-0" />
-              <span>Attach from Library</span>
-            </button>
-          </>
         )}
       </PopoverContent>
     </Popover>

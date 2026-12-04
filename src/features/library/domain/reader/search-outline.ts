@@ -249,6 +249,61 @@ function isValidOutlineSection(
   return true;
 }
 
+const OUTLINE_MINOR_WORDS = new Set([
+  'a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'nor',
+  'of', 'on', 'or', 'per', 'the', 'to', 'via', 'vs', 'with',
+]);
+
+const OUTLINE_PRESERVED_ACRONYMS = new Set([
+  'AI', 'API', 'BERT', 'CLIP', 'CNN', 'COCO', 'CPU', 'DEM', 'GAN', 'GIS',
+  'GPT', 'GPU', 'IEEE', 'II', 'III', 'IV', 'IX', 'LLM', 'ML', 'MS', 'NLP',
+  'OCR', 'PASCAL', 'PDF', 'RGB', 'RNN', 'RPN', 'SQL', 'VAE', 'VI', 'VII',
+  'VIII', 'VOC', 'XI', 'XII', 'YOLO',
+]);
+
+/**
+ * Normalizes PDF outline titles:
+ * 1. Collapses IEEE/LaTeX small-caps split letters (e.g. "1 I NTRODUCTION" -> "1 INTRODUCTION").
+ * 2. Converts ALL-CAPS headings to clean Title Case while preserving acronyms (e.g. "R-CNN").
+ */
+export function formatOutlineTitle(raw: string): string {
+  let title = raw.replace(/\s+/g, ' ').trim();
+  if (!title) return '';
+
+  const hasUpper = /\p{Lu}/u.test(title);
+  const hasLower = /\p{Ll}/u.test(title);
+  if (!hasUpper || hasLower) return title;
+
+  // Merge split small-caps words: "I NTRODUCTION" -> "INTRODUCTION", "R ELATED W ORK" -> "RELATED WORK"
+  title = title
+    .replace(/(?<![\p{L}-])([B-Z])\s+([A-Z]{2,})/gu, '$1$2')
+    .replace(/(?<![\p{L}-])A\s+(BSTR|PPEND|CKNOW|LGOR|NALYS|PPLIC|RCHIT|BLAT)/gu, 'A$1');
+
+  const letterCount = (title.match(/\p{L}/gu) || []).length;
+  if (letterCount < 3) return title;
+
+  let seenWord = false;
+  return title
+    .split(' ')
+    .map((token) => {
+      if (!/\p{L}/u.test(token)) return token;
+      const isFirstWord = !seenWord;
+      seenWord = true;
+
+      if (OUTLINE_PRESERVED_ACRONYMS.has(token) || /^[A-Z]-[A-Z]{2,}$/.test(token)) {
+        return token;
+      }
+
+      const lower = token.toLocaleLowerCase();
+      if (!isFirstWord && OUTLINE_MINOR_WORDS.has(lower)) {
+        return lower;
+      }
+
+      return lower.replace(/\p{L}/u, (ch) => ch.toLocaleUpperCase());
+    })
+    .join(' ');
+}
+
 export function buildOutlineSections(
   fulltextSections?: ReadonlyArray<{ id?: string; num?: string; title: string; page?: number }> | null,
   pdfOutline?: ReadonlyArray<PdfOutlineNode> | null,
@@ -269,7 +324,7 @@ export function buildOutlineSections(
         flattened.push({
           id,
           num: '',
-          title: item.title,
+          title: formatOutlineTitle(item.title),
           page: item.pageNumber,
           yRatio: item.yRatio,
           level: Math.min(4, level),
@@ -313,7 +368,7 @@ export function buildOutlineSections(
     const raw = sanitized.map((s, idx) => ({
       id: s.id || `sec-${idx}-${s.num || ''}-${s.page || 1}`,
       num: s.num || '',
-      title: s.title,
+      title: formatOutlineTitle(s.title),
       page: s.page,
       level: s.num ? Math.min(4, s.num.split('.').filter(Boolean).length) : 1,
     }));

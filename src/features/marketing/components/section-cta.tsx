@@ -26,7 +26,7 @@ export function SectionCta() {
         href={isAuthenticated ? '/home' : '/register'}
         className='group flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-13 font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
       >
-        {isAuthenticated ? 'Open to project' : 'Get started'}
+        {isAuthenticated ? 'Open app' : 'Get started'}
         <ArrowRight className='size-3.5 transition-transform group-hover:translate-x-0.5 shrink-0' aria-hidden='true' />
       </Link>
       <a

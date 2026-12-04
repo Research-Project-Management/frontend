@@ -58,8 +58,10 @@ function ToolbarSeparator({ className }: { className?: string }) {
 const iconButtonClass =
   'relative before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden focus-visible:z-10 size-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted rounded-sm cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:bg-muted shrink-0';
 
+const EDITOR_TOOLBAR_BREAKPOINTS = [460, 560, 600, 700, 740, 780, 820] as const;
+
 export function EditorToolbar({ className, readOnly = false }: EditorToolbarProps) {
-  const [containerRef, containerWidth] = useContainerWidth<HTMLDivElement>();
+  const [containerRef, containerWidth] = useContainerWidth<HTMLDivElement>(EDITOR_TOOLBAR_BREAKPOINTS);
   const actions = useEditorToolbarActions(readOnly);
   const aiEnabled = useSettingsStore((s) => s.aiAssistEnabled);
 

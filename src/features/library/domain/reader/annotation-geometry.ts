@@ -203,12 +203,15 @@ export function coalesceHorizontalRects(
 
   valid.sort((a, b) => a.y1 - b.y1 || a.x1 - b.x1);
 
-  // Partition into visual lines first so 2-column jittered y1 values cannot interrupt merging
+  // Partition into visual lines first so 2-column jittered y1 values cannot interrupt merging.
+  // Scan from the tail and break early once prior lines end above box.y1 (O(N) amortized).
   const lines: Array<typeof valid> = [];
   for (const box of valid) {
     let targetLine: (typeof valid) | undefined;
-    for (const line of lines) {
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i];
       const ref = line[0];
+      if (box.y1 > ref.y2) break;
       const minH = Math.min(box.height, ref.height);
       const overlapY = Math.min(box.y2, ref.y2) - Math.max(box.y1, ref.y1);
       if (minH > 0 && overlapY >= minH * 0.5) {

@@ -231,6 +231,15 @@ export function AnnotationsPanel({
     [effectiveAttachmentId, onDeleteAnnotation, onBatchDelete],
   );
 
+  const EMPTY_TARGET_IDS: string[] = useMemo(() => [], []);
+  const singleTargetIdsMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const ann of filteredAnnotations) {
+      map.set(ann.id, [ann.id]);
+    }
+    return map;
+  }, [filteredAnnotations]);
+
   const handleJumpToPage = useCallback(
     (pageIndex?: number, annotationId?: string, pageNumber?: number) => {
       const targetPage =
@@ -707,7 +716,7 @@ export function AnnotationsPanel({
               const targetIds =
                 isSelected && selectedIdsArray.length > 0
                   ? selectedIdsArray
-                  : [annotation.id];
+                  : singleTargetIdsMap.get(annotation.id) ?? EMPTY_TARGET_IDS;
 
               return (
                 <AnnotationsPanelCard

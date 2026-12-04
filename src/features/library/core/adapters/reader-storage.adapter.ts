@@ -191,10 +191,17 @@ class DocumentStorageService {
   private maxCachedDocs = Math.floor(MAX_READER_DISK_CEILING_BYTES / ARXIV_MEAN_PAPER_BYTES);
   private isOpfsSupported = false;
   private opfsRootDir: FileSystemDirectoryHandle | null = null;
+  private initPromise: Promise<void> | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      void this.initStorageEngine();
+      this.initPromise = this.initStorageEngine();
+    }
+  }
+
+  private async ensureInitialized(): Promise<void> {
+    if (this.initPromise) {
+      await this.initPromise;
     }
   }
 
@@ -360,6 +367,7 @@ class DocumentStorageService {
    * Touches `lastAccessedAt` for LRU ordering on Hit.
    */
   async getDocumentBinary(key: string): Promise<Blob | null> {
+    await this.ensureInitialized();
     // 1. Try OPFS
     if (this.isOpfsSupported && this.opfsRootDir) {
       try {
@@ -425,16 +433,20 @@ class DocumentStorageService {
   }
 
   async deleteDocumentBinary(key: string): Promise<boolean> {
+    await this.ensureInitialized();
     const memoryDeleted = this.memoryFallback.delete(key);
     let deleted = memoryDeleted;
 
     if (this.isOpfsSupported && this.opfsRootDir) {
       const safeName = this.toSafeOpfsFileName(key);
+      const opfsDir = this.opfsRootDir;
       try {
-        await this.opfsRootDir.removeEntry(safeName);
+        await withWebLock(`${DOC_STORAGE_LOCK_PREFIX}write:${safeName}`, async () => {
+          await opfsDir.removeEntry(safeName);
+        });
         deleted = true;
-      } catch {
-        // Ignore
+      } catch (_err) {
+        // Ignore missing OPFS entry or lock errors during cleanup
       }
     }
 

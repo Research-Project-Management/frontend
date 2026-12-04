@@ -9,6 +9,7 @@ import type { Item, CreateItemDto, UpdateItemDto } from '@/features/library/type
 import { itemKeys, libraryKeys, invalidateCollections, normalizeSpaceId } from '@/features/library/sdk/query-keys';
 import { mergeCachedItemWithPatch, preserveCachedUserReadingState, patchItemAcrossScopeCaches, resolveCachedItemFromScope, chunkUniqueIds, invalidateLibraryCatalogDependencies, isMetadataOnlyPatch } from './cache-patcher.queries';
 import { isItemStarred } from '@/features/library/domain/system-views.policy';
+import { isVersionConflictError } from './conflict.utils';
 
 export function resolveCachedItemVersion(
   queryClient: QueryClient,
@@ -198,10 +199,17 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
         );
       }
       if (!variables?.silent && !variables?.data?.silent) {
-        toast.error('Failed to update item', {
-          description: err.message || 'Please try again.',
-          id: 'item-update',
-        });
+        if (isVersionConflictError(err)) {
+          toast.error('Item modified elsewhere — synced latest version', {
+            description: 'Your edit conflicted with a newer version. Please review and try again.',
+            id: 'item-update',
+          });
+        } else {
+          toast.error('Failed to update item', {
+            description: err.message || 'Please try again.',
+            id: 'item-update',
+          });
+        }
       }
     },
     onSettled: (data, _error, variables) => {

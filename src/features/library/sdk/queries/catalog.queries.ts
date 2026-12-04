@@ -395,6 +395,7 @@ export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
     queryFn: ({ signal }) =>
       ItemsService.getAll(targetScope, { limit: effectiveLimit }, { signal }),
     enabled: options.enabled ?? shouldFetchAllByDefault,
+    staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     select: (data) => {
       if (!data) return { items: [] as Item[], meta: null, hasNextPage: false };
@@ -408,6 +409,7 @@ export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
     queryKey: itemKeys.byId(targetScope, activeItemId),
     queryFn: () => ItemsService.getById(targetScope, activeItemId),
     enabled: (options.enabled ?? true) && Boolean(activeItemId),
+    staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
   });
 
@@ -415,6 +417,7 @@ export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
     queryKey: itemKeys.byCollection(targetScope, collectionId || ''),
     queryFn: () => ItemsService.getByCollection(targetScope, collectionId || ''),
     enabled: (options.enabled ?? true) && Boolean(collectionId),
+    staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     select: (data) => (data?.items || []) as Item[],
   });

@@ -596,6 +596,14 @@ export async function GET(request: NextRequest) {
     if (acceptRangesHeader) {
       responseHeaders.set('Accept-Ranges', acceptRangesHeader);
     }
+    const etagHeader = upstreamResponse.headers.get('etag');
+    if (etagHeader) {
+      responseHeaders.set('ETag', etagHeader);
+    }
+    const lastModifiedHeader = upstreamResponse.headers.get('last-modified');
+    if (lastModifiedHeader) {
+      responseHeaders.set('Last-Modified', lastModifiedHeader);
+    }
 
     return new Response(body, {
       status: isPartialContent ? 206 : 200,

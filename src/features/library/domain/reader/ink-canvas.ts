@@ -121,27 +121,40 @@ export function simplifyPointsRdp(
   points: readonly NormalizedPoint[],
   tolerance = 0.0008,
 ): NormalizedPoint[] {
-  if (points.length <= 2) return [...points];
+  const n = points.length;
+  if (n <= 2) return [...points];
 
-  let maxDist = 0;
-  let index = 0;
-  const lastIdx = points.length - 1;
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
 
-  for (let i = 1; i < lastIdx; i++) {
-    const dist = perpendicularDistance(points[i], points[0], points[lastIdx]);
-    if (dist > maxDist) {
-      maxDist = dist;
-      index = i;
+  const stack: Array<[number, number]> = [[0, n - 1]];
+  while (stack.length > 0) {
+    const range = stack.pop();
+    if (!range) break;
+    const [start, end] = range;
+    let maxDist = 0;
+    let index = start;
+
+    for (let i = start + 1; i < end; i++) {
+      const dist = perpendicularDistance(points[i], points[start], points[end]);
+      if (dist > maxDist) {
+        maxDist = dist;
+        index = i;
+      }
+    }
+
+    if (maxDist > tolerance && index > start && index < end) {
+      keep[index] = 1;
+      stack.push([start, index], [index, end]);
     }
   }
 
-  if (maxDist > tolerance) {
-    const leftSegment = simplifyPointsRdp(points.slice(0, index + 1), tolerance);
-    const rightSegment = simplifyPointsRdp(points.slice(index), tolerance);
-    return [...leftSegment.slice(0, -1), ...rightSegment];
+  const result: NormalizedPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    if (keep[i]) result.push(points[i]);
   }
-
-  return [points[0], points[lastIdx]];
+  return result;
 }
 
 /**

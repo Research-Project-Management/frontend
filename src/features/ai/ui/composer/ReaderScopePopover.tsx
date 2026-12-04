@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, ChevronDown, FileText } from 'lucide-react';
+import { BookOpen, ChevronDown, FileText, Plus } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Popover,
@@ -34,7 +34,6 @@ export function ReaderScopePopover({
   selectedIds,
   extraEnabledCount,
   onSelectedIdsChange,
-  onOpenPicker,
 }: ReaderScopePopoverProps) {
   const [open, setOpen] = useState(false);
 
@@ -60,6 +59,21 @@ export function ReaderScopePopover({
         ? `${selectedIds.length} selected`
         : 'Add source';
 
+  const isSingleStaticTab =
+    tabsForPopover.length <= 1 && selectedIds.length === 1;
+
+  if (isSingleStaticTab) {
+    return (
+      <span
+        className="inline-flex h-6 max-w-[300px] items-center gap-1.5 rounded-md border border-border bg-background px-2 text-11 text-foreground shrink-0 select-none"
+        title={triggerLabel}
+      >
+        <FileText className="size-3 shrink-0 text-foreground" />
+        <span className="truncate font-medium">{triggerLabel}</span>
+      </span>
+    );
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Tooltip>
@@ -67,7 +81,7 @@ export function ReaderScopePopover({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-6 max-w-[200px] items-center gap-1.5 rounded-md border border-border bg-background hover:bg-muted px-2 text-11 text-foreground transition-colors cursor-pointer outline-none shrink-0"
+              className="inline-flex h-6 max-w-[300px] items-center gap-1.5 rounded-md border border-border bg-background hover:bg-muted px-2 text-11 text-foreground transition-colors cursor-pointer outline-none shrink-0"
               aria-label="Select sources"
             >
               {selectedIds.length === 0 ? (
@@ -98,21 +112,8 @@ export function ReaderScopePopover({
             const isChecked = selectedIds.includes(tab.id);
             const isDisabled = !isChecked && atDocLimit;
             return (
-              <button
+              <label
                 key={tab.id}
-                type="button"
-                role="checkbox"
-                aria-checked={isChecked}
-                disabled={isDisabled}
-                onClick={() => {
-                  if (isChecked) {
-                    onSelectedIdsChange(
-                      selectedIds.filter((id) => id !== tab.id),
-                    );
-                  } else if (!atDocLimit) {
-                    onSelectedIdsChange([...selectedIds, tab.id]);
-                  }
-                }}
                 className={cn(
                   'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-12 text-left transition-colors',
                   isDisabled
@@ -122,12 +123,20 @@ export function ReaderScopePopover({
               >
                 <Checkbox
                   checked={isChecked}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className="size-3.5 rounded-sm pointer-events-none shrink-0"
+                  disabled={isDisabled}
+                  onCheckedChange={() => {
+                    if (isChecked) {
+                      onSelectedIdsChange(
+                        selectedIds.filter((id) => id !== tab.id),
+                      );
+                    } else if (!atDocLimit) {
+                      onSelectedIdsChange([...selectedIds, tab.id]);
+                    }
+                  }}
+                  className="size-3.5 rounded-sm shrink-0"
                 />
                 <span className="truncate flex-1">{tab.title}</span>
-              </button>
+              </label>
             );
           })}
         </div>

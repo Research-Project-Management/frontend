@@ -257,7 +257,7 @@ export function Composer({
       )}
     >
       {activeTabDriftPaper && (
-        <div className="flex items-center justify-between gap-2 mb-1.5 px-2.5 py-1.5 rounded-md border border-border bg-muted/50 text-11">
+        <div className="flex items-center justify-between gap-2 mb-1.5 px-2.5 py-1 rounded-md border border-border/70 bg-muted/35 text-11">
           <span className="truncate text-muted-foreground min-w-0">
             Viewing:{' '}
             <span className="font-medium text-foreground">
@@ -270,16 +270,16 @@ export function Composer({
                 type="button"
                 onClick={onAddDriftPaperToChat}
                 disabled={atDocLimit}
-                className="px-1.5 py-0.5 rounded border border-border bg-background hover:bg-muted text-11 font-medium text-foreground disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="px-2 py-0.5 rounded-sm border border-border bg-background hover:bg-muted text-11 font-medium text-foreground disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                + Add to chat
+                Add to chat
               </button>
             )}
             {onNewChatForDriftPaper && (
               <button
                 type="button"
                 onClick={onNewChatForDriftPaper}
-                className="px-1.5 py-0.5 rounded bg-foreground text-background hover:opacity-90 text-11 font-medium cursor-pointer transition-opacity"
+                className="px-2 py-0.5 rounded-sm text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
               >
                 New chat
               </button>

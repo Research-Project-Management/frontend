@@ -2,7 +2,8 @@
 
 import type { useQueryClient } from '@tanstack/react-query';
 import { AnnotationsService } from '../clients/annotations.client';
-import { annotationKeys } from '@/features/library/sdk/query-keys';
+import { annotationKeys, normalizeSpaceId } from '@/features/library/sdk/query-keys';
+import { multiTabBus } from '@/shared/lib/multi-tab';
 import type { ReaderAnnotation } from '@/features/library/types/reader.types';
 
 export type UndoAction =
@@ -61,8 +62,14 @@ export async function executeAnnotationBatchSync(
   attachmentId: string,
   payload: Parameters<typeof AnnotationsService.batch>[2],
 ): Promise<void> {
-  await AnnotationsService.batch(spaceId, attachmentId, payload);
-  await qc.invalidateQueries({ queryKey: annotationKeys.byAttachment(spaceId, attachmentId) });
+  const targetScope = normalizeSpaceId(spaceId);
+  await AnnotationsService.batch(targetScope, attachmentId, payload);
+  await qc.invalidateQueries({ queryKey: annotationKeys.byAttachment(targetScope, attachmentId) });
+  multiTabBus.publish({
+    type: 'READER_ANNOTATIONS_CHANGED',
+    spaceId: targetScope,
+    attachmentId,
+  });
 }
 
 export const ANNOTATION_HISTORY_HANDLERS: {

@@ -73,6 +73,7 @@ export function useReadingProgress({
   const restoredPaperIdRef = useRef<string | null>(null);
   const isInitialStateLoadedRef = useRef<boolean>(false);
   const lastSavedPageRef = useRef<number | null>(null);
+  const pageSyncSeqRef = useRef<number>(0);
   const pendingPageUpdateRef = useRef<{ scope: string; paperId: string; page: number } | null>(null);
   const latestScrollPositionRef = useRef<Record<string, unknown>>({});
 
@@ -195,11 +196,13 @@ export function useReadingProgress({
         { forceSkipMembershipInvalidation: true },
       );
 
+      const seq = ++pageSyncSeqRef.current;
       updateReaderItemState(effectiveScope, paperId, {
         currentPage: targetPage,
         scrollPosition: currentScrollPos,
       })
         .then((updatedState) => {
+          if (seq !== pageSyncSeqRef.current) return;
           const mergedScrollPos =
             updatedState?.scrollPosition !== undefined
               ? { ...parseScrollPositionObject(updatedState.scrollPosition), ...latestScrollPositionRef.current }
@@ -211,6 +214,7 @@ export function useReadingProgress({
           });
         })
         .catch(() => {
+          if (seq !== pageSyncSeqRef.current) return;
           if (lastSavedPageRef.current === targetPage) {
             lastSavedPageRef.current = previousSavedPage;
           }

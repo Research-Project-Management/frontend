@@ -188,20 +188,10 @@ export default function Viewer({
     expiresAt: number;
   } | null>(null);
 
-  const [isScrolling, setIsScrolling] = useState(false);
-  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const scrollDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const hasRestoredInitialScrollRef = useRef(false);
 
   const handleScroll = useCallback(() => {
-    setIsScrolling(true);
-    if (scrollTimeoutRef.current) {
-      clearTimeout(scrollTimeoutRef.current);
-    }
-    scrollTimeoutRef.current = setTimeout(() => {
-      setIsScrolling(false);
-    }, 1000);
-
     if (onScrollPositionChange) {
       if (scrollDebounceTimerRef.current) {
         clearTimeout(scrollDebounceTimerRef.current);
@@ -217,7 +207,9 @@ export default function Viewer({
 
   useEffect(() => {
     return () => {
-      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+      if (scrollDebounceTimerRef.current) {
+        clearTimeout(scrollDebounceTimerRef.current);
+      }
       if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
     };
   }, []);
@@ -598,6 +590,20 @@ export default function Viewer({
     [],
   );
 
+  const handleViewerPageClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>, clickedPageNum: number) => {
+      if (
+        interactionMode !== "hand" &&
+        activeTool === "select" &&
+        smartHover.handlePageOverlayClick(e, clickedPageNum)
+      ) {
+        return;
+      }
+      interaction.handlePageClick(e, clickedPageNum);
+    },
+    [interactionMode, activeTool, smartHover, interaction],
+  );
+
   const renderPageCard = (pageNum: number) => {
     const inWindow =
       !isSuspended &&
@@ -618,6 +624,11 @@ export default function Viewer({
       pulsingAnnotationId && pageAnns.some((a) => a.id === pulsingAnnotationId)
         ? pulsingAnnotationId
         : null;
+    const rawActiveAnnotationId = interaction.activeHighlightTooltip?.id;
+    const pageActiveAnnotationId =
+      rawActiveAnnotationId && pageAnns.some((a) => a.id === rawActiveAnnotationId)
+        ? rawActiveAnnotationId
+        : undefined;
     const pageInlineInput =
       interaction.inlineTextInput?.pageNum === pageNum
         ? interaction.inlineTextInput
@@ -631,28 +642,26 @@ export default function Viewer({
         ? interaction.inkDrawing
         : null;
 
+    const pageSemanticOverlays = smartHover.overlaysByPage[pageNum];
+    const pageHoveredOverlayId =
+      smartHover.hoveredOverlayId &&
+      pageSemanticOverlays?.some((o) => o.id === smartHover.hoveredOverlayId)
+        ? smartHover.hoveredOverlayId
+        : null;
+
     return (
       <ViewerPageCanvas
         key={pageNum} pageNum={pageNum} inWindow={inWindow}
         effectivePageWidth={effectivePageWidth} rotation={rotation} themeMode={themeMode}
         activeTool={activeTool} activeColor={activeColor} cachedDim={pageDimensions[pageNum] || pageDimensions[1]}
         pdfDocument={sharedPdfDocProxy || pdfDocument} pageAnnotations={pageAnns}
-        semanticOverlays={smartHover.overlaysByPage[pageNum]}
-        hoveredSemanticOverlayId={smartHover.hoveredOverlayId}
-        pulsingAnnotationId={pagePulsingId} activeAnnotationId={interaction.activeHighlightTooltip?.id} inlineTextInput={pageInlineInput}
+        semanticOverlays={pageSemanticOverlays}
+        hoveredSemanticOverlayId={pageHoveredOverlayId}
+        pulsingAnnotationId={pagePulsingId} activeAnnotationId={pageActiveAnnotationId} inlineTextInput={pageInlineInput}
         areaSelection={pageAreaSelection} inkDrawing={pageInkDrawing}
         customTextRenderer={customTextRenderer} onRegisterPageRef={handleRegisterPageRef}
         onPageDimensionsLoad={handlePageDimensionsLoad}
-        onPageClick={(e, clickedPageNum) => {
-          if (
-            interactionMode !== "hand" &&
-            activeTool === "select" &&
-            smartHover.handlePageOverlayClick(e, clickedPageNum)
-          ) {
-            return;
-          }
-          interaction.handlePageClick(e, clickedPageNum);
-        }}
+        onPageClick={handleViewerPageClick}
         onPageMouseDown={interaction.handlePageMouseDown} onPageMouseMove={interaction.handlePageMouseMove}
         onPageMouseUp={interaction.handlePageMouseUp} onInlineTextChange={interaction.setInlineTextInput}
         onSaveInlineText={interaction.handleSaveInlineText} onOpenAnnotationCard={interaction.openAnnotationCard}
@@ -661,6 +670,33 @@ export default function Viewer({
         onNavigatePage={handleNavigateOrScrollToPage}
         onDeleteAnnotation={onDeleteAnnotation} onUpdateAnnotation={onUpdateAnnotation}
       />
+    );
+  };
+
+  const renderPagesLayout = () => {
+    if (viewMode === "spread") {
+      return (
+        <div className="min-w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
+          {spreadPairs.map(([p1, p2]) => (
+            <div key={p1} className="flex flex-row justify-center items-start gap-4">
+              {renderPageCard(p1)}
+              {p2 && renderPageCard(p2)}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (viewMode === "single") {
+      return (
+        <div className="min-w-full flex flex-col items-center min-h-full justify-center">
+          {renderPageCard(Math.min(Math.max(1, visiblePage), numPages || 1))}
+        </div>
+      );
+    }
+    return (
+      <div className="min-w-full flex flex-col items-center gap-0 pb-8">
+        {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => renderPageCard(pageNum))}
+      </div>
     );
   };
 
@@ -732,24 +768,7 @@ export default function Viewer({
           </div>
         ) : sharedPdfDocProxy && isPdfDocumentValid(sharedPdfDocProxy) ? (
           <div className="w-max min-w-full flex flex-col items-center">
-            {viewMode === "spread" ? (
-              <div className="min-w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
-                {spreadPairs.map(([p1, p2]) => (
-                  <div key={p1} className="flex flex-row justify-center items-start gap-4">
-                    {renderPageCard(p1)}
-                    {p2 && renderPageCard(p2)}
-                  </div>
-                ))}
-              </div>
-            ) : viewMode === "single" ? (
-              <div className="min-w-full flex flex-col items-center min-h-full justify-center">
-                {renderPageCard(Math.min(Math.max(1, visiblePage), numPages || 1))}
-              </div>
-            ) : (
-              <div className="min-w-full flex flex-col items-center gap-0 pb-8">
-                {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => renderPageCard(pageNum))}
-              </div>
-            )}
+            {renderPagesLayout()}
           </div>
         ) : (
           <Document
@@ -765,26 +784,7 @@ export default function Viewer({
             onLoadSuccess={onDocumentLoadSuccess} onLoadError={onDocumentLoadError}
             loading={<div className="min-w-full flex flex-col items-center pb-8"><DocumentPageSkeleton width={effectivePageWidth} /></div>}
           >
-            {pdfDocument && numPages > 0 ? (
-              viewMode === "spread" ? (
-                <div className="min-w-full flex flex-col items-center gap-4 pb-8 max-w-[1920px] mx-auto">
-                  {spreadPairs.map(([p1, p2]) => (
-                    <div key={p1} className="flex flex-row justify-center items-start gap-4">
-                      {renderPageCard(p1)}
-                      {p2 && renderPageCard(p2)}
-                    </div>
-                  ))}
-                </div>
-              ) : viewMode === "single" ? (
-                <div className="min-w-full flex flex-col items-center min-h-full justify-center">
-                  {renderPageCard(Math.min(Math.max(1, visiblePage), numPages || 1))}
-                </div>
-              ) : (
-                <div className="min-w-full flex flex-col items-center gap-0 pb-8">
-                  {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => renderPageCard(pageNum))}
-                </div>
-              )
-            ) : null}
+            {pdfDocument && numPages > 0 ? renderPagesLayout() : null}
           </Document>
         )}
 

@@ -98,9 +98,13 @@ const resolveRawRealtimeUrl = (): string => {
   // If NEXT_PUBLIC_REALTIME_URL was not explicitly set:
   // default to the local Docker Realtime service (:18314) on localhost, or same-origin ('') in prod.
   if (rawConfigured === undefined) {
-    return isLocalBrowser && window.location.protocol === 'http:'
-      ? 'http://127.0.0.1:18314'
-      : '';
+    if (isLocalBrowser && window.location.protocol === 'http:') {
+      return 'http://127.0.0.1:18314';
+    }
+    if (window.location.hostname === 'flux.chqv.tech') {
+      return 'https://api.chqv.tech';
+    }
+    return '';
   }
 
   // 1. If NEXT_PUBLIC_REALTIME_URL is empty or relative, route through same-origin /socket.io rewrite

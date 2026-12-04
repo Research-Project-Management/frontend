@@ -19,7 +19,7 @@ import {
   useLibraryCommandStore,
   createMergeDuplicatesCommand,
 } from '@/features/library/core/manager/command.manager';
-import { registerDraftCacheClearListener } from '@/features/library/sdk/query-keys';
+import { registerDraftCacheClearListener } from '@/features/library/sdk/ports';
 export {
   type DuplicateGroupMergeDraft,
   createInitialDuplicateGroupMergeDraft,
@@ -106,16 +106,20 @@ export function clearAllGroupMergeDrafts(): void {
   clearGroupMergeDraft();
 }
 
+const EMPTY_DUPLICATE_GROUP_MERGE_DRAFT: DuplicateGroupMergeDraft =
+  Object.freeze(createInitialDuplicateGroupMergeDraft(''));
+
 export function getOrInitDraft(
   setKey: string,
   recommendedMasterId: string,
 ): DuplicateGroupMergeDraft {
+  if (!setKey || setKey === '__empty__') {
+    return EMPTY_DUPLICATE_GROUP_MERGE_DRAFT;
+  }
   const existing = groupMergeDraftCache.get(setKey);
   if (existing) return existing;
   const initialDraft = createInitialDuplicateGroupMergeDraft(recommendedMasterId);
-  if (setKey && setKey !== '__empty__') {
-    setGroupMergeDraft(setKey, initialDraft);
-  }
+  setGroupMergeDraft(setKey, initialDraft);
   return initialDraft;
 }
 

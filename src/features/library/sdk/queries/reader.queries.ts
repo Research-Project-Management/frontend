@@ -20,14 +20,9 @@ import {
   buildPdfBlobCacheKey,
 } from '../clients/http.client';
 import { uuidv7 } from '@/shared/utils/uuid.util';
+import { READER_TOAST_IDS } from '@/features/library/domain/reader/reader';
 
-export const READER_TOAST_IDS = {
-  clipboard: 'reader-clipboard',
-  download: 'reader-download',
-  annotation: 'reader-annotation',
-  batch: 'reader-batch',
-  exportPdf: 'reader-export-pdf',
-} as const;
+export { READER_TOAST_IDS };
 
 export type { ExtractNotesOptions, ItemStateData };
 export { buildPdfBlobCacheKey };

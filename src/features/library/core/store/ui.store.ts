@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { StateCreator } from 'zustand';
-import { useSpaceStore, type ActiveSpace } from '@/features/shell/store/space.store';
+import { useSpaceStore, type ActiveSpace } from '@/features/library/core/adapters/space.adapter';
 import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
 import type { LibraryScope } from '@/features/library/types/core.types';
 import {
@@ -9,7 +9,19 @@ import {
   type LibraryDisplayOptions,
   type LibraryOrderBy,
 } from '@/features/library/types/ingestion.types';
-import { useLibraryCommandStore } from '../manager/command.manager';
+
+/**
+ * Hollywood Principle hook: upper layers (e.g. Command Manager via ports.bootstrap)
+ * subscribe to scope transitions without `ui.store` importing `core/manager`.
+ */
+const scopeChangeListeners = new Set<() => void>();
+
+export function registerScopeChangeListener(listener: () => void): () => void {
+  scopeChangeListeners.add(listener);
+  return () => {
+    scopeChangeListeners.delete(listener);
+  };
+}
 
 export type QuickSearchMode = 'title_creator_year' | 'fields_tags' | 'everything';
 
@@ -163,7 +175,7 @@ const createScopeSlice: StateCreator<
         }
         return { activeScope };
       }
-      useLibraryCommandStore.getState().clearHistory();
+      scopeChangeListeners.forEach((listener) => listener());
       return {
         activeScope,
         selectedIds: state.selectedIds.size === 0 ? state.selectedIds : new Set<string>(),

@@ -618,7 +618,7 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
         getVenueFieldForType,
         getPublisherFieldForType,
         buildStaticFieldsForType,
-      } = await import("@/features/library/types/item-types.types");
+      } = await import("@/features/library/domain/metadata/item-type-registry");
 
       const recomputed = deriveReverseBaseFieldMappings(BASE_FIELD_MAPPINGS);
       expect(REVERSE_BASE_FIELD_MAPPINGS).toEqual(recomputed);

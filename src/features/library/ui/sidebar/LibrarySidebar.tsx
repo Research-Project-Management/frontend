@@ -47,7 +47,7 @@ import {
 } from '@/features/library/core/manager/command.manager';
 import { useLibraryPermissions } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useLibraryProjectContext } from '@/features/library/core/adapters/project-context.adapter';
-import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 

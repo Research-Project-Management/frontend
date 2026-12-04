@@ -3,7 +3,7 @@ import type {
   InspectorFieldDescriptor,
   Item,
 } from '@/features/library/types/core.types';
-import { normalizeCanonicalItemType, getTitleFieldForType } from '@/features/library/types/item-types.types';
+import { normalizeCanonicalItemType, getTitleFieldForType } from '@/features/library/domain/metadata/item-type-registry';
 import { cleanDoi, extractArxivId } from '../identifiers';
 import { isValidValue, cleanValue } from './mapper';
 import { parseValidYear } from './extra-rules';

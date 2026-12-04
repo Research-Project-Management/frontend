@@ -3,7 +3,7 @@ import type {
   PreparedInspectorFieldContext,
 } from '@/features/library/types/core.types';
 import { ALL_SCHEMA_FIELD_KEYS } from '@/features/library/domain/metadata/item-type-mappings';
-import { normalizeCanonicalItemType, registerSchemaRegistryUpdateListener, type SchemaFieldDefinition } from '@/features/library/types/item-types.types';
+import { normalizeCanonicalItemType, registerSchemaRegistryUpdateListener, type SchemaFieldDefinition } from '@/features/library/domain/metadata/item-type-registry';
 import { cleanDoi } from '../identifiers';
 import { isValidValue, cleanValue, parseItemExtraField, stripOrUpdateExtraKeyLine } from './mapper';
 import { FIRST_CLASS_ITEM_COLUMNS, CANONICAL_FIELD_ALIASES, buildDerivedFieldMappings, getDirectExtraAliases, parseValidYear } from './extra-rules';

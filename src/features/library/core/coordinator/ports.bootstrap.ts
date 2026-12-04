@@ -1,0 +1,136 @@
+'use client';
+
+import { toast } from 'sonner';
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  registerBinaryCachePort,
+  registerIngestionProgressPort,
+  registerFeedHydrationObserver,
+  registerNavigationPrefetchPort,
+  registerExternalIntegrationPort,
+  notifyDraftCacheCleared,
+} from '@/features/library/sdk/ports';
+import { FeedsService } from '@/features/library/sdk/clients/feeds.client';
+import {
+  documentStorage,
+  extractStableUserNamespace,
+} from '@/features/library/core/adapters/reader-storage.adapter';
+import {
+  prefetchLibraryCollection,
+  prefetchLibraryProjectScope,
+  integrationService,
+} from '@/features/library/core/adapters/external-features.adapter';
+import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
+import {
+  useFeedsStore,
+  registerFeedsGateway,
+} from '@/features/library/core/store/feeds.store';
+import { registerScopeChangeListener } from '@/features/library/core/store/ui.store';
+import {
+  useLibraryCommandStore,
+  registerDraftCacheClearHandler,
+} from '@/features/library/core/manager/command.manager';
+
+let initialized = false;
+
+/**
+ * Library Composition Root (Dependency Inversion / Hollywood Principle Wiring).
+ *
+ * Connects all lower-layer Ports (`sdk/ports.ts`, `core/store/*`, `core/manager/*`)
+ * to their concrete adapters/implementations without creating upward imports.
+ * Idempotent: safe to import from any coordinator entrypoint.
+ */
+export function ensureLibraryPortsRegistered(): void {
+  if (initialized) return;
+  initialized = true;
+
+  // 1. SDK HTTP Client -> Core IndexedDB Binary Cache Adapter
+  registerBinaryCachePort({
+    extractUserNamespace: (token) => extractStableUserNamespace(token),
+    getDocumentBinary: (key) => documentStorage.getDocumentBinary(key),
+    saveDocumentBinary: async (key, blob) => {
+      await documentStorage.saveDocumentBinary(key, blob);
+    },
+    deleteDocumentBinary: async (key) => {
+      await documentStorage.deleteDocumentBinary(key);
+    },
+    clearAll: () => documentStorage.clearAll(),
+  });
+
+  // 2. SDK Ingestion Polling -> Core Process Modal Store & Toast Notifications
+  registerIngestionProgressPort({
+    startBackgroundRun: ({ runId, itemId, title, spaceId, autoMinimize = false }) => {
+      useProcessModalStore.getState().initializeBatchRun(
+        runId,
+        title,
+        [{ id: itemId, title, status: 'PROCESSING' }],
+        { spaceId, currentTitle: title, autoMinimize },
+      );
+    },
+    updateBackgroundItem: (itemId, patch) => {
+      useProcessModalStore.getState().patchBatchItemAndRecalculate(itemId, patch);
+    },
+    completeBackgroundRun: (errorMessage) => {
+      useProcessModalStore.getState().completeBatchRun(errorMessage);
+    },
+    hasBackgroundItem: (itemId) =>
+      Boolean(
+        useProcessModalStore.getState().state.data?.items.some((item) => item.id === itemId),
+      ),
+    notifyLoading: (message, id) => {
+      toast.loading(message, id ? { id } : undefined);
+    },
+    notifySuccess: (title, description, id) => {
+      toast.success(title, { description, ...(id ? { id } : {}) });
+    },
+    notifyError: (title, description, id) => {
+      toast.error(title, { description, ...(id ? { id } : {}) });
+    },
+  });
+
+  // 3. SDK Queries -> Core Feeds Store Hydration Port
+  registerFeedHydrationObserver({
+    onServerFeedsHydrated: (feeds) => useFeedsStore.getState().hydrateFeeds(feeds),
+    onReadEntriesHydrated: (entryIds) => useFeedsStore.getState().hydrateReadEntries(entryIds),
+    onLoadFeedsFallback: async (options) => {
+      await useFeedsStore.getState().loadFeeds(options);
+      return useFeedsStore.getState().feeds;
+    },
+    onAddFeed: async (name, url, retentionDays, options) =>
+      useFeedsStore.getState().addFeed(name, url, retentionDays, options),
+    onUpdateFeed: (id, updates) => useFeedsStore.getState().updateFeed(id, updates),
+    onRemoveFeed: (id) => useFeedsStore.getState().removeFeed(id),
+    getFeeds: () => useFeedsStore.getState().feeds,
+  });
+
+  // 4. Core Feeds Store -> SDK Feeds HTTP Client Gateway
+  registerFeedsGateway(FeedsService);
+
+  // 5. Core UI Store -> Core Command Manager History Clear
+  registerScopeChangeListener(() => {
+    useLibraryCommandStore.getState().clearHistory();
+  });
+
+  // 6. Core Command Manager -> SDK Draft Cache Clear Event Port
+  registerDraftCacheClearHandler((groupKey) => {
+    notifyDraftCacheCleared(groupKey);
+  });
+
+  // 7. SDK Cache Patcher -> External Shell Navigation Prefetch Port
+  registerNavigationPrefetchPort({
+    prefetchLibraryCollection: (queryClient, projectId, collectionId) => {
+      prefetchLibraryCollection(queryClient as QueryClient, projectId, collectionId);
+    },
+    prefetchLibraryProjectScope: (queryClient, projectId) => {
+      prefetchLibraryProjectScope(queryClient as QueryClient, projectId);
+    },
+  });
+
+  // 8. SDK Ingestion Queries -> External Settings Integration Port
+  registerExternalIntegrationPort({
+    getCollectionBibtex: (provider, remoteCollectionId) =>
+      integrationService.getCollectionBibtex(provider, remoteCollectionId),
+  });
+}
+
+ensureLibraryPortsRegistered();

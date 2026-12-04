@@ -36,7 +36,7 @@ import {
 } from '@/features/library/core/manager/command.manager';
 import type { InspectorSectionId } from '@/features/library/core/store/ui.store';
 import type { Item } from '@/features/library/types/core.types';
-import { getTitleFieldForType } from '@/features/library/types/item-types.types';
+import { getTitleFieldForType } from '@/features/library/domain/metadata/item-type-registry';
 import { getItemDisplayTitle } from '@/features/library/domain/metadata/mapper';
 import { buildInspectorFieldPatch } from '@/features/library/domain/metadata/field-schema';
 import dynamic from 'next/dynamic';

@@ -26,10 +26,8 @@ export {
   useItemTypeConversionPreviewQuery,
   type TypeConversionPreview,
 };
-import {
-  mapRegistryItemTypes,
-  extractServerErrorMessage,
-} from '@/features/library/types/core.types';
+import { extractServerErrorMessage } from '@/features/library/types/core.types';
+import { mapRegistryItemTypes } from '@/features/library/domain/metadata/item-type-registry';
 import type {
   CreateSavedSearchInput,
   SavedSearchField,

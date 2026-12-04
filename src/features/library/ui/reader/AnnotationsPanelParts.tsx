@@ -21,7 +21,6 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { toast } from 'sonner';
-import { READER_TOAST_IDS } from '@/features/library/sdk/queries/reader.queries';
 import { copyToClipboard, cn } from '@/shared/lib/utils';
 import type { ReaderDocument, ReaderAnnotation, AnnotationFormData } from '@/features/library/types/reader.types';
 import { annotationFormSchema } from '@/features/library/types/reader.types';
@@ -29,6 +28,7 @@ import {
   PdfAnnotationEngine,
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
+  READER_TOAST_IDS,
   formatAnnotationCitation,
 } from '@/features/library/domain/reader/reader';
 

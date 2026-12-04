@@ -8,7 +8,8 @@ import { resolveEffectiveLibraryPermissions } from '@/features/library/domain/pe
 import { useLibraryCountsQuery } from '@/features/library/sdk/queries/catalog.queries';
 import { useLibraryDeltaSync } from '@/features/library/sdk/queries/sync.queries';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
+import './ports.bootstrap';
 
 export { useLibraryDeltaSync };
 

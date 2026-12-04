@@ -48,7 +48,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import type { LibraryModalType } from "@/features/library/core/store/ui.store";
 import { useItemTypes } from "@/features/library/core/coordinator/item-action.coordinator";
-import { mapRegistryItemTypes } from "@/features/library/types/core.types";
+import { mapRegistryItemTypes } from "@/features/library/domain/metadata/item-type-registry";
 import { executeExportScopeFormat } from "@/features/library/core/coordinator/citation.coordinator";
 
 const PRIMARY_TYPE_KEYS = new Set([

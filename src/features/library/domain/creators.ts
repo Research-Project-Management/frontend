@@ -12,7 +12,7 @@
 
 import { cleanValue, isValidValue, stripLatexMarkup, cleanText } from './metadata/sanitizers';
 import type { CreatorCredit, CreatorEntry, Item } from '@/features/library/types/core.types';
-import { getPrimaryCreatorType } from '@/features/library/types/item-types.types';
+import { getPrimaryCreatorType } from '@/features/library/domain/metadata/item-type-registry';
 
 interface ParsedCreator { firstName: string; lastName: string; fullName: string; isInstitution?: boolean; }
 export type { CreatorEntry };

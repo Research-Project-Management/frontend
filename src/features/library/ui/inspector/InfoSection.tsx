@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { getItemTypeDefinition, normalizeCanonicalItemType, mapRegistryItemTypes, SchemaFieldDefinition, SchemaItemTypeDefinition, type Item } from '@/features/library/types/core.types';
+import type { Item, SchemaFieldDefinition, SchemaItemTypeDefinition } from '@/features/library/types/core.types';
+import { getItemTypeDefinition, normalizeCanonicalItemType, mapRegistryItemTypes } from '@/features/library/domain/metadata/item-type-registry';
 import { cleanValue } from '@/features/library/domain/metadata/mapper';
 import { toast } from 'sonner';
 import { cn, copyToClipboard as copyText } from '@/shared/lib/utils';

@@ -21,7 +21,7 @@ export {
 import { triggerBrowserTextDownload } from '@/features/library/core/coordinator/citation.coordinator';
 import { canMoveCollection } from '@/features/library/domain/collection-tree';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 import type {
   Collection,
   CollectionInput,

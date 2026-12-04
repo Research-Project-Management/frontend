@@ -4,23 +4,12 @@
  * Provides 0ms instant bootstrap with persistent client-side cache and runtime reactivity.
  */
 
-export interface SchemaFieldDefinition {
-  field: string;
-  label: string;
-  placeholder?: string;
-  type: 'text' | 'textarea' | 'date' | 'number' | 'url';
-  category?: 'core' | 'venue' | 'publication' | 'identifiers' | 'archive' | 'extra';
-  mono?: boolean;
-  /** Canonical semantic field supplied by Zotero Schema v42 baseField mappings */
-  baseField?: string;
-  order?: number;
-}
+import type {
+  SchemaFieldDefinition,
+  ItemTypeCategoryGroup,
+} from '@/features/library/types/item-types.types';
 
-export interface ItemTypeCategoryGroup {
-  id: string;
-  label: string;
-  types: { value: string; label: string }[];
-}
+export type { SchemaFieldDefinition, ItemTypeCategoryGroup };
 
 export const SCHEMA_VERSION = 42;
 export const SCHEMA_SOURCE = 'bibliographic-schema-v42';

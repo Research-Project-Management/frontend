@@ -11,7 +11,7 @@ import {
   getTitleFieldForType,
   getVenueFieldForType,
   getDateFieldForType,
-} from '@/features/library/types/item-types.types';
+} from '@/features/library/domain/metadata/item-type-registry';
 import {
   isValidValue,
   stripLatexMarkup,

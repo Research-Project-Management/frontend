@@ -587,8 +587,9 @@ export function useReaderKeyboardShortcuts({
         return;
       }
 
-      if ((e.altKey || (e.ctrlKey && e.shiftKey)) && e.shiftKey && /^[1-9]$/.test(e.key)) {
-        const targetIdx = parseInt(e.key, 10) - 1;
+      const digitMatch = /^Digit([1-9])$/.exec(e.code);
+      if ((e.altKey || (e.ctrlKey && e.shiftKey)) && e.shiftKey && digitMatch) {
+        const targetIdx = parseInt(digitMatch[1], 10) - 1;
         e.preventDefault();
         onSelectTabByIndex?.(targetIdx);
         return;

@@ -4,13 +4,29 @@ import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Item } from '@/features/library/types/core.types';
 import { extractExplicitUserMergeOverrides } from '@/features/library/domain/diff';
-import { notifyDraftCacheCleared } from '@/features/library/sdk/query-keys';
 import {
   cloneSnapshotValue,
   buildInverseMetadataPatch,
   PRE_CONVERSION_BIBLIOGRAPHIC_SCALAR_KEYS,
   buildPreConversionSnapshot,
 } from '../../domain/metadata/field-schema';
+
+/**
+ * Hollywood Principle callback port: allows `core/manager` to signal draft cache
+ * invalidation without importing `sdk/`. Wired at composition root (`ports.bootstrap.ts`).
+ */
+let draftCacheClearHandler: (groupKey?: string) => void = () => {};
+
+export function registerDraftCacheClearHandler(
+  handler: (groupKey?: string) => void,
+): () => void {
+  draftCacheClearHandler = handler;
+  return () => {
+    if (draftCacheClearHandler === handler) {
+      draftCacheClearHandler = () => {};
+    }
+  };
+}
 
 export { cloneSnapshotValue, buildInverseMetadataPatch, PRE_CONVERSION_BIBLIOGRAPHIC_SCALAR_KEYS, buildPreConversionSnapshot };
 
@@ -282,7 +298,7 @@ export function createMergeDuplicatesCommand(params: MergeDuplicatesCommandParam
         duplicateItemIds: params.duplicateIdsToDelete,
         overrides: effectiveOverrides && Object.keys(effectiveOverrides).length > 0 ? effectiveOverrides : undefined,
       });
-      if (params.groupKey) notifyDraftCacheCleared(params.groupKey);
+      if (params.groupKey) draftCacheClearHandler(params.groupKey);
       params.onExecuted?.();
     },
     async () => {
@@ -654,7 +670,7 @@ export const useLibraryCommandStore = create<LibraryCommandState & LibraryComman
     activeExecutionsCount = 0;
     noteIdRemapRegistry.clear();
     noteVersionRemapRegistry.clear();
-    notifyDraftCacheCleared();
+    draftCacheClearHandler();
     set((s) => ({ undoStack: [], redoStack: [], isExecuting: false, isUndoing: false, epoch: s.epoch + 1 }));
   },
 

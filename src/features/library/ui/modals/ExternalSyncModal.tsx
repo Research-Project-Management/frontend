@@ -20,7 +20,7 @@ import { ZoteroIcon } from '@/shared/components/icons/IntegrationIcons';
 import {
   useIntegrations,
   useRemoteCollections,
-} from '@/features/settings/hooks/use-integrations';
+} from '@/features/library/core/adapters/external-features.adapter';
 import { useSyncExternalBibtexMutation } from '@/features/library/core/coordinator/curation.coordinator';
 import type { Collection } from '@/features/library/types/core.types';
 

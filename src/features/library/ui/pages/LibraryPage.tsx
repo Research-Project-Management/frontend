@@ -43,8 +43,7 @@ import {
   selectBestMasterItemId,
 } from '@/features/library/domain/diff';
 import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/core/store/feeds.store';
-import { useSpaceStore } from '@/features/shell/store/space.store';
-import { useProjects } from '@/features/projects/shell/hooks/use-project';
+import { useSpaceStore, useProjects } from '@/features/library/core/adapters/external-features.adapter';
 import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
 import {
@@ -119,8 +118,6 @@ export function LibraryPage({
 }: LibraryPageProps) {
   const router = useRouter();
   const nav = useLibraryNavigation();
-  const { queryClient, invalidateScopeItemsAndCounts, resolveCachedItem } =
-    useLibraryCacheSynchronizer(propSpaceId);
   const params = useParams() as { collectionId?: string; projectId?: string; feedId?: string };
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
@@ -187,6 +184,9 @@ export function LibraryPage({
     propSpaceId ||
     params?.projectId ||
     activeSpaceId;
+
+  const { queryClient, invalidateScopeItemsAndCounts, resolveCachedItem } =
+    useLibraryCacheSynchronizer(effectiveSpaceId);
 
   const effectiveCollectionId =
     propCollectionId || params?.collectionId || undefined;

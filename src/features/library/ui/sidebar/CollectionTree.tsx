@@ -45,6 +45,7 @@ export function SidebarNavItem({
 
   const handleDragLeave = (e: React.DragEvent) => {
     if (!onDropItems) return;
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragOverTarget(false);
@@ -168,6 +169,7 @@ export const CollectionNode = memo(function CollectionNode({
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragOverTarget(false);

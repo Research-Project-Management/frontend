@@ -3,7 +3,8 @@
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { type Item, SchemaItemTypeDefinition, ALL_ITEM_TYPES_FLAT, getTitleFieldForType } from '@/features/library/types/core.types';
+import type { Item, SchemaItemTypeDefinition } from '@/features/library/types/core.types';
+import { ALL_ITEM_TYPES_FLAT, getTitleFieldForType } from '@/features/library/domain/metadata/item-type-registry';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { cleanValue, getItemDisplayTitle, buildExtraMetadataPatch, formatAndSanitizeExtraMetadata, isValidValue } from '@/features/library/domain/metadata/mapper';
 import { buildInspectorFieldPatch } from '@/features/library/domain/metadata/field-schema';

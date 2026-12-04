@@ -23,7 +23,7 @@ import {
   ALL_ITEM_TYPES_FLAT,
   FIELD_LABELS,
   humanizeFieldName,
-} from "@/features/library/types/core.types";
+} from "@/features/library/domain/metadata/item-type-registry";
 import {
   useItemTypeConversion,
   useItemTypeConversionPreviewQuery,

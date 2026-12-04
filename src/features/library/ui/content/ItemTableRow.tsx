@@ -36,7 +36,7 @@ import {
   getItemDisplayDate,
   getPublicationVenue,
 } from '@/features/library/domain/metadata/mapper';
-import { getItemTypeDefinition } from '@/features/library/types/item-types.types';
+import { getItemTypeDefinition } from '@/features/library/domain/metadata/item-type-registry';
 
 interface ItemTableRowProps {
   item: Item;

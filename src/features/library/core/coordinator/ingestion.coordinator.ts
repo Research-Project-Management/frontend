@@ -8,10 +8,8 @@ import {
   type PollRunOutcome,
   type PollIngestionRunOptions,
 } from '@/features/library/sdk/queries/ingestion.queries';
-import {
-  itemKeys,
-  registerFeedHydrationObserver,
-} from '@/features/library/sdk/query-keys';
+import { itemKeys } from '@/features/library/sdk/query-keys';
+import { ensureLibraryPortsRegistered } from './ports.bootstrap';
 import {
   invalidateLibraryCatalogDependencies,
   useLibraryCacheSynchronizer,
@@ -20,7 +18,6 @@ import {
   useProcessModalStore,
   registerBatchUploadExecutor,
 } from '@/features/library/core/store/process-modal.store';
-import { useFeedsStore } from '@/features/library/core/store/feeds.store';
 import type {
   IngestionProgressItem,
   ProcessingFileItem,
@@ -464,18 +461,6 @@ export function useResumeBatchPolling(
 
 
 registerBatchUploadExecutor(executeBatchUpload);
-registerFeedHydrationObserver({
-  onServerFeedsHydrated: (feeds) => useFeedsStore.getState().hydrateFeeds(feeds),
-  onReadEntriesHydrated: (entryIds) => useFeedsStore.getState().hydrateReadEntries(entryIds),
-  onLoadFeedsFallback: async (options) => {
-    await useFeedsStore.getState().loadFeeds(options);
-    return useFeedsStore.getState().feeds;
-  },
-  onAddFeed: async (name, url, retentionDays, options) =>
-    useFeedsStore.getState().addFeed(name, url, retentionDays, options),
-  onUpdateFeed: (id, updates) => useFeedsStore.getState().updateFeed(id, updates),
-  onRemoveFeed: (id) => useFeedsStore.getState().removeFeed(id),
-  getFeeds: () => useFeedsStore.getState().feeds,
-});
+ensureLibraryPortsRegistered();
 
 

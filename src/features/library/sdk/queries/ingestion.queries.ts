@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { CurationService, RetractionService } from '../clients/curation.client';
 import { IngestionService } from '../clients/ingestion.client';
 import { FeedsService } from '../clients/feeds.client';
-import { integrationService } from '@/features/settings/services/integration.service';
 import type { UnifiedIngestionPayload, FlagRetractionInput } from '@/features/library/types/core.types';
 import { mapServerFeedSubscriptions } from '@/features/library/domain/feed-parser';
 import type { SavedFeedSubscription } from '@/features/library/types/ingestion.types';
@@ -19,6 +18,8 @@ import {
   invalidateCollections,
   normalizeSpaceId,
   waitForBootstrapCache,
+} from '@/features/library/sdk/query-keys';
+import {
   notifyServerFeedsHydrated,
   notifyReadEntriesHydrated,
   notifyDraftCacheCleared,
@@ -27,7 +28,8 @@ import {
   invokeUpdateFeed,
   invokeRemoveFeed,
   getRegisteredFeedsSnapshot,
-} from '@/features/library/sdk/query-keys';
+  getExternalIntegrationPort,
+} from '@/features/library/sdk/ports';
 import {
   invalidateLibraryCatalogDependencies,
   patchItemAcrossScopeCaches,
@@ -625,7 +627,10 @@ export function useSyncExternalBibtexMutation(spaceId?: string) {
     }) => {
       let bibtex = providedBibtex;
       if (!bibtex && remoteCollectionId) {
-        const fetched = await integrationService.getCollectionBibtex(provider, remoteCollectionId);
+        const fetched = await getExternalIntegrationPort().getCollectionBibtex(
+          provider,
+          remoteCollectionId,
+        );
         bibtex = fetched.bibtex;
       }
       if (!bibtex || !bibtex.trim()) {

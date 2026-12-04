@@ -12,6 +12,7 @@ import {
   triggerBrowserTextDownload,
 } from '@/features/library/core/coordinator/citation.coordinator';
 import { getItemFileUrl, isProjectScope } from '@/features/library/domain/identifiers';
+import '@/features/library/core/coordinator/ports.bootstrap';
 import {
   fetchReaderDocumentBlob,
   prefetchReaderDocumentBlob,
@@ -34,7 +35,7 @@ import { useReadingProgress } from './use-reader-tabs';
 import { useAnnotationBatch } from './use-annotation-batch';
 import { useReaderStore } from '@/features/library/core/store/reader.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 import type {
   ReaderDocument,
   ReaderAnnotation,
@@ -336,12 +337,20 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
+  const currentSourceKey = `${url ?? ''}::${spaceId ?? ''}`;
+  const [retryState, setRetryState] = useState<{ key: string; count: number }>({
+    key: currentSourceKey,
+    count: 0,
+  });
+  const retryCount = retryState.key === currentSourceKey ? retryState.count : 0;
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const retry = useCallback(() => {
-    setRetryCount((c) => c + 1);
-  }, []);
+    setRetryState((prev) => ({
+      key: currentSourceKey,
+      count: prev.key === currentSourceKey ? prev.count + 1 : 1,
+    }));
+  }, [currentSourceKey]);
 
   useEffect(() => {
     if (abortControllerRef.current) {

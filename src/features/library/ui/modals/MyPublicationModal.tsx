@@ -23,11 +23,11 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import {
-  ALL_ITEM_TYPES_FLAT,
   myPublicationFormSchema,
   type MyPublicationFormValues,
   type Item,
 } from '@/features/library/types/core.types';
+import { ALL_ITEM_TYPES_FLAT } from '@/features/library/domain/metadata/item-type-registry';
 
 interface MyPublicationModalProps {
   open: boolean;

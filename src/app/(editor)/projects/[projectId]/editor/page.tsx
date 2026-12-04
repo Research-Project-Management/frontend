@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import ClientEditor from '@/features/editor/core/shell/ClientEditor';
+import ClientEditor from '@/features/editor/shell/ClientEditor';
 
 export const metadata: Metadata = { title: 'Editor' };
 

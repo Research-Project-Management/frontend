@@ -1,6 +1,6 @@
 import type { Item } from '@/features/library/types/core.types';
 import { ALL_SCHEMA_FIELD_KEYS } from '@/features/library/domain/metadata/item-type-mappings';
-import { normalizeCanonicalItemType, registerSchemaRegistryUpdateListener } from '@/features/library/types/item-types.types';
+import { normalizeCanonicalItemType, registerSchemaRegistryUpdateListener } from '@/features/library/domain/metadata/item-type-registry';
 import { normalizeAuthors } from '../creators';
 import { isValidValue, stripLatexMarkup, cleanFilenameToTitle } from './sanitizers';
 import { getItemDisplayTitle, getItemDisplayDate } from './extra';

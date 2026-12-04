@@ -1,1 +1,1 @@
-export { default } from '@/features/editor/core/shell/EditorSkeleton';
+export { default } from '@/features/editor/shell/EditorSkeleton';

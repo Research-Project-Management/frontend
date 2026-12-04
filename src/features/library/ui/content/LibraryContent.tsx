@@ -28,7 +28,7 @@ import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { BatchBar } from './BatchBar';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useSpaceStore } from '@/features/shell/store/space.store';
+import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
 import { createProvisionalUploadItem } from '@/features/library/domain/metadata/mapper';
 import { useQuickCopyCoordinator } from '@/features/library/core/coordinator/citation.coordinator';

@@ -17,7 +17,10 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { useReaderStore } from "@/features/library/core/store/reader.store";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
-import { useAiCompanionStore } from "@/features/ai";
+import {
+  useAiCompanionStore,
+  AiCompanionSidebar,
+} from "@/features/library/core/adapters/external-features.adapter";
 import { useLibraryPermissions } from "@/features/library/core/coordinator/navigation.coordinator";
 import { ReaderInspector } from "@/features/library/ui/inspector/LibraryInspector";
 import { warmViewerPool, type WarmViewerPoolItem } from "@/features/library/domain/reader/tab-pool";
@@ -32,7 +35,6 @@ import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from "@/shared/hooks/use-medi
 
 const Sidebar = dynamic(() => import("@/features/library/ui/reader/ReaderSidebar"), { ssr: false });
 const BibtexModal = dynamic(() => import("@/features/library/ui/modals/BibtexModal").then((m) => m.PaperBibtexDialog), { ssr: false });
-const AiCompanionSidebar = dynamic(() => import("@/features/ai").then((m) => m.CompanionDrawer), { ssr: false, loading: () => null });
 
 const Viewer = dynamic<import("@/features/library/ui/reader/viewer/PdfViewer").ViewerProps>(
   () => import("@/features/library/ui/reader/viewer/PdfViewer"),
@@ -140,12 +142,12 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
         paperId: effectiveTabId, title: paper?.title || activeTab?.title || existingWarm?.title || "Document",
         blobUrl: resolvedBlobUrl, fileUrl: paperUrl ?? existingWarm?.fileUrl, spaceId,
         attachmentId: effectiveAttachmentId || existingWarm?.attachmentId || undefined,
-        scrollTop: activeTab?.scrollTop ?? existingWarm?.scrollTop,
+        scrollTop: existingWarm?.scrollTop ?? activeTab?.scrollTop,
       },
       new Set(["library", effectiveTabId]),
     );
     setStandbyViewers(warmViewerPool.getValuesMruOrder());
-  }, [effectiveTabId, paper?.title, activeTab?.title, pdfBlobUrl, paperUrl, spaceId, effectiveAttachmentId, activeTab?.scrollTop]);
+  }, [effectiveTabId, paper?.title, activeTab?.title, pdfBlobUrl, paperUrl, spaceId, effectiveAttachmentId]);
 
   // Persist resolved canonical PDF URL and scope projectId in ReaderTab so hover-prefetch & cross-scope tab switches stay accurate
   useEffect(() => {
@@ -601,10 +603,13 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const handleScrollPositionChange = useCallback(
     (top: number) => {
       if (effectiveTabId && effectiveTabId !== "library") {
-        updateTabState(effectiveTabId, { scrollTop: top });
+        const existingWarm = warmViewerPool.peek(effectiveTabId);
+        if (existingWarm) {
+          existingWarm.scrollTop = top;
+        }
       }
     },
-    [effectiveTabId, updateTabState],
+    [effectiveTabId],
   );
 
   const baseViewerProps = useMemo(
@@ -631,17 +636,22 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     ],
   );
 
+  const initialTabScrollTop = useMemo(
+    () => (effectiveTabId ? warmViewerPool.peek(effectiveTabId)?.scrollTop : undefined),
+    [effectiveTabId],
+  );
+
   const sharedViewerProps = useMemo(
     () => ({
       ...baseViewerProps,
       onNavigateWithHistory: handleNavigateToPageWithHistory,
-      initialScrollTop: activeTab?.scrollTop,
+      initialScrollTop: initialTabScrollTop,
       onScrollPositionChange: handleScrollPositionChange,
     }),
     [
       baseViewerProps,
       handleNavigateToPageWithHistory,
-      activeTab?.scrollTop,
+      initialTabScrollTop,
       handleScrollPositionChange,
     ],
   );

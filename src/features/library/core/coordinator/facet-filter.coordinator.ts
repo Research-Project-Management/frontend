@@ -13,7 +13,7 @@ import {
   ALL_ITEM_TYPES_FLAT,
   LIBRARY_ITEM_TYPES,
   mapRegistryItemTypes,
-} from '@/features/library/types/core.types';
+} from '@/features/library/domain/metadata/item-type-registry';
 import {
   calculateFilterMatchScore,
   formatTypeFallback,

@@ -323,6 +323,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       return AnnotationsService.getByAttachment(targetScope, attachmentId);
     },
     enabled: Boolean(attachmentId),
+    staleTime: 60 * 1000,
     gcTime: 3 * 60 * 1000,
   });
 
@@ -330,14 +331,13 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
     mutationFn: async (dto: CreateAnnotationDto) => {
       if (!attachmentId) throw new Error('Attachment ID required to create annotation.');
       const id = dto.id || uuidv7();
-      return AnnotationsService.create(spaceId, attachmentId, { ...dto, id });
+      return AnnotationsService.create(targetScope, attachmentId, { ...dto, id });
     },
     onMutate: async (dto: CreateAnnotationDto) => {
       if (!attachmentId) return undefined;
       const id = dto.id || uuidv7();
-      const queryKey = annotationKeys.byAttachment(spaceId, attachmentId);
+      const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
       await queryClient.cancelQueries({ queryKey });
-      const previousAnnotations = queryClient.getQueryData<ReaderAnnotation[]>(queryKey);
       const firstRect = dto.rects?.[0];
       const optimisticAnnotation: ReaderAnnotation = {
         id,
@@ -366,12 +366,12 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
         ...old.filter((a) => a.id !== id),
         optimisticAnnotation,
       ]);
-      return { previousAnnotations, optimisticId: id };
+      return { optimisticId: id };
     },
     onSuccess: (created, _variables, context) => {
       const optimisticId = context?.optimisticId;
       if (attachmentId) {
-        const queryKey = annotationKeys.byAttachment(spaceId, attachmentId);
+        const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
         queryClient.setQueryData<ReaderAnnotation[]>(queryKey, (old = []) => {
           if (!created) return old;
           const targetId = optimisticId || created.id;
@@ -395,7 +395,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
           return [...old, created];
         });
         queryClient.invalidateQueries({
-          queryKey: annotationKeys.byAttachment(spaceId, attachmentId),
+          queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
         });
         multiTabBus.publish({
           type: 'READER_ANNOTATIONS_CHANGED',
@@ -405,15 +405,11 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       }
     },
     onError: (err: unknown, _variables, context) => {
-      if (attachmentId) {
-        const queryKey = annotationKeys.byAttachment(spaceId, attachmentId);
-        if (context?.optimisticId) {
-          queryClient.setQueryData<ReaderAnnotation[]>(queryKey, (old = []) =>
-            old.filter((a) => a.id !== context.optimisticId),
-          );
-        } else if (context?.previousAnnotations !== undefined) {
-          queryClient.setQueryData(queryKey, context.previousAnnotations);
-        }
+      if (attachmentId && context?.optimisticId) {
+        const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
+        queryClient.setQueryData<ReaderAnnotation[]>(queryKey, (old = []) =>
+          old.filter((a) => a.id !== context.optimisticId),
+        );
       }
       toast.error('Could not save annotation', {
         description: getErrorMessage(err) || undefined,
@@ -421,6 +417,16 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       });
     },
   });
+
+  const isConflictError = (err: unknown): boolean => {
+    if (!err || typeof err !== 'object') return false;
+    const status =
+      (err as { status?: number; response?: { status?: number } }).status ??
+      (err as { response?: { status?: number } }).response?.status;
+    if (status === 409) return true;
+    const msg = getErrorMessage(err).toLowerCase();
+    return msg.includes('conflict') || msg.includes('version mismatch');
+  };
 
   const updateMutation = useMutation({
     mutationFn: async ({
@@ -435,7 +441,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       if (!attachmentId) throw new Error('Attachment ID required to update annotation.');
 
       return AnnotationsService.update(
-        spaceId,
+        targetScope,
         attachmentId,
         annotationId,
         expectedVersion,
@@ -443,23 +449,24 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       );
     },
     onMutate: async (variables) => {
-      if (!attachmentId) return { previousAnnotations: undefined };
-      const queryKey = annotationKeys.byAttachment(spaceId, attachmentId);
+      if (!attachmentId) return { previousAnnotation: undefined };
+      const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
       await queryClient.cancelQueries({ queryKey });
-      const previousAnnotations = queryClient.getQueryData<ReaderAnnotation[]>(queryKey);
-      if (previousAnnotations) {
+      const currentList = queryClient.getQueryData<ReaderAnnotation[]>(queryKey);
+      const previousAnnotation = currentList?.find((a) => a.id === variables.annotationId);
+      if (currentList) {
         queryClient.setQueryData<ReaderAnnotation[]>(
           queryKey,
-          previousAnnotations.map((a) =>
+          currentList.map((a) =>
             a.id === variables.annotationId ? ({ ...a, ...variables.dto } as ReaderAnnotation) : a,
           ),
         );
       }
-      return { previousAnnotations };
+      return { previousAnnotation };
     },
     onSuccess: (updatedAnnotation, variables) => {
       if (attachmentId) {
-        const queryKey = annotationKeys.byAttachment(spaceId, attachmentId);
+        const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
         queryClient.setQueryData<ReaderAnnotation[]>(queryKey, (old) => {
           if (!old) return old;
           return old.map((a) =>
@@ -470,7 +477,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
         });
       }
       queryClient.invalidateQueries({
-        queryKey: annotationKeys.byAttachment(spaceId, attachmentId),
+        queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
       });
       if (attachmentId) {
         multiTabBus.publish({
@@ -480,12 +487,22 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
         });
       }
     },
-    onError: (err: unknown, _variables, context) => {
-      if (attachmentId && context?.previousAnnotations) {
-        queryClient.setQueryData(
-          annotationKeys.byAttachment(spaceId, attachmentId),
-          context.previousAnnotations,
-        );
+    onError: (err: unknown, variables, context) => {
+      if (attachmentId) {
+        const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
+        if (context?.previousAnnotation) {
+          const prev = context.previousAnnotation;
+          queryClient.setQueryData<ReaderAnnotation[]>(queryKey, (old) =>
+            old ? old.map((a) => (a.id === variables.annotationId ? prev : a)) : old,
+          );
+        }
+        if (isConflictError(err)) {
+          void queryClient.invalidateQueries({ queryKey });
+          toast.error('Annotation changed elsewhere — synced latest version', {
+            id: READER_TOAST_IDS.annotation,
+          });
+          return;
+        }
       }
       toast.error('Could not update annotation', {
         description: getErrorMessage(err) || undefined,
@@ -505,29 +522,29 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       if (!attachmentId) throw new Error('Attachment ID required to delete annotation.');
 
       return AnnotationsService.delete(
-        spaceId,
+        targetScope,
         attachmentId,
         annotationId,
         expectedVersion,
       );
     },
     onMutate: async ({ annotationId }) => {
-      if (!attachmentId) return { previousAnnotations: undefined };
-      const queryKey = annotationKeys.byAttachment(spaceId, attachmentId);
+      if (!attachmentId) return { deletedAnnotation: undefined };
+      const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
       await queryClient.cancelQueries({ queryKey });
-      const previousAnnotations =
-        queryClient.getQueryData<ReaderAnnotation[]>(queryKey);
-      if (previousAnnotations) {
+      const currentList = queryClient.getQueryData<ReaderAnnotation[]>(queryKey);
+      const deletedAnnotation = currentList?.find((a) => a.id === annotationId);
+      if (currentList) {
         queryClient.setQueryData<ReaderAnnotation[]>(
           queryKey,
-          previousAnnotations.filter((a) => a.id !== annotationId),
+          currentList.filter((a) => a.id !== annotationId),
         );
       }
-      return { previousAnnotations };
+      return { deletedAnnotation };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: annotationKeys.byAttachment(spaceId, attachmentId),
+        queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
       });
       if (attachmentId) {
         multiTabBus.publish({
@@ -538,11 +555,21 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       }
     },
     onError: (err: unknown, _variables, context) => {
-      if (attachmentId && context?.previousAnnotations !== undefined) {
-        queryClient.setQueryData(
-          annotationKeys.byAttachment(spaceId, attachmentId),
-          context.previousAnnotations,
-        );
+      if (attachmentId) {
+        const queryKey = annotationKeys.byAttachment(targetScope, attachmentId);
+        if (context?.deletedAnnotation) {
+          const restored = context.deletedAnnotation;
+          queryClient.setQueryData<ReaderAnnotation[]>(queryKey, (old = []) =>
+            old.some((a) => a.id === restored.id) ? old : [...old, restored],
+          );
+        }
+        if (isConflictError(err)) {
+          void queryClient.invalidateQueries({ queryKey });
+          toast.error('Annotation changed elsewhere — synced latest version', {
+            id: READER_TOAST_IDS.annotation,
+          });
+          return;
+        }
       }
       toast.error('Could not delete annotation', {
         description: getErrorMessage(err) || undefined,

@@ -16,6 +16,7 @@ import {
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
 import { invalidateLibraryCatalogDependencies } from './cache-patcher.queries';
+import { isVersionConflictError } from './conflict.utils';
 
 export { noteKeys };
 
@@ -123,6 +124,15 @@ export function useNotes(spaceId?: string, itemId?: string) {
       toast.success('Note updated', { id: 'note-mutation-toast' });
     },
     onError: (err: Error) => {
+      if (isVersionConflictError(err)) {
+        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
+        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
+        toast.error('Note modified elsewhere — synced latest version', {
+          description: 'Please review the latest note before saving again.',
+          id: 'note-mutation-toast',
+        });
+        return;
+      }
       toast.error('Failed to update note', {
         description: err.message || 'Please try again.',
         id: 'note-mutation-toast',
@@ -161,6 +171,14 @@ export function useNotes(spaceId?: string, itemId?: string) {
           noteKeys.list(effectiveScope, itemId),
           context.previousNotes,
         );
+      }
+      if (isVersionConflictError(err)) {
+        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
+        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
+        toast.error('Note modified elsewhere — synced latest version', {
+          id: 'note-mutation-toast',
+        });
+        return;
       }
       toast.error('Failed to delete note', {
         description: err.message || 'Please try again.',

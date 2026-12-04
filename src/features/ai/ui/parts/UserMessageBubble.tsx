@@ -17,6 +17,22 @@ import { cn } from '@/shared/lib/utils';
 import { getFileCategoryMeta } from '../../context/source.port';
 import type { FluxMessage, MessageAttachment } from '../../types/message';
 
+function splitLeadingQuote(text: string): {
+  quote: string | null;
+  pageLabel: string | null;
+  body: string;
+} {
+  const match = text.match(
+    /^>\s*"([\s\S]+?)"(?:\s*\((p\.\s*\d+)\))?\s*(?:\n\n([\s\S]*))?$/,
+  );
+  if (!match) return { quote: null, pageLabel: null, body: text };
+  return {
+    quote: match[1].trim(),
+    pageLabel: match[2] ?? null,
+    body: (match[3] ?? '').trim(),
+  };
+}
+
 function formatRelativeTimestamp(iso?: string): string | null {
   if (!iso) return null;
   const ts = Date.parse(iso);
@@ -213,24 +229,39 @@ export function UserMessageBubble({
         <AttachmentChips attachments={message.attachments!} />
       )}
 
-      {(hasContent || !hasAttachments) && (
-        <div
-          className={cn(
-            compact
-              ? 'max-w-[min(92%,65ch)] rounded-md border border-ai/15 bg-ai/10 px-3 py-2 font-normal text-foreground leading-relaxed'
-              : 'max-w-[min(85%,56ch)] bg-ai/10 text-foreground rounded-lg rounded-br-sm px-3.5 py-2.5',
-          )}
-        >
-          <p
+      {(hasContent || !hasAttachments) && (() => {
+        const parsed = splitLeadingQuote(displayContent);
+        return (
+          <div
             className={cn(
-              compact ? 'text-13' : 'text-14',
-              'leading-relaxed whitespace-pre-wrap break-words',
+              compact
+                ? 'max-w-[min(92%,65ch)] rounded-md border border-ai/15 bg-ai/10 px-3 py-2 font-normal text-foreground leading-relaxed'
+                : 'max-w-[min(85%,56ch)] bg-ai/10 text-foreground rounded-lg rounded-br-sm px-3.5 py-2.5',
             )}
           >
-            {displayContent}
-          </p>
-        </div>
-      )}
+            {parsed.quote && (
+              <div className="mb-2 rounded-sm border border-border/60 bg-background/60 px-2.5 py-1.5 text-12 text-muted-foreground">
+                {parsed.pageLabel && (
+                  <span className="mr-1.5 font-medium text-foreground/70 tabular-nums">
+                    {parsed.pageLabel}
+                  </span>
+                )}
+                <span className="italic">&ldquo;{parsed.quote}&rdquo;</span>
+              </div>
+            )}
+            {(parsed.body || !parsed.quote) && (
+              <p
+                className={cn(
+                  compact ? 'text-13' : 'text-14',
+                  'leading-relaxed whitespace-pre-wrap break-words',
+                )}
+              >
+                {parsed.quote ? parsed.body : displayContent}
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {(hasContent || onUndo || relativeTime) && (
         <div

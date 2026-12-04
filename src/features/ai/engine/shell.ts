@@ -13,7 +13,7 @@ export interface PendingPromptData {
     name: string;
     size?: number;
     type?: string;
-    sourceType?: 'library' | 'upload' | 'paper';
+    sourceType?: 'library' | 'upload' | 'paper' | 'image';
     hasPdf?: boolean;
     itemId?: string;
     fileId?: string;

@@ -45,6 +45,11 @@ export interface PaperTurnContext {
   pageNumber?: number;
 }
 
+export interface ImageAttachmentPayload {
+  name: string;
+  data_url: string;
+}
+
 export interface TurnContext {
   mode?: TurnMode;
   spaceId?: string | null;
@@ -52,6 +57,7 @@ export interface TurnContext {
   documentIds?: string[];
   attachedSources?: AttachedSourcePayload[];
   attachments?: MessageAttachment[];
+  images?: ImageAttachmentPayload[];
   webSearchSites?: string[] | null;
   searchMode?: SearchMode | null;
   intentHint?: string | null;

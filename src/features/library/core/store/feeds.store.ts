@@ -374,13 +374,22 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     try {
       await FeedsService.markFeedAllRead(feedId);
     } catch {
-      // Fall through to item-by-item fallback
+      // Fall through to local read state sync
     }
-    const res = await FeedsService.getItems(feedId);
-    const items = (res?.data as Array<{ id?: string; guid?: string; url?: string }>) || [];
-    const itemIds = items.map((it) => it.id || it.guid || it.url).filter(Boolean) as string[];
-    if (itemIds.length > 0) get().markAllEntriesAsRead(itemIds);
-    else get().markAllEntriesAsRead();
+    try {
+      const res = await FeedsService.getItems(feedId);
+      const items = (res?.data as Array<{ id?: string; guid?: string; url?: string }>) || [];
+      const itemIds = items.map((it) => it.id || it.guid || it.url).filter(Boolean) as string[];
+      if (itemIds.length > 0) {
+        const next = new Set(get().readEntryIds);
+        for (const id of itemIds) next.add(id);
+        saveFeedReadEntryIdsToStorage(next);
+        multiTabBus.publish({ type: 'FEEDS_READ_IDS_SYNC' });
+        set({ readEntryIds: next });
+      }
+    } catch {
+      // Ignore item fetch failure after server already marked feed read
+    }
   },
 
   isEntryRead: (entryId: string) => get().readEntryIds.has(entryId),

@@ -168,6 +168,13 @@ export function FeedViewContent({
           url: activeFeed.url,
           forceRefresh: true,
         });
+        useFeedsStore.setState((state) => ({
+          feeds: state.feeds.map((f) =>
+            f.id === activeFeed.id
+              ? { ...f, lastRefreshed: new Date().toISOString() }
+              : f,
+          ),
+        }));
       } catch {
         // Mutation error state is captured by useFetchFeed
       }

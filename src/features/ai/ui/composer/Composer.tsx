@@ -294,7 +294,7 @@ export function Composer({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         className={cn(
-          'relative flex flex-col rounded-lg border border-border bg-background transition-colors focus-within:border-ai focus-within:ring-1 focus-within:ring-ai',
+          'relative flex flex-col rounded-lg border border-border bg-background transition-colors focus-within:border-ai/50 focus-within:ring-1 focus-within:ring-ai/15',
           compact ? 'px-3 py-2.5' : 'p-3 sm:p-3.5',
           isDragging && 'border-ai/70 ring-2 ring-ai/20 bg-muted/30',
         )}
@@ -345,13 +345,16 @@ export function Composer({
 
         {/* Quoted Passage Chip */}
         {quotedPassage && (
-          <div className="flex items-start justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-md bg-muted/60 border border-border text-11">
-            <div className="flex flex-col min-w-0 flex-1 border-l border-border pl-2">
-              <span className="text-11 text-muted-foreground font-medium truncate">
-                {quotedPassage.label || 'Selected passage'}
-                {quotedPassage.pageNumber ? ` • p. ${quotedPassage.pageNumber}` : ''}
-              </span>
-              <p className="text-11 text-foreground line-clamp-2 italic leading-snug mt-0.5 select-text">
+          <div className="flex items-start justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-md bg-muted/40 text-11">
+            <div className="flex flex-col min-w-0 flex-1 border-l-2 border-ai/50 pl-2">
+              {(quotedPassage.label || quotedPassage.pageNumber) && (
+                <span className="text-11 text-muted-foreground font-medium truncate">
+                  {quotedPassage.label
+                    ? `${quotedPassage.label}${quotedPassage.pageNumber ? ` · p. ${quotedPassage.pageNumber}` : ''}`
+                    : `p. ${quotedPassage.pageNumber}`}
+                </span>
+              )}
+              <p className="text-11 text-foreground/90 line-clamp-2 italic leading-snug mt-0.5 select-text">
                 &ldquo;{quotedPassage.text}&rdquo;
               </p>
             </div>

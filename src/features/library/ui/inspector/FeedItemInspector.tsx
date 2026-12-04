@@ -149,14 +149,16 @@ export function FeedItemInspector({
             type="button"
             variant={isSaved ? 'secondary' : 'default'}
             size="sm"
-            disabled={isSaving}
+            disabled={isSaving || isSaved}
             onClick={() => {
               if (!isSaved) onSave?.(entry);
             }}
             className={cn(
-              'h-8 text-12 font-medium flex-1 cursor-pointer transition-colors shadow-none gap-2',
-              collections.length > 0 ? 'rounded-l-md rounded-r-none' : 'rounded-md',
-              isSaved && 'bg-muted/70 text-foreground border border-border hover:bg-muted'
+              'h-8 text-12 font-medium flex-1 transition-colors shadow-none gap-2',
+              !isSaved && collections.length > 0 ? 'rounded-l-md rounded-r-none' : 'rounded-md',
+              isSaved
+                ? 'bg-muted/70 text-foreground border border-border cursor-default opacity-100'
+                : 'cursor-pointer',
             )}
           >
             {isSaving ? (
@@ -220,7 +222,7 @@ export function FeedItemInspector({
                       className="h-7.5 px-2 text-12 font-medium cursor-pointer rounded hover:bg-muted"
                     >
                       <BookPlus className="size-3.5 mr-2 text-muted-foreground" />
-                      <span>My Library (Root)</span>
+                      <span>My Library</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="my-1" />
                   </>

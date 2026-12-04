@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Check, History, SquarePen, X } from 'lucide-react';
 import {
   CompanionHistory,
   CompanionMessages,
@@ -16,7 +15,6 @@ import {
   useTurnContext,
   useUndoToMessage,
   type ContextTab,
-  type EditorPatchItem,
   type MessageCodeActions,
   type SourceEntry,
   type SourceType,
@@ -33,16 +31,13 @@ import {
 } from '@/features/editor/domain/latex/latex-structure';
 import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/components/ui/tooltip';
-import {
   editorCommandBus,
-  getActiveEditorEngine,
   usePageStore,
 } from '@/features/editor/core';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
+import { useAiPatchReview } from '../hooks/useAiPatchReview';
+import { AiPendingChangesBar } from './AiPendingChangesBar';
+import { AiTabHeader } from './AiTabHeader';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useAiChatActions } from '../hooks/useAiChatActions';
 
@@ -136,9 +131,6 @@ export default function AiTab() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const [appliedTurnKeys, setAppliedTurnKeys] = useState<Set<string>>(new Set());
-  const [dismissedTurnKeys, setDismissedTurnKeys] = useState<Set<string>>(new Set());
-
   const {
     insertAtCursor,
     replaceSelection,
@@ -148,108 +140,19 @@ export default function AiTab() {
     copyCode,
   } = useAiChatActions({ engine, selectionFileId });
 
-  const latestPatchesTurn = useMemo(() => {
-    for (let i = thread.messages.length - 1; i >= 0; i--) {
-      const msg = thread.messages[i];
-      if (msg.role !== 'assistant') continue;
-
-      for (const part of msg.parts || []) {
-        if (part.type === 'widgets') {
-          for (const w of part.widgets || []) {
-            if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
-              return {
-                turnKey: msg.id,
-                patches: w.patches,
-              };
-            }
-          }
-        }
-      }
-
-      for (const w of msg.widgets || []) {
-        if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
-          return {
-            turnKey: msg.id,
-            patches: w.patches,
-          };
-        }
-      }
-    }
-    return null;
-  }, [thread.messages]);
-
-  const isPendingReview = useMemo(() => {
-    if (
-      !latestPatchesTurn ||
-      appliedTurnKeys.has(latestPatchesTurn.turnKey) ||
-      dismissedTurnKeys.has(latestPatchesTurn.turnKey)
-    ) {
-      return false;
-    }
-    // If all patches' searchText are already absent from the active document, the edit is already applied
-    const activeEngine = engine ?? getActiveEditorEngine();
-    const content = activeEngine?.getContent?.();
-    if (typeof content === 'string' && content.length > 0) {
-      const anyUnapplied = latestPatchesTurn.patches.some((p) => {
-        const needle = p.searchText?.trim();
-        return !needle || content.includes(needle);
-      });
-      if (!anyUnapplied) return false;
-    }
-    return true;
-  }, [latestPatchesTurn, appliedTurnKeys, dismissedTurnKeys, engine]);
-
-  const uniqueFiles = useMemo(() => {
-    if (!latestPatchesTurn) return [];
-    const map = new Map<
-      string,
-      { filePath: string; count: number; firstPatch: EditorPatchItem }
-    >();
-    for (const patch of latestPatchesTurn.patches) {
-      const existing = map.get(patch.filePath);
-      if (!existing) {
-        map.set(patch.filePath, {
-          filePath: patch.filePath,
-          count: 1,
-          firstPatch: patch,
-        });
-      } else {
-        existing.count += 1;
-      }
-    }
-    return Array.from(map.values());
-  }, [latestPatchesTurn]);
-
-  const handleApplyAllFromBar = useCallback(() => {
-    if (!latestPatchesTurn) return;
-    applyAllEditorPatches(latestPatchesTurn.patches);
-    setAppliedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
-    const targetEngine = engine ?? getActiveEditorEngine();
-    targetEngine?.clearDiff?.();
-  }, [latestPatchesTurn, applyAllEditorPatches, engine]);
-
-  const handleDismissBar = useCallback(() => {
-    if (!latestPatchesTurn) return;
-    setDismissedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
-    editorCommandBus.dispatch({ type: 'ai:reject-diff' });
-    const targetEngine = engine ?? getActiveEditorEngine();
-    targetEngine?.clearDiff?.();
-  }, [latestPatchesTurn, engine]);
-
-  useEffect(() => {
-    if (!latestPatchesTurn) return;
-    const turnKey = latestPatchesTurn.turnKey;
-    const unsubAccept = editorCommandBus.subscribe('ai:accept-diff', () => {
-      setAppliedTurnKeys((prev) => (prev.has(turnKey) ? prev : new Set(prev).add(turnKey)));
-    });
-    const unsubReject = editorCommandBus.subscribe('ai:reject-diff', () => {
-      setDismissedTurnKeys((prev) => (prev.has(turnKey) ? prev : new Set(prev).add(turnKey)));
-    });
-    return () => {
-      unsubAccept();
-      unsubReject();
-    };
-  }, [latestPatchesTurn]);
+  const {
+    latestPatchesTurn,
+    isPendingReview,
+    uniqueFiles,
+    handleApplyAllFromBar,
+    handleDismissBar,
+    setAppliedTurnKeys,
+    setDismissedTurnKeys,
+  } = useAiPatchReview({
+    messages: thread.messages,
+    engine,
+    applyAllEditorPatches,
+  });
 
   useEffect(() => {
     return () => {
@@ -606,70 +509,12 @@ export default function AiTab() {
         aria-label="AI Assistant"
         className="flex flex-col h-full min-h-0 select-none overflow-hidden bg-background"
       >
-        {isHistoryView ? (
-          <header className="flex h-10 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => setHistoryView(false)}
-                    className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                    aria-label="Back to chat"
-                  >
-                    <ArrowLeft className="size-4 shrink-0 text-foreground" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={4}>
-                  Back to chat
-                </TooltipContent>
-              </Tooltip>
-              <span className="text-13 font-semibold text-foreground tracking-tight truncate">
-                Chat history
-              </span>
-            </div>
-          </header>
-        ) : (
-          <header className="flex h-10 items-center justify-between px-3 border-b border-border bg-transparent shrink-0 select-none">
-            <span className="text-13 font-semibold text-foreground tracking-tight truncate">
-              AI Assistant
-            </span>
-
-            <div className="flex items-center gap-0.5 shrink-0">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={startNewChat}
-                    className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                    aria-label="New chat"
-                  >
-                    <SquarePen className="size-3.5 shrink-0 text-foreground" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={4}>
-                  New chat
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={toggleHistoryView}
-                    className="relative flex size-7 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ai"
-                    aria-label="Chat history"
-                  >
-                    <History className="size-3.5 shrink-0 text-foreground" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={4}>
-                  Chat history
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          </header>
-        )}
+        <AiTabHeader
+          isHistoryView={isHistoryView}
+          onBackToChat={() => setHistoryView(false)}
+          onStartNewChat={startNewChat}
+          onToggleHistoryView={toggleHistoryView}
+        />
 
         {isHistoryView ? (
           <CompanionHistory
@@ -700,57 +545,12 @@ export default function AiTab() {
             />
 
             {isPendingReview && latestPatchesTurn && (
-              <div
-                role="region"
-                aria-label="Pending file changes"
-                className="mx-3 mb-1 px-2.5 py-1.5 rounded-md border border-border bg-card flex items-center justify-between gap-2 text-xs select-none shrink-0"
-              >
-                <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-                  <span className="font-medium text-foreground/80 shrink-0 text-11">
-                    Changes:
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {uniqueFiles.map((file) => (
-                      <button
-                        key={file.filePath}
-                        type="button"
-                        onClick={() => reviewEditorPatch(file.firstPatch)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background border border-border text-foreground hover:border-foreground/30 hover:bg-muted/60 transition-colors cursor-pointer font-mono text-11"
-                        title={`Review diff in ${file.filePath}`}
-                      >
-                        <span className="truncate max-w-[130px]">{file.filePath}</span>
-                        {file.count > 1 && (
-                          <span className="text-10 text-muted-foreground font-sans">
-                            ({file.count})
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleDismissBar}
-                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                    title="Dismiss changes"
-                    aria-label="Dismiss changes"
-                  >
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleApplyAllFromBar}
-                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                    title="Apply all changes"
-                    aria-label="Apply all changes"
-                  >
-                    <Check className="size-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
+              <AiPendingChangesBar
+                uniqueFiles={uniqueFiles}
+                onReviewPatch={reviewEditorPatch}
+                onDismiss={handleDismissBar}
+                onApplyAll={handleApplyAllFromBar}
+              />
             )}
 
             {activeClarification && (

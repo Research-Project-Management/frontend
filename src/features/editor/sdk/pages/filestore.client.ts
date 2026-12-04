@@ -16,16 +16,16 @@ import {
 } from './base';
 import { structure } from './structure.client';
 import { normalizeVirtualPath, parseVirtualFolderId } from '@/features/editor/domain/document/document-naming';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+import { getSdkPageScopeState } from './scope-port';
 import type { FileMetadataDto, ImportFromProjectPayload } from './types/structure.types';
 import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
 
 export type { FileMetadataDto, ImportFromProjectPayload };
 
 function getStoreContext(): { spaceId?: string; rootPageId?: string } {
-  const pageState = typeof usePageStore?.getState === 'function' ? usePageStore.getState() : undefined;
+  const pageState = getSdkPageScopeState();
   return {
-    spaceId: pageState?.spaceId,
+    spaceId: pageState?.spaceId || undefined,
     rootPageId: pageState?.rootPageId || pageState?.parentPageId || undefined,
   };
 }
@@ -112,7 +112,7 @@ export const filestore = {
   ): Promise<EditorStorageItem> => {
     const targetPageId = pageId || projectId || '';
     const storeSpaceId =
-      typeof usePageStore?.getState === 'function' ? usePageStore.getState().spaceId?.trim() : '';
+      getSdkPageScopeState()?.spaceId?.trim() || '';
     const resolvedSpaceId = projectId?.trim() || storeSpaceId || '';
     let effectiveName = file.name;
     if (parentId && !file.name.includes('/')) {

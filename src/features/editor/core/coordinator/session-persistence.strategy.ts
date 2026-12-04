@@ -265,6 +265,7 @@ export async function handleSaveConflictOrError(
   return false;
 }
 
+const MAX_PENDING_REALTIME_FLUSHES = 200;
 const pendingRealtimeFlushVersions = new Map<string, number>();
 
 export function clearPendingRealtimeFlushVersion(docId?: string): void {
@@ -279,6 +280,13 @@ export function flushViaRealtimeYjsStrategy(
 ): boolean {
   if (host.isDocDeleted?.(fileId)) return true;
   flushYjsProvider(host.resolveEffectiveProjectId(projectId), fileId);
+  if (
+    !pendingRealtimeFlushVersions.has(fileId) &&
+    pendingRealtimeFlushVersions.size >= MAX_PENDING_REALTIME_FLUSHES
+  ) {
+    const oldestKey = pendingRealtimeFlushVersions.keys().next().value;
+    if (oldestKey !== undefined) pendingRealtimeFlushVersions.delete(oldestKey);
+  }
   pendingRealtimeFlushVersions.set(fileId, lruDocumentCache.getContentVersion(fileId) || 0);
   host.transitionFsm(fileId, { type: 'SAVE_START' });
   return true;

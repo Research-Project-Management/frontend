@@ -12,7 +12,7 @@ import {
 } from '@/shared/lib/api';
 import { PAGES_API_BASE, buildFilestoreStreamUrl } from './base';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+import { getSdkPageScopeState } from './scope-port';
 import type {
   StructureNodeDto,
   ProjectOutlineResponseDto,
@@ -33,7 +33,7 @@ export function mapStructureNodesToStorageItems(
   targetId: string,
 ): EditorStorageItem[] {
   if (!Array.isArray(nodes)) return [];
-  const pageState = typeof usePageStore?.getState === 'function' ? usePageStore.getState() : undefined;
+  const pageState = getSdkPageScopeState();
   const storeContext = {
     spaceId: pageState?.spaceId,
     rootPageId: pageState?.rootPageId || pageState?.parentPageId || undefined,
@@ -67,7 +67,10 @@ export function mapStructureNodesToStorageItems(
               resolvedSpaceId || targetId,
               n.fileId || n.id,
               n.pageId || undefined,
-              storeContext,
+              {
+                spaceId: storeContext.spaceId || undefined,
+                rootPageId: storeContext.rootPageId,
+              },
             ),
           }
         : {}),

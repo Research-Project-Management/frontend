@@ -13,8 +13,8 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
 import { editorBootstrapQuery } from '@/features/editor/core/queries/document.queries';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
-import { sessionCoordinator } from '../coordinator/session.coordinator';
-import { usePageStore } from '../store/editor.store';
+import { sessionCoordinator } from '../core/coordinator/session.coordinator';
+import { usePageStore } from '../core/store/editor.store';
 import { resetEditorWorkspace } from '@/features/editor/editor-workspace-lifecycle';
 import EditorSkeleton from './EditorSkeleton';
 

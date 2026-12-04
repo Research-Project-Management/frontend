@@ -6,7 +6,7 @@ import {
   createCodeMirrorPreset,
   reconfigureVisualMode,
   createVisualModeExtensions,
-} from '@/features/editor/core/engine/codemirror/codemirror-preset';
+} from '@/features/editor/shell/surface/codemirror-preset';
 import {
   findMatchingBrace,
   latexVisualHeadings,

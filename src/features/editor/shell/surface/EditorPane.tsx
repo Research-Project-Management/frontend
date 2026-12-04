@@ -28,7 +28,7 @@ import { cn } from '@/shared/lib/utils';
 import dynamic from 'next/dynamic';
 import Tabs from './EditorTabs';
 import { CodeMirrorView } from './CodeMirrorView';
-import { getFileIcon } from './file-icon';
+import { getFileIcon } from '@/features/editor/core/surface/file-icon';
 
 const ImagePanel = dynamic(
   () => import('./ImagePanel').then((m) => m.ImagePanel),

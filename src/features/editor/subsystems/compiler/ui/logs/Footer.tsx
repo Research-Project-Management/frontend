@@ -32,10 +32,10 @@ export function CompilerLogsFooter({
           type="button"
           onClick={onClearCacheAndCompile}
           className="h-7 px-2.5 rounded-md hover:bg-muted text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border relative after:absolute after:-inset-1 after:content-['']"
-          title="Clear cached build files and recompile"
+          title="Clear cached build files"
         >
           <Trash2 className="size-3.5 shrink-0 text-foreground" />
-          <span>Clear cache &amp; recompile</span>
+          <span>Clear cache</span>
         </button>
       </div>
 

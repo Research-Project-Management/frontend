@@ -22,7 +22,7 @@ import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
-import { useCompileStore } from '@/features/editor/subsystems/compiler';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 
 export function PenIcon({ className }: { className?: string }) {
   return (

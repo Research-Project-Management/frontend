@@ -19,9 +19,9 @@
 
 import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { editorCommandBus } from '../bus/command-bus';
-import { useWorkspaceStore } from '../store/workspace.store';
-import { useSettingsStore } from '../store/settings.store';
+import { editorCommandBus } from '../core/bus/command-bus';
+import { useWorkspaceStore } from '../core/store/workspace.store';
+import { useSettingsStore } from '../core/store/settings.store';
 import { ResizeHandle } from './ResizeHandle';
 import {
   MEDIA_QUERY_TABLET,

@@ -17,7 +17,7 @@ import type * as Y from 'yjs';
 import {
   reconfigureEditorCompartments,
   type EditorRuntimeConfig,
-} from '@/features/editor/core/engine/codemirror/codemirror-preset';
+} from './codemirror-preset';
 import {
   YjsCodeMirrorAdapter,
   type YjsCollabOptions,
@@ -64,7 +64,7 @@ import {
   type BuildEditorStateOptions,
   type PendingContentSyncHandle,
 } from './codemirror-state-factory';
-import { attachCodeMirrorBusListeners } from '../hooks/useCodeMirrorBusSync';
+import { attachCodeMirrorBusListeners } from './useCodeMirrorBusSync';
 
 export { buildEditorState, type BuildEditorStateOptions };
 
@@ -108,7 +108,6 @@ export function CodeMirrorView({
   const currentFileIdRef = useRef<string>(fileId);
   const currentFilePathRef = useRef<string>(filePath);
   const isSecondaryRef = useRef<boolean>(isSecondary);
-  isSecondaryRef.current = isSecondary;
 
   const {
     keybinding,
@@ -153,15 +152,19 @@ export function CodeMirrorView({
   useReviewSync(fileId, activeEditorView);
 
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
   const yTextRef = useRef(yText);
-  yTextRef.current = yText;
   const isRealtimeConnectedRef = useRef(isRealtimeConnected);
-  isRealtimeConnectedRef.current = isRealtimeConnected;
   const onCursorChangeRef = useRef(onCursorChange);
-  onCursorChangeRef.current = onCursorChange;
   const isActiveRef = useRef(isActive);
-  isActiveRef.current = isActive;
+
+  React.useLayoutEffect(() => {
+    isSecondaryRef.current = isSecondary;
+    onChangeRef.current = onChange;
+    yTextRef.current = yText;
+    isRealtimeConnectedRef.current = isRealtimeConnected;
+    onCursorChangeRef.current = onCursorChange;
+    isActiveRef.current = isActive;
+  });
 
   const syncErrorLens = useCallback(
     (
@@ -477,11 +480,14 @@ export function CodeMirrorView({
     if (currentFileIdRef.current !== fileId) return;
     if (yText && yText.length > 0) return;
     if (yTextRef.current) {
-      seedEmptyYTextOnce(yTextRef.current, value);
+      const provider = fileId ? getActiveYjsProvider(fileId, projectId) : null;
+      if (!provider || provider.isSynced) {
+        seedEmptyYTextOnce(yTextRef.current, value);
+      }
       return;
     }
     applyExternalDiffToView(viewRef.current, value);
-  }, [value, fileId, yText]);
+  }, [value, fileId, projectId, yText]);
 
   // ── 0ms Batched Dynamic Compartment Reconfiguration Seam (No View Re-mount) ──
   useEffect(() => {
@@ -522,8 +528,17 @@ export function CodeMirrorView({
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    reconfigureYjsBindingInView(view, boundYTextRef, yText ?? null, awareness, collabAdapter);
-  }, [yText, awareness, collabAdapter]);
+    const provider = fileId ? getActiveYjsProvider(fileId, projectId) : null;
+    const canSeedEmptyYText = !provider || provider.isSynced;
+    reconfigureYjsBindingInView(
+      view,
+      boundYTextRef,
+      yText ?? null,
+      awareness,
+      collabAdapter,
+      canSeedEmptyYText,
+    );
+  }, [yText, awareness, collabAdapter, fileId, projectId]);
 
   useEffect(() => {
     if (!activeEditorView || !fileId) return;

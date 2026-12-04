@@ -43,15 +43,15 @@ import { createInlineDiffExtension } from '@/features/editor/core/engine/extensi
 import { createLatexFoldExtension } from '@/features/editor/core/engine/extensions/latex-folding';
 import { createSpellingExtension } from '@/features/editor/subsystems/spelling';
 import { createSelectionGutterActionsExtension } from '@/features/editor/core/engine/extensions/selection-gutter-actions';
-import { getThemeExtension } from './editor-themes';
+import { getThemeExtension } from '@/features/editor/core/engine/codemirror/editor-themes';
 import {
   editorBaseTheme,
   createTypographyExtension,
   createFoldGutter,
   createConfiguredLineNumbers,
   createVisualModeExtensions,
-} from './codemirror-base-theme';
-import { latexFormattingKeymap } from './latex-formatting.commands';
+} from '@/features/editor/core/engine/codemirror/codemirror-base-theme';
+import { latexFormattingKeymap } from '@/features/editor/core/engine/codemirror/latex-formatting.commands';
 
 export { createVisualModeExtensions };
 

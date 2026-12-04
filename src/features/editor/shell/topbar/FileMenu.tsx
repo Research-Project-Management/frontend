@@ -11,7 +11,7 @@ import { useParams } from 'next/navigation';
 import { MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, MenubarSub, MenubarSubTrigger, MenubarSubContent, MenubarSeparator } from '@/shared/components/ui/menubar';
 import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
-import { useCompileStore } from '@/features/editor/subsystems/compiler';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useWorkspaceStore } from '@/features/editor/core/store/workspace.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';

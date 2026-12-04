@@ -12,7 +12,7 @@ import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import { Awareness, removeAwarenessStates } from 'y-protocols/awareness';
 import type { Socket } from 'socket.io-client';
-import type { IEditorCommandBus } from '@/features/editor/core/bus/command-bus.port';
+import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/command-bus.port';
 import { getAuthorColor } from '@/features/editor/domain/collaboration/author-display';
 import { shouldRenderRemoteCursor } from '@/features/editor/domain/collaboration/presence-aggregation';
 import type { CollaborationPresence } from '../pages/types';

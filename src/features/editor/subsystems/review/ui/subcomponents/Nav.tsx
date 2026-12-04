@@ -25,7 +25,7 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { SidebarPanelHeader } from '@/features/editor/core/shell/SidebarPanelHeader';
+import { SidebarPanelHeader } from '@/features/editor/core/surface/SidebarPanelHeader';
 import { MentionRenderer, ResolvedCommentsIcon } from './Badges';
 
 // ── Review Header ───────────────────────────────────────────────────────────

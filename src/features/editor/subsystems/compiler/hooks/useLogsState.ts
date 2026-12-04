@@ -8,7 +8,6 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { toast } from 'sonner';
 import { logger } from '@/shared/lib/logger';
 import {
   resolveProjectFileByLogPath,
@@ -26,12 +25,8 @@ import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import {
-  fetchArtifactBlob,
-  listAuxFiles,
-  suggestLatexFix,
-} from '@/features/editor/sdk/pages.service';
-import { type AuxFileItem } from '@/features/editor/sdk/pages/types';
+import { suggestLatexFix } from '@/features/editor/sdk/pages.service';
+import { useLogArtifacts } from './useLogArtifacts';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import type {
   LogEntry,
@@ -165,97 +160,23 @@ export function useCompilerLogsState({
     projectId: scratchTargetId ?? undefined,
   });
 
-  const [auxFiles, setAuxFiles] = useState<AuxFileItem[]>([]);
   const isCompileActive =
     compileStatus === 'compiling' ||
     compileStatus === 'flushing' ||
     compileStatus === 'syncing';
 
-  useEffect(() => {
-    if (!scratchTargetId) {
-      setAuxFiles([]);
-      return;
-    }
-    if (isCompileActive) {
-      return;
-    }
-    let isMounted = true;
-    listAuxFiles(scratchTargetId)
-      .then((files) => {
-        if (isMounted) setAuxFiles(files);
-      })
-      .catch((err) => {
-        if (isMounted) {
-          logger.warn('[CompilerLogs] Failed to fetch auxiliary files list', { error: err });
-          setAuxFiles([]);
-        }
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, [scratchTargetId, isCompileActive, compileReport, lastCompiledAt]);
-
-  const outputFiles = useMemo(() => {
-    return auxFiles.map((f) => f.name);
-  }, [auxFiles]);
-
-  const handleDownloadRawLog = useCallback(() => {
-    if (!log || !log.trim()) {
-      toast.info('No compilation logs available to download', { id: 'download-raw-log' });
-      return;
-    }
-    const blob = new Blob([log], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'output.log';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, [log]);
-
-  const handleDownloadFullRawLog = useCallback(() => {
-    const artifactUrl = compileReport?.logMeta?.logArtifactUrl;
-    if (artifactUrl) {
-      void fetchArtifactBlob(artifactUrl).then((fetched) => {
-        if (fetched) {
-          const a = document.createElement('a');
-          a.href = fetched.url;
-          a.download = 'output.log';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(fetched.url);
-        } else {
-          handleDownloadRawLog();
-        }
-      });
-      return;
-    }
-    if (compileReport?.logMeta?.truncated && scratchTargetId) {
-      downloadFile('output.log');
-      return;
-    }
-    handleDownloadRawLog();
-  }, [
-    compileReport?.logMeta?.logArtifactUrl,
-    compileReport?.logMeta?.truncated,
+  const {
+    outputFiles,
+    handleDownloadFullRawLog,
+    handleDownloadOutputFile,
+  } = useLogArtifacts({
     scratchTargetId,
+    isCompileActive,
+    compileReport,
+    lastCompiledAt,
+    log: log ?? '',
     downloadFile,
-    handleDownloadRawLog,
-  ]);
-
-  const handleDownloadOutputFile = useCallback(
-    (fileName: string) => {
-      if (fileName === 'output.log' && log && log.trim()) {
-        handleDownloadRawLog();
-      } else {
-        downloadFile(fileName);
-      }
-    },
-    [downloadFile, handleDownloadRawLog, log],
-  );
+  });
 
   const [fixState, setFixState] = useState<
     Record<string, { loading: boolean; result?: AiErrorFixResult; proposed?: boolean; applied?: boolean }>

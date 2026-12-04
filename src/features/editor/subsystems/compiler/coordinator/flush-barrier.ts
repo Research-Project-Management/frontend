@@ -66,10 +66,7 @@ export async function executeFlushBarrier(
   // 3. Await remote autosave with bounded barrier timeout so normal network flushes finish before compileLatex
   let timedOut = false;
   const flushPromise = sessionCoordinator.flushAllPending().catch(() => null);
-  const hasWork =
-    typeof sessionCoordinator.hasDirtyDocuments === 'function'
-      ? sessionCoordinator.hasDirtyDocuments()
-      : true;
+  const hasWork = sessionCoordinator.hasDirtyDocuments();
   if (hasWork && timeoutMs > 0) {
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {

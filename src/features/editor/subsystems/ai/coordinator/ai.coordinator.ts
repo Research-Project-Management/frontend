@@ -52,12 +52,20 @@ function makeDiffId(prefix = 'diff'): string {
 export class AiCoordinator {
   private initialized = false;
   private readonly pendingStore = new PendingPatchStore();
+  private readonly disposers: Array<() => void> = [];
 
   constructor() {
     this.initCommandSubscriptions();
-    subscribeEditorEngineChanges(() => {
+    const unsubEngine = subscribeEditorEngineChanges(() => {
       this.drainMountedAutoApplyPatches();
     });
+    if (typeof unsubEngine === 'function') this.disposers.push(unsubEngine);
+  }
+
+  public dispose(): void {
+    while (this.disposers.length > 0) {
+      this.disposers.pop()?.();
+    }
   }
 
   private resolveKnownPathForFileId(fileId: string, explicitPath?: string): string {

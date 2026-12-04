@@ -19,8 +19,8 @@ import dynamic from 'next/dynamic';
 import { Settings, X } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { useSettingsStore } from '../store/settings.store';
-import { useWorkspaceStore } from '../store/workspace.store';
+import { useSettingsStore } from '../core/store/settings.store';
+import { useWorkspaceStore } from '../core/store/workspace.store';
 import { PRIMARY_ACTIVITIES } from './ActivityBar';
 import { FilesTab } from '@/features/editor/subsystems/explorer';
 

@@ -42,11 +42,11 @@ import LayoutSwitcher from './topbar/LayoutSwitcher';
 import ProjectTitleDropdown from './topbar/ProjectTitleDropdown';
 import CollaboratorAvatarStack from './topbar/CollaboratorAvatarStack';
 
-import { editorCommandBus } from '../bus/command-bus';
-import { buildBackToPagesHref } from '../coordinator/editor-scope';
-import { sessionCoordinator } from '../coordinator/session.coordinator';
-import { useSettingsStore } from '../store/settings.store';
-import { useWorkspaceStore } from '../store/workspace.store';
+import { editorCommandBus } from '../core/bus/command-bus';
+import { buildBackToPagesHref } from '../core/coordinator/editor-scope';
+import { sessionCoordinator } from '../core/coordinator/session.coordinator';
+import { useSettingsStore } from '../core/store/settings.store';
+import { useWorkspaceStore } from '../core/store/workspace.store';
 
 export function Topbar() {
   const params = useParams<{ projectId?: string; pageId?: string }>();

@@ -78,19 +78,31 @@ export class SessionCoordinator {
   private readonly realtimeConnected = new Map<string, boolean>();
   private readonly conflicts = new DocumentConflictCoordinator();
   private readonly deletedDocTombstones = new DeletedDocTombstoneRegistry();
+  private readonly disposers: Array<() => void> = [];
 
   constructor(options: DocumentSessionOptions = {}) {
     this.options = options;
     this.customPersistenceAdapter = options.persistenceAdapter;
-    visibilityCoordinator.registerFlushHandler(async () => {
+    const unregVisibility = visibilityCoordinator.registerFlushHandler(async () => {
       await this.flushAllPending();
     });
-    editorCommandBus.subscribe('document:content-updated', (cmd) =>
-      this.handleRemoteContentUpdated(cmd.docId, cmd.content),
+    if (typeof unregVisibility === 'function') this.disposers.push(unregVisibility);
+    this.disposers.push(
+      editorCommandBus.subscribe('document:content-updated', (cmd) =>
+        this.handleRemoteContentUpdated(cmd.docId, cmd.content),
+      ),
     );
-    editorCommandBus.subscribe('document:persisted', (cmd) =>
-      handleDocumentPersisted(this.createPersistenceHost(), cmd),
+    this.disposers.push(
+      editorCommandBus.subscribe('document:persisted', (cmd) =>
+        handleDocumentPersisted(this.createPersistenceHost(), cmd),
+      ),
     );
+  }
+
+  public dispose(): void {
+    while (this.disposers.length > 0) {
+      this.disposers.pop()?.();
+    }
   }
 
   private get persistenceAdapter(): DocumentPersistencePort {

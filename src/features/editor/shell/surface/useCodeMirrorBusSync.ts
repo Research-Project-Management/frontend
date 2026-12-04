@@ -30,7 +30,7 @@ import {
   applyDiffToYText,
   applyExternalDiffToView,
   flushViewState,
-} from '../surface/codemirror-state-factory';
+} from './codemirror-state-factory';
 
 export interface AttachCodeMirrorBusListenersOptions {
   view: EditorView;

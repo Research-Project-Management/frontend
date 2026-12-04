@@ -49,7 +49,7 @@ import { Input } from '@/shared/components/ui/input';
 
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
-import { useCompileStore } from '@/features/editor/subsystems/compiler';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useProject } from '@/features/projects/shell/hooks/use-project';
 

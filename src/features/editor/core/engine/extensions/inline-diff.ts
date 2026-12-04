@@ -98,6 +98,7 @@ class InlineDiffWidget extends WidgetType {
     acceptBtn.type = 'button';
     acceptBtn.className = 'cm-diff-btn cm-diff-btn-accept';
     acceptBtn.setAttribute('aria-label', 'Accept suggestion (Tab or Cmd+Enter)');
+    acceptBtn.title = 'Accept suggestion (Tab or Cmd+Enter)';
     acceptBtn.textContent = 'Accept [Tab]';
     acceptBtn.onclick = (e) => {
       e.preventDefault();
@@ -109,6 +110,7 @@ class InlineDiffWidget extends WidgetType {
     rejectBtn.type = 'button';
     rejectBtn.className = 'cm-diff-btn cm-diff-btn-reject';
     rejectBtn.setAttribute('aria-label', 'Reject suggestion (Esc)');
+    rejectBtn.title = 'Reject suggestion (Esc)';
     rejectBtn.textContent = 'Reject [Esc]';
     rejectBtn.onclick = (e) => {
       e.preventDefault();

@@ -14,12 +14,46 @@ import {
 
 export type { KeybindingScope, ShortcutDefinition };
 
+interface ParsedShortcut {
+  readonly shortcut: ShortcutDefinition;
+  readonly targetKey: string;
+  readonly needsMod: boolean;
+  readonly needsCtrl: boolean;
+  readonly needsShift: boolean;
+  readonly needsAlt: boolean;
+}
+
+function parseShortcut(shortcut: ShortcutDefinition): ParsedShortcut {
+  const parts = shortcut.key.split('-');
+  const targetKey = parts[parts.length - 1].toLowerCase();
+  return {
+    shortcut,
+    targetKey,
+    needsMod: parts.includes('Mod'),
+    needsCtrl: parts.includes('Ctrl'),
+    needsShift: parts.includes('Shift'),
+    needsAlt: parts.includes('Alt'),
+  };
+}
+
 export class KeybindingCoordinator {
-  private shortcuts: ShortcutDefinition[] = [];
+  private shortcutsByKey = new Map<string, ParsedShortcut[]>();
   private initialized = false;
 
   constructor() {
-    this.shortcuts = createDefaultShortcuts(() => this.isEditorFocused());
+    for (const shortcut of createDefaultShortcuts(() => this.isEditorFocused())) {
+      this.indexShortcut(shortcut);
+    }
+  }
+
+  private indexShortcut(shortcut: ShortcutDefinition): void {
+    const parsed = parseShortcut(shortcut);
+    const bucket = this.shortcutsByKey.get(parsed.targetKey);
+    if (bucket) {
+      bucket.push(parsed);
+    } else {
+      this.shortcutsByKey.set(parsed.targetKey, [parsed]);
+    }
   }
 
   public init(): () => void {
@@ -40,9 +74,22 @@ export class KeybindingCoordinator {
   }
 
   public register(shortcut: ShortcutDefinition): () => void {
-    this.shortcuts.push(shortcut);
+    const parsed = parseShortcut(shortcut);
+    const bucket = this.shortcutsByKey.get(parsed.targetKey);
+    if (bucket) {
+      bucket.push(parsed);
+    } else {
+      this.shortcutsByKey.set(parsed.targetKey, [parsed]);
+    }
     return () => {
-      this.shortcuts = this.shortcuts.filter((s) => s.id !== shortcut.id);
+      const current = this.shortcutsByKey.get(parsed.targetKey);
+      if (!current) return;
+      const next = current.filter((item) => item.shortcut.id !== shortcut.id);
+      if (next.length > 0) {
+        this.shortcutsByKey.set(parsed.targetKey, next);
+      } else {
+        this.shortcutsByKey.delete(parsed.targetKey);
+      }
     };
   }
 
@@ -58,19 +105,23 @@ export class KeybindingCoordinator {
 
   private handleGlobalKeyDown(e: KeyboardEvent): void {
     if (e.isComposing || e.keyCode === 229) return;
+    const keyLower = e.key.toLowerCase();
+    const candidates = this.shortcutsByKey.get(keyLower);
+    if (!candidates || candidates.length === 0) return;
+
     const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
     const inFormInput = this.isFormInputElement(activeEl);
     const mod = isPrimaryModKey(e);
     const ctrl = e.ctrlKey;
     const shift = e.shiftKey;
     const alt = e.altKey;
-    const keyLower = e.key.toLowerCase();
 
-    for (const shortcut of this.shortcuts) {
+    for (const parsed of candidates) {
+      const { shortcut } = parsed;
       if (inFormInput && (!shortcut.scope || shortcut.scope === 'any') && keyLower !== 'escape') {
         continue;
       }
-      if (this.matchesKey(shortcut.key, keyLower, mod, ctrl, shift, alt, e.key)) {
+      if (this.matchesParsed(parsed, mod, ctrl, shift, alt)) {
         if (this.isScopeActive(shortcut.scope)) {
           shortcut.handler(e);
           return;
@@ -79,35 +130,21 @@ export class KeybindingCoordinator {
     }
   }
 
-  private matchesKey(
-    pattern: string,
-    keyLower: string,
+  private matchesParsed(
+    parsed: ParsedShortcut,
     mod: boolean,
     ctrl: boolean,
     shift: boolean,
     alt: boolean,
-    rawKey: string,
   ): boolean {
-    const parts = pattern.split('-');
-    const targetKey = parts[parts.length - 1].toLowerCase();
-    const needsMod = parts.includes('Mod');
-    const needsCtrl = parts.includes('Ctrl');
-    const needsShift = parts.includes('Shift');
-    const needsAlt = parts.includes('Alt');
-
-    if (needsCtrl) {
+    if (parsed.needsCtrl) {
       if (!ctrl) return false;
-    } else if (needsMod !== mod) {
+    } else if (parsed.needsMod !== mod) {
       return false;
     }
-    if (needsShift !== shift) return false;
-    if (needsAlt !== alt) return false;
-
-    if (targetKey === 'enter' && keyLower === 'enter') return true;
-    if (targetKey === 'pagedown' && (keyLower === 'pagedown' || rawKey === 'PageDown')) return true;
-    if (targetKey === 'pageup' && (keyLower === 'pageup' || rawKey === 'PageUp')) return true;
-    if (targetKey.startsWith('f') && rawKey.toLowerCase() === targetKey) return true;
-    return targetKey === keyLower;
+    if (parsed.needsShift !== shift) return false;
+    if (parsed.needsAlt !== alt) return false;
+    return true;
   }
 
   private isScopeActive(scope?: KeybindingScope): boolean {

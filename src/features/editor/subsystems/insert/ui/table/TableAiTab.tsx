@@ -10,6 +10,10 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Loader2, Upload, X } from 'lucide-react';
 import { aiNotify } from '@/features/ai/engine/notify';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
+import {
+  getWorkspaceEpoch,
+  isWorkspaceEpochCurrent,
+} from '@/features/editor/domain/workspace/workspace-epoch';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -36,6 +40,14 @@ export function TableAiTab({
   const [image, setImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const clearImage = useCallback(() => {
     setImage((prev) => {
@@ -67,6 +79,7 @@ export function TableAiTab({
 
   const handleGenerate = useCallback(async () => {
     if ((!prompt.trim() && !image) || isGenerating) return;
+    const epoch = getWorkspaceEpoch();
     setIsGenerating(true);
     try {
       const scope = resolveEditorScope({ pageId, spaceId });
@@ -75,6 +88,7 @@ export function TableAiTab({
         pageId: scope.rootPageId || undefined,
         image: image?.file ?? null,
       });
+      if (!isMountedRef.current || !isWorkspaceEpochCurrent(epoch)) return;
       const imported = onApplyRaw(output) || onFallbackImport(output);
       if (imported) {
         setPrompt('');
@@ -82,6 +96,7 @@ export function TableAiTab({
         onSuccess();
       }
     } catch (err: unknown) {
+      if (!isMountedRef.current || !isWorkspaceEpochCurrent(epoch)) return;
       aiNotify.error('Table generation failed', err, 'ai-table-gen');
     } finally {
       setIsGenerating(false);

@@ -7,8 +7,32 @@
  * introducing reverse dependencies.
  */
 
+import { toast } from 'sonner';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
+import { resolveEditorScope } from './core/coordinator/editor-scope';
+import { sessionCoordinator } from './core/coordinator/session.coordinator';
 import { workspaceCoordinator } from './core/coordinator/workspace.coordinator';
+import { usePageStore } from './core/store/editor.store';
+import { registerArchiveExportPort } from './sdk/archive/zip-export';
+import { registerRealtimeWorkspaceAccessPort } from './sdk/realtime/inbound-events';
+
+registerArchiveExportPort({
+  resolveScope: (input) => resolveEditorScope(input),
+  syncBeforeServerRead: (spaceId) => sessionCoordinator.syncBeforeServerRead(spaceId),
+});
+
+registerRealtimeWorkspaceAccessPort({
+  getWorkspaceState: () => {
+    const s = usePageStore.getState();
+    return { spaceId: s.spaceId, permissions: s.permissions };
+  },
+  setWorkspacePermissions: (input) => {
+    usePageStore.getState().setWorkspaceContext(input);
+  },
+  notify: (level, message, options) => {
+    toast[level](message, options);
+  },
+});
 import {
   clearVisualFigureBlobCache,
   getVisualFigureBlobCacheSize,
@@ -25,6 +49,7 @@ import { lruDocumentCache } from './domain/document/lru-document-cache';
 import { latexSymbolsIndex } from './domain/latex/latex-symbols-index';
 import { latexDependencyGraph } from './domain/latex/dependency-graph';
 import { warmEditorStatePool } from './domain/workspace/editor-tab-pool.domain';
+import { bumpWorkspaceEpoch } from './domain/workspace/workspace-epoch';
 import {
   getIdleYjsProviderCount,
   getTrackedYjsIdbCount,
@@ -63,6 +88,7 @@ export interface ResetEditorWorkspaceOptions {
  */
 export function resetEditorWorkspace(options: ResetEditorWorkspaceOptions = {}): void {
   const { skipFlush = true, scopeId, wipeOfflineStorage = false } = options;
+  bumpWorkspaceEpoch();
 
   compilerCoordinator.dispose();
   useCompileStore.getState().resetCompiler();

@@ -109,18 +109,45 @@ export function WorkbenchShell({
   }, [layout, setPreviewCollapsed]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const leftSidebarRef = useRef<HTMLElement | null>(null);
+  const editorSectionRef = useRef<HTMLElement | null>(null);
+  const previewSectionRef = useRef<HTMLElement | null>(null);
   const dragStartWidthRef = useRef(sidebarLeftWidth);
+  const pendingLeftWidthRef = useRef<number | null>(null);
+  const centerDragRectRef = useRef<{ left: number; width: number } | null>(null);
+  const pendingSplitRatioRef = useRef<number | null>(null);
 
   const handleLeftSidebarDragStart = useCallback(() => {
-    dragStartWidthRef.current = useWorkspaceStore.getState().sidebarLeftWidth;
+    const currentWidth = useWorkspaceStore.getState().sidebarLeftWidth;
+    dragStartWidthRef.current = currentWidth;
+    pendingLeftWidthRef.current = currentWidth;
   }, []);
 
   const handleLeftSidebarDrag = useCallback(
     (clientX: number, startX: number) => {
-      setSidebarLeftWidth(dragStartWidthRef.current + (clientX - startX));
+      const maxAllowed =
+        typeof window !== 'undefined'
+          ? Math.max(480, Math.round(window.innerWidth * 0.75))
+          : 960;
+      const nextWidth = Math.max(180, Math.min(maxAllowed, Math.round(dragStartWidthRef.current + (clientX - startX))));
+      pendingLeftWidthRef.current = nextWidth;
+      const aside = leftSidebarRef.current;
+      if (aside) {
+        const px = `${nextWidth}px`;
+        aside.style.width = px;
+        aside.style.minWidth = px;
+        aside.style.maxWidth = px;
+      }
     },
-    [setSidebarLeftWidth],
+    [],
   );
+
+  const handleLeftSidebarDragEnd = useCallback(() => {
+    if (pendingLeftWidthRef.current !== null) {
+      setSidebarLeftWidth(pendingLeftWidthRef.current);
+      pendingLeftWidthRef.current = null;
+    }
+  }, [setSidebarLeftWidth]);
 
   const handleLeftSidebarDoubleClick = useCallback(() => {
     setSidebarLeftOpen(true);
@@ -163,17 +190,38 @@ export function WorkbenchShell({
     [setSidebarLeftOpen, setSidebarLeftWidth, toggleSidebarLeft],
   );
 
+  const handleCenterSplitDragStart = useCallback(() => {
+    const container = containerRef.current;
+    if (container) {
+      const rect = container.getBoundingClientRect();
+      centerDragRectRef.current = { left: rect.left, width: rect.width };
+    }
+    pendingSplitRatioRef.current = useWorkspaceStore.getState().splitRatio;
+  }, []);
+
   const handleCenterSplitDrag = useCallback(
     (clientX: number) => {
-      const container = containerRef.current;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      if (rect.width > 0) {
-        setSplitRatio((clientX - rect.left) / rect.width);
+      const rect = centerDragRectRef.current ?? containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const ratio = Math.max(0.15, Math.min(0.85, (clientX - rect.left) / rect.width));
+      pendingSplitRatioRef.current = ratio;
+      if (editorSectionRef.current) {
+        editorSectionRef.current.style.flex = `${ratio} 1 0%`;
+      }
+      if (previewSectionRef.current) {
+        previewSectionRef.current.style.flex = `${1 - ratio} 1 0%`;
       }
     },
-    [setSplitRatio],
+    [],
   );
+
+  const handleCenterSplitDragEnd = useCallback(() => {
+    centerDragRectRef.current = null;
+    if (pendingSplitRatioRef.current !== null) {
+      setSplitRatio(pendingSplitRatioRef.current);
+      pendingSplitRatioRef.current = null;
+    }
+  }, [setSplitRatio]);
 
   const handleCenterSplitKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -243,6 +291,7 @@ export function WorkbenchShell({
           <>
             {sidebarLeftOpen && (
               <aside
+                ref={leftSidebarRef}
                 style={{ width: `${sidebarLeftWidth}px`, minWidth: `${sidebarLeftWidth}px`, maxWidth: `${sidebarLeftWidth}px` }}
                 className="h-full shrink-0 flex flex-col bg-background overflow-hidden z-20"
               >
@@ -252,6 +301,7 @@ export function WorkbenchShell({
             <ResizeHandle
               onDragStart={handleLeftSidebarDragStart}
               onDragX={sidebarLeftOpen ? handleLeftSidebarDrag : undefined}
+              onDragEnd={handleLeftSidebarDragEnd}
               onDoubleClick={handleLeftSidebarDoubleClick}
               onKeyDown={handleLeftSidebarKeyDown}
               label={sidebarLeftOpen ? 'Resize or collapse left sidebar' : 'Expand left sidebar'}
@@ -317,6 +367,7 @@ export function WorkbenchShell({
             {/* ── Slot 4: Center Editor Area ────────────────────────────────── */}
             {editor && (
               <section
+                ref={editorSectionRef}
                 style={
                   isMobile
                     ? { flex: '1 1 100%' }
@@ -334,7 +385,9 @@ export function WorkbenchShell({
             {/* ── Slot 6: Center Splitter Handle between Editor and Preview ─── */}
             {!isMobile && editor && preview && (
               <ResizeHandle
+                onDragStart={handleCenterSplitDragStart}
                 onDragX={isPreviewCollapsed ? undefined : handleCenterSplitDrag}
+                onDragEnd={handleCenterSplitDragEnd}
                 onDoubleClick={() => {
                   setPreviewCollapsed(false);
                   setSplitRatio(0.5);
@@ -355,6 +408,7 @@ export function WorkbenchShell({
             {/* ── Slot 5: Right Document Preview Area ───────────────────────── */}
             {preview && (isMobile || !isPreviewCollapsed) && (
               <section
+                ref={previewSectionRef}
                 style={
                   isMobile
                     ? { flex: '1 1 100%' }

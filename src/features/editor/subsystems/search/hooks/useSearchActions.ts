@@ -10,7 +10,7 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { filesQuery } from '@/features/editor/core/queries/document.queries';
+import { filesQuery, pageKeys } from '@/features/editor/core/queries/document.queries';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import {
   getEditorEngineForFile,
@@ -24,10 +24,17 @@ import { replaceSingleMatchAtLineOffset } from '@/features/editor/domain/search/
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 
+const MAX_USER_REGEX_LENGTH = 500;
+/** Heuristic guard against catastrophic-backtracking nested quantifiers (e.g. `(a+)+`). */
+const NESTED_QUANTIFIER_RE = /\([^)]*[+*][^)]*\)[+*?{]/;
+
 export function buildSearchRegex(
   query: string,
   options: { useRegex: boolean; wholeWord: boolean; caseSensitive: boolean },
 ): RegExp | null {
+  if (options.useRegex && (query.length > MAX_USER_REGEX_LENGTH || NESTED_QUANTIFIER_RE.test(query))) {
+    return null;
+  }
   let pattern = query;
   if (!options.useRegex) {
     pattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -179,9 +186,11 @@ export function useSearchActions({
         queryClient.invalidateQueries({
           queryKey: filesQuery(rootPageId).queryKey,
         }),
-        queryClient.invalidateQueries({
-          queryKey: ['pages'],
-        }),
+        ...res.affectedFileIds.map((affectedId) =>
+          queryClient.invalidateQueries({
+            queryKey: pageKeys.detail(affectedId),
+          }),
+        ),
       ]);
 
       // 2. Evict stale non-mounted models and refresh mounted non-realtime engines from server in parallel

@@ -32,6 +32,11 @@ import {
   NOOP_EDITOR_ENGINE,
 } from './engine-registry';
 import { registerCapabilityGuardMiddleware } from './capability-guard.middleware';
+import {
+  getWorkspaceEpoch,
+  isWorkspaceEpochCurrent,
+} from '@/features/editor/domain/workspace/workspace-epoch';
+import type { WorkspaceEpoch } from '@/features/editor/domain/types/mvcc-brands';
 
 class EditorCommandBusImpl implements IEditorCommandBus {
   private handlers = new Map<string, Set<CommandHandler<EditorCommand, unknown>>>();
@@ -45,7 +50,10 @@ class EditorCommandBusImpl implements IEditorCommandBus {
   private traceWriteCursor = 0;
   private traceCount = 0;
   private tracingEnabled = true;
-  private bufferedCommands = new Map<string, Array<{ command: EditorCommand; expiresAt: number }>>();
+  private bufferedCommands = new Map<
+    string,
+    Array<{ command: EditorCommand; expiresAt: number; workspaceEpoch: WorkspaceEpoch }>
+  >();
   private maxBufferedPerType = 10;
   private errorReporter: (error: unknown, command: EditorCommand) => void = (err, cmd) => {
     logger.error(`[CommandBus] Error handling command "${cmd.type}"`, err);
@@ -129,12 +137,14 @@ class EditorCommandBusImpl implements IEditorCommandBus {
     ) {
       // Buffer replayable viewlet commands (capped array per type) for up to 3000ms until component mounts
       const now = Date.now();
+      const epoch = getWorkspaceEpoch();
       const queue = (this.bufferedCommands.get(cmd.type) ?? []).filter(
-        (entry) => now <= entry.expiresAt,
+        (entry) => now <= entry.expiresAt && isWorkspaceEpochCurrent(entry.workspaceEpoch),
       );
       queue.push({
         command: cmd,
         expiresAt: now + 3000,
+        workspaceEpoch: epoch,
       });
       if (queue.length > this.maxBufferedPerType) {
         queue.shift();
@@ -274,7 +284,7 @@ class EditorCommandBusImpl implements IEditorCommandBus {
       const now = Date.now();
       this.bufferedCommands.delete(type);
       for (const entry of bufferedQueue) {
-        if (now <= entry.expiresAt) {
+        if (now <= entry.expiresAt && isWorkspaceEpochCurrent(entry.workspaceEpoch)) {
           try {
             handler(entry.command as Extract<EditorCommand, { type: K }>);
           } catch (err) {

@@ -13,6 +13,10 @@ import {
   useSettingsStore,
 } from '@/features/editor/core';
 import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import {
+  getWorkspaceEpoch,
+  isWorkspaceEpochCurrent,
+} from '@/features/editor/domain/workspace/workspace-epoch';
 
 export type KeybindingScope = 'any' | 'editorTextFocus' | 'viewerFocus';
 
@@ -49,7 +53,9 @@ export function createDefaultShortcuts(isEditorFocused: () => boolean): Shortcut
       scope: 'any',
       handler: (e) => {
         e.preventDefault();
+        const epoch = getWorkspaceEpoch();
         void sessionCoordinator.flushAllPending().then(() => {
+          if (!isWorkspaceEpochCurrent(epoch)) return;
           editorCommandBus.dispatch({ type: 'compiler:trigger', reason: 'shortcut' });
         });
       },

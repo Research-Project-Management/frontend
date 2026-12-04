@@ -294,6 +294,7 @@ interface ActiveMathSpan extends MathSpan {
   readonly rawSlice: string;
   readonly startLine: number;
   readonly multiline: boolean;
+  readonly dirty?: boolean;
 }
 
 interface VisualMathState {
@@ -467,6 +468,13 @@ const visualMathField = StateField.define<VisualMathState>({
       const sel = tr.state.selection.main;
       const nextRevealed = findTouchingSpanIndices(prev.spans, sel.from, sel.to);
       if (sameNumberArray(prev.revealedIndices, nextRevealed)) return prev;
+      // If leaving a span that was edited incrementally, re-parse once so KaTeX reflects the new formula.
+      const nextSet = new Set(nextRevealed);
+      for (const idx of prev.revealedIndices) {
+        if (!nextSet.has(idx) && prev.spans[idx]?.dirty) {
+          return computeFullMathState(tr.state);
+        }
+      }
       return {
         decorations: applySelectionRevealDelta(
           prev.decorations,
@@ -478,6 +486,57 @@ const visualMathField = StateField.define<VisualMathState>({
         preambleEndPos: prev.preambleEndPos,
         revealedIndices: nextRevealed,
       };
+    }
+
+    // Fast path 1: Typing strictly inside a single currently-revealed math span without delimiter/trigger chars.
+    // Avoids O(N) full-document regex scans on every keystroke while editing an equation.
+    if (prev.revealedIndices.length === 1) {
+      const revealedIdx = prev.revealedIndices[0]!;
+      const revealedSpan = prev.spans[revealedIdx];
+      if (revealedSpan) {
+        let strictlyInside = true;
+        let touched = false;
+        tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+          touched = true;
+          if (fromA <= revealedSpan.from + 1 || toA >= revealedSpan.to - 1) {
+            strictlyInside = false;
+            return;
+          }
+          const deletedText = tr.startState.sliceDoc(fromA, toA);
+          const insertedText = inserted.toString();
+          if (MATH_TRIGGER_RE.test(deletedText) || MATH_TRIGGER_RE.test(insertedText)) {
+            strictlyInside = false;
+          }
+        });
+        if (touched && strictlyInside) {
+          const shiftedSpans: ActiveMathSpan[] = prev.spans.map((span, idx) => {
+            if (idx < revealedIdx) return span;
+            if (idx === revealedIdx) {
+              return {
+                ...span,
+                from: tr.changes.mapPos(span.from, -1),
+                to: tr.changes.mapPos(span.to, 1),
+                dirty: true,
+              };
+            }
+            return {
+              ...span,
+              from: tr.changes.mapPos(span.from),
+              to: tr.changes.mapPos(span.to),
+            };
+          });
+          const sel = tr.state.selection.main;
+          const nextRevealed = findTouchingSpanIndices(shiftedSpans, sel.from, sel.to);
+          if (sameNumberArray(prev.revealedIndices, nextRevealed)) {
+            return {
+              decorations: prev.decorations.map(tr.changes),
+              spans: shiftedSpans,
+              preambleEndPos: prev.preambleEndPos > 0 ? tr.changes.mapPos(prev.preambleEndPos, 1) : 0,
+              revealedIndices: nextRevealed,
+            };
+          }
+        }
+      }
     }
 
     if (

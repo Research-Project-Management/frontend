@@ -3,6 +3,13 @@
 import React, { useMemo } from 'react';
 import { Folder, Library, RefreshCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
 import type { CollectionNode } from '../hooks/useCitationModal';
 
 export interface CitationSidebarProps {
@@ -83,19 +90,27 @@ export function CitationSidebar({
     <>
       {/* Mobile collection selector (< sm) */}
       <div className="flex sm:hidden items-center gap-2 px-3 py-2 border-b border-border bg-muted/20 shrink-0 select-none">
-        <select
-          aria-label="Select library collection"
+        <Select
           value={selectedNav || 'library'}
-          onChange={(e) => onSelectNav(e.target.value)}
-          className="flex-1 min-w-0 h-8 px-2.5 rounded-md border border-border bg-background text-12 text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+          onValueChange={onSelectNav}
         >
-          <option value="library">All Library</option>
-          {mobileOptions.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Select library collection"
+            className="flex-1 min-w-0 h-8 text-12 bg-background border-border"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="shadow-overlay">
+            <SelectItem value="library" className="text-12">
+              All Library
+            </SelectItem>
+            {mobileOptions.map((opt) => (
+              <SelectItem key={opt.id} value={opt.id} className="text-12">
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {selectedCollectionId && canSyncCollection && (
           <button

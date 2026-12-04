@@ -247,7 +247,6 @@ export function usePageActions() {
     onSuccess: () => {
       const parentPageId = usePageStore.getState().parentPageId || usePageStore.getState().currentPage?.id;
       invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
-      queryClient.invalidateQueries({ queryKey: ['pages'] });
       editorCommandBus.dispatch({ type: 'filetree:updated' });
     },
   });

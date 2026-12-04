@@ -6,13 +6,38 @@
  */
 
 import * as Y from 'yjs';
+import { z } from 'zod';
 import { io, type Socket } from 'socket.io-client';
-import { toast } from 'sonner';
 import { NAMESPACES, TRANSPORT_DEFAULTS } from '@/shared/realtime/config';
 import { getRealtimeBaseUrl, getAuthToken, tryRefresh } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
 import type { IEditorCommandBus } from '@/features/editor/core/bus/command-bus.port';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+
+export interface RealtimeWorkspaceAccessPort {
+  getWorkspaceState: () => {
+    spaceId?: string | null;
+    permissions?: { role?: string | null } | null;
+  };
+  setWorkspacePermissions: (input: {
+    spaceId: string;
+    permissions: { role: string; canEdit: boolean; canCompile: boolean };
+  }) => void;
+  notify: (
+    level: 'info' | 'warning' | 'error',
+    message: string,
+    options?: { id?: string; duration?: number },
+  ) => void;
+}
+
+let registeredRealtimeWorkspacePort: RealtimeWorkspaceAccessPort | null = null;
+
+/**
+ * Dependency Inversion registration seam so `sdk/realtime` does not import
+ * `core/store` or UI `sonner` directly. Wired once at the feature root.
+ */
+export function registerRealtimeWorkspaceAccessPort(port: RealtimeWorkspaceAccessPort): void {
+  registeredRealtimeWorkspacePort = port;
+}
 import type { CollaborationPresence } from '../pages/types';
 import { YjsCrossTabBridge, type CrossTabProviderRole } from './cross-tab';
 import type {
@@ -46,6 +71,19 @@ const FORWARDED_SERVER_EVENTS = [
   'comment:resolved',
 ] as const;
 
+const DocEvictedPayloadSchema = z.object({
+  spaceId: z.string().optional(),
+  docId: z.string().optional(),
+  reason: z.string().optional(),
+});
+
+const DocPersistedPayloadSchema = z.object({
+  docId: z.string().optional(),
+  rev: z.number().optional(),
+  version: z.number().optional(),
+  savedAt: z.string().optional(),
+});
+
 const REVIEW_EVENT_MAP: Record<string, string> = {
   'review:status-changed': 'review:status-changed',
   'track-changes:created': 'suggestion:recorded',
@@ -60,11 +98,12 @@ const REVIEW_EVENT_MAP: Record<string, string> = {
 };
 
 export function syncPermanentAuthRejectionToWorkspace(spaceId?: string, code?: string | null): void {
-  const pageStore = usePageStore.getState();
+  if (!registeredRealtimeWorkspacePort) return;
+  const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
   const targetSpaceId = spaceId || pageStore.spaceId || '';
   if (!pageStore.spaceId || !spaceId || pageStore.spaceId === spaceId) {
     const role = code === 'ACCESS_DENIED' ? 'revoked' : pageStore.permissions?.role || 'reviewer';
-    pageStore.setWorkspaceContext({
+    registeredRealtimeWorkspacePort.setWorkspacePermissions({
       spaceId: targetSpaceId,
       permissions: { role, canEdit: false, canCompile: false },
     });
@@ -101,7 +140,8 @@ export function dispatchInboundServerEventHelper(
   }
 
   if (eventName === 'doc:evicted') {
-    const data = rawData as { spaceId?: string; docId?: string; reason?: string } | undefined;
+    const parsed = DocEvictedPayloadSchema.safeParse(rawData);
+    const data = parsed.success ? parsed.data : undefined;
     if (data?.docId && data.docId !== ctx.pageId) return;
     const evictionKind: 'idle' | 'evicted' = data?.reason === 'idle' ? 'idle' : 'evicted';
     ctx.onDocEvictedIdle(evictionKind);
@@ -109,7 +149,8 @@ export function dispatchInboundServerEventHelper(
   }
 
   if (eventName === 'doc:persisted') {
-    const data = rawData as { docId?: string; rev?: number; version?: number; savedAt?: string } | undefined;
+    const parsed = DocPersistedPayloadSchema.safeParse(rawData);
+    const data = parsed.success ? parsed.data : undefined;
     const targetDocId = data?.docId || ctx.pageId;
     if (targetDocId) {
       ctx.getCommandBus()?.dispatch({
@@ -139,17 +180,20 @@ export function dispatchInboundServerEventHelper(
   if (eventName === 'access:revoked') {
     const data = rawData as { spaceId?: string; reason?: string } | undefined;
     if (data?.spaceId && ctx.spaceId && data.spaceId !== ctx.spaceId) return;
-    toast.warning(
+    registeredRealtimeWorkspacePort?.notify(
+      'warning',
       data?.reason === 'project_deleted'
         ? 'This project has been deleted. Editor switched to read-only.'
         : 'Your access to this workspace has been revoked.',
       { id: 'realtime-access-revoked' },
     );
-    const pageStore = usePageStore.getState();
-    pageStore.setWorkspaceContext({
-      spaceId: pageStore.spaceId || ctx.spaceId || '',
-      permissions: { role: 'revoked', canEdit: false, canCompile: false },
-    });
+    if (registeredRealtimeWorkspacePort) {
+      const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
+      registeredRealtimeWorkspacePort.setWorkspacePermissions({
+        spaceId: pageStore.spaceId || ctx.spaceId || '',
+        permissions: { role: 'revoked', canEdit: false, canCompile: false },
+      });
+    }
     ctx.onAccessRevoked();
     return;
   }
@@ -162,16 +206,26 @@ export function dispatchInboundServerEventHelper(
       typeof data?.canWrite === 'boolean'
         ? data.canWrite
         : !['reviewer', 'viewer'].includes(role.toLowerCase());
-    const pageStore = usePageStore.getState();
-    pageStore.setWorkspaceContext({
-      spaceId: data?.spaceId || pageStore.spaceId || ctx.spaceId || '',
-      permissions: { role, canEdit, canCompile: canEdit },
-    });
+    if (registeredRealtimeWorkspacePort) {
+      const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
+      registeredRealtimeWorkspacePort.setWorkspacePermissions({
+        spaceId: data?.spaceId || pageStore.spaceId || ctx.spaceId || '',
+        permissions: { role, canEdit, canCompile: canEdit },
+      });
+    }
     ctx.onAccessUpdated?.(canEdit ? 'read-write' : 'read-only');
     if (!canEdit) {
-      toast.warning(`Your workspace role changed to ${role} (read-only).`, { id: 'realtime-access-updated' });
+      registeredRealtimeWorkspacePort?.notify(
+        'warning',
+        `Your workspace role changed to ${role} (read-only).`,
+        { id: 'realtime-access-updated' },
+      );
     } else {
-      toast.info(`Your workspace role was updated to ${role}.`, { id: 'realtime-access-updated' });
+      registeredRealtimeWorkspacePort?.notify(
+        'info',
+        `Your workspace role was updated to ${role}.`,
+        { id: 'realtime-access-updated' },
+      );
     }
     return;
   }
@@ -190,7 +244,8 @@ export function dispatchInboundServerEventHelper(
 
 export function notifyRealtimeDocSizeLimitExceeded(error?: string): void {
   const isUpdateChunkTooLarge = Boolean(error && /update\s+size|payload/i.test(error));
-  toast.error(
+  registeredRealtimeWorkspacePort?.notify(
+    'error',
     isUpdateChunkTooLarge
       ? 'Paste is too large to sync at once (512 KB limit per update). Split into smaller chunks.'
       : 'Document exceeds the 2 MB size limit. Split large sections using \\input{} or undo the last edit to resume syncing.',
@@ -206,11 +261,14 @@ export interface SocketJoinAccessPayload {
 }
 
 function syncReadOnlyFromJoinAccess(spaceId: string, access?: SocketJoinAccessPayload | null): void {
-  if (access?.canWrite !== false) return;
-  const pageStore = usePageStore.getState();
+  if (access?.canWrite !== false || !registeredRealtimeWorkspacePort) return;
+  const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
   if (!pageStore.spaceId || pageStore.spaceId === spaceId) {
     const role = access.role || pageStore.permissions?.role || 'reviewer';
-    pageStore.setWorkspaceContext({ spaceId, permissions: { role, canEdit: false, canCompile: false } });
+    registeredRealtimeWorkspacePort.setWorkspacePermissions({
+      spaceId,
+      permissions: { role, canEdit: false, canCompile: false },
+    });
   }
 }
 

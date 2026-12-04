@@ -35,6 +35,76 @@ export interface DetachedPreviewNavigationCallbacks {
   }) => void;
 }
 
+export type DetachedPreviewInboundMessage =
+  | {
+      type: 'synctex:jump-to-code';
+      targetId?: string;
+      payload: {
+        fileId?: string;
+        filePath?: string;
+        line: number;
+        column?: number;
+        highlight?: 'error' | 'synctex';
+      };
+    }
+  | { type: 'preview:ready'; targetId?: string }
+  | {
+      type: 'editor:scroll-to-line';
+      targetId?: string;
+      payload: { line: number; smooth?: boolean };
+    }
+  | {
+      type: 'preview:window-closed' | 'preview:closed' | 'preview:attached';
+      targetId?: string;
+    };
+
+function parseDetachedPreviewInboundMessage(raw: unknown): DetachedPreviewInboundMessage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rec = raw as Record<string, unknown>;
+  const type = rec.type;
+  if (typeof type !== 'string') return null;
+  const targetId = typeof rec.targetId === 'string' ? rec.targetId : undefined;
+  const payload = rec.payload && typeof rec.payload === 'object'
+    ? (rec.payload as Record<string, unknown>)
+    : undefined;
+
+  switch (type) {
+    case 'synctex:jump-to-code':
+      if (typeof payload?.line !== 'number') return null;
+      return {
+        type,
+        targetId,
+        payload: {
+          line: payload.line,
+          ...(typeof payload.fileId === 'string' ? { fileId: payload.fileId } : {}),
+          ...(typeof payload.filePath === 'string' ? { filePath: payload.filePath } : {}),
+          ...(typeof payload.column === 'number' ? { column: payload.column } : {}),
+          ...(payload.highlight === 'error' || payload.highlight === 'synctex'
+            ? { highlight: payload.highlight }
+            : {}),
+        },
+      };
+    case 'preview:ready':
+      return { type, targetId };
+    case 'editor:scroll-to-line':
+      if (typeof payload?.line !== 'number') return null;
+      return {
+        type,
+        targetId,
+        payload: {
+          line: payload.line,
+          ...(typeof payload.smooth === 'boolean' ? { smooth: payload.smooth } : {}),
+        },
+      };
+    case 'preview:window-closed':
+    case 'preview:closed':
+    case 'preview:attached':
+      return { type, targetId };
+    default:
+      return null;
+  }
+}
+
 const activePreviewBridges = new Set<DetachedPreviewBridge>();
 
 export function disposeDetachedPreviewBridges(): void {
@@ -219,39 +289,43 @@ export class DetachedPreviewBridge {
   public attachChannelListeners(): void {
     if (!this.broadcastChannel) return;
     this.broadcastChannel.onmessage = (event) => {
-      const msgTarget = (event.data as { targetId?: unknown } | undefined)?.targetId;
-      if (typeof msgTarget === 'string' && msgTarget.length > 0) {
+      const msg = parseDetachedPreviewInboundMessage(event.data);
+      if (!msg) return;
+      if (msg.targetId && msg.targetId.length > 0) {
         const activeTarget = this.resolveActiveTargetId();
-        if (activeTarget && msgTarget !== activeTarget) return;
+        if (activeTarget && msg.targetId !== activeTarget) return;
       }
 
-      const { type, payload } = event.data || {};
-      if (type === 'synctex:jump-to-code' && payload?.line) {
-        this.callbacks.onJumpToCode(payload);
-        try {
-          window.focus?.();
-        } catch (err) {
-          logger.debug('[DetachedPreviewBridge] Window focus ignored', { err });
+      switch (msg.type) {
+        case 'synctex:jump-to-code':
+          this.callbacks.onJumpToCode(msg.payload);
+          try {
+            window.focus?.();
+          } catch (err) {
+            logger.debug('[DetachedPreviewBridge] Window focus ignored', { err });
+          }
+          break;
+        case 'preview:ready': {
+          const compileState = useCompileStore.getState();
+          const synctexMap = synctexMapRegistry.get();
+          if (compileState.pdfUrl || synctexMap) {
+            this.postCompilerSyncState(synctexMap, false);
+          }
+          break;
         }
-      } else if (type === 'preview:ready') {
-        const compileState = useCompileStore.getState();
-        const synctexMap = synctexMapRegistry.get();
-        if (compileState.pdfUrl || synctexMap) {
-          this.postCompilerSyncState(synctexMap, false);
-        }
-      } else if (type === 'editor:scroll-to-line' && payload?.line) {
-        editorCommandBus.dispatch({
-          type: 'editor:scroll-to-line',
-          line: payload.line,
-          smooth: payload.smooth ?? true,
-        });
-      } else if (
-        type === 'preview:window-closed' ||
-        type === 'preview:closed' ||
-        type === 'preview:attached'
-      ) {
-        useWorkspaceStore?.getState?.()?.setPdfDetached(false);
-        useCompileStore?.getState?.()?.setIsViewerPoppedOut(false);
+        case 'editor:scroll-to-line':
+          editorCommandBus.dispatch({
+            type: 'editor:scroll-to-line',
+            line: msg.payload.line,
+            smooth: msg.payload.smooth ?? true,
+          });
+          break;
+        case 'preview:window-closed':
+        case 'preview:closed':
+        case 'preview:attached':
+          useWorkspaceStore?.getState?.()?.setPdfDetached(false);
+          useCompileStore?.getState?.()?.setIsViewerPoppedOut(false);
+          break;
       }
     };
   }

@@ -14,7 +14,7 @@ import {
   setSuggestionsEffect,
 } from '../extensions/state';
 import { encodeYjsAnchor } from '../extensions/anchor';
-import { syncServerDoc } from './buffer';
+import { sealSnapshotPostMutation, syncServerDoc } from './buffer';
 import {
   partitionSuggestionsForResolution,
   type SuggestionResolutionAction,
@@ -375,6 +375,7 @@ async function executeResolveAll(
 
   if (localSpliceTargets.length > 0) {
     applySuggestionsBatchInState(state, docId, localSpliceTargets, action);
+    sealSnapshotPostMutation(rollbackSnap);
   }
   if (serverSkipTargets.length > 0) {
     const nextStatus = action === 'accept' ? ('accepted' as const) : ('rejected' as const);
@@ -478,6 +479,7 @@ export async function resolveSelected(
 
   if (localSpliceTargets.length > 0) {
     applySuggestionsBatchInState(state, docId, localSpliceTargets, action);
+    sealSnapshotPostMutation(rollbackSnap);
   }
   if (serverSkipTargets.length > 0) {
     const nextStatus = action === 'accept' ? ('accepted' as const) : ('rejected' as const);

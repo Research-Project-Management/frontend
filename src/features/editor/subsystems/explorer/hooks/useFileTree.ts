@@ -88,7 +88,7 @@ export function useFileTree({
   );
   const prevStorageKeyRef = useRef(storageKey);
 
-  // Re-hydrate when project/page scope changes, and persist when expandedFolders changes
+  // Re-hydrate when project/page scope changes, and debounce-persist when expandedFolders changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (prevStorageKeyRef.current !== storageKey) {
@@ -96,11 +96,14 @@ export function useFileTree({
       setExpandedFolders(loadExpandedFolders(storageKey));
       return;
     }
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(Array.from(expandedFolders)));
-    } catch (_err) {
-      // Ignore storage quota or privacy-mode errors
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(Array.from(expandedFolders)));
+      } catch (_err) {
+        // Ignore storage quota or privacy-mode errors
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [storageKey, expandedFolders]);
 
   // Keep expanded folder paths in sync when a folder is renamed or moved (locally or via remote Socket.IO)

@@ -36,7 +36,7 @@ export interface SuggestionMemento {
 
 export interface ReviewRollbackSnapshot {
   readonly pageId: string | null;
-  readonly viewDocs: Array<{ view: EditorView; text: string }>;
+  readonly viewDocs: Array<{ view: EditorView; text: string; expectedDocAfterMutation?: unknown }>;
   readonly suggestions: Array<[string, PageSuggestion]>;
 }
 
@@ -162,18 +162,52 @@ export function captureSnapshot(
   };
 }
 
+/**
+ * Seals each view's post-optimistic-mutation CM6 `Text` reference so
+ * `restoreSnapshot` can detect concurrent user/Yjs edits that occurred
+ * while the server request was in flight.
+ */
+export function sealSnapshotPostMutation(snapshot: ReviewRollbackSnapshot | null): void {
+  if (!snapshot) return;
+  for (const entry of snapshot.viewDocs) {
+    entry.expectedDocAfterMutation = entry.view.state.doc;
+  }
+}
+
 export function restoreSnapshot(snapshot: ReviewRollbackSnapshot): void {
-  for (const { view, text } of snapshot.viewDocs) {
-    const diff = computeMinimalTextChange(view.state.doc.toString(), text);
+  let restoredAny = false;
+  for (const { view, text, expectedDocAfterMutation } of snapshot.viewDocs) {
+    // Serialize the CM6 rope at most once per rollback item.
+    const currentText = view.state.doc.toString();
+    // MVCC guard: if concurrent user/Yjs edits mutated the buffer while the
+    // request was in flight, do not blindly roll back and clobber newer edits.
+    if (
+      expectedDocAfterMutation !== undefined &&
+      view.state.doc !== expectedDocAfterMutation &&
+      currentText !== text
+    ) {
+      logger.warn(
+        '[ReviewBuffer] Skipping snapshot rollback because document mutated concurrently',
+      );
+      continue;
+    }
+    if (currentText === text) continue;
+    const diff = computeMinimalTextChange(currentText, text);
     if (diff) {
       view.dispatch({
         changes: diff,
         annotations: TRACK_CHANGES_SYNC_ANNOTATIONS,
       });
+      restoredAny = true;
     }
   }
 
-  if (snapshot.pageId && snapshot.viewDocs.length > 0 && lruDocumentCache.getModel(snapshot.pageId)) {
+  if (
+    restoredAny &&
+    snapshot.pageId &&
+    snapshot.viewDocs.length > 0 &&
+    lruDocumentCache.getModel(snapshot.pageId)
+  ) {
     const restoredText = snapshot.viewDocs[0].text;
     lruDocumentCache.updateContent(snapshot.pageId, restoredText, true);
     sessionCoordinator.notifyContentChange(snapshot.pageId, restoredText);

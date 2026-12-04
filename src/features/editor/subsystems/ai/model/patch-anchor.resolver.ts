@@ -15,6 +15,11 @@ import {
   isPreambleOnlySnippet,
 } from '@/features/editor/domain/latex/latex-preamble-patch';
 import type { DiffProposal } from '@/features/editor/domain/types/ports/editor-engine.port';
+import {
+  getWorkspaceEpoch,
+  isWorkspaceEpochCurrent,
+} from '@/features/editor/domain/workspace/workspace-epoch';
+import type { WorkspaceEpoch } from '@/features/editor/domain/types/mvcc-brands';
 
 export interface ResolvedAnchorRange {
   from: number;
@@ -55,6 +60,7 @@ interface PendingPatchRecord {
   proposal: DiffProposal | null;
   patches: EditorPatchItem[];
   autoApply: boolean;
+  workspaceEpoch: WorkspaceEpoch;
 }
 
 /**
@@ -87,9 +93,17 @@ export class PendingPatchStore {
 
     let rec = this.findRecord(cleanId, cleanPath);
     if (!rec) {
-      rec = { fileId: cleanId, filePath: cleanPath, proposal: null, patches: [], autoApply: false };
+      rec = {
+        fileId: cleanId,
+        filePath: cleanPath,
+        proposal: null,
+        patches: [],
+        autoApply: false,
+        workspaceEpoch: getWorkspaceEpoch(),
+      };
       this.records.add(rec);
     } else {
+      rec.workspaceEpoch = getWorkspaceEpoch();
       if (cleanId && !rec.fileId) rec.fileId = cleanId;
       if (cleanPath && !rec.filePath) rec.filePath = cleanPath;
     }
@@ -165,7 +179,11 @@ export class PendingPatchStore {
 
   public listAutoApplyEntries(): Array<{ fileId: string; filePath: string; patches: readonly EditorPatchItem[] }> {
     const out: Array<{ fileId: string; filePath: string; patches: readonly EditorPatchItem[] }> = [];
-    for (const rec of this.records) {
+    for (const rec of Array.from(this.records)) {
+      if (!isWorkspaceEpochCurrent(rec.workspaceEpoch)) {
+        this.deleteRecord(rec);
+        continue;
+      }
       if (rec.autoApply && rec.patches.length > 0) {
         out.push({ fileId: rec.fileId, filePath: rec.filePath, patches: rec.patches });
       }
@@ -182,14 +200,24 @@ export class PendingPatchStore {
 export function partitionNonOverlappingPatches<T extends { resolved: ResolvedAnchorRange }>(
   candidates: readonly T[],
 ): { accepted: T[]; rejectedCount: number } {
+  if (candidates.length <= 1) {
+    return { accepted: [...candidates], rejectedCount: 0 };
+  }
+  // O(P log P) sweep-line: sort by start offset (tie-break by shorter span),
+  // preserving original order for non-overlapping intervals via single pass.
+  const sorted = [...candidates].sort(
+    (a, b) => a.resolved.from - b.resolved.from || a.resolved.to - b.resolved.to,
+  );
   const accepted: T[] = [];
   let rejectedCount = 0;
-  for (const item of candidates) {
+  let maxAcceptedTo = -Infinity;
+  for (const item of sorted) {
     const { from, to } = item.resolved;
-    if (accepted.some((prev) => from < prev.resolved.to && prev.resolved.from < to)) {
+    if (from < maxAcceptedTo) {
       rejectedCount += 1;
     } else {
       accepted.push(item);
+      if (to > maxAcceptedTo) maxAcceptedTo = to;
     }
   }
   return { accepted, rejectedCount };
@@ -316,6 +344,7 @@ function buildAboveDocClassResult(
 export function resolveAnchorInContent(
   content: string,
   patch: Pick<EditorPatchItem, 'kind' | 'searchText' | 'replaceText' | 'fromLine' | 'toLine'>,
+  precomputedLineIndex?: LineOffsetsIndex,
 ): ResolvedAnchorRange | null {
   if (typeof content !== 'string') return null;
   const search = normalizeEol(patch.searchText || '');
@@ -324,7 +353,7 @@ export function resolveAnchorInContent(
 
   if (search.length > 0) {
     const resolved = resolveAnchorSlice({
-      doc: new LineOffsetsIndex(content),
+      doc: precomputedLineIndex ?? new LineOffsetsIndex(content),
       expectedOriginal: search,
       allowTrimmedLineFallback: true,
       searchScope: 'document',

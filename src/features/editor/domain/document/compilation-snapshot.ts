@@ -30,15 +30,14 @@ type SnapshotContentValue =
   | string
   | { source?: string; text?: string; content?: string }
   | null
-  | undefined
-  | unknown;
+  | undefined;
 
 export interface SnapshotProjectFile {
   id: string;
   title?: string;
   name?: string;
   path?: string;
-  content?: SnapshotContentValue;
+  content?: SnapshotContentValue | unknown;
 }
 
 interface SnapshotLRUModel {

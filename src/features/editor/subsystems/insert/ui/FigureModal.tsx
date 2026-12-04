@@ -22,6 +22,13 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { cn } from '@/shared/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
 import { useEditorStorage } from '@/features/editor/subsystems/explorer';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useAuthorizedImageSrc } from '@/features/editor/core/hooks/useAuthorizedImageSrc';
@@ -320,19 +327,27 @@ export function FigureModal({
           >
             <div className="flex flex-wrap items-center justify-end gap-2">
               {folders.length > 0 && (
-                <select
-                  value={folderId}
-                  onChange={(e) => setFolderId(e.target.value)}
-                  aria-label="Target folder for upload"
-                  className="h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+                <Select
+                  value={folderId || '__root__'}
+                  onValueChange={(val) => setFolderId(val === '__root__' ? '' : val)}
                 >
-                  <option value="">/</option>
-                  {folders.map((folder) => (
-                    <option key={folder.id} value={folder.id}>
-                      /{resolveRelativePath(folder, folderMap)}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    aria-label="Target folder for upload"
+                    className="h-7 w-auto min-w-[96px] text-12 bg-background border-border"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="shadow-overlay">
+                    <SelectItem value="__root__" className="text-12">
+                      /
+                    </SelectItem>
+                    {folders.map((folder) => (
+                      <SelectItem key={folder.id} value={folder.id} className="text-12">
+                        /{resolveRelativePath(folder, folderMap)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
 
               <Button

@@ -43,6 +43,9 @@ function hashLinterInputFast(text: string, filePath: string, symbolsVersion: num
 interface ViewLinterCacheEntry {
   inputHash: string;
   diagnostics: Diagnostic[];
+  docRef?: unknown;
+  symbolsVersion?: number;
+  fileKey?: string;
 }
 
 const viewLinterCache = new WeakMap<EditorView, ViewLinterCacheEntry>();
@@ -140,12 +143,22 @@ function createLatexLinterSource(
       }
       return [];
     }
-    const text = view.state.doc.toString();
-
     const lintLookup = latexSymbolsIndex.getLintLookup();
+    const cachedForView = viewLinterCache.get(view);
+    // O(1) fast-path: CM6 `Text` is immutable; identical reference + symbols version + fileKey
+    // skips both `doc.toString()` (O(|D|)) and FNV-1a hashing (O(|D|)).
+    if (
+      cachedForView &&
+      cachedForView.docRef === view.state.doc &&
+      cachedForView.symbolsVersion === lintLookup.version &&
+      cachedForView.fileKey === fileKey
+    ) {
+      return cachedForView.diagnostics as LinterDiagnostic[];
+    }
+
+    const text = view.state.doc.toString();
     const inputHash = hashLinterInputFast(text, fileKey, lintLookup.version);
 
-    const cachedForView = viewLinterCache.get(view);
     if (cachedForView && cachedForView.inputHash === inputHash) {
       return cachedForView.diagnostics as LinterDiagnostic[];
     }
@@ -169,6 +182,9 @@ function createLatexLinterSource(
     viewLinterCache.set(view, {
       inputHash,
       diagnostics: results,
+      docRef: view.state.doc,
+      symbolsVersion: lintLookup.version,
+      fileKey,
     });
 
     // Sync linter results into diagnosticsCoordinator so Gutter, Lens, and Coordinator Guards have unified state

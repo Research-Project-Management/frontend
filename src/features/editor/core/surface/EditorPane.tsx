@@ -98,6 +98,51 @@ export function resolveEffectiveReadOnly(
   return isEffectiveSessionReadOnly(effective);
 }
 
+interface ResolvedEditorSurface {
+  readonly kind: 'asset' | 'document';
+  readonly filePath: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly content: unknown;
+}
+
+function resolveEditorSurface(
+  file: EditorPaneProps['file'],
+): ResolvedEditorSurface {
+  if (!file) {
+    return {
+      kind: 'document',
+      filePath: 'main.tex',
+      fileName: 'main.tex',
+      mimeType: '',
+      content: undefined,
+    };
+  }
+  const hasFilename = 'filename' in file;
+  const fileName =
+    ('title' in file && file.title) ||
+    (hasFilename && file.filename) ||
+    'main.tex';
+  const filePath =
+    ('path' in file && typeof file.path === 'string' && file.path) || fileName;
+  const mimeType =
+    'mimeType' in file && typeof file.mimeType === 'string' ? file.mimeType : '';
+  const isAsset = Boolean(
+    hasFilename ||
+      (mimeType &&
+        !mimeType.startsWith('text/') &&
+        !/\.(tex|bib|sty|cls|md|txt)$/i.test(fileName)),
+  );
+  const content = 'content' in file ? file.content : undefined;
+  return {
+    kind: isAsset ? 'asset' : 'document',
+    filePath,
+    fileName,
+    mimeType,
+    content,
+  };
+}
+
 export function EditorPane({
   paneId,
   file,
@@ -116,25 +161,9 @@ export function EditorPane({
   const effectiveReadOnly = isEffectiveSessionReadOnly(effectiveSession);
 
   const fileId = file?.id;
-  const filePath =
-    (file && 'path' in file && typeof file.path === 'string' && file.path) ||
-    (file && 'title' in file && file.title) ||
-    (file && 'filename' in file && file.filename) ||
-    'main.tex';
-  const fileName =
-    (file && 'title' in file && file.title) ||
-    (file && 'filename' in file && file.filename) ||
-    'main.tex';
-  const mimeType =
-    file && 'mimeType' in file && typeof file.mimeType === 'string'
-      ? file.mimeType
-      : '';
-  const isAsset = Boolean(
-    (file && 'filename' in file) ||
-      (mimeType &&
-        !mimeType.startsWith('text/') &&
-        !/\.(tex|bib|sty|cls|md|txt)$/i.test(fileName)),
-  );
+  const surface = resolveEditorSurface(file);
+  const { filePath, fileName } = surface;
+  const isAsset = surface.kind === 'asset';
 
   // Content resolution with LRU cache as single source of truth & reactive dirty tracking
   const cachedModel = fileId ? lruDocumentCache.getModel(fileId) : null;
@@ -143,8 +172,7 @@ export function EditorPane({
     () => (fileId ? lruDocumentCache.isDirty(fileId) : false),
     () => false,
   );
-  const fileContent = file && 'content' in file ? (file as { content?: unknown }).content : undefined;
-  const fallbackContent = extractDocumentContentString(fileContent);
+  const fallbackContent = extractDocumentContentString(surface.content);
   const rawContent =
     cachedModel?.content !== undefined && (cachedModel.content.length > 0 || !fallbackContent)
       ? cachedModel.content

@@ -81,29 +81,52 @@ export const PdfToolbar = React.memo(function PdfToolbar({
   isDetached = false,
 }: PdfToolbarProps) {
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const [toolbarWidth, setToolbarWidth] = useState<number>(0);
+  const [sizeTier, setSizeTier] = useState<'narrow' | 'compact' | 'wide'>('compact');
 
   useEffect(() => {
     const el = toolbarRef.current;
     if (!el) return;
+
+    let rafId: number | null = null;
+    let pendingWidth: number | null = null;
+
+    const commit = (w: number) => {
+      if (w <= 0) return;
+      const nextTier: 'narrow' | 'compact' | 'wide' =
+        w < 340 ? 'narrow' : w < 460 ? 'compact' : 'wide';
+      setSizeTier((prev) => (prev === nextTier ? prev : nextTier));
+    };
+
     const initialWidth = el.getBoundingClientRect().width;
     if (initialWidth > 0) {
-      setToolbarWidth(initialWidth);
+      commit(initialWidth);
     }
+
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.contentRect.width > 0) {
-          setToolbarWidth(entry.contentRect.width);
+          pendingWidth = entry.contentRect.width;
         }
+      }
+      if (rafId === null && pendingWidth !== null) {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          if (pendingWidth !== null) {
+            const latest = pendingWidth;
+            pendingWidth = null;
+            commit(latest);
+          }
+        });
       }
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+    };
   }, []);
-
-  const effectiveWidth = toolbarWidth || 360;
-  // Keep zoom scale controls visible unless viewport is extremely narrow (< 340px)
-  const collapseScale = effectiveWidth < 340;
 
   return (
     <div
@@ -205,14 +228,14 @@ export const PdfToolbar = React.memo(function PdfToolbar({
         />
 
         {/* 2.2 Zoom Controls: always visible unless extremely narrow (< 340px) */}
-        {!collapseScale && (
+        {sizeTier !== 'narrow' && (
           <>
             <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" aria-hidden="true" />
             <PdfZoomControls
               scale={scale}
               autoFit={autoFit}
               fitMode={fitMode}
-              compact={effectiveWidth < 460}
+              compact={sizeTier !== 'wide'}
               onToggleAutoFit={onToggleAutoFit}
               onSetFitMode={onSetFitMode}
               onZoomIn={onZoomIn}

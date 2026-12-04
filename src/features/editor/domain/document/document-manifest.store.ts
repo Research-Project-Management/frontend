@@ -32,13 +32,22 @@ export interface ManifestTreeNode {
 export class DocumentManifestStore {
   private readonly manifestByDocId = new Map<string, DocumentManifestEntry>();
 
-  public setEntry(fileId: string, entry: DocumentManifestEntry): void {
+  public setEntry(
+    fileId: string,
+    entry: DocumentManifestEntry,
+    options?: { force?: boolean },
+  ): void {
     if (!fileId) return;
     const prev = this.manifestByDocId.get(fileId) ?? {};
+    const acceptIncomingRev =
+      entry.rev !== undefined &&
+      (options?.force === true || prev.rev === undefined || entry.rev >= prev.rev);
     this.manifestByDocId.set(fileId, {
       ...prev,
-      ...(entry.rev !== undefined ? { rev: entry.rev } : {}),
-      ...(entry.hash !== undefined ? { hash: entry.hash } : {}),
+      ...(acceptIncomingRev ? { rev: entry.rev } : {}),
+      ...(entry.hash !== undefined && (acceptIncomingRev || entry.rev === undefined)
+        ? { hash: entry.hash }
+        : {}),
       ...(entry.sizeBytes !== undefined ? { sizeBytes: entry.sizeBytes } : {}),
       ...(entry.sessionValidated !== undefined
         ? { sessionValidated: entry.sessionValidated }

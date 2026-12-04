@@ -552,16 +552,29 @@ export function createCodeMirrorUpdateListener(refs: {
       const activeId = refs.currentFileIdRef.current;
       if (!activeId || sessionCoordinator.isDocDeleted(activeId)) return;
       const mainSel = update.state.selection.main;
-      const scrollDOM = update.view.scrollDOM;
-      lruDocumentCache.updateViewState(
-        activeId,
-        { anchor: mainSel.anchor, head: mainSel.head },
-        { top: scrollDOM.scrollTop, left: scrollDOM.scrollLeft },
-      );
-      if (refs.onCursorChangeRef.current) {
-        const line = update.state.doc.lineAt(mainSel.head);
-        refs.onCursorChangeRef.current(line.number, mainSel.head - line.from + 1);
-      }
+      const doc = update.state.doc;
+      const view = update.view;
+      // Defer scrollDOM layout reads and cursor notifications to rAF to avoid
+      // forced synchronous layout/reflow inside EditorView.updateListener.
+      const schedule =
+        typeof requestAnimationFrame === 'function'
+          ? requestAnimationFrame
+          : (cb: () => void) => cb();
+      schedule(() => {
+        if (refs.currentFileIdRef.current !== activeId || sessionCoordinator.isDocDeleted(activeId)) {
+          return;
+        }
+        const scrollDOM = view.scrollDOM;
+        lruDocumentCache.updateViewState(
+          activeId,
+          { anchor: mainSel.anchor, head: mainSel.head },
+          { top: scrollDOM.scrollTop, left: scrollDOM.scrollLeft },
+        );
+        if (refs.onCursorChangeRef.current) {
+          const line = doc.lineAt(Math.min(mainSel.head, doc.length));
+          refs.onCursorChangeRef.current(line.number, mainSel.head - line.from + 1);
+        }
+      });
     }
   });
 }

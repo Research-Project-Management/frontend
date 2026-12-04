@@ -522,17 +522,19 @@ export class SessionCoordinator {
       ? this.options.isAutoCompileEnabled()
       : useSettingsStore.getState().autoCompile;
     if (!enabled) return;
-    const current = lruDocumentCache.getModel(fileId)?.content;
-    const prev = this.lastCompiledContentMap.get(fileId);
-    if (prev !== undefined && current !== undefined && prev === current) return;
+    const currentVersion = lruDocumentCache.getContentVersion(fileId);
+    const prevVersion = this.lastCompiledContentMap.get(fileId);
+    const versionKey = String(currentVersion);
+    if (prevVersion !== undefined && prevVersion === versionKey) return;
 
     if (this.compileTimer) clearTimeout(this.compileTimer);
     this.compileTimer = setTimeout(() => {
       this.compileTimer = null;
       if (this.isDocDeleted(fileId)) return;
       const model = lruDocumentCache.getModel(fileId);
-      if (!model || model.content === this.lastCompiledContentMap.get(fileId)) return;
-      this.lastCompiledContentMap.set(fileId, model.content);
+      const latestVersionKey = String(lruDocumentCache.getContentVersion(fileId));
+      if (!model || latestVersionKey === this.lastCompiledContentMap.get(fileId)) return;
+      this.lastCompiledContentMap.set(fileId, latestVersionKey);
       editorCommandBus.dispatch({ type: 'compiler:trigger', reason: 'auto' });
     }, this.options.autoCompileDelay ?? DEFAULT_AUTOCOMPILE_DELAY);
   }

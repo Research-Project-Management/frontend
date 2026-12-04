@@ -540,6 +540,39 @@ const visualFloatsField = StateField.define<VisualFloatsState>({
       };
     }
 
+    // Fast path: typing strictly inside the currently revealed float block without touching \begin/\end boundaries.
+    if (tr.docChanged && prevRevealed !== null && prevRevealed === nextRevealed && !hasRevealEffect) {
+      const revealedIdx = prev.blocks.findIndex((b) => b.from === prevRevealed);
+      const revealedBlock = revealedIdx >= 0 ? prev.blocks[revealedIdx] : undefined;
+      if (revealedBlock) {
+        let strictlyInside = true;
+        let touched = false;
+        tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+          touched = true;
+          if (fromA <= revealedBlock.from + 1 || toA >= revealedBlock.to - 1) {
+            strictlyInside = false;
+            return;
+          }
+          const deletedText = tr.startState.sliceDoc(fromA, toA);
+          const insertedText = inserted.toString();
+          if (FLOAT_BOUNDARY_RE.test(deletedText) || FLOAT_BOUNDARY_RE.test(insertedText)) {
+            strictlyInside = false;
+          }
+        });
+        if (touched && strictlyInside) {
+          const nextBlocks: FloatBlockMatch[] = prev.blocks.map((b, idx) => {
+            if (idx < revealedIdx) return b;
+            if (idx === revealedIdx) {
+              return { ...b, from: tr.changes.mapPos(b.from, -1), to: tr.changes.mapPos(b.to, 1) };
+            }
+            return { ...b, from: tr.changes.mapPos(b.from), to: tr.changes.mapPos(b.to) };
+          });
+          cacheFloatBlocksForDoc(tr.state.doc, nextBlocks);
+          return { decorations: prev.decorations.map(tr.changes), blocks: nextBlocks };
+        }
+      }
+    }
+
     if (
       tr.docChanged &&
       prevRevealed === nextRevealed &&

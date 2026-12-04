@@ -195,6 +195,19 @@ export function usePdfViewportVirtualizer({
     return pairs;
   }, [numPages, isSpreadView]);
 
+  const scrollMetricsRef = useRef({
+    numPages,
+    scale,
+    perPageDimensions,
+    effectiveDefaultDimensions,
+  });
+  scrollMetricsRef.current = {
+    numPages,
+    scale,
+    perPageDimensions,
+    effectiveDefaultDimensions,
+  };
+
   const handleContainerScroll = useCallback(() => {
     if (
       !isRestoringScrollRef.current &&
@@ -210,12 +223,18 @@ export function usePdfViewportVirtualizer({
       scrollRafRef.current = null;
       const container = scrollContainerRef.current;
       if (!container) return;
+      const {
+        numPages: totalPages,
+        scale: activeScale,
+        perPageDimensions: dimsMap,
+        effectiveDefaultDimensions: defaultDims,
+      } = scrollMetricsRef.current;
       const containerTop = container.scrollTop;
       const containerHeight = container.clientHeight;
       const scrollFocus = containerTop + containerHeight / 4;
 
       let low = 1;
-      let high = numPages;
+      let high = totalPages;
       let candidatePage = 1;
 
       while (low <= high) {
@@ -241,9 +260,9 @@ export function usePdfViewportVirtualizer({
           onPageNumberChange?.(p);
           if (onScroll) {
             const relativeY = scrollFocus - elTop;
-            const pageDims = perPageDimensions[p] || effectiveDefaultDimensions;
+            const pageDims = dimsMap[p] || defaultDims;
             const widthPt = pageDims.widthPt > 0 ? pageDims.widthPt : DEFAULT_PDF_PAGE_WIDTH_PT;
-            const effectiveScale = el.offsetWidth > 0 ? el.offsetWidth / widthPt : (scale > 0 ? scale : 1);
+            const effectiveScale = el.offsetWidth > 0 ? el.offsetWidth / widthPt : (activeScale > 0 ? activeScale : 1);
             const ptY = relativeY / effectiveScale;
             const fraction = elHeight > 0 ? relativeY / elHeight : 0;
             onScroll({ page: p, y: ptY, fraction });
@@ -254,14 +273,14 @@ export function usePdfViewportVirtualizer({
       };
 
       if (!checkPage(candidatePage) && !checkPage(candidatePage + 1)) {
-        for (let p = 1; p <= numPages; p++) {
+        for (let p = 1; p <= totalPages; p++) {
           const el = pageElemRefs.current[p];
           if (el && el.offsetTop > scrollFocus) break;
           if (checkPage(p)) break;
         }
       }
     });
-  }, [onScroll, onPageNumberChange, numPages, scale, perPageDimensions, effectiveDefaultDimensions]);
+  }, [onScroll, onPageNumberChange]);
 
   const handleDocumentLoadSuccess = useCallback(
     (pdf: {

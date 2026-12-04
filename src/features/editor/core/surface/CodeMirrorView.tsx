@@ -8,6 +8,7 @@
 'use client';
 
 import React, { useEffect, useRef, useMemo, useCallback } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { type StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { forceLinting } from '@codemirror/lint';
@@ -109,23 +110,45 @@ export function CodeMirrorView({
   const isSecondaryRef = useRef<boolean>(isSecondary);
   isSecondaryRef.current = isSecondary;
 
-  const keybinding = useSettingsStore((s) => s.keybinding);
-  const lineNumbers = useSettingsStore((s) => s.lineNumbers);
-  const wordWrap = useSettingsStore((s) => s.wordWrap);
-  const reviewMode = useSettingsStore((s) => s.reviewMode);
-  const trackChangesViewMode = useSettingsStore((s) => s.trackChangesViewMode);
-  const spellCheck = useSettingsStore((s) => s.spellCheck);
-  const spellCheckLanguage = useSettingsStore((s) => s.spellCheckLanguage);
-  const fontSize = useSettingsStore((s) => s.fontSize);
-  const fontFamily = useSettingsStore((s) => s.fontFamily);
-  const lineHeight = useSettingsStore((s) => s.lineHeight);
-  const editorTheme = useSettingsStore((s) => s.editorTheme);
-  const editorMode = useSettingsStore((s) => s.editorMode);
-  const errorLensEnabled = useSettingsStore((s) => s.errorLensEnabled);
-  const autoCloseBrackets = useSettingsStore((s) => s.autoCloseBrackets);
-  const showEquationPreview = useSettingsStore((s) => s.showEquationPreview);
-  const autoComplete = useSettingsStore((s) => s.autoComplete);
-  const linterEnabled = useSettingsStore((s) => s.linterEnabled);
+  const {
+    keybinding,
+    lineNumbers,
+    wordWrap,
+    reviewMode,
+    trackChangesViewMode,
+    spellCheck,
+    spellCheckLanguage,
+    fontSize,
+    fontFamily,
+    lineHeight,
+    editorTheme,
+    editorMode,
+    errorLensEnabled,
+    autoCloseBrackets,
+    showEquationPreview,
+    autoComplete,
+    linterEnabled,
+  } = useSettingsStore(
+    useShallow((s) => ({
+      keybinding: s.keybinding,
+      lineNumbers: s.lineNumbers,
+      wordWrap: s.wordWrap,
+      reviewMode: s.reviewMode,
+      trackChangesViewMode: s.trackChangesViewMode,
+      spellCheck: s.spellCheck,
+      spellCheckLanguage: s.spellCheckLanguage,
+      fontSize: s.fontSize,
+      fontFamily: s.fontFamily,
+      lineHeight: s.lineHeight,
+      editorTheme: s.editorTheme,
+      editorMode: s.editorMode,
+      errorLensEnabled: s.errorLensEnabled,
+      autoCloseBrackets: s.autoCloseBrackets,
+      showEquationPreview: s.showEquationPreview,
+      autoComplete: s.autoComplete,
+      linterEnabled: s.linterEnabled,
+    })),
+  );
 
   useReviewSync(fileId, activeEditorView);
 

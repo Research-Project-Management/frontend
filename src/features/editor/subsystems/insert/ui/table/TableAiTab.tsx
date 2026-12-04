@@ -24,7 +24,6 @@ export interface TableAiTabProps {
   pageId?: string | null;
   spaceId?: string | null;
   onApplyRaw: (latexOutput: string) => boolean;
-  onFallbackImport: (latexOutput: string) => boolean;
   onSuccess: () => void;
 }
 
@@ -32,7 +31,6 @@ export function TableAiTab({
   pageId,
   spaceId,
   onApplyRaw,
-  onFallbackImport,
   onSuccess,
 }: TableAiTabProps) {
   const [prompt, setPrompt] = useState('');
@@ -89,7 +87,7 @@ export function TableAiTab({
         image: image?.file ?? null,
       });
       if (!isMountedRef.current || !isWorkspaceEpochCurrent(epoch)) return;
-      const imported = onApplyRaw(output) || onFallbackImport(output);
+      const imported = onApplyRaw(output);
       if (imported) {
         setPrompt('');
         clearImage();
@@ -101,7 +99,7 @@ export function TableAiTab({
     } finally {
       setIsGenerating(false);
     }
-  }, [prompt, image, isGenerating, pageId, spaceId, onApplyRaw, onFallbackImport, clearImage, onSuccess]);
+  }, [prompt, image, isGenerating, pageId, spaceId, onApplyRaw, clearImage, onSuccess]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-0.5">

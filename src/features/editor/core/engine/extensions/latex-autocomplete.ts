@@ -23,7 +23,7 @@ import {
   snippet,
 } from '@codemirror/autocomplete';
 import { latexSymbolsIndex, type BibEntry, type LabelEntry } from '@/features/editor/domain/latex/latex-symbols-index';
-import { formatShortAuthor } from '@/features/editor/subsystems/citation';
+import { formatShortAuthor } from '@/features/editor/domain/latex/short-author';
 
 import {
   LATEX_ENVIRONMENTS,

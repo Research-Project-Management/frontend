@@ -47,6 +47,7 @@ export function usePdfZoom({
     if (!el || !isActive) return;
 
     let rafId: number | null = null;
+    let resizeDebounceTimer: number | null = null;
     const applyDimensions = (rawW: number, rawH: number) => {
       const w = Math.round(rawW);
       const h = Math.round(rawH);
@@ -58,14 +59,19 @@ export function usePdfZoom({
       }
     };
 
+    // Debounce ResizeObserver commits (120ms) so dragging the split pane never triggers
+    // 60fps PDF.js canvas re-renders while still snapping crisply as soon as drag settles.
     const observer = new ResizeObserver((entries) => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        for (const entry of entries) {
-          applyDimensions(entry.contentRect.width, entry.contentRect.height);
-        }
-      });
+      const lastEntry = entries[entries.length - 1];
+      if (!lastEntry) return;
+      const { width, height } = lastEntry.contentRect;
+      if (resizeDebounceTimer !== null) {
+        window.clearTimeout(resizeDebounceTimer);
+      }
+      resizeDebounceTimer = window.setTimeout(() => {
+        resizeDebounceTimer = null;
+        applyDimensions(width, height);
+      }, 120);
     });
 
     observer.observe(el);
@@ -124,6 +130,7 @@ export function usePdfZoom({
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
+      if (resizeDebounceTimer !== null) window.clearTimeout(resizeDebounceTimer);
       observer.unobserve(el);
       observer.disconnect();
       el.removeEventListener('wheel', handleWheel);

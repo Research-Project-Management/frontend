@@ -601,7 +601,6 @@ export function TableModal({
                 if (!ok) setImportText(output);
                 return ok;
               }}
-              onFallbackImport={() => false}
               onSuccess={() => setTab('table')}
             />
           </div>

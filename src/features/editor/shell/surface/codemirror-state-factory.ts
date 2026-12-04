@@ -17,7 +17,7 @@ import {
   type CodeMirrorEngineAdapter,
   programmaticSyncAnnotation,
 } from '@/features/editor/core/engine/adapters/codemirror.adapter';
-import { createCodeMirrorPreset } from '@/features/editor/core/engine/codemirror/codemirror-preset';
+import { createCodeMirrorPreset } from './codemirror-preset';
 import type {
   YjsCodeMirrorAdapter,
   YjsCollabOptions,
@@ -280,6 +280,7 @@ export function reconfigureYjsBindingInView(
   nextYText: Y.Text | null,
   awareness: YjsCollabOptions['awareness'],
   collabAdapter: YjsCodeMirrorAdapter,
+  canSeedEmptyYText = true,
 ): void {
   const prevAwareness = boundAwarenessByView.get(view);
   if (boundYTextRef.current === nextYText && prevAwareness === awareness) return;
@@ -289,7 +290,7 @@ export function reconfigureYjsBindingInView(
   if (nextYText) {
     const currentDocText = view.state.doc.toString();
     const yTextContent = nextYText.toString();
-    if (nextYText.length === 0 && currentDocText.length > 0) {
+    if (canSeedEmptyYText && nextYText.length === 0 && currentDocText.length > 0) {
       seedEmptyYTextOnce(nextYText, currentDocText);
     } else if (nextYText.length > 0 && currentDocText !== yTextContent) {
       applyExternalDiffToView(view, yTextContent);

@@ -21,7 +21,7 @@ import React from 'react';
 import {
   CollaboratorAvatarStack,
   getInitials,
-} from '@/features/editor/core/shell/topbar/CollaboratorAvatarStack';
+} from '@/features/editor/shell/topbar/CollaboratorAvatarStack';
 import {
   useDocumentCollaborationStore,
   type CollaboratorPresenceInfo,

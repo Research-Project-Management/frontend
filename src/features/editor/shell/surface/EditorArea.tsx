@@ -31,7 +31,7 @@ import { EditorPane } from './EditorPane';
 import dynamic from 'next/dynamic';
 
 const DocumentConflictDialog = dynamic(
-  () => import('@/features/editor/core/surface/modals/DocumentConflictDialog').then((m) => m.DocumentConflictDialog),
+  () => import('@/features/editor/shell/surface/modals/DocumentConflictDialog').then((m) => m.DocumentConflictDialog),
   { ssr: false }
 );
 

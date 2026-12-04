@@ -76,96 +76,107 @@ export function createTabsSlice<
     openTab: (projectId, tab) => {
       currentWindowPageScope = projectId;
       hydratedPageScopes.add(projectId);
-      let didMutateTabs = false;
+      const state = get();
+      const wasInitialized = state.tabsByProject[projectId] !== undefined;
+      const existing = state.tabsByProject[projectId] ?? [];
+      const isIncomingMain = isMainDocTab(tab, projectId) || Boolean(tab.isRoot);
+      const now = Date.now();
 
-      set((state) => {
-        const wasInitialized = state.tabsByProject[projectId] !== undefined;
-        const existing = state.tabsByProject[projectId] ?? [];
-        const isIncomingMain = isMainDocTab(tab, projectId) || Boolean(tab.isRoot);
-        const now = Date.now();
+      const existingIndex = existing.findIndex((t) => {
+        if (t.id === tab.id) return true;
+        if (isIncomingMain && isMainDocTab(t, projectId)) return true;
+        return false;
+      });
 
-        const existingIndex = existing.findIndex((t) => {
-          if (t.id === tab.id) return true;
-          if (isIncomingMain && isMainDocTab(t, projectId)) return true;
-          return false;
-        });
+      if (existingIndex !== -1) {
+        const currentTab = existing[existingIndex];
+        const resolvedId =
+          isIncomingMain && currentTab.id.endsWith('-main') ? currentTab.id : tab.id;
+        const nextIsRoot = isIncomingMain || Boolean(currentTab.isRoot);
+        const nextIsPinned =
+          nextIsRoot ||
+          Boolean(currentTab.isPinned) ||
+          Boolean(tab.isPinned ?? !tab.isPreview);
+        const nextIsPreview = !nextIsPinned && Boolean(tab.isPreview ?? currentTab.isPreview);
 
-        if (existingIndex !== -1) {
-          const currentTab = existing[existingIndex];
-          const resolvedId =
-            isIncomingMain && currentTab.id.endsWith('-main') ? currentTab.id : tab.id;
-          const nextIsRoot = isIncomingMain || Boolean(currentTab.isRoot);
-          const nextIsPinned =
-            nextIsRoot ||
-            Boolean(currentTab.isPinned) ||
-            Boolean(tab.isPinned ?? !tab.isPreview);
-          const nextIsPreview = !nextIsPinned && Boolean(tab.isPreview ?? currentTab.isPreview);
+        const isUnchanged =
+          currentTab.id === resolvedId &&
+          currentTab.title === tab.title &&
+          (currentTab.path ?? undefined) === (tab.path ?? undefined) &&
+          Boolean(currentTab.isDirty) === Boolean(tab.isDirty ?? currentTab.isDirty) &&
+          Boolean(currentTab.isPinned) === nextIsPinned &&
+          Boolean(currentTab.isPreview) === nextIsPreview;
 
-          const isUnchanged =
-            currentTab.id === resolvedId &&
-            currentTab.title === tab.title &&
-            (currentTab.path ?? undefined) === (tab.path ?? undefined) &&
-            Boolean(currentTab.isDirty) === Boolean(tab.isDirty ?? currentTab.isDirty) &&
-            Boolean(currentTab.isPinned) === nextIsPinned &&
-            Boolean(currentTab.isPreview) === nextIsPreview;
-
-          if (isUnchanged && state.activeByProject[projectId] === resolvedId) {
-            return state;
-          }
+        if (isUnchanged && state.activeByProject[projectId] === resolvedId) {
+          return;
         }
+      }
 
-        if (tab.isDirty) {
-          lruDocumentCache.markDirty(tab.id);
-        }
+      if (tab.isDirty) {
+        lruDocumentCache.markDirty(tab.id);
+      }
 
-        const removedIds = new Set<string>();
-        let updatedTabs: WorkspaceTab[];
-        let activeResolvedId = tab.id;
+      const removedIds = new Set<string>();
+      let updatedTabs: WorkspaceTab[];
+      let activeResolvedId = tab.id;
 
-        if (existingIndex !== -1) {
-          const currentTab = existing[existingIndex];
-          const resolvedId =
-            isIncomingMain && currentTab.id.endsWith('-main') ? currentTab.id : tab.id;
-          activeResolvedId = resolvedId;
-          const nextIsRoot = isIncomingMain || Boolean(currentTab.isRoot);
-          const nextIsPinned =
-            nextIsRoot ||
-            Boolean(currentTab.isPinned) ||
-            Boolean(tab.isPinned ?? !tab.isPreview);
-          const nextIsPreview = !nextIsPinned && Boolean(tab.isPreview ?? currentTab.isPreview);
+      if (existingIndex !== -1) {
+        const currentTab = existing[existingIndex];
+        const resolvedId =
+          isIncomingMain && currentTab.id.endsWith('-main') ? currentTab.id : tab.id;
+        activeResolvedId = resolvedId;
+        const nextIsRoot = isIncomingMain || Boolean(currentTab.isRoot);
+        const nextIsPinned =
+          nextIsRoot ||
+          Boolean(currentTab.isPinned) ||
+          Boolean(tab.isPinned ?? !tab.isPreview);
+        const nextIsPreview = !nextIsPinned && Boolean(tab.isPreview ?? currentTab.isPreview);
 
-          updatedTabs = existing.map((t, idx) =>
-            idx === existingIndex
-              ? decorateTabWithDirtyGetter(
-                  {
-                    ...t,
-                    ...tab,
-                    id: resolvedId,
-                    isRoot: nextIsRoot,
-                    isPinned: nextIsPinned,
-                    isPreview: nextIsPreview,
-                  },
-                  now,
-                )
-              : t,
+        updatedTabs = existing.map((t, idx) =>
+          idx === existingIndex
+            ? decorateTabWithDirtyGetter(
+                {
+                  ...t,
+                  ...tab,
+                  id: resolvedId,
+                  isRoot: nextIsRoot,
+                  isPinned: nextIsPinned,
+                  isPreview: nextIsPreview,
+                },
+                now,
+              )
+            : t,
+        );
+      } else {
+        const incomingWantsPreview =
+          !isIncomingMain && Boolean(tab.isPreview) && !tab.isPinned;
+        const activeSecId =
+          state.secondaryActiveByProject[projectId] ?? state.secondaryFileId;
+
+        if (incomingWantsPreview) {
+          const previewIdx = existing.findIndex(
+            (t) =>
+              Boolean(t.isPreview && !t.isPinned) &&
+              !isProtectedRootTab(t, projectId) &&
+              t.id !== activeSecId &&
+              !lruDocumentCache.isDirty(t.id),
           );
-        } else {
-          const incomingWantsPreview =
-            !isIncomingMain && Boolean(tab.isPreview) && !tab.isPinned;
-          const activeSecId =
-            state.secondaryActiveByProject[projectId] ?? state.secondaryFileId;
-
-          if (incomingWantsPreview) {
-            const previewIdx = existing.findIndex(
-              (t) =>
-                Boolean(t.isPreview && !t.isPinned) &&
-                !isProtectedRootTab(t, projectId) &&
-                t.id !== activeSecId &&
-                !lruDocumentCache.isDirty(t.id),
+          if (previewIdx !== -1) {
+            removedIds.add(existing[previewIdx].id);
+            const replacement = decorateTabWithDirtyGetter(
+              {
+                ...tab,
+                isRoot: false,
+                isPreview: true,
+                isPinned: false,
+              },
+              now,
             );
-            if (previewIdx !== -1) {
-              removedIds.add(existing[previewIdx].id);
-              const replacement = decorateTabWithDirtyGetter(
+            updatedTabs = existing.map((t, idx) => (idx === previewIdx ? replacement : t));
+          } else {
+            updatedTabs = [
+              ...existing,
+              decorateTabWithDirtyGetter(
                 {
                   ...tab,
                   isRoot: false,
@@ -173,79 +184,61 @@ export function createTabsSlice<
                   isPinned: false,
                 },
                 now,
-              );
-              updatedTabs = existing.map((t, idx) => (idx === previewIdx ? replacement : t));
-            } else {
-              updatedTabs = [
-                ...existing,
-                decorateTabWithDirtyGetter(
-                  {
-                    ...tab,
-                    isRoot: false,
-                    isPreview: true,
-                    isPinned: false,
-                  },
-                  now,
-                ),
-              ];
-            }
-          } else {
-            const newTab = decorateTabWithDirtyGetter(
-              {
-                ...tab,
-                isRoot: isIncomingMain,
-                isPinned: isIncomingMain ? true : (tab.isPinned ?? true),
-                isPreview: false,
-              },
-              now,
-            );
-            updatedTabs = [...existing, newTab];
+              ),
+            ];
           }
+        } else {
+          const newTab = decorateTabWithDirtyGetter(
+            {
+              ...tab,
+              isRoot: isIncomingMain,
+              isPinned: isIncomingMain ? true : (tab.isPinned ?? true),
+              isPreview: false,
+            },
+            now,
+          );
+          updatedTabs = [...existing, newTab];
         }
-
-        const seen = new Set<string>();
-        const deduped: WorkspaceTab[] = [];
-        for (const t of updatedTabs) {
-          const key = isMainDocTab(t, projectId) || t.isRoot ? '__main__' : t.id;
-          if (!seen.has(key)) {
-            seen.add(key);
-            deduped.push(t);
-          }
-        }
-
-        const activeSecId = state.secondaryActiveByProject[projectId] ?? state.secondaryFileId;
-
-        const persistedTabs = saveEditorTabsForPage(
-          projectId,
-          deduped,
-          activeResolvedId,
-          {
-            removedIds,
-            replaceOrder: !wasInitialized,
-            splitMode: state.editorSplitMode,
-            secondaryTabId: activeSecId,
-            rootPageId: projectId,
-            isDirtyFn: (id) => lruDocumentCache.isDirty(id),
-          },
-        ).map((t) => decorateTabWithDirtyGetter(t, t.lastAccessedAt ?? now));
-
-        didMutateTabs = true;
-
-        return {
-          tabsByProject: {
-            ...state.tabsByProject,
-            [projectId]: persistedTabs,
-          },
-          activeByProject: {
-            ...state.activeByProject,
-            [projectId]: activeResolvedId,
-          },
-        } as Partial<TState>;
-      });
-
-      if (didMutateTabs) {
-        multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
       }
+
+      const seen = new Set<string>();
+      const deduped: WorkspaceTab[] = [];
+      for (const t of updatedTabs) {
+        const key = isMainDocTab(t, projectId) || t.isRoot ? '__main__' : t.id;
+        if (!seen.has(key)) {
+          seen.add(key);
+          deduped.push(t);
+        }
+      }
+
+      const activeSecId = state.secondaryActiveByProject[projectId] ?? state.secondaryFileId;
+
+      const persistedTabs = saveEditorTabsForPage(
+        projectId,
+        deduped,
+        activeResolvedId,
+        {
+          removedIds,
+          replaceOrder: !wasInitialized,
+          splitMode: state.editorSplitMode,
+          secondaryTabId: activeSecId,
+          rootPageId: projectId,
+          isDirtyFn: (id) => lruDocumentCache.isDirty(id),
+        },
+      ).map((t) => decorateTabWithDirtyGetter(t, t.lastAccessedAt ?? now));
+
+      set({
+        tabsByProject: {
+          ...state.tabsByProject,
+          [projectId]: persistedTabs,
+        },
+        activeByProject: {
+          ...state.activeByProject,
+          [projectId]: activeResolvedId,
+        },
+      } as Partial<TState>);
+
+      multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
     },
 
     closeTab: (projectId, tabId, router) => {
@@ -434,94 +427,85 @@ export function createTabsSlice<
     setActiveTab: (projectId, tabId) => {
       currentWindowPageScope = projectId;
       hydratedPageScopes.add(projectId);
-      set((state) => {
-        if (state.activeByProject[projectId] === tabId) {
-          return state;
-        }
-        const now = Date.now();
-        const current = state.tabsByProject[projectId] ?? [];
-        const updated = current.map((t) =>
-          t.id === tabId ? decorateTabWithDirtyGetter(t, now) : t,
-        );
-        if (current.length > 0) {
-          scheduleSaveActiveEditorTab(projectId, updated, tabId, {
-            replaceOrder: false,
-            rootPageId: projectId,
-            isDirtyFn: (id) => lruDocumentCache.isDirty(id),
-          });
-        } else {
-          saveEditorWindowSplitState(projectId, { activeTabId: tabId });
-        }
-        return {
-          tabsByProject: {
-            ...state.tabsByProject,
-            [projectId]: updated,
-          },
-          activeByProject: {
-            ...state.activeByProject,
-            [projectId]: tabId,
-          },
-        } as Partial<TState>;
-      });
+      const state = get();
+      if (state.activeByProject[projectId] === tabId) {
+        return;
+      }
+      const now = Date.now();
+      const current = state.tabsByProject[projectId] ?? [];
+      const updated = current.map((t) =>
+        t.id === tabId ? decorateTabWithDirtyGetter(t, now) : t,
+      );
+      set({
+        tabsByProject: {
+          ...state.tabsByProject,
+          [projectId]: updated,
+        },
+        activeByProject: {
+          ...state.activeByProject,
+          [projectId]: tabId,
+        },
+      } as Partial<TState>);
+      if (current.length > 0) {
+        scheduleSaveActiveEditorTab(projectId, updated, tabId, {
+          replaceOrder: false,
+          rootPageId: projectId,
+          isDirtyFn: (id) => lruDocumentCache.isDirty(id),
+        });
+      } else {
+        saveEditorWindowSplitState(projectId, { activeTabId: tabId });
+      }
     },
 
     setSecondaryActiveTab: (projectId, tabId) => {
       currentWindowPageScope = projectId;
       lruDocumentCache.setSecondaryActiveFileId(tabId);
-      set((state) => {
-        if (state.secondaryActiveByProject[projectId] === tabId) {
-          return state;
-        }
-        saveEditorWindowSplitState(projectId, { secondaryTabId: tabId });
-        return {
-          secondaryActiveByProject: {
-            ...state.secondaryActiveByProject,
-            [projectId]: tabId,
-          },
-        } as Partial<TState>;
-      });
+      const state = get();
+      if (state.secondaryActiveByProject[projectId] === tabId) {
+        return;
+      }
+      set({
+        secondaryActiveByProject: {
+          ...state.secondaryActiveByProject,
+          [projectId]: tabId,
+        },
+      } as Partial<TState>);
+      saveEditorWindowSplitState(projectId, { secondaryTabId: tabId });
     },
 
     pinTab: (projectId, tabId) => {
       currentWindowPageScope = projectId;
-      let didPin = false;
-
-      set((state) => {
-        const current = state.tabsByProject[projectId] ?? [];
-        const target = current.find((t) => t.id === tabId);
-        if (!target || (target.isPinned && !target.isPreview)) {
-          return state;
-        }
-        const updated = current.map((t) =>
-          t.id === tabId
-            ? decorateTabWithDirtyGetter(
-                { ...t, isPinned: true, isPreview: false },
-                t.lastAccessedAt,
-              )
-            : t,
-        );
-        saveEditorTabsForPage(
-          projectId,
-          updated,
-          state.activeByProject[projectId] ?? tabId,
-          {
-            replaceOrder: false,
-            rootPageId: projectId,
-            isDirtyFn: (id) => lruDocumentCache.isDirty(id),
-          },
-        );
-        didPin = true;
-        return {
-          tabsByProject: {
-            ...state.tabsByProject,
-            [projectId]: updated,
-          },
-        } as Partial<TState>;
-      });
-
-      if (didPin) {
-        multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
+      const state = get();
+      const current = state.tabsByProject[projectId] ?? [];
+      const target = current.find((t) => t.id === tabId);
+      if (!target || (target.isPinned && !target.isPreview)) {
+        return;
       }
+      const updated = current.map((t) =>
+        t.id === tabId
+          ? decorateTabWithDirtyGetter(
+              { ...t, isPinned: true, isPreview: false },
+              t.lastAccessedAt,
+            )
+          : t,
+      );
+      set({
+        tabsByProject: {
+          ...state.tabsByProject,
+          [projectId]: updated,
+        },
+      } as Partial<TState>);
+      saveEditorTabsForPage(
+        projectId,
+        updated,
+        state.activeByProject[projectId] ?? tabId,
+        {
+          replaceOrder: false,
+          rootPageId: projectId,
+          isDirtyFn: (id) => lruDocumentCache.isDirty(id),
+        },
+      );
+      multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
     },
 
     pinTabForFile: (tabId) => {
@@ -556,17 +540,16 @@ export function createTabsSlice<
       currentWindowPageScope = pageId;
       hydratedPageScopes.add(pageId);
 
-      set((state) => {
-        const patch = computeHydratePageTabsState(state, pageId, options);
-        const secId =
-          patch.secondaryActiveByProject?.[pageId] ??
-          patch.secondaryFileId ??
-          state.secondaryActiveByProject[pageId] ??
-          state.secondaryFileId ??
-          null;
-        lruDocumentCache.setSecondaryActiveFileId(secId);
-        return patch as Partial<TState>;
-      });
+      const state = get();
+      const patch = computeHydratePageTabsState(state, pageId, options);
+      const secId =
+        patch.secondaryActiveByProject?.[pageId] ??
+        patch.secondaryFileId ??
+        state.secondaryActiveByProject[pageId] ??
+        state.secondaryFileId ??
+        null;
+      set(patch as Partial<TState>);
+      lruDocumentCache.setSecondaryActiveFileId(secId);
     },
 
     markTabDirty: (projectId, tabId, isDirty) => {
@@ -593,45 +576,40 @@ export function createTabsSlice<
     },
 
     updateTabTitle: (projectId, tabId, title) => {
-      let didUpdate = false;
-      set((state) => {
-        const current = state.tabsByProject[projectId] ?? [];
-        const target = current.find((t) => t.id === tabId);
-        if (
-          !target ||
-          (target.title === title && (target.path === undefined || target.path === title))
-        ) {
-          return state;
-        }
-        const updated = current.map((t) =>
-          t.id === tabId
-            ? decorateTabWithDirtyGetter(
-                { ...t, title, ...(t.path !== undefined ? { path: title } : {}) },
-                t.lastAccessedAt,
-              )
-            : t,
-        );
-        saveEditorTabsForPage(
-          projectId,
-          updated,
-          state.activeByProject[projectId] ?? null,
-          {
-            replaceOrder: false,
-            rootPageId: projectId,
-            isDirtyFn: (id) => lruDocumentCache.isDirty(id),
-          },
-        );
-        didUpdate = true;
-        return {
-          tabsByProject: {
-            ...state.tabsByProject,
-            [projectId]: updated,
-          },
-        } as Partial<TState>;
-      });
-      if (didUpdate) {
-        multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
+      const state = get();
+      const current = state.tabsByProject[projectId] ?? [];
+      const target = current.find((t) => t.id === tabId);
+      if (
+        !target ||
+        (target.title === title && (target.path === undefined || target.path === title))
+      ) {
+        return;
       }
+      const updated = current.map((t) =>
+        t.id === tabId
+          ? decorateTabWithDirtyGetter(
+              { ...t, title, ...(t.path !== undefined ? { path: title } : {}) },
+              t.lastAccessedAt,
+            )
+          : t,
+      );
+      set({
+        tabsByProject: {
+          ...state.tabsByProject,
+          [projectId]: updated,
+        },
+      } as Partial<TState>);
+      saveEditorTabsForPage(
+        projectId,
+        updated,
+        state.activeByProject[projectId] ?? null,
+        {
+          replaceOrder: false,
+          rootPageId: projectId,
+          isDirtyFn: (id) => lruDocumentCache.isDirty(id),
+        },
+      );
+      multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
     },
 
     getActiveDocId: (projectId, rootPageId) => {

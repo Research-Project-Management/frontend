@@ -35,11 +35,7 @@ export const callService = {
   },
 
   async getActiveCalls(): Promise<ActiveCallsResponse> {
-    try {
-      return await apiGet<ActiveCallsResponse>('/api/calls/active');
-    } catch {
-      return { currentCall: null, huddles: [] };
-    }
+    return { currentCall: null, huddles: [] };
   },
 
   async getCallHistory(conversationId: string, limit = 20): Promise<unknown[]> {

@@ -83,6 +83,33 @@ export function AttachmentBar({
       })}
 
       {sources.map((src) => {
+        if (src.sourceType === 'image' && src.imageDataUrl) {
+          return (
+            <div
+              key={src.id}
+              className="group relative size-12 rounded-md border border-border overflow-hidden bg-muted/40 shrink-0 select-none"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src.imageDataUrl}
+                alt={src.name}
+                className="size-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemoveSource(src.id);
+                }}
+                className="absolute top-0.5 right-0.5 size-4 rounded-full bg-background/90 border border-border text-foreground hover:bg-background flex items-center justify-center cursor-pointer shadow-xs"
+                aria-label={`Remove ${src.name}`}
+              >
+                <X className="size-2.5" aria-hidden="true" />
+              </button>
+            </div>
+          );
+        }
+
         const meta = getFileCategoryMeta(src);
         const isLibrary =
           src.sourceType === 'library' || src.sourceType === 'paper';

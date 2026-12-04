@@ -43,6 +43,22 @@ function AttachmentChips({
   return (
     <div className="flex flex-wrap justify-end gap-2 my-1">
       {attachments.map((att, idx) => {
+        if (att.sourceType === 'image' && att.imageDataUrl) {
+          return (
+            <div
+              key={att.id || idx}
+              className="relative overflow-hidden rounded-md border border-border bg-card max-w-[240px] max-h-[180px]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={att.imageDataUrl}
+                alt={att.name}
+                className="block max-w-[240px] max-h-[180px] object-cover"
+              />
+            </div>
+          );
+        }
+
         const meta = getFileCategoryMeta(att);
         const Icon = meta.icon;
 

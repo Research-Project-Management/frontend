@@ -11,7 +11,7 @@ import type { MessageAttachment } from '../types/message';
 
 export type { AttachedSourcePayload };
 
-export type SourceType = 'upload' | 'library' | 'paper';
+export type SourceType = 'upload' | 'library' | 'paper' | 'image';
 export type ContextTab = 'library' | 'uploaded';
 export type LibraryReadiness = 'indexed' | 'pdf' | 'metadata';
 
@@ -21,6 +21,7 @@ export interface SourceEntry {
   enabled: boolean;
   size?: number;
   sourceType: SourceType;
+  imageDataUrl?: string;
   itemId?: string;
   fileId?: string;
   ragDocId?: string;
@@ -39,7 +40,7 @@ export interface UploadingFile {
 import { formatBytes as formatBytesGlobal } from '@/shared/utils/format';
 
 export const ACCEPTED_FILE_TYPES =
-  '.pdf,.doc,.docx,.txt,.md,.csv,.xls,.xlsx,.png,.jpg,.jpeg,.json,.ts,.tsx,.js,.py';
+  '.pdf,.doc,.docx,.txt,.md,.csv,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.json,.ts,.tsx,.js,.py';
 
 export function formatBytes(bytes?: number): string {
   if (!bytes || Number.isNaN(bytes)) return '';
@@ -330,6 +331,7 @@ export function sourcesToAttachments(
         size: s.size,
         type: ext || fallbackType,
         sourceType: s.sourceType,
+        ...(s.imageDataUrl ? { imageDataUrl: s.imageDataUrl } : {}),
         ...(s.itemId ? { itemId: s.itemId } : {}),
         ...(s.fileId ? { fileId: s.fileId } : {}),
         ...(s.hasPdf !== undefined ? { hasPdf: s.hasPdf } : {}),

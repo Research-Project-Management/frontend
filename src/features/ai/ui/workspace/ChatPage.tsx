@@ -212,11 +212,36 @@ export function ChatPage() {
       const trimmed = text.trim();
       if (!trimmed && turnCtx.attachments.length === 0) return;
 
+      let effectiveSources: readonly SourceEntry[] = turnCtx.sources;
+      if (effectiveSources.length === 0) {
+        for (let i = thread.messages.length - 1; i >= 0; i--) {
+          const msg = thread.messages[i];
+          if (
+            msg.role === 'user' &&
+            msg.attachments &&
+            msg.attachments.length > 0
+          ) {
+            effectiveSources = msg.attachments.map((a) => ({
+              id: a.id,
+              name: a.name,
+              size: a.size,
+              enabled: true,
+              sourceType:
+                a.sourceType === 'library' || a.sourceType === 'paper'
+                  ? a.sourceType
+                  : 'upload',
+            }));
+            break;
+          }
+        }
+      }
+
       const sendOptions = buildTurnPayload({
         mode: 'chat',
         spaceId: effectiveSpaceId,
         chatId: effectiveChatId,
-        sources: turnCtx.sources,
+        sources: effectiveSources,
+        attachmentSources: turnCtx.sources,
         webSearchEnabled: turnCtx.webSearchEnabled,
         webSearchSites: turnCtx.webSearchSites,
       });

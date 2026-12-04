@@ -71,6 +71,7 @@ export function useTurnContext({
           size?: number;
           sourceType?: SourceType;
           enabled?: boolean;
+          imageDataUrl?: string;
           itemId?: string;
           fileId?: string;
           ragDocId?: string;
@@ -92,6 +93,7 @@ export function useTurnContext({
               size: item.size,
               sourceType: item.sourceType ?? 'upload',
               enabled: item.enabled ?? true,
+              ...(item.imageDataUrl ? { imageDataUrl: item.imageDataUrl } : {}),
               ...(item.itemId ? { itemId: item.itemId } : {}),
               ...(item.fileId ? { fileId: item.fileId } : {}),
               ...(item.ragDocId ? { ragDocId: item.ragDocId } : {}),

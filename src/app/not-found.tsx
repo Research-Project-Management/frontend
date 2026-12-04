@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { BaseSlabs } from '@/shared/components/ui/PlaneEmptyState';
 import { ILLUSTRATION_TOKENS } from '@/shared/components/illustrations';
@@ -125,7 +126,10 @@ export default function NotFound() {
 
         <div className="mt-6">
           <Button asChild>
-            <Link href="/">Back to home</Link>
+            <Link href="/">
+              <ArrowLeft className="mr-1.5 h-4 w-4" />
+              Back to home
+            </Link>
           </Button>
         </div>
       </div>

@@ -26,15 +26,17 @@ export function HeroCta() {
         href={isAuthenticated ? '/home' : '/register'}
         className='group flex h-9 max-md:h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-13 font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
       >
-        {isAuthenticated ? 'Open to project' : 'Start for free'}
+        {isAuthenticated ? 'Open app' : 'Start for free'}
         <ArrowRight className='size-3.5 transition-transform group-hover:translate-x-0.5 shrink-0' aria-hidden='true' />
       </Link>
-      <Link
-        href={isAuthenticated ? '/library' : '/login'}
-        className='flex h-9 max-md:h-11 items-center justify-center rounded-md border border-border bg-card shadow-hairline px-4 text-13 font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
-      >
-        {isAuthenticated ? 'Open library' : 'Sign in'}
-      </Link>
+      {!isAuthenticated && (
+        <Link
+          href='/login'
+          className='flex h-9 max-md:h-11 items-center justify-center rounded-md border border-border bg-card shadow-hairline px-4 text-13 font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+        >
+          Sign in
+        </Link>
+      )}
     </div>
   );
 }

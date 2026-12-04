@@ -43,7 +43,7 @@ import {
   getPublisherFieldForType,
   type SchemaItemTypeDefinition,
   type LibrarySchemaRegistrySnapshot,
-} from '@/features/library/types/item-types.types';
+} from '@/features/library/domain/metadata/item-type-registry';
 import {
   FIRST_CLASS_ITEM_COLUMNS,
   CANONICAL_FIELD_ALIASES,

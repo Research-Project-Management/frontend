@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { multiTabBus } from '@/shared/lib/multi-tab';
-import { prefetchLibraryCollection, prefetchLibraryProjectScope } from '@/features/shell/lib/navigation-prefetch';
+import { getNavigationPrefetchPort } from '@/features/library/sdk/ports';
 import type { Item } from '@/features/library/types/core.types';
 import { getMappedItemMeta, setMappedItemMeta } from '@/features/library/domain/metadata/mapper';
 import type { InvalidationClient } from '@/features/library/types/ingestion.types';
@@ -841,14 +841,18 @@ export function useLibraryCacheSynchronizer(defaultSpaceId?: string) {
 
   const prefetchCollection = useCallback(
     (collectionId: string, overrideProjectId?: string | null) => {
-      prefetchLibraryCollection(queryClient, overrideProjectId || undefined, collectionId);
+      getNavigationPrefetchPort().prefetchLibraryCollection(
+        queryClient,
+        overrideProjectId || undefined,
+        collectionId,
+      );
     },
     [queryClient],
   );
 
   const prefetchProjectScope = useCallback(
     (projectId: string) => {
-      prefetchLibraryProjectScope(queryClient, projectId);
+      getNavigationPrefetchPort().prefetchLibraryProjectScope(queryClient, projectId);
     },
     [queryClient],
   );

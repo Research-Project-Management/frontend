@@ -4,10 +4,7 @@ import { getAuthToken } from '@/shared/lib/token-storage';
 import type { RequestOptions } from '@/shared/types/api.types';
 import { isProjectScope, getItemFileUrl } from '@/features/library/domain/identifiers';
 import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
-import {
-  documentStorage,
-  extractStableUserNamespace,
-} from '@/features/library/core/adapters/reader-storage.adapter';
+import { getBinaryCachePort } from '@/features/library/sdk/ports';
 import type {
   Item,
   TagWithCount,
@@ -268,20 +265,21 @@ const pdfBlobLruCache = new Map<string, CachedPdfBlobEntry>();
 
 export function buildPdfBlobCacheKey(url: string, spaceId?: string): string {
   const token = typeof api.getAuthToken === 'function' ? api.getAuthToken() : getAuthToken();
-  const userNamespace = extractStableUserNamespace(token);
+  const userNamespace = getBinaryCachePort().extractUserNamespace(token);
   const normalizedScope = isProjectScope(spaceId) ? spaceId!.trim() : 'user';
   return `${userNamespace}:${normalizedScope}:${url.trim()}`;
 }
 
 export async function invalidatePdfBlobCache(url?: string, options?: { spaceId?: string }): Promise<void> {
+  const binaryCache = getBinaryCachePort();
   if (!url) {
     pdfBlobLruCache.clear();
-    await documentStorage.clearAll();
+    await binaryCache.clearAll();
     return;
   }
   const cacheKey = buildPdfBlobCacheKey(url.trim(), options?.spaceId);
   pdfBlobLruCache.delete(cacheKey);
-  await documentStorage.deleteDocumentBinary(cacheKey);
+  await binaryCache.deleteDocumentBinary(cacheKey);
 }
 
 function getCachedPdfBlob(cacheKey: string): Blob | null {
@@ -347,10 +345,11 @@ export const fetchPdfBlob = async (
   const targetUrl = url.trim();
   const cacheKey = buildPdfBlobCacheKey(targetUrl, options?.spaceId);
 
+  const binaryCache = getBinaryCachePort();
   if (options?.forceRefresh) {
     pdfBlobLruCache.delete(cacheKey);
     try {
-      await documentStorage.deleteDocumentBinary(cacheKey);
+      await binaryCache.deleteDocumentBinary(cacheKey);
     } catch {
       // Ignore deletion failure during forceRefresh
     }
@@ -358,7 +357,7 @@ export const fetchPdfBlob = async (
     const cachedBlob = getCachedPdfBlob(cacheKey);
     if (cachedBlob) return cachedBlob;
     try {
-      const diskBlob = await documentStorage.getDocumentBinary(cacheKey);
+      const diskBlob = await binaryCache.getDocumentBinary(cacheKey);
       if (diskBlob) {
         setCachedPdfBlob(cacheKey, diskBlob);
         return diskBlob;
@@ -537,7 +536,7 @@ export const fetchPdfBlob = async (
     const blob = await response.blob();
     if (blob.size === 0) throw new Error('Received an empty file from server.');
     setCachedPdfBlob(cacheKey, blob);
-    void documentStorage.saveDocumentBinary(cacheKey, blob);
+    void getBinaryCachePort().saveDocumentBinary(cacheKey, blob);
     return blob;
   };
 

@@ -1,8 +1,7 @@
 'use client';
 
 import type { QueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
+import { getIngestionProgressPort } from '@/features/library/sdk/ports';
 import { IngestionService } from '../clients/ingestion.client';
 import { lookupAcademicIdentifierDirect } from '../clients/external-lookup.client';
 import type { UnifiedIngestionPayload } from '@/features/library/types/core.types';
@@ -343,9 +342,10 @@ export async function ingestByIdentifier({
     saveSnapshot,
   });
 
+  const progressPort = getIngestionProgressPort();
   const provisionalId = `provisional-link-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const toastId = `add-identifier-${provisionalId}`;
-  toast.loading(`Adding ${initialDisplayTitle ? `"${initialDisplayTitle}"` : 'reference'}...`, { id: toastId });
+  progressPort.notifyLoading(`Adding ${initialDisplayTitle ? `"${initialDisplayTitle}"` : 'reference'}...`, toastId);
   let provisionalAdded = false;
 
   // Attempt fast direct browser CORS lookup from user's IP (OpenAlex / CrossRef / EuropePMC)
@@ -370,7 +370,7 @@ export async function ingestByIdentifier({
       ...(userTitle ? { title: userTitle, _userTitle: true } : {}),
     };
     if (directTitle && !userTitle) {
-      toast.loading(`Adding "${directTitle}"...`, { id: toastId });
+      progressPort.notifyLoading(`Adding "${directTitle}"...`, toastId);
     }
   }
 
@@ -407,14 +407,12 @@ export async function ingestByIdentifier({
 
     if (isAlreadyDone || !runId) {
       await syncLibraryQueries();
-      toast.success(
+      progressPort.notifySuccess(
         ingestData?.deduplicated ? 'Reference already in library' : 'Document imported',
-        {
-          description: finalTitle
-            ? `"${finalTitle}" is ready in your library.`
-            : 'Successfully added to your library.',
-          id: toastId,
-        },
+        finalTitle
+          ? `"${finalTitle}" is ready in your library.`
+          : 'Successfully added to your library.',
+        toastId,
       );
       onCloseModal();
       return;
@@ -446,22 +444,13 @@ export async function ingestByIdentifier({
           extractedTitle: effectiveDisplayTitle,
           createdAt: new Date().toISOString(),
         });
-        useProcessModalStore.getState().initializeBatchRun(
+        progressPort.startBackgroundRun({
           runId,
-          effectiveDisplayTitle,
-          [
-            {
-              id: provisionalId,
-              title: effectiveDisplayTitle,
-              status: 'PROCESSING',
-            },
-          ],
-          {
-            spaceId,
-            currentTitle: effectiveDisplayTitle,
-            autoMinimize: false,
-          },
-        );
+          itemId: provisionalId,
+          title: effectiveDisplayTitle,
+          spaceId,
+          autoMinimize: false,
+        });
       },
     });
 
@@ -475,13 +464,12 @@ export async function ingestByIdentifier({
       onDismissProvisionalItem(provisionalId);
     }
     if (handedOffToBackground) {
-      const pm = useProcessModalStore.getState();
-      pm.patchBatchItemAndRecalculate(provisionalId, {
+      progressPort.updateBackgroundItem(provisionalId, {
         status: pollOutcome.timedOut ? 'PROCESSING' : 'SUCCEEDED',
         title: finalTitle || effectiveDisplayTitle,
       });
       if (!pollOutcome.timedOut) {
-        pm.completeBatchRun();
+        progressPort.completeBackgroundRun();
       }
     }
     if (!handedOffToBackground && !modalClosed) {
@@ -494,29 +482,31 @@ export async function ingestByIdentifier({
     }
 
     if (!handedOffToBackground) {
-      toast.success('Document imported', {
-        description: finalTitle
+      progressPort.notifySuccess(
+        'Document imported',
+        finalTitle
           ? `"${finalTitle}" has been added to your library.`
           : 'Successfully added to your library.',
-        id: toastId,
-      });
+        toastId,
+      );
     }
   } catch (err: unknown) {
     if (provisionalAdded) {
       onDismissProvisionalItem(provisionalId);
     }
-    const pm = useProcessModalStore.getState();
-    if (pm.state.data?.items.some((item) => item.id === provisionalId)) {
-      pm.patchBatchItemAndRecalculate(provisionalId, {
+    if (progressPort.hasBackgroundItem(provisionalId)) {
+      const errorMessage = err instanceof Error ? err.message : 'Could not import reference.';
+      progressPort.updateBackgroundItem(provisionalId, {
         status: 'FAILED',
-        error: err instanceof Error ? err.message : 'Could not import reference.',
+        error: errorMessage,
       });
-      pm.completeBatchRun(err instanceof Error ? err.message : 'Could not import reference.');
+      progressPort.completeBackgroundRun(errorMessage);
     } else {
-      toast.error('Import failed', {
-        description: err instanceof Error ? err.message : 'Could not import reference.',
-        id: toastId,
-      });
+      progressPort.notifyError(
+        'Import failed',
+        err instanceof Error ? err.message : 'Could not import reference.',
+        toastId,
+      );
     }
     if (rethrowOnError && !provisionalAdded) {
       throw err instanceof Error ? err : new Error('Could not import reference.');

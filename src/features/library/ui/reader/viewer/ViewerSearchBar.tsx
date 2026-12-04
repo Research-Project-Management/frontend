@@ -399,10 +399,6 @@ export function useViewerSearch({
     }
   }, [debouncedSearchQuery, matchCase, wholeWords, searchMatches, scrollToPage, highlightActiveOccurrenceOnPage]);
 
-  const escapeRegExp = useCallback((str: string) => {
-    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }, []);
-
   const escapeHtml = useCallback((str: string) => {
     return str
       .replace(/&/g, '&amp;')

@@ -5,7 +5,7 @@ import type {
   Item,
   ItemFieldDiff,
 } from '@/features/library/types/core.types';
-import { getItemTypeDefinition, getPrimaryCreatorType } from '@/features/library/types/item-types.types';
+import { getItemTypeDefinition, getPrimaryCreatorType } from '@/features/library/domain/metadata/item-type-registry';
 import { isValidValue, normalizeTags } from './metadata/sanitizers';
 import { getItemDisplayTitle, getItemDisplayDate, getPublicationVenue } from './metadata/extra';
 import { splitAuthorString, buildStructuredCreatorsFromAuthors } from './creators';

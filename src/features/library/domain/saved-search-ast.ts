@@ -6,7 +6,7 @@ import type {
   SavedSearchOperator,
   SavedSearchScopeOptions,
 } from '@/features/library/types/ingestion.types';
-import { FIELD_LABELS, humanizeFieldName } from '@/features/library/types/core.types';
+import { FIELD_LABELS, humanizeFieldName } from '@/features/library/domain/metadata/item-type-registry';
 
 export type { ConditionRow };
 

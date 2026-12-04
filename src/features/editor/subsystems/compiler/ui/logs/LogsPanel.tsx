@@ -142,6 +142,8 @@ export function CompilerLogs({
                 outcome={effectiveOutcome}
                 errorCount={s.parsed.errors.length}
                 errorMessage={s.compileReport?.errorMessage}
+                hasPdf={s.compileStatus === 'success'}
+                hasRawLog={Boolean(log?.trim())}
                 validationIssues={s.compileReport?.validationIssues}
                 summary={s.compileReport?.summary}
                 onCompile={onCompile}

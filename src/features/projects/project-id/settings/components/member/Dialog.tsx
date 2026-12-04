@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Loader2, Check } from 'lucide-react';
+import { Search, Loader2, Check, X } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
@@ -136,16 +136,24 @@ export function AddMemberDialog({
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground shrink-0" />
               <Input
-                type="search"
+                type="text"
+                name="member-search-query"
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="Search by name or email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 h-8 text-12 border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="pl-8 pr-7 h-8 text-12 border-border focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
-              {isSearching && (
-                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0" />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <X className="size-3.5 shrink-0" />
+                </button>
               )}
             </div>
 

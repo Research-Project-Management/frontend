@@ -123,20 +123,13 @@ export function ProjectInvitesModal({
                         className="size-8 rounded-md shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-13 font-medium text-foreground truncate">
-                            {inv.project?.name}
-                          </span>
-                          {inv.project?.identifier && (
-                            <span className="text-11 font-mono px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground shrink-0">
-                              {inv.project.identifier}
-                            </span>
-                          )}
-                        </div>
+                        <p className="text-13 font-medium text-foreground truncate">
+                          {inv.project?.name}
+                        </p>
                         <p className="text-12 text-muted-foreground truncate mt-0.5">
                           {inv.inviter?.name
-                            ? `Invited by ${inv.inviter.name} · ${inv.role}`
-                            : `Role: ${inv.role}`}
+                            ? `Invited by ${inv.inviter.name} · ${inv.role.charAt(0).toUpperCase()}${inv.role.slice(1)}`
+                            : `${inv.role.charAt(0).toUpperCase()}${inv.role.slice(1)}`}
                         </p>
                       </div>
                     </div>

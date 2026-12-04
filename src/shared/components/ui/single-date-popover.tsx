@@ -96,6 +96,7 @@ export function SingleDatePopover({
               } else {
                 onSelectDate('');
               }
+              onOpenChange?.(false);
             }}
           />
         </div>

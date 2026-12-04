@@ -40,7 +40,7 @@ export function useAcceptProjectInvitation() {
   return useMutation({
     mutationFn: (invitationId: string) => acceptProjectInvitation(invitationId),
     onSuccess: (data) => {
-      toast.success(data?.message || 'Successfully joined project');
+      toast.success('Joined project');
       queryClient.invalidateQueries({ queryKey: invitationKeys.myInvitations });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['projects-header'] });
@@ -78,7 +78,7 @@ export function useJoinProjectByCode() {
   return useMutation({
     mutationFn: (data: JoinByCodeInput) => joinProjectByCode(data),
     onSuccess: (data) => {
-      toast.success(data?.message || 'Successfully joined project');
+      toast.success('Joined project');
       queryClient.invalidateQueries({ queryKey: invitationKeys.myInvitations });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['projects-header'] });
@@ -112,7 +112,7 @@ export function useCreateProjectInvitation(projectId?: string) {
       return createProjectInvitation(projectId, data);
     },
     onSuccess: () => {
-      toast.success('Invitation sent successfully');
+      toast.success('Invitation sent');
       if (projectId) {
         queryClient.invalidateQueries({
           queryKey: invitationKeys.projectInvitations(projectId),

@@ -31,6 +31,8 @@ export interface CompileOutcomeCardProps {
   outcome?: CompileOutcome | null;
   errorCount: number;
   errorMessage?: string | null;
+  hasPdf?: boolean;
+  hasRawLog?: boolean;
   validationIssues?: CompileValidationIssue[];
   summary?: DiagnosticsSummary | null;
   onCompile?: () => void;
@@ -43,6 +45,8 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
   outcome,
   errorCount,
   errorMessage,
+  hasPdf = false,
+  hasRawLog = false,
   validationIssues,
   summary,
   onCompile,
@@ -136,12 +140,23 @@ export const CompileOutcomeCard = React.memo(function CompileOutcomeCard({
       break;
     case 'failure':
       if (errorCount === 0) {
-        title = 'Compilation failed';
-        description =
-          description ||
-          'Compilation exited with an error without structured LaTeX diagnostics. Inspect the raw output.log below.';
-        tone = 'error';
-        Icon = AlertTriangle;
+        if (hasPdf) {
+          title = 'Compiled with non-fatal issues';
+          description =
+            description ||
+            'A PDF was generated, though the compiler exited with a non-zero status.';
+          tone = 'warning';
+          Icon = AlertTriangle;
+        } else {
+          title = 'Compilation failed';
+          description =
+            description ||
+            (hasRawLog
+              ? 'Compilation exited with an error without structured LaTeX diagnostics. Inspect the raw output.log below.'
+              : 'Compilation exited with an error. Try clearing the cache and recompiling.');
+          tone = 'error';
+          Icon = AlertTriangle;
+        }
       }
       break;
     case 'success':

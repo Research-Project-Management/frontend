@@ -85,17 +85,25 @@ export function buildSearchMode(
  */
 export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
   const enabledSources = (input.sources ?? []).filter((s) => s.enabled);
+  const imageSources = enabledSources.filter(
+    (s) => s.sourceType === 'image' && Boolean(s.imageDataUrl),
+  );
+  const docSources = enabledSources.filter((s) => s.sourceType !== 'image');
 
   const documentIds = Array.from(
     new Set([
       ...(input.extraDocumentIds ?? []),
-      ...enabledSources
+      ...docSources
         .map(getRagDocumentId)
         .filter((id): id is string => Boolean(id)),
     ]),
   ).filter(Boolean);
 
-  const attachedSources = enabledSources.map(sourceEntryToAttachedPayload);
+  const attachedSources = docSources.map(sourceEntryToAttachedPayload);
+  const images = imageSources.map((s) => ({
+    name: s.name,
+    data_url: s.imageDataUrl as string,
+  }));
   const attachments = sourcesToAttachments(
     input.attachmentSources ?? enabledSources,
   );
@@ -117,6 +125,7 @@ export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
     documentIds: documentIds.length > 0 ? documentIds : undefined,
     attachedSources: attachedSources.length > 0 ? attachedSources : undefined,
     attachments: attachments.length > 0 ? attachments : undefined,
+    images: images.length > 0 ? images : undefined,
     webSearchSites,
     ...(searchMode ? { searchMode } : {}),
     ...(input.paper ? { paper: input.paper } : {}),

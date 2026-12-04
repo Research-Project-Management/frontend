@@ -25,7 +25,8 @@ export interface MessageAttachment {
   name: string;
   size?: number;
   type?: string;
-  sourceType?: 'library' | 'upload' | 'paper';
+  sourceType?: 'library' | 'upload' | 'paper' | 'image';
+  imageDataUrl?: string;
   itemId?: string;
   fileId?: string;
   hasPdf?: boolean;

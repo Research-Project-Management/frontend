@@ -38,10 +38,9 @@ const READINESS_META: Record<
       'bg-success/10 text-success border-success/20',
   },
   pdf: {
-    label: 'PDF',
+    label: '',
     title: 'PDF attached — indexed automatically when queried',
-    className:
-      'bg-primary/10 text-primary border-primary/20',
+    className: '',
   },
   metadata: {
     label: '',

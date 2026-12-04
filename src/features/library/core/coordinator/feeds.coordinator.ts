@@ -151,8 +151,13 @@ export async function saveFeedEntry<
       ? collections?.find((c) => c.id === targetCollectionId)?.name
       : undefined;
 
+    const shortTitle =
+      entry.title.length > 48 ? `${entry.title.slice(0, 48)}...` : entry.title;
+
     toast.success(colName ? `Saved to "${colName}"` : 'Saved to Library', {
-      description: `"${entry.title.slice(0, 48)}..." added to your collection.`,
+      description: colName
+        ? `"${shortTitle}" added to "${colName}".`
+        : `"${shortTitle}" added to your library.`,
     });
   } catch (err: unknown) {
     const msg =

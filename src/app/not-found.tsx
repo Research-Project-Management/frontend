@@ -1,99 +1,105 @@
 import Link from 'next/link';
-import { ArrowLeft, Home } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { BaseSlabs } from '@/shared/components/ui/PlaneEmptyState';
 import { ILLUSTRATION_TOKENS } from '@/shared/components/illustrations';
 
+interface IsoBoxSpec {
+  id: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+}
+
+const ORIGIN_X = 33;
+const ORIGIN_Y = 104;
+const STEP_U = 8.4;
+const STEP_V = 8.4;
+const STEP_Z = 8.6;
+
+function iso(x: number, y: number, z: number): string {
+  const sx = ORIGIN_X + x * STEP_U + y * STEP_V;
+  const sy = ORIGIN_Y - x * (STEP_U / 2) + y * (STEP_V / 2) - z * STEP_Z;
+  return `${sx.toFixed(1)},${sy.toFixed(1)}`;
+}
+
+function buildDigitFour(ox: number, prefix: string): IsoBoxSpec[] {
+  // Ordered back-to-front (decreasing x, then increasing z) for clean isometric occlusion
+  return [
+    { id: `${prefix}-right`, x0: ox + 2, x1: ox + 3, y0: 0, y1: 1.2, z0: 0, z1: 5 },
+    { id: `${prefix}-mid`, x0: ox + 0, x1: ox + 2, y0: 0, y1: 1.2, z0: 1.8, z1: 2.8 },
+    { id: `${prefix}-left`, x0: ox + 0, x1: ox + 1, y0: 0, y1: 1.2, z0: 2.8, z1: 5 },
+  ];
+}
+
+function buildDigitZero(ox: number, prefix: string): IsoBoxSpec[] {
+  return [
+    { id: `${prefix}-right`, x0: ox + 2, x1: ox + 3, y0: 0, y1: 1.2, z0: 0, z1: 5 },
+    { id: `${prefix}-bottom`, x0: ox + 1, x1: ox + 2, y0: 0, y1: 1.2, z0: 0, z1: 1 },
+    { id: `${prefix}-top`, x0: ox + 1, x1: ox + 2, y0: 0, y1: 1.2, z0: 4, z1: 5 },
+    { id: `${prefix}-left`, x0: ox + 0, x1: ox + 1, y0: 0, y1: 1.2, z0: 0, z1: 5 },
+  ];
+}
+
+const FOUR_ZERO_FOUR_BOXES: IsoBoxSpec[] = [
+  ...buildDigitFour(8, 'd3'),
+  ...buildDigitZero(4, 'd2'),
+  ...buildDigitFour(0, 'd1'),
+];
+
+function IsoBox({ x0, x1, y0, y1, z0, z1 }: IsoBoxSpec) {
+  const topFace = `${iso(x0, y0, z1)} ${iso(x1, y0, z1)} ${iso(x1, y1, z1)} ${iso(x0, y1, z1)}`;
+  const frontFace = `${iso(x0, y1, z1)} ${iso(x1, y1, z1)} ${iso(x1, y1, z0)} ${iso(x0, y1, z0)}`;
+  const leftFace = `${iso(x0, y0, z1)} ${iso(x0, y1, z1)} ${iso(x0, y1, z0)} ${iso(x0, y0, z0)}`;
+
+  return (
+    <g strokeLinejoin="round" strokeWidth="0.65">
+      <polygon
+        points={frontFace}
+        fill={ILLUSTRATION_TOKENS.fill.secondary}
+        stroke={ILLUSTRATION_TOKENS.stroke.secondary}
+      />
+      <polygon
+        points={leftFace}
+        fill={ILLUSTRATION_TOKENS.fill.tertiary}
+        stroke={ILLUSTRATION_TOKENS.stroke.secondary}
+      />
+      <polygon
+        points={topFace}
+        fill={ILLUSTRATION_TOKENS.fill.primary}
+        stroke={ILLUSTRATION_TOKENS.stroke.secondary}
+      />
+    </g>
+  );
+}
+
 function NotFoundIsometricIllustration() {
   return (
     <svg
-      width="162"
+      width="196"
       height="180"
       viewBox="0 0 162 180"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="h-44 w-40 select-none drop-shadow-sm"
+      className="h-48 w-52 select-none"
       aria-hidden="true"
     >
       <BaseSlabs />
 
-      {/* 3D Isometric Disconnected / Missing Route Monolith */}
+      {/* Subtle grounded shadow under the 3D 404 monoliths */}
+      <polygon
+        points={`${iso(-0.2, 0.2, 0)} ${iso(11.2, 0.2, 0)} ${iso(11.2, 1.7, 0)} ${iso(-0.2, 1.7, 0)}`}
+        fill={ILLUSTRATION_TOKENS.stroke.primary}
+        opacity="0.08"
+      />
+
+      {/* 3D Isometric "404" blocks */}
       <g>
-        {/* Left face */}
-        <path
-          d="M58 46L81 58V98L58 86V46Z"
-          fill={ILLUSTRATION_TOKENS.fill.secondary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.8"
-          strokeLinejoin="round"
-        />
-        {/* Right face */}
-        <path
-          d="M104 46L81 58V98L104 86V46Z"
-          fill={ILLUSTRATION_TOKENS.fill.tertiary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.8"
-          strokeLinejoin="round"
-        />
-        {/* Top face */}
-        <path
-          d="M81 34L104 46L81 58L58 46L81 34Z"
-          fill={ILLUSTRATION_TOKENS.fill.primary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.8"
-          strokeLinejoin="round"
-        />
-        {/* Dashed void/missing-link slot on top */}
-        <path
-          d="M73 46L81 42L89 46L81 50L73 46Z"
-          fill={ILLUSTRATION_TOKENS.fill.quaternary}
-          stroke={ILLUSTRATION_TOKENS.stroke.tertiary}
-          strokeWidth="0.7"
-          strokeDasharray="2 2"
-        />
-      </g>
-
-      {/* Floating 3D isometric beacon cubes */}
-      <g opacity="0.85">
-        <path
-          d="M36 62L44 66L36 70L28 66L36 62Z"
-          fill={ILLUSTRATION_TOKENS.fill.primary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.7"
-        />
-        <path
-          d="M28 66L36 70V78L28 74V66Z"
-          fill={ILLUSTRATION_TOKENS.fill.secondary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.7"
-        />
-        <path
-          d="M44 66L36 70V78L44 74V66Z"
-          fill={ILLUSTRATION_TOKENS.fill.tertiary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.7"
-        />
-      </g>
-
-      <g opacity="0.75">
-        <path
-          d="M126 52L133 55.5L126 59L119 55.5L126 52Z"
-          fill={ILLUSTRATION_TOKENS.fill.primary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.7"
-        />
-        <path
-          d="M119 55.5L126 59V66L119 62.5V55.5Z"
-          fill={ILLUSTRATION_TOKENS.fill.secondary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.7"
-        />
-        <path
-          d="M133 55.5L126 59V66L133 62.5V55.5Z"
-          fill={ILLUSTRATION_TOKENS.fill.tertiary}
-          stroke={ILLUSTRATION_TOKENS.stroke.secondary}
-          strokeWidth="0.7"
-        />
+        {FOUR_ZERO_FOUR_BOXES.map((box) => (
+          <IsoBox key={box.id} {...box} />
+        ))}
       </g>
     </svg>
   );
@@ -102,20 +108,12 @@ function NotFoundIsometricIllustration() {
 export default function NotFound() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 py-16 text-center text-foreground">
-      {/* Subtle 3D spatial ambient glow */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,hsl(var(--primary)/0.08),transparent_58%)]"
-        aria-hidden="true"
-      />
-
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-col items-center">
         <div className="mb-4 flex items-center justify-center">
           <NotFoundIsometricIllustration />
         </div>
 
-        <span className="mb-3 inline-flex items-center rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-12 font-medium text-muted-foreground">
-          Error 404
-        </span>
+        <span className="sr-only">Error 404</span>
 
         <h1 className="text-24 font-semibold tracking-tight text-foreground">
           Page not found
@@ -125,18 +123,9 @@ export default function NotFound() {
           The page you&apos;re looking for doesn&apos;t exist, was moved, or the link is no longer valid.
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-6">
           <Button asChild>
-            <Link href="/home">
-              <Home className="mr-1.5 h-4 w-4" />
-              Return to workspace
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/projects">
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Browse projects
-            </Link>
+            <Link href="/">Back to home</Link>
           </Button>
         </div>
       </div>

@@ -230,29 +230,48 @@ export function highlightReaderHtml(
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
 
-  for (const item of pageQuotes) {
-    if (item.quote.length < 2) continue;
+  if (pageQuotes.length > 0) {
+    // Collect text nodes once (O(T)) instead of constructing a new TreeWalker per quote (O(Q * T))
+    const textNodes: Text[] = [];
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    let node = walker.nextNode() as Text | null;
-    while (node) {
-      const text = node.nodeValue || '';
-      const idx = text.indexOf(item.quote);
-      if (idx !== -1) {
-        const frag = doc.createDocumentFragment();
-        if (idx > 0) frag.appendChild(doc.createTextNode(text.slice(0, idx)));
-        const mark = doc.createElement('mark');
-        mark.setAttribute('data-annotation-id', item.id);
-        mark.style.backgroundColor = `${item.color}55`;
-        mark.style.borderRadius = '2px';
-        mark.style.padding = '0 2px';
-        mark.textContent = item.quote;
-        frag.appendChild(mark);
-        const after = text.slice(idx + item.quote.length);
-        if (after) frag.appendChild(doc.createTextNode(after));
-        node.parentNode?.replaceChild(frag, node);
-        break;
+    let current = walker.nextNode() as Text | null;
+    while (current) {
+      textNodes.push(current);
+      current = walker.nextNode() as Text | null;
+    }
+
+    for (const item of pageQuotes) {
+      if (item.quote.length < 2) continue;
+      for (let i = 0; i < textNodes.length; i++) {
+        const node = textNodes[i];
+        const text = node.nodeValue || '';
+        const idx = text.indexOf(item.quote);
+        if (idx !== -1) {
+          const frag = doc.createDocumentFragment();
+          const replacementNodes: Text[] = [];
+          if (idx > 0) {
+            const beforeNode = doc.createTextNode(text.slice(0, idx));
+            frag.appendChild(beforeNode);
+            replacementNodes.push(beforeNode);
+          }
+          const mark = doc.createElement('mark');
+          mark.setAttribute('data-annotation-id', item.id);
+          mark.style.backgroundColor = `${item.color}55`;
+          mark.style.borderRadius = '2px';
+          mark.style.padding = '0 2px';
+          mark.textContent = item.quote;
+          frag.appendChild(mark);
+          const after = text.slice(idx + item.quote.length);
+          if (after) {
+            const afterNode = doc.createTextNode(after);
+            frag.appendChild(afterNode);
+            replacementNodes.push(afterNode);
+          }
+          node.parentNode?.replaceChild(frag, node);
+          textNodes.splice(i, 1, ...replacementNodes);
+          break;
+        }
       }
-      node = walker.nextNode() as Text | null;
     }
   }
 

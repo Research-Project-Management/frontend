@@ -850,6 +850,11 @@ function extractSlicedTextForLink(
   return { text: joined.replace(/\s+/g, ' ').trim(), contextPrefix };
 }
 
+const FIGURE_LINK_RE = new RegExp(FIGURE_CITATION_RE.source, 'i');
+const TABLE_LINK_RE = new RegExp(TABLE_CITATION_RE.source, 'i');
+const BRACKET_LINK_RE = new RegExp(BRACKET_CITATION_RE.source);
+const AUTHOR_LINK_RE = new RegExp(AUTHOR_YEAR_CITATION_RE.source, 'u');
+
 function resolveLinkText(
   linkText: string,
   contextPrefix: string,
@@ -857,29 +862,25 @@ function resolveLinkText(
 ): Pick<SemanticPageOverlay, 'type' | 'kind' | 'entries'> | null {
   if (!linkText) return null;
 
-  const figRegex = new RegExp(FIGURE_CITATION_RE.source, 'i');
-  const figMatch = figRegex.exec(linkText);
+  const figMatch = FIGURE_LINK_RE.exec(linkText);
   if (figMatch) {
     const entry = resolveFigureByNumber(figMatch[1]!, lookup);
     if (entry) return { type: 'internal-link', kind: 'Figure', entries: [entry] };
   }
 
-  const tblRegex = new RegExp(TABLE_CITATION_RE.source, 'i');
-  const tblMatch = tblRegex.exec(linkText);
+  const tblMatch = TABLE_LINK_RE.exec(linkText);
   if (tblMatch) {
     const entry = resolveTableByNumber(tblMatch[1]!, lookup);
     if (entry) return { type: 'internal-link', kind: 'Table', entries: [entry] };
   }
 
-  const bracketRegex = new RegExp(BRACKET_CITATION_RE.source);
-  const bracketMatch = bracketRegex.exec(linkText);
+  const bracketMatch = BRACKET_LINK_RE.exec(linkText);
   if (bracketMatch) {
     const entries = resolveBracketEntries(bracketMatch[1]!, lookup);
     if (entries.length > 0) return { type: 'citation', kind: 'Reference', entries };
   }
 
-  const authorRegex = new RegExp(AUTHOR_YEAR_CITATION_RE.source, 'u');
-  const authorMatch = authorRegex.exec(linkText);
+  const authorMatch = AUTHOR_LINK_RE.exec(linkText);
   if (authorMatch) {
     const entry = resolveAuthorYearMatch(authorMatch, lookup);
     if (entry) return { type: 'citation', kind: 'Reference', entries: [entry] };

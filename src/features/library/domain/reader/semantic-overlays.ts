@@ -177,11 +177,48 @@ export function refineSemanticOverlaysWithTextLayer(
     .map((el) => {
       const text = el.textContent || '';
       const rect = el.getBoundingClientRect();
-      return { el, text, rect };
+      return {
+        el,
+        text,
+        rect,
+        vx1: (rect.left - pageRect.left) / pageRect.width,
+        vy1: (rect.top - pageRect.top) / pageRect.height,
+        vx2: (rect.right - pageRect.left) / pageRect.width,
+        vy2: (rect.bottom - pageRect.top) / pageRect.height,
+      };
     })
     .filter((entry) => entry.text.length > 0 && entry.rect.width > 0 && entry.rect.height > 0);
 
   if (spanEntries.length === 0) return overlays;
+
+  // Spatial row bucketing (20 vertical bands, pre-sorted left-to-right) so each overlay
+  // only inspects nearby bands instead of scanning & sorting all spans (O(O + S)).
+  const BUCKET_COUNT = 20;
+  const buckets: Array<typeof spanEntries> = Array.from({ length: BUCKET_COUNT }, () => []);
+  for (const entry of spanEntries) {
+    const midY = (entry.vy1 + entry.vy2) / 2;
+    const bIdx = Math.max(0, Math.min(BUCKET_COUNT - 1, Math.floor(midY * BUCKET_COUNT)));
+    buckets[bIdx]!.push(entry);
+  }
+  for (const bucket of buckets) {
+    if (bucket.length > 1) {
+      bucket.sort((a, b) => a.rect.left - b.rect.left);
+    }
+  }
+
+  const getNearbySpans = (cy: number): typeof spanEntries => {
+    const center = Math.max(0, Math.min(BUCKET_COUNT - 1, Math.floor(cy * BUCKET_COUNT)));
+    const result: typeof spanEntries = [];
+    const minB = Math.max(0, center - 1);
+    const maxB = Math.min(BUCKET_COUNT - 1, center + 1);
+    for (let b = minB; b <= maxB; b++) {
+      const list = buckets[b]!;
+      for (let i = 0; i < list.length; i++) {
+        result.push(list[i]!);
+      }
+    }
+    return result;
+  };
 
   let changed = false;
   const refined = overlays.map((overlay) => {
@@ -226,17 +263,14 @@ export function refineSemanticOverlaysWithTextLayer(
       }
     };
 
-    for (const s of spanEntries) {
-      const spanVx1 = (s.rect.left - pageRect.left) / pageRect.width;
-      const spanVy1 = (s.rect.top - pageRect.top) / pageRect.height;
-      const spanVx2 = (s.rect.right - pageRect.left) / pageRect.width;
-      const spanVy2 = (s.rect.bottom - pageRect.top) / pageRect.height;
+    const nearbySpans = getNearbySpans(approxCy);
 
+    for (const s of nearbySpans) {
       if (
-        approxCx < spanVx1 - 0.08 ||
-        approxCx > spanVx2 + 0.08 ||
-        approxCy < spanVy1 - 0.06 ||
-        approxCy > spanVy2 + 0.06
+        approxCx < s.vx1 - 0.08 ||
+        approxCx > s.vx2 + 0.08 ||
+        approxCy < s.vy1 - 0.06 ||
+        approxCy > s.vy2 + 0.06
       ) {
         continue;
       }
@@ -254,19 +288,14 @@ export function refineSemanticOverlaysWithTextLayer(
     // Multi-span same-line search when PDF.js splits a citation token across adjacent spans
     const strippedToken = token.replace(/\s+/g, '');
     if (strippedToken.length > 0) {
-      const lineSpans = spanEntries
-        .filter((s) => {
-          const spanVx1 = (s.rect.left - pageRect.left) / pageRect.width;
-          const spanVy1 = (s.rect.top - pageRect.top) / pageRect.height;
-          const spanVx2 = (s.rect.right - pageRect.left) / pageRect.width;
-          const spanVy2 = (s.rect.bottom - pageRect.top) / pageRect.height;
-          return (
-            approxCy >= spanVy1 - 0.04 &&
-            approxCy <= spanVy2 + 0.04 &&
-            spanVx2 >= approxRotated.x1 - 0.12 &&
-            spanVx1 <= approxRotated.x2 + 0.12
-          );
-        })
+      const lineSpans = nearbySpans
+        .filter(
+          (s) =>
+            approxCy >= s.vy1 - 0.04 &&
+            approxCy <= s.vy2 + 0.04 &&
+            s.vx2 >= approxRotated.x1 - 0.12 &&
+            s.vx1 <= approxRotated.x2 + 0.12,
+        )
         .sort((a, b) => a.rect.left - b.rect.left);
 
       if (lineSpans.length > 0) {

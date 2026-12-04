@@ -92,7 +92,13 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
           const ann = annotations[i];
           if (!ann || !Array.isArray(ann.rect) || ann.rect.length !== 4) continue;
 
-          const url = typeof ann.url === 'string' && ann.url.trim() ? ann.url.trim() : undefined;
+          const rawUrl =
+            typeof ann.url === 'string' && ann.url.trim()
+              ? ann.url.trim()
+              : typeof (ann as { unsafeUrl?: unknown }).unsafeUrl === 'string'
+                ? ((ann as { unsafeUrl?: string }).unsafeUrl ?? '').trim()
+                : '';
+          const url = /^(https?:|mailto:)/i.test(rawUrl) ? rawUrl : undefined;
           const hasDest = ann.dest !== undefined && ann.dest !== null;
           if (!url && !hasDest) continue;
 
@@ -173,7 +179,7 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
   return (
     <div
       aria-hidden="false"
-      className="absolute inset-0 pointer-events-none z-[4]"
+      className="absolute inset-0 pointer-events-none z-[25]"
     >
       {links.map((link) => {
         const style: React.CSSProperties = {
@@ -200,6 +206,7 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
               }}
               onMouseLeave={() => onLeaveLink?.()}
               onClick={(e) => e.stopPropagation()}
+              title={link.url}
               className="absolute pointer-events-auto rounded-[2px] transition-colors duration-100 hover:bg-primary/15 cursor-pointer"
               aria-label={`Open link ${link.url}`}
             />

@@ -92,18 +92,22 @@ export function useCollaborationPresence(
     effectiveQueryClient
   );
 
-  // Merged collaborator list with fallback metadata
-  const collaborators = useMemo<CollaboratorPresenceInfo[]>(() => {
-    if (!projectMembers || !Array.isArray(projectMembers) || projectMembers.length === 0) {
-      return storeCollaborators;
-    }
-
-    const memberMap = new Map<string, MemberRecord>();
-    for (const m of (projectMembers as MemberRecord[])) {
+  const memberMap = useMemo(() => {
+    const map = new Map<string, MemberRecord>();
+    if (!projectMembers || !Array.isArray(projectMembers)) return map;
+    for (const m of projectMembers as MemberRecord[]) {
       const id = m.userId || m.id || m.user?.id;
       if (id) {
-        memberMap.set(id, m);
+        map.set(id, m);
       }
+    }
+    return map;
+  }, [projectMembers]);
+
+  // Merged collaborator list with fallback metadata
+  const collaborators = useMemo<CollaboratorPresenceInfo[]>(() => {
+    if (memberMap.size === 0) {
+      return storeCollaborators;
     }
 
     return storeCollaborators.map((c) => {
@@ -118,7 +122,7 @@ export function useCollaborationPresence(
         color: c.color || getCollaboratorColor(c.id),
       };
     });
-  }, [storeCollaborators, projectMembers]);
+  }, [storeCollaborators, memberMap]);
 
   return {
     data: collaborators,

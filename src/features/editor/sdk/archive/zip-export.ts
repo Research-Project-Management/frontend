@@ -6,9 +6,25 @@
 
 import { exportDocs } from '../pages/export.client';
 import { history } from '../pages/history.client';
-import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
-import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
 import { sanitizeArchiveName, triggerFileDownload } from './download';
+
+export interface ArchiveExportPort {
+  resolveScope: (input: { spaceId?: string; pageId?: string }) => {
+    effectiveScopeId: string;
+    rootPageId?: string | null;
+  };
+  syncBeforeServerRead: (spaceId: string) => Promise<void>;
+}
+
+let registeredArchiveExportPort: ArchiveExportPort | null = null;
+
+/**
+ * Dependency Inversion registration seam so `sdk/archive` does not import
+ * `core/coordinator` directly. Wired once at the feature root.
+ */
+export function registerArchiveExportPort(port: ArchiveExportPort): void {
+  registeredArchiveExportPort = port;
+}
 
 export interface ExportZipOptions {
   spaceId?: string;
@@ -56,12 +72,19 @@ async function downloadZip(preset: ZipPreset, options: ExportZipOptions): Promis
     throw new Error('Space or page identifier is required to export ZIP.');
   }
 
-  const scope = resolveEditorScope({ spaceId: options.spaceId, pageId: options.pageId });
+  const scope = registeredArchiveExportPort
+    ? registeredArchiveExportPort.resolveScope({ spaceId: options.spaceId, pageId: options.pageId })
+    : {
+        effectiveScopeId: options.spaceId || options.pageId || '',
+        rootPageId: options.pageId,
+      };
   const spaceId = scope.effectiveScopeId;
   const pageId = options.pageId || scope.rootPageId || undefined;
   const cleanTitle = sanitizeArchiveName(options.title, preset.defaultTitle);
 
-  await sessionCoordinator.syncBeforeServerRead(spaceId);
+  if (registeredArchiveExportPort) {
+    await registeredArchiveExportPort.syncBeforeServerRead(spaceId);
+  }
 
   const zipBlob = await exportDocs.exportZip(spaceId, {
     cleanArxiv: preset.cleanArxiv,
@@ -85,10 +108,12 @@ export function exportArxivZip(options: ExportZipOptions): Promise<string> {
 }
 
 export async function exportVersionZip(options: ExportVersionZipOptions): Promise<string> {
-  const spaceId = resolveEditorScope({
-    spaceId: options.spaceId,
-    pageId: options.pageId,
-  }).effectiveScopeId;
+  const spaceId = registeredArchiveExportPort
+    ? registeredArchiveExportPort.resolveScope({
+        spaceId: options.spaceId,
+        pageId: options.pageId,
+      }).effectiveScopeId
+    : options.spaceId || options.pageId || '';
   if (!spaceId) {
     throw new Error('Space ID is required to export version ZIP.');
   }
@@ -99,7 +124,9 @@ export async function exportVersionZip(options: ExportVersionZipOptions): Promis
   }
 
   const cleanTitle = sanitizeArchiveName(options.title, 'flux-archive');
-  await sessionCoordinator.syncBeforeServerRead(spaceId);
+  if (registeredArchiveExportPort) {
+    await registeredArchiveExportPort.syncBeforeServerRead(spaceId);
+  }
 
   const zipBlob = await history.exportVersionZip(
     spaceId,

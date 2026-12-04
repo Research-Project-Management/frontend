@@ -17,6 +17,10 @@ import type {
   ProjectVersionListItem,
 } from '@/features/editor/domain/types/history.types';
 import { getPreviousVersion } from './useHistoryState';
+import {
+  getWorkspaceEpoch,
+  isWorkspaceEpochCurrent,
+} from '@/features/editor/domain/workspace/workspace-epoch';
 
 function formatHistoryVersionRef(
   versionNum: number,
@@ -185,10 +189,13 @@ export function useHistoryActions({
 
   const restoreProject = useMutation({
     mutationFn: async (version: number) => {
+      const epoch = getWorkspaceEpoch();
       sessionCoordinator.cancelAllPendingAutoSaves();
-      return pagesService.history.restoreProjectVersion(spaceId, version, scope);
+      const result = await pagesService.history.restoreProjectVersion(spaceId, version, scope);
+      return { result, epoch };
     },
-    onSuccess: (_, restoredVersion) => {
+    onSuccess: ({ epoch }, restoredVersion) => {
+      if (!isWorkspaceEpochCurrent(epoch)) return;
       const storeState = usePageStore.getState();
       sessionCoordinator.resetForExternalTreeSync([
         spaceId,
@@ -212,6 +219,7 @@ export function useHistoryActions({
 
   const restoreFile = useMutation({
     mutationFn: async (versionOverride?: number) => {
+      const epoch = getWorkspaceEpoch();
       const version = versionOverride ?? targetVersion;
       if (!spaceId || !version || !activeFile) {
         throw new Error('Missing project, version or file information');
@@ -228,6 +236,7 @@ export function useHistoryActions({
         scope,
       );
       return {
+        epoch,
         filePath: restored.path || activeFile,
         docId: restored.docId ?? cached?.fileId,
         version,
@@ -235,7 +244,8 @@ export function useHistoryActions({
         rev: restored.rev,
       };
     },
-    onSuccess: ({ filePath, docId, version, content, rev }) => {
+    onSuccess: ({ epoch, filePath, docId, version, content, rev }) => {
+      if (!isWorkspaceEpochCurrent(epoch)) return;
       const displayPath = filePath.replace(/^\//, '');
       toast.success(
         `Restored ${displayPath} from ${formatHistoryVersionRef(version, versions)}`,

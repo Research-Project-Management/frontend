@@ -104,7 +104,9 @@ export class OutboxBatcher {
 
     const updatesToEmit = this.pendingUpdates;
     this.pendingUpdates = [];
-    const encodedPayload = encodeMergedYjsUpdates(updatesToEmit);
+    const mergedUpdate =
+      updatesToEmit.length === 1 ? updatesToEmit[0] : Y.mergeUpdates(updatesToEmit);
+    const encodedPayload = encodeMergedYjsUpdates([mergedUpdate]);
 
     this.port.emitBatch(encodedPayload, (res) => {
       if (this.isInactive()) return;
@@ -131,9 +133,7 @@ export class OutboxBatcher {
         case 'transient_error': {
           this.port.onTransientFailure?.(ackResult.error);
           if (this.halted) return;
-          const rawMerged =
-            updatesToEmit.length === 1 ? updatesToEmit[0] : Y.mergeUpdates(updatesToEmit);
-          this.pendingUpdates = [rawMerged, ...this.pendingUpdates];
+          this.pendingUpdates = [mergedUpdate, ...this.pendingUpdates];
           this.scheduleRetry();
           return;
         }

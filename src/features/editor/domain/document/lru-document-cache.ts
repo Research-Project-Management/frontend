@@ -360,13 +360,21 @@ export class LRUDocumentCache {
   public updateServerVersion(
     fileId: string,
     meta: { rev?: number; hash?: string | null; updatedAt?: string },
+    options?: { force?: boolean },
   ): void {
+    const model = this.models.get(fileId);
+    const isStaleRev =
+      !options?.force &&
+      meta.rev !== undefined &&
+      model?.serverRev !== undefined &&
+      meta.rev < model.serverRev;
+    if (isStaleRev) return;
+
     this.setManifestEntry(fileId, {
       ...(meta.rev !== undefined ? { rev: meta.rev } : {}),
       ...(meta.hash !== undefined ? { hash: meta.hash } : {}),
       sessionValidated: true,
     });
-    const model = this.models.get(fileId);
     if (!model) return;
     if (meta.rev !== undefined) model.serverRev = meta.rev;
     if (meta.hash !== undefined) model.hash = meta.hash;

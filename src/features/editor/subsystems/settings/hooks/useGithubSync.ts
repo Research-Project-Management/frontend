@@ -21,6 +21,10 @@ import {
 } from '@/features/editor/core';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { flushYjsProviders } from '@/features/editor/sdk/realtime';
+import {
+  getWorkspaceEpoch,
+  isWorkspaceEpochCurrent,
+} from '@/features/editor/domain/workspace/workspace-epoch';
 
 const githubSyncKeys = {
   link: (pageId?: string) => ['github-link', pageId] as const,
@@ -196,13 +200,16 @@ export function useGithubSync({
   const pullMutation = useMutation({
     mutationFn: async ({ branch }: { branch: string }) => {
       if (!effectivePageId) throw new Error('Page ID is required');
+      const epoch = getWorkspaceEpoch();
       sessionCoordinator.cancelAllPendingAutoSaves();
-      return await integrationService.pullPageGithub({
+      const data = await integrationService.pullPageGithub({
         pageId: effectivePageId,
         branch,
       });
+      return { data, epoch };
     },
-    onSuccess: async (data) => {
+    onSuccess: async ({ data, epoch }) => {
+      if (!isWorkspaceEpochCurrent(epoch)) return;
       toast.success(`Pulled ${data.filesImported} files from GitHub`, { id: 'github-pull' });
       const prev = usePageStore.getState().githubLink;
       if (prev) {

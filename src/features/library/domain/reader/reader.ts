@@ -6,6 +6,14 @@
 
 import type { Item } from '@/features/library/types/core.types';
 import type { ReaderDocument, ReaderAnnotation, AnnotationRect } from '@/features/library/types/reader.types';
+
+export const READER_TOAST_IDS = {
+  clipboard: 'reader-clipboard',
+  download: 'reader-download',
+  annotation: 'reader-annotation',
+  batch: 'reader-batch',
+  exportPdf: 'reader-export-pdf',
+} as const;
 import {
   normalizeReaderAuthors,
   getSurnameForCitation,

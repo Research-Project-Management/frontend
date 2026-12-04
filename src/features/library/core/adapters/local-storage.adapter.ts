@@ -19,7 +19,7 @@ import {
   getSchemaRegistryVersion,
   getLibrarySchemaSnapshot,
   registerSchemaRegistryUpdateListener,
-} from '@/features/library/types/core.types';
+} from '@/features/library/domain/metadata/item-type-registry';
 import type { ReaderTab } from '@/features/library/types/reader.types';
 import {
   DEFAULT_READER_TABS,

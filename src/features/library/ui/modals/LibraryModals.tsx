@@ -34,10 +34,8 @@ import { useItemTypeConversion } from '@/features/library/core/coordinator/saved
 import type { SavedFeedSubscription } from '@/features/library/types/ingestion.types';
 import type { AddFeedFormValues } from '@/features/library/types/core.types';
 import { parseBatchIdentifiersInput } from '@/features/library/domain/identifiers';
-import {
-  ALL_ITEM_TYPES_FLAT,
-  type Item,
-} from '@/features/library/types/core.types';
+import type { Item } from '@/features/library/types/core.types';
+import { ALL_ITEM_TYPES_FLAT } from '@/features/library/domain/metadata/item-type-registry';
 import {
   type LibraryModalPayload,
   type ModalHostProps,

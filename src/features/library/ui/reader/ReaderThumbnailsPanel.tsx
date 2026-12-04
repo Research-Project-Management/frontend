@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useLayoutEffect } from 'react';
 import { Document, Page } from 'react-pdf';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ListTree, LayoutGrid, Highlighter, ChevronRight, RotateCw, RotateCcw } from 'lucide-react';
@@ -27,6 +27,7 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
   isCurrent,
   showPdfCanvas = true,
   pdfDocument,
+  rotation,
   onJumpToPage,
   onRotatePageRight,
   onRotatePageLeft,
@@ -35,14 +36,30 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
   isCurrent: boolean;
   showPdfCanvas?: boolean;
   pdfDocument?: unknown;
+  rotation?: number;
   onJumpToPage: (page: number) => void;
   onRotatePageRight?: (page: number) => void;
   onRotatePageLeft?: (page: number) => void;
 }) {
+  const thumbContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const container = thumbContainerRef.current;
+    return () => {
+      if (!container) return;
+      const canvases = container.querySelectorAll('canvas');
+      canvases.forEach((canvas) => {
+        canvas.width = 0;
+        canvas.height = 0;
+      });
+    };
+  }, []);
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div
+          ref={thumbContainerRef}
           className={cn(
             "relative flex flex-col items-center p-1 rounded-md border transition-colors group overflow-hidden select-none",
             isCurrent
@@ -61,6 +78,7 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
                   pdf={isPdfDocumentValid(pdfDocument) ? (pdfDocument as never) : undefined}
                   pageNumber={pageNum}
                   width={100}
+                  rotate={rotation}
                   devicePixelRatio={1}
                   canvasBackground="#fcfcfb"
                   renderTextLayer={false}

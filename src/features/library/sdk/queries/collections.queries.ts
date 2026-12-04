@@ -175,7 +175,9 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
                   ...(data.name !== undefined ? { name: data.name.trim() } : {}),
                   ...(data.color !== undefined ? { color: data.color } : {}),
                   ...(data.icon !== undefined ? { icon: data.icon } : {}),
-                  ...(data.parentId !== undefined ? { parentId: data.parentId } : {}),
+                  ...(data.parentId !== undefined
+                    ? { parentId: data.parentId === 'root' ? null : data.parentId }
+                    : {}),
                 }
               : col,
           );
@@ -277,9 +279,23 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
       const targetScope = normalizeSpaceId(typeof input === 'object' ? input.spaceId : spaceId);
       const listKey = collectionKeys.all(targetScope);
       await queryClient.cancelQueries({ queryKey: listKey });
-      const previous = queryClient.getQueriesData<Collection[]>({ queryKey: listKey });
-      queryClient.setQueriesData<Collection[]>({ queryKey: listKey }, (old) =>
-        Array.isArray(old) ? old.filter((c) => c.id !== collectionId) : old,
+      const previous = queryClient.getQueriesData<
+        Collection[] | { collections: Collection[] }
+      >({ queryKey: listKey });
+      queryClient.setQueriesData<Collection[] | { collections: Collection[] }>(
+        { queryKey: listKey },
+        (old) => {
+          if (Array.isArray(old)) {
+            return old.filter((c) => c.id !== collectionId);
+          }
+          if (old && typeof old === 'object' && Array.isArray(old.collections)) {
+            return {
+              ...old,
+              collections: old.collections.filter((c) => c.id !== collectionId),
+            };
+          }
+          return old;
+        },
       );
       return { previous };
     },

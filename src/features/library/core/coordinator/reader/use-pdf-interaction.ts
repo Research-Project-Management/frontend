@@ -495,12 +495,15 @@ export function usePdfViewerInteraction({
         Math.min(preferredTop >= visibleTop ? preferredTop : fallbackTop, visibleBottom),
       );
       const anchorCenterX =
-        firstLineRect.left - containerRect.left + firstLineRect.width / 2;
+        firstLineRect.left -
+        containerRect.left +
+        container.scrollLeft +
+        firstLineRect.width / 2;
       const left = Math.max(
-        menuHalfWidth + menuGap,
+        container.scrollLeft + menuHalfWidth + menuGap,
         Math.min(
           anchorCenterX,
-          container.clientWidth - menuHalfWidth - menuGap,
+          container.scrollLeft + container.clientWidth - menuHalfWidth - menuGap,
         ),
       );
 

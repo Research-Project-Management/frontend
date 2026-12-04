@@ -5,7 +5,6 @@ import {
   saveFeedReadEntryIdsToStorage,
   FEED_READ_IDS_STORAGE_KEY,
 } from '../adapters/local-storage.adapter';
-import { FeedsService } from '@/features/library/sdk/clients/feeds.client';
 import type {
   SavedFeedSubscription,
   FeedReadFilterType,
@@ -18,6 +17,59 @@ import {
 } from '@/features/library/domain/feed-parser';
 
 export { mapServerFeedSubscriptions };
+
+/**
+ * Dependency Inversion Port for Feeds transport.
+ * `core/store` never imports `sdk/clients` directly; the coordinator composition root
+ * registers the concrete `FeedsService` implementation via `registerFeedsGateway`.
+ */
+export interface FeedsGatewayPort {
+  getSubscriptions: () => Promise<{ data?: unknown }>;
+  subscribe: (payload: {
+    url: string;
+    customTitle?: string;
+    cleanupDays?: number;
+    cleanupReadAfter?: number;
+    cleanupUnreadAfter?: number;
+  }) => Promise<{ data?: unknown }>;
+  updateSubscription: (
+    id: string,
+    payload: {
+      customTitle?: string;
+      cleanupDays?: number;
+      cleanupReadAfter?: number;
+      cleanupUnreadAfter?: number;
+      url?: string;
+    },
+  ) => Promise<unknown>;
+  unsubscribe: (id: string) => Promise<unknown>;
+  markItemRead: (entryId: string, isRead: boolean) => Promise<unknown>;
+  markAllRead: (entryIds: string[]) => Promise<unknown>;
+  markFeedAllRead: (feedId: string) => Promise<unknown>;
+  getItems: (feedId: string) => Promise<{ data?: unknown }>;
+}
+
+const defaultFeedsGateway: FeedsGatewayPort = {
+  getSubscriptions: async () => ({ data: [] }),
+  subscribe: async () => ({ data: {} }),
+  updateSubscription: async () => {},
+  unsubscribe: async () => {},
+  markItemRead: async () => {},
+  markAllRead: async () => {},
+  markFeedAllRead: async () => {},
+  getItems: async () => ({ data: [] }),
+};
+
+let activeFeedsGateway: FeedsGatewayPort = defaultFeedsGateway;
+
+export function registerFeedsGateway(gateway: FeedsGatewayPort): () => void {
+  activeFeedsGateway = gateway;
+  return () => {
+    if (activeFeedsGateway === gateway) {
+      activeFeedsGateway = defaultFeedsGateway;
+    }
+  };
+}
 
 export interface FeedsStore {
   feeds: SavedFeedSubscription[];
@@ -143,7 +195,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     if (get().isLoadingFeeds || (!options?.force && get().hasInitializedFeeds)) return;
     set({ isLoadingFeeds: true });
     try {
-      const res = await FeedsService.getSubscriptions();
+      const res = await activeFeedsGateway.getSubscriptions();
       if (res?.data && Array.isArray(res.data)) {
         set({
           feeds: mapServerFeedSubscriptions(res.data as Parameters<typeof mapServerFeedSubscriptions>[0]),
@@ -210,7 +262,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
 
     set({ feeds: [...get().feeds.filter((f) => f.id !== localId), createdFeed], activeFeedId: localId });
 
-    void FeedsService.subscribe({
+    void activeFeedsGateway.subscribe({
       url: trimmedUrl,
       customTitle: trimmedName,
       cleanupDays: unreadDays,
@@ -221,21 +273,34 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
         const subscription = (res?.data as { feedId?: string; id?: string; feed?: { id?: string; url?: string } }) || {};
         const serverId = subscription.feedId || subscription.id || subscription.feed?.id;
         if (serverId && serverId !== localId) {
-          createdFeed.id = serverId;
-          if (subscription.feed?.url) createdFeed.url = subscription.feed.url;
           set((state) => ({
-            feeds: state.feeds.map((f) => (f.id === localId ? { ...f, id: serverId, url: subscription.feed?.url || f.url } : f)),
-            activeFeedId: state.activeFeedId === localId ? serverId : state.activeFeedId,
+            feeds: state.feeds.map((f) =>
+              f.id === localId
+                ? { ...f, id: serverId, url: subscription.feed?.url || f.url }
+                : f,
+            ),
+            activeFeedId:
+              state.activeFeedId === localId ? serverId : state.activeFeedId,
           }));
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         set((state) => {
           const next = state.feeds.filter((f) => f.id !== localId);
           return {
             feeds: next,
-            activeFeedId: state.activeFeedId === localId ? (next[0]?.id ?? null) : state.activeFeedId,
+            activeFeedId:
+              state.activeFeedId === localId
+                ? (next[0]?.id ?? null)
+                : state.activeFeedId,
           };
+        });
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Could not subscribe to feed.';
+        void import('sonner').then(({ toast }) => {
+          toast.error(message, { id: 'feed-subscribe-error' });
         });
       });
 
@@ -260,7 +325,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     set({ feeds: nextFeeds });
 
     try {
-      await FeedsService.updateSubscription(id, {
+      await activeFeedsGateway.updateSubscription(id, {
         customTitle: updates.name,
         cleanupDays: updates.cleanupUnreadAfter ?? updates.retentionDays,
         cleanupReadAfter: updates.cleanupReadAfter,
@@ -281,7 +346,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     set({ feeds: nextFeeds, activeFeedId: nextActiveId });
 
     try {
-      await FeedsService.unsubscribe(id);
+      await activeFeedsGateway.unsubscribe(id);
     } catch (err) {
       set({ feeds: previousFeeds, activeFeedId: previousActiveId });
       throw err;
@@ -298,7 +363,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     multiTabBus.publish({ type: 'FEEDS_READ_IDS_SYNC' });
     set({ readEntryIds: next });
     try {
-      const req = FeedsService.markItemRead(entryId, true);
+      const req = activeFeedsGateway.markItemRead(entryId, true);
       if (req && typeof req.catch === 'function') {
         req.catch((err: unknown) => {
           if (shouldRollbackOptimisticReadUpdate(err)) {
@@ -324,7 +389,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     multiTabBus.publish({ type: 'FEEDS_READ_IDS_SYNC' });
     set({ readEntryIds: next });
     try {
-      const req = FeedsService.markItemRead(entryId, isNowRead);
+      const req = activeFeedsGateway.markItemRead(entryId, isNowRead);
       if (req && typeof req.catch === 'function') {
         req.catch((err: unknown) => {
           if (shouldRollbackOptimisticReadUpdate(err)) {
@@ -352,7 +417,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     multiTabBus.publish({ type: 'FEEDS_READ_IDS_SYNC' });
     set({ readEntryIds: next });
     try {
-      const req = FeedsService.markAllRead(resolvedIds);
+      const req = activeFeedsGateway.markAllRead(resolvedIds);
       if (req && typeof req.catch === 'function') {
         req.catch((err: unknown) => {
           if (shouldRollbackOptimisticReadUpdate(err)) {
@@ -368,16 +433,25 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
   },
 
   markFeedAsRead: async (feedId: string) => {
+    const previousFeeds = get().feeds;
     set((state) => ({
       feeds: state.feeds.map((f) => (f.id === feedId ? { ...f, unreadCount: 0 } : f)),
     }));
     try {
-      await FeedsService.markFeedAllRead(feedId);
-    } catch {
-      // Fall through to local read state sync
+      await activeFeedsGateway.markFeedAllRead(feedId);
+    } catch (err: unknown) {
+      set({ feeds: previousFeeds });
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not mark feed as read.';
+      void import('sonner').then(({ toast }) => {
+        toast.error(message, { id: 'feed-mark-read-error' });
+      });
+      return;
     }
     try {
-      const res = await FeedsService.getItems(feedId);
+      const res = await activeFeedsGateway.getItems(feedId);
       const items = (res?.data as Array<{ id?: string; guid?: string; url?: string }>) || [];
       const itemIds = items.map((it) => it.id || it.guid || it.url).filter(Boolean) as string[];
       if (itemIds.length > 0) {

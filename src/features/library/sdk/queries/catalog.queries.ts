@@ -13,8 +13,9 @@ import { getDescendantCollectionIds } from '@/features/library/domain/collection
 import {
   itemKeys, libraryKeys, collectionKeys, tagKeys, noteKeys, savedSearchKeys, relationKeys, feedKeys,
   invalidateCollections, normalizeSpaceId, prepareBootstrapScope, registerBootstrapPromise, waitForBootstrapCache,
-  getReaderBootstrapScope, notifyServerFeedsHydrated,
+  getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
+import { notifyServerFeedsHydrated } from '@/features/library/sdk/ports';
 import { mapServerFeedSubscriptions } from '@/features/library/domain/feed-parser';
 import {
   resolveCachedItemVersion, useUpdateLibraryItemMutation, useToggleStarItemMutation,

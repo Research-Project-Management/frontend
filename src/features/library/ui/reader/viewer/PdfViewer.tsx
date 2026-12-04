@@ -37,7 +37,7 @@ const SHARED_PDF_OPTIONS = getSharedPdfDocumentOptions();
 const EMPTY_ANNOTATIONS: ReaderAnnotation[] = [];
 
 export interface ViewerProps {
-  blobUrl: string | null; isLoading: boolean; error: string | null; attachmentId?: string; spaceId?: string;
+  blobUrl: string | null; isLoading: boolean; error: string | null; onRetry?: () => void; attachmentId?: string; spaceId?: string;
   onAskAi?: (selectedText: string, pageNumber?: number) => void;
   onAnnotate?: (
     selectedText: string, pageNumber: number, colorHex?: string, rects?: AnnotationRect[],
@@ -67,7 +67,7 @@ export interface ViewerProps {
 }
 
 export default function Viewer({
-  blobUrl, isLoading, error, attachmentId, spaceId, onAskAi, onAnnotate, onUpdateAnnotation,
+  blobUrl, isLoading, error, onRetry, attachmentId, spaceId, onAskAi, onAnnotate, onUpdateAnnotation,
   annotations = [], onDeleteAnnotation, onAddToNote, fulltext, targetPage, paper,
   onVisiblePageChange, onNavigateWithHistory, onTotalPagesChange, onOutlineLoad,
   onDocumentLoad, onDocumentLoaded, sharedPdfDocument, onOpenInSplitView,
@@ -210,7 +210,6 @@ export default function Viewer({
       if (scrollDebounceTimerRef.current) {
         clearTimeout(scrollDebounceTimerRef.current);
       }
-      if (scrollDebounceTimerRef.current) clearTimeout(scrollDebounceTimerRef.current);
     };
   }, []);
 
@@ -400,9 +399,11 @@ export default function Viewer({
       void outlineDoc
         .getPageLabels()
         .then((labels) => {
+          if (pdfDocRef.current !== doc) return;
           pageLabelsRef.current = Array.isArray(labels) ? labels : [];
         })
         .catch(() => {
+          if (pdfDocRef.current !== doc) return;
           pageLabelsRef.current = [];
         });
     }
@@ -411,21 +412,26 @@ export default function Viewer({
       void outlineDoc
         .getPage(1)
         .then((firstPage) => {
-          const vp = firstPage?.getViewport?.({ scale: 1 });
-          const vpWidth = vp?.width;
-          const vpHeight = vp?.height;
-          if (
-            typeof vpWidth === "number" &&
-            typeof vpHeight === "number" &&
-            Number.isFinite(vpWidth) &&
-            Number.isFinite(vpHeight) &&
-            vpWidth > 0 &&
-            vpHeight > 0
-          ) {
-            setPageDimensions((prev) => {
-              if (prev[1]) return prev;
-              return { ...prev, 1: { width: vpWidth, height: vpHeight } };
-            });
+          try {
+            if (pdfDocRef.current !== doc) return;
+            const vp = firstPage?.getViewport?.({ scale: 1 });
+            const vpWidth = vp?.width;
+            const vpHeight = vp?.height;
+            if (
+              typeof vpWidth === "number" &&
+              typeof vpHeight === "number" &&
+              Number.isFinite(vpWidth) &&
+              Number.isFinite(vpHeight) &&
+              vpWidth > 0 &&
+              vpHeight > 0
+            ) {
+              setPageDimensions((prev) => {
+                if (prev[1]) return prev;
+                return { ...prev, 1: { width: vpWidth, height: vpHeight } };
+              });
+            }
+          } finally {
+            (firstPage as { cleanup?: () => void } | undefined)?.cleanup?.();
           }
         })
         .catch(() => {});
@@ -433,8 +439,14 @@ export default function Viewer({
 
     if (onOutlineLoad && typeof outlineDoc.getOutline === "function") {
       void resolvePdfOutlineFromDoc(outlineDoc)
-        .then((resolvedOutline) => onOutlineLoad(resolvedOutline))
-        .catch(() => onOutlineLoad([]));
+        .then((resolvedOutline) => {
+          if (pdfDocRef.current !== doc) return;
+          onOutlineLoad(resolvedOutline);
+        })
+        .catch(() => {
+          if (pdfDocRef.current !== doc) return;
+          onOutlineLoad([]);
+        });
     }
   };
 
@@ -754,7 +766,24 @@ export default function Viewer({
 
         {error || docError ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 gap-4">
-            <PlaneErrorState title="Unable to load document" error={error || docError || "An error occurred while loading this document."} />
+            <PlaneErrorState
+              title="Unable to load document"
+              error={error || docError || "An error occurred while loading this document."}
+              action={
+                onRetry ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDocError(null);
+                      onRetry();
+                    }}
+                    className="mt-2 inline-flex items-center rounded-md border border-border bg-card px-3 py-1.5 text-12 font-medium text-foreground hover:bg-muted transition-colors"
+                  >
+                    Try again
+                  </button>
+                ) : undefined
+              }
+            />
           </div>
         ) : !blobUrl && !sharedPdfDocProxy ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center">

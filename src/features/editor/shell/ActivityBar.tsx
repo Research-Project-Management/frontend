@@ -26,8 +26,8 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
-import { useWorkspaceStore, type ActivityBarTab } from '../store/workspace.store';
-import { useSettingsStore } from '../store/settings.store';
+import { useWorkspaceStore, type ActivityBarTab } from '../core/store/workspace.store';
+import { useSettingsStore } from '../core/store/settings.store';
 
 export interface ActivityItem {
   id: ActivityBarTab;

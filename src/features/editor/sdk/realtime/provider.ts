@@ -11,7 +11,7 @@ import { Awareness, removeAwarenessStates } from 'y-protocols/awareness';
 import { type Socket } from 'socket.io-client';
 import { logger } from '@/shared/lib/logger';
 import { subscribeNetworkStatus } from '@/shared/lib/network';
-import type { IEditorCommandBus } from '@/features/editor/core/bus/command-bus.port';
+import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/command-bus.port';
 import { getAuthorColor } from '@/features/editor/domain/collaboration/author-display';
 import type { CollaborationPresence } from '../pages/types';
 import { type YjsCrossTabBridge, type CrossTabProviderRole } from './cross-tab';

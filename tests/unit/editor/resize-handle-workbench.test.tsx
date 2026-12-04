@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
-import { WorkbenchShell } from '@/features/editor/core/shell/WorkbenchShell';
+import { WorkbenchShell } from '@/features/editor/shell/WorkbenchShell';
 import { useWorkspaceStore } from '@/features/editor/core';
 
 describe('WorkbenchShell ResizeHandle interactions & logic', () => {

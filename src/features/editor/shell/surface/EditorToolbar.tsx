@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { SourceVisualSwitcher } from './SourceVisualSwitcher';
-import { EditingModeDropdown } from '../shell/topbar/EditingModeDropdown';
+import { EditingModeDropdown } from '../topbar/EditingModeDropdown';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -39,10 +39,10 @@ import {
   DropdownMenuSeparator,
 } from '@/shared/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { useContainerWidth } from '../hooks/useContainerWidth';
+import { useContainerWidth } from '../../core/hooks/useContainerWidth';
 import { cn } from '@/shared/lib/utils';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
-import { STYLE_OPTIONS, useEditorToolbarActions } from '../hooks/useEditorToolbarActions';
+import { STYLE_OPTIONS, useEditorToolbarActions } from '../../core/hooks/useEditorToolbarActions';
 import { EditorToolbarOverflowMenu, OmegaIcon } from './EditorToolbarOverflowMenu';
 import { TablePopover } from '@/features/editor/subsystems/insert';
 

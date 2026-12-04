@@ -20,7 +20,7 @@ import {
   createCodeMirrorPreset,
   reconfigureErrorLens,
   editorCompartments,
-} from '@/features/editor/core/engine/codemirror/codemirror-preset';
+} from '@/features/editor/shell/surface/codemirror-preset';
 import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
 import { editorCommandBus, setActiveEditorEngine } from '@/features/editor/core';
 import { useSettingsStore } from '@/features/editor/core';

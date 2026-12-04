@@ -11,7 +11,7 @@ import { io, type Socket } from 'socket.io-client';
 import { NAMESPACES, TRANSPORT_DEFAULTS } from '@/shared/realtime/config';
 import { getRealtimeBaseUrl, getAuthToken, tryRefresh } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
-import type { IEditorCommandBus } from '@/features/editor/core/bus/command-bus.port';
+import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/command-bus.port';
 
 export interface RealtimeWorkspaceAccessPort {
   getWorkspaceState: () => {
@@ -199,18 +199,23 @@ export function dispatchInboundServerEventHelper(
   }
 
   if (eventName === 'access:updated') {
-    const data = rawData as { spaceId?: string; role?: string; canWrite?: boolean } | undefined;
+    const data = rawData as
+      | { spaceId?: string; role?: string; canWrite?: boolean; canCompile?: boolean }
+      | undefined;
     if (data?.spaceId && ctx.spaceId && data.spaceId !== ctx.spaceId) return;
     const role = data?.role || 'reviewer';
+    const WRITE_ROLES = new Set(['owner', 'admin', 'editor', 'member', 'writer']);
     const canEdit =
       typeof data?.canWrite === 'boolean'
         ? data.canWrite
-        : !['reviewer', 'viewer'].includes(role.toLowerCase());
+        : WRITE_ROLES.has(role.toLowerCase());
+    const canCompile =
+      typeof data?.canCompile === 'boolean' ? data.canCompile : canEdit;
     if (registeredRealtimeWorkspacePort) {
       const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
       registeredRealtimeWorkspacePort.setWorkspacePermissions({
         spaceId: data?.spaceId || pageStore.spaceId || ctx.spaceId || '',
-        permissions: { role, canEdit, canCompile: canEdit },
+        permissions: { role, canEdit, canCompile },
       });
     }
     ctx.onAccessUpdated?.(canEdit ? 'read-write' : 'read-only');
@@ -487,9 +492,7 @@ export function resolveCrossTabTransportConfig(options: YjsSocketIOProviderOptio
   resolvedLocks: YjsSocketIOProviderOptions['locksApi'];
   useMultiplexing: boolean;
 } {
-  const hasCustomTestSocket = Boolean(
-    options.socketFactory || (globalThis as { __fluxFakeSocket?: unknown }).__fluxFakeSocket,
-  );
+  const hasCustomTestSocket = Boolean(options.socketFactory);
   const canBroadcast =
     options.enableCrossTabSync !== false &&
     (Boolean(options.broadcastChannelFactory) ||
@@ -522,8 +525,7 @@ export function createRealtimeSocketInstance(options: YjsSocketIOProviderOptions
       });
     },
   };
-  const fakeSocket = (globalThis as { __fluxFakeSocket?: Socket }).__fluxFakeSocket;
-  return options.socketFactory?.(socketUrl, socketOpts) ?? fakeSocket ?? io(socketUrl, socketOpts);
+  return options.socketFactory?.(socketUrl, socketOpts) ?? io(socketUrl, socketOpts);
 }
 
 function performSocketDisconnectAndLeave(

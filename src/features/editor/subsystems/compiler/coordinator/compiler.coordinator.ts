@@ -144,62 +144,75 @@ export class CompilerCoordinator {
   public setCompilerEngine(engine: CompilerPort): void { this.compilerEngine = engine; }
   public getCompilerEngine(): CompilerPort { return this.compilerEngine; }
 
+  private readonly disposers: Array<() => void> = [];
+
   private initCommandSubscriptions(): void {
     if ((typeof window === 'undefined' && process.env?.NODE_ENV !== 'test') || this.initialized) return;
     this.initialized = true;
 
-    editorCommandBus.subscribe('compiler:trigger', (cmd) => {
-      void this.compile({
-        forceClean: cmd.forceClean ?? cmd.forceSync,
-        draft: cmd.draft,
-        reason: (cmd.reason as CompileOptions['reason']) ?? 'shortcut',
-      });
-    });
+    this.disposers.push(
+      editorCommandBus.subscribe('compiler:trigger', (cmd) => {
+        void this.compile({
+          forceClean: cmd.forceClean ?? cmd.forceSync,
+          draft: cmd.draft,
+          reason: (cmd.reason as CompileOptions['reason']) ?? 'shortcut',
+        });
+      }),
+    );
 
-    editorCommandBus.subscribe('synctex:forward', (cmd) => {
-      if (getActivePdfViewer()) return;
-      const targetLine = cmd.line ?? getActiveEditorEngine()?.getCursorPosition?.()?.line ?? 1;
-      const target = this.resolveForward(targetLine, usePageStore.getState().getActiveDocument()?.title);
-      if (target !== null) editorCommandBus.dispatch({ type: 'viewer:goto-page', page: target });
-    });
+    this.disposers.push(
+      editorCommandBus.subscribe('synctex:forward', (cmd) => {
+        if (getActivePdfViewer()) return;
+        const targetLine = cmd.line ?? getActiveEditorEngine()?.getCursorPosition?.()?.line ?? 1;
+        const target = this.resolveForward(targetLine, usePageStore.getState().getActiveDocument()?.title);
+        if (target !== null) editorCommandBus.dispatch({ type: 'viewer:goto-page', page: target });
+      }),
+    );
 
-    editorCommandBus.subscribe('compiler:progress', (cmd) => {
-      if (this.activeRunId === null) return;
-      const compileStore = useCompileStore.getState();
-      if (cmd.status) {
-        const mapped =
-          cmd.status === 'failed' ? 'error' : cmd.status === 'success' ? 'done' : cmd.status === 'queued' ? 'compiling' : cmd.status;
-        if (VALID_COMPILE_STATUSES.has(mapped as CompileStatus)) {
-          compileStore.dispatchCompileEvent({ type: 'REMOTE_PROGRESS', status: mapped as CompileStatus });
+    this.disposers.push(
+      editorCommandBus.subscribe('compiler:progress', (cmd) => {
+        if (this.activeRunId === null) return;
+        const compileStore = useCompileStore.getState();
+        if (cmd.status) {
+          const mapped =
+            cmd.status === 'failed' ? 'error' : cmd.status === 'success' ? 'done' : cmd.status === 'queued' ? 'compiling' : cmd.status;
+          if (VALID_COMPILE_STATUSES.has(mapped as CompileStatus)) {
+            compileStore.dispatchCompileEvent({ type: 'REMOTE_PROGRESS', status: mapped as CompileStatus });
+          }
         }
-      }
-      if (cmd.logs && cmd.logs.length > 0) {
-        const chunk = cmd.logs.join('\n');
-        if (cmd.status === 'compiling' || cmd.status === 'queued') compileStore.appendCompileLog(chunk);
-        else if (!this.activeRunId && !compileStore.compileReport?.logText) compileStore.setCompileLog(chunk);
-      }
-    });
+        if (cmd.logs && cmd.logs.length > 0) {
+          const chunk = cmd.logs.join('\n');
+          if (cmd.status === 'compiling' || cmd.status === 'queued') {
+            compileStore.appendCompileLog(chunk);
+          } else if (!compileStore.compileReport?.logText) {
+            compileStore.setCompileLog(chunk);
+          }
+        }
+      }),
+    );
 
-    multiTabBus.subscribe((msg) => {
-      if (msg.type !== 'EDITOR_COMPILATION_COMPLETED' || this.getIsCompiling() || msg.status !== 'success' || !msg.pdfUrl) return;
-      const pageState = usePageStore.getState();
-      const activeScopeId = resolveEditorScopeFromState(pageState).effectiveScopeId;
-      if (!activeScopeId || activeScopeId !== msg.projectId) return;
-      const compileStore = useCompileStore.getState();
-      const incomingTarget =
-        'targetMainFile' in msg && typeof msg.targetMainFile === 'string' && msg.targetMainFile.trim()
-          ? normalizeLatexPath(msg.targetMainFile)
-          : null;
-      if (incomingTarget) {
-        compileStore.setTargetArtifact(incomingTarget, { mainFile: incomingTarget, pdfUrl: msg.pdfUrl, lastCompiledAt: new Date(msg.timestamp) });
-      }
-      const currentTarget = compileStore.compiledMainFile || compileStore.pinnedMainFile || (pageState.mainFilePath ? normalizeLatexPath(pageState.mainFilePath) : null);
-      if (!incomingTarget || !currentTarget || incomingTarget === normalizeLatexPath(currentTarget)) {
-        compileStore.setPdfUrl(msg.pdfUrl, incomingTarget);
-        compileStore.dispatchCompileEvent({ type: 'REMOTE_COMPLETED' });
-        compileStore.setLastCompiledAt(new Date(msg.timestamp));
-      }
-    });
+    this.disposers.push(
+      multiTabBus.subscribe((msg) => {
+        if (msg.type !== 'EDITOR_COMPILATION_COMPLETED' || this.getIsCompiling() || msg.status !== 'success' || !msg.pdfUrl) return;
+        const pageState = usePageStore.getState();
+        const activeScopeId = resolveEditorScopeFromState(pageState).effectiveScopeId;
+        if (!activeScopeId || activeScopeId !== msg.projectId) return;
+        const compileStore = useCompileStore.getState();
+        const incomingTarget =
+          'targetMainFile' in msg && typeof msg.targetMainFile === 'string' && msg.targetMainFile.trim()
+            ? normalizeLatexPath(msg.targetMainFile)
+            : null;
+        if (incomingTarget) {
+          compileStore.setTargetArtifact(incomingTarget, { mainFile: incomingTarget, pdfUrl: msg.pdfUrl, lastCompiledAt: new Date(msg.timestamp) });
+        }
+        const currentTarget = compileStore.compiledMainFile || compileStore.pinnedMainFile || (pageState.mainFilePath ? normalizeLatexPath(pageState.mainFilePath) : null);
+        if (!incomingTarget || !currentTarget || incomingTarget === normalizeLatexPath(currentTarget)) {
+          compileStore.setPdfUrl(msg.pdfUrl, incomingTarget);
+          compileStore.dispatchCompileEvent({ type: 'REMOTE_COMPLETED' });
+          compileStore.setLastCompiledAt(new Date(msg.timestamp));
+        }
+      }),
+    );
   }
 
   public getIsCompiling(): boolean { return this.activeRunId !== null || isCompilerFsmRunning(useCompileStore.getState().compilerFsm); }
@@ -541,6 +554,10 @@ export class CompilerCoordinator {
       : CompilePipeline.resolveForwardRemote(projectId, file, line, column, pageId);
   }
   public dispose(): void {
+    while (this.disposers.length > 0) {
+      this.disposers.pop()?.();
+    }
+    this.initialized = false;
     this.stop();
     this.synctexMap = null;
     this.pendingCompileOptions = undefined;

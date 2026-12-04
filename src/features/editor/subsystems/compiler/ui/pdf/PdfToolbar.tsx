@@ -12,7 +12,12 @@
  */
 
 import React, { useRef, useState, useEffect } from 'react';
-import { FileText, Download } from 'lucide-react';
+import { FileText, Download, MoreHorizontal } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/shared/components/ui/popover';
 import {
   Tooltip,
   TooltipContent,
@@ -227,8 +232,8 @@ export const PdfToolbar = React.memo(function PdfToolbar({
           className="px-0.5"
         />
 
-        {/* 2.2 Zoom Controls: always visible unless extremely narrow (< 340px) */}
-        {sizeTier !== 'narrow' && (
+        {/* 2.2 Zoom Controls: inline when wide/compact, or overflow '...' popover when narrow (< 340px) */}
+        {sizeTier !== 'narrow' ? (
           <>
             <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" aria-hidden="true" />
             <PdfZoomControls
@@ -243,6 +248,32 @@ export const PdfToolbar = React.memo(function PdfToolbar({
               onSetScale={onSetScale}
             />
           </>
+        ) : (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="More PDF controls"
+                title="Zoom & fit controls"
+                className="size-7 relative flex items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-border after:absolute after:-inset-1.5 after:content-['']"
+              >
+                <MoreHorizontal className="size-3.5 shrink-0" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" sideOffset={6} className="w-auto p-1.5 shadow-overlay">
+              <PdfZoomControls
+                scale={scale}
+                autoFit={autoFit}
+                fitMode={fitMode}
+                compact={false}
+                onToggleAutoFit={onToggleAutoFit}
+                onSetFitMode={onSetFitMode}
+                onZoomIn={onZoomIn}
+                onZoomOut={onZoomOut}
+                onSetScale={onSetScale}
+              />
+            </PopoverContent>
+          </Popover>
         )}
       </div>
     </div>

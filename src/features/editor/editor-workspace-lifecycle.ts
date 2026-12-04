@@ -33,6 +33,30 @@ registerRealtimeWorkspaceAccessPort({
     toast[level](message, options);
   },
 });
+import { registerSdkPageScopeReader } from './sdk/pages/scope-port';
+registerSdkPageScopeReader(() => {
+  const s = usePageStore.getState();
+  const rawProjectId =
+    s.currentPage && 'projectId' in s.currentPage ? s.currentPage.projectId : undefined;
+  const normalizedProjectId =
+    typeof rawProjectId === 'string'
+      ? rawProjectId
+      : rawProjectId && typeof rawProjectId === 'object' && 'id' in rawProjectId
+        ? (rawProjectId.id ?? null)
+        : null;
+  return {
+    spaceId: s.spaceId,
+    rootPageId: s.rootPageId,
+    parentPageId: s.parentPageId,
+    currentPage: s.currentPage
+      ? {
+          id: s.currentPage.id,
+          spaceId: 'spaceId' in s.currentPage ? s.currentPage.spaceId : undefined,
+          projectId: normalizedProjectId,
+        }
+      : null,
+  };
+});
 import {
   clearVisualFigureBlobCache,
   getVisualFigureBlobCacheSize,

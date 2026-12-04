@@ -5,7 +5,7 @@
  */
 
 import { apiPost } from '@/shared/lib/api';
-import { usePageStore } from '@/features/editor/core/store/editor.store';
+import { getSdkPageScopeState } from './scope-port';
 import {
   fixLatexError,
   type AiErrorFixParams,
@@ -76,7 +76,7 @@ function resolveAiContextIds(options?: AiLatexGenerationOptions): {
   pageId?: string;
 } {
   const pageState =
-    typeof usePageStore?.getState === 'function' ? usePageStore.getState() : undefined;
+    getSdkPageScopeState();
   const spaceId =
     options?.spaceId?.trim() ||
     pageState?.spaceId?.trim() ||

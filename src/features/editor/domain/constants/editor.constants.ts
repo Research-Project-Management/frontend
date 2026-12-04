@@ -14,7 +14,6 @@ export const EDITOR_STORAGE_KEYS = {
   EDITOR_TABS: 'flux_editor_tabs_v1',
   EDITOR_WINDOW_STATE: 'flux_editor_window_state_v1',
   EDITOR_OFFLINE_DB: 'flux_editor_offline_v1',
-  LEGACY_OUTBOX_QUEUE: 'flux_offline_mutations_v1',
   EMERGENCY_UNSYNCED_EDIT_PREFIX: 'flux_unsynced_edit:',
   WORKSPACE_TREE_CACHE_PREFIX: 'flux_workspace_tree:',
   EXPANDED_FOLDERS_PREFIX: 'flux:expanded-folders:',

@@ -23,12 +23,12 @@ import {
   ALL_ITEM_TYPES_FLAT,
   FIELD_LABELS,
   humanizeFieldName,
-} from "@/features/library/domain/metadata/item-type-registry";
+} from "@/features/library/core/view-models/library.view-model";
 import {
   useItemTypeConversion,
   useItemTypeConversionPreviewQuery,
   type TypeConversionPreview,
-} from "@/features/library/core/coordinator/saved-search.coordinator";
+} from "@/features/library/core/coordinator/item-action.coordinator";
 import { useLibraryCacheSynchronizer } from "@/features/library/core/coordinator/item-action.coordinator";
 
 type TypeConversionItemLike = {

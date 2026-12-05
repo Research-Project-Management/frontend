@@ -7,7 +7,7 @@
  * - Hit testing translates pointer viewport coordinates back to canonical 0-degree space.
  */
 
-import type { DocumentFulltext } from '@/features/library/types/reader.types';
+import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   measureProportionalSubstringRatios,
   normalizePageRotation,
@@ -17,7 +17,7 @@ import {
   type PdfLinkRectGeometry,
   type PdfPageHoverGeometry,
   type PdfTextTokenGeometry,
-} from './annotation-geometry';
+} from '@/features/library/subsystems/reader/domain/annotation-geometry';
 
 /**
  * Matches author-year in-text citations across APA, ICLR, NeurIPS, and parenthetical styles

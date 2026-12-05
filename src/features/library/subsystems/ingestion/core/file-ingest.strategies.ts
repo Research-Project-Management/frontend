@@ -3,11 +3,11 @@ import {
   pollIngestionRunCompletion,
   lookupAcademicIdentifierDirect,
   fetchIngestionRunProgress,
-} from '@/features/library/sdk/queries/ingestion.queries';
+} from '@/features/library/subsystems/ingestion/sdk/ingestion.queries';
 import {
   uploadLibraryFileMultipart,
   type UploadedMultipartFile,
-} from '@/features/library/sdk/queries/extraction.queries';
+} from '@/features/library/sdk/queries/attachments.queries';
 import { cleanFilenameToTitle } from '@/features/library/domain/metadata/mapper';
 import {
   computeEdgeFileSha256,

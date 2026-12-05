@@ -36,21 +36,19 @@ import {
   getGroupMergeDraft,
   useMergeDuplicates,
   useDuplicateGroups,
-  useIngestMutation,
-} from '@/features/library/core/coordinator/curation.coordinator';
+} from '@/features/library/subsystems/curation/core/curation.coordinator';
+import { useIngestMutation } from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
 import {
   extractExplicitUserMergeOverrides,
   selectBestMasterItemId,
-} from '@/features/library/domain/diff';
-import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/core/store/feeds.store';
+} from '@/features/library/subsystems/curation/core/curation.view-model';
+import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/subsystems/feeds/core/feeds.store';
 import { useSpaceStore, useProjects } from '@/features/library/core/adapters/external-features.adapter';
-import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
+import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
+import { useSavedSearches } from '@/features/library/core/coordinator/saved-search.coordinator';
 import {
-  useSavedSearches,
   useTrash,
-} from '@/features/library/core/coordinator/saved-search.coordinator';
-import {
   useLibraryBootstrapQuery,
   useLibraryCountsQuery,
   useItemTypes,
@@ -59,19 +57,19 @@ import {
   useUpdateLibraryItemMutation,
   useLibraryCacheSynchronizer,
 } from '@/features/library/core/coordinator/item-action.coordinator';
-import { formatItemTypeLabel } from '@/features/library/domain/metadata/mapper';
-import { parseEmojiPrefix } from '@/features/library/domain/citations';
-import { getCollectionBreadcrumbPath } from '@/features/library/domain/collection-tree';
-import { type ParsedFeedEntry } from '@/features/library/domain/feed-parser';
-import { saveFeedEntry } from '@/features/library/core/coordinator/feeds.coordinator';
+import { formatItemTypeLabel } from '@/features/library/core/view-models/library.view-model';
+import { parseEmojiPrefix } from '@/features/library/core/view-models/library.view-model';
+import { getCollectionBreadcrumbPath } from '@/features/library/core/view-models/library.view-model';
+import { type ParsedFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.view-model';
+import { saveFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import type { Item, DuplicateGroup, Collection } from '@/features/library/types/core.types';
 
 const DuplicateMergeInspector = dynamic(
-  () => import('@/features/library/ui/inspector/DuplicateMergeInspector').then((m) => m.DuplicateMergeInspector),
+  () => import('@/features/library/subsystems/curation/ui/DuplicateMergeInspector').then((m) => m.DuplicateMergeInspector),
   { ssr: false }
 );
 const FeedItemInspector = dynamic(
-  () => import('@/features/library/ui/inspector/FeedItemInspector').then((m) => m.FeedItemInspector),
+  () => import('@/features/library/subsystems/feeds/ui/FeedItemInspector').then((m) => m.FeedItemInspector),
   { ssr: false }
 );
 

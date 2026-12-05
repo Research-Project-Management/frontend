@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getItemFileUrl, isProjectScope } from '@/features/library/domain/identifiers';
-import { classifyAttachmentDescriptor } from '@/features/library/domain/reader/reader';
+import { classifyAttachmentDescriptor } from '@/features/library/subsystems/reader/domain/reader';
 import { triggerBrowserUrlDownload, openInNewTab } from '@/features/library/core/coordinator/citation.coordinator';
 import {
   useAttachments,
@@ -12,12 +12,12 @@ import {
   useUploadAttachmentMutation,
   resolveAttachmentDownloadUrl,
   resolveAttachmentRawPath,
-} from '@/features/library/sdk/queries/extraction.queries';
+} from '@/features/library/sdk/queries/attachments.queries';
 import { useReResolveItemMetadataMutation } from '@/features/library/sdk/queries/catalog.queries';
-import { invalidateReaderDocumentBlob } from '@/features/library/sdk/queries/reader.queries';
-import { evictWarmObjectUrl } from '@/features/library/core/coordinator/reader/use-reader';
-import { warmViewerPool } from '@/features/library/domain/reader/tab-pool';
-import { useReaderStore } from '@/features/library/core/store/reader.store';
+import { invalidateReaderDocumentBlob } from '@/features/library/subsystems/reader/sdk/reader.queries';
+import { evictWarmObjectUrl } from '@/features/library/subsystems/reader/core/use-reader';
+import { warmViewerPool } from '@/features/library/subsystems/reader/domain/tab-pool';
+import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import type {
   Item,
   ItemAttachment,

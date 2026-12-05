@@ -20,11 +20,11 @@ import {
   DropdownMenuSeparator,
 } from "@/shared/components/ui/dropdown-menu";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
-import { useFeedsStore } from "@/features/library/core/store/feeds.store";
+import { useFeedsStore } from "@/features/library/subsystems/feeds/core/feeds.store";
 import {
   useExportOpmlFeedsMutation,
   useImportOpmlFeedsMutation,
-} from "@/features/library/core/coordinator/curation.coordinator";
+} from "@/features/library/subsystems/feeds/core/feeds.coordinator";
 import { triggerBrowserTextDownload } from "@/features/library/core/coordinator/citation.coordinator";
 
 interface TopbarNewFeedDropdownProps {

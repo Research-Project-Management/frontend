@@ -2,10 +2,13 @@ import type { ItemAttachment } from '@/features/library/types/core.types';
 import {
   libraryClient,
   resolveLibraryUrl,
+  resolveLibraryRawPath,
   getItemAttachmentUrl,
   getAttachmentUrl,
   isProjectScope,
 } from './http.client';
+
+export { resolveLibraryUrl, resolveLibraryRawPath };
 import { smartUpload } from '@/shared/lib/smart-upload-engine';
 
 export const AttachmentsService = {
@@ -97,4 +100,13 @@ export const UploadService = {
       signal?: AbortSignal;
     },
   ) => UploadService.uploadFile(spaceId, file, options),
+
+  getThumbnailUrl: (spaceId: string | undefined, attachmentId: string): string =>
+    getAttachmentUrl(spaceId, attachmentId, 'thumbnail'),
+
+  reExtract: (spaceId: string | undefined, attachmentId: string) =>
+    libraryClient.post<{ success: boolean; runId?: string }>(
+      getAttachmentUrl(spaceId, attachmentId, 're-extract'),
+      {},
+    ),
 };

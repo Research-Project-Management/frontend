@@ -26,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/lib/utils";
-import { ANNOTATION_PALETTE_COLORS } from "@/features/library/domain/reader/reader";
+import { ANNOTATION_PALETTE_COLORS } from "@/features/library/subsystems/reader/core/reader.view-model";
 
 export const ZOOM_PRESETS = [
   { label: "50%", value: 0.5 },

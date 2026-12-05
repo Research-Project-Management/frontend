@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShieldAlert, FileEdit } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
+import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useParams } from 'next/navigation';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
 import type { Collection, CslStyle, Item } from '@/features/library/types/core.types';
@@ -18,7 +19,7 @@ import {
   useCitationStyles,
 } from '@/features/library/core/coordinator/citation.coordinator';
 import { useBatchRenameAttachmentsMutation } from '@/features/library/core/coordinator/item-action.coordinator';
-import { formatCitationStyleLabel } from '@/features/library/domain/citations';
+import { formatCitationStyleLabel } from '@/features/library/core/view-models/library.view-model';
 import { BatchMoveCollectionPopover, BatchCitationExportPopovers, BatchSmartViewActions, BatchLifecycleActions } from '@/features/library/ui/content/BatchBarPopovers';
 
 interface BatchBarProps {
@@ -48,12 +49,11 @@ export function BatchBar({
   canEdit = true,
 }: BatchBarProps) {
   const params = useParams() as { projectId?: string };
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
-  const isProjectScope = activeScope.type === "project";
+  const { isProject: isProjectScope, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
   const effectiveSpaceId =
     propsSpaceId ||
     params?.projectId ||
-    (isProjectScope && activeScope.id ? activeScope.id : "user");
+    (isProjectScope && activeSpaceId ? activeSpaceId : "user");
 
   const coordinator = useLibraryBatchCoordinator({
     items,
@@ -65,7 +65,7 @@ export function BatchBar({
   });
 
   const rootLibraryName = isProjectScope
-    ? activeScope.name || "Project"
+    ? activeSpaceName || "Project"
     : "My Library";
 
   const [mounted, setMounted] = useState(false);

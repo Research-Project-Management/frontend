@@ -10,15 +10,15 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { getCappedDevicePixelRatio, releaseCanvasMemory, isPdfDocumentValid } from '@/shared/lib/pdfjs-worker';
-import type { ReaderAnnotation, AnnotationRect, InlineTextInputState, AreaSelectionState, InkDrawingState } from '@/features/library/types/reader.types';
-import type { ReaderAnnotationTool } from '@/features/library/core/store/reader.store';
-import { calculatePageAspectRatio } from '@/features/library/domain/reader/search-outline';
-import { getFreehandStrokePath } from '@/features/library/domain/reader/ink-canvas';
-import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/domain/reader/reader';
-import type { SemanticPageOverlay } from '@/features/library/domain/reader/semantic-overlays';
-import { PageAnnotationOverlay } from './PageAnnotationOverlay';
-import { PageSemanticOverlay } from './PageSemanticOverlay';
-import { PagePdfLinkOverlay } from './PagePdfLinkOverlay';
+import type { ReaderAnnotation, AnnotationRect, InlineTextInputState, AreaSelectionState, InkDrawingState } from '@/features/library/subsystems/reader/types/reader.types';
+import type { ReaderAnnotationTool } from '@/features/library/subsystems/reader/core/reader.store';
+import { calculatePageAspectRatio } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { getFreehandStrokePath } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/core/reader.view-model';
+import type { SemanticPageOverlay } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { PageAnnotationOverlay } from '@/features/library/subsystems/reader/ui/viewer/PageAnnotationOverlay';
+import { PageSemanticOverlay } from '@/features/library/subsystems/reader/ui/viewer/PageSemanticOverlay';
+import { PagePdfLinkOverlay } from '@/features/library/subsystems/reader/ui/viewer/PagePdfLinkOverlay';
 
 export type { InlineTextInputState, AreaSelectionState, InkDrawingState };
 

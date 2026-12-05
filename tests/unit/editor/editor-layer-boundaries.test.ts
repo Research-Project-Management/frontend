@@ -252,7 +252,7 @@ describe('Editor Architecture Layer Boundaries & Workspace Teardown', () => {
 
       useViewerStore.getState().setScale(1.75);
       useViewerStore.getState().setInvertColors(true);
-      usePageStore.getState().setProjectId('proj-old');
+      usePageStore.getState().setSpaceId('proj-old');
       useSearchStore.getState().setQuery('\\section');
       useCompileStore.getState().setLastCompiledAt(new Date());
       useCompileStore.getState().markSynced('old-file-1');

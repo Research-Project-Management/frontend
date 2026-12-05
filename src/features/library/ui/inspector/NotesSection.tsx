@@ -19,8 +19,8 @@ import {
 import {
   normalizeNotes,
   type NormalizedNote,
-} from "@/features/library/domain/metadata/mapper";
-import { useNotes } from "@/features/library/core/coordinator/saved-search.coordinator";
+} from "@/features/library/core/view-models/library.view-model";
+import { useNotes } from "@/features/library/core/coordinator/item-action.coordinator";
 import {
   useLibraryCommandStore,
   createAddNoteCommand,

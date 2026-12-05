@@ -13,7 +13,7 @@ import {
   getRetractionUrl,
   isProjectScope,
   mapBackendItem,
-} from './http.client';
+} from '@/features/library/sdk/clients/http.client';
 
 interface RawDuplicateCluster {
   clusterId: string;
@@ -419,4 +419,23 @@ export const RetractionService = {
             : res) as Partial<Item>,
         ),
       ),
+
+  getReviewCases: (
+    spaceId: string | undefined,
+    params?: { status?: string; limit?: number },
+  ) =>
+    libraryClient.get<{ cases?: unknown[]; data?: unknown[] }>(
+      resolveLibraryUrl('ingestion', '/curation/review-cases', spaceId),
+      { params },
+    ),
+
+  updateReviewCaseStatus: (
+    spaceId: string | undefined,
+    caseId: string,
+    data: { status: string; resolutionNotes?: string },
+  ) =>
+    libraryClient.patch<Record<string, unknown>>(
+      resolveLibraryUrl('ingestion', `/curation/review-cases/${encodeURIComponent(caseId)}`, spaceId),
+      data,
+    ),
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { buildReaderPaperUrl, resolveEpubOrSnapshot } from "@/features/library/domain/reader/reader";
+import { buildReaderPaperUrl, resolveEpubOrSnapshot } from "@/features/library/subsystems/reader/core/reader.view-model";
 
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import dynamic from "next/dynamic";
@@ -13,31 +13,31 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   useReader, useExportAnnotatedPdf, evictWarmObjectUrl, prefetchReaderDocumentBlob,
   markReaderMounted, markReaderUnmounted,
-} from "@/features/library/core/coordinator/reader/use-reader";
+} from "@/features/library/subsystems/reader/core/use-reader";
 import { useShallow } from "zustand/react/shallow";
-import { useReaderStore } from "@/features/library/core/store/reader.store";
+import { useReaderStore } from "@/features/library/subsystems/reader/core/reader.store";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
 import {
   useAiCompanionStore,
   AiCompanionSidebar,
 } from "@/features/library/core/adapters/external-features.adapter";
-import { useLibraryPermissions } from "@/features/library/core/coordinator/navigation.coordinator";
+import { useLibraryPermissions, useActiveLibrarySpace } from "@/features/library/core/coordinator/navigation.coordinator";
 import { ReaderInspector } from "@/features/library/ui/inspector/LibraryInspector";
-import { warmViewerPool, type WarmViewerPoolItem } from "@/features/library/domain/reader/tab-pool";
-import Topbar, { ReaderRetractionBanner } from "@/features/library/ui/reader/ReaderTopbar";
-import ReaderToolbar from "@/features/library/ui/reader/ReaderToolbar";
-import type { AnnotationRect, ReaderNavigationTarget, PdfOutlineItem } from "@/features/library/types/reader.types";
+import { warmViewerPool, type WarmViewerPoolItem } from "@/features/library/subsystems/reader/core/reader.view-model";
+import Topbar, { ReaderRetractionBanner } from "@/features/library/subsystems/reader/ui/ReaderTopbar";
+import ReaderToolbar from "@/features/library/subsystems/reader/ui/ReaderToolbar";
+import type { AnnotationRect, ReaderNavigationTarget, PdfOutlineItem } from "@/features/library/subsystems/reader/types/reader.types";
 import {
   useReaderTabHistory, useReaderTabPresentation, useReaderKeyboardShortcuts,
-} from "@/features/library/core/coordinator/reader/use-reader-tabs";
+} from "@/features/library/subsystems/reader/core/use-reader-tabs";
 import { isInputOrModalFocused } from "@/features/library/core/coordinator/shortcuts.coordinator";
 import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from "@/shared/hooks/use-media-query";
 
-const Sidebar = dynamic(() => import("@/features/library/ui/reader/ReaderSidebar"), { ssr: false });
+const Sidebar = dynamic(() => import("@/features/library/subsystems/reader/ui/ReaderSidebar"), { ssr: false });
 const BibtexModal = dynamic(() => import("@/features/library/ui/modals/BibtexModal").then((m) => m.PaperBibtexDialog), { ssr: false });
 
-const Viewer = dynamic<import("@/features/library/ui/reader/viewer/PdfViewer").ViewerProps>(
-  () => import("@/features/library/ui/reader/viewer/PdfViewer"),
+const Viewer = dynamic<import("@/features/library/subsystems/reader/ui/viewer/PdfViewer").ViewerProps>(
+  () => import("@/features/library/subsystems/reader/ui/viewer/PdfViewer"),
   {
     ssr: false,
     loading: () => (
@@ -56,8 +56,8 @@ const Viewer = dynamic<import("@/features/library/ui/reader/viewer/PdfViewer").V
   },
 );
 
-const EpubAndSnapshotViewer = dynamic<import("@/features/library/ui/reader/viewer/EpubAndSnapshotViewer").EpubAndSnapshotViewerProps>(
-  () => import("@/features/library/ui/reader/viewer/EpubAndSnapshotViewer"),
+const EpubAndSnapshotViewer = dynamic<import("@/features/library/subsystems/reader/ui/viewer/EpubAndSnapshotViewer").EpubAndSnapshotViewerProps>(
+  () => import("@/features/library/subsystems/reader/ui/viewer/EpubAndSnapshotViewer"),
   { ssr: false },
 );
 
@@ -67,7 +67,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialSearchQuery = searchParams.get("q") || searchParams.get("search") || undefined;
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
+  const { name: activeSpaceName } = useActiveLibrarySpace();
   const { canEditItem: canEdit } = useLibraryPermissions();
   const { state, actions } = useReader(paperId, onBack);
   const {
@@ -552,7 +552,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     (
       id: string, version: number | undefined,
       dto: {
-        type?: import("@/features/library/types/reader.types").AnnotationType;
+        type?: import("@/features/library/subsystems/reader/types/reader.types").AnnotationType;
         color?: string; comment?: string; quoteText?: string; pageLabel?: string | null;
         tags?: string[]; rects?: AnnotationRect[];
       },
@@ -677,7 +677,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
       {!isReadingMode && (
         <Topbar
           paper={paper} tabs={tabs} activeTabId={paper?.id || activeTabId}
-          scopeTitle={activeScope.name} onSelectTab={handleSelectTab}
+          scopeTitle={activeSpaceName} onSelectTab={handleSelectTab}
           onCloseTab={handleCloseTab} onCloseOtherTabs={handleCloseOtherTabs}
           onMoveTabToNewWindow={handleMoveTabToNewWindow} onReorderTabs={reorderTabs}
           onPrefetchTab={handlePrefetchTab} onBack={goBack}

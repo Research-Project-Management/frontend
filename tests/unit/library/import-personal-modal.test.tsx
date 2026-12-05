@@ -4,9 +4,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   buildPersonalCollectionTree,
   ImportPersonalSidebar,
-} from '@/features/library/ui/modals/import-personal/ImportPersonalSidebar';
-import { ImportPersonalListPane } from '@/features/library/ui/modals/import-personal/ImportPersonalListPane';
-import { ImportPersonalDetailPane } from '@/features/library/ui/modals/import-personal/ImportPersonalDetailPane';
+} from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalSidebar';
+import { ImportPersonalListPane } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalListPane';
+import { ImportPersonalDetailPane } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalDetailPane';
 import type { Collection, Item } from '@/features/library/types/core.types';
 
 describe('Add from My Library (3-Pane Synchronized UI/UX)', () => {

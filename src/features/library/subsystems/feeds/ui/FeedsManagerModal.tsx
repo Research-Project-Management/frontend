@@ -21,23 +21,23 @@ import {
 } from '@/shared/components/ui/select';
 import { RefreshCw, Plus, Rss, Trash2, Loader2, ExternalLink, Check, BookPlus, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import { safeHttpUrl } from '@/features/library/domain/system-views.policy';
+import { safeHttpUrl } from '@/features/library/core/view-models/library.view-model';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { FeedStackIllustration } from '@/features/library/ui/content/LibraryIllustrations';
+import { FeedStackIllustration } from '@/features/library/ui/primitives/LibraryIllustrations';
 import {
   useFetchFeed,
   useIngestMutation,
-} from '@/features/library/core/coordinator/curation.coordinator';
+} from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import { useCreateLibraryItemMutation } from '@/features/library/core/coordinator/item-action.coordinator';
 import {
   normalizeFetchedFeedEntries,
   type ParsedFeedEntry,
   type FeedFetchApiResponse,
-} from '@/features/library/domain/feed-parser';
+} from '@/features/library/subsystems/feeds/core/feeds.view-model';
 import {
   saveFeedEntry,
   resolveFeedTitleFromUrl,
-} from '@/features/library/core/coordinator/feeds.coordinator';
+} from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import {
   addFeedSchema,
   applyServerErrorToForm,
@@ -45,7 +45,7 @@ import {
   type Collection,
 } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
-import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/core/store/feeds.store';
+import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/subsystems/feeds/core/feeds.store';
 import type { SavedFeedSubscription } from '@/features/library/types/ingestion.types';
 
 export type { SavedFeedSubscription };

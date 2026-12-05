@@ -29,24 +29,24 @@ import {
   useBatchRestoreItemsMutation,
   useDeleteLibraryItemsMutation,
 } from '@/features/library/core/coordinator/item-action.coordinator';
-import { useRetraction } from '@/features/library/core/coordinator/curation.coordinator';
+import { useRetraction } from '@/features/library/subsystems/curation/core/curation.coordinator';
 import {
   useLibraryCommandStore,
   createRestoreCommand,
 } from '@/features/library/core/manager/command.manager';
 import type { InspectorSectionId } from '@/features/library/core/store/ui.store';
 import type { Item } from '@/features/library/types/core.types';
-import { getTitleFieldForType } from '@/features/library/domain/metadata/item-type-registry';
-import { getItemDisplayTitle } from '@/features/library/domain/metadata/mapper';
-import { buildInspectorFieldPatch } from '@/features/library/domain/metadata/field-schema';
+import { getTitleFieldForType } from '@/features/library/core/view-models/library.view-model';
+import { getItemDisplayTitle } from '@/features/library/core/view-models/library.view-model';
+import { buildInspectorFieldPatch } from '@/features/library/core/view-models/library.view-model';
 import dynamic from 'next/dynamic';
 import {
   isItemRetracted,
   getRetractionInfo,
-} from '@/features/library/domain/system-views.policy';
+} from '@/features/library/core/view-models/library.view-model';
 
 const RetractionNoticeModal = dynamic(
-  () => import('@/features/library/ui/modals/RetractionNoticeModal').then((m) => m.RetractionNoticeModal),
+  () => import('@/features/library/subsystems/curation/ui/RetractionNoticeModal').then((m) => m.RetractionNoticeModal),
   { ssr: false },
 );
 const DeleteModal = dynamic(

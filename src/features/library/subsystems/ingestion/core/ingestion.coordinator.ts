@@ -1,15 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import type { UploadedMultipartFile } from '@/features/library/sdk/queries/extraction.queries';
+import type { UploadedMultipartFile } from '@/features/library/sdk/queries/attachments.queries';
 import {
   fetchIngestionRunStatus,
   fetchIngestionRunProgress,
   pollIngestionRunCompletion,
   type PollRunOutcome,
   type PollIngestionRunOptions,
-} from '@/features/library/sdk/queries/ingestion.queries';
+} from '@/features/library/subsystems/ingestion/sdk/ingestion.queries';
 import { itemKeys } from '@/features/library/sdk/query-keys';
-import { ensureLibraryPortsRegistered } from './ports.bootstrap';
+
+export {
+  useIngestMutation,
+  useSyncExternalBibtexMutation,
+  useTrackedIdentifierIngestion,
+} from '@/features/library/subsystems/ingestion/sdk/ingestion.queries';
 import {
   invalidateLibraryCatalogDependencies,
   useLibraryCacheSynchronizer,
@@ -17,7 +22,7 @@ import {
 import {
   useProcessModalStore,
   registerBatchUploadExecutor,
-} from '@/features/library/core/store/process-modal.store';
+} from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import type {
   IngestionProgressItem,
   ProcessingFileItem,
@@ -30,7 +35,7 @@ import type {
 import {
   mapFeedEntryToCreateItemPayload,
   type ParsedFeedEntry,
-} from '@/features/library/domain/feed-parser';
+} from '@/features/library/subsystems/feeds/domain/feed-parser';
 import type {
   Collection,
   AddFeedFormValues,
@@ -47,7 +52,7 @@ import {
   type FileIngestionStrategy,
   type FileIngestionStrategyContext,
   type BibliographyTextFormat,
-} from './file-ingest.strategies';
+} from '@/features/library/subsystems/ingestion/core/file-ingest.strategies';
 
 export {
   resolveFileIngestionStrategy,
@@ -461,6 +466,5 @@ export function useResumeBatchPolling(
 
 
 registerBatchUploadExecutor(executeBatchUpload);
-ensureLibraryPortsRegistered();
 
 

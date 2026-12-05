@@ -329,7 +329,7 @@ describe('Khối 2 / Tầng 1 — OCC & UTF-8 LRU Cache', () => {
         rootPageId: 'page-main-entry',
         activeDocId: 'file-sub-section',
       });
-      expect(usePageStore.getState().getProjectId()).toBe('proj-omega');
+      expect(usePageStore.getState().getSpaceId()).toBe('proj-omega');
       expect(usePageStore.getState().getRootPageId()).toBe('page-main-entry');
       expect(usePageStore.getState().getActiveDocId()).toBe('file-sub-section');
 

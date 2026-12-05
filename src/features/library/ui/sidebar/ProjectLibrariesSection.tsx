@@ -2,13 +2,13 @@
 
 import React, { useState } from 'react';
 import { ChevronRight, Users, Folder, Files } from 'lucide-react';
-import { CollectionTree, SidebarNavItem, type TreeNode } from './CollectionTree';
+import { CollectionTree, SidebarNavItem, type TreeNode } from '@/features/library/ui/primitives/CollectionTree';
 import { SavedSearchListSection } from './SavedSearchListSection';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 import type { Collection, CollectionActionHandlers, LibraryScope, ProjectRole } from '@/features/library/types/core.types';
-import { getLibraryPermissions } from '@/features/library/domain/permissions.policy';
+import { getLibraryPermissions } from '@/features/library/core/view-models/library.view-model';
 import { cn } from '@/shared/lib/utils';
 
 export interface ProjectLike {

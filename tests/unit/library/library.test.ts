@@ -524,7 +524,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       const {
         computeDuplicateSetKey,
         getDeterministicDuplicateGroupKey,
-      } = await import('@/features/library/domain/diff');
+      } = await import('@/features/library/subsystems/curation/domain/diff');
       const { getItemAuthorsSummary } = await import('@/features/library/domain/creators');
       const { formatAuthors } = await import('@/features/library/domain/citations');
 
@@ -545,7 +545,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
     });
 
     it('computes field candidate selection and recommendation state via resolveMergeFieldOptionState', async () => {
-      const { resolveMergeFieldOptionState, selectRecommendedFieldValue } = await import('@/features/library/domain/diff');
+      const { resolveMergeFieldOptionState, selectRecommendedFieldValue } = await import('@/features/library/subsystems/curation/domain/diff');
 
       // Priority coalesce + 3 deterministic upgrade rules (DOI, Venue, Completeness)
       expect(
@@ -625,7 +625,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
         getOrInitDraft,
         getGroupMergeDraft,
         clearAllGroupMergeDrafts,
-      } = await import('@/features/library/core/coordinator/curation.coordinator');
+      } = await import('@/features/library/subsystems/curation/core/curation.coordinator');
       const { notifyDraftCacheCleared } = await import(
         '@/features/library/sdk'
       );
@@ -644,7 +644,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
         computeAdaptiveUploadConcurrency,
         bundleLightweightTextFiles,
       } = await import(
-        '@/features/library/core/coordinator/file-ingest.strategies'
+        '@/features/library/subsystems/ingestion/core/file-ingest.strategies'
       );
 
       // 1. Tiny files in KB (< 256 KB avg) -> scales up to 10 workers

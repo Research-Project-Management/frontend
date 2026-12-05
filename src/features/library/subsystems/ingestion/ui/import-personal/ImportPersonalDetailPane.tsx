@@ -3,7 +3,7 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { normalizeAuthors } from '@/features/library/domain/creators';
+import { normalizeAuthors } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
 
 export interface ImportPersonalDetailPaneProps {

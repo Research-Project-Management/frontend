@@ -1,6 +1,5 @@
 'use client';
 
-import { toast } from 'sonner';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   registerBinaryCachePort,
@@ -8,23 +7,27 @@ import {
   registerFeedHydrationObserver,
   registerNavigationPrefetchPort,
   registerExternalIntegrationPort,
+  registerNotificationPort,
+  registerClientStoragePort,
   notifyDraftCacheCleared,
 } from '@/features/library/sdk/ports';
-import { FeedsService } from '@/features/library/sdk/clients/feeds.client';
+import { libraryNotify } from '@/features/library/core/adapters/notification.adapter';
+import { FeedsService } from '@/features/library/subsystems/feeds/sdk/feeds.client';
+import { invalidatePdfBlobCache } from '@/features/library/subsystems/reader/sdk/pdf-blob.client';
 import {
   documentStorage,
   extractStableUserNamespace,
-} from '@/features/library/core/adapters/reader-storage.adapter';
+} from '@/features/library/subsystems/reader/core/reader-storage.adapter';
 import {
   prefetchLibraryCollection,
   prefetchLibraryProjectScope,
   integrationService,
 } from '@/features/library/core/adapters/external-features.adapter';
-import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
+import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import {
   useFeedsStore,
   registerFeedsGateway,
-} from '@/features/library/core/store/feeds.store';
+} from '@/features/library/subsystems/feeds/core/feeds.store';
 import { registerScopeChangeListener } from '@/features/library/core/store/ui.store';
 import {
   useLibraryCommandStore,
@@ -55,6 +58,7 @@ export function ensureLibraryPortsRegistered(): void {
       await documentStorage.deleteDocumentBinary(key);
     },
     clearAll: () => documentStorage.clearAll(),
+    invalidateBlobCache: (url, options) => invalidatePdfBlobCache(url, options),
   });
 
   // 2. SDK Ingestion Polling -> Core Process Modal Store & Toast Notifications
@@ -78,13 +82,13 @@ export function ensureLibraryPortsRegistered(): void {
         useProcessModalStore.getState().state.data?.items.some((item) => item.id === itemId),
       ),
     notifyLoading: (message, id) => {
-      toast.loading(message, id ? { id } : undefined);
+      libraryNotify.loading(message, id ? { id } : undefined);
     },
     notifySuccess: (title, description, id) => {
-      toast.success(title, { description, ...(id ? { id } : {}) });
+      libraryNotify.success(title, { description, ...(id ? { id } : {}) });
     },
     notifyError: (title, description, id) => {
-      toast.error(title, { description, ...(id ? { id } : {}) });
+      libraryNotify.error(title, { description, ...(id ? { id } : {}) });
     },
   });
 
@@ -130,6 +134,19 @@ export function ensureLibraryPortsRegistered(): void {
   registerExternalIntegrationPort({
     getCollectionBibtex: (provider, remoteCollectionId) =>
       integrationService.getCollectionBibtex(provider, remoteCollectionId),
+  });
+
+  // 9. Headless SDK Queries -> Centralized Notification Adapter
+  registerNotificationPort(libraryNotify);
+
+  // 10. Headless SDK -> Browser Key-Value Storage Port
+  registerClientStoragePort({
+    getItem: (key) => (typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem(key) : null),
+    setItem: (key, value) => {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, value);
+      }
+    },
   });
 }
 

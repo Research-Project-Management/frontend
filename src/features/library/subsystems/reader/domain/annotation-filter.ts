@@ -1,8 +1,8 @@
-import type { ReaderAnnotation } from '@/features/library/types/reader.types';
+import type { ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   PdfAnnotationEngine,
   ANNOTATION_PALETTE_COLORS,
-} from './reader';
+} from '@/features/library/subsystems/reader/domain/reader';
 
 const ANNOTATION_COLOR_BY_HEX_MAP: ReadonlyMap<string, (typeof ANNOTATION_PALETTE_COLORS)[number]> = new Map(
   ANNOTATION_PALETTE_COLORS.map((c) => [c.hex.toLowerCase(), c]),

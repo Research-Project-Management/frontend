@@ -355,6 +355,187 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    name: 'library-layer-types-is-pure',
+    files: [
+      'src/features/library/types/**/*.{ts,tsx}',
+      'src/features/library/subsystems/*/types/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_BARREL_PATHS],
+          patterns: [
+            {
+              group: [
+                '@/features/library/domain/**',
+                '@/features/library/sdk/**',
+                '@/features/library/core/**',
+                '@/features/library/ui/**',
+                'react',
+                'next/*',
+              ],
+              message:
+                'features/library types/ must stay pure TypeScript contracts without domain, sdk, core, ui, React, or Next imports.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'library-layer-domain-is-pure',
+    files: [
+      'src/features/library/domain/**/*.{ts,tsx}',
+      'src/features/library/subsystems/*/domain/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_BARREL_PATHS],
+          patterns: [
+            {
+              group: [
+                '@/features/library/sdk',
+                '@/features/library/sdk/**',
+                '@/features/library/core/**',
+                '@/features/library/ui/**',
+                'react',
+                'next/*',
+              ],
+              message:
+                'features/library domain/ must stay pure without sdk, core, ui, React, or Next imports.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'library-layer-sdk-is-headless',
+    files: [
+      'src/features/library/sdk/**/*.{ts,tsx}',
+      'src/features/library/subsystems/*/sdk/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_BARREL_PATHS],
+          patterns: [
+            {
+              group: [
+                '@/features/library/core/**',
+                '@/features/library/ui/**',
+                'sonner',
+                '@/features/shell/**',
+                '@/features/settings/**',
+                '@/features/projects/**',
+                '@/features/ai',
+                '@/features/ai/**',
+                '@/features/auth/**',
+              ],
+              message:
+                'features/library sdk/ must stay headless without core, ui, toast, or external feature imports. Use sdk/ports.ts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'library-layer-sdk-queries-no-http-base',
+    files: [
+      'src/features/library/sdk/queries/**/*.{ts,tsx}',
+      'src/features/library/subsystems/*/sdk/**/*.queries.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_BARREL_PATHS],
+          patterns: [
+            {
+              group: [
+                '../clients/http.client',
+                '@/features/library/sdk/clients/http.client',
+              ],
+              message:
+                'Closed SDK Layering: S1 (queries) must call S2 (domain clients), never S3 (http.client) directly.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'library-layer-store-manager-no-sdk-or-ui',
+    files: [
+      'src/features/library/core/store/**/*.{ts,tsx}',
+      'src/features/library/core/manager/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_BARREL_PATHS],
+          patterns: [
+            {
+              group: [
+                '@/features/library/sdk',
+                '@/features/library/sdk/**',
+                '@/features/library/ui/**',
+                '@/features/shell/**',
+                '@/features/settings/**',
+                '@/features/projects/**',
+                '@/features/ai',
+                '@/features/ai/**',
+                '@/features/auth/**',
+              ],
+              message:
+                'features/library core/store and core/manager must not import sdk, ui, or external features directly. Use Ports or core/adapters.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'library-layer-ui-no-sdk-or-direct-external-features',
+    files: [
+      'src/features/library/ui/**/*.{ts,tsx}',
+      'src/features/library/subsystems/*/ui/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_BARREL_PATHS],
+          patterns: [
+            {
+              group: [
+                '@/features/library/sdk',
+                '@/features/library/sdk/**',
+                '@/features/library/subsystems/*/sdk/**',
+                '@/features/library/domain/**',
+                '@/features/library/subsystems/*/domain/**',
+                '@/features/shell/**',
+                '@/features/settings/**',
+                '@/features/projects/**',
+                '@/features/ai',
+                '@/features/ai/**',
+                '@/features/auth/**',
+              ],
+              message:
+                'Closed Layered Architecture: features/library ui/ may only import from core/ (coordinators, stores, view-models, adapters) and pure types/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

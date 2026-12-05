@@ -6,10 +6,10 @@ import type {
   ItemFieldDiff,
 } from '@/features/library/types/core.types';
 import { getItemTypeDefinition, getPrimaryCreatorType } from '@/features/library/domain/metadata/item-type-registry';
-import { isValidValue, normalizeTags } from './metadata/sanitizers';
-import { getItemDisplayTitle, getItemDisplayDate, getPublicationVenue } from './metadata/extra';
-import { splitAuthorString, buildStructuredCreatorsFromAuthors } from './creators';
-import { prepareInspectorFieldContext, resolveInspectorFieldValue, EXTRA_FIELD_FALLBACKS, MULTI_KEY_SYNC_SETTERS, type PreparedInspectorFieldContext } from './metadata/field-schema';
+import { isValidValue, normalizeTags } from '@/features/library/domain/metadata/sanitizers';
+import { getItemDisplayTitle, getItemDisplayDate, getPublicationVenue } from '@/features/library/domain/metadata/extra';
+import { splitAuthorString, buildStructuredCreatorsFromAuthors } from '@/features/library/domain/creators';
+import { prepareInspectorFieldContext, resolveInspectorFieldValue, EXTRA_FIELD_FALLBACKS, MULTI_KEY_SYNC_SETTERS, type PreparedInspectorFieldContext } from '@/features/library/domain/metadata/field-schema';
 
 export { buildStructuredCreatorsFromAuthors, EXTRA_FIELD_FALLBACKS };
 

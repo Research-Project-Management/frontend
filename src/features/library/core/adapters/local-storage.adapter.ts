@@ -11,7 +11,7 @@
  */
 
 import { getAuthToken } from '@/shared/lib/api';
-import { extractStableUserNamespace } from './reader-storage.adapter';
+import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
 import {
   type LibrarySchemaRegistrySnapshot,
   updateLibrarySchemaRegistry,
@@ -20,7 +20,7 @@ import {
   getLibrarySchemaSnapshot,
   registerSchemaRegistryUpdateListener,
 } from '@/features/library/domain/metadata/item-type-registry';
-import type { ReaderTab } from '@/features/library/types/reader.types';
+import type { ReaderTab } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   DEFAULT_READER_TABS,
   MAX_READER_TABS,
@@ -32,7 +32,7 @@ import {
   normalizeReaderTheme,
   normalizeReaderTab,
   resolveNextActiveTabOnClose,
-} from '@/features/library/domain/reader/tab-pool';
+} from '@/features/library/subsystems/reader/domain/tab-pool';
 
 export {
   getSchemaRegistryVersion,

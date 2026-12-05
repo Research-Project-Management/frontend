@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { getAuthToken } from '@/shared/lib/api';
-import { extractStableUserNamespace } from '../adapters/reader-storage.adapter';
+import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type {
   IngestionProgressItem,

@@ -32,25 +32,25 @@ import type {
   DocumentFulltext,
   ReaderDocument,
   PdfOutlineItem,
-} from "@/features/library/types/reader.types";
+} from "@/features/library/subsystems/reader/types/reader.types";
 import {
   buildOutlineSections,
   filterVisibleOutlineSections,
   resolveActiveOutlineSectionId,
-} from "@/features/library/domain/reader/search-outline";
-import AnnotationsPanel from "./AnnotationsPanel";
-import { ReaderLeftRail, type ReaderSidebarTab } from "./ReaderLeftRail";
+} from "@/features/library/subsystems/reader/core/reader.view-model";
+import AnnotationsPanel from "@/features/library/subsystems/reader/ui/AnnotationsPanel";
+import { ReaderLeftRail, type ReaderSidebarTab } from "@/features/library/subsystems/reader/ui/ReaderLeftRail";
 import {
   LazyThumbnailPage,
   ThumbnailsView,
   type ThumbnailsViewProps,
-} from "./ReaderThumbnailsPanel";
+} from "@/features/library/subsystems/reader/ui/ReaderThumbnailsPanel";
 import {
   OutlineNodeItem,
   OutlineTreeView,
   type OutlineNodeItemProps,
   type OutlineTreeViewProps,
-} from "./ReaderOutlinePanel";
+} from "@/features/library/subsystems/reader/ui/ReaderOutlinePanel";
 import { usePanelResize } from "@/shared/hooks/use-panel-resize";
 import {
   MEDIA_QUERY_TABLET,
@@ -178,7 +178,7 @@ interface ReaderSidebarProps {
   ) => Promise<void>;
   onBatchDelete?: (targetIds?: string[]) => Promise<void>;
   onBatchAddToNote?: (targetIds?: string[]) => void;
-  annotations?: import("@/features/library/types/reader.types").ReaderAnnotation[];
+  annotations?: import("@/features/library/subsystems/reader/types/reader.types").ReaderAnnotation[];
   annotationsCount?: number;
   isLoadingAnnotations?: boolean;
   isAnnotationsError?: boolean;
@@ -194,7 +194,7 @@ interface ReaderSidebarProps {
     annotationId: string,
     expectedVersion: number | undefined,
     dto: {
-      type?: import("@/features/library/types/reader.types").AnnotationType;
+      type?: import("@/features/library/subsystems/reader/types/reader.types").AnnotationType;
       color?: string;
       comment?: string;
       quoteText?: string;

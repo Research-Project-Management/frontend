@@ -35,16 +35,16 @@ import type {
   ReaderAnnotation,
   AnnotationFormData,
   AnnotationType,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 import {
   extractAnnotationFacets,
   computeAnnotationRangeIds,
   filterAndSortAnnotations,
-} from '@/features/library/domain/reader/annotation-filter';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 import {
   AnnotationsPanelCard,
   AnnotationsBottomSelectorDock,
-} from './AnnotationsPanelParts';
+} from '@/features/library/subsystems/reader/ui/AnnotationsPanelParts';
 
 export { AnnotationsPanelCard, AnnotationsBottomSelectorDock };
 

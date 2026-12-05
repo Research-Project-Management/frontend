@@ -4,27 +4,11 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useItemTypes } from '@/features/library/sdk/queries/catalog.queries';
 import { useCollectionsQuery } from '@/features/library/sdk/queries/collections.queries';
 import { useTags } from '@/features/library/sdk/queries/tags.queries';
-import { useNotes } from '@/features/library/sdk/queries/notes.queries';
-import { useTrash, useDeleteLibraryItemsMutation } from '@/features/library/sdk/queries/trash.queries';
 import { useSavedSearches, useSavedSearchResults } from '@/features/library/sdk/queries/saved-searches.queries';
-import { useRelations } from '@/features/library/sdk/queries/relations.queries';
-import {
-  useItemTypeConversion,
-  useItemTypeConversionPreviewQuery,
-  type TypeConversionPreview,
-} from '@/features/library/sdk/queries/type-conversion.queries';
 
 export {
-  useTags,
-  useNotes,
-  useTrash,
-  useDeleteLibraryItemsMutation,
   useSavedSearches,
   useSavedSearchResults,
-  useRelations,
-  useItemTypeConversion,
-  useItemTypeConversionPreviewQuery,
-  type TypeConversionPreview,
 };
 import { extractServerErrorMessage } from '@/features/library/types/core.types';
 import { mapRegistryItemTypes } from '@/features/library/domain/metadata/item-type-registry';

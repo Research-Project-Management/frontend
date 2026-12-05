@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { logger } from "@/shared/lib/logger";
-import { safeHttpUrl } from "@/features/library/domain/system-views.policy";
+import { safeHttpUrl } from "@/features/library/core/view-models/library.view-model";
 import {
   Tooltip,
   TooltipContent,
@@ -44,14 +44,10 @@ import {
   ContextMenuSeparator,
   ContextMenuShortcut,
 } from "@/shared/components/ui/context-menu";
-import type { ReaderDocument } from "@/features/library/types/reader.types";
-import type { ReaderTab } from "@/features/library/core/store/reader.store";
+import type { ReaderDocument } from "@/features/library/subsystems/reader/types/reader.types";
+import type { ReaderTab } from "@/features/library/subsystems/reader/core/reader.store";
 
-export {
-  ReaderLeftRail,
-  type ReaderSidebarTab,
-  type ReaderLeftRailProps,
-} from "./ReaderLeftRail";
+import { ReaderLeftRail, type ReaderSidebarTab } from "@/features/library/subsystems/reader/ui/ReaderLeftRail";
 
 interface ReaderRetractionBannerProps {
   paper?: {

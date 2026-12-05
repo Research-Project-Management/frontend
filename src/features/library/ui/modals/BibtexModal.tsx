@@ -12,8 +12,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
-import type { ReaderDocument } from '@/features/library/types/reader.types';
-import { useReaderClipboard, useReaderFileDownload } from '@/features/library/core/coordinator/reader/use-reader';
+import type { ReaderDocument } from '@/features/library/subsystems/reader/types/reader.types';
+import { useReaderClipboard, useReaderFileDownload } from '@/features/library/subsystems/reader/core/use-reader';
 import { useExportItemCitationQuery } from '@/features/library/core/coordinator/citation.coordinator';
 
 interface PaperBibtexDialogProps {

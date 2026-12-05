@@ -16,10 +16,10 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/shared/components/ui/context-menu';
-import { SidebarNavItem } from './CollectionTree';
+import { SidebarNavItem } from '@/features/library/ui/primitives/CollectionTree';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 import { cn } from '@/shared/lib/utils';
-import { parseEmojiPrefix } from '@/features/library/domain/citations';
+import { parseEmojiPrefix } from '@/features/library/core/view-models/library.view-model';
 
 interface SavedSearchContextMenuProps {
   savedSearch: SavedSearch;

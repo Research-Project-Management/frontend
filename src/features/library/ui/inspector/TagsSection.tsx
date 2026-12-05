@@ -16,8 +16,8 @@ import {
   extractStructuredItemTags,
   buildCanonicalTagsPatch,
   type StructuredItemTag,
-} from "@/features/library/domain/metadata/mapper";
-import { useTags } from "@/features/library/core/coordinator/saved-search.coordinator";
+} from "@/features/library/core/view-models/library.view-model";
+import { useTags } from "@/features/library/core/coordinator/item-action.coordinator";
 
 export { buildCanonicalTagsPatch };
 

@@ -4,9 +4,9 @@ import {
   buildSemanticPageOverlays,
   hitTestSemanticOverlays,
   refineSemanticOverlaysWithTextLayer,
-} from '@/features/library/domain/reader/semantic-overlays';
-import { rotatePointFromCanonical, type PdfPageHoverGeometry } from '@/features/library/domain/reader/annotation-geometry';
-import type { DocumentFulltext } from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/domain/semantic-overlays';
+import { rotatePointFromCanonical, type PdfPageHoverGeometry } from '@/features/library/subsystems/reader/domain/annotation-geometry';
+import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 
 function createAdamAndBracketFulltext(): DocumentFulltext {
   return {

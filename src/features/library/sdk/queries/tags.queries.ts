@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { TagsService } from '../clients/tags.client';
 import {
   itemKeys,

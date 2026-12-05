@@ -3,14 +3,14 @@ import type {
   ReaderAnnotation,
   CreateAnnotationDto,
   UpdateAnnotationDto,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 import {
   libraryClient,
   resolveLibraryUrl,
   unwrapList,
   isProjectScope,
-} from './http.client';
-import { NotesService, type ExtractNotesOptions } from './notes.client';
+} from '@/features/library/sdk/clients/http.client';
+import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
 
 export function normalizeAnnotationEntity(raw: ReaderAnnotation & { rectCoords?: unknown; quoteText?: string }): ReaderAnnotation {
   const rawRects = Array.isArray(raw.rects) && raw.rects.length > 0 ? raw.rects : raw.rectCoords;

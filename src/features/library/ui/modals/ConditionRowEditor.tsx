@@ -45,7 +45,7 @@ import {
   HAS_ATTACHMENT_OPTIONS,
   getFieldConfig,
   parseDurationParts,
-} from "@/features/library/domain/saved-search-ast";
+} from "@/features/library/core/view-models/library.view-model";
 
 interface ConditionFieldSelectProps {
   value: SavedSearchField;

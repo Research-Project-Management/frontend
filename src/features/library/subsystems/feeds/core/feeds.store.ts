@@ -4,7 +4,7 @@ import {
   loadFeedReadEntryIdsFromStorage,
   saveFeedReadEntryIdsToStorage,
   FEED_READ_IDS_STORAGE_KEY,
-} from '../adapters/local-storage.adapter';
+} from '@/features/library/core/adapters/local-storage.adapter';
 import type {
   SavedFeedSubscription,
   FeedReadFilterType,
@@ -14,7 +14,7 @@ import { cleanDoi } from '@/features/library/domain/identifiers';
 import {
   mapServerFeedSubscriptions,
   type ParsedFeedEntry,
-} from '@/features/library/domain/feed-parser';
+} from '@/features/library/subsystems/feeds/domain/feed-parser';
 
 export { mapServerFeedSubscriptions };
 

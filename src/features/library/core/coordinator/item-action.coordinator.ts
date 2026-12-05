@@ -25,10 +25,8 @@ import {
   createToggleStarCommand,
 } from '@/features/library/core/manager/command.manager';
 import { resolveCachedItemFromScope } from '@/features/library/sdk/queries/cache-patcher.queries';
-import {
-  useCitationStyles,
-  useBatchRenameAttachmentsMutation,
-} from '@/features/library/sdk/queries/extraction.queries';
+import { useCitationStyles } from '@/features/library/sdk/queries/citations.queries';
+import { useBatchRenameAttachmentsMutation } from '@/features/library/sdk/queries/attachments.queries';
 import { useAssignCollectionItemsMutation } from '@/features/library/sdk/queries/collections.queries';
 import {
   fetchLibraryItemById,
@@ -37,6 +35,15 @@ import {
 } from '@/features/library/sdk/queries/catalog.queries';
 
 export { useBatchRenameAttachmentsMutation };
+export { useTags } from '@/features/library/sdk/queries/tags.queries';
+export { useNotes } from '@/features/library/sdk/queries/notes.queries';
+export { useTrash } from '@/features/library/sdk/queries/trash.queries';
+export { useRelations } from '@/features/library/sdk/queries/relations.queries';
+export {
+  useItemTypeConversion,
+  useItemTypeConversionPreviewQuery,
+  type TypeConversionPreview,
+} from '@/features/library/sdk/queries/type-conversion.queries';
 
 export {
   useSetMyPublicationMutation,
@@ -57,7 +64,7 @@ export {
   useLibraryBootstrapQuery,
 } from '@/features/library/sdk/queries/catalog.queries';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useRetraction } from '@/features/library/sdk/queries/ingestion.queries';
+import { useRetraction } from '@/features/library/subsystems/curation/sdk/curation.queries';
 import {
   DEFAULT_CITATION_STYLES,
   getCleanStyleLabel,

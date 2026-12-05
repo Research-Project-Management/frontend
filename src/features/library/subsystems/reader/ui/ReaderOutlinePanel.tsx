@@ -4,7 +4,7 @@ import React from 'react';
 import { ListTree, ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import type { FlattenedOutlineSection } from '@/features/library/domain/reader/search-outline';
+import type { FlattenedOutlineSection } from '@/features/library/subsystems/reader/core/reader.view-model';
 
 export interface OutlineNodeItemProps {
   section: FlattenedOutlineSection;

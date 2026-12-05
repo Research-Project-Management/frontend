@@ -9,10 +9,10 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
 import type { Item } from '@/features/library/types/core.types';
-import type { ReaderDocument } from '@/features/library/types/reader.types';
+import type { ReaderDocument } from '@/features/library/subsystems/reader/types/reader.types';
 import { openInNewTab, buildReaderPaperUrl } from '@/features/library/core/coordinator/citation.coordinator';
 import { useLibraryUIStore, type InspectorSectionId } from '@/features/library/core/store/ui.store';
-import { useRelations } from '@/features/library/core/coordinator/saved-search.coordinator';
+import { useRelations } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useInspectorItemResolver } from '@/features/library/core/coordinator/inspector.coordinator';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
 import {

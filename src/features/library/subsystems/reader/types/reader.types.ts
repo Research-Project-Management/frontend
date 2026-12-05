@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { primaryFileSchema, createNoteSchema, updateNoteSchema } from './items.types';
+import { primaryFileSchema, createNoteSchema, updateNoteSchema } from '@/features/library/types/items.types';
 
 export { primaryFileSchema, createNoteSchema, updateNoteSchema };
 
@@ -7,7 +7,7 @@ export type {
   ItemFieldDefinition,
   SchemaFieldDefinition,
   SchemaItemTypeDefinition,
-} from './item-types.types';
+} from '@/features/library/types/item-types.types';
 
 export const annotationRectSchema = z.object({
   x1: z.number(),

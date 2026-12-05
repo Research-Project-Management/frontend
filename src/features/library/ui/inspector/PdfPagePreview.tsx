@@ -11,7 +11,7 @@ import {
   getCappedDevicePixelRatio,
   releaseCanvasMemory,
 } from '@/shared/lib/pdfjs-worker';
-import { usePdf } from '@/features/library/core/coordinator/reader/use-reader';
+import { usePdf } from '@/features/library/subsystems/reader/core/use-reader';
 import type { Item } from '@/features/library/types/core.types';
 
 import "react-pdf/dist/Page/TextLayer.css";

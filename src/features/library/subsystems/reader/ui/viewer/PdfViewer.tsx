@@ -6,22 +6,22 @@ import { PlaneEmptyState } from "@/shared/components/ui/PlaneEmptyState";
 import { PlaneErrorState } from "@/shared/components/ui/PlaneErrorState";
 import type {
   DocumentFulltext, ReaderDocument, ReaderAnnotation, AnnotationRect, ReaderNavigationTarget, PdfOutlineItem,
-} from "@/features/library/types/reader.types";
-import type { ReaderAnnotationTool } from "@/features/library/core/store/reader.store";
-import { ANNOTATION_PALETTE_COLORS } from "@/features/library/domain/reader/reader";
+} from "@/features/library/subsystems/reader/types/reader.types";
+import type { ReaderAnnotationTool } from "@/features/library/subsystems/reader/core/reader.store";
+import { ANNOTATION_PALETTE_COLORS } from "@/features/library/subsystems/reader/core/reader.view-model";
 import {
   computeEffectivePdfPageWidth, computeSpreadPairs, isPageInVirtualWindow, resolvePdfOutlineFromDoc, type PdfOutlineProxyDoc,
-} from "@/features/library/domain/reader/search-outline";
-import { useViewerSearch, ViewerSearchBar, type PdfSearchDocumentProxy } from "./ViewerSearchBar";
+} from "@/features/library/subsystems/reader/core/reader.view-model";
+import { useViewerSearch, ViewerSearchBar, type PdfSearchDocumentProxy } from "@/features/library/subsystems/reader/ui/viewer/ViewerSearchBar";
 import {
-  TextSelectionToolbar,
   useViewerSmartHover,
   ViewerSmartHoverPopover,
-} from "./ViewerSmartHover";
-import { AnnotationQuickEditCard } from "./PageAnnotationOverlay";
-import { PdfSelectionOverlay } from "./PdfSelectionOverlay";
-import { ViewerPageCanvas, DocumentPageSkeleton } from "./ViewerPageCanvas";
-import { usePdfViewerInteraction } from "@/features/library/core/coordinator/reader/use-pdf-interaction";
+} from "@/features/library/subsystems/reader/ui/viewer/ViewerSmartHover";
+import { TextSelectionToolbar } from "@/features/library/subsystems/reader/ui/viewer/TextSelectionToolbar";
+import { AnnotationQuickEditCard } from "@/features/library/subsystems/reader/ui/viewer/AnnotationQuickEditCard";
+import { PdfSelectionOverlay } from "@/features/library/subsystems/reader/ui/viewer/PdfSelectionOverlay";
+import { ViewerPageCanvas, DocumentPageSkeleton } from "@/features/library/subsystems/reader/ui/viewer/ViewerPageCanvas";
+import { usePdfViewerInteraction } from "@/features/library/subsystems/reader/core/use-pdf-interaction";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import { cn } from "@/shared/lib/utils";

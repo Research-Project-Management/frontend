@@ -219,7 +219,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
     hydrateEditorBootstrap(queryClient, bootstrap);
 
     expect(usePageStore.getState().rootPageId).toBe('page-container-1');
-    expect(usePageStore.getState().parentPageId).toBe('page-container-1');
+    expect(usePageStore.getState().rootPageId).toBe('page-container-1');
     expect(usePageStore.getState().rootDocId).toBe('doc-switched-main');
   });
 

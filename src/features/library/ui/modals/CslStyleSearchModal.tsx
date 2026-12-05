@@ -16,7 +16,7 @@ import { useSearchCslStyles } from '@/features/library/core/coordinator/citation
 import {
   getCleanStyleLabel,
   normalizeCitationStyleId,
-} from '@/features/library/domain/citations';
+} from '@/features/library/core/view-models/library.view-model';
 
 export interface CslStyleSearchModalProps {
   open: boolean;

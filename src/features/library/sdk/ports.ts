@@ -19,6 +19,7 @@ export interface BinaryCachePort {
   saveDocumentBinary: (key: string, blob: Blob) => Promise<void>;
   deleteDocumentBinary: (key: string) => Promise<void>;
   clearAll: () => Promise<void>;
+  invalidateBlobCache?: (url?: string, options?: { spaceId?: string }) => Promise<void>;
 }
 
 const defaultBinaryCachePort: BinaryCachePort = {
@@ -27,6 +28,7 @@ const defaultBinaryCachePort: BinaryCachePort = {
   saveDocumentBinary: async () => {},
   deleteDocumentBinary: async () => {},
   clearAll: async () => {},
+  invalidateBlobCache: async () => {},
 };
 
 let activeBinaryCachePort: BinaryCachePort = defaultBinaryCachePort;
@@ -308,4 +310,77 @@ export function registerExternalIntegrationPort(port: ExternalIntegrationPort): 
 
 export function getExternalIntegrationPort(): ExternalIntegrationPort {
   return activeExternalIntegrationPort;
+}
+
+// ---------------------------------------------------------------------------
+// 7. Notification Port (Headless SDK Queries -> Core Toast / Notification UI)
+// ---------------------------------------------------------------------------
+
+export interface NotificationOptions {
+  id?: string | number;
+  description?: string;
+}
+
+export interface NotificationPort {
+  loading: (message: string, options?: NotificationOptions) => void;
+  success: (message: string, options?: NotificationOptions) => void;
+  error: (message: string, options?: NotificationOptions) => void;
+  info: (message: string, options?: NotificationOptions) => void;
+  warning: (message: string, options?: NotificationOptions) => void;
+}
+
+const defaultNotificationPort: NotificationPort = {
+  loading: () => {},
+  success: () => {},
+  error: () => {},
+  info: () => {},
+  warning: () => {},
+};
+
+let activeNotificationPort: NotificationPort = defaultNotificationPort;
+
+export function registerNotificationPort(port: NotificationPort): () => void {
+  activeNotificationPort = port;
+  return () => {
+    if (activeNotificationPort === port) {
+      activeNotificationPort = defaultNotificationPort;
+    }
+  };
+}
+
+export const sdkNotify: NotificationPort = {
+  loading: (message, options) => activeNotificationPort.loading(message, options),
+  success: (message, options) => activeNotificationPort.success(message, options),
+  error: (message, options) => activeNotificationPort.error(message, options),
+  info: (message, options) => activeNotificationPort.info(message, options),
+  warning: (message, options) => activeNotificationPort.warning(message, options),
+};
+
+// ---------------------------------------------------------------------------
+// 8. Client Storage Port (Headless SDK -> Browser Key-Value Storage)
+// ---------------------------------------------------------------------------
+
+export interface ClientStoragePort {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+}
+
+const defaultClientStoragePort: ClientStoragePort = {
+  getItem: () => null,
+  setItem: () => {},
+};
+
+let activeClientStoragePort: ClientStoragePort = defaultClientStoragePort;
+
+export function registerClientStoragePort(port: ClientStoragePort): () => void {
+  activeClientStoragePort = port;
+  return () => {
+    if (activeClientStoragePort === port) {
+      activeClientStoragePort = defaultClientStoragePort;
+    }
+  };
+}
+
+export function getClientStoragePort(): ClientStoragePort {
+  return activeClientStoragePort;
 }

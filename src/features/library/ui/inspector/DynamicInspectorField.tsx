@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { ExternalLink, Copy, CheckCircle2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import type { SchemaFieldDefinition } from '@/features/library/types/core.types';
-import { isValidValue } from '@/features/library/domain/metadata/mapper';
+import { isValidValue } from '@/features/library/core/view-models/library.view-model';
 import { InlineField } from '@/features/library/ui/inspector/GeneralFields';
 
 interface DynamicInspectorFieldProps {

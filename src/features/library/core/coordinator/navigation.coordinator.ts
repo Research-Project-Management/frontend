@@ -9,7 +9,6 @@ import { useLibraryCountsQuery } from '@/features/library/sdk/queries/catalog.qu
 import { useLibraryDeltaSync } from '@/features/library/sdk/queries/sync.queries';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
-import './ports.bootstrap';
 
 export { useLibraryDeltaSync };
 

@@ -4,8 +4,8 @@ import React from 'react';
 import {
   normalizePageRotation,
   rotateRectFromCanonical,
-} from '@/features/library/domain/reader/annotation-geometry';
-import type { SemanticPageOverlay } from '@/features/library/domain/reader/semantic-overlays';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
+import type { SemanticPageOverlay } from '@/features/library/subsystems/reader/core/reader.view-model';
 
 interface PageSemanticOverlayProps {
   overlays?: SemanticPageOverlay[];

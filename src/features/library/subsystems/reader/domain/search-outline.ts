@@ -15,7 +15,7 @@ import type {
   PdfOutlineNode,
   FlattenedOutlineSection,
   PdfOutlineProxyDoc,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 import { normalizeAuthors, parseCreatorName } from '@/features/library/domain/creators';
 import { isValidValue } from '@/features/library/domain/metadata/mapper';
 import { foldDiacritics } from '@/features/library/domain/citations';

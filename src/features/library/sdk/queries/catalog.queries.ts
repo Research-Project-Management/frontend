@@ -16,7 +16,7 @@ import {
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
 import { notifyServerFeedsHydrated } from '@/features/library/sdk/ports';
-import { mapServerFeedSubscriptions } from '@/features/library/domain/feed-parser';
+import { mapServerFeedSubscriptions } from '@/features/library/subsystems/feeds/domain/feed-parser';
 import {
   resolveCachedItemVersion, useUpdateLibraryItemMutation, useToggleStarItemMutation,
   useImportFromUserMutation, useCreateLibraryItemMutation, useReResolveItemMetadataMutation,

@@ -22,15 +22,15 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { toast } from 'sonner';
 import { copyToClipboard, cn } from '@/shared/lib/utils';
-import type { ReaderDocument, ReaderAnnotation, AnnotationFormData } from '@/features/library/types/reader.types';
-import { annotationFormSchema } from '@/features/library/types/reader.types';
+import type { ReaderDocument, ReaderAnnotation, AnnotationFormData } from '@/features/library/subsystems/reader/types/reader.types';
+import { annotationFormSchema } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   PdfAnnotationEngine,
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
   READER_TOAST_IDS,
   formatAnnotationCitation,
-} from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 
 
 function AnnotationCardCommentEditor({

@@ -2,18 +2,18 @@ import { useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { logger } from '@/shared/lib/logger';
 import { copyToClipboard } from '@/shared/lib/utils';
-import { buildReaderPaperUrl } from '@/features/library/domain/reader/reader';
+import { buildReaderPaperUrl } from '@/features/library/subsystems/reader/domain/reader';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import {
   formatCitationItem,
   batchFormatCitations,
   exportLibraryBibliography,
-  useBatchRenameAttachmentsMutation,
   useCitationStyles,
   useCslCitation,
   useSearchCslStyles,
   useExportItemCitationQuery,
-} from '@/features/library/sdk/queries/extraction.queries';
+} from '@/features/library/sdk/queries/citations.queries';
+import { useBatchRenameAttachmentsMutation } from '@/features/library/sdk/queries/attachments.queries';
 import type { Item, CslStyle } from '@/features/library/types/core.types';
 import { isItemRetracted } from '@/features/library/domain/system-views.policy';
 import { isInputOrModalFocused } from './shortcuts.coordinator';

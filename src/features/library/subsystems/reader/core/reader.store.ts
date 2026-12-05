@@ -1,19 +1,19 @@
 import { create } from 'zustand';
-import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/domain/reader/reader';
+import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/domain/reader';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import {
   loadReaderStorageState,
   saveReaderTabsToStorage,
   READER_TABS_STORAGE_KEY,
-} from '../adapters/local-storage.adapter';
+} from '@/features/library/core/adapters/local-storage.adapter';
 import {
   normalizeReaderZoom,
   normalizeReaderTab,
   resolveNextActiveTabOnClose,
   enforceMaxReaderTabs,
   MAX_READER_TABS,
-} from '@/features/library/domain/reader/tab-pool';
-import type { ReaderFitMode, ReaderTab, ReaderTheme } from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/domain/tab-pool';
+import type { ReaderFitMode, ReaderTab, ReaderTheme } from '@/features/library/subsystems/reader/types/reader.types';
 
 export {
   normalizeReaderZoom,

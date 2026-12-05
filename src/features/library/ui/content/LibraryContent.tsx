@@ -19,18 +19,18 @@ import {
   createBatchDetachCommand,
 } from '@/features/library/core/manager/command.manager';
 import { useSavedSearchResults, useSavedSearches } from '@/features/library/core/coordinator/saved-search.coordinator';
-import { ContentSkeleton } from './LibraryIllustrations';
+import { ContentSkeleton } from '@/features/library/ui/primitives/LibraryIllustrations';
 import { ItemTable } from './ItemTable';
-import { DuplicatesContent } from './DuplicatesContent';
-import { FeedViewContent } from './FeedViewContent';
+import { DuplicatesContent } from '@/features/library/subsystems/curation/ui/DuplicatesContent';
+import { FeedViewContent } from '@/features/library/subsystems/feeds/ui/FeedViewContent';
 import { LibraryEmptyState } from './LibraryEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { BatchBar } from './BatchBar';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
-import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
-import { createProvisionalUploadItem } from '@/features/library/domain/metadata/mapper';
+import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
+import { createProvisionalUploadItem } from '@/features/library/core/view-models/library.view-model';
 import { useQuickCopyCoordinator } from '@/features/library/core/coordinator/citation.coordinator';
 import { useLibraryNavigation } from '@/features/library/core/coordinator/navigation.coordinator';
 import {

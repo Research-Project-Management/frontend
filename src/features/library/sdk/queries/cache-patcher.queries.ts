@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { multiTabBus } from '@/shared/lib/multi-tab';
-import { getNavigationPrefetchPort } from '@/features/library/sdk/ports';
+import { getNavigationPrefetchPort, getBinaryCachePort } from '@/features/library/sdk/ports';
 import type { Item } from '@/features/library/types/core.types';
 import { getMappedItemMeta, setMappedItemMeta } from '@/features/library/domain/metadata/mapper';
 import type { InvalidationClient } from '@/features/library/types/ingestion.types';
@@ -14,8 +14,7 @@ import {
   normalizeSpaceId,
 } from '@/features/library/sdk/query-keys';
 import { getItemFileUrl, resolveAllItemAttachmentUrls } from '@/features/library/domain/identifiers';
-import { warmViewerPool } from '@/features/library/domain/reader/tab-pool';
-import { invalidatePdfBlobCache } from '../clients/http.client';
+import { warmViewerPool } from '@/features/library/subsystems/reader/domain/tab-pool';
 import {
   isTrashQueryKey, doesItemMatchQueryFilter, MEMBERSHIP_MUTATION_KEYS,
   doesPatchAffectMembership, isMetadataOnlyPatch, hasMembershipFieldsChanged,
@@ -564,7 +563,7 @@ export function removeItemsFromScopeCaches(
     readerResourceCleanupHandler(idSet, { spaceId: effectiveScope, candidateUrls });
   } else {
     for (const url of candidateUrls) {
-      if (url) void invalidatePdfBlobCache(url, { spaceId: effectiveScope });
+      if (url) void getBinaryCachePort().invalidateBlobCache?.(url, { spaceId: effectiveScope });
     }
   }
 

@@ -1,13 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { ReaderToolbar } from '@/features/library/ui/reader/ReaderToolbar';
-import { LazyThumbnailPage } from '@/features/library/ui/reader/ReaderThumbnailsPanel';
-import { ReaderTopbar } from '@/features/library/ui/reader/ReaderTopbar';
-import { ANNOTATION_PALETTE_COLORS } from '@/features/library/domain/reader/reader';
-import { useReaderStore } from '@/features/library/core/store/reader.store';
+import { ReaderToolbar } from '@/features/library/subsystems/reader/ui/ReaderToolbar';
+import { LazyThumbnailPage } from '@/features/library/subsystems/reader/ui/ReaderThumbnailsPanel';
+import { ReaderTopbar } from '@/features/library/subsystems/reader/ui/ReaderTopbar';
+import { ANNOTATION_PALETTE_COLORS } from '@/features/library/subsystems/reader/domain/reader';
+import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
-import type { ReaderTab } from '@/features/library/types/reader.types';
+import type { ReaderTab } from '@/features/library/subsystems/reader/types/reader.types';
 
 describe('Reader Chrome Controls (Toolbar, Thumbnails & Multi-Tab Topbar)', () => {
   beforeEach(() => {

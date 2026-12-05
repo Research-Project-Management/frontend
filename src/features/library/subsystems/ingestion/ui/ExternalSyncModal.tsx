@@ -21,7 +21,7 @@ import {
   useIntegrations,
   useRemoteCollections,
 } from '@/features/library/core/adapters/external-features.adapter';
-import { useSyncExternalBibtexMutation } from '@/features/library/core/coordinator/curation.coordinator';
+import { useSyncExternalBibtexMutation } from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
 import type { Collection } from '@/features/library/types/core.types';
 
 interface ExternalSyncModalProps {

@@ -2,8 +2,8 @@
 
 import type { QueryClient } from '@tanstack/react-query';
 import { getIngestionProgressPort } from '@/features/library/sdk/ports';
-import { IngestionService } from '../clients/ingestion.client';
-import { lookupAcademicIdentifierDirect } from '../clients/external-lookup.client';
+import { IngestionService } from '@/features/library/subsystems/ingestion/sdk/ingestion.client';
+import { lookupAcademicIdentifierDirect } from '@/features/library/subsystems/ingestion/sdk/external-lookup.client';
 import type { UnifiedIngestionPayload } from '@/features/library/types/core.types';
 import { itemKeys, invalidateCollections } from '@/features/library/sdk/query-keys';
 import {

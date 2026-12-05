@@ -71,11 +71,11 @@ export type LibraryModalType =
   | 'EDIT_FEED'
   | 'MY_PUBLICATION_CONFIRM';
 
-// 1. Scope & Navigation Context Slice
+// 1. Navigation & Filter Context Slice (Canonical Space lives in useSpaceStore)
 interface LibraryScopeSlice {
-  activeScope: LibraryScope;
   activeCollectionId: string | null;
   ephemeralFilters: LibraryEphemeralFilters;
+  resetForSpaceTransition: () => void;
   setActiveScope: (scope: LibraryScope) => void;
   setActiveCollectionId: (collectionId: string | null) => void;
   setEphemeralFilters: (
@@ -153,31 +153,16 @@ const createScopeSlice: StateCreator<
   [],
   [],
   LibraryScopeSlice
-> = (set) => ({
-  activeScope: getInitialScopeFromWorkspace(),
+> = (set, get) => ({
   activeCollectionId: null,
   ephemeralFilters: EMPTY_EPHEMERAL_FILTERS,
 
-  setActiveScope: (activeScope) =>
+  setActiveScope: () => get().resetForSpaceTransition(),
+
+  resetForSpaceTransition: () =>
     set((state) => {
-      const resolveScopeKey = (s: LibraryScope) => {
-        const rawId = s.type === 'project' ? (s.projectId || s.id) : s.id;
-        return `${s.type}:${!rawId || rawId === 'me' || rawId === 'personal' ? 'user' : rawId}`;
-      };
-      const prevKey = resolveScopeKey(state.activeScope);
-      const nextKey = resolveScopeKey(activeScope);
-      if (prevKey === nextKey) {
-        if (
-          state.activeScope.name === activeScope.name &&
-          state.activeScope.role === activeScope.role
-        ) {
-          return state;
-        }
-        return { activeScope };
-      }
       scopeChangeListeners.forEach((listener) => listener());
       return {
-        activeScope,
         selectedIds: state.selectedIds.size === 0 ? state.selectedIds : new Set<string>(),
         activeItemId: null,
         isInspectorOpen: false,
@@ -500,28 +485,19 @@ export const useIsItemSelected = (id: string): boolean =>
 export const useIsActiveItem = (id: string): boolean =>
   useLibraryUIStore((state) => state.activeItemId === id);
 
-// Synchronize LibraryUIStore activeScope with WorkspaceContextStore canonical activeSpace
+// Reset transient Library UI state whenever canonical Workspace Space changes
 if (typeof window !== 'undefined') {
-  const syncWithSpace = (state: { activeSpace: ActiveSpace }) => {
-    const targetScope: LibraryScope =
-      state.activeSpace.type === 'project'
-        ? {
-            type: 'project',
-            id: state.activeSpace.spaceId,
-            projectId: state.activeSpace.spaceId,
-            name: state.activeSpace.spaceName || 'Project Library',
-          }
-        : {
-            type: 'user',
-            id: 'user',
-            name: 'My Library',
-            role: 'owner',
-          };
-    useLibraryUIStore.getState().setActiveScope(targetScope);
-  };
+  const resolveSpaceKey = (s: ActiveSpace) =>
+    s.type === 'project' && s.spaceId ? `project:${s.spaceId}` : 'user:user';
 
-  useSpaceStore.subscribe(syncWithSpace);
-  syncWithSpace(useSpaceStore.getState());
+  let lastSpaceKey = resolveSpaceKey(useSpaceStore.getState().activeSpace);
+  useSpaceStore.subscribe((state) => {
+    const nextKey = resolveSpaceKey(state.activeSpace);
+    if (nextKey !== lastSpaceKey) {
+      lastSpaceKey = nextKey;
+      useLibraryUIStore.getState().resetForSpaceTransition();
+    }
+  });
 }
 
 if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {

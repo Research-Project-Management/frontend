@@ -26,18 +26,18 @@ import {
   Columns2,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import type { ReaderAnnotationTool } from "@/features/library/core/store/reader.store";
+import type { ReaderAnnotationTool } from "@/features/library/subsystems/reader/core/reader.store";
 import {
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
-} from "@/features/library/domain/reader/reader";
+} from "@/features/library/subsystems/reader/core/reader.view-model";
 import {
   ZOOM_PRESETS,
   ToolbarIconButton,
   ReaderZoomDropdown,
   ReaderColorPickerDropdown,
   ReaderAppearanceMenu,
-} from "./ReaderToolbarMenus";
+} from "@/features/library/subsystems/reader/ui/ReaderToolbarMenus";
 
 export {
   ANNOTATION_PALETTE_COLORS,

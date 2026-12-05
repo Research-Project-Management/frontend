@@ -7,8 +7,9 @@ import { cn } from '@/shared/lib/utils';
 import { logger } from '@/shared/lib/logger';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
+import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
-import { type TreeNode, getValidMoveTargets } from '@/features/library/domain/collection-tree';
+import { type TreeNode, getValidMoveTargets } from '@/features/library/core/view-models/library.view-model';
 import type { Collection, CollectionActionHandlers } from '@/features/library/types/core.types';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/shared/components/ui/dropdown-menu';
 import { ContextMenu, ContextMenuTrigger } from '@/shared/components/ui/context-menu';
@@ -388,8 +389,7 @@ export function CollectionTree({
 }: CollectionTreeProps) {
   const selectedIds = useLibraryUIStore((s) => s.selectedIds);
   const activeItemId = useLibraryUIStore((s) => s.activeItemId);
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
-  const scopeKey = activeScope.type === 'project' ? activeScope.id : 'user';
+  const { spaceId: scopeKey } = useActiveLibrarySpace();
   const { resolveCachedItem } = useLibraryCacheSynchronizer(scopeKey);
   const [isHoldingHighlightKey, setIsHoldingHighlightKey] = useState(false);
 
@@ -521,12 +521,11 @@ function CollectionContextMenu({
   onDeleteWithItems,
 }: CollectionContextMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
-  const isProjectScope = activeScope.type === 'project';
+  const { isProject: isProjectScope, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const isNodeProjectScope =
     Boolean(node.projectId) || (node.projectId === undefined && isProjectScope);
   const nodeSpaceId: string =
-    node.projectId || (isNodeProjectScope && activeScope.id ? activeScope.id : 'user');
+    node.projectId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';
 
   const validMoveTargets = useMemo(() => {

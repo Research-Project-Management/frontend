@@ -28,12 +28,10 @@ import {
   useBatchDetachItemsMutation,
   useCollectionCoordinator,
 } from '@/features/library/core/coordinator/collection.coordinator';
+import { useSavedSearches } from '@/features/library/core/coordinator/saved-search.coordinator';
 import {
-  useSavedSearches,
   useTrash,
   useDeleteLibraryItemsMutation,
-} from '@/features/library/core/coordinator/saved-search.coordinator';
-import {
   useBatchRestoreItemsMutation,
   useLibraryCountsQuery,
   useDropToMyPublications,
@@ -51,16 +49,16 @@ import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 
-import { buildCollectionTree, filterCollections } from '@/features/library/domain/collection-tree';
+import { buildCollectionTree, filterCollections } from '@/features/library/core/view-models/library.view-model';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
 import {
   MEDIA_QUERY_TABLET,
   subscribeMediaQuery,
   useIsTablet,
 } from '@/shared/hooks/use-media-query';
-import { CollectionTree } from './CollectionTree';
+import { CollectionTree } from '@/features/library/ui/primitives/CollectionTree';
 import { SidebarHeader, SidebarSystemNav, SidebarResizer } from './SidebarSystemNav';
-import { FeedsListSection } from './FeedsListSection';
+import { FeedsListSection } from '@/features/library/subsystems/feeds/ui/FeedsListSection';
 import { ProjectLibrariesSection, resolveProjectRole, type ProjectLike } from './ProjectLibrariesSection';
 
 /**

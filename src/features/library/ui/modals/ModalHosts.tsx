@@ -7,6 +7,7 @@ import {
   useLibraryUIStore,
   type LibraryModalType,
 } from '@/features/library/core/store/ui.store';
+import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import {
   useCreateCollectionMutation,
   useCollections,
@@ -23,10 +24,8 @@ import {
   buildPreConversionSnapshot,
   PRE_CONVERSION_BIBLIOGRAPHIC_SCALAR_KEYS,
 } from '@/features/library/core/manager/command.manager';
-import {
-  useSavedSearches,
-  useTrash,
-} from '@/features/library/core/coordinator/saved-search.coordinator';
+import { useSavedSearches } from '@/features/library/core/coordinator/saved-search.coordinator';
+import { useTrash } from '@/features/library/core/coordinator/item-action.coordinator';
 import type {
   Collection,
   CollectionFormValues,
@@ -46,8 +45,8 @@ export {
 const CreateCollectionModal = dynamic(() => import('./CreateCollectionModal'), { ssr: false });
 const CreateSavedSearchModal = dynamic(() => import('./CreateSavedSearchModal'), { ssr: false });
 const DeleteModal = dynamic(() => import('./DeleteModal'), { ssr: false });
-const ExternalSyncModal = dynamic(() => import('./ExternalSyncModal'), { ssr: false });
-const FeedsManagerModal = dynamic(() => import('./FeedsManagerModal'), { ssr: false });
+const ExternalSyncModal = dynamic(() => import('@/features/library/subsystems/ingestion/ui/ExternalSyncModal'), { ssr: false });
+const FeedsManagerModal = dynamic(() => import('@/features/library/subsystems/feeds/ui/FeedsManagerModal'), { ssr: false });
 
 export interface LibraryModalPayload {
   item?: Item;
@@ -153,7 +152,7 @@ export function WorkspaceIntegrationsModalsHost({
  */
 export function CollectionModalsHost(props: ModalHostProps) {
   const { activeModal, payload, effectiveScope, closeModal } = props;
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
+  const { isProject: isProjectSpace, name: activeSpaceName } = useActiveLibrarySpace();
   const isCreateCollectionOpen = activeModal === 'CREATE_COLLECTION';
 
   const collectionsController = useCollections({
@@ -244,10 +243,10 @@ export function CollectionModalsHost(props: ModalHostProps) {
         }
         rootLabel={
           payload?.rootLabel ||
-          (activeScope.type === 'project' ? (activeScope.name || 'Project') : 'My Library')
+          (isProjectSpace ? (activeSpaceName || 'Project') : 'My Library')
         }
         rootType={
-          payload?.rootType || (activeScope.type === 'project' ? 'project' : 'user')
+          payload?.rootType || (isProjectSpace ? 'project' : 'user')
         }
       />
     );

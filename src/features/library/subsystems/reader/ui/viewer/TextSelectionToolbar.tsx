@@ -2,14 +2,14 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Underline } from 'lucide-react';
-import type { AnnotationRect, ReaderDocument, ReaderAnnotation } from '@/features/library/types/reader.types';
-import type { SelectionPageSegment } from '@/features/library/domain/reader/annotation-geometry';
+import type { AnnotationRect, ReaderDocument, ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
+import type { SelectionPageSegment } from '@/features/library/subsystems/reader/core/reader.view-model';
 import { cn } from '@/shared/lib/utils';
-import type { ReaderAnnotationTool } from '@/features/library/core/store/reader.store';
+import type { ReaderAnnotationTool } from '@/features/library/subsystems/reader/core/reader.store';
 import {
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
-} from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 import {
   Tooltip,
   TooltipTrigger,

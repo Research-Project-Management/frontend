@@ -12,7 +12,6 @@ import {
   triggerBrowserTextDownload,
 } from '@/features/library/core/coordinator/citation.coordinator';
 import { getItemFileUrl, isProjectScope } from '@/features/library/domain/identifiers';
-import '@/features/library/core/coordinator/ports.bootstrap';
 import {
   fetchReaderDocumentBlob,
   prefetchReaderDocumentBlob,
@@ -22,18 +21,18 @@ import {
   useReaderFulltext,
   useAnnotations,
   useExportAnnotatedPdf,
-  READER_TOAST_IDS,
-} from '@/features/library/sdk/queries/reader.queries';
+} from '@/features/library/subsystems/reader/sdk/reader.queries';
+import { READER_TOAST_IDS } from '@/features/library/subsystems/reader/domain/reader';
 import { registerReaderResourceCleanupHandler } from '@/features/library/sdk/queries/cache-patcher.queries';
 import {
   LruTabPool,
   calculateAdaptiveTabPoolCapacity,
   warmViewerPool,
-} from '@/features/library/domain/reader/tab-pool';
+} from '@/features/library/subsystems/reader/domain/tab-pool';
 import { normalizeSpaceId } from '@/features/library/sdk/query-keys';
-import { useReadingProgress } from './use-reader-tabs';
-import { useAnnotationBatch } from './use-annotation-batch';
-import { useReaderStore } from '@/features/library/core/store/reader.store';
+import { useReadingProgress } from '@/features/library/subsystems/reader/core/use-reader-tabs';
+import { useAnnotationBatch } from '@/features/library/subsystems/reader/core/use-annotation-batch';
+import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 import type {
@@ -42,11 +41,11 @@ import type {
   AnnotationRect,
   ReaderNavigationTarget,
   AnnotationType,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 import {
   DEFAULT_ANNOTATION_COLOR,
   formatAnnotationCitation,
-} from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/domain/reader';
 
 export { useExportAnnotatedPdf, prefetchReaderDocumentBlob };
 

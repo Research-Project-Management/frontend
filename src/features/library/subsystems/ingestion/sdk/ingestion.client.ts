@@ -12,16 +12,18 @@ import {
   mapCrossRefWorksToFeedEntries,
   mapEuropePmcWorksToFeedEntries,
   type FeedEntryApiItem,
-} from '@/features/library/domain/feed-parser';
+} from '@/features/library/subsystems/feeds/domain/feed-parser';
 import {
   libraryClient,
   isProjectScope,
   getIngestionUrl,
   toIngestionSubmission,
-} from './http.client';
+} from '@/features/library/sdk/clients/http.client';
 
 const CLIENT_FEED_CACHE_PREFIX = 'flux:feed-cache:v1:';
 const CLIENT_FEED_TTL_MS = 60 * 60 * 1000; // 60 minutes local SWR freshness window
+
+import { getClientStoragePort } from '@/features/library/sdk/ports';
 
 interface CachedBrowserFeedSnapshot {
   feedTitle: string;
@@ -30,9 +32,8 @@ interface CachedBrowserFeedSnapshot {
 }
 
 function readBrowserFeedSnapshot(feedUrl: string): CachedBrowserFeedSnapshot | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
   try {
-    const raw = window.localStorage.getItem(`${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`);
+    const raw = getClientStoragePort().getItem(`${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedBrowserFeedSnapshot;
     if (
@@ -54,14 +55,14 @@ function writeBrowserFeedSnapshot(
   feedTitle: string,
   entries: FeedEntryApiItem[],
 ): void {
-  if (typeof window === 'undefined' || !window.localStorage || entries.length === 0) return;
+  if (entries.length === 0) return;
   try {
     const payload: CachedBrowserFeedSnapshot = {
       feedTitle,
       entries: entries.slice(0, 60),
       fetchedAt: Date.now(),
     };
-    window.localStorage.setItem(
+    getClientStoragePort().setItem(
       `${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`,
       JSON.stringify(payload),
     );

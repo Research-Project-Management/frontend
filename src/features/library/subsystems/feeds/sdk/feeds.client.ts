@@ -1,5 +1,5 @@
 import type { FeedSubscriptionResponse } from '@/features/library/types/core.types';
-import { libraryClient, resolveLibraryUrl } from './http.client';
+import { libraryClient, resolveLibraryUrl } from '@/features/library/sdk/clients/http.client';
 
 export type { FeedSubscriptionResponse };
 

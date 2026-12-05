@@ -8,9 +8,10 @@ import {
   useLibraryUIStore,
   type LibraryModalType,
 } from '@/features/library/core/store/ui.store';
-import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
-import { useResumeBatchPolling } from '@/features/library/core/coordinator/ingestion.coordinator';
-import { subscribeFeedAutoTitle } from '@/features/library/core/coordinator/feeds.coordinator';
+import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
+import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
+import { useResumeBatchPolling } from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
+import { subscribeFeedAutoTitle } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import {
   useBatchRestoreItemsMutation,
   useUpdateLibraryItemMutation,
@@ -24,18 +25,22 @@ import {
 } from '@/features/library/core/manager/command.manager';
 import {
   mergeDuplicatesWithUndo,
-  useTrackedIdentifierIngestion,
   useMergeDuplicates,
   useDismissDuplicatesMutation,
+} from '@/features/library/subsystems/curation/core/curation.coordinator';
+import {
   useFetchFeed,
   useSubscribeFeedMutation,
-} from '@/features/library/core/coordinator/curation.coordinator';
-import { useItemTypeConversion } from '@/features/library/core/coordinator/saved-search.coordinator';
+} from '@/features/library/subsystems/feeds/core/feeds.coordinator';
+import {
+  useTrackedIdentifierIngestion,
+} from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
+import { useItemTypeConversion } from '@/features/library/core/coordinator/item-action.coordinator';
 import type { SavedFeedSubscription } from '@/features/library/types/ingestion.types';
 import type { AddFeedFormValues } from '@/features/library/types/core.types';
-import { parseBatchIdentifiersInput } from '@/features/library/domain/identifiers';
+import { parseBatchIdentifiersInput } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
-import { ALL_ITEM_TYPES_FLAT } from '@/features/library/domain/metadata/item-type-registry';
+import { ALL_ITEM_TYPES_FLAT } from '@/features/library/core/view-models/library.view-model';
 import {
   type LibraryModalPayload,
   type ModalHostProps,
@@ -54,21 +59,21 @@ export {
   SavedSearchModalHost,
 };
 
-const ProcessModal = dynamic(() => import('./ProcessModal'), { ssr: false });
+const ProcessModal = dynamic(() => import('@/features/library/subsystems/ingestion/ui/ProcessModal'), { ssr: false });
 const AddLinkModal = dynamic(
-  () => import('./AddLinkModal').then((m) => m.AddLinkModal),
+  () => import('@/features/library/subsystems/ingestion/ui/AddLinkModal').then((m) => m.AddLinkModal),
   { ssr: false },
 );
-const ImportPersonalModal = dynamic(() => import('./ImportPersonalModal'), { ssr: false });
+const ImportPersonalModal = dynamic(() => import('@/features/library/subsystems/ingestion/ui/ImportPersonalModal'), { ssr: false });
 const TypeConversionModal = dynamic(
   () => import('./TypeConversionModal').then((m) => m.TypeConversionModal),
   { ssr: false },
 );
-const MergeModal = dynamic(() => import('./MergeModal'), { ssr: false });
-const UploadFilesModal = dynamic(() => import('./UploadFilesModal'), { ssr: false });
-const AddFeedModal = dynamic(() => import('./AddFeedModal'), { ssr: false });
+const MergeModal = dynamic(() => import('@/features/library/subsystems/curation/ui/MergeModal'), { ssr: false });
+const UploadFilesModal = dynamic(() => import('@/features/library/subsystems/ingestion/ui/UploadFilesModal'), { ssr: false });
+const AddFeedModal = dynamic(() => import('@/features/library/subsystems/feeds/ui/AddFeedModal'), { ssr: false });
 const EditFeedModal = dynamic(
-  () => import('./AddFeedModal').then((m) => m.EditFeedModal),
+  () => import('@/features/library/subsystems/feeds/ui/AddFeedModal').then((m) => m.EditFeedModal),
   { ssr: false },
 );
 const CslStyleSearchModal = dynamic(
@@ -244,7 +249,7 @@ function IngestionAndUtilityModalsHost({
   closeModal,
 }: ModalHostProps) {
   const runTrackedIdentifierIngestion = useTrackedIdentifierIngestion(effectiveScope);
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
+  const { name: activeSpaceName } = useActiveLibrarySpace();
   const addProcessingItem = useProcessModalStore((s) => s.addProcessingItem);
   const dismissProcessingItem = useProcessModalStore((s) => s.dismissProcessingItem);
   const { invalidateScopeItemsAndCounts } = useLibraryCacheSynchronizer(effectiveScope);
@@ -351,7 +356,7 @@ function IngestionAndUtilityModalsHost({
         open={true}
         onOpenChange={(open) => !open && closeModal()}
         spaceId={effectiveScope}
-        projectName={activeScope?.name || 'Project'}
+        projectName={activeSpaceName || 'Project'}
         existingTitles={existingProjectTitles}
         onSuccess={() => {
           void invalidateScopeItemsAndCounts(effectiveScope);
@@ -494,9 +499,9 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
   const activeModal = useLibraryUIStore((s) => s.activeModal);
   const modalProps = useLibraryUIStore((s) => s.modalProps);
   const closeModal = useLibraryUIStore((s) => s.closeModal);
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
+  const { isProject, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const effectiveScope =
-    spaceId || (activeScope.type === 'project' ? activeScope.id : 'user');
+    spaceId || (isProject ? activeSpaceId : 'user');
 
   // Standalone Process / Metadata Retrieval Modal State & Handlers
   const processModalState = useProcessModalStore((s) => s.state);

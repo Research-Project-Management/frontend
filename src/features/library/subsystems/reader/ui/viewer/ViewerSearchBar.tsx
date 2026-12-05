@@ -9,14 +9,14 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { isPdfDocumentValid } from '@/shared/lib/pdfjs-worker';
-import type { DocumentFulltext } from '@/features/library/types/reader.types';
-import { useViewerSearchAnchors } from '@/features/library/core/coordinator/reader/use-pdf-interaction';
+import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
+import { useViewerSearchAnchors } from '@/features/library/subsystems/reader/core/use-pdf-interaction';
 import {
   foldDiacritics,
   searchPdfPages,
   cyclePdfSearchMatch,
   type PdfTextMatch,
-} from '@/features/library/domain/reader/search-outline';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 
 export interface PdfSearchDocumentProxy {
   numPages: number;

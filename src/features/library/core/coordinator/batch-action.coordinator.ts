@@ -14,7 +14,7 @@ import {
   useMoveCollectionItemsMutation,
   useAssignCollectionItemsMutation,
 } from '@/features/library/sdk/queries/collections.queries';
-import { useRetraction } from '@/features/library/sdk/queries/ingestion.queries';
+import { useRetraction } from '@/features/library/subsystems/curation/sdk/curation.queries';
 import { useLibraryCommandStore, createRestoreCommand, createMoveItemsCommand, createBatchDetachCommand, createBatchAssignCommand } from '@/features/library/core/manager/command.manager';
 import { isItemRetracted } from '@/features/library/domain/system-views.policy';
 import { getAssignedCollectionIds } from '@/features/library/domain/metadata/mapper';

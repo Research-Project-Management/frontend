@@ -27,12 +27,12 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import type { Item } from "@/features/library/types/items.types";
-import { getItemAuthorsSummary } from "@/features/library/domain/creators";
-import { useDuplicateMergeState } from "@/features/library/core/coordinator/curation.coordinator";
+import { getItemAuthorsSummary } from "@/features/library/core/view-models/library.view-model";
+import { useDuplicateMergeState } from "@/features/library/subsystems/curation/core/curation.coordinator";
 import {
   resolveMergeFieldOptionState,
   type ItemFieldDiff,
-} from "@/features/library/domain/diff";
+} from "@/features/library/subsystems/curation/core/curation.view-model";
 
 interface MergeModalProps {
   open: boolean;

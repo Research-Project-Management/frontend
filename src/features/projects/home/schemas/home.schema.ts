@@ -10,6 +10,19 @@ export const sectionConfigSchema = z.object({
 export type SectionConfig = z.infer<typeof sectionConfigSchema>;
 
 export const quicklinkSchema = z.object({
-  url: z.string().url("Please enter a valid URL"),
+  url: z
+    .string()
+    .url('Please enter a valid URL')
+    .refine(
+      (val) => {
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch (_err) {
+          return false;
+        }
+      },
+      { message: 'Only http:// and https:// URLs are allowed' },
+    ),
   title: z.string().optional(),
 });

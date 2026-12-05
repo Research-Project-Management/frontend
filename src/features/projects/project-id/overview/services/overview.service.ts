@@ -13,7 +13,7 @@ export const overviewKeys = {
 
 export const OverviewService = {
   getOverview: (projectId: string, signal?: AbortSignal) =>
-    apiGet<ProjectOverview>(`/api/v1/projects/${projectId}/overview`, {
+    apiGet<ProjectOverview>(`/api/v1/spaces/${projectId}/overview`, {
       signal,
     }),
 
@@ -23,7 +23,7 @@ export const OverviewService = {
     signal?: AbortSignal,
   ) =>
     apiGet<ProjectActivityFeedResponse>(
-      `/api/v1/projects/${projectId}/activities`,
+      `/api/v1/spaces/${projectId}/activities`,
       { params: { limit }, signal },
     ),
 

@@ -24,7 +24,7 @@ export const LabelService = {
     if (type) params.append('type', type);
     const queryStr = params.toString() ? `?${params.toString()}` : '';
     const data = await apiGet<{ labels?: Label[] }>(
-      `/api/projects/${projectId}/labels${queryStr}`,
+      `/api/v1/spaces/${projectId}/labels${queryStr}`,
     );
     return data.labels ?? [];
   },
@@ -34,7 +34,7 @@ export const LabelService = {
     input: CreateProjectLabelInput,
   ): Promise<Label> => {
     const data = await apiPost<{ label?: Label }>(
-      `/api/projects/${projectId}/labels`,
+      `/api/v1/spaces/${projectId}/labels`,
       input,
     );
     return data.label!;
@@ -46,7 +46,7 @@ export const LabelService = {
     input: UpdateProjectLabelInput,
   ): Promise<Label> => {
     const data = await apiPatch<{ label?: Label }>(
-      `/api/projects/${projectId}/labels/${labelId}`,
+      `/api/v1/spaces/${projectId}/labels/${labelId}`,
       input,
     );
     return data.label!;
@@ -57,7 +57,7 @@ export const LabelService = {
     labelId: string,
   ): Promise<void> => {
     await apiDelete<{ message?: string }>(
-      `/api/projects/${projectId}/labels/${labelId}`,
+      `/api/v1/spaces/${projectId}/labels/${labelId}`,
     );
   },
 
@@ -66,7 +66,7 @@ export const LabelService = {
     labels: ReorderLabelItem[],
   ): Promise<void> => {
     await apiPost<{ message?: string }>(
-      `/api/projects/${projectId}/labels/reorder`,
+      `/api/v1/spaces/${projectId}/labels/reorder`,
       { labels },
     );
   },
@@ -76,7 +76,7 @@ export const LabelService = {
     labels: ImportLabelRow[],
   ): Promise<ImportLabelResult> => {
     return apiPost<ImportLabelResult>(
-      `/api/projects/${projectId}/labels/import`,
+      `/api/v1/spaces/${projectId}/labels/import`,
       { labels },
     );
   },

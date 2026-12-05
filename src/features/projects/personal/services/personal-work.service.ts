@@ -90,7 +90,7 @@ export async function getPersonalWorkItems(
 ): Promise<PersonalWorkItemsResponse> {
   const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
   return apiGet<PersonalWorkItemsResponse>(
-    `/api/analytics/your-work/work-items${query}`,
+    `/api/v1/analytics/your-work/work-items${query}`,
   );
 }
 
@@ -99,14 +99,14 @@ export async function getPersonalMilestones(
 ): Promise<PersonalMilestonesResponse> {
   const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
   return apiGet<PersonalMilestonesResponse>(
-    `/api/analytics/your-work/milestones${query}`,
+    `/api/v1/analytics/your-work/milestones${query}`,
   );
 }
 
 export async function createPersonalWorkItem(
   payload: CreatePersonalWorkItemPayload,
 ): Promise<unknown> {
-  return apiPost(`/api/projects/${payload.projectId}/work-items`, {
+  return apiPost(`/api/v1/spaces/${payload.projectId}/work-items`, {
     title: payload.title,
     priority: payload.priority,
     ...(payload.stateId ? { stateId: payload.stateId } : {}),

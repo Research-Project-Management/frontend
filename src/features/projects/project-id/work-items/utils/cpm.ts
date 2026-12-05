@@ -2,7 +2,7 @@
  * cpm.ts
  *
  * Thin client-side hydration & pixel-coordinate helpers for Server CPM Analysis
- * (`GET /api/projects/:projectId/work-items/cpm`).
+ * (`GET /api/v1/projects/:projectId/work-items/cpm`).
  * All Critical Path Method (CPM), topological sort, and cycle detection live on the backend.
  */
 
@@ -59,7 +59,7 @@ export function computeDurationDays(startDate?: string | null, dueDate?: string 
 }
 
 /**
- * Hydrates a ServerCpmAnalysisDto returned by GET /api/projects/:projectId/work-items/cpm
+ * Hydrates a ServerCpmAnalysisDto returned by GET /api/v1/projects/:projectId/work-items/cpm
  * into the CpmAnalysisResult structure consumed by TimelineView.
  */
 export function hydrateServerCpmResult(dto: ServerCpmAnalysisDto, items: Item[] = []): CpmAnalysisResult {

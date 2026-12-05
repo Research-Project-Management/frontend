@@ -3,6 +3,7 @@
 import React, { useId, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  BookOpen,
   ChevronRight,
   FileText,
   Globe,
@@ -59,7 +60,14 @@ export function SourcesPart({
   if (catalog.entries.length === 0) return null;
 
   const totalCount = catalog.entries.length;
-  const HeaderIcon = catalog.hasWebSources ? Globe : FileText;
+  const isLibraryOnly = catalog.entries.every(
+    (entry) => entry.kind === 'document' || entry.host === 'doi.org',
+  );
+  const HeaderIcon = isLibraryOnly
+    ? BookOpen
+    : catalog.hasWebSources
+      ? Globe
+      : FileText;
 
   return (
     <div className={cn('select-none', open ? 'mt-1 mb-2.5' : compact ? 'my-1' : 'my-1.5')}>

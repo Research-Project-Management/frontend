@@ -49,7 +49,7 @@ export async function listMcpServers(
       enabled: boolean;
       tool_count: number;
     }>;
-  }>(`/api/ai/mcp${spaceQuery(spaceId)}`);
+  }>(`/api/v1/ai/mcp${spaceQuery(spaceId)}`);
   return (res.servers ?? []).map(mapServer);
 }
 
@@ -64,7 +64,7 @@ export async function upsertMcpServer(
     tool_loading: 'eager' | 'on_demand';
     enabled: boolean;
     tool_count: number;
-  }>(`/api/ai/mcp/${encodeURIComponent(slug)}${spaceQuery(spaceId)}`, input);
+  }>(`/api/v1/ai/mcp/${encodeURIComponent(slug)}${spaceQuery(spaceId)}`, input);
   return mapServer(res);
 }
 
@@ -73,6 +73,6 @@ export async function deleteMcpServer(
   spaceId?: string | null,
 ): Promise<{ deleted: boolean; slug: string }> {
   return apiDelete<{ deleted: boolean; slug: string }>(
-    `/api/ai/mcp/${encodeURIComponent(slug)}${spaceQuery(spaceId)}`,
+    `/api/v1/ai/mcp/${encodeURIComponent(slug)}${spaceQuery(spaceId)}`,
   );
 }

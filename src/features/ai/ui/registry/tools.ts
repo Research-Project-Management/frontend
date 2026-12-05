@@ -419,6 +419,24 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: ListChecks,
     category: 'update',
   },
+  get_github_status: {
+    label: 'Checking GitHub link',
+    doneLabel: 'Checked GitHub link',
+    icon: FolderKanban,
+    category: 'read',
+  },
+  list_github_files: {
+    label: 'Listing GitHub files',
+    doneLabel: 'Listed GitHub files',
+    icon: FolderKanban,
+    category: 'read',
+  },
+  push_to_github: {
+    label: 'Pushing to GitHub',
+    doneLabel: 'Pushed to GitHub',
+    icon: FolderKanban,
+    category: 'update',
+  },
 };
 
 export const CATEGORY_SURFACE: Record<ToolCategory, string> = {

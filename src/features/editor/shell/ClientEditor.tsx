@@ -46,7 +46,7 @@ export default function ClientEditor() {
 
   const pageState = usePageStore.getState();
   const storedRootId =
-    pageState.rootPageId || pageState.parentPageId || pageState.currentPage?.id || null;
+    pageState.rootPageId || pageState.currentPage?.id || null;
   const storedSpaceId = pageState.spaceId || pageState.projectId || null;
   const hasStaleForeignState =
     Boolean(bootstrapTargetId) &&
@@ -66,7 +66,6 @@ export default function ClientEditor() {
     const currentPageState = usePageStore.getState();
     const currentStoredRoot =
       currentPageState.rootPageId ||
-      currentPageState.parentPageId ||
       currentPageState.currentPage?.id ||
       null;
     const currentStoredSpace =

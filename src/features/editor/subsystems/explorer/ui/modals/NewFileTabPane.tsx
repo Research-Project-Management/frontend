@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { newFileModalSchema, type NewFileModalFormValues } from '@/features/editor/domain/types/core.types';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 
 export interface NewFileTabPaneProps {
   parentPageId: string | null;

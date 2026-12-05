@@ -33,7 +33,7 @@ import {
   resolveEditorScopeFromState,
 } from '@/features/editor/core';
 import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import {
   pageQuery,
   filesQuery,

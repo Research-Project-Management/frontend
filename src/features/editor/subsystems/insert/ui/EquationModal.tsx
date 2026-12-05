@@ -12,7 +12,7 @@ import { Check, Loader2, Upload, X } from 'lucide-react';
 import katex from 'katex';
 import { aiNotify } from '@/features/ai/engine/notify';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import {
   Dialog,
   DialogContent,

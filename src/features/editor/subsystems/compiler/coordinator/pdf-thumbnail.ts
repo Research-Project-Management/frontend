@@ -8,7 +8,7 @@ import {
   DEFAULT_COMPILER_ENGINE,
 } from '@/features/editor/domain/types/compiler.types';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import type { CompileLatexPayload } from '@/features/editor/sdk/pages.service';
+import type { CompileLatexPayload } from '@/features/editor/core/sdk';
 
 export interface PayloadDirtyItem {
   readonly fileId: string;

@@ -11,7 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { spellingCache } from '../model/cache';
 
 const dictionaryKeys = {

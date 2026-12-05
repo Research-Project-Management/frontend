@@ -47,7 +47,6 @@ registerSdkPageScopeReader(() => {
   return {
     spaceId: s.spaceId,
     rootPageId: s.rootPageId,
-    parentPageId: s.parentPageId,
     currentPage: s.currentPage
       ? {
           id: s.currentPage.id,
@@ -84,10 +83,12 @@ import {
   useCompileStore,
   useViewerStore,
 } from './subsystems/compiler';
-import { diagnosticsCoordinator } from './subsystems/diagnostics/coordinator/diagnostics.coordinator';
+import { diagnosticsCoordinator } from './core/diagnostics';
 import { reviewCoordinator } from './subsystems/review';
-import { navigationCoordinator } from './subsystems/navigation';
-import { disposeDetachedPreviewBridges } from './subsystems/navigation/coordinator/detached-preview.bridge';
+import {
+  disposeDetachedPreviewBridges,
+  navigationCoordinator,
+} from './core/navigation';
 
 export interface ResetEditorWorkspaceOptions {
   /**

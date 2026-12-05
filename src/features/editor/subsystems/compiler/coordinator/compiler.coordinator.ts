@@ -11,8 +11,9 @@ import { resolveForwardDetail, resolveForward, resolveReverse, type SyncTeXMap }
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-graph';
 import {
-  diagnosticsCoordinator, hasHardSyntaxErrors, type IndexedDiagnosticItem, type FileDiagnosticsSummary,
-} from '@/features/editor/subsystems/diagnostics';
+  diagnosticsCoordinator, type IndexedDiagnosticItem, type FileDiagnosticsSummary,
+} from '@/features/editor/core/diagnostics';
+import { hasHardSyntaxErrors } from '@/features/editor/subsystems/diagnostics';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import {
   getActiveEditorContent, getActiveEditorEngine, getActivePdfViewer, getAllRegisteredEngines, getEditorEngineForFile,
@@ -21,7 +22,7 @@ import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/
 import { resolveCurrentSessionCapability, usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { getIsOnline } from '@/shared/lib/network';
-import { useCompileStore } from '../store/compiler.store';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { isCompilerFsmRunning } from '@/features/editor/domain/document/compiler-fsm';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import type {

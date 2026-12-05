@@ -15,8 +15,8 @@
 import type { Extension, Text } from '@codemirror/state';
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { toast } from 'sonner';
-import { pagesService } from '@/features/editor/sdk/pages.service';
-import type { SpellingReport } from '@/features/editor/sdk/pages/spelling.client';
+import { pagesService } from '@/features/editor/core/sdk';
+import type { SpellingReport } from '@/features/editor/core/sdk';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import {

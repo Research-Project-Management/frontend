@@ -37,13 +37,11 @@ export interface DocumentEditorState {
   projectName: string | null;
   workspaceTitle: string;
   rootPageId: string | null;
+  parentPageId?: string | null;
   rootDocId: string | null;
   mainFilePath: string | null;
   activeDocId: string | null;
-
-  // Backward-compatible aliases
-  parentPageId: string | null;
-  activePageId: string | null;
+  activePageId?: string | null;
 
   currentPage: Page | PageFile | null;
   activeFilePage: Page | PageFile | null;
@@ -55,7 +53,7 @@ export interface DocumentEditorState {
   // ── Setters & Actions ───────────────────────────────────────────────────
   setCurrentPage: (page: Page | PageFile | null | ((prev: Page | PageFile | null) => Page | PageFile | null)) => void;
   setSpaceId: (id: string) => void;
-  setProjectId: (id: string) => void;
+  setProjectId?: (id: string) => void;
   setWorkspaceTitle: (workspaceTitle: string) => void;
   setGithubLink: (githubLink: EditorGithubLinkInfo | null) => void;
   setPageBuildConfig: (config: PageBuildConfig | null) => void;
@@ -90,7 +88,6 @@ export interface DocumentEditorState {
   getActiveDocumentTitle: () => string;
   setActiveDocument: (doc: Page | PageFile | null) => void;
   getSpaceId: () => string;
-  getProjectId: () => string;
   getRootPageId: () => string | null;
   getActiveDocId: () => string | null;
 }
@@ -105,9 +102,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
   rootPageId: null,
   rootDocId: null,
   mainFilePath: null,
-  parentPageId: null,
   activeDocId: null,
-  activePageId: null,
   activeFilePage: null,
   selectedAsset: null,
   permissions: null,
@@ -125,47 +120,26 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
         next &&
         state.activeFilePage.id !== state.currentPage?.id &&
         state.activeFilePage.id !== next.id;
-      const nextParentPageId = state.parentPageId || state.rootPageId || next?.id || null;
+      const nextRootPageId = state.rootPageId || next?.id || null;
       const nextActiveFilePage = hasDistinctActiveFile ? state.activeFilePage : next;
-      const nextActivePageId = hasDistinctActiveFile ? state.activeFilePage?.id || null : next?.id || null;
+      const nextActiveDocId = hasDistinctActiveFile ? state.activeFilePage?.id || null : next?.id || null;
       if (
         state.currentPage === next &&
-        state.parentPageId === nextParentPageId &&
-        state.rootPageId === nextParentPageId &&
+        state.rootPageId === nextRootPageId &&
         state.activeFilePage === nextActiveFilePage &&
-        state.activePageId === nextActivePageId &&
-        state.activeDocId === nextActivePageId
+        state.activeDocId === nextActiveDocId
       ) {
         return state;
       }
       return {
         currentPage: next,
-        rootPageId: nextParentPageId,
-        parentPageId: nextParentPageId,
+        rootPageId: nextRootPageId,
         activeFilePage: nextActiveFilePage,
-        activeDocId: nextActivePageId,
-        activePageId: nextActivePageId,
+        activeDocId: nextActiveDocId,
       };
     }),
   setSpaceId: (spaceId) =>
     set((state) => (state.spaceId === spaceId ? state : { spaceId })),
-  setProjectId: (projectId) =>
-    set((state) => {
-      const nextSpaceId = state.spaceId || projectId;
-      const nextSpaceType = projectId ? 'project' : state.spaceType;
-      if (
-        state.projectId === projectId &&
-        state.spaceId === nextSpaceId &&
-        state.spaceType === nextSpaceType
-      ) {
-        return state;
-      }
-      return {
-        projectId,
-        spaceId: nextSpaceId,
-        spaceType: nextSpaceType,
-      };
-    }),
   setWorkspaceTitle: (workspaceTitle) =>
     set((state) => (state.workspaceTitle === workspaceTitle ? state : { workspaceTitle })),
   setGithubLink: (githubLink) =>
@@ -177,11 +151,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
         : null,
     })),
   setRootPageId: (rootPageId) =>
-    set((state) =>
-      state.rootPageId === rootPageId && state.parentPageId === rootPageId
-        ? state
-        : { rootPageId, parentPageId: rootPageId },
-    ),
+    set((state) => (state.rootPageId === rootPageId ? state : { rootPageId })),
   setRootDocId: (rootDocId) =>
     set((state) => (state.rootDocId === rootDocId ? state : { rootDocId })),
   setMainFilePath: (path) =>
@@ -202,11 +172,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
       };
     }),
   setActiveDocId: (activeDocId) =>
-    set((state) =>
-      state.activeDocId === activeDocId && state.activePageId === activeDocId
-        ? state
-        : { activeDocId, activePageId: activeDocId },
-    ),
+    set((state) => (state.activeDocId === activeDocId ? state : { activeDocId })),
   setHierarchy: ({ spaceId, projectId, rootPageId, pageId, activeDocId }) =>
     set((state) => {
       const resolvedSpaceId = spaceId !== undefined ? spaceId : state.spaceId;
@@ -218,25 +184,18 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
         spaceId: resolvedSpaceId,
         projectId: resolvedProjectId,
         rootPageId: resolvedRoot,
-        parentPageId: resolvedRoot,
         activeDocId: resolvedActive,
-        activePageId: resolvedActive,
       };
     }),
   setActiveFilePage: (activeFilePage) =>
     set((state) => {
-      const nextActivePageId = (activeFilePage ?? state.currentPage)?.id || null;
-      if (
-        state.activeFilePage === activeFilePage &&
-        state.activePageId === nextActivePageId &&
-        state.activeDocId === nextActivePageId
-      ) {
+      const nextActiveDocId = (activeFilePage ?? state.currentPage)?.id || null;
+      if (state.activeFilePage === activeFilePage && state.activeDocId === nextActiveDocId) {
         return state;
       }
       return {
         activeFilePage,
-        activeDocId: nextActivePageId,
-        activePageId: nextActivePageId,
+        activeDocId: nextActiveDocId,
       };
     }),
   setSelectedAsset: (selectedAsset) =>
@@ -275,9 +234,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
       rootPageId: null,
       rootDocId: null,
       mainFilePath: null,
-      parentPageId: null,
       activeDocId: null,
-      activePageId: null,
       activeFilePage: null,
       selectedAsset: null,
       permissions: null,
@@ -287,7 +244,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
 
   // ── Canonical Manuscript Accessor Implementations ───────────────────────
   getActiveDocument: () => get().activeFilePage || get().currentPage,
-  getActiveDocumentId: () => get().activeDocId || get().activePageId || (get().activeFilePage || get().currentPage)?.id || null,
+  getActiveDocumentId: () => get().activeDocId || (get().activeFilePage || get().currentPage)?.id || null,
   getActiveDocumentTitle: () => (get().activeFilePage || get().currentPage)?.title || 'main.tex',
   setActiveDocument: (doc) =>
     set((state) => {
@@ -295,14 +252,12 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
       return {
         activeFilePage: doc,
         activeDocId: nextDocId,
-        activePageId: nextDocId,
         currentPage: state.currentPage ?? doc,
       };
     }),
   getSpaceId: () => get().spaceId || get().projectId,
-  getProjectId: () => get().projectId || (get().spaceType === 'personal' ? '' : get().spaceId),
-  getRootPageId: () => get().rootPageId || get().parentPageId,
-  getActiveDocId: () => get().activeDocId || get().activePageId,
+  getRootPageId: () => get().rootPageId,
+  getActiveDocId: () => get().activeDocId,
 }));
 
 usePageStore.subscribe((state, prevState) => {

@@ -5,7 +5,7 @@
  */
 
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
-import type { BibEntryDto } from '@/features/editor/sdk/pages/types';
+import type { BibEntryDto } from '@/features/editor/core/sdk';
 import { cleanBibtexTitle, parseBibtexAuthors } from './formatter';
 
 export type CitationStyle =

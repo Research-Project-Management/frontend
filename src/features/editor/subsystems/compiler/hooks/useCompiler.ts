@@ -9,7 +9,7 @@
 
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { editorCommandBus } from '@/features/editor/core';
-import { useCompileStore } from '../store/compiler.store';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { compilerCoordinator } from '../coordinator/compiler.coordinator';
 import type { SyncTeXMap } from '../synctex/synctex';
 

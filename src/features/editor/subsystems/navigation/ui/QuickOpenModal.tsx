@@ -21,7 +21,7 @@ import {
 } from '@/shared/components/ui/command';
 import { cn } from '@/shared/lib/utils';
 import { usePageStore, resolveEditorScopeFromState } from '@/features/editor/core';
-import { navigationCoordinator } from '../coordinator/navigation.coordinator';
+import { navigationCoordinator } from '@/features/editor/core/navigation/navigation.coordinator';
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import type { PageFile } from '@/features/editor/domain/types/core.types';
 import { getFileIcon } from '@/features/editor/core/surface/file-icon';

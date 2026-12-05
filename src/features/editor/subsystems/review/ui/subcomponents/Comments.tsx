@@ -88,7 +88,7 @@ const ReplyRow = React.memo(function ReplyRow({
             type="button"
             onClick={() => onDeleteReply(pageId, commentId, reply.id, projectId)}
             disabled={isPending}
-            className="opacity-60 sm:opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-0.5 cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
+            className="opacity-60 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm transition-opacity text-muted-foreground hover:text-destructive p-0.5 cursor-pointer relative after:absolute after:-inset-1.5 after:content-['']"
             title="Delete reply"
             aria-label="Delete reply"
           >

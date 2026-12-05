@@ -10,7 +10,7 @@
 
 import { useMutation, useQuery, type QueryClient } from '@tanstack/react-query';
 import type { PageSuggestion, SuggestionStatus } from '@/features/editor/domain/types/suggestion.types';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
 import { reviewCoordinator } from '../coordinator/review.coordinator';
 

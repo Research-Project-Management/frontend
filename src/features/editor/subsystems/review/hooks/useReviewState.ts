@@ -15,7 +15,7 @@ import { useAuth } from '@/features/auth/hooks/use-auth';
 import { ProjectService } from '@/features/projects/shell/services/project.service';
 import type { MentionMember } from '@/features/editor/domain/collaboration/mention';
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
-import { jumpToEditorLine } from '@/features/editor/subsystems/navigation';
+import { jumpToEditorLine } from '@/features/editor/core/navigation';
 import { reviewCoordinator } from '../coordinator/review.coordinator';
 import type { ReviewScope } from '../ui/subcomponents/Nav';
 import { usePageComments } from './useComments';
@@ -68,7 +68,7 @@ interface ProjectMemberItem {
 
 export function useReviewState() {
   const editorScope = useEditorScope();
-  const storeActivePageId = usePageStore((s) => s.activePageId);
+  const storeActivePageId = usePageStore((s) => s.activeDocId);
   const activeFileTitle = usePageStore((s) => s.activeFilePage?.title);
   const currentPageTitle = usePageStore((s) => s.currentPage?.title);
 

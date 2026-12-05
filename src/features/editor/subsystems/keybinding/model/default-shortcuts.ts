@@ -12,7 +12,7 @@ import {
   useWorkspaceStore,
   useSettingsStore,
 } from '@/features/editor/core';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import {
   getWorkspaceEpoch,
   isWorkspaceEpochCurrent,

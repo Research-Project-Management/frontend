@@ -24,7 +24,7 @@ import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/
 import { useEffectiveSessionMode, usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { normalizeSpellLanguage } from '../extensions/extension';
 import { useDictionary } from '../hooks/useDictionary';
 

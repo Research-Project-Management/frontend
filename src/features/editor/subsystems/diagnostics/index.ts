@@ -10,19 +10,7 @@
  * - AI 1-Click Error AutoFix Integration.
  */
 
-// 1. Coordinator & Core Services
-export {
-  diagnosticsCoordinator,
-  DiagnosticsCoordinator,
-  EMPTY_DIAGNOSTICS_SUMMARY,
-  type IndexedDiagnosticItem,
-  type FileDiagnosticsSummary,
-  type DiagnosticsSnapshot,
-  type DiagnosticsTelemetry,
-  type DiagnosticsChangeSource,
-} from './coordinator/diagnostics.coordinator';
-
-// 2. Syntax Linter & Parser Engines
+// 1. Syntax Linter & Parser Engines
 export {
   runLatexLinter,
   type LinterDiagnostic,

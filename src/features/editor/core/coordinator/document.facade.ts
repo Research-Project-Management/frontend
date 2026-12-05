@@ -70,9 +70,9 @@ export class DocumentFacade {
       (activeByProject) => {
         const pageState = usePageStore.getState();
         const projectKey =
-          pageState.parentPageId ||
-          pageState.projectId ||
+          pageState.rootPageId ||
           pageState.spaceId ||
+          pageState.projectId ||
           pageState.currentPage?.id ||
           '';
         const nextActiveId = projectKey ? activeByProject[projectKey] : null;
@@ -100,7 +100,7 @@ export class DocumentFacade {
 
     const activeFileId =
       pageState.activeFilePage?.id ||
-      pageState.activePageId ||
+      pageState.activeDocId ||
       wsActiveId ||
       scope.activeFileId;
 

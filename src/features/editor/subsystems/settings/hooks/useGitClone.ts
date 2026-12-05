@@ -11,7 +11,7 @@ import {
   gitApi,
   type GitRepoInfo,
   type GitToken,
-} from '@/features/editor/sdk/pages/git.client';
+} from '@/features/editor/core/sdk';
 
 const DEFAULT_MAX_TOKENS = 10;
 const COPY_RESET_MS = 2_000;

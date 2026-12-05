@@ -42,7 +42,7 @@ function openOrRestoreTabEntry(
   pageStore: ReturnType<typeof usePageStore.getState>,
   tabs: readonly EditorTab[],
 ): void {
-  const rootPageId = pageStore.parentPageId || pageStore.currentPage?.id || tabGroupId;
+  const rootPageId = pageStore.rootPageId || pageStore.currentPage?.id || tabGroupId;
   if (isRootTabId(nextActiveId, rootPageId) && pageStore.currentPage) {
     pageStore.setActiveFilePage(pageStore.currentPage);
     syncShallowFileUrlParam(undefined);
@@ -67,7 +67,7 @@ export function executeCloseDocument(host: TabNavigationHost, fileId: string): v
   sessionCoordinator.closeTab(fileId);
 
   tabsStore.closeTab(tabGroupId, fileId, (nextId) => {
-    const rootPageId = pageStore.parentPageId || pageStore.currentPage?.id || tabGroupId;
+    const rootPageId = pageStore.rootPageId || pageStore.currentPage?.id || tabGroupId;
 
     if (!isRootTabId(nextId, rootPageId) && nextId) {
       tabsStore.setActiveTab(tabGroupId, nextId);
@@ -138,7 +138,7 @@ export function executeCloseSavedDocuments(host: TabNavigationHost): void {
   const nextState = useWorkspaceStore.getState();
   const nextActiveId = nextState.activeByProject[tabGroupId];
   const currentActiveId = pageStore.getActiveDocumentId();
-  const rootPageId = pageStore.parentPageId || pageStore.currentPage?.id || tabGroupId;
+  const rootPageId = pageStore.rootPageId || pageStore.currentPage?.id || tabGroupId;
   if (isRootTabId(nextActiveId, rootPageId)) {
     if (pageStore.currentPage && currentActiveId !== pageStore.currentPage.id) {
       pageStore.setActiveFilePage(pageStore.currentPage);

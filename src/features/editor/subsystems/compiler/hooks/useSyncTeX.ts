@@ -17,7 +17,7 @@ import {
   type PdfPageDimensions,
   type SyncTeXMap,
 } from '@/features/editor/subsystems/compiler/synctex/synctex';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import { compilerCoordinator } from '@/features/editor/subsystems/compiler/coordinator/compiler.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import type { PdfSurfaceHandle } from '@/features/editor/subsystems/compiler/ui/pdf/PdfSurface';
@@ -156,9 +156,8 @@ export function useViewerSyncTeX({
       const pageState = usePageStore.getState();
       const scopeKeys = [
         pageState.rootPageId,
-        pageState.parentPageId,
-        pageState.projectId,
         pageState.spaceId,
+        pageState.projectId,
       ].filter((k): k is string => Boolean(k));
       const scopedTabs: EditorTab[] =
         scopeKeys.length > 0

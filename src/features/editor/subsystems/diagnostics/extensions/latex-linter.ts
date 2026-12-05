@@ -17,7 +17,7 @@ import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-gr
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { getAllRegisteredEngines, usePageStore } from '@/features/editor/core';
-import { diagnosticsCoordinator } from '../coordinator/diagnostics.coordinator';
+import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics/diagnostics.coordinator';
 import {
   type LinterDiagnostic,
 } from '../model/latex-linter-core';

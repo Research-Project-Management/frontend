@@ -81,9 +81,8 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
     const state = usePageStore.getState();
     return (
       state.rootPageId ||
-      state.parentPageId ||
-      state.projectId ||
       state.spaceId ||
+      state.projectId ||
       state.currentPage?.id ||
       null
     );
@@ -93,9 +92,8 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
     const wsBefore = useWorkspaceStore.getState();
     const activeScope =
       pageStore.rootPageId ||
-      pageStore.parentPageId ||
-      pageStore.projectId ||
       pageStore.spaceId ||
+      pageStore.projectId ||
       pageStore.currentPage?.id ||
       Object.keys(wsBefore.tabsByProject)[0] ||
       null;
@@ -315,9 +313,7 @@ export function runInitProjectSymbols(state: {
 
   const projectChanged = lastIndexedProjectKey !== '' && lastIndexedProjectKey !== projectKey;
   const activePageTargetId =
-    (typeof usePageStore?.getState === 'function'
-      ? usePageStore.getState().rootPageId || usePageStore.getState().parentPageId
-      : null) || '';
+    (typeof usePageStore?.getState === 'function' ? usePageStore.getState().rootPageId : null) || '';
   const candidatePools = [
     ...(projectFilesByScope.get(projectKey) ?? []),
     ...(activePageTargetId && activePageTargetId !== projectKey

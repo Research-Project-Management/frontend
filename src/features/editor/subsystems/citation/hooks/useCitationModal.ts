@@ -34,9 +34,9 @@ import {
   type RetractedItemInfo,
 } from '../model/retraction';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { useCollections } from '@/features/library/sdk/queries/collections.queries';
-import { useRetractedItems } from '@/features/library/sdk/queries/ingestion.queries';
+import { useRetractedItems } from '@/features/library/subsystems/curation/sdk/curation.queries';
 import {
   editorCommandBus,
   getActiveEditorEngine,

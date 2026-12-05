@@ -24,12 +24,16 @@ import {
   ClarificationCard,
   findActiveClarification,
 } from '@/features/ai/ui/parts/ClarificationCard';
+import {
+  HitlApprovalPart,
+  findActiveHitlApproval,
+} from '@/features/ai/ui/parts/HitlApprovalPart';
 import { EDITOR_SUGGESTIONS } from '@/features/editor/domain/ai/ai-prompts';
 import {
   getLineContext,
   parseLatexStructure,
 } from '@/features/editor/domain/latex/latex-structure';
-import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
+import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics';
 import {
   editorCommandBus,
   usePageStore,
@@ -502,6 +506,10 @@ export default function AiTab() {
     () => findActiveClarification(thread.messages),
     [thread.messages],
   );
+  const activeHitlApproval = useMemo(
+    () => findActiveHitlApproval(thread.messages),
+    [thread.messages],
+  );
 
   return (
       <div
@@ -537,7 +545,7 @@ export default function AiTab() {
               onResumeHitl={(decisions) =>
                 void thread.resume(decisions, effectiveSpaceId)
               }
-              dockActiveClarification={Boolean(activeClarification)}
+              dockActiveClarification={Boolean(activeClarification || activeHitlApproval)}
               onRetry={() => void thread.retry()}
               onUndoMessage={handleUndoMessage}
               onReviewEditorPatch={reviewEditorPatch}
@@ -559,6 +567,18 @@ export default function AiTab() {
                   interruptId={activeClarification.interruptId}
                   questions={activeClarification.questions}
                   status={activeClarification.status}
+                  compact
+                  onResume={(decisions) =>
+                    void thread.resume(decisions, effectiveSpaceId)
+                  }
+                />
+              </div>
+            )}
+
+            {!activeClarification && activeHitlApproval && (
+              <div className="px-3 pb-1.5 shrink-0">
+                <HitlApprovalPart
+                  part={activeHitlApproval}
                   compact
                   onResume={(decisions) =>
                     void thread.resume(decisions, effectiveSpaceId)

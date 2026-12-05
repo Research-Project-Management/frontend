@@ -33,7 +33,7 @@ import {
   Info,
   X,
 } from 'lucide-react';
-import { fetchWordCount, type WordCountResponse } from '@/features/editor/sdk/pages.service';
+import { fetchWordCount, type WordCountResponse } from '@/features/editor/core/sdk';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import {

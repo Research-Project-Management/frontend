@@ -12,7 +12,7 @@
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { getAllRegisteredEngines } from '@/features/editor/core/bus/engine-registry';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { useCompileStore } from '../store/compiler.store';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 
 export interface FlushBarrierResult {
   dirtyFileCount: number;

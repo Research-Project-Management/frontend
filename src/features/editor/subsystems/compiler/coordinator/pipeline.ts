@@ -17,7 +17,7 @@ import {
   type CompilerDiagnostic,
   type DiagnosticsSummary,
   type ForwardSyncResult,
-} from '@/features/editor/sdk/pages.service';
+} from '@/features/editor/core/sdk';
 import { parseCompileErrors, type ParsedCompileError } from '@/features/editor/domain/latex/latex-structure';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';

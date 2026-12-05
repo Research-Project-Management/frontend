@@ -11,11 +11,6 @@
  */
 
 export {
-  navigationCoordinator,
-  NavigationCoordinator,
-  jumpToEditorLine,
-} from './coordinator/navigation.coordinator';
-export {
   QuickOpenModal,
   type QuickOpenModalProps,
 } from './ui/QuickOpenModal';

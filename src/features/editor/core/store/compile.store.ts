@@ -21,34 +21,13 @@ import {
   compilerFsmTransition, createInitialCompilerFsmContext, deriveCompileStatus,
   type CompilerFsmContext, type CompilerFsmEvent,
 } from '@/features/editor/domain/document/compiler-fsm';
+import {
+  revokeBlobUrlSafely,
+  trimCompileLog,
+  type TargetCompileArtifact,
+} from './compile-artifact-lifecycle';
 
-const MAX_LOG_LENGTH = 500_000;
-
-export interface TargetCompileArtifact {
-  readonly mainFile: string;
-  readonly pdfUrl: string | null;
-  readonly synctexUrl?: string | null;
-  readonly report: CompileReport | null;
-  readonly logs: string | null;
-  readonly lastCompiledAt: Date | null;
-}
-
-function trimCompileLog(rawLog: string | null | undefined): string | null {
-  if (!rawLog) return null;
-  return rawLog.length > MAX_LOG_LENGTH
-    ? '... [truncated previous logs]\n' + rawLog.slice(rawLog.length - MAX_LOG_LENGTH)
-    : rawLog;
-}
-
-function revokeBlobUrlSafely(url: string | null | undefined): void {
-  if (url && url.startsWith('blob:') && typeof URL !== 'undefined') {
-    try {
-      URL.revokeObjectURL(url);
-    } catch (_err) {
-      return;
-    }
-  }
-}
+export type { TargetCompileArtifact };
 
 function buildStorePatchFromFsm(
   prevFsm: CompilerFsmContext,

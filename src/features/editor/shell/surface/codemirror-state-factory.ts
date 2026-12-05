@@ -32,7 +32,7 @@ import { lruDocumentCache } from '@/features/editor/domain/document/lru-document
 import {
   computeMinimalTextChange,
   type ExternalLineCoordinateResolver,
-} from '@/features/editor/sdk/realtime';
+} from '@/features/editor/core/collaboration/realtime.facade';
 import { getIsOnline } from '@/shared/lib/network';
 import {
   estimateWarmSnapshotBytes,

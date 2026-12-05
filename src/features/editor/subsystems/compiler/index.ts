@@ -25,7 +25,7 @@ export {
 export {
   useCompileStore,
   selectFilteredCompileDiagnostics,
-} from './store/compiler.store';
+} from '@/features/editor/core/store/compile.store';
 export {
   createInitialCompilerFsmContext,
   compilerFsmTransition,
@@ -104,7 +104,7 @@ import {
   compilerCoordinator,
   createCompilationSnapshot,
 } from './coordinator/compiler.coordinator';
-import { useCompileStore } from './store/compiler.store';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { editorCommandBus, resolveEditorScope } from '@/features/editor/core';
 import type { ProjectCompilationSnapshot } from '@/features/editor/domain/document/compilation-snapshot';
 

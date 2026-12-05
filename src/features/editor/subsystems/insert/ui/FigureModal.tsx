@@ -372,10 +372,12 @@ export function FigureModal({
                 <Loader2 className="size-5 animate-spin text-muted-foreground motion-reduce:animate-none" />
               </div>
             ) : images.length === 0 ? (
-              <div
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
+                aria-label="Upload image"
                 className={cn(
-                  'h-28 rounded-md border border-dashed bg-muted/20 flex flex-col items-center justify-center gap-1.5 text-center p-4 transition-colors cursor-pointer',
+                  'w-full h-28 rounded-md border border-dashed bg-muted/20 flex flex-col items-center justify-center gap-1.5 text-center p-4 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   isDragging ? 'border-primary bg-primary/10' : 'border-border',
                 )}
               >
@@ -391,7 +393,7 @@ export function FigureModal({
                 <p className="text-11 text-muted-foreground">
                   Drop, paste, or click to upload
                 </p>
-              </div>
+              </button>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto p-1.5 border border-border rounded-md bg-muted/10">
                 {images.map((img) => {

@@ -31,7 +31,7 @@ import {
 import {
   useCompileStore,
   useFilteredCompileDiagnostics,
-} from '../../store/compiler.store';
+} from '@/features/editor/core/store/compile.store';
 import { useViewerStore, type DocumentViewerState } from '../../store/viewer.store';
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import { usePageActions } from '@/features/editor/core/queries/usePageActions';

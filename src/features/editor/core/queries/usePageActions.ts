@@ -164,7 +164,6 @@ export function usePageActions() {
       }
       if (
         pageId === pageStore.rootPageId ||
-        pageId === pageStore.parentPageId ||
         pageId === pageStore.currentPage?.id
       ) {
         pageStore.setWorkspaceTitle(title);
@@ -173,7 +172,7 @@ export function usePageActions() {
     },
     onSuccess: (_, variables) => {
       const parentPageId =
-        usePageStore.getState().parentPageId ||
+        usePageStore.getState().rootPageId ||
         usePageStore.getState().currentPage?.id;
       invalidateFileTreeQueries(queryClient, {
         parentPageId,
@@ -217,7 +216,7 @@ export function usePageActions() {
       return { success: true };
     },
     onSuccess: () => {
-      const parentPageId = usePageStore.getState().parentPageId || usePageStore.getState().currentPage?.id;
+      const parentPageId = usePageStore.getState().rootPageId || usePageStore.getState().currentPage?.id;
       invalidateFileTreeQueries(queryClient, { parentPageId });
     },
     onError: () => {
@@ -231,7 +230,7 @@ export function usePageActions() {
       return await workspaceCoordinator.restoreFile(pageId);
     },
     onSuccess: (_, pageId) => {
-      const parentPageId = usePageStore.getState().parentPageId || usePageStore.getState().currentPage?.id;
+      const parentPageId = usePageStore.getState().rootPageId || usePageStore.getState().currentPage?.id;
       invalidateFileTreeQueries(queryClient, { parentPageId, pageId });
     },
     onError: () => {
@@ -245,7 +244,7 @@ export function usePageActions() {
       return await pagesService.docs.duplicate(pageId);
     },
     onSuccess: () => {
-      const parentPageId = usePageStore.getState().parentPageId || usePageStore.getState().currentPage?.id;
+      const parentPageId = usePageStore.getState().rootPageId || usePageStore.getState().currentPage?.id;
       invalidateFileTreeQueries(queryClient, { parentPageId, includeDeleted: false });
       editorCommandBus.dispatch({ type: 'filetree:updated' });
     },

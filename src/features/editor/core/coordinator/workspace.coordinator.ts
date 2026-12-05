@@ -6,6 +6,7 @@
  */
 
 import { logger } from '@/shared/lib/logger';
+import { getErrorMessage } from '@/shared/lib/utils';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
   normalizeVirtualPath,
@@ -241,7 +242,7 @@ export class WorkspaceCoordinator {
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Create file error', err);
       this.notificationPort.notifyError(
-        (err as Error)?.message || `Failed to create "${name}"`,
+        getErrorMessage(err) || `Failed to create "${name}"`,
         `create-file-${name}`,
       );
       return null;
@@ -315,7 +316,7 @@ export class WorkspaceCoordinator {
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Rename error', err);
       this.notificationPort.notifyError(
-        (err as Error)?.message || `Failed to rename "${oldName}"`,
+        getErrorMessage(err) || `Failed to rename "${oldName}"`,
         `rename-file-${itemId}`,
       );
       return false;
@@ -359,7 +360,7 @@ export class WorkspaceCoordinator {
       for (const cid of pausedTimerIds) sessionCoordinator.resumeAutoSaveIfDirty(cid);
       logger.error('[WorkspaceCoordinator] Delete error', err);
       this.notificationPort.notifyError(
-        (err as Error)?.message || 'Failed to delete file',
+        getErrorMessage(err) || 'Failed to delete file',
         `delete-file-${fileId}`,
       );
       return false;
@@ -419,7 +420,7 @@ export class WorkspaceCoordinator {
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Move error', err);
       this.notificationPort.notifyError(
-        (err as Error)?.message || 'Failed to move item',
+        getErrorMessage(err) || 'Failed to move item',
         `move-file-${itemId}`,
       );
       return false;
@@ -436,7 +437,7 @@ export class WorkspaceCoordinator {
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Restore error', err);
       this.notificationPort.notifyError(
-        (err as Error)?.message || 'Failed to restore file',
+        getErrorMessage(err) || 'Failed to restore file',
         `restore-file-${fileId}`,
       );
       throw err;
@@ -476,7 +477,7 @@ export class WorkspaceCoordinator {
     } catch (err: unknown) {
       logger.error('[WorkspaceCoordinator] Set main document error', err);
       this.notificationPort.notifyError(
-        (err as Error)?.message || 'Failed to set main document',
+        getErrorMessage(err) || 'Failed to set main document',
         'set-main-file',
       );
       throw err;

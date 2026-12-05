@@ -10,7 +10,7 @@ import React, {
 import { usePathname } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { cn } from '@/shared/lib/utils';
-import { useReaderStore } from '@/features/library/core/store/reader.store';
+import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import { useActiveAiSpace } from '../../context/space';
 import type { ContextTab } from '../../context/source.port';
 import { useTurnContext } from '../../context/use-context';

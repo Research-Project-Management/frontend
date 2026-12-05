@@ -88,36 +88,6 @@ function ToolInspectorPanel({
               {part.advisory}
             </div>
           )}
-
-          {part.spilled && (
-            <div className="font-sans text-11 text-muted-foreground bg-background border border-border rounded px-2 py-1.5 tabular-nums">
-              Output truncated for context (
-              {part.spilled.omittedChars.toLocaleString()} of{' '}
-              {part.spilled.totalChars.toLocaleString()} characters omitted).
-            </div>
-          )}
-
-          {part.input && (
-            <div className="space-y-1">
-              <p className="text-11 text-muted-foreground font-sans font-medium">
-                Input:
-              </p>
-              <pre className="text-foreground/90 whitespace-pre-wrap break-all bg-background p-2 rounded border border-border/70 text-11">
-                {JSON.stringify(part.input, null, 2)}
-              </pre>
-            </div>
-          )}
-
-          {part.output && (
-            <div className="space-y-1">
-              <p className="text-11 text-muted-foreground font-sans font-medium">
-                Output:
-              </p>
-              <pre className="text-foreground/90 whitespace-pre-wrap break-all bg-background p-2 rounded border border-border/70 text-11">
-                {JSON.stringify(part.output, null, 2)}
-              </pre>
-            </div>
-          )}
         </div>
         );
       })}
@@ -125,38 +95,8 @@ function ToolInspectorPanel({
   );
 }
 
-const INTERNAL_ID_KEYS = new Set([
-  'project_id',
-  'projectId',
-  'space_id',
-  'spaceId',
-  'thread_id',
-  'threadId',
-  'chat_id',
-  'chatId',
-  'user_id',
-  'userId',
-]);
-
-function hasMeaningfulInput(input: unknown): boolean {
-  if (!input || typeof input !== 'object') return Boolean(input);
-  if (Array.isArray(input)) return input.length > 0;
-  return Object.entries(input as Record<string, unknown>).some(
-    ([key, val]) =>
-      !INTERNAL_ID_KEYS.has(key) &&
-      val !== undefined &&
-      val !== null &&
-      val !== '',
-  );
-}
-
 function hasInspectablePayload(part: ToolPartData): boolean {
-  return Boolean(
-    hasMeaningfulInput(part.input) ||
-      part.output ||
-      part.spilled ||
-      part.advisory,
-  );
+  return Boolean(part.advisory);
 }
 
 export interface ToolPartProps {

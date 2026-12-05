@@ -377,7 +377,7 @@ export function useInspectorItemResolver({
  */
 export function useItemCollectionsManager(
   item: Item,
-  effectiveScope: string,
+  effectiveSpaceId: string,
   canEdit: boolean,
   externalCollections?: Collection[],
   externalCreateCollection?: (
@@ -388,7 +388,7 @@ export function useItemCollectionsManager(
     options?: { silent?: boolean; skipHistory?: boolean },
   ) => Promise<unknown> | void,
 ) {
-  const updateItemMutation = useUpdateLibraryItemMutation(effectiveScope);
+  const updateItemMutation = useUpdateLibraryItemMutation(effectiveSpaceId);
   const updateItem = useCallback(
     (
       itemId: string,
@@ -416,7 +416,7 @@ export function useItemCollectionsManager(
     collections: queriedCollections = [],
     createCollection: queriedCreateCollection,
   } = useCollections({
-    spaceId: effectiveScope,
+    spaceId: effectiveSpaceId,
     enabled: externalCollections === undefined,
   });
   const collections = externalCollections ?? queriedCollections;

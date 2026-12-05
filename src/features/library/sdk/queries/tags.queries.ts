@@ -16,18 +16,18 @@ export { tagKeys };
 
 export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   const tagsQuery = useQuery({
-    queryKey: tagKeys.list(effectiveScope),
+    queryKey: tagKeys.list(effectiveSpaceId),
     queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<Awaited<ReturnType<typeof TagsService.list>>>(
         client,
-        effectiveScope,
+        effectiveSpaceId,
         queryKey,
       );
       if (seeded !== undefined) return seeded;
-      return TagsService.list(effectiveScope);
+      return TagsService.list(effectiveSpaceId);
     },
     enabled: options?.enabled ?? true,
     staleTime: 30_000,
@@ -44,9 +44,9 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
       color?: string;
       type?: string;
       shortcut?: number | null;
-    }) => TagsService.create(effectiveScope, name, color, type, shortcut),
+    }) => TagsService.create(effectiveSpaceId, name, color, type, shortcut),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
       toast.success('Tag created', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {
@@ -64,10 +64,10 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
     }: {
       tagId: string;
       data: { name?: string; color?: string; type?: string; shortcut?: number | null };
-    }) => TagsService.update(effectiveScope, tagId, data),
+    }) => TagsService.update(effectiveSpaceId, tagId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success('Tag updated', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {
@@ -79,10 +79,10 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (tagId: string) => TagsService.delete(effectiveScope, tagId),
+    mutationFn: (tagId: string) => TagsService.delete(effectiveSpaceId, tagId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success('Tag deleted', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {
@@ -94,10 +94,10 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
   });
 
   const deleteAutomaticMutation = useMutation({
-    mutationFn: () => TagsService.deleteAutomatic(effectiveScope),
+    mutationFn: () => TagsService.deleteAutomatic(effectiveSpaceId),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success(`Removed ${data?.count ?? 0} automatic tag(s)`, {
         id: 'tag-mutation',
       });
@@ -112,10 +112,10 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
 
   const splitMutation = useMutation({
     mutationFn: ({ tagId, parts }: { tagId: string; parts: string[] }) =>
-      TagsService.split(effectiveScope, tagId, parts),
+      TagsService.split(effectiveSpaceId, tagId, parts),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success(`Split into ${data?.count ?? 2} tags`, {
         id: 'tag-mutation',
       });

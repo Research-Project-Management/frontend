@@ -9,7 +9,7 @@ export const formatCitationItem = CitationService.formatCitation;
 export const batchFormatCitations = CitationService.batchFormat;
 export const exportLibraryBibliography = ExportsService.exportLibrary;
 
-export interface CitationStyleSummary {
+interface CitationStyleSummary {
   id: string;
   name: string;
   shortTitle?: string;
@@ -67,10 +67,10 @@ export function useSearchCslStyles(
   limit: number = 30,
   options?: { enabled?: boolean; spaceId?: string },
 ) {
-  const effectiveScope = normalizeSpaceId(options?.spaceId);
+  const effectiveSpaceId = normalizeSpaceId(options?.spaceId);
   return useQuery({
-    queryKey: [...citationKeys.all, 'styles-search', effectiveScope, query, limit] as const,
-    queryFn: () => CitationService.searchStyles(query, limit, effectiveScope),
+    queryKey: [...citationKeys.all, 'styles-search', effectiveSpaceId, query, limit] as const,
+    queryFn: () => CitationService.searchStyles(query, limit, effectiveSpaceId),
     enabled: options?.enabled ?? true,
     staleTime: 1000 * 60 * 60,
   });
@@ -82,11 +82,11 @@ export function useExportItemCitationQuery(
   format: 'bibtex' | 'ris',
   options?: { enabled?: boolean },
 ) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useQuery({
-    queryKey: [...exportKeys.all, 'item-citation', effectiveScope, itemId || '', format] as const,
+    queryKey: [...exportKeys.all, 'item-citation', effectiveSpaceId, itemId || '', format] as const,
     queryFn: () =>
-      ExportsService.exportLibrary(effectiveScope, {
+      ExportsService.exportLibrary(effectiveSpaceId, {
         format,
         itemIds: itemId ? [itemId] : [],
       }),

@@ -5,7 +5,7 @@ import type {
 } from '@/features/library/types/core.types';
 import {
   libraryClient,
-  isProjectScope,
+  isProjectSpace,
   getCitationUrl,
   getExportsUrl,
 } from './http.client';
@@ -14,7 +14,7 @@ import { normalizeCitationStyleId } from '@/features/library/domain/citations';
 export const CitationService = {
   formatCitation: (spaceId: string | undefined, itemId: string, style: CslStyle = 'apa-7th', index = 1) => {
     const resolvedStyle = normalizeCitationStyleId(style);
-    const pQuery = isProjectScope(spaceId) ? `&spaceId=${encodeURIComponent(spaceId!)}` : '';
+    const pQuery = isProjectSpace(spaceId) ? `&spaceId=${encodeURIComponent(spaceId!)}` : '';
     return libraryClient.get<FormattedCitation>(
       `${getCitationUrl(spaceId, 'items')}/${encodeURIComponent(itemId)}/citation?style=${encodeURIComponent(resolvedStyle)}&index=${index}${pQuery}`,
     );
@@ -22,7 +22,7 @@ export const CitationService = {
 
   batchFormat: (spaceId: string | undefined, itemIds: string[], style: CslStyle = 'apa-7th') => {
     const resolvedStyle = normalizeCitationStyleId(style);
-    const targetSpaceId = isProjectScope(spaceId) ? spaceId : undefined;
+    const targetSpaceId = isProjectSpace(spaceId) ? spaceId : undefined;
     return libraryClient.post<{
       style: CslStyle;
       total: number;
@@ -38,7 +38,7 @@ export const CitationService = {
   },
 
   getStyles: (spaceId?: string) => {
-    const pQuery = isProjectScope(spaceId) ? `?spaceId=${encodeURIComponent(spaceId!)}` : '';
+    const pQuery = isProjectSpace(spaceId) ? `?spaceId=${encodeURIComponent(spaceId!)}` : '';
     return libraryClient.get<import('@/features/library/types/core.types').StyleSummary[]>(
       `${getCitationUrl(spaceId, 'styles')}${pQuery}`,
     );
@@ -63,7 +63,7 @@ export const ExportsService = {
     },
   ) => {
     const { projectId: optProjectId, spaceId: optSpaceId, ...restOptions } = options || {};
-    const targetSpaceId = optSpaceId || optProjectId || (isProjectScope(spaceId) ? spaceId : undefined);
+    const targetSpaceId = optSpaceId || optProjectId || (isProjectSpace(spaceId) ? spaceId : undefined);
     return libraryClient.post<{ content: string; filename: string; itemCount: number }>(
       getExportsUrl(spaceId),
       { ...restOptions, ...(targetSpaceId ? { spaceId: targetSpaceId } : {}) },
@@ -77,7 +77,7 @@ export const ExportsService = {
     attachmentId?: string,
   ): Promise<{ filename: string; mimeType: string }> => {
     const params = new URLSearchParams();
-    if (isProjectScope(spaceId)) params.set('spaceId', spaceId!);
+    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId!);
     if (attachmentId) params.set('attachmentId', attachmentId);
     const qs = params.toString() ? `?${params.toString()}` : '';
     const endpoint = `${getExportsUrl(spaceId)}/items/${encodeURIComponent(itemId)}/annotated-pdf${qs}`;

@@ -28,17 +28,17 @@ export function useSavedSearches(
   options?: { enabled?: boolean },
 ) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const savedSearchesQuery = useQuery({
-    queryKey: savedSearchKeys.all(effectiveScope),
+    queryKey: savedSearchKeys.all(effectiveSpaceId),
     queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<Awaited<ReturnType<typeof SavedSearchesService.getAll>>>(
         client,
-        effectiveScope,
+        effectiveSpaceId,
         queryKey,
       );
       if (seeded !== undefined) return seeded;
-      return SavedSearchesService.getAll(effectiveScope);
+      return SavedSearchesService.getAll(effectiveSpaceId);
     },
     enabled: options?.enabled ?? true,
     staleTime: 1000 * 60,
@@ -46,17 +46,17 @@ export function useSavedSearches(
 
   const createMutation = useMutation({
     mutationFn: async (data: CreateSavedSearchInput) => {
-      const targetScope = normalizeSpaceId(data.targetScope || data.scope || effectiveScope);
+      const targetScope = normalizeSpaceId(data.targetScope || data.scope || effectiveSpaceId);
       const created = await SavedSearchesService.create(targetScope, data);
       return { created, targetScope };
     },
     onSuccess: ({ targetScope }, variables) => {
       invalidateSavedSearches(queryClient, targetScope);
-      if (targetScope !== effectiveScope) {
-        invalidateSavedSearches(queryClient, effectiveScope);
+      if (targetScope !== effectiveSpaceId) {
+        invalidateSavedSearches(queryClient, effectiveSpaceId);
       }
       const varScope = variables.targetScope ? normalizeSpaceId(variables.targetScope) : undefined;
-      if (varScope && varScope !== effectiveScope && varScope !== targetScope) {
+      if (varScope && varScope !== effectiveSpaceId && varScope !== targetScope) {
         invalidateSavedSearches(queryClient, varScope);
       }
       toast.success('Smart collection created', { id: 'saved-search-mutation' });
@@ -71,23 +71,23 @@ export function useSavedSearches(
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateSavedSearchInput }) => {
-      const targetScope = normalizeSpaceId(data.targetScope || data.scope || effectiveScope);
+      const targetScope = normalizeSpaceId(data.targetScope || data.scope || effectiveSpaceId);
       const updated = await SavedSearchesService.update(targetScope, id, data);
       return { updated, targetScope };
     },
     onSuccess: ({ targetScope }, variables) => {
-      invalidateSavedSearches(queryClient, effectiveScope);
+      invalidateSavedSearches(queryClient, effectiveSpaceId);
       queryClient.invalidateQueries({
-        queryKey: savedSearchKeys.byId(effectiveScope, variables.id),
+        queryKey: savedSearchKeys.byId(effectiveSpaceId, variables.id),
       });
-      if (targetScope && targetScope !== effectiveScope) {
+      if (targetScope && targetScope !== effectiveSpaceId) {
         invalidateSavedSearches(queryClient, targetScope);
         queryClient.invalidateQueries({
           queryKey: savedSearchKeys.byId(targetScope, variables.id),
         });
       }
       const varTargetScope = variables.data.targetScope || variables.data.scope;
-      if (varTargetScope && varTargetScope !== effectiveScope && varTargetScope !== targetScope) {
+      if (varTargetScope && varTargetScope !== effectiveSpaceId && varTargetScope !== targetScope) {
         invalidateSavedSearches(queryClient, varTargetScope);
         queryClient.invalidateQueries({
           queryKey: savedSearchKeys.byId(varTargetScope, variables.id),
@@ -104,9 +104,9 @@ export function useSavedSearches(
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => SavedSearchesService.delete(effectiveScope, id),
+    mutationFn: (id: string) => SavedSearchesService.delete(effectiveSpaceId, id),
     onSuccess: () => {
-      invalidateSavedSearches(queryClient, effectiveScope);
+      invalidateSavedSearches(queryClient, effectiveSpaceId);
       toast.success('Smart collection deleted', { id: 'saved-search-mutation' });
     },
     onError: (err: Error) => {
@@ -122,13 +122,13 @@ export function useSavedSearches(
       const isWrapped = 'conditions' in args && !Array.isArray(args.conditions);
       if (isWrapped) {
         const wrapped = args as { conditions: SavedSearchConditionGroup; sortBy?: string; sortOrder?: 'asc' | 'desc'; scopeOptions?: SavedSearchScopeOptions };
-        return SavedSearchesService.preview(effectiveScope, wrapped.conditions, {
+        return SavedSearchesService.preview(effectiveSpaceId, wrapped.conditions, {
           sortBy: wrapped.sortBy,
           sortOrder: wrapped.sortOrder,
           scopeOptions: wrapped.scopeOptions,
         });
       }
-      return SavedSearchesService.preview(effectiveScope, args as SavedSearchConditionGroup);
+      return SavedSearchesService.preview(effectiveSpaceId, args as SavedSearchConditionGroup);
     },
   });
 
@@ -159,15 +159,15 @@ export function useSavedSearchResults(
     sortOrder?: string;
   },
 ) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useQuery({
-    queryKey: savedSearchKeys.results(effectiveScope, id || '', params),
+    queryKey: savedSearchKeys.results(effectiveSpaceId, id || '', params),
     queryFn: () => {
       if (!id) return null;
-      return SavedSearchesService.getResults(effectiveScope, id, params);
+      return SavedSearchesService.getResults(effectiveSpaceId, id, params);
     },
-    enabled: Boolean(id && effectiveScope),
+    enabled: Boolean(id && effectiveSpaceId),
     placeholderData: (previousData) => previousData,
     gcTime: 5 * 60 * 1000,
   });

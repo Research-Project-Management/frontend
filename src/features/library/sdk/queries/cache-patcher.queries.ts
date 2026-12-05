@@ -378,11 +378,11 @@ export function patchItemAcrossScopeCaches(
     skipBroadcast?: boolean;
   },
 ): void {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const oldItem =
     options?.baseItem !== undefined
       ? options.baseItem
-      : resolveCachedItemFromScope(queryClient, effectiveScope, itemId);
+      : resolveCachedItemFromScope(queryClient, effectiveSpaceId, itemId);
   const resolvedUpdatedItem: Item = oldItem
     ? typeof patch === 'function'
       ? patch(oldItem)
@@ -392,7 +392,7 @@ export function patchItemAcrossScopeCaches(
       : ({ id: itemId, ...patch } as Item);
 
   queryClient.setQueryData(
-    itemKeys.byId(effectiveScope, itemId),
+    itemKeys.byId(effectiveSpaceId, itemId),
     (old: unknown) => patchSingleItemCache(old, patch),
   );
 
@@ -410,7 +410,7 @@ export function patchItemAcrossScopeCaches(
   const targetIdSet = new Set([itemId]);
 
   const listQueries = queryClient.getQueriesData({
-    queryKey: itemKeys.all(effectiveScope),
+    queryKey: itemKeys.all(effectiveSpaceId),
     predicate: (query) => query.queryKey[3] !== 'detail',
   });
 
@@ -450,20 +450,20 @@ export function patchItemAcrossScopeCaches(
 
   if (membershipChanged) {
     void queryClient.invalidateQueries({
-      queryKey: itemKeys.all(effectiveScope),
+      queryKey: itemKeys.all(effectiveSpaceId),
       refetchType: 'active',
     });
     void queryClient.invalidateQueries({
-      queryKey: itemKeys.counts(effectiveScope),
+      queryKey: itemKeys.counts(effectiveSpaceId),
       refetchType: 'active',
     });
-    void invalidateCollections(queryClient, effectiveScope);
+    void invalidateCollections(queryClient, effectiveSpaceId);
   }
 
   if (!options?.skipBroadcast && typeof patch === 'object' && patch !== null) {
     multiTabBus.publish({
       type: 'LIBRARY_ITEM_PATCHED',
-      spaceId: effectiveScope,
+      spaceId: effectiveSpaceId,
       itemId,
       patch: patch as Record<string, unknown>,
     });
@@ -541,35 +541,35 @@ export function removeItemsFromScopeCaches(
   itemIds: string | string[],
   options?: { permanent?: boolean; skipBroadcast?: boolean },
 ): void {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const ids = Array.isArray(itemIds) ? itemIds : [itemIds];
   const idSet = new Set(ids.filter(Boolean));
   if (idSet.size === 0) return;
 
   const candidateUrls: string[] = [];
   for (const id of idSet) {
-    const cached = resolveCachedItemFromScope(queryClient, effectiveScope, id);
+    const cached = resolveCachedItemFromScope(queryClient, effectiveSpaceId, id);
     if (cached) {
-      candidateUrls.push(...resolveAllItemAttachmentUrls(cached, effectiveScope));
+      candidateUrls.push(...resolveAllItemAttachmentUrls(cached, effectiveSpaceId));
     }
-    queryClient.setQueryData(itemKeys.byId(effectiveScope, id), null);
-    queryClient.removeQueries({ queryKey: itemKeys.byId(effectiveScope, id), exact: true });
+    queryClient.setQueryData(itemKeys.byId(effectiveSpaceId, id), null);
+    queryClient.removeQueries({ queryKey: itemKeys.byId(effectiveSpaceId, id), exact: true });
   }
 
   for (const id of idSet) {
     warmViewerPool.delete(id);
   }
   if (readerResourceCleanupHandler) {
-    readerResourceCleanupHandler(idSet, { spaceId: effectiveScope, candidateUrls });
+    readerResourceCleanupHandler(idSet, { spaceId: effectiveSpaceId, candidateUrls });
   } else {
     for (const url of candidateUrls) {
-      if (url) void getBinaryCachePort().invalidateBlobCache?.(url, { spaceId: effectiveScope });
+      if (url) void getBinaryCachePort().invalidateBlobCache?.(url, { spaceId: effectiveSpaceId });
     }
   }
 
   queryClient.setQueriesData(
     {
-      queryKey: itemKeys.all(effectiveScope),
+      queryKey: itemKeys.all(effectiveSpaceId),
       predicate: (query) =>
         query.queryKey[3] !== 'detail' &&
         (Boolean(options?.permanent) || !isTrashQueryKey(query.queryKey)),
@@ -577,14 +577,14 @@ export function removeItemsFromScopeCaches(
     (old) => removeItemsFromCacheData(old, idSet),
   );
 
-  void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-  void queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) });
-  void invalidateCollections(queryClient, effectiveScope);
+  void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+  void queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
+  void invalidateCollections(queryClient, effectiveSpaceId);
 
   if (!options?.skipBroadcast) {
     multiTabBus.publish({
       type: 'LIBRARY_ITEMS_DELETED',
-      spaceId: effectiveScope,
+      spaceId: effectiveSpaceId,
       itemIds: Array.from(idSet),
       permanent: options?.permanent,
     });
@@ -608,7 +608,7 @@ export function invalidateLibraryCatalogDependencies(
     skipBroadcast?: boolean;
   } = {},
 ): Promise<unknown[]> {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const {
     itemId,
     collections = false,
@@ -620,17 +620,17 @@ export function invalidateLibraryCatalogDependencies(
   } = options;
 
   const tasks: Array<Promise<unknown>> = [];
-  if (itemId) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.byId(effectiveScope, itemId) })));
-  if (itemsList) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) })));
-  if (counts && !collections) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) })));
-  if (collections) tasks.push(Promise.resolve(invalidateCollections(queryClient, effectiveScope)));
-  if (smartCollections) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: savedSearchKeys.all(effectiveScope) })));
-  if (tags) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) })));
+  if (itemId) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.byId(effectiveSpaceId, itemId) })));
+  if (itemsList) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) })));
+  if (counts && !collections) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) })));
+  if (collections) tasks.push(Promise.resolve(invalidateCollections(queryClient, effectiveSpaceId)));
+  if (smartCollections) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: savedSearchKeys.all(effectiveSpaceId) })));
+  if (tags) tasks.push(Promise.resolve(queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) })));
 
   if (!skipBroadcast) {
     multiTabBus.publish({
       type: 'LIBRARY_SCOPE_INVALIDATED',
-      spaceId: effectiveScope,
+      spaceId: effectiveSpaceId,
       itemId,
       collections,
       smartCollections,
@@ -651,16 +651,16 @@ export async function invalidateLibraryScopeCatalog(
   spaceId: string,
   options?: { skipBroadcast?: boolean },
 ): Promise<void> {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   await Promise.all([
-    queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) }),
-    queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) }),
-    invalidateCollections(queryClient, effectiveScope),
+    queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) }),
+    queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) }),
+    invalidateCollections(queryClient, effectiveSpaceId),
   ]);
   if (!options?.skipBroadcast) {
     multiTabBus.publish({
       type: 'LIBRARY_SCOPE_INVALIDATED',
-      spaceId: effectiveScope,
+      spaceId: effectiveSpaceId,
       collections: true,
       counts: true,
       itemsList: true,
@@ -699,13 +699,13 @@ export function resolveCachedItemFromScope(
   itemId?: string,
 ): Item | null {
   if (!itemId) return null;
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
-  const directCached = queryClient.getQueryData(itemKeys.byId(effectiveScope, itemId));
+  const directCached = queryClient.getQueryData(itemKeys.byId(effectiveSpaceId, itemId));
   const directFound = extractItemFromCacheData(directCached, itemId);
   if (directFound) return directFound;
 
-  const queries = queryClient.getQueriesData({ queryKey: itemKeys.all(effectiveScope) });
+  const queries = queryClient.getQueriesData({ queryKey: itemKeys.all(effectiveSpaceId) });
   for (const [, data] of queries) {
     const found = extractItemFromCacheData(data, itemId);
     if (found) return found;
@@ -849,7 +849,7 @@ export function useLibraryCacheSynchronizer(defaultSpaceId?: string) {
     [queryClient],
   );
 
-  const prefetchProjectScope = useCallback(
+  const prefetchProjectSpace = useCallback(
     (projectId: string) => {
       getNavigationPrefetchPort().prefetchLibraryProjectScope(queryClient, projectId);
     },
@@ -863,6 +863,6 @@ export function useLibraryCacheSynchronizer(defaultSpaceId?: string) {
     syncConvertedOrPatchedItem,
     resolveCachedItem,
     prefetchCollection,
-    prefetchProjectScope,
+    prefetchProjectSpace,
   };
 }

@@ -30,7 +30,7 @@ import {
 } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalListPane';
 import { ImportPersonalSidebar } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalSidebar';
 
-export interface ImportPersonalModalProps {
+interface ImportPersonalModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   spaceId: string;

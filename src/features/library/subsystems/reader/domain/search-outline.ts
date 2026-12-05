@@ -19,7 +19,7 @@ import type {
 import { normalizeAuthors, parseCreatorName } from '@/features/library/domain/creators';
 import { isValidValue } from '@/features/library/domain/metadata/mapper';
 import { foldDiacritics } from '@/features/library/domain/citations';
-import { isProjectScope } from '@/features/library/domain/identifiers';
+import { isProjectSpace } from '@/features/library/domain/identifiers';
 
 export { foldDiacritics };
 export type {
@@ -266,7 +266,7 @@ const OUTLINE_PRESERVED_ACRONYMS = new Set([
  * 1. Collapses IEEE/LaTeX small-caps split letters (e.g. "1 I NTRODUCTION" -> "1 INTRODUCTION").
  * 2. Converts ALL-CAPS headings to clean Title Case while preserving acronyms (e.g. "R-CNN").
  */
-export function formatOutlineTitle(raw: string): string {
+function formatOutlineTitle(raw: string): string {
   let title = raw.replace(/\s+/g, ' ').trim();
   if (!title) return '';
 
@@ -496,9 +496,9 @@ export function formatAnnotationCitation(
   const label = `(${authorCitation}${pageStr})`;
 
   const itemId = paper?.id;
-  const effectiveProjectId = isProjectScope(spaceId)
+  const effectiveProjectId = isProjectSpace(spaceId)
     ? spaceId
-    : paper?.projectId && isProjectScope(String(paper.projectId))
+    : paper?.projectId && isProjectSpace(String(paper.projectId))
       ? String(paper.projectId)
       : undefined;
   const projParam = effectiveProjectId ? `projectId=${encodeURIComponent(effectiveProjectId)}` : '';

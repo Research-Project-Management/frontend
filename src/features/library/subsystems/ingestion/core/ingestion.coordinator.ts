@@ -152,7 +152,7 @@ async function synchronizeBatchCaches(
  */
 const MAX_UPLOAD_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100MB
 
-export async function executeBatchUpload(
+async function executeBatchUpload(
   files: File[],
   options: ProcessBatchUploadOptions,
   store: ProcessModalStoreApi,
@@ -374,11 +374,11 @@ function extractHttpStatus(err: unknown): number | undefined {
 }
 
 export function useResumeBatchPolling(
-  effectiveScope: string,
+  effectiveSpaceId: string,
   activeRunId: string | null | undefined,
   isComplete: boolean,
 ): void {
-  const { queryClient } = useLibraryCacheSynchronizer(effectiveScope);
+  const { queryClient } = useLibraryCacheSynchronizer(effectiveSpaceId);
   const applyServerRunSnapshot = useProcessModalStore((s) => s.applyServerRunSnapshot);
   const pollingRef = useRef<boolean>(false);
 
@@ -392,7 +392,7 @@ export function useResumeBatchPolling(
 
     async function pollBatchRunProgress() {
       try {
-        const snapshot = await fetchIngestionRunStatus(effectiveScope, activeRunId!);
+        const snapshot = await fetchIngestionRunStatus(effectiveSpaceId, activeRunId!);
         if (cancelled) return;
         consecutiveErrors = 0;
 
@@ -403,13 +403,13 @@ export function useResumeBatchPolling(
 
         if (TERMINAL_BATCH_RUN_STATUSES.has(status)) {
           applyServerRunSnapshot({ status });
-          await synchronizeBatchCaches(queryClient, effectiveScope);
+          await synchronizeBatchCaches(queryClient, effectiveSpaceId);
           useProcessModalStore.getState().completeBatchRun();
           return;
         }
 
         try {
-          const progressRes = await fetchIngestionRunProgress(effectiveScope, activeRunId!);
+          const progressRes = await fetchIngestionRunProgress(effectiveSpaceId, activeRunId!);
           if (!cancelled && progressRes && typeof progressRes === 'object') {
             const pr = progressRes as {
               items?: Array<{ id: string; status: string; title?: string }>;
@@ -454,7 +454,7 @@ export function useResumeBatchPolling(
       pollingRef.current = false;
       if (timer) clearTimeout(timer);
     };
-  }, [activeRunId, isComplete, effectiveScope, queryClient, applyServerRunSnapshot]);
+  }, [activeRunId, isComplete, effectiveSpaceId, queryClient, applyServerRunSnapshot]);
 }
 
 /**

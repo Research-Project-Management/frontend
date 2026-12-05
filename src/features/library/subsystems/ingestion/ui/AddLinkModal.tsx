@@ -23,7 +23,7 @@ import {
   type AddLinkFormValues,
 } from '@/features/library/types/core.types';
 
-export interface AddLinkData {
+interface AddLinkData {
   url: string;
   title?: string;
   attachOaPdf?: boolean;

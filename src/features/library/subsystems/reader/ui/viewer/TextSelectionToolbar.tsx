@@ -16,7 +16,7 @@ import {
   TooltipContent,
 } from '@/shared/components/ui/tooltip';
 
-export interface TextSelectionToolbarProps {
+interface TextSelectionToolbarProps {
   selectedText: string;
   selectedPageNum: number;
   selectedRects: AnnotationRect[];

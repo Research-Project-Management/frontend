@@ -28,7 +28,7 @@ import {
   useFeedsStore,
   registerFeedsGateway,
 } from '@/features/library/subsystems/feeds/core/feeds.store';
-import { registerScopeChangeListener } from '@/features/library/core/store/ui.store';
+import { registerSpaceChangeListener } from '@/features/library/core/store/ui.store';
 import {
   useLibraryCommandStore,
   registerDraftCacheClearHandler,
@@ -111,7 +111,7 @@ export function ensureLibraryPortsRegistered(): void {
   registerFeedsGateway(FeedsService);
 
   // 5. Core UI Store -> Core Command Manager History Clear
-  registerScopeChangeListener(() => {
+  registerSpaceChangeListener(() => {
     useLibraryCommandStore.getState().clearHistory();
   });
 

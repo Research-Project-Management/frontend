@@ -70,11 +70,11 @@ export function useTrackedIdentifierIngestion(spaceId: string) {
 
 export function useIngestMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: async (payload: UnifiedIngestionPayload) => {
-      const res = await IngestionService.ingest(effectiveScope, payload);
+      const res = await IngestionService.ingest(effectiveSpaceId, payload);
       const resObj = (res ?? {}) as {
         data?: { runId?: string; status?: string };
         runId?: string;
@@ -91,7 +91,7 @@ export function useIngestMutation(spaceId?: string) {
         initialStatus === 'PARTIAL' ||
         initialStatus === 'DUPLICATE';
       if (runId && !isAlreadyDone) {
-        const outcome = await pollIngestionRunCompletion(effectiveScope, runId);
+        const outcome = await pollIngestionRunCompletion(effectiveSpaceId, runId);
         if (outcome.kind === 'failed') {
           throw new Error(outcome.error || 'Ingestion run failed to complete');
         }
@@ -102,14 +102,14 @@ export function useIngestMutation(spaceId?: string) {
       return res;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       const colId = (variables as { collectionId?: string })?.collectionId;
       if (colId) {
         queryClient.invalidateQueries({
-          queryKey: itemKeys.byCollection(effectiveScope, colId),
+          queryKey: itemKeys.byCollection(effectiveSpaceId, colId),
         });
       }
-      invalidateCollections(queryClient, effectiveScope);
+      invalidateCollections(queryClient, effectiveSpaceId);
     },
   });
 }
@@ -117,7 +117,7 @@ export function useIngestMutation(spaceId?: string) {
 
 export function useSyncExternalBibtexMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: async ({
       bibtex: providedBibtex,
@@ -143,16 +143,16 @@ export function useSyncExternalBibtexMutation(spaceId?: string) {
       if (!bibtex || !bibtex.trim()) {
         return { empty: true };
       }
-      const res = await IngestionService.ingest(effectiveScope, { source: 'bibtex', content: bibtex, collectionId });
+      const res = await IngestionService.ingest(effectiveSpaceId, { source: 'bibtex', content: bibtex, collectionId });
       const resRecord = res as { data?: { runId?: string }; runId?: string } | null;
       const runId = resRecord?.data?.runId || resRecord?.runId;
       if (runId) {
-        const pollOutcome = await pollIngestionRunCompletion(effectiveScope, runId, { fallbackTitle: remoteCollectionName, maxWaitMs: 90000 });
+        const pollOutcome = await pollIngestionRunCompletion(effectiveSpaceId, runId, { fallbackTitle: remoteCollectionName, maxWaitMs: 90000 });
         if (!pollOutcome.ok) throw new Error(pollOutcome.error || 'Ingestion run failed to complete');
       }
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) }),
-        invalidateCollections(queryClient, effectiveScope),
+        queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) }),
+        invalidateCollections(queryClient, effectiveSpaceId),
       ]);
       return res;
     },

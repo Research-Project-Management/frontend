@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 
-export interface SelectionRect {
+interface SelectionRect {
   left: number;
   top: number;
   width: number;
@@ -18,7 +18,7 @@ interface InternalRect {
   height: number;
 }
 
-export function mergeSelectionRects(rects: SelectionRect[]): SelectionRect[] {
+function mergeSelectionRects(rects: SelectionRect[]): SelectionRect[] {
   const valid: InternalRect[] = rects
     .filter((r) => r.width > 0.5 && r.height > 0.5)
     .map((r) => ({

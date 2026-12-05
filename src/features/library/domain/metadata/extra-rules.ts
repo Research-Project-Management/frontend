@@ -364,7 +364,7 @@ export function collectUnmappedFieldsSet(
   return unmapped;
 }
 
-export const FALLBACK_VENUE_FIELDS_BASE = [
+const FALLBACK_VENUE_FIELDS_BASE = [
   'publicationTitle',
   'journal',
   'proceedingsTitle',

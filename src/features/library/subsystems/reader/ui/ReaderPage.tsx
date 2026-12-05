@@ -677,7 +677,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
       {!isReadingMode && (
         <Topbar
           paper={paper} tabs={tabs} activeTabId={paper?.id || activeTabId}
-          scopeTitle={activeSpaceName} onSelectTab={handleSelectTab}
+          spaceTitle={activeSpaceName} onSelectTab={handleSelectTab}
           onCloseTab={handleCloseTab} onCloseOtherTabs={handleCloseOtherTabs}
           onMoveTabToNewWindow={handleMoveTabToNewWindow} onReorderTabs={reorderTabs}
           onPrefetchTab={handlePrefetchTab} onBack={goBack}

@@ -57,7 +57,7 @@ function isProvisionalOrProcessingItem(item: Item & { _isProcessing?: boolean })
   return !isPersistedLibraryItem(item);
 }
 
-export function hasItemPdfOrAttachment(item: Item): boolean {
+function hasItemPdfOrAttachment(item: Item): boolean {
   return Boolean(
     item.hasFile ||
       (typeof item.attachmentCount === 'number' && item.attachmentCount > 0) ||
@@ -135,7 +135,7 @@ export function useLibraryBatchCoordinator({
   canEdit = true,
   enableKeydownListener = true,
 }: UseLibraryBatchCoordinatorOptions = {}) {
-  const effectiveScope = spaceId || 'user';
+  const effectiveSpaceId = spaceId || 'user';
   const effectiveIsTrash = isTrash || view === 'trash';
   const isDuplicatesView = view === 'duplicates';
   const isUnfiledView = view === 'unfiled';
@@ -175,19 +175,19 @@ export function useLibraryBatchCoordinator({
   const openModal = useLibraryUIStore((s) => s.openModal);
 
   // Batch Mutations
-  const deleteMutation = useDeleteLibraryItemsMutation(effectiveScope);
-  const restoreMutation = useBatchRestoreItemsMutation(effectiveScope);
-  const batchDetachMutation = useBatchDetachItemsMutation(effectiveScope);
-  const moveMutation = useMoveCollectionItemsMutation(effectiveScope);
-  const assignMutation = useAssignCollectionItemsMutation(effectiveScope);
-  const toggleStarMutation = useToggleStarItemMutation(effectiveScope);
-  const setMyPublicationMutation = useSetMyPublicationMutation(effectiveScope);
+  const deleteMutation = useDeleteLibraryItemsMutation(effectiveSpaceId);
+  const restoreMutation = useBatchRestoreItemsMutation(effectiveSpaceId);
+  const batchDetachMutation = useBatchDetachItemsMutation(effectiveSpaceId);
+  const moveMutation = useMoveCollectionItemsMutation(effectiveSpaceId);
+  const assignMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
+  const toggleStarMutation = useToggleStarItemMutation(effectiveSpaceId);
+  const setMyPublicationMutation = useSetMyPublicationMutation(effectiveSpaceId);
   const {
     checkLibrary: checkRetractionLibrary,
     unflagItem: unflagRetractionItem,
     isCheckingLibrary: isCheckingRetraction,
     isUnflagging: isUnflaggingRetraction,
-  } = useRetraction(effectiveScope, { includeItems: false });
+  } = useRetraction(effectiveSpaceId, { includeItems: false });
 
   // Selected Items Resolution
   const selectedItems = useMemo(() => {
@@ -298,7 +298,7 @@ export function useLibraryBatchCoordinator({
             moveMutation,
             detachMutation: batchDetachMutation,
             assignMutation,
-            spaceId: effectiveScope,
+            spaceId: effectiveSpaceId,
             onExecuted: () => {
               clearSelection();
             },
@@ -318,7 +318,7 @@ export function useLibraryBatchCoordinator({
       moveMutation,
       batchDetachMutation,
       assignMutation,
-      effectiveScope,
+      effectiveSpaceId,
       clearSelection,
     ],
   );
@@ -511,15 +511,15 @@ export function useLibraryBatchCoordinator({
   // Action: Copy Multi Citation
   const copyMultiCite = useCallback(
     (style: CslStyle | 'latex' = 'apa') =>
-      executeCopyMultiCite(selectedItems, effectiveScope, style, retractedSelected.length),
-    [selectedItems, effectiveScope, retractedSelected.length],
+      executeCopyMultiCite(selectedItems, effectiveSpaceId, style, retractedSelected.length),
+    [selectedItems, effectiveSpaceId, retractedSelected.length],
   );
 
   // Action: Copy In-Text Citation
   const copyInTextCite = useCallback(
     (style: CslStyle = 'apa') =>
-      executeCopyInTextCite(selectedItems, effectiveScope, style, retractedSelected.length),
-    [selectedItems, effectiveScope, retractedSelected.length],
+      executeCopyInTextCite(selectedItems, effectiveSpaceId, style, retractedSelected.length),
+    [selectedItems, effectiveSpaceId, retractedSelected.length],
   );
 
   // Action: Export BibTeX to Clipboard
@@ -527,11 +527,11 @@ export function useLibraryBatchCoordinator({
     () =>
       executeExportAllBibtex(
         selectedItems,
-        effectiveScope,
+        effectiveSpaceId,
         selectedCount,
         retractedSelected.length,
       ),
-    [selectedItems, effectiveScope, selectedCount, retractedSelected.length],
+    [selectedItems, effectiveSpaceId, selectedCount, retractedSelected.length],
   );
 
   // Action: Download BibTeX File
@@ -539,11 +539,11 @@ export function useLibraryBatchCoordinator({
     () =>
       executeDownloadBibFile(
         selectedItems,
-        effectiveScope,
+        effectiveSpaceId,
         selectedCount,
         retractedSelected.length,
       ),
-    [selectedItems, effectiveScope, selectedCount, retractedSelected.length],
+    [selectedItems, effectiveSpaceId, selectedCount, retractedSelected.length],
   );
 
   return useMemo(

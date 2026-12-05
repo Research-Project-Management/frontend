@@ -743,9 +743,9 @@ export async function executeExtractAnnotationNotes(
 ): Promise<unknown> {
   const res = await AnnotationsService.extractNotes(spaceId, paperId, options);
   if (queryClient && paperId) {
-    const effectiveScope = normalizeSpaceId(spaceId);
-    void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, paperId) });
-    void queryClient.invalidateQueries({ queryKey: itemKeys.byId(effectiveScope, paperId) });
+    const effectiveSpaceId = normalizeSpaceId(spaceId);
+    void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, paperId) });
+    void queryClient.invalidateQueries({ queryKey: itemKeys.byId(effectiveSpaceId, paperId) });
   }
   return res;
 }

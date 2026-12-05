@@ -303,7 +303,7 @@ export function filterFeedEntriesByReadAndQuery(
 
 // ── Client-Side Feed Protocol Virtualizer (RSS-to-API Virtualization) ─────────
 
-export type FeedVirtualizationStrategy =
+type FeedVirtualizationStrategy =
   | {
       kind: 'openalex';
       endpointUrl: string;

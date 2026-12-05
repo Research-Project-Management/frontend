@@ -93,7 +93,7 @@ const MyPublicationModal = dynamic(
 function CurationModalsHost({
   activeModal,
   payload,
-  effectiveScope,
+  effectiveSpaceId,
   closeModal,
 }: ModalHostProps) {
   const clearSelection = useLibraryUIStore((s) => s.clearSelection);
@@ -101,13 +101,13 @@ function CurationModalsHost({
     invalidateScopeItemsAndCounts,
     resolveCachedItem,
     syncConvertedOrPatchedItem,
-  } = useLibraryCacheSynchronizer(effectiveScope);
+  } = useLibraryCacheSynchronizer(effectiveSpaceId);
 
-  const mergeDuplicatesMutation = useMergeDuplicates(effectiveScope);
-  const dismissDuplicatesMutation = useDismissDuplicatesMutation(effectiveScope);
-  const restoreItemsMutation = useBatchRestoreItemsMutation(effectiveScope);
-  const updateItemMutation = useUpdateLibraryItemMutation(effectiveScope);
-  const { convertAsync } = useItemTypeConversion(effectiveScope);
+  const mergeDuplicatesMutation = useMergeDuplicates(effectiveSpaceId);
+  const dismissDuplicatesMutation = useDismissDuplicatesMutation(effectiveSpaceId);
+  const restoreItemsMutation = useBatchRestoreItemsMutation(effectiveSpaceId);
+  const updateItemMutation = useUpdateLibraryItemMutation(effectiveSpaceId);
+  const { convertAsync } = useItemTypeConversion(effectiveSpaceId);
   const executeCommand = useLibraryCommandStore((s) => s.executeCommand);
   const pushExecutedCommand = useLibraryCommandStore((s) => s.pushExecutedCommand);
 
@@ -116,14 +116,14 @@ function CurationModalsHost({
 
   const sourceItemForConversion = React.useMemo<Item | undefined>(() => {
     const targetId = payload?.item?.id || payload?.itemId;
-    const cached = targetId ? resolveCachedItem(targetId, effectiveScope) : undefined;
+    const cached = targetId ? resolveCachedItem(targetId, effectiveSpaceId) : undefined;
     if (payload?.item && cached) {
       return { ...cached, ...payload.item };
     }
     if (payload?.item) return payload.item;
     if (cached) return cached;
     return undefined;
-  }, [effectiveScope, payload?.item, payload?.itemId, resolveCachedItem]);
+  }, [effectiveSpaceId, payload?.item, payload?.itemId, resolveCachedItem]);
 
   const mergeDuplicates = payload?.items || payload?.duplicates || [];
 
@@ -136,7 +136,7 @@ function CurationModalsHost({
       masterPaper,
       mergedFields,
       duplicateIdsToDelete,
-      effectiveSpaceId: effectiveScope,
+      effectiveSpaceId: effectiveSpaceId,
       resolveCachedItem,
       executeCommand,
       mergeMutation: mergeDuplicatesMutation,
@@ -175,12 +175,12 @@ function CurationModalsHost({
         onOpenChange={(open) => !open && closeModal()}
         item={sourceItemForConversion}
         targetType={targetType}
-        spaceId={effectiveScope}
+        spaceId={effectiveSpaceId}
         onSuccess={(updatedItem: Item, retainUnmapped?: boolean) => {
           const targetItemId =
             updatedItem?.id || sourceItemForConversion?.id || payload?.itemId;
           if (!targetItemId || !updatedItem) {
-            void invalidateScopeItemsAndCounts(effectiveScope);
+            void invalidateScopeItemsAndCounts(effectiveSpaceId);
           }
 
           if (
@@ -206,9 +206,9 @@ function CurationModalsHost({
                   }),
                 onStateSynced: (syncedItem) => {
                   if (syncedItem) {
-                    syncConvertedOrPatchedItem(targetItemId, syncedItem, effectiveScope);
+                    syncConvertedOrPatchedItem(targetItemId, syncedItem, effectiveSpaceId);
                   } else {
-                    void invalidateScopeItemsAndCounts(effectiveScope);
+                    void invalidateScopeItemsAndCounts(effectiveSpaceId);
                   }
                 },
               }),
@@ -245,14 +245,14 @@ function CurationModalsHost({
 function IngestionAndUtilityModalsHost({
   activeModal,
   payload,
-  effectiveScope,
+  effectiveSpaceId,
   closeModal,
 }: ModalHostProps) {
-  const runTrackedIdentifierIngestion = useTrackedIdentifierIngestion(effectiveScope);
+  const runTrackedIdentifierIngestion = useTrackedIdentifierIngestion(effectiveSpaceId);
   const { name: activeSpaceName } = useActiveLibrarySpace();
   const addProcessingItem = useProcessModalStore((s) => s.addProcessingItem);
   const dismissProcessingItem = useProcessModalStore((s) => s.dismissProcessingItem);
-  const { invalidateScopeItemsAndCounts } = useLibraryCacheSynchronizer(effectiveScope);
+  const { invalidateScopeItemsAndCounts } = useLibraryCacheSynchronizer(effectiveSpaceId);
 
   const isImportFromUserOpen = activeModal === 'IMPORT_FROM_USER';
   const existingProjectTitles = React.useMemo(() => {
@@ -264,7 +264,7 @@ function IngestionAndUtilityModalsHost({
 
   const [isSubmittingLink, setIsSubmittingLink] = React.useState(false);
   const router = useRouter();
-  const setMyPublicationMutation = useSetMyPublicationMutation(effectiveScope);
+  const setMyPublicationMutation = useSetMyPublicationMutation(effectiveSpaceId);
   const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation();
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
   const [isSubmittingFeed, setIsSubmittingFeed] = React.useState(false);
@@ -278,7 +278,7 @@ function IngestionAndUtilityModalsHost({
         subscribeFeed,
       });
       toast.success(`Subscribed to "${newFeed.name}"`, { id: 'feed-subscribe' });
-      await invalidateScopeItemsAndCounts(effectiveScope);
+      await invalidateScopeItemsAndCounts(effectiveSpaceId);
       closeModal();
       if (newFeed.id) {
         router.push(`/library/feeds/${newFeed.id}`);
@@ -355,11 +355,11 @@ function IngestionAndUtilityModalsHost({
       <ImportPersonalModal
         open={true}
         onOpenChange={(open) => !open && closeModal()}
-        spaceId={effectiveScope}
+        spaceId={effectiveSpaceId}
         projectName={activeSpaceName || 'Project'}
         existingTitles={existingProjectTitles}
         onSuccess={() => {
-          void invalidateScopeItemsAndCounts(effectiveScope);
+          void invalidateScopeItemsAndCounts(effectiveSpaceId);
           closeModal();
         }}
       />
@@ -371,7 +371,7 @@ function IngestionAndUtilityModalsHost({
       <UploadFilesModal
         open={true}
         onOpenChange={(open) => !open && closeModal()}
-        spaceId={effectiveScope}
+        spaceId={effectiveSpaceId}
         defaultCollectionId={payload?.collectionId || ''}
         initialFiles={payload?.files || payload?.initialFiles || []}
         mode={payload?.mode === 'folder' ? 'folder' : 'file'}
@@ -500,7 +500,7 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
   const modalProps = useLibraryUIStore((s) => s.modalProps);
   const closeModal = useLibraryUIStore((s) => s.closeModal);
   const { isProject, spaceId: activeSpaceId } = useActiveLibrarySpace();
-  const effectiveScope =
+  const effectiveSpaceId =
     spaceId || (isProject ? activeSpaceId : 'user');
 
   // Standalone Process / Metadata Retrieval Modal State & Handlers
@@ -511,7 +511,7 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
 
   // Resume polling on reload if there is an in-progress batch run
   useResumeBatchPolling(
-    processModalState.data?.spaceId || effectiveScope,
+    processModalState.data?.spaceId || effectiveSpaceId,
     processModalState.runId,
     processModalState.isComplete,
   );
@@ -526,7 +526,7 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
         <ActiveModalHost
           activeModal={activeModal}
           payload={modalProps as LibraryModalPayload}
-          effectiveScope={effectiveScope}
+          effectiveSpaceId={effectiveSpaceId}
           closeModal={closeModal}
         />
       )}

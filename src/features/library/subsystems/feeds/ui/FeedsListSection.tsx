@@ -17,7 +17,7 @@ import { useFeedSubscriptionsQuery, useUnsubscribeFeedMutation } from '@/feature
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import type { SavedFeedSubscription, SavedSearch } from '@/features/library/types/ingestion.types';
-import type { Collection, CollectionActionHandlers, LibraryScope, ProjectRole } from '@/features/library/types/core.types';
+import type { Collection, CollectionActionHandlers, LibrarySpace, ProjectRole } from '@/features/library/types/core.types';
 import { getLibraryPermissions } from '@/features/library/core/view-models/library.view-model';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';

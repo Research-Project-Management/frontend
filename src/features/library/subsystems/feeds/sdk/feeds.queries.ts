@@ -24,9 +24,9 @@ export function useFeedArticlesQuery(
   feedUrl: string | undefined,
   options?: { enabled?: boolean },
 ) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useQuery({
-    queryKey: feedKeys.articles(effectiveScope, feedUrl),
+    queryKey: feedKeys.articles(effectiveSpaceId, feedUrl),
     queryFn: async () => {
       const res = await IngestionService.fetchFeed(feedUrl!, false);
       const entries = Array.isArray(res?.entries) ? res.entries : [];

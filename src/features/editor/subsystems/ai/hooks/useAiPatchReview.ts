@@ -30,13 +30,49 @@ export interface UseAiPatchReviewParams {
   applyAllEditorPatches: (patches: EditorPatchItem[]) => void;
 }
 
+const RESOLVED_FILES_STORAGE_KEY = 'flux:ai:resolved-patch-files';
+
+function makePatchFileKey(turnKey: string, filePath: string): string {
+  return `${turnKey}::${filePath.trim().replace(/^\/+/, '')}`;
+}
+
+function loadResolvedFileKeys(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.sessionStorage.getItem(RESOLVED_FILES_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((k): k is string => typeof k === 'string'))
+      : new Set();
+  } catch {
+    // Ignore storage read errors in restricted browser contexts.
+    return new Set();
+  }
+}
+
+function saveResolvedFileKeys(keys: Set<string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const trimmed = Array.from(keys).slice(-200);
+    window.sessionStorage.setItem(RESOLVED_FILES_STORAGE_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Ignore storage quota/access errors.
+  }
+}
+
 export function useAiPatchReview({
   messages,
   engine,
   applyAllEditorPatches,
 }: UseAiPatchReviewParams) {
-  const [appliedTurnKeys, setAppliedTurnKeys] = useState<Set<string>>(new Set());
-  const [dismissedTurnKeys, setDismissedTurnKeys] = useState<Set<string>>(new Set());
+  const [resolvedFileKeys, setResolvedFileKeys] = useState<Set<string>>(loadResolvedFileKeys);
+
+  useEffect(() => {
+    if (resolvedFileKeys.size > 0) {
+      saveResolvedFileKeys(resolvedFileKeys);
+    }
+  }, [resolvedFileKeys]);
 
   const latestPatchesTurn = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -62,30 +98,29 @@ export function useAiPatchReview({
     return null;
   }, [messages]);
 
-  const isPendingReview = useMemo(() => {
-    if (
-      !latestPatchesTurn ||
-      appliedTurnKeys.has(latestPatchesTurn.turnKey) ||
-      dismissedTurnKeys.has(latestPatchesTurn.turnKey)
-    ) {
-      return false;
-    }
+  const remainingPatches = useMemo<EditorPatchItem[]>(() => {
+    if (!latestPatchesTurn) return [];
     const activeEngine = engine ?? getActiveEditorEngine();
-    const content = activeEngine?.getContent?.();
-    if (typeof content === 'string' && content.length > 0) {
-      const anyUnapplied = latestPatchesTurn.patches.some((p) => {
-        const needle = p.searchText?.trim();
-        return !needle || content.includes(needle);
-      });
-      if (!anyUnapplied) return false;
-    }
-    return true;
-  }, [latestPatchesTurn, appliedTurnKeys, dismissedTurnKeys, engine]);
+    const activeContent = activeEngine?.getContent?.();
+    const hasContent = typeof activeContent === 'string' && activeContent.length > 0;
+
+    return latestPatchesTurn.patches.filter((patch) => {
+      const key = makePatchFileKey(latestPatchesTurn.turnKey, patch.filePath);
+      if (resolvedFileKeys.has(key)) return false;
+
+      if (hasContent) {
+        const replaceNeedle = patch.replaceText?.trim();
+        if (replaceNeedle && activeContent.includes(replaceNeedle)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [latestPatchesTurn, resolvedFileKeys, engine]);
 
   const uniqueFiles = useMemo<PendingPatchFileSummary[]>(() => {
-    if (!latestPatchesTurn) return [];
     const map = new Map<string, PendingPatchFileSummary>();
-    for (const patch of latestPatchesTurn.patches) {
+    for (const patch of remainingPatches) {
       const existing = map.get(patch.filePath);
       if (!existing) {
         map.set(patch.filePath, {
@@ -98,46 +133,63 @@ export function useAiPatchReview({
       }
     }
     return Array.from(map.values());
-  }, [latestPatchesTurn]);
+  }, [remainingPatches]);
+
+  const isPendingReview = uniqueFiles.length > 0;
+
+  const markFileResolved = useCallback((turnKey: string, filePath?: string | null) => {
+    const cleanPath = (filePath || '').trim();
+    if (!cleanPath) return;
+    const key = makePatchFileKey(turnKey, cleanPath);
+    setResolvedFileKeys((prev) => new Set(prev).add(key));
+  }, []);
+
+  const markTurnResolved = useCallback((turnKey: string, patches: readonly EditorPatchItem[]) => {
+    setResolvedFileKeys((prev) => {
+      const next = new Set(prev);
+      for (const patch of patches) {
+        next.add(makePatchFileKey(turnKey, patch.filePath));
+      }
+      return next;
+    });
+  }, []);
 
   const handleApplyAllFromBar = useCallback(() => {
-    if (!latestPatchesTurn) return;
-    applyAllEditorPatches(latestPatchesTurn.patches);
-    setAppliedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
+    if (!latestPatchesTurn || remainingPatches.length === 0) return;
+    applyAllEditorPatches(remainingPatches);
+    markTurnResolved(latestPatchesTurn.turnKey, remainingPatches);
     const targetEngine = engine ?? getActiveEditorEngine();
     targetEngine?.clearDiff?.();
-  }, [latestPatchesTurn, applyAllEditorPatches, engine]);
+  }, [latestPatchesTurn, remainingPatches, applyAllEditorPatches, markTurnResolved, engine]);
 
   const handleDismissBar = useCallback(() => {
-    if (!latestPatchesTurn) return;
-    setDismissedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
+    if (!latestPatchesTurn || remainingPatches.length === 0) return;
+    markTurnResolved(latestPatchesTurn.turnKey, remainingPatches);
     editorCommandBus.dispatch({ type: 'ai:reject-diff' });
     const targetEngine = engine ?? getActiveEditorEngine();
     targetEngine?.clearDiff?.();
-  }, [latestPatchesTurn, engine]);
+  }, [latestPatchesTurn, remainingPatches, markTurnResolved, engine]);
 
   useEffect(() => {
-    if (!latestPatchesTurn) return;
-    const turnKey = latestPatchesTurn.turnKey;
-    const unsubAccept = editorCommandBus.subscribe('ai:accept-diff', () => {
-      setAppliedTurnKeys((prev) => (prev.has(turnKey) ? prev : new Set(prev).add(turnKey)));
-    });
-    const unsubReject = editorCommandBus.subscribe('ai:reject-diff', () => {
-      setDismissedTurnKeys((prev) => (prev.has(turnKey) ? prev : new Set(prev).add(turnKey)));
-    });
-    return () => {
-      unsubAccept();
-      unsubReject();
+    if (!latestPatchesTurn || remainingPatches.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && isPendingReview) {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') return;
+        e.preventDefault();
+        handleApplyAllFromBar();
+      }
     };
-  }, [latestPatchesTurn]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [latestPatchesTurn, remainingPatches.length, isPendingReview, handleApplyAllFromBar]);
 
   return {
     latestPatchesTurn,
-    setAppliedTurnKeys,
-    setDismissedTurnKeys,
     isPendingReview,
     uniqueFiles,
     handleApplyAllFromBar,
     handleDismissBar,
+    markFileResolved,
   };
 }

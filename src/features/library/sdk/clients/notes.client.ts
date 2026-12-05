@@ -4,7 +4,7 @@ import type {
   UpdateNoteDTO,
   ExtractNotesOptions,
 } from '@/features/library/types/core.types';
-import { libraryClient, resolveLibraryUrl, getBasePath, isProjectScope } from './http.client';
+import { libraryClient, resolveLibraryUrl, getBasePath, isProjectSpace } from './http.client';
 
 export type { ExtractNotesOptions, CreateNoteDTO, UpdateNoteDTO };
 
@@ -28,7 +28,7 @@ export const NotesService = {
   list: async (spaceId?: string, itemId?: string): Promise<Note[]> => {
     const params = new URLSearchParams();
     if (itemId) params.set('itemId', itemId);
-    if (isProjectScope(spaceId)) params.set('spaceId', spaceId!);
+    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId!);
     const queryString = params.toString() ? `?${params.toString()}` : '';
     const raw = await libraryClient.get<Note[] | { success?: boolean; data?: Note[]; notes?: Note[] }>(
       `${getNotesUrl(spaceId)}${queryString}`,
@@ -52,7 +52,7 @@ export const NotesService = {
       getNotesUrl(spaceId),
       {
         ...dto,
-        ...(isProjectScope(spaceId) ? { spaceId: spaceId } : {}),
+        ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
       },
     );
     return unwrapNoteResponse(raw);

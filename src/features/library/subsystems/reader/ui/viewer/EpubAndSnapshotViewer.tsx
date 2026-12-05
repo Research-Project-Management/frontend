@@ -370,16 +370,35 @@ export function EpubAndSnapshotViewer({
   }
 
   if (error) {
+    const rawFallbackUrl = sourceUrl || url;
+    let safeFallbackUrl: string | null = null;
+    if (rawFallbackUrl) {
+      if (rawFallbackUrl.startsWith('/') && !rawFallbackUrl.startsWith('//')) {
+        safeFallbackUrl = rawFallbackUrl;
+      } else {
+        try {
+          const parsed = new URL(rawFallbackUrl);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            safeFallbackUrl = parsed.toString();
+          }
+        } catch (_err) {
+          // Invalid URL protocol or syntax — refuse to open
+          safeFallbackUrl = null;
+        }
+      }
+    }
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-13 font-medium text-foreground">{error}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => window.open(sourceUrl || url, '_blank', 'noopener,noreferrer')}
-        >
-          {mode === 'snapshot' && sourceUrl ? 'Open Original Page' : 'Download File Instead'}
-        </Button>
+        {safeFallbackUrl && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.open(safeFallbackUrl, '_blank', 'noopener,noreferrer')}
+          >
+            {mode === 'snapshot' && sourceUrl ? 'Open Original Page' : 'Download File Instead'}
+          </Button>
+        )}
       </div>
     );
   }

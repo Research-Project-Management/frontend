@@ -357,12 +357,6 @@ export function LibraryContent({
       toast.error('Project library access denied. Reverting to Personal Library.', {
         id: 'library-access-denied-fallback',
       });
-      useLibraryUIStore.getState().setActiveScope({
-        type: 'user',
-        id: 'user',
-        name: 'My Library',
-        role: 'owner',
-      });
       useSpaceStore.getState().setPersonalSpace();
     }
   }, [isError, isAccessDenied, spaceId]);
@@ -686,12 +680,6 @@ export function LibraryContent({
             <button
               type="button"
               onClick={() => {
-                useLibraryUIStore.getState().setActiveScope({
-                  type: 'user',
-                  id: 'user',
-                  name: 'My Library',
-                  role: 'owner',
-                });
                 useSpaceStore.getState().setPersonalSpace();
               }}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-12 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer select-none"

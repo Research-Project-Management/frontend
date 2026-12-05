@@ -5,7 +5,7 @@ import {
   resolveLibraryRawPath,
   getItemAttachmentUrl,
   getAttachmentUrl,
-  isProjectScope,
+  isProjectSpace,
 } from './http.client';
 
 export { resolveLibraryUrl, resolveLibraryRawPath };
@@ -66,7 +66,7 @@ export const UploadService = {
     mimeType: string;
     deduplicated?: boolean;
   }> => {
-    const effectiveSpaceId = isProjectScope(spaceId) ? spaceId : undefined;
+    const effectiveSpaceId = isProjectSpace(spaceId) ? spaceId : undefined;
     const baseEndpoint = resolveLibraryUrl('extraction', '/attachments', effectiveSpaceId);
     const directUploadEndpoint = resolveLibraryUrl('extraction', '/upload', effectiveSpaceId);
     const result = await smartUpload(file, {

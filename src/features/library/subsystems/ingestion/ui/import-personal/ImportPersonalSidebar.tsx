@@ -5,14 +5,14 @@ import { FileText, Folder, Library } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { Collection } from '@/features/library/types/core.types';
 
-export interface PersonalCollectionNode {
+interface PersonalCollectionNode {
   id: string;
   name: string;
   parentId?: string | null;
   children: PersonalCollectionNode[];
 }
 
-export interface ImportPersonalSidebarProps {
+interface ImportPersonalSidebarProps {
   selectedScope: string;
   onSelectScope: (scope: string) => void;
   collections: Collection[];

@@ -514,12 +514,12 @@ export async function GET(request: NextRequest) {
 
       if (inspectLen > 0) {
         const prefix = new TextDecoder('ascii').decode(inspectBuf);
-        const trimmedPrefix = prefix.trimStart();
+        const trimmedLowerPrefix = prefix.trimStart().toLowerCase();
         if (
-          trimmedPrefix.startsWith('<!DOCTYPE') ||
-          trimmedPrefix.startsWith('<html') ||
-          trimmedPrefix.startsWith('<svg') ||
-          trimmedPrefix.startsWith('<?xml') ||
+          trimmedLowerPrefix.startsWith('<!doctype') ||
+          trimmedLowerPrefix.startsWith('<html') ||
+          trimmedLowerPrefix.startsWith('<svg') ||
+          trimmedLowerPrefix.startsWith('<?xml') ||
           (isByteZeroStart &&
             mimeType !== 'application/pdf' &&
             mimeType !== 'application/x-pdf' &&

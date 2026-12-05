@@ -33,7 +33,7 @@ export function humanizeFieldName(field: string): string {
  * Standard baseline field labels for initial offline render or SSR
  * prior to backend schema query completion.
  */
-export const INITIAL_FIELD_LABELS: Record<string, string> = {
+const INITIAL_FIELD_LABELS: Record<string, string> = {
   abstractNote: 'Abstract',
   accessDate: 'Accessed',
   applicationNumber: 'Application Number',
@@ -317,13 +317,13 @@ export function rebuildAllSchemaFieldKeys(): void {
   }
 }
 
-export interface SchemaFieldEntry {
+interface SchemaFieldEntry {
   field?: string;
   key?: string;
   label?: string;
 }
 
-export interface SchemaTypeEntry {
+interface SchemaTypeEntry {
   itemType: string;
   fields?: SchemaFieldEntry[];
 }

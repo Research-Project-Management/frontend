@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 
 export type ReaderSidebarTab = "outline" | "pages" | "annotations";
 
-export interface ReaderLeftRailProps {
+interface ReaderLeftRailProps {
   activeTab: ReaderSidebarTab;
   onTabChange: (tab: ReaderSidebarTab) => void;
   isOpen: boolean;

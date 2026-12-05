@@ -9,7 +9,7 @@ import {
   getBasePath,
   getCatalogUrl,
   getExportsUrl,
-  isProjectScope,
+  isProjectSpace,
 } from './http.client';
 
 // 2. CollectionsService

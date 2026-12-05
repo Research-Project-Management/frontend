@@ -8,7 +8,7 @@ import {
   libraryClient,
   resolveLibraryUrl,
   unwrapList,
-  isProjectScope,
+  isProjectSpace,
 } from '@/features/library/sdk/clients/http.client';
 import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
 

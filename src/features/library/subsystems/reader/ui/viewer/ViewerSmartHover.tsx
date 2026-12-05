@@ -34,9 +34,9 @@ export { AUTHOR_YEAR_CITATION_RE };
 const OPEN_DELAY_MS = 350;
 const CLOSE_DELAY_MS = 500;
 
-export type SmartHoverEntry = SemanticOverlayEntry;
+type SmartHoverEntry = SemanticOverlayEntry;
 
-export interface SmartHoverCardData {
+interface SmartHoverCardData {
   kind: 'Reference' | 'Figure' | 'Table' | 'Section' | 'Link';
   entries: SmartHoverEntry[];
   anchorRect: { left: number; top: number; width: number; height: number };

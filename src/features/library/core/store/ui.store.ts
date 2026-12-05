@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { StateCreator } from 'zustand';
 import { useSpaceStore, type ActiveSpace } from '@/features/library/core/adapters/space.adapter';
 import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
-import type { LibraryScope } from '@/features/library/types/core.types';
+import type { LibrarySpace } from '@/features/library/types/core.types';
 import {
   DEFAULT_LIBRARY_DISPLAY_OPTIONS,
   type LibraryDisplayOptions,
@@ -14,18 +14,18 @@ import {
  * Hollywood Principle hook: upper layers (e.g. Command Manager via ports.bootstrap)
  * subscribe to scope transitions without `ui.store` importing `core/manager`.
  */
-const scopeChangeListeners = new Set<() => void>();
+const spaceChangeListeners = new Set<() => void>();
 
-export function registerScopeChangeListener(listener: () => void): () => void {
-  scopeChangeListeners.add(listener);
+export function registerSpaceChangeListener(listener: () => void): () => void {
+  spaceChangeListeners.add(listener);
   return () => {
-    scopeChangeListeners.delete(listener);
+    spaceChangeListeners.delete(listener);
   };
 }
 
 export type QuickSearchMode = 'title_creator_year' | 'fields_tags' | 'everything';
 
-export interface LibraryEphemeralFilters {
+interface LibraryEphemeralFilters {
   q?: string;
   searchMode?: QuickSearchMode;
   fileStatus?: string;
@@ -72,11 +72,10 @@ export type LibraryModalType =
   | 'MY_PUBLICATION_CONFIRM';
 
 // 1. Navigation & Filter Context Slice (Canonical Space lives in useSpaceStore)
-interface LibraryScopeSlice {
+interface LibraryNavigationSlice {
   activeCollectionId: string | null;
   ephemeralFilters: LibraryEphemeralFilters;
   resetForSpaceTransition: () => void;
-  setActiveScope: (scope: LibraryScope) => void;
   setActiveCollectionId: (collectionId: string | null) => void;
   setEphemeralFilters: (
     updater:
@@ -131,7 +130,7 @@ interface LibraryModalSlice {
   closeModal: () => void;
 }
 
-type LibraryUIState = LibraryScopeSlice &
+type LibraryUIState = LibraryNavigationSlice &
   LibraryLayoutSlice &
   LibrarySelectionSlice &
   LibraryModalSlice;
@@ -144,24 +143,18 @@ const MAX_SIDEBAR_WIDTH = 400;
 export const MIN_INSPECTOR_WIDTH = 260;
 export const MAX_INSPECTOR_WIDTH = 640;
 
-function getInitialScopeFromWorkspace(): LibraryScope {
-  return { type: 'user', id: 'user', name: 'My Library', role: 'owner' };
-}
-
-const createScopeSlice: StateCreator<
+const createNavigationSlice: StateCreator<
   LibraryUIState,
   [],
   [],
-  LibraryScopeSlice
-> = (set, get) => ({
+  LibraryNavigationSlice
+> = (set) => ({
   activeCollectionId: null,
   ephemeralFilters: EMPTY_EPHEMERAL_FILTERS,
 
-  setActiveScope: () => get().resetForSpaceTransition(),
-
   resetForSpaceTransition: () =>
     set((state) => {
-      scopeChangeListeners.forEach((listener) => listener());
+      spaceChangeListeners.forEach((listener) => listener());
       return {
         selectedIds: state.selectedIds.size === 0 ? state.selectedIds : new Set<string>(),
         activeItemId: null,
@@ -435,7 +428,7 @@ const createModalSlice: StateCreator<
 export const useLibraryUIStore = create<LibraryUIState>()(
   persist(
     (...a) => ({
-      ...createScopeSlice(...a),
+      ...createNavigationSlice(...a),
       ...createLayoutSlice(...a),
       ...createSelectionSlice(...a),
       ...createModalSlice(...a),

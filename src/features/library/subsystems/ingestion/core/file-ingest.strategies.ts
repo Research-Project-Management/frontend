@@ -304,13 +304,13 @@ export const TextBibliographyFileStrategy: FileIngestionStrategy = {
   },
 };
 
-export interface QueuedIngestionFileEntry {
+interface QueuedIngestionFileEntry {
   file: File;
   index: number;
   provisionalId: string;
 }
 
-export interface BundledTextFileBatch {
+interface BundledTextFileBatch {
   source: BibliographyTextFormat;
   entries: QueuedIngestionFileEntry[];
   mergedContent: string;

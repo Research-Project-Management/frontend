@@ -31,7 +31,7 @@ export type ReaderAnnotationTool =
   | 'ink'
   | 'eraser';
 
-export interface PendingCitationNav {
+interface PendingCitationNav {
   paperId: string;
   pageNumber: number;
   timestamp: number;
@@ -346,7 +346,7 @@ export const useReaderStore = create<ReaderStoreState>((set, get) => ({
 
 // ── Cross-Tab Store Synchronization (BroadcastChannel + StorageEvent) ────────
 
-export function rehydrateReaderStoreFromStorage(): void {
+function rehydrateReaderStoreFromStorage(): void {
   const latest = loadReaderStorageState();
   const current = useReaderStore.getState();
 

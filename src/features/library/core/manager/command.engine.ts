@@ -66,7 +66,7 @@ interface LibraryCommandActions {
   undo: (expectedCommandId?: string) => Promise<boolean>;
   redo: (expectedCommandId?: string) => Promise<boolean>;
   clearHistory: () => void;
-  setScope: (spaceId?: string | null) => void;
+  setSpaceId: (spaceId?: string | null) => void;
 }
 
 const MAX_HISTORY_LENGTH = 30;
@@ -208,7 +208,7 @@ export const useLibraryCommandStore = create<LibraryCommandState & LibraryComman
     set((s) => ({ undoStack: [], redoStack: [], isExecuting: false, isUndoing: false, epoch: s.epoch + 1 }));
   },
 
-  setScope: (spaceId?: string | null) => {
+  setSpaceId: (spaceId?: string | null) => {
     const normalized = spaceId || 'user';
     if (get().currentSpaceId && get().currentSpaceId !== normalized) {
       get().clearHistory();
@@ -217,7 +217,7 @@ export const useLibraryCommandStore = create<LibraryCommandState & LibraryComman
   },
 }));
 
-export interface ContextualUndoRedoSource {
+interface ContextualUndoRedoSource {
   readonly latestUndoTimestamp: number;
   readonly latestRedoTimestamp: number;
   undo: () => Promise<void> | void;

@@ -24,15 +24,15 @@ export function useTrash(
   options?: { enabled?: boolean },
 ) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const trashQuery = useQuery({
-    queryKey: itemKeys.trash(effectiveScope),
+    queryKey: itemKeys.trash(effectiveSpaceId),
     queryFn: async ({ client, queryKey, signal }) => {
       const seeded = await waitForBootstrapCache<
         Awaited<ReturnType<typeof ItemsService.getAll>>
-      >(client, effectiveScope, queryKey);
+      >(client, effectiveSpaceId, queryKey);
       if (seeded !== undefined) return seeded;
-      return ItemsService.getAll(effectiveScope, { view: 'trash' }, { signal });
+      return ItemsService.getAll(effectiveSpaceId, { view: 'trash' }, { signal });
     },
     enabled: (options?.enabled ?? true) && Boolean(spaceId),
     select: (data): Item[] => {
@@ -45,13 +45,13 @@ export function useTrash(
   const trashItems: Item[] = trashQuery.data ?? [];
 
   const restoreMutation = useMutation({
-    mutationFn: (itemId: string) => ItemsService.restore(effectiveScope, itemId),
+    mutationFn: (itemId: string) => ItemsService.restore(effectiveSpaceId, itemId),
     onSuccess: () => {
       toast.success('Item restored', {
         description: 'Item has been returned to your library.',
         id: 'trash-mutation-toast',
       });
-      invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         collections: true,
         tags: true,
@@ -72,7 +72,7 @@ export function useTrash(
         const chunks = chunkUniqueIds(ids, 100);
         if (chunks.length === 0) return 0;
         const results = await Promise.all(
-          chunks.map((chunk) => ItemsService.bulkPurge(effectiveScope, chunk)),
+          chunks.map((chunk) => ItemsService.bulkPurge(effectiveSpaceId, chunk)),
         );
         return results.reduce(
           (sum, res, idx) => sum + (res?.count ?? chunks[idx].length),
@@ -84,7 +84,7 @@ export function useTrash(
 
       if (typeof ItemsService.emptyTrash === 'function') {
         try {
-          const atomicRes = await ItemsService.emptyTrash(effectiveScope);
+          const atomicRes = await ItemsService.emptyTrash(effectiveSpaceId);
           const purgedCount = atomicRes?.purgedCount ?? atomicRes?.count ?? 0;
           const failedIds = Array.isArray(atomicRes?.failedIds)
             ? atomicRes.failedIds.filter(Boolean)
@@ -105,7 +105,7 @@ export function useTrash(
         return purgeIdsBatch(initialIds);
       }
 
-      const res = await ItemsService.getAll(effectiveScope, {
+      const res = await ItemsService.getAll(effectiveSpaceId, {
         view: 'trash',
         limit: 200,
       });
@@ -124,7 +124,7 @@ export function useTrash(
         ? items.map((item) => item.id).filter((id): id is string => Boolean(id))
         : [];
       if (purgedIds.length > 0) {
-        removeItemsFromScopeCaches(queryClient, effectiveScope, purgedIds, { permanent: true });
+        removeItemsFromScopeCaches(queryClient, effectiveSpaceId, purgedIds, { permanent: true });
       }
       toast.success('Trash emptied', {
         description: `Permanently removed ${count} item(s).`,
@@ -132,9 +132,9 @@ export function useTrash(
       });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-      invalidateCollections(queryClient, effectiveScope);
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      invalidateCollections(queryClient, effectiveSpaceId);
     },
     onError: (err: Error) => {
       toast.error('Failed to empty trash', {
@@ -158,7 +158,7 @@ export function useTrash(
 
 export function useDeleteLibraryItemsMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: async (itemIds: string[] | string) => {
@@ -168,30 +168,30 @@ export function useDeleteLibraryItemsMutation(spaceId?: string) {
       await Promise.all(
         chunks.map((chunk) =>
           chunk.length === 1 && chunks.length === 1
-            ? ItemsService.delete(effectiveScope, chunk[0])
-            : ItemsService.bulkTrash(effectiveScope, chunk),
+            ? ItemsService.delete(effectiveSpaceId, chunk[0])
+            : ItemsService.bulkTrash(effectiveSpaceId, chunk),
         ),
       );
       return rawIds;
     },
     onSuccess: (ids) => {
-      removeItemsFromScopeCaches(queryClient, effectiveScope, ids);
+      removeItemsFromScopeCaches(queryClient, effectiveSpaceId, ids);
       toast.success(
         ids.length === 1 ? 'Item moved to trash' : `Moved ${ids.length} items to trash`,
         { id: 'item-delete' },
       );
     },
     onSettled: () => {
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         collections: true,
         tags: true,
         counts: true,
         smartCollections: true,
       });
-      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveScope) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
     },
     onError: (err: Error) => {
       toast.error('Failed to delete items', {
@@ -204,7 +204,7 @@ export function useDeleteLibraryItemsMutation(spaceId?: string) {
 
 export function useBatchRestoreItemsMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: async (itemIds: string[] | string) => {
@@ -214,8 +214,8 @@ export function useBatchRestoreItemsMutation(spaceId?: string) {
       await Promise.all(
         chunks.map((chunk) =>
           chunk.length === 1 && chunks.length === 1
-            ? ItemsService.restore(effectiveScope, chunk[0])
-            : ItemsService.bulkRestore(effectiveScope, chunk),
+            ? ItemsService.restore(effectiveSpaceId, chunk[0])
+            : ItemsService.bulkRestore(effectiveSpaceId, chunk),
         ),
       );
       return rawIds;
@@ -227,16 +227,16 @@ export function useBatchRestoreItemsMutation(spaceId?: string) {
       );
     },
     onSettled: () => {
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         collections: true,
         tags: true,
         counts: true,
         smartCollections: true,
       });
-      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveScope) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
     },
     onError: (err: Error) => {
       toast.error('Failed to restore items', {
@@ -249,7 +249,7 @@ export function useBatchRestoreItemsMutation(spaceId?: string) {
 
 export function useBatchPurgeItemsMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: async (itemIds: string[] | string) => {
@@ -257,28 +257,28 @@ export function useBatchPurgeItemsMutation(spaceId?: string) {
       const chunks = chunkUniqueIds(rawIds, 100);
       if (chunks.length === 0) return [];
       await Promise.all(
-        chunks.map((chunk) => ItemsService.bulkPurge(effectiveScope, chunk)),
+        chunks.map((chunk) => ItemsService.bulkPurge(effectiveSpaceId, chunk)),
       );
       return rawIds;
     },
     onSuccess: (ids) => {
-      removeItemsFromScopeCaches(queryClient, effectiveScope, ids, { permanent: true });
+      removeItemsFromScopeCaches(queryClient, effectiveSpaceId, ids, { permanent: true });
       toast.success(
         `Permanently deleted ${ids.length} ${ids.length === 1 ? 'item' : 'items'}`,
         { id: 'item-purge' },
       );
     },
     onSettled: () => {
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         collections: true,
         tags: true,
         counts: true,
         smartCollections: true,
       });
-      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveScope) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
     },
     onError: (err: Error) => {
       toast.error('Failed to permanently delete items', {

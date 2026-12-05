@@ -6,7 +6,7 @@ import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { normalizeAuthors } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
 
-export interface ImportPersonalDetailPaneProps {
+interface ImportPersonalDetailPaneProps {
   item: Item | null;
 }
 

@@ -29,7 +29,7 @@ export interface IndexedPersonalItemMeta {
   isAlreadyInProject: boolean;
 }
 
-export interface ImportPersonalListPaneProps {
+interface ImportPersonalListPaneProps {
   search: string;
   onSearchChange: (val: string) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;

@@ -10,9 +10,9 @@
 
 import type { AnnotationRect } from '@/features/library/subsystems/reader/types/reader.types';
 
-export type NormalizedRotation = 0 | 90 | 180 | 270;
+type NormalizedRotation = 0 | 90 | 180 | 270;
 
-export interface NormalizedPoint2D {
+interface NormalizedPoint2D {
   x: number;
   y: number;
 }
@@ -553,7 +553,7 @@ export interface PdfPageHoverGeometry {
   textItems: PdfTextTokenGeometry[];
 }
 
-export interface PdfViewportLike {
+interface PdfViewportLike {
   width: number;
   height: number;
   convertToViewportRectangle: (rect: number[]) => number[];

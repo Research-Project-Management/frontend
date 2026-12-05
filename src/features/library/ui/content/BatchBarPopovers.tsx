@@ -34,7 +34,7 @@ interface BatchMoveCollectionPopoverProps {
   isUnfiledView?: boolean;
   isAllProcessingSelected: boolean;
   canMoveToRootUnfiled?: boolean;
-  isProjectScope?: boolean;
+  isProjectSpace?: boolean;
   rootLibraryName?: string;
   targetableCollections: Collection[];
   allCollections?: Collection[];
@@ -46,7 +46,7 @@ export function BatchMoveCollectionPopover({
   isUnfiledView = false,
   isAllProcessingSelected,
   canMoveToRootUnfiled = false,
-  isProjectScope = false,
+  isProjectSpace = false,
   rootLibraryName,
   targetableCollections,
   allCollections,
@@ -71,7 +71,7 @@ export function BatchMoveCollectionPopover({
   if (targetableCollections.length === 0 && !canMoveToRootUnfiled) return null;
 
   const effectiveRootLabel =
-    rootLibraryName || (isProjectScope ? 'Project Library (Unfiled)' : 'My Library (Unfiled)');
+    rootLibraryName || (isProjectSpace ? 'Project Library (Unfiled)' : 'My Library (Unfiled)');
 
   return (
     <DropdownMenu>

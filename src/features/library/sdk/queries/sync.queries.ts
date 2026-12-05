@@ -46,7 +46,7 @@ interface DeltaChangeRecord {
 
 interface DeltaSyncBatchContext {
   queryClient: ReturnType<typeof useQueryClient>;
-  effectiveScope: string;
+  effectiveSpaceId: string;
   deletedItemIds: string[];
   patchedCount: number;
   abortedForMutation: boolean;
@@ -189,7 +189,7 @@ const handleStateChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext
   setMappedItemMeta(patch, { hasExplicitUserState: true });
   patchItemAcrossScopeCaches(
     ctx.queryClient,
-    ctx.effectiveScope,
+    ctx.effectiveSpaceId,
     stateItemId,
     patch,
   );
@@ -223,12 +223,12 @@ const handleItemChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext)
   const mapped = mapBackendItem(rawData);
   const existingCached = resolveCachedItemFromScope(
     ctx.queryClient,
-    ctx.effectiveScope,
+    ctx.effectiveSpaceId,
     itemId,
   );
   const rawHasExplicitState = hasExplicitUserStateInPayload(rawData);
   const shouldPreserveExistingUserState = Boolean(
-    existingCached && (!rawHasExplicitState || ctx.effectiveScope !== 'user'),
+    existingCached && (!rawHasExplicitState || ctx.effectiveSpaceId !== 'user'),
   );
   const hasExplicitCollections =
     'collections' in rawData || 'collectionIds' in rawData || 'collectionItems' in rawData;
@@ -267,7 +267,7 @@ const handleItemChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext)
     ctx.abortedForMutation = true;
     return;
   }
-  patchItemAcrossScopeCaches(ctx.queryClient, ctx.effectiveScope, itemId, patch);
+  patchItemAcrossScopeCaches(ctx.queryClient, ctx.effectiveSpaceId, itemId, patch);
   ctx.patchedItemIdsToInvalidate.add(itemId);
   ctx.patchedCount++;
 };
@@ -296,8 +296,8 @@ const DELTA_ENTITY_HANDLERS: Record<
 /**
  * Lightweight CDC Delta Sync Hook for Library Scopes.
  *
- * Tracks monotonic sync sequence (`lastSyncSeqRef`) per `effectiveScope`, polls
- * `SyncService.getVersion(effectiveScope)` on window focus / interval, and when
+ * Tracks monotonic sync sequence (`lastSyncSeqRef`) per `effectiveSpaceId`, polls
+ * `SyncService.getVersion(effectiveSpaceId)` on window focus / interval, and when
  * the remote version advances, pulls incremental changes via `SyncService.getChanges`
  * to patch updated/created items and remove deleted items in the TanStack Query cache.
  */
@@ -308,11 +308,11 @@ interface DeltaSyncCursorRefs {
 
 async function executeLibraryDeltaSync(
   queryClient: QueryClient,
-  effectiveScope: string,
+  effectiveSpaceId: string,
   { lastScopeRef, lastSyncSeqRef }: DeltaSyncCursorRefs,
 ) {
-      if (lastScopeRef.current !== effectiveScope) {
-        lastScopeRef.current = effectiveScope;
+      if (lastScopeRef.current !== effectiveSpaceId) {
+        lastScopeRef.current = effectiveSpaceId;
         lastSyncSeqRef.current = null;
       }
 
@@ -320,7 +320,7 @@ async function executeLibraryDeltaSync(
         const cachedSync = queryClient.getQueryData<{
           version?: string;
           spaceId?: string;
-        }>(libraryKeys.syncVersion(effectiveScope));
+        }>(libraryKeys.syncVersion(effectiveSpaceId));
         return cachedSync?.version && cachedSync.version !== '0'
           ? String(cachedSync.version)
           : null;
@@ -334,7 +334,7 @@ async function executeLibraryDeltaSync(
       }
 
       const bootstrapQueries = queryClient.getQueriesData({
-        queryKey: libraryKeys.bootstrap(effectiveScope).slice(0, 3),
+        queryKey: libraryKeys.bootstrap(effectiveSpaceId).slice(0, 3),
       });
       const isBootstrapping = bootstrapQueries.some(([key]) => {
         const state = queryClient.getQueryState(key);
@@ -347,12 +347,12 @@ async function executeLibraryDeltaSync(
         }
         return {
           version: bootstrapVersion,
-          spaceId: effectiveScope,
+          spaceId: effectiveSpaceId,
           syncedCount: 0,
         };
       }
 
-      const versionRes = await SyncService.getVersion(effectiveScope);
+      const versionRes = await SyncService.getVersion(effectiveSpaceId);
       const remoteVersion = String(versionRes?.version ?? '0');
 
       if (lastSyncSeqRef.current === null) {
@@ -363,7 +363,7 @@ async function executeLibraryDeltaSync(
           lastSyncSeqRef.current = remoteVersion;
           return {
             version: remoteVersion,
-            spaceId: effectiveScope,
+            spaceId: effectiveSpaceId,
             syncedCount: 0,
           };
         }
@@ -372,7 +372,7 @@ async function executeLibraryDeltaSync(
       if (!hasSyncVersionAdvanced(lastSyncSeqRef.current, remoteVersion)) {
         return {
           version: remoteVersion,
-          spaceId: effectiveScope,
+          spaceId: effectiveSpaceId,
           syncedCount: 0,
         };
       }
@@ -380,7 +380,7 @@ async function executeLibraryDeltaSync(
       if (queryClient.isMutating() > 0) {
         return {
           version: lastSyncSeqRef.current,
-          spaceId: effectiveScope,
+          spaceId: effectiveSpaceId,
           syncedCount: 0,
           deferredForMutation: true,
         };
@@ -388,17 +388,17 @@ async function executeLibraryDeltaSync(
 
       const invalidateFullSyncScopeCaches = () =>
         Promise.all([
-          queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) }),
-          queryClient.invalidateQueries({ queryKey: collectionKeys.all(effectiveScope) }),
-          queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveScope) }),
-          queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) }),
-          queryClient.invalidateQueries({ queryKey: libraryKeys.savedSearches(effectiveScope) }),
+          queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) }),
+          queryClient.invalidateQueries({ queryKey: collectionKeys.all(effectiveSpaceId) }),
+          queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) }),
+          queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) }),
+          queryClient.invalidateQueries({ queryKey: libraryKeys.savedSearches(effectiveSpaceId) }),
         ]);
 
       let currentSince = lastSyncSeqRef.current;
       const batchCtx: DeltaSyncBatchContext = {
         queryClient,
-        effectiveScope,
+        effectiveSpaceId,
         deletedItemIds: [],
         patchedCount: 0,
         abortedForMutation: false,
@@ -433,7 +433,7 @@ async function executeLibraryDeltaSync(
           changes?: Array<Record<string, unknown>>;
         };
         try {
-          changesRes = (await SyncService.getChanges(effectiveScope, {
+          changesRes = (await SyncService.getChanges(effectiveSpaceId, {
             since: currentSince,
             limit: 100,
           })) as {
@@ -458,7 +458,7 @@ async function executeLibraryDeltaSync(
             await invalidateFullSyncScopeCaches();
             return {
               version: remoteVersion,
-              spaceId: effectiveScope,
+              spaceId: effectiveSpaceId,
               syncedCount: 0,
               fullSync: true,
             };
@@ -470,7 +470,7 @@ async function executeLibraryDeltaSync(
           await invalidateFullSyncScopeCaches();
           return {
             version: remoteVersion,
-            spaceId: effectiveScope,
+            spaceId: effectiveSpaceId,
             syncedCount: 0,
             fullSync: true,
           };
@@ -556,14 +556,14 @@ async function executeLibraryDeltaSync(
       }
 
       if (batchCtx.deletedItemIds.length > 0) {
-        removeItemsFromScopeCaches(queryClient, effectiveScope, batchCtx.deletedItemIds);
+        removeItemsFromScopeCaches(queryClient, effectiveSpaceId, batchCtx.deletedItemIds);
       }
 
       if (batchCtx.abortedForMutation) {
         lastSyncSeqRef.current = currentSince;
         return {
           version: currentSince,
-          spaceId: effectiveScope,
+          spaceId: effectiveSpaceId,
           syncedCount: batchCtx.patchedCount + batchCtx.deletedItemIds.length,
           deferredForMutation: true,
         };
@@ -574,13 +574,13 @@ async function executeLibraryDeltaSync(
 
       const postSyncInvalidations: Promise<unknown>[] = [
         queryClient.invalidateQueries({
-          queryKey: itemKeys.counts(effectiveScope),
+          queryKey: itemKeys.counts(effectiveSpaceId),
         }),
       ];
       if (batchCtx.hasCreatedItems) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: itemKeys.all(effectiveScope),
+            queryKey: itemKeys.all(effectiveSpaceId),
             refetchType: 'active',
           }),
         );
@@ -588,7 +588,7 @@ async function executeLibraryDeltaSync(
         for (const patchedItemId of batchCtx.patchedItemIdsToInvalidate) {
           postSyncInvalidations.push(
             queryClient.invalidateQueries({
-              queryKey: itemKeys.byId(effectiveScope, patchedItemId),
+              queryKey: itemKeys.byId(effectiveSpaceId, patchedItemId),
               refetchType: 'active',
             }),
           );
@@ -596,7 +596,7 @@ async function executeLibraryDeltaSync(
         if (batchCtx.patchedCount > 0 || batchCtx.deletedItemIds.length > 0) {
           postSyncInvalidations.push(
             queryClient.invalidateQueries({
-              queryKey: itemKeys.trash(effectiveScope),
+              queryKey: itemKeys.trash(effectiveSpaceId),
               refetchType: 'active',
             }),
           );
@@ -605,14 +605,14 @@ async function executeLibraryDeltaSync(
       if (batchCtx.shouldInvalidateCollections) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: collectionKeys.all(effectiveScope),
+            queryKey: collectionKeys.all(effectiveSpaceId),
           }),
         );
       }
       if (batchCtx.shouldInvalidateTags) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: tagKeys.list(effectiveScope),
+            queryKey: tagKeys.list(effectiveSpaceId),
           }),
         );
       }
@@ -626,21 +626,21 @@ async function executeLibraryDeltaSync(
       ) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: libraryKeys.savedSearches(effectiveScope),
+            queryKey: libraryKeys.savedSearches(effectiveSpaceId),
           }),
         );
       }
       if (batchCtx.shouldInvalidateAnnotations) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: libraryKeys.annotationsAll(effectiveScope),
+            queryKey: libraryKeys.annotationsAll(effectiveSpaceId),
           }),
         );
       } else {
         for (const attachmentId of batchCtx.annotationAttachmentIdsToInvalidate) {
           postSyncInvalidations.push(
             queryClient.invalidateQueries({
-              queryKey: libraryKeys.annotations(effectiveScope, attachmentId),
+              queryKey: libraryKeys.annotations(effectiveSpaceId, attachmentId),
             }),
           );
         }
@@ -648,7 +648,7 @@ async function executeLibraryDeltaSync(
       if (batchCtx.shouldInvalidateAllAttachments) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: libraryKeys.attachmentsAll(effectiveScope),
+            queryKey: libraryKeys.attachmentsAll(effectiveSpaceId),
           }),
         );
       }
@@ -656,13 +656,13 @@ async function executeLibraryDeltaSync(
         if (!batchCtx.shouldInvalidateAllAttachments) {
           postSyncInvalidations.push(
             queryClient.invalidateQueries({
-              queryKey: libraryKeys.attachments(effectiveScope, parentItemId),
+              queryKey: libraryKeys.attachments(effectiveSpaceId, parentItemId),
             }),
           );
         }
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: itemKeys.byId(effectiveScope, parentItemId),
+            queryKey: itemKeys.byId(effectiveSpaceId, parentItemId),
             refetchType: 'active',
           }),
         );
@@ -670,14 +670,14 @@ async function executeLibraryDeltaSync(
       if (batchCtx.shouldInvalidateAllRelations) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: libraryKeys.relationsAll(effectiveScope),
+            queryKey: libraryKeys.relationsAll(effectiveSpaceId),
           }),
         );
       } else {
         for (const parentItemId of batchCtx.relationItemIdsToInvalidate) {
           postSyncInvalidations.push(
             queryClient.invalidateQueries({
-              queryKey: libraryKeys.relations(effectiveScope, parentItemId),
+              queryKey: libraryKeys.relations(effectiveSpaceId, parentItemId),
             }),
           );
         }
@@ -685,14 +685,14 @@ async function executeLibraryDeltaSync(
       if (batchCtx.shouldInvalidateAllNotes) {
         postSyncInvalidations.push(
           queryClient.invalidateQueries({
-            queryKey: noteKeys.all(effectiveScope),
+            queryKey: noteKeys.all(effectiveSpaceId),
           }),
         );
       } else {
         for (const parentItemId of batchCtx.noteItemIdsToInvalidate) {
           postSyncInvalidations.push(
             queryClient.invalidateQueries({
-              queryKey: noteKeys.list(effectiveScope, parentItemId),
+              queryKey: noteKeys.list(effectiveSpaceId, parentItemId),
             }),
           );
         }
@@ -701,7 +701,7 @@ async function executeLibraryDeltaSync(
 
       return {
         version: settledSyncVersion,
-        spaceId: effectiveScope,
+        spaceId: effectiveSpaceId,
         syncedCount: batchCtx.patchedCount + batchCtx.deletedItemIds.length,
       };
 }
@@ -710,16 +710,16 @@ export function useLibraryDeltaSync(
   spaceId?: string,
   options?: { enabled?: boolean; refetchInterval?: number | false },
 ) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const lastSyncSeqRef = useRef<string | null>(null);
-  const lastScopeRef = useRef<string>(effectiveScope);
+  const lastScopeRef = useRef<string>(effectiveSpaceId);
 
   useEffect(() => {
-    if (lastScopeRef.current !== effectiveScope) {
-      lastScopeRef.current = effectiveScope;
+    if (lastScopeRef.current !== effectiveSpaceId) {
+      lastScopeRef.current = effectiveSpaceId;
       lastSyncSeqRef.current = null;
     }
-  }, [effectiveScope]);
+  }, [effectiveSpaceId]);
 
   const baseInterval = options?.refetchInterval;
   const resolvedRefetchInterval =
@@ -730,7 +730,7 @@ export function useLibraryDeltaSync(
         : () => Math.floor(30_000 * (0.85 + Math.random() * 0.3));
 
   return useQuery({
-    queryKey: libraryKeys.syncVersion(effectiveScope),
+    queryKey: libraryKeys.syncVersion(effectiveSpaceId),
     enabled: options?.enabled ?? true,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
@@ -740,7 +740,7 @@ export function useLibraryDeltaSync(
     queryFn: ({ client, meta }) =>
       executeLibraryDeltaSync(
         client,
-        effectiveScope,
+        effectiveSpaceId,
         meta!.syncRefs as DeltaSyncCursorRefs,
       ),
   });

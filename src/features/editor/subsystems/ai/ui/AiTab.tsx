@@ -150,8 +150,7 @@ export default function AiTab() {
     uniqueFiles,
     handleApplyAllFromBar,
     handleDismissBar,
-    setAppliedTurnKeys,
-    setDismissedTurnKeys,
+    markFileResolved,
   } = useAiPatchReview({
     messages: thread.messages,
     engine,
@@ -239,14 +238,13 @@ export default function AiTab() {
         setSelectionFileId(null);
       }
       if (latestPatchesTurn) {
-        if (cmd.action === 'accept') {
-          setAppliedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
-        } else {
-          setDismissedTurnKeys((prev) => new Set(prev).add(latestPatchesTurn.turnKey));
-        }
+        const activeFile =
+          usePageStore.getState().getActiveDocument()?.path ||
+          latestPatchesTurn.patches[0]?.filePath;
+        markFileResolved(latestPatchesTurn.turnKey, activeFile);
       }
     });
-  }, [latestPatchesTurn]);
+  }, [latestPatchesTurn, markFileResolved]);
 
   const handleSend = useCallback(
     async (
@@ -552,7 +550,7 @@ export default function AiTab() {
               codeActions={codeActions}
             />
 
-            {isPendingReview && latestPatchesTurn && (
+            {isPendingReview && latestPatchesTurn && uniqueFiles.length > 1 && (
               <AiPendingChangesBar
                 uniqueFiles={uniqueFiles}
                 onReviewPatch={reviewEditorPatch}

@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 
-export interface LibraryNotifyOptions {
+interface LibraryNotifyOptions {
   id?: string | number;
   description?: string;
 }

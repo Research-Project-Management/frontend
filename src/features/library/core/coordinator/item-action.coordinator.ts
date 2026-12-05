@@ -12,7 +12,7 @@ import {
   executeCopyInTextCite,
   executeExportAllBibtex,
 } from '@/features/library/core/coordinator/citation.coordinator';
-import { isProjectScope } from '@/features/library/domain/identifiers';
+import { isProjectSpace } from '@/features/library/domain/identifiers';
 import {
   isPersistedItemId,
   isPersistedLibraryItem,
@@ -108,13 +108,13 @@ export function useItemActionHandlers(
   } = options;
 
   const router = useRouter();
-  const effectiveScope = spaceId || item.projectId || 'user';
+  const effectiveSpaceId = spaceId || item.projectId || 'user';
 
-  const assignCollectionItemsMutation = useAssignCollectionItemsMutation(effectiveScope);
-  const reResolveMutation = useReResolveItemMetadataMutation(effectiveScope);
-  const setMyPublicationMutation = useSetMyPublicationMutation(effectiveScope);
-  const { flagItem, unflagItem } = useRetraction(effectiveScope, { includeItems: false });
-  const { data: serverStyles = [] } = useCitationStyles(effectiveScope, { enabled: isMenuOpen });
+  const assignCollectionItemsMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
+  const reResolveMutation = useReResolveItemMetadataMutation(effectiveSpaceId);
+  const setMyPublicationMutation = useSetMyPublicationMutation(effectiveSpaceId);
+  const { flagItem, unflagItem } = useRetraction(effectiveSpaceId, { includeItems: false });
+  const { data: serverStyles = [] } = useCitationStyles(effectiveSpaceId, { enabled: isMenuOpen });
 
   const availableStyles = useMemo<CitationStyleOption[]>(() => {
     const filteredServerStyles = serverStyles.filter(
@@ -141,39 +141,39 @@ export function useItemActionHandlers(
     if (onOpenItem) {
       onOpenItem(item.id);
     } else {
-      const projectId = item.projectId ? String(item.projectId) : (isProjectScope(effectiveScope) ? effectiveScope : undefined);
+      const projectId = item.projectId ? String(item.projectId) : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
       router.push(buildReaderPaperUrl(item.id, { projectId }));
     }
-  }, [item.id, item.projectId, effectiveScope, onAfterAction, onOpenItem, router]);
+  }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenItem, router]);
 
   const handleOpenInNewTab = useCallback(() => {
     onAfterAction?.();
     if (onOpenInNewTab) {
       onOpenInNewTab(item.id);
     } else {
-      const projectId = item.projectId ? String(item.projectId) : (isProjectScope(effectiveScope) ? effectiveScope : undefined);
+      const projectId = item.projectId ? String(item.projectId) : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
       openInNewTab(buildReaderPaperUrl(item.id, { projectId }));
     }
-  }, [item.id, item.projectId, effectiveScope, onAfterAction, onOpenInNewTab]);
+  }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
 
   const handleCopyBibliography = useCallback(
     async (style: CslStyle = 'apa-7th') => {
       onAfterAction?.();
       if (style === 'bibtex') {
-        await executeExportAllBibtex([item], effectiveScope, 1);
+        await executeExportAllBibtex([item], effectiveSpaceId, 1);
         return;
       }
-      await executeCopyMultiCite([item], effectiveScope, style);
+      await executeCopyMultiCite([item], effectiveSpaceId, style);
     },
-    [effectiveScope, item, onAfterAction],
+    [effectiveSpaceId, item, onAfterAction],
   );
 
   const handleCopyInTextCitation = useCallback(
     async (style: CslStyle = 'apa-7th') => {
       onAfterAction?.();
-      await executeCopyInTextCite([item], effectiveScope, style);
+      await executeCopyInTextCite([item], effectiveSpaceId, style);
     },
-    [effectiveScope, item, onAfterAction],
+    [effectiveSpaceId, item, onAfterAction],
   );
 
   const handleCopyCitationKey = useCallback(

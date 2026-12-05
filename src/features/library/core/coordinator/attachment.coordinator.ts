@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { getItemFileUrl, isProjectScope } from '@/features/library/domain/identifiers';
+import { getItemFileUrl, isProjectSpace } from '@/features/library/domain/identifiers';
 import { classifyAttachmentDescriptor } from '@/features/library/subsystems/reader/domain/reader';
 import { triggerBrowserUrlDownload, openInNewTab } from '@/features/library/core/coordinator/citation.coordinator';
 import {
@@ -280,7 +280,7 @@ export function useAttachmentCoordinator({
       const projectParam =
         urlParams.get('projectId') ||
         (paper.projectId ? String(paper.projectId) : undefined) ||
-        (rawSpaceId && isProjectScope(rawSpaceId) ? rawSpaceId : undefined);
+        (rawSpaceId && isProjectSpace(rawSpaceId) ? rawSpaceId : undefined);
       if (projectParam && !urlParams.has('projectId')) {
         urlParams.set('projectId', projectParam);
       }

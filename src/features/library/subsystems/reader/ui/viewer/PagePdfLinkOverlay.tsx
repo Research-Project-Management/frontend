@@ -40,7 +40,7 @@ interface NormalizedLinkOverlay {
   heightPct: number;
 }
 
-export interface PagePdfLinkOverlayProps {
+interface PagePdfLinkOverlayProps {
   pdfDocument?: unknown;
   pageNum: number;
   rotation?: number;

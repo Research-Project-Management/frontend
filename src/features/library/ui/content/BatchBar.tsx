@@ -49,11 +49,11 @@ export function BatchBar({
   canEdit = true,
 }: BatchBarProps) {
   const params = useParams() as { projectId?: string };
-  const { isProject: isProjectScope, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
+  const { isProject: isProjectSpace, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
   const effectiveSpaceId =
     propsSpaceId ||
     params?.projectId ||
-    (isProjectScope && activeSpaceId ? activeSpaceId : "user");
+    (isProjectSpace && activeSpaceId ? activeSpaceId : "user");
 
   const coordinator = useLibraryBatchCoordinator({
     items,
@@ -64,7 +64,7 @@ export function BatchBar({
     canEdit,
   });
 
-  const rootLibraryName = isProjectScope
+  const rootLibraryName = isProjectSpace
     ? activeSpaceName || "Project"
     : "My Library";
 
@@ -235,7 +235,7 @@ export function BatchBar({
               isUnfiledView={isUnfiledView}
               isAllProcessingSelected={isAllProcessingSelected}
               canMoveToRootUnfiled={canMoveToRootUnfiled}
-              isProjectScope={isProjectScope}
+              isProjectSpace={isProjectSpace}
               rootLibraryName={rootLibraryName}
               targetableCollections={targetableCollections}
               allCollections={collections}

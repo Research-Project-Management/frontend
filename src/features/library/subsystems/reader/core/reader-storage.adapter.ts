@@ -10,7 +10,7 @@ import { isQuotaExceededError } from '@/shared/utils/storage-error.util';
 
 const STORAGE_DB_NAME = 'flux:library:doc_storage:v1';
 const STORAGE_STORE_NAME = 'pdf_binaries';
-export const DOC_STORAGE_LOCK_PREFIX = 'flux:doc-storage:';
+const DOC_STORAGE_LOCK_PREFIX = 'flux:doc-storage:';
 
 /**
  * Empirical Benchmarks & W3C Browser Quota Survey Constants:
@@ -26,12 +26,12 @@ export const DOC_STORAGE_LOCK_PREFIX = 'flux:doc-storage:';
  *    available quota, clamped between a 64 MB mobile floor and a 300 MB safe ceiling
  *    (strictly <= 15% of Firefox's 2 GB group limit).
  */
-export const ARXIV_MEAN_PAPER_BYTES = 3 * 1024 * 1024; // 3 MB empirical mean
+const ARXIV_MEAN_PAPER_BYTES = 3 * 1024 * 1024; // 3 MB empirical mean
 export const MIN_READER_DISK_FLOOR_BYTES = 64 * 1024 * 1024; // 64 MB (~21 papers)
 export const MAX_READER_DISK_CEILING_BYTES = 300 * 1024 * 1024; // 300 MB (~100 papers, Zotero tier)
-export const READER_ORIGIN_QUOTA_SHARE = 0.2; // 20% of origin quota allocated to Reader PDFs
+const READER_ORIGIN_QUOTA_SHARE = 0.2; // 20% of origin quota allocated to Reader PDFs
 
-export interface AdaptiveQuotaPolicy {
+interface AdaptiveQuotaPolicy {
   maxDiskBytes: number;
   maxCachedDocs: number;
   originQuotaBytes?: number;
@@ -153,7 +153,7 @@ export function isValidDocumentBinary(
   return true;
 }
 
-export interface StoredDocumentMeta {
+interface StoredDocumentMeta {
   key: string;
   sizeBytes: number;
   lastAccessedAt: number;
@@ -161,7 +161,7 @@ export interface StoredDocumentMeta {
   mimeType: string;
 }
 
-export interface StorageStats {
+interface StorageStats {
   count: number;
   totalBytes: number;
   maxBytes: number;

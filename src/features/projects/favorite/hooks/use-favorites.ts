@@ -74,24 +74,28 @@ export function useFavorites(): UseFavoritesReturn {
         e.stopPropagation();
       }
 
-      const willBeFavorite = !favoriteIds.has(id);
+      const previous = new Set(favoriteIds);
+      const willBeFavorite = !previous.has(id);
+      const next = new Set(previous);
+      if (willBeFavorite) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
 
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) {
-          next.delete(id);
-        } else {
-          next.add(id);
-        }
-        saveFavorites(next);
-        return next;
-      });
+      setFavoriteIds(next);
+      saveFavorites(next);
 
-      // Synchronize with server API
+      // Synchronize with server API and roll back on failure
       if (id) {
         toggleFavoriteMutation.mutate(
           { projectId: id, isFavorite: willBeFavorite },
-          { onError: () => {} }
+          {
+            onError: () => {
+              setFavoriteIds(previous);
+              saveFavorites(previous);
+            },
+          }
         );
       }
     },

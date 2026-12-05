@@ -106,7 +106,16 @@ export default function Quicklinks() {
                   </div>
                   <div className="flex flex-col min-w-0 flex-1 pr-6">
                     <a
-                      href={link.url}
+                      href={(() => {
+                        try {
+                          const parsed = new URL(link.url);
+                          return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+                            ? parsed.toString()
+                            : '#';
+                        } catch (_err) {
+                          return '#';
+                        }
+                      })()}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-13 font-medium text-foreground truncate transition-colors before:absolute before:inset-0 rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -133,7 +142,19 @@ export default function Quicklinks() {
                       <Pencil className="mr-2 size-3.5 text-foreground shrink-0" />
                       Edit
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => window.open(link.url, '_blank')} className="cursor-pointer text-12">
+                    <DropdownMenuItem
+                      onClick={() => {
+                        try {
+                          const parsed = new URL(link.url);
+                          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                            window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+                          }
+                        } catch (_err) {
+                          // Ignore invalid quicklink URL
+                        }
+                      }}
+                      className="cursor-pointer text-12"
+                    >
                       <ExternalLink className="mr-2 size-3.5 text-foreground shrink-0" />
                       Open in new tab
                     </DropdownMenuItem>

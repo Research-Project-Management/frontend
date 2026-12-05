@@ -72,7 +72,7 @@ export function AddMilestoneWorkItemsModal({
   const { data: allWorkItems = [], isLoading } = useQuery({
     queryKey: ['project-work-items-picker', projectId],
     queryFn: async () => {
-      const res = await apiGet<unknown>(`/api/projects/${projectId}/work-items`);
+      const res = await apiGet<unknown>(`/api/v1/projects/${projectId}/work-items`);
       return extractWorkItems(res);
     },
     enabled: open && Boolean(projectId),

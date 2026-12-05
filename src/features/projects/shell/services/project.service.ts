@@ -39,14 +39,14 @@ export const projectKeys = {
 // ── Pure HTTP API Layer ───────────────────────────────────────────────────────
 
 export const fetchProject = (projectId: string) =>
-  apiGet<ProjectDetailResponse>(`/api/projects/${projectId}`);
+  apiGet<ProjectDetailResponse>(`/api/v1/projects/${projectId}`);
 
 export const fetchUserProjects = (
   filter?: 'created' | 'shared' | 'all',
   signal?: AbortSignal,
 ) =>
   apiGet<ProjectListResponse>(
-    filter ? `/api/projects?type=${filter}` : `/api/projects`,
+    filter ? `/api/v1/projects?type=${filter}` : `/api/v1/projects`,
     { signal },
   );
 
@@ -58,56 +58,56 @@ export const fetchProjects = (
 export function createProjectApi(
   data: CreateProjectInput,
 ): Promise<ProjectDetailResponse> {
-  return apiPost<ProjectDetailResponse>(`/api/projects`, data);
+  return apiPost<ProjectDetailResponse>(`/api/v1/projects`, data);
 }
 
 export const updateProjectApi = (
   projectId: string,
   data: Partial<UpdateProjectInput>,
 ) =>
-  apiPut<ProjectDetailResponse>(`/api/projects/${projectId}`, data);
+  apiPut<ProjectDetailResponse>(`/api/v1/projects/${projectId}`, data);
 
 export const deleteProjectApi = (projectId: string) =>
-  apiDelete<{ success: boolean; message?: string }>(`/api/projects/${projectId}`);
+  apiDelete<{ success: boolean; message?: string }>(`/api/v1/projects/${projectId}`);
 
 export const archiveProjectApi = (projectId: string) =>
-  apiPatch<ProjectDetailResponse>(`/api/projects/${projectId}/archive`);
+  apiPatch<ProjectDetailResponse>(`/api/v1/projects/${projectId}/archive`);
 
 export const restoreProjectApi = (projectId: string) =>
-  apiPatch<ProjectDetailResponse>(`/api/projects/${projectId}/unarchive`);
+  apiPatch<ProjectDetailResponse>(`/api/v1/projects/${projectId}/unarchive`);
 
 export const toggleProjectFavoriteApi = (
   projectId: string,
   _isFavorite?: boolean,
 ) =>
-  apiPost<{ isFavorite: boolean }>(`/api/projects/${projectId}/favorite/toggle`);
+  apiPost<{ isFavorite: boolean }>(`/api/v1/projects/${projectId}/favorite/toggle`);
 
 export const fetchProjectMembers = (projectId: string) =>
-  apiGet<{ members: ProjectMember[] }>(`/api/projects/${projectId}/members`);
+  apiGet<{ members: ProjectMember[] }>(`/api/v1/projects/${projectId}/members`);
 
 export const addProjectMemberApi = (
   projectId: string,
   userId: string,
   role: ProjectRole | string = 'contributor',
 ) =>
-  apiPost(`/api/projects/${projectId}/members`, { userId, role });
+  apiPost(`/api/v1/projects/${projectId}/members`, { userId, role });
 
 export const updateProjectMemberRoleApi = (
   projectId: string,
   userId: string,
   role: ProjectRole | string,
 ) =>
-  apiPut(`/api/projects/${projectId}/members/${userId}`, { role });
+  apiPut(`/api/v1/projects/${projectId}/members/${userId}`, { role });
 
 export const removeProjectMemberApi = (projectId: string, userId: string) =>
-  apiDelete(`/api/projects/${projectId}/members/${userId}`);
+  apiDelete(`/api/v1/projects/${projectId}/members/${userId}`);
 
 export const transferOwnershipApi = (projectId: string, newOwnerId: string) =>
   apiPost<{
     message: string;
     previousOwner: ProjectMember;
     newOwner: ProjectMember;
-  }>(`/api/projects/${projectId}/transfer-ownership`, { newOwnerId });
+  }>(`/api/v1/projects/${projectId}/transfer-ownership`, { newOwnerId });
 
 // ── Project State API ─────────────────────────────────────────────────────────
 
@@ -192,13 +192,13 @@ export const checkProjectIdentifierApi = (identifier?: string, name?: string) =>
 // ── Trash & Permanent Delete ────────────────────────────────────────
 
 export const fetchTrashedProjects = (signal?: AbortSignal) =>
-  apiGet<ProjectListResponse>(`/api/projects/trash`, { signal });
+  apiGet<ProjectListResponse>(`/api/v1/projects/trash`, { signal });
 
 export const restoreTrashedProjectApi = (projectId: string) =>
-  apiPost<{ message: string }>(`/api/projects/${projectId}/restore`, {});
+  apiPost<{ message: string }>(`/api/v1/projects/${projectId}/restore`, {});
 
 export const permanentDeleteProjectApi = (projectId: string) =>
-  apiDelete<{ message: string }>(`/api/projects/${projectId}/permanent`);
+  apiDelete<{ message: string }>(`/api/v1/projects/${projectId}/permanent`);
 
 // ── Structured Project Service Object ─────────────────────────────────────────
 

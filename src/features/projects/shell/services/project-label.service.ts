@@ -75,7 +75,7 @@ export async function getProjectAssignedLabels(
   projectId: string,
   signal?: AbortSignal
 ): Promise<ProjectLabel[]> {
-  const result = await apiGet<ProjectLabel[]>(`/api/projects/${projectId}/project-labels`, { signal });
+  const result = await apiGet<ProjectLabel[]>(`/api/v1/projects/${projectId}/project-labels`, { signal });
   return Array.isArray(result) ? result : [];
 }
 
@@ -88,7 +88,7 @@ export async function assignLabelsToProject(
   signal?: AbortSignal
 ): Promise<ProjectLabel[]> {
   return apiPost<ProjectLabel[]>(
-    `/api/projects/${projectId}/project-labels`,
+    `/api/v1/projects/${projectId}/project-labels`,
     { labelIds },
     { signal }
   );
@@ -103,7 +103,7 @@ export async function removeLabelFromProject(
   signal?: AbortSignal
 ): Promise<ProjectLabel[]> {
   return apiDelete<ProjectLabel[]>(
-    `/api/projects/${projectId}/project-labels/${labelId}`,
+    `/api/v1/projects/${projectId}/project-labels/${labelId}`,
     { signal }
   );
 }

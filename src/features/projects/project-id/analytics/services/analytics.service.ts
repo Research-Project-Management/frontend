@@ -36,7 +36,7 @@ export const analyticsKeys = {
 export const AnalyticsService = {
   getSummary: (projectId: string, signal?: AbortSignal) =>
     apiGet<ProjectAnalyticsSummary>(
-      `/api/v1/projects/${projectId}/analytics/summary`,
+      `/api/v1/spaces/${projectId}/analytics/summary`,
       { signal },
     ),
 
@@ -47,7 +47,7 @@ export const AnalyticsService = {
     signal?: AbortSignal,
   ) =>
     apiGet<ProjectThroughputSeries>(
-      `/api/v1/projects/${projectId}/analytics/throughput`,
+      `/api/v1/spaces/${projectId}/analytics/throughput`,
       {
         params: {
           range,
@@ -63,7 +63,7 @@ export const AnalyticsService = {
     signal?: AbortSignal,
   ) =>
     apiGet<ProjectAnalyticsBreakdown>(
-      `/api/v1/projects/${projectId}/analytics/breakdown`,
+      `/api/v1/spaces/${projectId}/analytics/breakdown`,
       {
         params: milestoneId ? { milestoneId } : undefined,
         signal,
@@ -72,7 +72,7 @@ export const AnalyticsService = {
 
   getWeeklyReport: (projectId: string, days = 7, signal?: AbortSignal) =>
     apiGet<WeeklyProgressReport>(
-      `/api/v1/projects/${projectId}/analytics/report`,
+      `/api/v1/spaces/${projectId}/analytics/report`,
       { params: { days }, signal },
     ),
 };

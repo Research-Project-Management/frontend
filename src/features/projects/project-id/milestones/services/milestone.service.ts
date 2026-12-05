@@ -12,17 +12,17 @@ export const MilestoneService = {
   list: (projectId: string, status?: MilestoneStatus) => {
     const query = status ? `?status=${encodeURIComponent(status)}` : '';
     return apiGet<MilestoneListResponse>(
-      `/api/projects/${projectId}/milestones${query}`,
+      `/api/v1/spaces/${projectId}/milestones${query}`,
     );
   },
 
   getById: (projectId: string, milestoneId: string) =>
     apiGet<MilestoneDetail>(
-      `/api/projects/${projectId}/milestones/${milestoneId}`,
+      `/api/v1/spaces/${projectId}/milestones/${milestoneId}`,
     ),
 
   create: (projectId: string, input: CreateMilestoneInput) =>
-    apiPost<Milestone>(`/api/projects/${projectId}/milestones`, input),
+    apiPost<Milestone>(`/api/v1/spaces/${projectId}/milestones`, input),
 
   update: (
     projectId: string,
@@ -30,13 +30,13 @@ export const MilestoneService = {
     input: UpdateMilestoneInput,
   ) =>
     apiPatch<Milestone>(
-      `/api/projects/${projectId}/milestones/${milestoneId}`,
+      `/api/v1/spaces/${projectId}/milestones/${milestoneId}`,
       input,
     ),
 
   remove: (projectId: string, milestoneId: string) =>
     apiDelete<{ deleted: true; id: string }>(
-      `/api/projects/${projectId}/milestones/${milestoneId}`,
+      `/api/v1/spaces/${projectId}/milestones/${milestoneId}`,
     ),
 
   linkWorkItems: (
@@ -45,7 +45,7 @@ export const MilestoneService = {
     workItemIds: string[],
   ) =>
     apiPost<MilestoneDetail>(
-      `/api/projects/${projectId}/milestones/${milestoneId}/work-items`,
+      `/api/v1/spaces/${projectId}/milestones/${milestoneId}/work-items`,
       { workItemIds },
     ),
 
@@ -55,6 +55,6 @@ export const MilestoneService = {
     workItemId: string,
   ) =>
     apiDelete<MilestoneDetail>(
-      `/api/projects/${projectId}/milestones/${milestoneId}/work-items/${workItemId}`,
+      `/api/v1/spaces/${projectId}/milestones/${milestoneId}/work-items/${workItemId}`,
     ),
 };

@@ -3,10 +3,10 @@ import type { YourWorkSummaryResponse } from '../schemas/your-work.schema';
 
 /**
  * Calls backend YourWorkController.getYourWork
- * Endpoint: GET /api/analytics/your-work
+ * Endpoint: GET /api/v1/analytics/your-work
  */
 export const getYourWork = (spaceId?: string, signal?: AbortSignal): Promise<YourWorkSummaryResponse> => {
   const query = spaceId ? `?projectId=${encodeURIComponent(spaceId)}` : '';
-  return apiGet(`/api/analytics/your-work${query}`, { signal });
+  return apiGet(`/api/v1/analytics/your-work${query}`, { signal });
 };
 

@@ -31,27 +31,27 @@ export const DraftService = {
       params.forceError = filter.forceError;
     }
 
-    const res = await apiGet<DraftListResponse>('/api/work-items/drafts', { params });
+    const res = await apiGet<DraftListResponse>('/api/v1/work-items/drafts', { params });
     return res;
   },
 
   getDraft: async (id: string): Promise<WorkItemDraft> => {
-    const res = await apiGet<WorkItemDraft>(`/api/work-items/drafts/${id}`);
+    const res = await apiGet<WorkItemDraft>(`/api/v1/work-items/drafts/${id}`);
     return res;
   },
 
   createDraft: async (input: CreateDraftInput): Promise<WorkItemDraft> => {
-    const res = await apiPost<WorkItemDraft>('/api/work-items/drafts', input);
+    const res = await apiPost<WorkItemDraft>('/api/v1/work-items/drafts', input);
     return res;
   },
 
   updateDraft: async (id: string, input: UpdateDraftInput): Promise<WorkItemDraft> => {
-    const res = await apiPut<WorkItemDraft>(`/api/work-items/drafts/${id}`, input);
+    const res = await apiPut<WorkItemDraft>(`/api/v1/work-items/drafts/${id}`, input);
     return res;
   },
 
   deleteDraft: async (id: string): Promise<{ success: boolean; id: string }> => {
-    const res = await apiDelete<{ success: boolean; id: string }>(`/api/work-items/drafts/${id}`);
+    const res = await apiDelete<{ success: boolean; id: string }>(`/api/v1/work-items/drafts/${id}`);
     return res;
   },
 
@@ -60,14 +60,14 @@ export const DraftService = {
     input: PublishDraftInput,
   ): Promise<PublishDraftResponse> => {
     const res = await apiPost<PublishDraftResponse>(
-      `/api/work-items/drafts/${id}/publish`,
+      `/api/v1/work-items/drafts/${id}/publish`,
       input,
     );
     return res;
   },
 
   duplicateDraft: async (id: string): Promise<WorkItemDraft> => {
-    const res = await apiPost<WorkItemDraft>(`/api/work-items/drafts/${id}/duplicate`, {});
+    const res = await apiPost<WorkItemDraft>(`/api/v1/work-items/drafts/${id}/duplicate`, {});
     return res;
   },
 };

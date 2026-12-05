@@ -207,8 +207,34 @@ export async function flushOfflineMutations(
         }
       });
       flushed += 1;
-    } catch (_err) {
-      // Stop replay on first network failure; will retry on next online event
+    } catch (err: unknown) {
+      const status =
+        err && typeof err === 'object'
+          ? ((err as { status?: number; response?: { status?: number } }).status ??
+            (err as { response?: { status?: number } }).response?.status)
+          : undefined;
+      const isPermanentClientError =
+        typeof status === 'number' &&
+        status >= 400 &&
+        status < 500 &&
+        status !== 408 &&
+        status !== 429;
+      if (isPermanentClientError) {
+        // Drop permanent 4xx poison-pill mutation so it does not block subsequent queued writes
+        await new Promise<void>((resolve) => {
+          try {
+            const tx = db.transaction(MUTATION_STORE_NAME, 'readwrite');
+            tx.objectStore(MUTATION_STORE_NAME).delete(item.id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_delErr) {
+            // Non-fatal delete error
+            resolve();
+          }
+        });
+        continue;
+      }
+      // Stop replay on transient network/5xx failure; will retry on next online event
       break;
     }
   }

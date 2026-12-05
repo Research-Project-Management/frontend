@@ -66,7 +66,7 @@ export function fetchWebProjectBootstrap(
   options?: { refresh?: boolean; signal?: AbortSignal },
 ): Promise<BffEnvelope<WebProjectBootstrapData>> {
   return apiGet<BffEnvelope<WebProjectBootstrapData>>(
-    `/api/v1/bff/web/projects/${encodeURIComponent(projectId)}/bootstrap`,
+    `/api/v1/bff/web/spaces/${encodeURIComponent(projectId)}/bootstrap`,
     {
       params: options?.refresh ? { refresh: 'true' } : undefined,
       signal: options?.signal,

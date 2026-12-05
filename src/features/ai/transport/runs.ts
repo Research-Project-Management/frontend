@@ -42,7 +42,7 @@ export async function startThreadRun(
     space_id: string;
     trace_id: string;
     status: string;
-  }>(`/api/ai/chat/${encodeURIComponent(chatId)}/runs`, body, {
+  }>(`/api/v1/ai/chat/${encodeURIComponent(chatId)}/runs`, body, {
     headers: { 'Idempotency-Key': key },
     signal: opts?.signal,
   });
@@ -61,7 +61,7 @@ export async function resumeThreadRun(
     space_id: string;
     trace_id: string;
     status: string;
-  }>(`/api/ai/chat/${encodeURIComponent(chatId)}/runs/resume`, body, {
+  }>(`/api/v1/ai/chat/${encodeURIComponent(chatId)}/runs/resume`, body, {
     headers: { 'Idempotency-Key': key },
     signal: opts?.signal,
   });

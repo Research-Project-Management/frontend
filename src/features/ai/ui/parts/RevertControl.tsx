@@ -3,7 +3,7 @@
 import React, { useContext, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import {
-  CheckCircle2,
+  Check,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -169,8 +169,8 @@ export function RevertControl({ widget }: { widget: RevertibleTurnWidget }) {
     const count = revertedTotal || widget.data.count || 1;
     return (
       <div className="inline-flex items-center gap-1.5 py-0.5 text-12 text-muted-foreground">
-        <CheckCircle2
-          className="size-3.5 text-success shrink-0"
+        <Check
+          className="size-3.5 text-muted-foreground shrink-0"
           aria-hidden="true"
         />
         <span>

@@ -2,9 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
   Check,
-  CheckCircle2,
   ChevronRight,
   Copy,
   Loader2,
@@ -131,15 +129,15 @@ export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
             className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0"
             aria-label="Executing"
           />
-        ) : part.status === 'error' ? (
-          <AlertCircle
-            className="size-3.5 text-destructive shrink-0"
-            aria-label="Failed"
-          />
         ) : (
           <Icon
-            className="size-3.5 text-muted-foreground shrink-0"
-            aria-label="Completed"
+            className={cn(
+              'size-3.5 shrink-0',
+              part.status === 'error'
+                ? 'text-destructive/80'
+                : 'text-muted-foreground',
+            )}
+            aria-label={part.status === 'error' ? 'Failed' : 'Completed'}
           />
         )}
 
@@ -216,9 +214,9 @@ export function ToolPart({ part, compactSubItem = false }: ToolPartProps) {
       </div>
 
       {part.error && (
-        <div className="mt-1 ml-5 text-12 text-destructive bg-card border border-destructive/25 rounded-md px-2.5 py-1.5 break-words">
+        <p className="mt-0.5 ml-5 text-11 text-destructive break-words leading-snug">
           {part.error}
-        </div>
+        </p>
       )}
 
       {open && hasInspectorData && <ToolInspectorPanel parts={[part]} />}
@@ -392,11 +390,7 @@ export function ToolTraceGroup({
       >
         {runningTool ? (
           <Loader2 className="size-3.5 text-muted-foreground animate-spin motion-reduce:animate-none shrink-0" />
-        ) : hasErrors ? (
-          <AlertCircle className="size-3.5 text-destructive shrink-0" />
-        ) : (
-          <CheckCircle2 className="size-3.5 text-success shrink-0" />
-        )}
+        ) : null}
 
         <span className="font-medium text-foreground/90 shrink-0 tabular-nums">
           {runningTool ? (

@@ -5,7 +5,7 @@ import {
   buildCollectionTree,
   type TreeNode,
 } from '@/features/library/domain/collection-tree';
-import { isProjectScope } from '@/features/library/domain/identifiers';
+import { isProjectSpace } from '@/features/library/domain/identifiers';
 import { ItemsService } from '@/features/library/sdk/clients/items.client';
 import { useItems } from '@/features/library/sdk/queries/catalog.queries';
 import { useCollections } from '@/features/library/sdk/queries/collections.queries';
@@ -235,7 +235,7 @@ export function useLibraryContextItems({
   filter = 'all',
   enabled = true,
 }: UseLibraryContextItemsOptions) {
-  const libraryScope = spaceId && isProjectScope(spaceId) ? spaceId : 'user';
+  const libraryScope = spaceId && isProjectSpace(spaceId) ? spaceId : 'user';
 
   const { collections } = useCollections({
     spaceId: libraryScope,

@@ -394,14 +394,14 @@ function EditorPatchesCard({
                     )}
                   </div>
 
-                  {onReviewEditorPatch && (
+                  {onReviewEditorPatch && patches.length > 1 && (
                     <button
                       type="button"
                       onClick={() => onReviewEditorPatch(patch)}
                       className="inline-flex items-center rounded border border-border bg-background px-2 py-0.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                       title="Review diff in Code Editor"
                     >
-                      <span>Review Diff</span>
+                      <span>Review</span>
                     </button>
                   )}
                 </div>

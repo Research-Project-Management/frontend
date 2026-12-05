@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
-import { pagesService } from '@/features/editor/sdk/pages.service';
-import { getActiveYjsProvider } from '@/features/editor/sdk/realtime';
+import { pagesService } from '@/features/editor/core/sdk';
+import { getActiveYjsProvider } from '@/features/editor/core/collaboration/realtime.facade';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import {

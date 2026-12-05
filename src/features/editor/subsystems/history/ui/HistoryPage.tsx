@@ -17,7 +17,7 @@ import { RotateCcw, Loader2, ArrowLeft, Download, Files, History } from 'lucide-
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
 import {
   buildPageScopeHref,

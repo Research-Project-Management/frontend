@@ -15,7 +15,7 @@
 
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { extractDocumentContentString, type Page, type PageFile } from '@/features/editor/domain/types/core.types';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 import {

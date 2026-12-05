@@ -20,7 +20,7 @@ import {
   type TemplateCategory,
   type TemplateFileItem,
   type TemplateSummary,
-} from '@/features/editor/sdk/pages/templates.client';
+} from '@/features/editor/core/sdk';
 
 export type GalleryCategoryFilter = 'all' | TemplateCategory;
 

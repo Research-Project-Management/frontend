@@ -12,7 +12,7 @@ import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Loader2 } from 'lucide-react';
 import { usePageStore } from '@/features/editor/core';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { usePageComments } from '../../hooks/useComments';
 import {
   usePageSuggestions,

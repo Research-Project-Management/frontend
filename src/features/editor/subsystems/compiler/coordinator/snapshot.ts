@@ -13,7 +13,7 @@ import {
 import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { documentFacade } from '@/features/editor/core/coordinator/document.facade';
-import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
+import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics';
 import {
   assembleCompilationSnapshot,
   type ProjectCompilationSnapshot,
@@ -31,7 +31,7 @@ import {
   type Page,
   type PageFile,
 } from '@/features/editor/domain/types/core.types';
-import { useCompileStore } from '../store/compiler.store';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 
 const EM_EN_DASH_REGEX = /[\u2014\u2013]/g;
 const BOX_WARNING_MSG_REGEX = /^(Overfull|Underfull)\s*\\[hv]box/i;

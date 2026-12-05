@@ -11,7 +11,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { filesQuery, pageKeys } from '@/features/editor/core/queries/document.queries';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import {
   getEditorEngineForFile,
   sessionCoordinator,
@@ -19,7 +19,7 @@ import {
 } from '@/features/editor/core';
 import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import { replaceSingleMatchAtLineOffset } from '@/features/editor/domain/search/matched-hit-snippet';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';

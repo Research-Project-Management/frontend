@@ -20,10 +20,10 @@ import {
 import { appendBibEntryToSource } from '@/features/editor/domain/latex/bib-parser';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { formatItemToBibtex } from '@/features/editor/subsystems/citation';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import type { Item } from '@/features/library/types/core.types';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import {
   invalidateFileTreeQueries,
   pageKeys,

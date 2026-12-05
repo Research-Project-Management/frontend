@@ -126,13 +126,11 @@ export function resolveProjectImageAssetUrl(latexPath: string): string | null {
       pageState.spaceId ||
       pageState.projectId ||
       pageState.rootPageId ||
-      pageState.parentPageId ||
       '';
     const fileId = bestItem.fileId || bestItem.id;
     if (!projectOrSpaceId || !fileId) return null;
 
-    const pageId =
-      bestItem.pageId || pageState.rootPageId || pageState.parentPageId || undefined;
+    const pageId = bestItem.pageId || pageState.rootPageId || undefined;
     const streamUrl = filestore.getStreamUrl(projectOrSpaceId, fileId, pageId);
     return resolveFileUrl(streamUrl) || null;
   } catch (_err) {

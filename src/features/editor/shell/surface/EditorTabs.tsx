@@ -44,7 +44,7 @@ import {
   computeEditorTabDisplayLabels,
   type EditorTabDisplayLabel,
 } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 
 interface TabItemProps {
   tab: EditorTab;

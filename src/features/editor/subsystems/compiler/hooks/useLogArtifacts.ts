@@ -4,8 +4,8 @@ import { logger } from '@/shared/lib/logger';
 import {
   fetchArtifactBlob,
   listAuxFiles,
-} from '@/features/editor/sdk/pages.service';
-import type { AuxFileItem } from '@/features/editor/sdk/pages/types';
+} from '@/features/editor/core/sdk';
+import type { AuxFileItem } from '@/features/editor/core/sdk';
 import type { CompileReport } from '@/features/editor/domain/types/compiler.types';
 
 export interface UseLogArtifactsParams {

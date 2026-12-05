@@ -93,9 +93,8 @@ function getActiveScopeTabs(): WorkspaceTab[] {
   const pageState = usePageStore.getState();
   const scopeKeys = [
     pageState.rootPageId,
-    pageState.parentPageId,
-    pageState.projectId,
     pageState.spaceId,
+    pageState.projectId,
   ].filter((k): k is string => Boolean(k));
 
   if (scopeKeys.length === 0) {

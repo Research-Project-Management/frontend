@@ -17,7 +17,7 @@ import {
 import {
   useCompileStore,
   selectFilteredCompileDiagnostics,
-} from '../store/compiler.store';
+} from '@/features/editor/core/store/compile.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
@@ -25,7 +25,7 @@ import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { suggestLatexFix } from '@/features/editor/sdk/pages.service';
+import { suggestLatexFix } from '@/features/editor/core/sdk';
 import { useLogArtifacts } from './useLogArtifacts';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import type {

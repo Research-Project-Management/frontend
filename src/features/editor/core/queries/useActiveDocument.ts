@@ -137,7 +137,7 @@ export function useActiveDocument() {
     projectDocs[0]?.id ||
     '';
 
-  const storeRootPageId = usePageStore((s) => s.rootPageId || s.parentPageId);
+  const storeRootPageId = usePageStore((s) => s.rootPageId);
   const isStoreScopedToCurrentPage = Boolean(pageId && storeRootPageId === pageId);
   const storeActiveFilePage = usePageStore((s) => s.activeFilePage);
   const storeActiveFileId = storeActiveFilePage?.id ?? null;
@@ -372,9 +372,8 @@ export function useActiveDocument() {
   const setActiveDocId = usePageStore((s) => s.setActiveDocId);
   const setRootPageId = usePageStore((s) => s.setRootPageId);
   const setMainDocument = usePageStore((s) => s.setMainDocument);
-  const setSpaceId = usePageStore((s) => s.setSpaceId);
-  const setProjectId = usePageStore((s) => s.setProjectId);
-  const activePageId = usePageStore((s) => s.activePageId);
+  const setHierarchy = usePageStore((s) => s.setHierarchy);
+  const activePageId = usePageStore((s) => s.activeDocId);
 
   const openTab = useWorkspaceStore((s) => s.openTab);
   const setActive = useWorkspaceStore((s) => s.setActiveTab);
@@ -383,10 +382,14 @@ export function useActiveDocument() {
 
   useEffect(() => {
     const resolvedSpaceId = bootstrapData?.workspace?.spaceId || effectiveProjectId || '';
-    if (resolvedSpaceId) setSpaceId(resolvedSpaceId);
-    if (effectiveProjectId) setProjectId(effectiveProjectId);
     const canonicalPageId = bootstrapData?.workspace?.pageId || pageId;
-    if (canonicalPageId) setRootPageId(canonicalPageId);
+    if (resolvedSpaceId || effectiveProjectId || canonicalPageId) {
+      setHierarchy({
+        ...(resolvedSpaceId ? { spaceId: resolvedSpaceId } : {}),
+        ...(effectiveProjectId ? { projectId: effectiveProjectId } : {}),
+        ...(canonicalPageId ? { rootPageId: canonicalPageId } : {}),
+      });
+    }
     if (bootstrapData?.workspace) {
       const ws = bootstrapData.workspace;
       const normalizedWsMain = normalizeVirtualPath(ws.mainFilePath || '') || null;
@@ -410,8 +413,7 @@ export function useActiveDocument() {
     bootstrapData?.workspace,
     parentPage,
     mainId,
-    setSpaceId,
-    setProjectId,
+    setHierarchy,
     setRootPageId,
     setMainDocument,
   ]);

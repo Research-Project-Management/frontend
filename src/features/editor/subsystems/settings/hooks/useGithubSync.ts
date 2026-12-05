@@ -20,7 +20,7 @@ import {
   usePageStore,
 } from '@/features/editor/core';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { flushYjsProviders } from '@/features/editor/sdk/realtime';
+import { flushYjsProviders } from '@/features/editor/core/collaboration/realtime.facade';
 import {
   getWorkspaceEpoch,
   isWorkspaceEpochCurrent,

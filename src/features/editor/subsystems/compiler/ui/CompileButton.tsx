@@ -22,7 +22,7 @@ import {
   DropdownMenuSeparator,
 } from '@/shared/components/ui/dropdown-menu';
 import { cn } from '@/shared/lib/utils';
-import { useCompileStore } from '../store/compiler.store';
+import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { useSettingsStore } from '@/features/editor/core';
 import { compilerCoordinator } from '../coordinator/compiler.coordinator';
 

@@ -4,7 +4,7 @@
  * LaTeX document outline parser and backend DTO mapper for FileOutlineSection.
  */
 
-import type { LatexOutlineEntryDto } from '@/features/editor/sdk/pages/types';
+import type { LatexOutlineEntryDto } from '@/features/editor/core/sdk';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
 
 export interface OutlineEntry {

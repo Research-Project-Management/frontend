@@ -21,7 +21,7 @@ import {
   downloadAuxFileUrl,
   downloadAllArtifactsZipUrl,
   fetchArtifactBlob,
-} from '@/features/editor/sdk/pages.service';
+} from '@/features/editor/core/sdk';
 import { aiCoordinator } from '@/features/editor/subsystems/ai';
 import { usePageStore, workspaceCoordinator, editorCommandBus } from '@/features/editor/core';
 import { DEFAULT_MAIN_FILE } from '@/features/editor/domain/constants/editor.constants';

@@ -150,13 +150,13 @@ export class DetachedPreviewBridge {
   public resolveActiveTargetId(): string | null {
     const pageStore = usePageStore.getState();
     const scope = resolveEditorScopeFromState(pageStore);
-    return pageStore.parentPageId || scope.rootPageId || scope.effectiveScopeId || null;
+    return pageStore.rootPageId || scope.rootPageId || scope.effectiveScopeId || null;
   }
 
   private computeScopePairKey(): string {
     const s = usePageStore.getState();
-    const proj = s.projectId || s.spaceId || '';
-    const page = s.parentPageId || s.rootPageId || s.currentPage?.id || '';
+    const proj = s.spaceId || s.projectId || '';
+    const page = s.rootPageId || s.currentPage?.id || '';
     return `${proj}::${page}`;
   }
 
@@ -389,7 +389,7 @@ export class DetachedPreviewBridge {
           projectId: cmd.projectId || routeProjectMatch,
           pageId: routePageMatch,
         });
-        const pageId = pageStore.parentPageId || scope.rootPageId || routePageMatch || null;
+        const pageId = pageStore.rootPageId || scope.rootPageId || routePageMatch || null;
         const projectId = scope.projectId || null;
         const isPersonal = scope.spaceKind === 'personal';
         if (!this.isCustomChannel) {
@@ -454,4 +454,108 @@ export class DetachedPreviewBridge {
     this.isCustomChannel = false;
     this.currentChannelName = null;
   }
+}
+
+export interface DetachedPreviewWindowHandlers {
+  onCompilerStateSync: (payload: {
+    pdfUrl?: string;
+    compileStatus?: 'idle' | 'compiling' | 'success' | 'error';
+    logs?: string;
+    lastCompiledAt?: string | number | Date;
+    synctexMap?: unknown;
+  }) => void;
+  onAttachRequested?: () => void;
+}
+
+/**
+ * Connects a popped-out PDF preview window to the main editor's BroadcastChannel.
+ * Centralizes all detached-preview BroadcastChannel protocol handling in one file.
+ */
+export function connectDetachedPreviewWindow(
+  targetId: string,
+  handlers: DetachedPreviewWindowHandlers,
+): () => void {
+  if (typeof window === 'undefined' || !('BroadcastChannel' in window)) {
+    return () => {};
+  }
+
+  const channelName = getSyncTexChannelName(targetId);
+  let channel: BroadcastChannel | null = null;
+  try {
+    channel = new BroadcastChannel(channelName);
+    channel.onmessage = (event) => {
+      const msgTarget = (event.data as { targetId?: unknown } | undefined)?.targetId;
+      if (
+        typeof msgTarget === 'string' &&
+        msgTarget.length > 0 &&
+        targetId &&
+        msgTarget !== targetId
+      ) {
+        return;
+      }
+      const { type, payload } = event.data || {};
+      if (type === 'preview:attached') {
+        handlers.onAttachRequested?.();
+      } else if (type === 'synctex:forward' && payload?.line) {
+        editorCommandBus.dispatch({
+          type: 'synctex:forward',
+          line: payload.line,
+          column: payload.column,
+          filePath: payload.filePath,
+          fileId: payload.fileId,
+        });
+      } else if (type === 'viewer:jump-to-line' && payload?.line) {
+        editorCommandBus.dispatch({
+          type: 'viewer:jump-to-line',
+          line: payload.line,
+        });
+      } else if (type === 'viewer:goto-page' && payload?.page) {
+        editorCommandBus.dispatch({
+          type: 'viewer:goto-page',
+          page: payload.page,
+        });
+      } else if (type === 'sync:editor-scrolled' && payload?.line) {
+        editorCommandBus.dispatch({
+          type: 'sync:editor-scrolled',
+          line: payload.line,
+          totalLines: payload.totalLines,
+          fraction: payload.fraction,
+        });
+      } else if ((type === 'compiler:sync-state' || type === 'compiler:result') && payload) {
+        handlers.onCompilerStateSync(payload);
+      }
+    };
+
+    channel.postMessage({ type: 'preview:ready', ...(targetId ? { targetId } : {}) });
+  } catch (err) {
+    logger.warn('[DetachedPreview] BroadcastChannel failed to initialize', { error: err });
+  }
+
+  const unsubScroll = editorCommandBus.subscribe('editor:scroll-to-line', (cmd) => {
+    channel?.postMessage({
+      type: 'editor:scroll-to-line',
+      ...(targetId ? { targetId } : {}),
+      payload: { line: cmd.line, smooth: cmd.smooth },
+    });
+  });
+
+  const notifyClosed = () => {
+    try {
+      channel?.postMessage({ type: 'preview:window-closed', ...(targetId ? { targetId } : {}) });
+    } catch {
+      // Channel may already be closed
+    }
+  };
+  window.addEventListener('beforeunload', notifyClosed);
+
+  return () => {
+    unsubScroll();
+    window.removeEventListener('beforeunload', notifyClosed);
+    notifyClosed();
+    try {
+      channel?.close();
+    } catch {
+      // Ignore close errors
+    }
+  };
 }

@@ -27,7 +27,7 @@ import {
 } from '@/features/editor/domain/latex/bib-parser';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
-import { pagesService, type BibMutationResponse } from '@/features/editor/sdk/pages.service';
+import { pagesService, type BibMutationResponse } from '@/features/editor/core/sdk';
 import {
   documentFacade,
   editorCommandBus,

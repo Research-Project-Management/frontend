@@ -1,7 +1,16 @@
 'use client';
 
-import React, { memo, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  HelpCircle,
+  Loader2,
+  X,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import type {
@@ -76,6 +85,8 @@ export const ClarificationCard = memo(function ClarificationCard({
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedById, setSelectedById] = useState<Record<string, string[]>>({});
   const [customById, setCustomById] = useState<Record<string, string>>({});
+  const [collapsed, setCollapsed] = useState(false);
+  const customInputRef = useRef<HTMLInputElement | null>(null);
 
   const isPending = status === 'pending';
   const isSubmitting = status === 'submitting';
@@ -115,7 +126,13 @@ export const ClarificationCard = memo(function ClarificationCard({
           : [...current, label];
         return { ...prev, [q.id]: next };
       }
-      return { ...prev, [q.id]: current.includes(label) ? [] : [label] };
+      const next = current.includes(label) ? [] : [label];
+      if (next.length > 0) {
+        setCustomById((prevCustom) =>
+          prevCustom[q.id] ? { ...prevCustom, [q.id]: '' } : prevCustom,
+        );
+      }
+      return { ...prev, [q.id]: next };
     });
   };
 
@@ -163,6 +180,46 @@ export const ClarificationCard = memo(function ClarificationCard({
   const primaryDisabled =
     isSubmitting || (isLastStep ? !hasAnyAnswer : !hasCurrentAnswer);
 
+  useEffect(() => {
+    if (!canAct || isSubmitting || collapsed) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCollapsed(true);
+        return;
+      }
+      if (isTyping) return;
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (!primaryDisabled) {
+          e.preventDefault();
+          handleSubmit();
+        }
+        return;
+      }
+      if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key);
+        if (idx >= 1 && idx <= options.length) {
+          e.preventDefault();
+          const opt = options[idx - 1];
+          if (opt) toggleOption(currentQuestion, opt.label);
+        } else if (idx === otherIndex && options.length > 0) {
+          e.preventDefault();
+          customInputRef.current?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
   return (
     <div
       role="region"
@@ -171,45 +228,52 @@ export const ClarificationCard = memo(function ClarificationCard({
     >
       <div className={cn(compact ? 'px-3 py-2.5 space-y-2.5' : 'px-4 py-3.5 space-y-3')}>
         <div className="flex items-start justify-between gap-3">
-          <p
-            className={cn(
-              'min-w-0 font-semibold text-foreground leading-snug',
-              compact ? 'text-13' : 'text-14',
-            )}
-          >
-            {currentQuestion.question}
-          </p>
+          <div className="flex items-start gap-2 min-w-0">
+            <HelpCircle
+              className="size-4 text-muted-foreground shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <p
+              className={cn(
+                'min-w-0 font-semibold text-foreground leading-snug',
+                compact ? 'text-13' : 'text-14',
+              )}
+            >
+              {currentQuestion.question}
+            </p>
+          </div>
 
-          {totalSteps > 1 && (
-            <div className="flex items-center gap-1 text-11 text-muted-foreground shrink-0 pt-0.5">
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'Expand question' : 'Collapse question'}
+              className="size-6 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {collapsed ? (
+                <ChevronUp className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            {canAct && (
               <button
                 type="button"
-                disabled={safeStep === 0 || isSubmitting}
-                onClick={() => setStepIndex((idx) => Math.max(0, idx - 1))}
-                aria-label="Previous question"
-                className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                disabled={isSubmitting}
+                onClick={handleSkip}
+                aria-label="Skip clarification"
+                className="size-6 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <ChevronLeft className="size-3.5" aria-hidden="true" />
+                <X className="size-3.5" aria-hidden="true" />
               </button>
-              <span className="font-mono tabular-nums px-0.5">
-                {safeStep + 1} / {totalSteps}
-              </span>
-              <button
-                type="button"
-                disabled={isLastStep || isSubmitting}
-                onClick={() =>
-                  setStepIndex((idx) => Math.min(totalSteps - 1, idx + 1))
-                }
-                aria-label="Next question"
-                className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        <div className="space-y-1">
+        {!collapsed && (
+          <div className="space-y-1">
           {options.map((opt, optIdx) => {
             const active = chosen.includes(opt.label);
             const { isRecommended, cleanLabel, cleanDescription } =
@@ -279,16 +343,25 @@ export const ClarificationCard = memo(function ClarificationCard({
                 </span>
               )}
               <input
+                ref={customInputRef}
                 type="text"
                 aria-label={`Custom answer for ${currentQuestion.question}`}
                 value={customVal}
                 disabled={isSubmitting}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const val = e.target.value;
                   setCustomById((prev) => ({
                     ...prev,
-                    [currentQuestion.id]: e.target.value,
-                  }))
-                }
+                    [currentQuestion.id]: val,
+                  }));
+                  if (!currentQuestion.multiSelect && val.trim()) {
+                    setSelectedById((prev) =>
+                      prev[currentQuestion.id]?.length
+                        ? { ...prev, [currentQuestion.id]: [] }
+                        : prev,
+                    );
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -296,25 +369,59 @@ export const ClarificationCard = memo(function ClarificationCard({
                   }
                 }}
                 placeholder={
-                  options.length > 0 ? 'Something else…' : 'Type your answer…'
+                  options.length > 0
+                    ? 'Other (write your answer)'
+                    : 'Type your answer…'
                 }
                 className="w-full h-7 bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none"
               />
             </div>
           )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {canAct && (
+      {canAct && !collapsed && (
         <div
           className={cn(
             'flex items-center justify-between gap-2 bg-background',
             compact ? 'px-3 pb-2.5 pt-0.5' : 'px-4 pb-3 pt-0.5',
           )}
         >
-          <span className="text-11 text-muted-foreground">
-            {currentQuestion.multiSelect ? 'Select one or more' : ''}
-          </span>
+          <div className="flex items-center gap-2">
+            {totalSteps > 1 && (
+              <div className="flex items-center gap-1 text-11 text-muted-foreground">
+                <button
+                  type="button"
+                  disabled={safeStep === 0 || isSubmitting}
+                  onClick={() => setStepIndex((idx) => Math.max(0, idx - 1))}
+                  aria-label="Previous question"
+                  className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                </button>
+                <span className="font-mono tabular-nums px-0.5">
+                  {safeStep + 1} / {totalSteps}
+                </span>
+                <button
+                  type="button"
+                  disabled={isLastStep || isSubmitting}
+                  onClick={() =>
+                    setStepIndex((idx) => Math.min(totalSteps - 1, idx + 1))
+                  }
+                  aria-label="Next question"
+                  className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            {currentQuestion.multiSelect && (
+              <span className="text-11 text-muted-foreground">
+                Select one or more
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2">
             <Button
@@ -337,7 +444,7 @@ export const ClarificationCard = memo(function ClarificationCard({
               {isSubmitting && (
                 <Loader2 className="size-3.5 mr-1.5 animate-spin motion-reduce:animate-none" />
               )}
-              {isLastStep ? 'Submit' : 'Next'}
+              {isLastStep ? 'Submit' : 'Continue'}
             </Button>
           </div>
         </div>

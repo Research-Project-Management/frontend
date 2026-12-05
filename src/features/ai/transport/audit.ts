@@ -42,7 +42,7 @@ export async function getTraceAudit(
       error?: string | null;
       ts: number;
     }>
-  >(`/api/ai/traces/${encodeURIComponent(traceId)}/audit${qs}`);
+  >(`/api/v1/ai/traces/${encodeURIComponent(traceId)}/audit${qs}`);
 
   return (Array.isArray(rows) ? rows : []).map((r) => ({
     traceId: r.trace_id,

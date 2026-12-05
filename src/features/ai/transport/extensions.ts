@@ -21,7 +21,7 @@ export interface SkillInfo {
 }
 
 export async function listCommands(): Promise<SlashCommandInfo[]> {
-  const res = await apiGet<{ commands?: SlashCommandInfo[] }>('/api/ai/commands');
+  const res = await apiGet<{ commands?: SlashCommandInfo[] }>('/api/v1/ai/commands');
   return Array.isArray(res.commands) ? res.commands : [];
 }
 
@@ -34,7 +34,7 @@ export async function listPresets(): Promise<AgentPresetInfo[]> {
       description: string;
       preferred_model?: string | null;
     }>;
-  }>('/api/ai/presets');
+  }>('/api/v1/ai/presets');
   return (res.presets ?? []).map((p) => ({
     id: p.id,
     version: p.version,
@@ -55,7 +55,7 @@ export async function listSkills(): Promise<{
       user_invocable: boolean;
     }>;
     digest?: string;
-  }>('/api/ai/skills');
+  }>('/api/v1/ai/skills');
   return {
     skills: (res.skills ?? []).map((s) => ({
       name: s.name,

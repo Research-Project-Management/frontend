@@ -241,11 +241,11 @@ export class FluxHttpTransport implements AiTransportPort {
       ...(attachments && attachments.length > 0 ? { attachments } : {}),
     }));
 
-    let endpoint = '/api/ai/chat';
+    let endpoint = '/api/v1/ai/chat';
     if (context.mode === 'editor') {
-      endpoint = '/api/ai/editor-chat';
+      endpoint = '/api/v1/ai/editor-chat';
     } else if (context.mode === 'paper' && context.paper?.paperId) {
-      endpoint = `/api/ai/papers/${encodeURIComponent(context.paper.paperId)}/chat`;
+      endpoint = `/api/v1/ai/papers/${encodeURIComponent(context.paper.paperId)}/chat`;
     }
 
     const ed = context.editor;
@@ -362,7 +362,7 @@ export class FluxHttpTransport implements AiTransportPort {
         ? selectedModelId
         : undefined;
     const response = await apiRawFetch(
-      '/api/ai/chat/resume',
+      '/api/v1/ai/chat/resume',
       'POST',
       {
         chatId: request.chatId,
@@ -411,7 +411,7 @@ export class FluxHttpTransport implements AiTransportPort {
       ? `?spaceId=${encodeURIComponent(cleanSpaceId)}`
       : '';
     try {
-      await apiPost(`/api/ai/chat/${encodeURIComponent(chatId)}/cancel${qs}`, {});
+      await apiPost(`/api/v1/ai/chat/${encodeURIComponent(chatId)}/cancel${qs}`, {});
     } catch (err) {
       logger.debug('[FluxHttpTransport] Cooperative cancel failed', {
         chatId,
@@ -441,7 +441,7 @@ export class FluxHttpTransport implements AiTransportPort {
       ? `?spaceId=${encodeURIComponent(cleanSpaceId)}`
       : '';
     return apiPost(
-      `/api/ai/turns/${encodeURIComponent(traceId)}/revert${qs}`,
+      `/api/v1/ai/turns/${encodeURIComponent(traceId)}/revert${qs}`,
       entityIds?.length ? { entityIds } : {},
     );
   }
@@ -469,7 +469,7 @@ export class FluxHttpTransport implements AiTransportPort {
     if (limit !== undefined) params.set('limit', String(limit));
     const qs = params.toString() ? `?${params.toString()}` : '';
     return apiGet(
-      `/api/ai/chat/${encodeURIComponent(chatId)}/checkpoints${qs}`,
+      `/api/v1/ai/chat/${encodeURIComponent(chatId)}/checkpoints${qs}`,
     );
   }
 
@@ -498,7 +498,7 @@ export class FluxHttpTransport implements AiTransportPort {
       ? `?spaceId=${encodeURIComponent(cleanSpaceId)}`
       : '';
     return apiPost(
-      `/api/ai/chat/${encodeURIComponent(chatId)}/rewind${qs}`,
+      `/api/v1/ai/chat/${encodeURIComponent(chatId)}/rewind${qs}`,
       {
         checkpointId,
         ...(revertTraceIds?.length ? { revertTraceIds } : {}),
@@ -519,7 +519,7 @@ export class FluxHttpTransport implements AiTransportPort {
       status: 'empty' | 'idle' | 'running' | 'interrupted';
       active_run_id?: string | null;
       last_seq?: number;
-    }>(`/api/ai/chat/${encodeURIComponent(chatId)}/state${qs}`);
+    }>(`/api/v1/ai/chat/${encodeURIComponent(chatId)}/state${qs}`);
     return {
       chatId: raw.chat_id,
       spaceId: raw.space_id,
@@ -543,7 +543,7 @@ export class FluxHttpTransport implements AiTransportPort {
       headers['Last-Event-ID'] = String(request.afterSeq);
     }
     const res = await apiRawFetch(
-      `/api/ai/chat/${encodeURIComponent(request.chatId)}/events${qs}`,
+      `/api/v1/ai/chat/${encodeURIComponent(request.chatId)}/events${qs}`,
       'GET',
       undefined,
       { headers, signal: request.signal },
@@ -570,7 +570,7 @@ export class FluxHttpTransport implements AiTransportPort {
   }
 
   async listModels(): Promise<AiModelInfo[]> {
-    const res = await apiGet<{ models?: AiModelInfo[] }>('/api/ai/models');
+    const res = await apiGet<{ models?: AiModelInfo[] }>('/api/v1/ai/models');
     const models = Array.isArray(res.models) ? res.models : [];
     if (models.length > 0) {
       const current = getStoredModelId();

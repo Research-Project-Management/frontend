@@ -18,7 +18,7 @@ export async function listSpaceMemory(
   const res = await apiGet<{
     space_id: string;
     entries: Array<{ key: string; value: string; updated_at?: string }>;
-  }>(`/api/ai/memory${spaceQuery(spaceId)}`);
+  }>(`/api/v1/ai/memory${spaceQuery(spaceId)}`);
   return (res.entries ?? []).map((e) => ({
     key: e.key,
     value: e.value,
@@ -32,7 +32,7 @@ export async function upsertSpaceMemory(
   spaceId?: string | null,
 ): Promise<SpaceMemoryEntry> {
   const res = await apiPut<{ key: string; value: string; updated_at?: string }>(
-    `/api/ai/memory/${encodeURIComponent(key)}${spaceQuery(spaceId)}`,
+    `/api/v1/ai/memory/${encodeURIComponent(key)}${spaceQuery(spaceId)}`,
     { value },
   );
   return {
@@ -47,7 +47,7 @@ export async function deleteSpaceMemory(
   spaceId?: string | null,
 ): Promise<{ deleted: boolean; key: string }> {
   return apiDelete<{ deleted: boolean; key: string }>(
-    `/api/ai/memory/keys/${encodeURIComponent(key)}${spaceQuery(spaceId)}`,
+    `/api/v1/ai/memory/keys/${encodeURIComponent(key)}${spaceQuery(spaceId)}`,
   );
 }
 
@@ -55,7 +55,7 @@ export async function clearSpaceMemory(
   spaceId?: string | null,
 ): Promise<{ deletedCount: number }> {
   const res = await apiDelete<{ deleted_count: number }>(
-    `/api/ai/memory/keys${spaceQuery(spaceId)}`,
+    `/api/v1/ai/memory/keys${spaceQuery(spaceId)}`,
   );
   return { deletedCount: res.deleted_count ?? 0 };
 }

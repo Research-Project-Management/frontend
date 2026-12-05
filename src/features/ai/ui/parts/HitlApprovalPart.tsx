@@ -133,18 +133,10 @@ function InterruptBody({
       : '';
 
     return (
-      <div className="py-2.5 first:pt-0 last:pb-0">
+      <div className="py-1 first:pt-0 last:pb-0">
         {renderSubheader}
-        <p className={bodyTextClass}>
-          {items.length === 0 && fallbackDesc
-            ? fallbackDesc
-            : items.length <= 1
-              ? 'Move this library item to Trash? You can restore it from Trash at any time.'
-              : `Move ${items.length} library items to Trash? You can restore them from Trash at any time.`}
-        </p>
-
-        {visibleItems.length > 0 && (
-          <div className="mt-2 rounded-md bg-muted/40 divide-y divide-border-subtle">
+        {visibleItems.length > 0 ? (
+          <div className="rounded-md bg-muted/40 divide-y divide-border-subtle">
             {visibleItems.map((item, idx) => (
               <AffectedItemRow
                 key={item.id || `${idx}-${item.title}`}
@@ -158,7 +150,9 @@ function InterruptBody({
               </div>
             )}
           </div>
-        )}
+        ) : fallbackDesc ? (
+          <p className={bodyTextClass}>{fallbackDesc}</p>
+        ) : null}
       </div>
     );
   }
@@ -170,27 +164,19 @@ function InterruptBody({
       0,
       duplicates.length - visibleDuplicates.length,
     );
-    const duplicateCount = duplicates.length || 1;
 
     return (
-      <div className="py-2.5 first:pt-0 last:pb-0">
+      <div className="py-1 first:pt-0 last:pb-0">
         {renderSubheader}
-        <p className={bodyTextClass}>
-          {`Merge ${duplicateCount} duplicate ${
-            duplicateCount === 1 ? 'item' : 'items'
-          } into the primary record? Metadata and attachments will be consolidated.`}
-        </p>
-
         {(primary.id || primary.title || visibleDuplicates.length > 0) && (
-          <div className="mt-2 rounded-md border border-border bg-surface divide-y divide-border-subtle">
+          <div className="rounded-md bg-muted/40 divide-y divide-border-subtle">
             {(primary.id || primary.title) && (
               <AffectedItemRow
                 item={primary}
                 compact={compact}
                 badge={{
-                  label: 'Primary',
-                  className:
-                    'bg-primary-subtle border border-primary-border text-primary',
+                  label: 'Keep',
+                  className: 'bg-ai/10 text-ai',
                 }}
               />
             )}
@@ -200,14 +186,14 @@ function InterruptBody({
                 item={dup}
                 compact={compact}
                 badge={{
-                  label: 'Duplicate',
+                  label: 'Merge',
                   className: 'bg-muted text-muted-foreground',
                 }}
               />
             ))}
             {overflowCount > 0 && (
               <div className="px-2.5 py-1.5 text-11 text-muted-foreground">
-                +{overflowCount} more duplicate{' '}
+                +{overflowCount} more{' '}
                 {overflowCount === 1 ? 'item' : 'items'}
               </div>
             )}
@@ -217,8 +203,44 @@ function InterruptBody({
     );
   }
 
+  if (toolName === 'push_to_github') {
+    const repo = typeof intr.args?.repo_full_name === 'string' ? intr.args.repo_full_name.trim() : '';
+    const branch = typeof intr.args?.branch === 'string' ? intr.args.branch.trim() : '';
+    const commitMsg = typeof intr.args?.commit_message === 'string' ? intr.args.commit_message.trim() : '';
+
+    return (
+      <div className="py-1 first:pt-0 last:pb-0 space-y-1">
+        {renderSubheader}
+        {(repo || branch) && (
+          <div className="flex items-center gap-1.5 text-12 font-mono text-muted-foreground">
+            {repo && <span>{repo}</span>}
+            {repo && branch && <span className="text-muted-foreground/40">·</span>}
+            {branch && <span>{branch}</span>}
+          </div>
+        )}
+        {commitMsg && (
+          <p className={cn('text-foreground', compact ? 'text-12' : 'text-13')}>
+            {commitMsg}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (toolName === 'create_page') {
+    const title = typeof intr.args?.title === 'string' ? intr.args.title.trim() : '';
+    return (
+      <div className="py-1 first:pt-0 last:pb-0">
+        {renderSubheader}
+        <p className={cn('text-foreground font-medium', compact ? 'text-12' : 'text-13')}>
+          {title || 'Untitled Page'}
+        </p>
+      </div>
+    );
+  }
+
   const cleanedDescription = intr.description
-    ? stripTrailingUuid(intr.description)
+    ? stripTrailingUuid(intr.description).replace(/`/g, '')
     : '';
   const fields = extractGenericFields(intr.args);
 
@@ -404,11 +426,11 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
           </Button>
           <Button
             type="button"
-            variant={actionMeta.isDestructive ? 'destructive' : 'default'}
             size={compact ? 'sm' : 'default'}
             disabled={isSubmitting}
             onClick={() => handleDecision('approve')}
             className={cn(
+              'bg-ai text-ai-foreground hover:bg-ai/90',
               compact
                 ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
                 : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',

@@ -166,7 +166,27 @@ export const MessageParts = memo(function MessageParts({
 
   const effectiveParts: MessagePart[] = useMemo(() => {
     if (isUser) return [];
-    if (message.parts.length > 0) return message.parts;
+    if (message.parts.length > 0) {
+      const hasPatchWidget = message.parts.some(
+        (p) =>
+          p.type === 'widgets' &&
+          p.widgets.some((w) => w.type === 'editor_patches'),
+      );
+      if (!hasPatchWidget) return message.parts;
+      const nonPatch: MessagePart[] = [];
+      const patchWidgets: MessagePart[] = [];
+      for (const p of message.parts) {
+        if (
+          p.type === 'widgets' &&
+          p.widgets.some((w) => w.type === 'editor_patches')
+        ) {
+          patchWidgets.push(p);
+        } else {
+          nonPatch.push(p);
+        }
+      }
+      return [...nonPatch, ...patchWidgets];
+    }
 
     const fallback: MessagePart[] = [];
     const { reasoning, text, isReasoningOpen } = parseThinkBlocks(

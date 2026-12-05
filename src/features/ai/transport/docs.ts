@@ -28,7 +28,7 @@ export function uploadDocument(
     }
 
     const xhr = new XMLHttpRequest();
-    const url = `${getEffectiveBaseUrl()}/api/ai/documents/upload`;
+    const url = `${getEffectiveBaseUrl()}/api/v1/ai/documents/upload`;
 
     xhr.open('POST', url);
     xhr.withCredentials = true;
@@ -102,7 +102,7 @@ export async function fetchDocuments(
   const cleanId = normalizeSpaceId(spaceId);
   const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
   const res = await apiGet<DocumentItem[] | { documents?: DocumentItem[] }>(
-    `/api/ai/documents${qs}`,
+    `/api/v1/ai/documents${qs}`,
   );
   if (Array.isArray(res)) return res;
   return res?.documents ?? [];
@@ -115,7 +115,7 @@ export async function fetchDocumentContent(
   const cleanId = normalizeSpaceId(spaceId);
   const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
   const data = await apiGet<string | { text?: string; content?: string }>(
-    `/api/ai/documents/${encodeURIComponent(docId)}/content${qs}`,
+    `/api/v1/ai/documents/${encodeURIComponent(docId)}/content${qs}`,
   );
 
   const contentStr =
@@ -130,6 +130,6 @@ export async function deleteDocument(
 ): Promise<boolean> {
   const cleanId = normalizeSpaceId(spaceId);
   const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
-  await apiDelete(`/api/ai/documents/${encodeURIComponent(docId)}${qs}`);
+  await apiDelete(`/api/v1/ai/documents/${encodeURIComponent(docId)}${qs}`);
   return true;
 }

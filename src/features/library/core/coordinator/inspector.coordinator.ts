@@ -18,9 +18,9 @@ import {
   prefetchReaderBootstrap,
   prefetchReaderDocumentBlob,
   buildPdfBlobCacheKey,
-} from '@/features/library/sdk/queries/reader.queries';
+} from '@/features/library/subsystems/reader/sdk/reader.queries';
 import { getItemFileUrl } from '@/features/library/domain/identifiers';
-import { documentStorage } from '@/features/library/core/adapters/reader-storage.adapter';
+import { documentStorage } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
 import { useCollections } from '@/features/library/sdk/queries/collections.queries';
 import {
   normalizeTags,

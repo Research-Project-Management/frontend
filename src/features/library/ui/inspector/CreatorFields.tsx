@@ -3,11 +3,11 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { ChevronDown, ChevronUp, Plus, Minus, Check } from 'lucide-react';
 import { toast } from 'sonner';
-import { type CreatorEntry, normalizeAuthors, splitAuthorString, parseCreatorName, parseCreators, areCreatorsEqual, toItemCreators, buildCanonicalCreatorsPatch, isInstitutionName } from '@/features/library/domain/creators';
+import { type CreatorEntry, normalizeAuthors, splitAuthorString, parseCreatorName, parseCreators, areCreatorsEqual, toItemCreators, buildCanonicalCreatorsPatch, isInstitutionName } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
 import type { SchemaItemTypeDefinition } from '@/features/library/types/item-types.types';
-import { ALL_CREATOR_TYPES } from '@/features/library/domain/metadata/item-type-mappings';
-import { getPrimaryCreatorType } from '@/features/library/domain/metadata/item-type-registry';
+import { ALL_CREATOR_TYPES } from '@/features/library/core/view-models/library.view-model';
+import { getPrimaryCreatorType } from '@/features/library/core/view-models/library.view-model';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';

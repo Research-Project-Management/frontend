@@ -1,10 +1,10 @@
 'use client';
 
 import type { useQueryClient } from '@tanstack/react-query';
-import { AnnotationsService } from '../clients/annotations.client';
+import { AnnotationsService } from '@/features/library/subsystems/reader/sdk/annotations.client';
 import { annotationKeys, normalizeSpaceId } from '@/features/library/sdk/query-keys';
 import { multiTabBus } from '@/shared/lib/multi-tab';
-import type { ReaderAnnotation } from '@/features/library/types/reader.types';
+import type { ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
 
 export type UndoAction =
   | {

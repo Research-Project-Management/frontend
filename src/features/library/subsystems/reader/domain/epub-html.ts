@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import DOMPurify from 'dompurify';
-import type { ReaderAnnotation } from '@/features/library/types/reader.types';
-import { DEFAULT_ANNOTATION_COLOR } from './reader';
+import type { ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
+import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/domain/reader';
 
 export interface EpubChapter {
   id: string;

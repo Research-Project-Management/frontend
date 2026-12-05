@@ -97,4 +97,13 @@ export const CollectionsService = {
     }>(
       getExportsUrl(spaceId, `${encodeURIComponent(collectionId)}/export-bundle`),
     ),
+
+  reorder: (
+    spaceId: string | undefined,
+    items: Array<{ id: string; parentId?: string | null; sortOrder: number }>,
+  ) =>
+    libraryClient.patch<{ success: boolean }>(
+      resolveLibraryUrl('catalog', '/collections/reorder', spaceId),
+      { items },
+    ),
 };

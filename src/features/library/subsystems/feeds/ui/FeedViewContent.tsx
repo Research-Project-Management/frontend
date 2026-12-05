@@ -6,7 +6,7 @@ import {
   useFeedArticlesQuery,
   useFetchFeed,
   useIngestMutation,
-} from '@/features/library/core/coordinator/curation.coordinator';
+} from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import {
   useCreateLibraryItemMutation,
 } from '@/features/library/core/coordinator/item-action.coordinator';
@@ -18,11 +18,11 @@ import {
   filterFeedEntriesByReadAndQuery,
   type ParsedFeedEntry,
   type FeedFetchApiResponse,
-} from '@/features/library/domain/feed-parser';
-import { saveFeedEntry } from '@/features/library/core/coordinator/feeds.coordinator';
-import { safeHttpUrl } from '@/features/library/domain/system-views.policy';
+} from '@/features/library/subsystems/feeds/core/feeds.view-model';
+import { saveFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
+import { safeHttpUrl } from '@/features/library/core/view-models/library.view-model';
 import { isInputOrModalFocused } from '@/features/library/core/coordinator/shortcuts.coordinator';
-import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/core/store/feeds.store';
+import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/subsystems/feeds/core/feeds.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
@@ -31,12 +31,12 @@ import {
   FeedStackIllustration,
   FeedAllReadIllustration,
   SearchStackIllustration,
-} from '@/features/library/ui/content/LibraryIllustrations';
+} from '@/features/library/ui/primitives/LibraryIllustrations';
 import { useSearchParams } from 'next/navigation';
 import {
   FeedSubNavigationBar,
   FeedArticleRow,
-} from './FeedViewCards';
+} from '@/features/library/subsystems/feeds/ui/FeedViewCards';
 
 export { FeedSubNavigationBar, FeedArticleRow };
 

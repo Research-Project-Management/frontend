@@ -22,11 +22,11 @@ import {
 import type {
   ReaderAnnotation,
   ActiveHighlightTooltipState,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 import {
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
-} from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 
 export interface AnnotationQuickEditCardProps {
   tooltip: ActiveHighlightTooltipState;

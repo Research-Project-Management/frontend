@@ -20,7 +20,7 @@ import { generateCitationKey, toAsciiKeyPart, getCleanStyleLabel, formatCitation
 import {
   inspectItemDifferences,
   aggregateItemAssets,
-} from "@/features/library/domain/diff";
+} from "@/features/library/subsystems/curation/domain/diff";
 import {
   getLibraryPermissions,
   getScopeTarget,
@@ -674,7 +674,7 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
 
     it("should resolve item field values declaratively across FIELD_ALIAS_MAP in diff.ts", async () => {
       const { resolveItemFieldValue } =
-        await import("@/features/library/domain/diff");
+        await import("@/features/library/subsystems/curation/domain/diff");
 
       expect(
         resolveItemFieldValue({ creators: [{ name: "Turing" }] }, "authors"),

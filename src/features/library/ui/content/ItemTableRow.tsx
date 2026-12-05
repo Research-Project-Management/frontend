@@ -17,8 +17,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { isItemRetracted } from '@/features/library/domain/system-views.policy';
-import { isPersistedLibraryItem } from '@/features/library/domain/permissions.policy';
+import { isItemRetracted } from '@/features/library/core/view-models/library.view-model';
+import { isPersistedLibraryItem } from '@/features/library/core/view-models/library.view-model';
 import { cn } from '@/shared/lib/utils';
 import {
   useLibraryUIStore,
@@ -30,13 +30,13 @@ import {
   ItemRowActions,
 } from './ItemRowActions';
 import type { Item, Collection } from '@/features/library/types/core.types';
-import { cleanText, formatAuthors } from '@/features/library/domain/citations';
+import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
 import {
   getItemDisplayTitle,
   getItemDisplayDate,
   getPublicationVenue,
-} from '@/features/library/domain/metadata/mapper';
-import { getItemTypeDefinition } from '@/features/library/domain/metadata/item-type-registry';
+} from '@/features/library/core/view-models/library.view-model';
+import { getItemTypeDefinition } from '@/features/library/core/view-models/library.view-model';
 
 interface ItemTableRowProps {
   item: Item;

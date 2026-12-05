@@ -12,7 +12,7 @@ import {
   extractSelectionSegmentsByPage,
   extractPdfPageHoverGeometry,
   resolveExactHoverRectFromPdfGeometry,
-} from '@/features/library/domain/reader/annotation-geometry';
+} from '@/features/library/subsystems/reader/domain/annotation-geometry';
 import {
   normalizePagePoint,
   denormalizePagePoint,
@@ -20,9 +20,9 @@ import {
   simplifyPointsRdp,
   smoothPointsToSvgPath,
   type NormalizedPoint,
-} from '@/features/library/domain/reader/ink-canvas';
-import type { AnnotationRect } from '@/features/library/types/reader.types';
-import { AUTHOR_YEAR_CITATION_RE } from '@/features/library/ui/reader/viewer/ViewerSmartHover';
+} from '@/features/library/subsystems/reader/domain/ink-canvas';
+import type { AnnotationRect } from '@/features/library/subsystems/reader/types/reader.types';
+import { AUTHOR_YEAR_CITATION_RE } from '@/features/library/subsystems/reader/ui/viewer/ViewerSmartHover';
 
 function makeDomRect(left: number, top: number, width: number, height: number): DOMRect {
   return {

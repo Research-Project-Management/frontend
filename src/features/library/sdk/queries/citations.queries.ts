@@ -1,0 +1,99 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { CitationService, ExportsService } from "../clients/citations.client";
+import { citationKeys, exportKeys, normalizeSpaceId } from "../query-keys";
+import type { CslStyle } from "@/features/library/types/core.types";
+
+export const formatCitationItem = CitationService.formatCitation;
+export const batchFormatCitations = CitationService.batchFormat;
+export const exportLibraryBibliography = ExportsService.exportLibrary;
+
+export interface CitationStyleSummary {
+  id: string;
+  name: string;
+  shortTitle?: string;
+  category?: string;
+}
+
+const EMPTY_CITATION_STYLES: CitationStyleSummary[] = [];
+
+export function useCitationStyles(spaceId?: string, options?: { enabled?: boolean }) {
+  const query = useQuery({
+    queryKey: citationKeys.styles(spaceId),
+    queryFn: () => CitationService.getStyles(spaceId),
+    enabled: options?.enabled ?? true,
+    staleTime: 1000 * 60 * 60 * 24,
+    select: (rawData): CitationStyleSummary[] =>
+      Array.isArray(rawData)
+        ? rawData
+            .map((s: unknown): CitationStyleSummary | null => {
+              if (typeof s === 'string') return { id: s, name: s };
+              if (s && typeof s === 'object' && 'id' in s) {
+                const obj = s as Record<string, unknown>;
+                const id = String(obj.id);
+                return {
+                  id,
+                  name: typeof obj.name === 'string' ? obj.name : id,
+                  shortTitle: typeof obj.shortTitle === 'string' ? obj.shortTitle : undefined,
+                  category: typeof obj.category === 'string' ? obj.category : undefined,
+                };
+              }
+              return null;
+            })
+            .filter((s): s is CitationStyleSummary => s !== null && Boolean(s.id))
+        : EMPTY_CITATION_STYLES,
+  });
+
+  return Object.assign(query, { styles: query.data ?? EMPTY_CITATION_STYLES });
+}
+
+export function useCslCitation(
+  spaceId?: string,
+  itemId?: string,
+  style: CslStyle = 'apa',
+  index: number = 1,
+) {
+  return useQuery({
+    queryKey: citationKeys.item(spaceId, itemId, style, index),
+    queryFn: () => CitationService.formatCitation(spaceId, itemId || '', style, index),
+    enabled: Boolean(itemId),
+    staleTime: 1000 * 60 * 30,
+  });
+}
+
+export function useSearchCslStyles(
+  query: string = '',
+  limit: number = 30,
+  options?: { enabled?: boolean; spaceId?: string },
+) {
+  const effectiveScope = normalizeSpaceId(options?.spaceId);
+  return useQuery({
+    queryKey: [...citationKeys.all, 'styles-search', effectiveScope, query, limit] as const,
+    queryFn: () => CitationService.searchStyles(query, limit, effectiveScope),
+    enabled: options?.enabled ?? true,
+    staleTime: 1000 * 60 * 60,
+  });
+}
+
+export function useExportItemCitationQuery(
+  spaceId: string | undefined,
+  itemId: string | undefined,
+  format: 'bibtex' | 'ris',
+  options?: { enabled?: boolean },
+) {
+  const effectiveScope = normalizeSpaceId(spaceId);
+  return useQuery({
+    queryKey: [...exportKeys.all, 'item-citation', effectiveScope, itemId || '', format] as const,
+    queryFn: () =>
+      ExportsService.exportLibrary(effectiveScope, {
+        format,
+        itemIds: itemId ? [itemId] : [],
+      }),
+    enabled: (options?.enabled ?? true) && Boolean(itemId),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+// ── Attachments & Extraction Queries ──────────────────────────────────────────
+

@@ -9,7 +9,7 @@ import {
   type ReaderBootstrapResponse,
   normalizeRelationType,
 } from '@/features/library/types/core.types';
-import type { DocumentFulltext } from '@/features/library/types/reader.types';
+import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   libraryClient,
   resolveLibraryUrl,
@@ -17,10 +17,10 @@ import {
   getCatalogUrl,
   sanitizeItemPayload,
   unwrapItemResponse,
-  fetchPdfBlob,
   getItemFileUrl,
   mapBackendItem,
 } from './http.client';
+import { fetchPdfBlob } from '@/features/library/subsystems/reader/sdk/pdf-blob.client';
 
 // 7. RelationsService
 export const RelationsService = {
@@ -90,7 +90,7 @@ interface LibraryBootstrapResponse {
     spaceId: string;
   };
   itemTypes?: Record<string, unknown>;
-  feedSubscriptions?: import('./feeds.client').FeedSubscriptionResponse[];
+  feedSubscriptions?: import('@/features/library/subsystems/feeds/sdk/feeds.client').FeedSubscriptionResponse[];
   items?: Item[];
   meta?: CursorPaginationMeta;
   pagination?: CursorPaginationMeta;
@@ -516,5 +516,16 @@ export const ItemsService = {
       : libraryClient.delete<{ success: boolean; data: Item; item: Item }>(
           getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/my-publication`),
         ).then((res) => unwrapItemResponse(res?.item || res?.data || res)),
+
+  getMetadataSources: (spaceId: string | undefined, itemId: string) =>
+    libraryClient.get<Record<string, unknown>>(
+      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/metadata-sources`),
+    ),
+
+  reindex: (spaceId: string | undefined, itemId: string) =>
+    libraryClient.post<{ success: boolean; queued?: boolean }>(
+      getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/reindex`),
+      {},
+    ),
 };
 

@@ -111,8 +111,8 @@ export function FavoritesPage() {
             variant="outline"
             size="sm"
             className="relative h-8 px-2 sm:px-2.5 text-12 font-medium gap-1.5 text-foreground hover:bg-muted inline-flex cursor-pointer shadow-none focus-visible:ring-1 focus-visible:ring-ring touch-manipulation sm:after:hidden after:absolute after:-inset-1.5 after:content-['']"
-            title="Workspace home"
-            aria-label="Workspace home"
+            title="Home"
+            aria-label="Home"
           >
             <Link className="shrink-0" href="/home">
               <Briefcase className="size-3.5 text-foreground shrink-0" />

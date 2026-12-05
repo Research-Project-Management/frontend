@@ -23,7 +23,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
 } from '@/shared/components/ui/context-menu';
-import { SidebarNavItem } from './CollectionTree';
+import { SidebarNavItem } from '@/features/library/ui/primitives/CollectionTree';
 import { SavedSearchListSection } from './SavedSearchListSection';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 

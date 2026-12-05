@@ -11,7 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
-import { safeHttpUrl } from "@/features/library/domain/system-views.policy";
+import { safeHttpUrl } from "@/features/library/core/view-models/library.view-model";
 import { cn, copyToClipboard } from "@/shared/lib/utils";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
@@ -39,7 +39,7 @@ import {
   generateCitationKey,
   getCleanStyleLabel,
   normalizeCitationStyleId,
-} from "@/features/library/domain/citations";
+} from "@/features/library/core/view-models/library.view-model";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
 import DOMPurify from "dompurify";
 

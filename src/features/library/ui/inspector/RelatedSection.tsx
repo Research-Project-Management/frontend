@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { FileText, X, ExternalLink, Loader2, Search, Plus, Folder, Library, } from 'lucide-react';
-import { useRelations } from '@/features/library/core/coordinator/saved-search.coordinator';
+import { useRelations } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useViewItems, useLibraryCountsQuery } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
@@ -27,7 +27,7 @@ import {
 import { toast } from 'sonner';
 import type { Item, RelatedItem, Collection, RelationType } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
-import { cleanText, formatAuthors } from '@/features/library/domain/citations';
+import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
 
 interface RelatedSectionProps {
   item?: Item;

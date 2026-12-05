@@ -9,7 +9,8 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { useProcessModalStore } from '@/features/library/core/store/process-modal.store';
+import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
+import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import type { Collection } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
 
@@ -64,9 +65,8 @@ export function UploadFilesModal({
 
   const { data: collections = [] } = useCollectionsQuery(spaceId);
 
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
-  const rootLibraryName =
-    activeScope?.name || (activeScope?.type === 'project' ? 'Project Library' : 'My Library');
+  const { name: activeSpaceName } = useActiveLibrarySpace();
+  const rootLibraryName = activeSpaceName;
 
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>(() => {
     return defaultCollectionId || routeParams?.collectionId || '';

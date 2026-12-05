@@ -5,7 +5,7 @@
  */
 
 import type { Item } from '@/features/library/types/core.types';
-import type { ReaderDocument, ReaderAnnotation, AnnotationRect } from '@/features/library/types/reader.types';
+import type { ReaderDocument, ReaderAnnotation, AnnotationRect } from '@/features/library/subsystems/reader/types/reader.types';
 
 export const READER_TOAST_IDS = {
   clipboard: 'reader-clipboard',
@@ -35,7 +35,7 @@ import {
   type PdfTextMatch,
   type PdfSearchCycleResult,
   type PdfOutlineNode,
-} from './search-outline';
+} from '@/features/library/subsystems/reader/domain/search-outline';
 
 export {
   normalizeReaderAuthors,

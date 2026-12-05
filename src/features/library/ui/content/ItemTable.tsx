@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { openInNewTab, buildReaderPaperUrl } from "@/features/library/core/coordinator/citation.coordinator";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
+import { useActiveLibrarySpace } from "@/features/library/core/coordinator/navigation.coordinator";
 import {
   useToggleStarItemMutation,
   useUpdateLibraryItemMutation,
@@ -23,16 +24,16 @@ import {
   useLibraryCommandStore,
   createBatchAssignCommand,
 } from "@/features/library/core/manager/command.manager";
-import { getAssignedCollectionIds } from "@/features/library/domain/metadata/mapper";
+import { getAssignedCollectionIds } from "@/features/library/core/view-models/library.view-model";
 import { toast } from "sonner";
-import { useTags } from "@/features/library/core/coordinator/saved-search.coordinator";
+import { useTags } from "@/features/library/core/coordinator/item-action.coordinator";
 import {
   DEFAULT_LIBRARY_DISPLAY_OPTIONS,
   getDefaultSortDirection,
   type LibraryDisplayOptions,
   type LibraryOrderBy,
 } from "@/features/library/types/ingestion.types";
-import { sortLibraryItems } from "@/features/library/domain/item-sort";
+import { sortLibraryItems } from "@/features/library/core/view-models/library.view-model";
 import { ItemTableHeader } from "./ItemTableHeader";
 import { ItemTableRow } from "./ItemTableRow";
 import { useLibraryKeyboardShortcuts } from "@/features/library/core/coordinator/shortcuts.coordinator";
@@ -93,7 +94,7 @@ export const ItemTable = React.memo(function ItemTable({
   const toggleSelect = useLibraryUIStore((s) => s.toggleSelect);
   const setActiveItem = useLibraryUIStore((s) => s.setActiveItem);
   const toggleActiveItem = useLibraryUIStore((s) => s.toggleActiveItem);
-  const activeScope = useLibraryUIStore((s) => s.activeScope);
+  const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const storeDisplayOptions = useLibraryUIStore((s) => s.displayOptions);
   const setStoreDisplayOptions = useLibraryUIStore((s) => s.setDisplayOptions);
 
@@ -210,7 +211,7 @@ export const ItemTable = React.memo(function ItemTable({
   ]);
 
   // Reset scroll position to top when active scope, collection, trash mode, or sort order changes
-  const scrollContextKey = `${activeScope.type}:${activeScope.id}::${collectionId || ''}::${isTrash ? 'trash' : 'normal'}::${sortColumn}::${sortDirection}`;
+  const scrollContextKey = `${isProjectSpace ? 'project' : 'user'}:${activeSpaceId}::${collectionId || ''}::${isTrash ? 'trash' : 'normal'}::${sortColumn}::${sortDirection}`;
   const prevScrollContextRef = useRef(scrollContextKey);
   React.useEffect(() => {
     if (prevScrollContextRef.current !== scrollContextKey) {
@@ -293,14 +294,14 @@ export const ItemTable = React.memo(function ItemTable({
       const targetItem = itemsById.get(itemId);
       const effectiveProjectId =
         targetItem?.projectId ||
-        (activeScope.type === "project" ? activeScope.id : null);
+        (isProjectSpace ? activeSpaceId : null);
 
       return buildReaderPaperUrl(itemId, {
         projectId: effectiveProjectId,
         query: currentQuery,
       });
     },
-    [activeScope.id, activeScope.type, itemsById],
+    [activeSpaceId, isProjectSpace, itemsById],
   );
 
   const handleOpenItem = useCallback(

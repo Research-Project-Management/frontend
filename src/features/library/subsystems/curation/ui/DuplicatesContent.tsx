@@ -11,12 +11,12 @@ import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { getItemAuthorsSummary } from '@/features/library/domain/creators';
+import { getItemAuthorsSummary } from '@/features/library/core/view-models/library.view-model';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import {
   ContentSkeleton,
   DuplicatesStackIllustration,
-} from '@/features/library/ui/content/LibraryIllustrations';
+} from '@/features/library/ui/primitives/LibraryIllustrations';
 import {
   useDuplicateGroups,
   useDismissDuplicatesMutation,
@@ -26,13 +26,13 @@ import {
   computeDuplicateSetKey,
   getDeterministicDuplicateGroupKey,
   getGroupMergeDraft,
-} from '@/features/library/core/coordinator/curation.coordinator';
+} from '@/features/library/subsystems/curation/core/curation.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import {
   extractExplicitUserMergeOverrides,
   inspectItemDifferences,
   selectBestMasterItemId,
-} from '@/features/library/domain/diff';
+} from '@/features/library/subsystems/curation/core/curation.view-model';
 import {
   useLibraryCommandStore,
   createMergeDuplicatesCommand,

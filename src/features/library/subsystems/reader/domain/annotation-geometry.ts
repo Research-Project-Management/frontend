@@ -8,7 +8,7 @@
  * - Cross-page DOM Range partitioning into per-page normalized segments
  */
 
-import type { AnnotationRect } from '@/features/library/types/reader.types';
+import type { AnnotationRect } from '@/features/library/subsystems/reader/types/reader.types';
 
 export type NormalizedRotation = 0 | 90 | 180 | 270;
 

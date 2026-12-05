@@ -35,10 +35,10 @@ export type {
   PdfOutlineNode,
   FlattenedOutlineSection,
   PdfOutlineProxyDoc,
-} from './reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 export {
   annotationFormSchema,
-} from './reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 
 // ── Citation & CSL Schemas ───────────────────────────────────────────────────
 export const cslStyleSchema = z.string().min(1);
@@ -242,8 +242,8 @@ export interface ReaderBootstrapResponse {
   degradedBranches?: string[];
   item: import('./items.types').Item;
   activeAttachmentId: string | null;
-  annotations: import('./reader.types').ReaderAnnotation[];
-  fulltext: import('./reader.types').DocumentFulltext | null;
+  annotations: import('@/features/library/subsystems/reader/types/reader.types').ReaderAnnotation[];
+  fulltext: import('@/features/library/subsystems/reader/types/reader.types').DocumentFulltext | null;
   readingState: import('./items.types').ItemStateData | null;
   relations: import('./items.types').RelatedItem[];
   notes: import('./items.types').Note[];

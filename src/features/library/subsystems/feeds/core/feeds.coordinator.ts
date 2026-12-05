@@ -1,11 +1,23 @@
 'use client';
 
 import { toast } from 'sonner';
-import { pollIngestionRunCompletion } from '@/features/library/sdk/queries/ingestion.queries';
+import { pollIngestionRunCompletion } from '@/features/library/subsystems/ingestion/sdk/ingestion.queries';
+export { useIngestMutation } from '@/features/library/subsystems/ingestion/sdk/ingestion.queries';
+
+export {
+  useFeedArticlesQuery,
+  useFetchFeed,
+  useSubscribeFeedMutation,
+  useUpdateFeedSubscriptionMutation,
+  useFeedSubscriptionsQuery,
+  useUnsubscribeFeedMutation,
+  useExportOpmlFeedsMutation,
+  useImportOpmlFeedsMutation,
+} from '@/features/library/subsystems/feeds/sdk/feeds.queries';
 import {
   mapFeedEntryToCreateItemPayload,
   type ParsedFeedEntry,
-} from '@/features/library/domain/feed-parser';
+} from '@/features/library/subsystems/feeds/domain/feed-parser';
 import type {
   AddFeedFormValues,
   Collection,

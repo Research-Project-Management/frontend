@@ -215,5 +215,21 @@ export const SyncService = {
         },
       },
     ),
+
+  getTombstones: (spaceId?: string, params?: { since?: string; limit?: number }) =>
+    libraryClient.get<{
+      since: string;
+      count: number;
+      hasMore: boolean;
+      tombstones: Array<Record<string, unknown>>;
+    }>(
+      getSyncUrl(spaceId, 'tombstones'),
+      {
+        params: {
+          since: params?.since ?? '0',
+          limit: params?.limit ?? 100,
+        },
+      },
+    ),
 };
 

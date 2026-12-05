@@ -25,7 +25,7 @@ import {
 } from "./LibraryDisplayPopover";
 import { TopbarSearch } from "./TopbarSearch";
 import { TopbarNewItemDropdown } from "./TopbarNewItemDropdown";
-import { TopbarNewFeedDropdown } from "./TopbarNewFeedDropdown";
+import { TopbarNewFeedDropdown } from "@/features/library/subsystems/feeds/ui/TopbarNewFeedDropdown";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import {

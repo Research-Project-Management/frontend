@@ -18,24 +18,24 @@ import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { cn } from '@/shared/lib/utils';
-import { useReaderDocumentBlobLoader } from '@/features/library/core/coordinator/reader/use-reader';
+import { useReaderDocumentBlobLoader } from '@/features/library/subsystems/reader/core/use-reader';
 import {
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
-} from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 import type {
   ReaderNavigationTarget,
   ReaderAnnotation,
   PdfOutlineItem,
   ActiveHighlightTooltipState,
-} from '@/features/library/types/reader.types';
-import { AnnotationQuickEditCard } from './PageAnnotationOverlay';
+} from '@/features/library/subsystems/reader/types/reader.types';
+import { AnnotationQuickEditCard } from '@/features/library/subsystems/reader/ui/viewer/AnnotationQuickEditCard';
 import {
   sanitizeReaderHtml,
   unpackEpubArchiveChapters,
   highlightReaderHtml,
   type EpubChapter,
-} from '@/features/library/domain/reader/epub-html';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 
 export type { EpubChapter };
 

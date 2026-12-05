@@ -7,7 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/shared/components/ui/popover';
-import { useReaderStore } from '@/features/library/core/store/reader.store';
+import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import type { SourceItem } from '../../types/message';
 import {
   cleanSourceSnippet,

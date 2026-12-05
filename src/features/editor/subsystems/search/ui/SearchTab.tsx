@@ -31,10 +31,10 @@ import {
   sessionCoordinator,
 } from "@/features/editor/core";
 import { useDebounce } from "@/shared/hooks/use-debounce";
-import { pagesService } from "@/features/editor/sdk/pages.service";
+import { pagesService } from "@/features/editor/core/sdk";
 import { useEditorInstance } from "@/features/editor/core/hooks/useEditorInstance";
 import { SidebarPanelHeader } from '@/features/editor/core/surface/SidebarPanelHeader';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import { useSearchActions } from '../hooks/useSearchActions';
 import { SearchResultsList, type FileSearchResult } from './SearchResultsList';
 

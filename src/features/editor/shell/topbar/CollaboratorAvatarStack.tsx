@@ -64,7 +64,7 @@ export function CollaboratorAvatarStack({
   onJumpToCollaborator,
 }: CollaboratorAvatarStackProps) {
   const params = useParams<{ projectId?: string; pageId?: string }>();
-  const storeActivePageId = usePageStore((s) => s.activePageId);
+  const storeActivePageId = usePageStore((s) => s.activeDocId);
   const currentPageId = usePageStore((s) => s.currentPage?.id ?? null);
   const currentPageProjectId = usePageStore((s) => extractProjectId(s.currentPage) ?? null);
   const storeProjectId = usePageStore((s) => s.spaceId || s.projectId);

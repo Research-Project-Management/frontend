@@ -30,7 +30,6 @@ export function useEditorScope(overrides?: EditorScopeOverrides): ResolvedEditor
       spaceId: s.spaceId,
       projectId: s.projectId,
       rootPageId: s.rootPageId,
-      parentPageId: s.parentPageId,
       activeDocId: s.activeDocId,
       currentPage: s.currentPage,
       activeFilePage: s.activeFilePage,

@@ -37,9 +37,9 @@ import {
 import {
   setErrorLensDiagnosticsEffect,
   setCompilerDiagnosticsEffect,
-  diagnosticsCoordinator,
 } from '@/features/editor/subsystems/diagnostics';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics';
+import { navigationCoordinator } from '@/features/editor/core/navigation';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import {
   setActiveEditorEngine,
@@ -48,7 +48,7 @@ import {
 } from '@/features/editor/core/bus/engine-registry';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { warmEditorStatePool } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
-import { getActiveYjsProvider } from '@/features/editor/sdk/realtime';
+import { getActiveYjsProvider } from '@/features/editor/core/collaboration/realtime.facade';
 import { cn } from '@/shared/lib/utils';
 
 import {

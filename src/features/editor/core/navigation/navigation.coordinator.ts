@@ -168,10 +168,9 @@ export class NavigationCoordinator {
 
   private resolveCanonicalTabScope(pageStore = usePageStore.getState()): string {
     return (
-      pageStore.parentPageId ||
       pageStore.rootPageId ||
-      pageStore.projectId ||
       pageStore.spaceId ||
+      pageStore.projectId ||
       pageStore.currentPage?.id ||
       'default'
     );
@@ -355,7 +354,6 @@ export class NavigationCoordinator {
     });
     const isRootAlias =
       fileId === pageStore.currentPage?.id ||
-      fileId === pageStore.parentPageId ||
       fileId === pageStore.rootPageId ||
       fileId === pageStore.rootDocId;
     const hasPageStoreMatch =

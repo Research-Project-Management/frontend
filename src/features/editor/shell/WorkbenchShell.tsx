@@ -328,7 +328,7 @@ export function WorkbenchShell({
             <div className="flex md:hidden items-center justify-between gap-2 h-9 px-2.5 border-b border-border bg-panel shrink-0 select-none">
               <div
                 role="tablist"
-                aria-label="Mobile workspace view"
+                aria-label="Mobile editor view"
                 className="grid grid-cols-2 w-full h-7 p-0.5 rounded-md bg-muted/70 border border-border/60 gap-0.5"
               >
                 <button

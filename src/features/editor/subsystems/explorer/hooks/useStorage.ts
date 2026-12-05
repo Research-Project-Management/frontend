@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import {
   pagesService,
   mapStructureNodesToStorageItems,
-} from '@/features/editor/sdk/pages.service';
+} from '@/features/editor/core/sdk';
 import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
 import {
   usePageStore,

@@ -14,7 +14,12 @@ import {
   sessionCoordinator,
 } from '@/features/editor/core';
 import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
-import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
+import { transitionEditorSessionMode } from '@/features/editor/core/store/settings.store';
+import {
+  deriveServerPermissionGrant,
+  isEffectiveSessionReadOnly,
+  isServerGrantEditable,
+} from '@/features/editor/domain/permissions/editing-capability.policy';
 import { subscribeEditorEngineChanges } from '@/features/editor/core/bus/engine-registry';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -22,7 +27,7 @@ import {
   computePreambleInsertion,
   isPreambleOnlySnippet,
 } from '@/features/editor/domain/latex/latex-preamble-patch';
-import { getActiveYjsProvider, updateActiveYjsDocContent } from '@/features/editor/sdk/realtime';
+import { getActiveYjsProvider, updateActiveYjsDocContent } from '@/features/editor/core/collaboration/realtime.facade';
 import { aiNotify, type EditorPatchItem } from '@/features/ai';
 import type { DiffProposal, IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 import {
@@ -288,8 +293,14 @@ export class AiCoordinator {
   public proposePatch(patch: EditorPatchItem): boolean {
     const { targetFileId, cleanPatchPath, engine, isActive } = this.resolveTargetFile(patch);
     if (engine?.isReadOnly?.()) {
-      aiNotify.readOnly();
-      return false;
+      const canEdit = isServerGrantEditable(
+        deriveServerPermissionGrant(usePageStore.getState().permissions),
+      );
+      if (!canEdit) {
+        aiNotify.readOnly();
+        return false;
+      }
+      transitionEditorSessionMode('editing');
     }
 
     if (engine?.proposeDiff) {

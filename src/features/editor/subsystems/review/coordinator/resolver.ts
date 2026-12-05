@@ -5,8 +5,8 @@ import { resolveCurrentSessionCapability } from '@/features/editor/core/store/ed
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
-import { pagesService } from '@/features/editor/sdk/pages.service';
-import { getActiveYjsProvider } from '@/features/editor/sdk/realtime';
+import { pagesService } from '@/features/editor/core/sdk';
+import { getActiveYjsProvider } from '@/features/editor/core/collaboration/realtime.facade';
 import type { PageSuggestion } from '@/features/editor/domain/types/suggestion.types';
 import {
   isLocalSuggestionId,

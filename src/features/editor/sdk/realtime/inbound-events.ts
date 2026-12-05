@@ -16,7 +16,7 @@ import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/com
 export interface RealtimeWorkspaceAccessPort {
   getWorkspaceState: () => {
     spaceId?: string | null;
-    permissions?: { role?: string | null } | null;
+    permissions?: { role?: string | null; canEdit?: boolean } | null;
   };
   setWorkspacePermissions: (input: {
     spaceId: string;
@@ -100,6 +100,12 @@ const REVIEW_EVENT_MAP: Record<string, string> = {
 export function syncPermanentAuthRejectionToWorkspace(spaceId?: string, code?: string | null): void {
   if (!registeredRealtimeWorkspacePort) return;
   const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
+  const isVerifiedOwner =
+    pageStore.permissions?.role?.toLowerCase() === 'owner' &&
+    pageStore.permissions?.canEdit === true;
+  if (isVerifiedOwner && code !== 'ACCESS_DENIED') {
+    return;
+  }
   const targetSpaceId = spaceId || pageStore.spaceId || '';
   if (!pageStore.spaceId || !spaceId || pageStore.spaceId === spaceId) {
     const role = code === 'ACCESS_DENIED' ? 'revoked' : pageStore.permissions?.role || 'reviewer';
@@ -200,14 +206,21 @@ export function dispatchInboundServerEventHelper(
 
   if (eventName === 'access:updated') {
     const data = rawData as
-      | { spaceId?: string; role?: string; canWrite?: boolean; canCompile?: boolean }
+      | { spaceId?: string; role?: string; canWrite?: boolean; canEdit?: boolean; canCompile?: boolean }
       | undefined;
     if (data?.spaceId && ctx.spaceId && data.spaceId !== ctx.spaceId) return;
-    const role = data?.role || 'reviewer';
-    const WRITE_ROLES = new Set(['owner', 'admin', 'editor', 'member', 'writer']);
-    const canEdit =
+    const existingRole = registeredRealtimeWorkspacePort?.getWorkspaceState().permissions?.role;
+    const role = data?.role || existingRole || 'reviewer';
+    const WRITE_ROLES = new Set(['owner', 'admin', 'coordinator', 'editor', 'contributor', 'member', 'writer', 'write']);
+    const explicitEdit =
       typeof data?.canWrite === 'boolean'
         ? data.canWrite
+        : typeof data?.canEdit === 'boolean'
+          ? data.canEdit
+          : undefined;
+    const canEdit =
+      explicitEdit !== undefined
+        ? explicitEdit
         : WRITE_ROLES.has(role.toLowerCase());
     const canCompile =
       typeof data?.canCompile === 'boolean' ? data.canCompile : canEdit;
@@ -268,6 +281,12 @@ export interface SocketJoinAccessPayload {
 function syncReadOnlyFromJoinAccess(spaceId: string, access?: SocketJoinAccessPayload | null): void {
   if (access?.canWrite !== false || !registeredRealtimeWorkspacePort) return;
   const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
+  const isVerifiedOwner =
+    pageStore.permissions?.role?.toLowerCase() === 'owner' &&
+    pageStore.permissions?.canEdit === true;
+  if (isVerifiedOwner) {
+    return;
+  }
   if (!pageStore.spaceId || pageStore.spaceId === spaceId) {
     const role = access.role || pageStore.permissions?.role || 'reviewer';
     registeredRealtimeWorkspacePort.setWorkspacePermissions({

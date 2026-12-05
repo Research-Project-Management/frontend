@@ -39,7 +39,7 @@ export interface LatexSmartPasteOptions {
 function defaultUploadFile(projectId: string, file: File, name: string): Promise<unknown> {
   const pageState = typeof usePageStore?.getState === 'function' ? usePageStore.getState() : undefined;
   const resolvedSpaceId = pageState?.spaceId?.trim() || projectId;
-  const resolvedPageId = pageState?.rootPageId || pageState?.parentPageId || undefined;
+  const resolvedPageId = pageState?.rootPageId || undefined;
   return filestore.upload(resolvedSpaceId, file, name, resolvedPageId);
 }
 

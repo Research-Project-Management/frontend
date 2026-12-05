@@ -30,7 +30,7 @@ import {
   getTexCommandForFile,
 } from '../../hooks/useFileExplorerActions';
 import { IndentGuides, RenameInput, RowActions } from './FileTreePrimitives';
-import { getFileIcon } from './file-icon';
+import { getFileIcon } from '@/features/editor/core/surface/file-icon';
 import { displayName } from '@/features/editor/domain/document/document-naming';
 
 export interface TexFileRowProps {

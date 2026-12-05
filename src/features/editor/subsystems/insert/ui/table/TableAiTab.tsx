@@ -14,7 +14,7 @@ import {
   getWorkspaceEpoch,
   isWorkspaceEpochCurrent,
 } from '@/features/editor/domain/workspace/workspace-epoch';
-import { pagesService } from '@/features/editor/sdk/pages.service';
+import { pagesService } from '@/features/editor/core/sdk';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 

@@ -38,7 +38,7 @@ import {
   editorCommandBus,
 } from '@/features/editor/core';
 import type { EditorDiagnosticItem } from '@/features/editor/domain/types/diagnostics.types';
-import { diagnosticsCoordinator } from '../coordinator/diagnostics.coordinator';
+import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics/diagnostics.coordinator';
 
 export interface DiagnosticsGutterOptions {
   filePath?: string;

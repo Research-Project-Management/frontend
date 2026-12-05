@@ -14,7 +14,7 @@ import {
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { documentFacade } from '@/features/editor/core/coordinator/document.facade';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
-import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
+import { diagnosticsCoordinator } from '../diagnostics';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
 

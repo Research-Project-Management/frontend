@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { pagesService, historyKeys } from '@/features/editor/sdk/pages.service';
-import { exportVersionZip } from '@/features/editor/sdk/archive/zip-export';
+import { pagesService, historyKeys } from '@/features/editor/core/sdk';
+import { exportVersionZip } from '@/features/editor/core/sdk';
 import {
   documentFacade,
   editorCommandBus,

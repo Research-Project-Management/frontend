@@ -57,9 +57,11 @@ vi.mock('@/features/library/core/coordinator/saved-search.coordinator', () => ({
 
 vi.mock('@/features/library/core/coordinator/item-action.coordinator', () => ({
   useBatchRestoreItemsMutation: () => ({ mutateAsync: vi.fn() }),
+  useDeleteLibraryItemsMutation: () => ({ mutateAsync: vi.fn() }),
   useLibraryCountsQuery: () => ({ data: {} }),
   useDropToMyPublications: () => vi.fn(),
   useLibraryCacheSynchronizer: () => ({ resolveCachedItem: vi.fn() }),
+  useTrash: () => ({ trashItems: [], emptyTrash: vi.fn() }),
 }));
 
 vi.mock('@/features/library/core/adapters/project-context.adapter', async (importOriginal) => {

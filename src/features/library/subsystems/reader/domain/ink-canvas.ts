@@ -14,7 +14,7 @@ export interface NormalizedPoint {
   y: number; // 0.0 to 1.0 relative to page height
 }
 
-export interface BoundingBox {
+interface BoundingBox {
   x1: number;
   y1: number;
   x2: number;

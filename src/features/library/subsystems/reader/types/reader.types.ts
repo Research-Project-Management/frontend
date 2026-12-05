@@ -9,7 +9,7 @@ export type {
   SchemaItemTypeDefinition,
 } from '@/features/library/types/item-types.types';
 
-export const annotationRectSchema = z.object({
+const annotationRectSchema = z.object({
   x1: z.number(),
   y1: z.number(),
   x2: z.number(),
@@ -20,7 +20,7 @@ export const annotationRectSchema = z.object({
   imageDataUrl: z.string().optional(),
 });
 
-export const annotationTypeSchema = z.enum([
+const annotationTypeSchema = z.enum([
   'highlight',
   'underline',
   'strike',
@@ -50,7 +50,7 @@ const baseAnnotationFields = {
   tags: z.array(z.string()).default([]).optional(),
 };
 
-export const readerAnnotationSchema = z.object({
+const readerAnnotationSchema = z.object({
   id: z.string(),
   documentId: z.string().optional(),
   itemId: z.string().optional(),
@@ -67,7 +67,7 @@ export const readerAnnotationSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
-export const createAnnotationSchema = z.object({
+const createAnnotationSchema = z.object({
   id: z.string().uuid().optional(),
   itemId: z.string().optional(),
   paperId: z.string().optional(),
@@ -78,7 +78,7 @@ export const createAnnotationSchema = z.object({
   ...baseAnnotationFields,
 });
 
-export const updateAnnotationSchema = z.object({
+const updateAnnotationSchema = z.object({
   type: annotationTypeSchema.optional(),
   color: z.string().optional(),
   comment: z.string().optional(),
@@ -92,10 +92,10 @@ export const updateAnnotationSchema = z.object({
   expectedVersion: z.number().int().positive().optional(),
 });
 
-export const readerFitModeSchema = z.enum(['fit-width', 'fit-page', 'auto', 'custom']);
-export const readerThemeSchema = z.enum(['normal', 'sepia', 'dark', 'invert']);
+const readerFitModeSchema = z.enum(['fit-width', 'fit-page', 'auto', 'custom']);
+const readerThemeSchema = z.enum(['normal', 'sepia', 'dark', 'invert']);
 
-export const creatorTypeSchema = z
+const creatorTypeSchema = z
   .enum([
     'author',
     'editor',
@@ -108,7 +108,7 @@ export const creatorTypeSchema = z
   ])
   .or(z.string());
 
-export const documentCreatorSchema = z.object({
+const documentCreatorSchema = z.object({
   id: z.string().optional(),
   orderIndex: z.number().optional(),
   creatorType: creatorTypeSchema.optional(),
@@ -123,7 +123,7 @@ export const documentCreatorSchema = z.object({
   role: z.string().optional(),
 });
 
-export const documentAttachmentSchema = z
+const documentAttachmentSchema = z
   .object({
     id: z.string(),
     itemId: z.string().optional(),
@@ -143,7 +143,7 @@ export const documentAttachmentSchema = z
   })
   .passthrough();
 
-export const readerNoteSchema = z.object({
+const readerNoteSchema = z.object({
   id: z.string(),
   projectId: z.string().optional(),
   itemId: z.string().nullable().optional(),
@@ -156,7 +156,7 @@ export const readerNoteSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
-export const readerCollectionSchema = z.object({
+const readerCollectionSchema = z.object({
   id: z.string(),
   projectId: z.string().optional(),
   name: z.string(),
@@ -168,7 +168,7 @@ export const readerCollectionSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
-export const documentReadingStateSchema = z.object({
+const documentReadingStateSchema = z.object({
   readStatus: z.enum(['unread', 'reading', 'completed']).default('unread'),
   rating: z.number().int().min(0).max(5).default(0),
   currentPage: z.number().int().positive().default(1).optional(),
@@ -177,7 +177,7 @@ export const documentReadingStateSchema = z.object({
   lastReadAt: z.string().nullable().optional(),
 });
 
-export const documentTagSchema = z.union([
+const documentTagSchema = z.union([
   z.object({ id: z.string(), name: z.string(), color: z.string().optional() }),
   z.string(),
 ]);
@@ -215,7 +215,7 @@ const documentPublicationFields = {
   genre: z.string().nullable().optional(),
 };
 
-export const readerDocumentSchema = z
+const readerDocumentSchema = z
   .object({
     id: z.string(),
     projectId: z.string().optional(),
@@ -265,7 +265,7 @@ export const annotationFormSchema = z.object({
 
 // ── Document Fulltext Structured Schemas ─────────────────────────────────────
 
-export const documentBoundingBoxSchema = z.object({
+const documentBoundingBoxSchema = z.object({
   page: z.number(),
   x: z.number(),
   y: z.number(),
@@ -273,7 +273,7 @@ export const documentBoundingBoxSchema = z.object({
   height: z.number(),
 });
 
-export const documentSectionSchema = z.object({
+const documentSectionSchema = z.object({
   id: z.string(),
   num: z.string(),
   title: z.string(),
@@ -285,7 +285,7 @@ export const documentSectionSchema = z.object({
     .default('other'),
 });
 
-export const documentFigureSchema = z.object({
+const documentFigureSchema = z.object({
   id: z.string(),
   label: z.string(),
   caption: z.string(),
@@ -293,7 +293,7 @@ export const documentFigureSchema = z.object({
   coords: documentBoundingBoxSchema.optional(),
 });
 
-export const documentTableSchema = z.object({
+const documentTableSchema = z.object({
   id: z.string(),
   label: z.string(),
   caption: z.string(),
@@ -304,7 +304,7 @@ export const documentTableSchema = z.object({
   markdown: z.string().optional(),
 });
 
-export const documentFormulaSchema = z.object({
+const documentFormulaSchema = z.object({
   id: z.string(),
   label: z.string().optional(),
   text: z.string(),
@@ -312,7 +312,7 @@ export const documentFormulaSchema = z.object({
   coords: documentBoundingBoxSchema.optional(),
 });
 
-export const documentReferenceSchema = z.object({
+const documentReferenceSchema = z.object({
   id: z.string().optional(),
   title: z.string().optional(),
   authors: z.array(z.string()).default([]),
@@ -326,12 +326,12 @@ export const documentReferenceSchema = z.object({
   rawCitation: z.string().optional(),
 });
 
-export const documentFulltextPageSchema = z.object({
+const documentFulltextPageSchema = z.object({
   pageNumber: z.number(),
   text: z.string(),
 });
 
-export const documentFulltextSchema = z
+const documentFulltextSchema = z
   .object({
     title: z.string().optional(),
     abstract: z.string().optional(),

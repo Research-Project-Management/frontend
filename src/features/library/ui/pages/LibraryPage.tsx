@@ -127,7 +127,7 @@ export function LibraryPage({
   const isInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
   const setIsInspectorOpen = useLibraryUIStore((s) => s.setIsInspectorOpen);
   const displayOptions = useLibraryUIStore((s) => s.displayOptions);
-  const setCommandScope = useLibraryCommandStore((s) => s.setScope);
+  const setCommandScope = useLibraryCommandStore((s) => s.setSpaceId);
   const clearCommandHistory = useLibraryCommandStore((s) => s.clearHistory);
   const executeCommand = useLibraryCommandStore((s) => s.executeCommand);
   const startBatchUpload = useProcessModalStore((s) => s.startBatchUpload);

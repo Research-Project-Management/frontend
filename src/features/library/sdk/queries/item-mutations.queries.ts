@@ -13,7 +13,7 @@ import { isVersionConflictError } from './conflict.utils';
 
 export function resolveCachedItemVersion(
   queryClient: QueryClient,
-  effectiveScope: string,
+  effectiveSpaceId: string,
   itemId: string,
   explicitVersion?: number,
   dtoVersion?: number,
@@ -21,7 +21,7 @@ export function resolveCachedItemVersion(
   if (typeof explicitVersion === 'number') return explicitVersion;
   if (typeof dtoVersion === 'number') return dtoVersion;
 
-  const cached = resolveCachedItemFromScope(queryClient, effectiveScope, itemId);
+  const cached = resolveCachedItemFromScope(queryClient, effectiveSpaceId, itemId);
   return typeof cached?.version === 'number' ? cached.version : undefined;
 }
 
@@ -65,8 +65,8 @@ function buildServerSuccessCachePatch(
 
 export function useUpdateLibraryItemMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
-  const mutationKey = ['update-item', effectiveScope];
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
+  const mutationKey = ['update-item', effectiveSpaceId];
 
   return useMutation({
     mutationKey,
@@ -81,36 +81,36 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
       silent?: boolean;
     }) => {
       const { silent: _silent, ...updateData } = data;
-      const cached = resolveCachedItemFromScope(queryClient, effectiveScope, itemId);
+      const cached = resolveCachedItemFromScope(queryClient, effectiveSpaceId, itemId);
       const cachedVersion = cached?.version;
       const resolvedVersion =
         expectedVersion ??
         updateData.version ??
         (typeof cachedVersion === 'number'
           ? cachedVersion
-          : resolveCachedItemVersion(queryClient, effectiveScope, itemId));
-      return ItemsService.update(effectiveScope, itemId, updateData, resolvedVersion);
+          : resolveCachedItemVersion(queryClient, effectiveSpaceId, itemId));
+      return ItemsService.update(effectiveSpaceId, itemId, updateData, resolvedVersion);
     },
     onMutate: async ({ itemId, data }) => {
       if (!itemId) return undefined;
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: itemKeys.all(effectiveScope) }),
-        queryClient.cancelQueries({ queryKey: itemKeys.byId(effectiveScope, itemId) }),
+        queryClient.cancelQueries({ queryKey: itemKeys.all(effectiveSpaceId) }),
+        queryClient.cancelQueries({ queryKey: itemKeys.byId(effectiveSpaceId, itemId) }),
       ]);
 
       const previousDetail = queryClient.getQueryData(
-        itemKeys.byId(effectiveScope, itemId),
+        itemKeys.byId(effectiveSpaceId, itemId),
       );
       const previousItemSnapshot = resolveCachedItemFromScope(
         queryClient,
-        effectiveScope,
+        effectiveSpaceId,
         itemId,
       );
 
       const { silent: _silent, ...optimisticPatch } = data;
       patchItemAcrossScopeCaches(
         queryClient,
-        effectiveScope,
+        effectiveSpaceId,
         itemId,
         (old) => {
           const merged = mergeCachedItemWithPatch(old, optimisticPatch as Partial<Item>);
@@ -137,7 +137,7 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
       if (targetId) {
         const existingCached = resolveCachedItemFromScope(
           queryClient,
-          effectiveScope,
+          effectiveSpaceId,
           targetId,
         );
         const patchData = buildServerSuccessCachePatch(
@@ -145,7 +145,7 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
           rawData,
           existingCached,
         );
-        patchItemAcrossScopeCaches(queryClient, effectiveScope, targetId, patchData, {
+        patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, targetId, patchData, {
           membershipPatch: rawData,
           baseItem: existingCached,
         });
@@ -153,14 +153,14 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
 
       const isLastInFlightMutation = queryClient.isMutating({ mutationKey }) <= 1;
       if (rawData.tags !== undefined && isLastInFlightMutation) {
-        queryClient.invalidateQueries({ queryKey: libraryKeys.tags(effectiveScope) });
+        queryClient.invalidateQueries({ queryKey: libraryKeys.tags(effectiveSpaceId) });
       }
       if (
         (rawData.collectionIds !== undefined ||
           (rawData as Record<string, unknown>).collectionId !== undefined) &&
         isLastInFlightMutation
       ) {
-        invalidateCollections(queryClient, effectiveScope);
+        invalidateCollections(queryClient, effectiveSpaceId);
       }
 
       const isMetadataOnly = isMetadataOnlyPatch(rawData);
@@ -180,12 +180,12 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
       if (targetId) {
         if (context?.previousDetail !== undefined) {
           queryClient.setQueryData(
-            itemKeys.byId(effectiveScope, targetId),
+            itemKeys.byId(effectiveSpaceId, targetId),
             context.previousDetail,
           );
         } else {
           queryClient.removeQueries({
-            queryKey: itemKeys.byId(effectiveScope, targetId),
+            queryKey: itemKeys.byId(effectiveSpaceId, targetId),
             exact: true,
           });
         }
@@ -193,7 +193,7 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
       if (targetId && context?.previousItemSnapshot) {
         patchItemAcrossScopeCaches(
           queryClient,
-          effectiveScope,
+          effectiveSpaceId,
           targetId,
           context.previousItemSnapshot,
         );
@@ -220,7 +220,7 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
         !_error && Boolean(data && typeof data === 'object' && ('id' in data || 'item' in data));
       if (targetId && !hasAuthoritativeItem) {
         queryClient.invalidateQueries({
-          queryKey: itemKeys.byId(effectiveScope, targetId),
+          queryKey: itemKeys.byId(effectiveSpaceId, targetId),
           refetchType: 'active',
         });
       }
@@ -229,10 +229,10 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
         Boolean(_error) || !isMetadataOnlyPatch(rawData);
       if (shouldInvalidateListsAndCounts && queryClient.isMutating({ mutationKey }) <= 1) {
         queryClient.invalidateQueries({
-          queryKey: itemKeys.all(effectiveScope),
+          queryKey: itemKeys.all(effectiveSpaceId),
         });
         queryClient.invalidateQueries({
-          queryKey: itemKeys.counts(effectiveScope),
+          queryKey: itemKeys.counts(effectiveSpaceId),
         });
       }
     },
@@ -241,40 +241,40 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
 
 export function useToggleStarItemMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
-  const mutationKey = ['toggle-star-item', effectiveScope];
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
+  const mutationKey = ['toggle-star-item', effectiveSpaceId];
 
   return useMutation({
     mutationKey,
     mutationFn: async ({ id, isStarred }: { id: string; isStarred: boolean }) => {
-      return StateService.updateState(effectiveScope, id, { isStarred });
+      return StateService.updateState(effectiveSpaceId, id, { isStarred });
     },
     onMutate: async ({ id, isStarred }) => {
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: itemKeys.all(effectiveScope) }),
-        queryClient.cancelQueries({ queryKey: itemKeys.byId(effectiveScope, id) }),
-        queryClient.cancelQueries({ queryKey: itemKeys.state(effectiveScope, id) }),
+        queryClient.cancelQueries({ queryKey: itemKeys.all(effectiveSpaceId) }),
+        queryClient.cancelQueries({ queryKey: itemKeys.byId(effectiveSpaceId, id) }),
+        queryClient.cancelQueries({ queryKey: itemKeys.state(effectiveSpaceId, id) }),
       ]);
 
       const previousItem = queryClient.getQueryData(
-        itemKeys.byId(effectiveScope, id),
+        itemKeys.byId(effectiveSpaceId, id),
       );
       const previousState = queryClient.getQueryData(
-        itemKeys.state(effectiveScope, id),
+        itemKeys.state(effectiveSpaceId, id),
       );
-      const cachedItem = resolveCachedItemFromScope(queryClient, effectiveScope, id);
+      const cachedItem = resolveCachedItemFromScope(queryClient, effectiveSpaceId, id);
       const previousIsStarred = cachedItem?.isStarred ?? !isStarred;
 
       patchItemAcrossScopeCaches(
         queryClient,
-        effectiveScope,
+        effectiveSpaceId,
         id,
         { isStarred },
-        { forceSkipMembershipInvalidation: true },
+        { forceSkipMembershipInvalidation: true, skipBroadcast: true },
       );
 
       queryClient.setQueryData(
-        itemKeys.state(effectiveScope, id),
+        itemKeys.state(effectiveSpaceId, id),
         (old: unknown) => {
           const s = old as Record<string, unknown> | undefined;
           if (!s) return { isStarred };
@@ -286,12 +286,12 @@ export function useToggleStarItemMutation(spaceId?: string) {
     },
     onError: (err: Error, variables, context) => {
       const rollbackStarred = context?.previousIsStarred ?? !variables.isStarred;
-      patchItemAcrossScopeCaches(queryClient, effectiveScope, variables.id, {
+      patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, variables.id, {
         isStarred: rollbackStarred,
       });
       if (context?.previousState !== undefined) {
         queryClient.setQueryData(
-          itemKeys.state(effectiveScope, variables.id),
+          itemKeys.state(effectiveSpaceId, variables.id),
           context.previousState,
         );
       }
@@ -308,7 +308,7 @@ export function useToggleStarItemMutation(spaceId?: string) {
         typeof (updated as { isStarred?: unknown }).isStarred === 'boolean'
           ? (updated as { isStarred: boolean }).isStarred
           : variables.isStarred;
-      patchItemAcrossScopeCaches(queryClient, effectiveScope, variables.id, {
+      patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, variables.id, {
         isStarred: serverStarred,
       });
       toast.success(
@@ -321,24 +321,24 @@ export function useToggleStarItemMutation(spaceId?: string) {
     onSettled: (_data, _error, variables) => {
       if (variables?.id) {
         queryClient.invalidateQueries({
-          queryKey: itemKeys.byId(effectiveScope, variables.id),
+          queryKey: itemKeys.byId(effectiveSpaceId, variables.id),
         });
         queryClient.invalidateQueries({
-          queryKey: itemKeys.state(effectiveScope, variables.id),
+          queryKey: itemKeys.state(effectiveSpaceId, variables.id),
         });
       }
       queryClient.invalidateQueries({
-        queryKey: itemKeys.all(effectiveScope),
+        queryKey: itemKeys.all(effectiveSpaceId),
         refetchType: 'active',
       });
-      queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
     },
   });
 }
 
 export function useImportFromUserMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: async (
@@ -346,8 +346,8 @@ export function useImportFromUserMutation(spaceId?: string) {
     ): Promise<{ success: boolean; importedCount: number }> => {
       const rawIds = Array.isArray(input) ? input : input.itemIds;
       const targetProject = Array.isArray(input)
-        ? effectiveScope
-        : normalizeSpaceId(input.projectId || input.spaceId || effectiveScope);
+        ? effectiveSpaceId
+        : normalizeSpaceId(input.projectId || input.spaceId || effectiveSpaceId);
       const chunks = chunkUniqueIds(rawIds, 100);
       if (chunks.length === 0) return { success: true, importedCount: 0 };
       const results = await Promise.all(
@@ -361,8 +361,8 @@ export function useImportFromUserMutation(spaceId?: string) {
     },
     onSettled: (_res, _err, input) => {
       const targetProject = Array.isArray(input)
-        ? effectiveScope
-        : normalizeSpaceId(input.projectId || input.spaceId || effectiveScope);
+        ? effectiveSpaceId
+        : normalizeSpaceId(input.projectId || input.spaceId || effectiveSpaceId);
       queryClient.invalidateQueries({ queryKey: itemKeys.all(targetProject) });
       queryClient.invalidateQueries({ queryKey: itemKeys.counts(targetProject) });
       invalidateCollections(queryClient, targetProject);
@@ -383,7 +383,7 @@ export function useCreateLibraryItemMutation(
   defaultCollectionId?: string,
 ) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: (input: CreateLibraryItemMutationInput) => {
@@ -401,7 +401,7 @@ export function useCreateLibraryItemMutation(
         ? (input as { data: Record<string, unknown> }).data
         : (input as Record<string, unknown>);
       const { silent: _silent, collectionId: _cid, ...payload } = rawPayload;
-      return ItemsService.create(effectiveScope, collectionId, payload as CreateItemDto);
+      return ItemsService.create(effectiveSpaceId, collectionId, payload as CreateItemDto);
     },
     onSuccess: (newItem, variables) => {
       const targetCollection =
@@ -410,10 +410,10 @@ export function useCreateLibraryItemMutation(
         defaultCollectionId;
       if (targetCollection) {
         queryClient.invalidateQueries({
-          queryKey: itemKeys.byCollection(effectiveScope, targetCollection),
+          queryKey: itemKeys.byCollection(effectiveSpaceId, targetCollection),
         });
       }
-      invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         tags: true,
         collections: true,
@@ -447,7 +447,7 @@ export function useCreateLibraryItemMutation(
 
 export function useReResolveItemMetadataMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: ({
@@ -458,17 +458,17 @@ export function useReResolveItemMetadataMutation(spaceId?: string) {
       itemId: string;
       attachOaPdf?: boolean;
       forceRefresh?: boolean;
-    }) => ItemsService.reResolve(effectiveScope, itemId, { attachOaPdf, forceRefresh }),
+    }) => ItemsService.reResolve(effectiveSpaceId, itemId, { attachOaPdf, forceRefresh }),
     onSuccess: (res, variables) => {
       if (res?.item?.id) {
         patchItemAcrossScopeCaches(
           queryClient,
-          effectiveScope,
+          effectiveSpaceId,
           variables.itemId,
           res.item,
         );
       }
-      invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId: variables.itemId,
         itemsList: true,
         counts: true,
@@ -520,7 +520,7 @@ export function useReResolveItemMetadataMutation(spaceId?: string) {
 
 export function useSetMyPublicationMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: ({
@@ -538,12 +538,12 @@ export function useSetMyPublicationMutation(spaceId?: string) {
         includeNotes?: boolean;
         authorshipConfirmed?: boolean;
       };
-    }) => ItemsService.setMyPublication(effectiveScope, itemId, isMyPublication, options),
+    }) => ItemsService.setMyPublication(effectiveSpaceId, itemId, isMyPublication, options),
     onSuccess: (_updated, variables) => {
-      patchItemAcrossScopeCaches(queryClient, effectiveScope, variables.itemId, {
+      patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, variables.itemId, {
         isMyPublication: variables.isMyPublication,
       });
-      invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId: variables.itemId,
         itemsList: true,
         counts: true,

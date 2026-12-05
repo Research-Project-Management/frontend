@@ -23,7 +23,7 @@ export { mapServerFeedSubscriptions };
  * `core/store` never imports `sdk/clients` directly; the coordinator composition root
  * registers the concrete `FeedsService` implementation via `registerFeedsGateway`.
  */
-export interface FeedsGatewayPort {
+interface FeedsGatewayPort {
   getSubscriptions: () => Promise<{ data?: unknown }>;
   subscribe: (payload: {
     url: string;
@@ -71,7 +71,7 @@ export function registerFeedsGateway(gateway: FeedsGatewayPort): () => void {
   };
 }
 
-export interface FeedsStore {
+interface FeedsStore {
   feeds: SavedFeedSubscription[];
   activeFeedId: string | null;
   selectedFeedEntry: ParsedFeedEntry | null;
@@ -486,7 +486,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     }),
 }));
 
-export function rehydrateFeedsReadIdsFromStorage(): void {
+function rehydrateFeedsReadIdsFromStorage(): void {
   const latestReadIds = loadFeedReadEntryIdsFromStorage();
   useFeedsStore.setState({ readEntryIds: latestReadIds });
 }

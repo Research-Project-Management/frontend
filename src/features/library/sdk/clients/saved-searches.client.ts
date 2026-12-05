@@ -10,7 +10,7 @@ import type {
 import {
   libraryClient,
   resolveLibraryUrl,
-  isProjectScope,
+  isProjectSpace,
   mapBackendItem,
 } from './http.client';
 
@@ -28,28 +28,28 @@ export const SavedSearchesService = {
     ),
 
   create: (spaceId: string | undefined, data: CreateSavedSearchInput) => {
-    const effectiveScope =
+    const effectiveSpaceId =
       (data as { targetScope?: string; scope?: string })?.targetScope ||
       (data as { scope?: string })?.scope ||
       spaceId;
     const { targetScope: _, scope: __, ...payload } = data;
     return libraryClient.post<SavedSearch>(
-      resolveLibraryUrl('catalog', '/saved-searches', effectiveScope),
+      resolveLibraryUrl('catalog', '/saved-searches', effectiveSpaceId),
       {
         ...payload,
-        ...(isProjectScope(effectiveScope) ? { spaceId: effectiveScope } : {}),
+        ...(isProjectSpace(effectiveSpaceId) ? { spaceId: effectiveSpaceId } : {}),
       },
     );
   },
 
   update: (spaceId: string | undefined, id: string, data: UpdateSavedSearchInput) => {
-    const effectiveScope =
+    const effectiveSpaceId =
       (data as { targetScope?: string; scope?: string })?.targetScope ||
       (data as { scope?: string })?.scope ||
       spaceId;
     const { targetScope: _, scope: __, ...payload } = data;
     return libraryClient.patch<SavedSearch>(
-      resolveLibraryUrl('catalog', `/saved-searches/${encodeURIComponent(id)}`, effectiveScope),
+      resolveLibraryUrl('catalog', `/saved-searches/${encodeURIComponent(id)}`, effectiveSpaceId),
       payload,
     );
   },
@@ -72,7 +72,7 @@ export const SavedSearchesService = {
           ...(options?.sortBy ? { sortBy: options.sortBy } : {}),
           ...(options?.sortOrder ? { sortOrder: options.sortOrder } : {}),
           ...(options?.scopeOptions || conditions.scopeOptions ? { scopeOptions: options?.scopeOptions || conditions.scopeOptions } : {}),
-          ...(isProjectScope(spaceId) ? { spaceId: spaceId } : {}),
+          ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
         },
       )
       .then((res) => ({

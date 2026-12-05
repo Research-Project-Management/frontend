@@ -2,7 +2,7 @@ import * as api from '@/shared/lib/api';
 import { API_BASE_URL, LIBRARY_SERVICE_ENV } from '@/config/env';
 import { getAuthToken } from '@/shared/lib/token-storage';
 import type { RequestOptions } from '@/shared/types/api.types';
-import { isProjectScope, getItemFileUrl } from '@/features/library/domain/identifiers';
+import { isProjectSpace, getItemFileUrl } from '@/features/library/domain/identifiers';
 import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
 import type {
   Item,
@@ -16,7 +16,7 @@ import type {
   UnifiedIngestionPayload,
 } from '@/features/library/types/core.types';
 
-export { isProjectScope, getItemFileUrl, mapBackendItem };
+export { isProjectSpace, getItemFileUrl, mapBackendItem };
 export type {
   TagWithCount,
   ItemStateData,
@@ -100,9 +100,8 @@ export function resolveLibraryUrl(
   const host = getLibraryServiceHost(domain);
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   const cleanSuffix = suffix ? (suffix.startsWith('/') ? suffix : `/${suffix}`) : '';
-  const basePath = isProjectScope(spaceId)
-    ? `/api/v1/spaces/${encodeURIComponent(spaceId!)}/library${cleanResource}${cleanSuffix}`
-    : `/api/v1/library${cleanResource}${cleanSuffix}`;
+  const effectiveSpace = isProjectSpace(spaceId) ? spaceId! : 'user';
+  const basePath = `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library${cleanResource}${cleanSuffix}`;
   return host ? `${host}${basePath}` : basePath;
 }
 
@@ -126,7 +125,7 @@ function withLibraryServiceOptions(
   if (token && !extraHeaders['Authorization']) {
     extraHeaders['Authorization'] = `Bearer ${token}`;
   }
-  if (isProjectScope(spaceId) && !extraHeaders['X-Space-Id']) {
+  if (isProjectSpace(spaceId) && !extraHeaders['X-Space-Id']) {
     extraHeaders['X-Space-Id'] = spaceId!;
   }
   const hasExtraHeaders = Object.keys(extraHeaders).length > 0;
@@ -186,7 +185,7 @@ export function getBasePath(spaceId?: string, suffix = ''): string {
 export function buildLibraryUrl(spaceId: string | undefined, resourcePath: string): string {
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   if (cleanResource.startsWith('/pdf-proxy')) {
-    const scopeQuery = isProjectScope(spaceId)
+    const scopeQuery = isProjectSpace(spaceId)
       ? `${cleanResource.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(spaceId!)}`
       : '';
     return `/api/library${cleanResource}${scopeQuery}`;
@@ -335,7 +334,7 @@ export function toIngestionSubmission(payload: UnifiedIngestionPayload): Record<
   return { ...base, kind: p.kind || (p.fileId ? 'FILE' : 'URL') };
 }
 
-export interface ZodLikeSchema<T> {
+interface ZodLikeSchema<T> {
   safeParse: (
     data: unknown,
   ) =>
@@ -348,24 +347,6 @@ export interface ZodLikeSchema<T> {
  * Unwraps `{ data }` envelope when present and validates against a Zod schema,
  * failing loudly on contract drift rather than silently coercing invalid payloads.
  */
-export function parseApiResponse<T>(
-  raw: unknown,
-  schema: ZodLikeSchema<T>,
-  context: string,
-): T {
-  const candidate =
-    raw && typeof raw === 'object' && 'data' in raw && (raw as { data?: unknown }).data !== undefined
-      ? (raw as { data: unknown }).data
-      : raw;
-  const parsed = schema.safeParse(candidate);
-  if (!parsed.success) {
-    throw new Error(
-      `Library API contract mismatch in ${context}: ${parsed.error?.message || 'invalid payload'}`,
-    );
-  }
-  return parsed.data;
-}
-
 export function unwrapList<T>(res: unknown, key: string): T[] {
   if (Array.isArray(res)) return res as T[];
   if (res && typeof res === 'object') {
@@ -382,13 +363,3 @@ export function unwrapItemResponse(res: unknown): Item {
   return mapBackendItem(rawItem);
 }
 
-export function unwrapResolvedReference(raw: unknown): ReferenceData | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const res = raw as Record<string, unknown>;
-  if (res.found === false) return null;
-  const candidate = (res.metadata || res.work || res.data || res) as Partial<ReferenceData> | undefined;
-  if (candidate && typeof candidate === 'object') {
-    return { ...candidate, title: candidate.title || '' } as ReferenceData;
-  }
-  return null;
-}

@@ -28,7 +28,7 @@ import {
   DEFAULT_ANNOTATION_COLOR,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 
-export interface AnnotationQuickEditCardProps {
+interface AnnotationQuickEditCardProps {
   tooltip: ActiveHighlightTooltipState;
   visiblePage: number;
   onUpdateAnnotation?: (

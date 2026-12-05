@@ -680,6 +680,61 @@ export function usePrefetchNextLibraryItemsPage(options: {
       meta: { baseTotalCount },
       queryFn: async ({ signal, meta: queryMeta }) => {
         const fallbackTotalCount = queryMeta?.baseTotalCount as number | undefined;
+        const trimmedSearch = nextParams?.search?.trim();
+        const shouldUseFtsSearch =
+          Boolean(trimmedSearch) &&
+          nextParams?.view !== 'trash' &&
+          nextParams?.view !== 'recent' &&
+          !nextParams?.checkInProjectId &&
+          !nextParams?.smartFilter;
+
+        if (shouldUseFtsSearch && trimmedSearch) {
+          const rawParams = nextParams as Record<string, unknown>;
+          const effectiveItemType =
+            nextParams?.itemType ?? (rawParams?.type as string | undefined);
+          const effectiveSortBy =
+            nextParams?.sortBy ?? (rawParams?.orderBy as string | undefined);
+          const effectiveSortOrder =
+            nextParams?.sortOrder ??
+            (rawParams?.orderDirection as 'asc' | 'desc' | undefined);
+          const searchRes = await SearchService.search(
+            {
+              query: trimmedSearch,
+              searchMode: nextParams?.searchMode,
+              view: nextParams?.view,
+              collectionId: nextParams?.collectionId,
+              includeSubcollections: nextParams?.includeSubcollections,
+              tag: nextParams?.tag,
+              itemType: effectiveItemType,
+              yearFrom: nextParams?.fromYear,
+              yearTo: nextParams?.toYear,
+              hasFile: nextParams?.hasFile,
+              hasNotes: nextParams?.hasNotes,
+              readStatus: nextParams?.readStatus,
+              sortBy: effectiveSortBy,
+              sortOrder: effectiveSortOrder,
+              page: nextParams?.page,
+              limit: nextParams?.limit,
+              cursor: nextParams?.cursor,
+              includeFacets: true,
+            },
+            targetScope,
+            { signal },
+          );
+          const nextItems: Item[] = searchRes?.items || [];
+          const meta = (searchRes?.meta || null) as CursorPaginationMeta | null;
+          const total = meta?.totalCount ?? searchRes?.total ?? nextItems.length;
+          const hasNextPage = Boolean(meta?.hasNextPage);
+          return {
+            items: nextItems,
+            total,
+            meta,
+            hasNextPage,
+            nextCursor: searchRes?.nextCursor || meta?.cursor || null,
+            facets: searchRes?.facets,
+          };
+        }
+
         const res = await ItemsService.getAll(targetScope, nextParams, { signal });
         const nextItems: Item[] = res?.items || [];
         const meta = (res?.meta || null) as CursorPaginationMeta | null;

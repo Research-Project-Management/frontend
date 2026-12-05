@@ -7,7 +7,7 @@ import { SavedSearchListSection } from './SavedSearchListSection';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
-import type { Collection, CollectionActionHandlers, LibraryScope, ProjectRole } from '@/features/library/types/core.types';
+import type { Collection, CollectionActionHandlers, LibrarySpace, ProjectRole } from '@/features/library/types/core.types';
 import { getLibraryPermissions } from '@/features/library/core/view-models/library.view-model';
 import { cn } from '@/shared/lib/utils';
 
@@ -23,7 +23,7 @@ export interface ProjectLike {
 
 interface ProjectLibrariesSectionProps extends CollectionActionHandlers {
   projects: ProjectLike[];
-  activeScope: LibraryScope;
+  activeSpace: LibrarySpace;
   currentUserId?: string;
   basePath: string;
   navId: string;
@@ -38,7 +38,7 @@ interface ProjectLibrariesSectionProps extends CollectionActionHandlers {
   renamingId: string | null;
   renameValue: string;
   canManageCollections?: boolean;
-  onSelectProject: (scope: LibraryScope) => void;
+  onSelectProject: (scope: LibrarySpace) => void;
   onEditSavedSearch?: (savedSearch: SavedSearch) => void;
   onStartRenameSavedSearch?: (id: string, name: string) => void;
   onSubmitRenameSavedSearch?: (id: string) => void;
@@ -68,7 +68,7 @@ export function resolveProjectRole(
 
 export function ProjectLibrariesSection({
   projects,
-  activeScope,
+  activeSpace,
   currentUserId,
   basePath,
   navId,
@@ -106,7 +106,7 @@ export function ProjectLibrariesSection({
   renameSavedSearchValue = '',
   pathname = '',
 }: ProjectLibrariesSectionProps) {
-  const { prefetchProjectScope } = useLibraryCacheSynchronizer(activeScope.id);
+  const { prefetchProjectSpace } = useLibraryCacheSynchronizer(activeSpace.id);
   const [isProjectsExpanded, setIsProjectsExpanded] = useState(true);
 
   return (
@@ -117,7 +117,7 @@ export function ProjectLibrariesSection({
           onClick={() => setIsProjectsExpanded((v) => !v)}
           className={cn(
             'group/item relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none pr-8 cursor-pointer text-left',
-            activeScope.type === 'project'
+            activeSpace.type === 'project'
               ? 'bg-muted text-foreground font-medium'
               : 'text-foreground hover:bg-muted group-hover/root:bg-muted font-normal',
           )}
@@ -164,18 +164,18 @@ export function ProjectLibrariesSection({
           ) : (
             projects.map((project) => {
               const isProjectActive =
-                activeScope.type === 'project' && activeScope.id === project.id;
+                activeSpace.type === 'project' && activeSpace.id === project.id;
               const projectCanManageCollections =
                 propCanManageCollections !== undefined
                   ? propCanManageCollections
-                  : isProjectActive && getLibraryPermissions(activeScope).canManageCollections;
+                  : isProjectActive && getLibraryPermissions(activeSpace).canManageCollections;
 
               return (
                 <div key={project.id} className="flex flex-col gap-0.5 w-full">
                   <button
                     type="button"
-                    onMouseEnter={() => prefetchProjectScope(project.id)}
-                    onFocus={() => prefetchProjectScope(project.id)}
+                    onMouseEnter={() => prefetchProjectSpace(project.id)}
+                    onFocus={() => prefetchProjectSpace(project.id)}
                     onClick={() => {
                       const role = resolveProjectRole(project, currentUserId);
                       onSelectProject({

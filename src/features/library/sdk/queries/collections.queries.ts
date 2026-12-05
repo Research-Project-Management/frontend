@@ -42,7 +42,7 @@ type UseCollectionsScopeInput =
 
 function resolveCachedCollectionVersion(
   queryClient: QueryClient,
-  effectiveScope: string,
+  effectiveSpaceId: string,
   collectionId: string,
   explicitExpectedVersion?: number,
   explicitVersion?: number,
@@ -50,7 +50,7 @@ function resolveCachedCollectionVersion(
   if (typeof explicitExpectedVersion === 'number') return explicitExpectedVersion;
   if (typeof explicitVersion === 'number') return explicitVersion;
 
-  const targetScope = normalizeSpaceId(effectiveScope);
+  const targetScope = normalizeSpaceId(effectiveSpaceId);
   const cached = queryClient.getQueryData<Collection>(
     collectionKeys.byId(targetScope, collectionId),
   );
@@ -370,7 +370,7 @@ export function useCollectionsQuery(
 
 export function useCreateCollectionMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: (data: CreateCollectionDto) => {
@@ -383,10 +383,10 @@ export function useCreateCollectionMutation(spaceId?: string) {
         icon: data.icon || '',
         parentId: cleanParentId,
       };
-      return CollectionsService.create(effectiveScope, payload);
+      return CollectionsService.create(effectiveSpaceId, payload);
     },
     onSuccess: () => {
-      invalidateCollections(queryClient, effectiveScope);
+      invalidateCollections(queryClient, effectiveSpaceId);
       toast.success('Collection created', { id: 'collection-create' });
     },
     onError: (err: Error) => {
@@ -400,7 +400,7 @@ export function useCreateCollectionMutation(spaceId?: string) {
 
 export function useBatchDetachItemsMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: async ({
@@ -413,7 +413,7 @@ export function useBatchDetachItemsMutation(spaceId?: string) {
       const chunks = chunkUniqueIds(itemIds, 500);
       await Promise.all(
         chunks.map((chunk) =>
-          CollectionsService.bulkDetachItems(effectiveScope, collectionId, chunk),
+          CollectionsService.bulkDetachItems(effectiveSpaceId, collectionId, chunk),
         ),
       );
     },
@@ -425,8 +425,8 @@ export function useBatchDetachItemsMutation(spaceId?: string) {
       });
     },
     onSettled: () => {
-      invalidateCollections(queryClient, effectiveScope);
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      invalidateCollections(queryClient, effectiveSpaceId);
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
     },
     onError: (err: Error) => {
       toast.error('Failed to remove items from collection', {

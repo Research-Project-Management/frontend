@@ -27,7 +27,7 @@ import {
 } from "@/features/library/domain/permissions.policy";
 import {
   getItemFileUrl,
-  isProjectScope,
+  isProjectSpace,
 } from "@/features/library/domain/identifiers";
 
 describe("Library Domain Layer — Pure Functional Logic", () => {
@@ -702,12 +702,12 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
 
   describe("Item URL Domain (item-url.ts)", () => {
     it("should distinguish project scope from personal and reserved scopes", () => {
-      expect(isProjectScope(undefined)).toBe(false);
-      expect(isProjectScope("user")).toBe(false);
-      expect(isProjectScope("me")).toBe(false);
-      expect(isProjectScope("global")).toBe(false);
-      expect(isProjectScope("default")).toBe(false);
-      expect(isProjectScope("project-uuid-1234")).toBe(true);
+      expect(isProjectSpace(undefined)).toBe(false);
+      expect(isProjectSpace("user")).toBe(false);
+      expect(isProjectSpace("me")).toBe(false);
+      expect(isProjectSpace("global")).toBe(false);
+      expect(isProjectSpace("default")).toBe(false);
+      expect(isProjectSpace("project-uuid-1234")).toBe(true);
     });
 
     it("should resolve personal file URL when scope is user or undefined", () => {

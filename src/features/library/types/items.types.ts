@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // ── Attachments ──────────────────────────────────────────────────────────────
-export const attachmentRevisionSchema = z.object({
+const attachmentRevisionSchema = z.object({
   id: z.string().optional().default(''),
   attachmentId: z.string().optional().default(''),
   revisionNumber: z.number().int().default(1),
@@ -12,14 +12,14 @@ export const attachmentRevisionSchema = z.object({
   createdAt: z.string().optional().default(''),
 });
 
-export const linkModeSchema = z.enum([
+const linkModeSchema = z.enum([
   'imported_file',
   'imported_url',
   'linked_url',
   'linked_file',
 ]);
 
-export const attachmentTypeSchema = z.enum([
+const attachmentTypeSchema = z.enum([
   'primary_pdf',
   'supplementary',
   'dataset',
@@ -33,7 +33,7 @@ export const attachmentTypeSchema = z.enum([
   'preview',
 ]);
 
-export const attachmentExtractionStatusSchema = z.enum([
+const attachmentExtractionStatusSchema = z.enum([
   'PENDING',
   'PROCESSING',
   'READY',
@@ -74,7 +74,7 @@ export type ItemAttachment = z.input<typeof attachmentSchema> & {
 };
 
 // ── Notes ────────────────────────────────────────────────────────────────────
-export const noteSchema = z.object({
+const noteSchema = z.object({
   id: z.string().optional().default(''),
   spaceId: z.string().optional(),
   projectId: z.string().nullable().optional(),
@@ -115,9 +115,9 @@ export type Note = z.input<typeof noteSchema> & {
 };
 
 // ── Tags ─────────────────────────────────────────────────────────────────────
-export const tagTypeSchema = z.enum(['manual', 'automatic', 'ai']);
+const tagTypeSchema = z.enum(['manual', 'automatic', 'ai']);
 
-export const tagSchema = z.object({
+const tagSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Tag name is required'),
   color: z.string().optional().default('#3b82f6'),
@@ -171,7 +171,7 @@ export function normalizeRelationType(
   return parsed.success ? parsed.data : 'related';
 }
 
-export const relatedItemSchema = z.object({
+const relatedItemSchema = z.object({
   id: z.string(),
   relationId: z.string().optional(),
   title: z.string(),
@@ -191,21 +191,21 @@ export type RelationType = z.infer<typeof relationTypeSchema>;
 export type RelatedItem = z.infer<typeof relatedItemSchema>;
 
 // ── Retraction ───────────────────────────────────────────────────────────────
-export const retractionNatureSchema = z.enum([
+const retractionNatureSchema = z.enum([
   'retraction',
   'expression_of_concern',
   'correction',
   'manual',
 ]);
 
-export const flagRetractionInputSchema = z.object({
+const flagRetractionInputSchema = z.object({
   nature: retractionNatureSchema.optional().default('manual'),
   reason: z.string().optional(),
   noticeUrl: z.string().optional(),
   date: z.string().optional(),
 });
 
-export const retractionStatsSchema = z.object({
+const retractionStatsSchema = z.object({
   totalItems: z.number(),
   checkedItems: z.number(),
   retractedCount: z.number(),
@@ -224,7 +224,7 @@ export const userSchema = z.object({
   avatar: z.string().optional().default(''),
 });
 
-export const creatorCreditSchema = z.object({
+const creatorCreditSchema = z.object({
   id: z.string().optional(),
   orderIndex: z.number().optional(),
   creatorType: z.string().optional(),
@@ -236,7 +236,7 @@ export const creatorCreditSchema = z.object({
   shortName: z.string().nullable().optional(),
 });
 
-export const contributorRelationSchema = z.object({
+const contributorRelationSchema = z.object({
   id: z.string().optional(),
   itemId: z.string().optional(),
   creatorType: z.string().optional(),
@@ -250,7 +250,7 @@ export const contributorRelationSchema = z.object({
   createdAt: z.string().optional(),
 });
 
-export const identifierSchema = z.object({
+const identifierSchema = z.object({
   id: z.string().optional(),
   itemId: z.string().optional(),
   type: z.string(),
@@ -267,7 +267,7 @@ export const primaryFileSchema = z.object({
   mimeType: z.string().optional().default(''),
 });
 
-export const provenanceSchema = z.object({
+const provenanceSchema = z.object({
   originProvider: z.enum([
     'CrossRef',
     'arXiv',
@@ -290,7 +290,7 @@ export const provenanceSchema = z.object({
   openAccessPdfUrl: z.string().nullable().optional(),
 });
 
-export const collectionRelationSchema = z.object({
+const collectionRelationSchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
   description: z.string().nullable().optional(),
@@ -300,7 +300,7 @@ export const collectionRelationSchema = z.object({
   userId: z.string().optional(),
 });
 
-export const itemTagRelationSchema = z.object({
+const itemTagRelationSchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
   type: z.string().optional(),
@@ -318,14 +318,14 @@ export const itemTagRelationSchema = z.object({
   assignedAt: z.string().optional(),
 });
 
-export const itemMetaSchema = z.object({
+const itemMetaSchema = z.object({
   creatorSummary: z.string().optional(),
   parsedDate: z.string().optional(),
   numChildren: z.number().optional(),
   numTags: z.number().optional(),
 });
 
-export const baseItemSchema = z.object({
+const baseItemSchema = z.object({
   id: z.string().optional().default(''),
   title: z.string().optional().default('Untitled Item'),
   itemType: z.string().optional().default('journalArticle'),
@@ -561,7 +561,7 @@ export const updateItemSchema = baseItemSchema.partial().extend({
   silent: z.boolean().optional(),
 });
 
-export const cursorPaginationMetaSchema = z.object({
+const cursorPaginationMetaSchema = z.object({
   totalCount: z.number().optional(),
   pageSize: z.number().optional(),
   hasMore: z.boolean().optional(),
@@ -571,7 +571,7 @@ export const cursorPaginationMetaSchema = z.object({
   cursor: z.string().nullable().optional(),
 });
 
-export const paginatedItemsResponseSchema = z.object({
+const paginatedItemsResponseSchema = z.object({
   items: z.array(itemSchema),
   meta: z.union([cursorPaginationMetaSchema, itemMetaSchema, z.record(z.string(), z.unknown())]).optional(),
   total: z.number().optional(),
@@ -618,9 +618,9 @@ export interface ItemQueryParams {
   fields?: readonly string[] | string[];
 }
 
-export const readStatusSchema = z.enum(['unread', 'reading', 'completed']);
+const readStatusSchema = z.enum(['unread', 'reading', 'completed']);
 
-export const itemStateSchema = z.object({
+const itemStateSchema = z.object({
   isStarred: z.boolean().optional().default(false),
   readStatus: readStatusSchema.default('unread'),
   rating: z.number().min(0).max(5).default(0),
@@ -770,9 +770,4 @@ export interface InspectorFieldActionDescriptor {
   label: string;
 }
 
-export interface InspectorFieldUiResolution {
-  isMono: boolean;
-  isCitationKey: boolean;
-  action?: InspectorFieldActionDescriptor;
-}
 

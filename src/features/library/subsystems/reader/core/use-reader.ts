@@ -11,7 +11,7 @@ import {
   copyToClipboard,
   triggerBrowserTextDownload,
 } from '@/features/library/core/coordinator/citation.coordinator';
-import { getItemFileUrl, isProjectScope } from '@/features/library/domain/identifiers';
+import { getItemFileUrl, isProjectSpace } from '@/features/library/domain/identifiers';
 import {
   fetchReaderDocumentBlob,
   prefetchReaderDocumentBlob,
@@ -195,7 +195,7 @@ export function cleanupReaderResourcesForItems(
   }
 }
 
-export const READER_IDLE_RAM_EVICT_MS = 5 * 60 * 1000;
+const READER_IDLE_RAM_EVICT_MS = 5 * 60 * 1000;
 
 let activeReaderMountCount = 0;
 let idleRamEvictTimer: ReturnType<typeof setTimeout> | null = null;
@@ -241,7 +241,7 @@ export function markReaderUnmounted(): void {
  * Revokes all in-memory ObjectURL blobs across `warmObjectUrlPool` and `warmViewerPool`
  * (e.g., on cross-tab logout, session expiration, or extended Reader idle).
  */
-export function clearAllWarmReaderPools(): void {
+function clearAllWarmReaderPools(): void {
   cancelIdleRamEvictTimer();
   for (const entry of warmObjectUrlPool.getValuesMruOrder()) {
     try {
@@ -259,7 +259,7 @@ export function clearAllWarmReaderPools(): void {
  * for an extended period (3 minutes), reclaiming RAM across multi-tab sessions while keeping
  * the active paper instant.
  */
-export function hibernateInactiveWarmReaderPools(): number {
+function hibernateInactiveWarmReaderPools(): number {
   const activeTabId = useReaderStore.getState().activeTabId;
   const activeTab = useReaderStore.getState().tabs.find((t) => t.id === activeTabId);
   const activeUrl = activeTab?.fileUrl;
@@ -485,8 +485,8 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const isLoadingPapers = paperQuery.isLoading;
 
   const effectiveSpaceId = useMemo(() => {
-    if (isProjectScope(spaceId)) return spaceId;
-    if (paper?.projectId && isProjectScope(String(paper.projectId))) {
+    if (isProjectSpace(spaceId)) return spaceId;
+    if (paper?.projectId && isProjectSpace(String(paper.projectId))) {
       return String(paper.projectId);
     }
     return spaceId;

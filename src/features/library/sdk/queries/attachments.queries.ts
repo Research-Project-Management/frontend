@@ -205,7 +205,7 @@ export function useAttachments(
 
 export function useRenameAttachment(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: ({
@@ -217,23 +217,23 @@ export function useRenameAttachment(spaceId?: string) {
       filename?: string;
       pattern?: string;
     }) =>
-      AttachmentsService.rename(effectiveScope, attachmentId, {
+      AttachmentsService.rename(effectiveSpaceId, attachmentId, {
         filename,
         pattern,
       }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({
-        queryKey: libraryKeys.attachmentsAll(effectiveScope),
+        queryKey: libraryKeys.attachmentsAll(effectiveSpaceId),
       });
       if (res?.attachment?.itemId) {
         queryClient.invalidateQueries({
-          queryKey: libraryKeys.attachments(effectiveScope, res.attachment.itemId),
+          queryKey: libraryKeys.attachments(effectiveSpaceId, res.attachment.itemId),
         });
         queryClient.invalidateQueries({
-          queryKey: readerQueryKeys.item(effectiveScope, res.attachment.itemId),
+          queryKey: readerQueryKeys.item(effectiveSpaceId, res.attachment.itemId),
         });
       }
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success("File renamed", {
         description: `Renamed to "${res.newFilename}"`,
         id: "attachment-rename",
@@ -250,19 +250,19 @@ export function useRenameAttachment(spaceId?: string) {
 
 export function useBatchRenameAttachmentsMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: (dto: {
       itemIds?: string[];
       attachmentIds?: string[];
       pattern?: string;
-    }) => AttachmentsService.batchRename(effectiveScope, dto),
+    }) => AttachmentsService.batchRename(effectiveSpaceId, dto),
     onSuccess: (res) => {
       queryClient.invalidateQueries({
-        queryKey: libraryKeys.attachmentsAll(effectiveScope),
+        queryKey: libraryKeys.attachmentsAll(effectiveSpaceId),
       });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success("Attachments renamed", {
         description: `Renamed ${res.renamedCount ?? 0} attachment(s) from parent metadata.`,
         id: "attachment-batch-rename",
@@ -278,7 +278,7 @@ export function useBatchRenameAttachmentsMutation(spaceId?: string) {
 }
 
 export function useUploadAttachmentMutation(spaceId?: string) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: (
@@ -297,12 +297,12 @@ export function useUploadAttachmentMutation(spaceId?: string) {
           "name" in fileOrInput &&
           !("file" in fileOrInput))
       ) {
-        return UploadService.uploadMultipart(effectiveScope, fileOrInput as File);
+        return UploadService.uploadMultipart(effectiveSpaceId, fileOrInput as File);
       }
       const { file, spaceId: overrideScope, onProgress, signal } = fileOrInput;
       const targetScope = overrideScope
         ? normalizeSpaceId(overrideScope)
-        : effectiveScope;
+        : effectiveSpaceId;
       return UploadService.uploadMultipart(targetScope, file, {
         onProgress,
         signal,
@@ -312,7 +312,7 @@ export function useUploadAttachmentMutation(spaceId?: string) {
 }
 
 export function useDownloadAnnotatedPdfMutation(spaceId?: string) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: (
@@ -328,13 +328,13 @@ export function useDownloadAnnotatedPdfMutation(spaceId?: string) {
     ) => {
       if (typeof itemIdOrInput === "string") {
         return ExportsService.downloadAnnotatedPdf(
-          effectiveScope,
+          effectiveSpaceId,
           itemIdOrInput,
         );
       }
       const targetScope = itemIdOrInput.spaceId
         ? normalizeSpaceId(itemIdOrInput.spaceId)
-        : effectiveScope;
+        : effectiveSpaceId;
       const fallbackFilename =
         itemIdOrInput.filename ||
         itemIdOrInput.fallbackFilename ||

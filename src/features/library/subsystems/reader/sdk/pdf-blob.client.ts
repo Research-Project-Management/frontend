@@ -1,7 +1,7 @@
 import * as api from '@/shared/lib/api';
 import { API_BASE_URL } from '@/config/env';
 import { getAuthToken } from '@/shared/lib/token-storage';
-import { isProjectScope } from '@/features/library/domain/identifiers';
+import { isProjectSpace } from '@/features/library/domain/identifiers';
 import { getBinaryCachePort } from '@/features/library/sdk/ports';
 import {
   isTrustedOrigin,
@@ -31,7 +31,7 @@ const pdfBlobLruCache = new Map<string, CachedPdfBlobEntry>();
 export function buildPdfBlobCacheKey(url: string, spaceId?: string): string {
   const token = typeof api.getAuthToken === 'function' ? api.getAuthToken() : getAuthToken();
   const userNamespace = getBinaryCachePort().extractUserNamespace(token);
-  const normalizedScope = isProjectScope(spaceId) ? spaceId!.trim() : 'user';
+  const normalizedScope = isProjectSpace(spaceId) ? spaceId!.trim() : 'user';
   return `${userNamespace}:${normalizedScope}:${url.trim()}`;
 }
 
@@ -192,14 +192,14 @@ export const fetchPdfBlob = async (
     const token = typeof api.getAuthToken === 'function' ? api.getAuthToken() : getAuthToken();
     if (token && trustedTargetOrigin && !isLocalStatic) headers.Authorization = `Bearer ${token}`;
 
-    const effectiveScope = isProjectScope(options?.spaceId)
+    const effectiveSpaceId = isProjectSpace(options?.spaceId)
       ? options?.spaceId
       : (() => {
           const match = normalizedTarget.match(/\/(?:spaces|projects)\/([^/?#]+)\//);
-          return match?.[1] && isProjectScope(match[1]) ? match[1] : undefined;
+          return match?.[1] && isProjectSpace(match[1]) ? match[1] : undefined;
         })();
-    if (effectiveScope && trustedTargetOrigin && !isLocalStatic) {
-      headers['X-Space-Id'] = effectiveScope;
+    if (effectiveSpaceId && trustedTargetOrigin && !isLocalStatic) {
+      headers['X-Space-Id'] = effectiveSpaceId;
     }
 
     let timedOut = false;
@@ -226,12 +226,12 @@ export const fetchPdfBlob = async (
         signal?.addEventListener('abort', onCallerAbort, { once: true });
         const proxyTimeoutId = setTimeout(() => proxyController.abort(), 60_000);
         try {
-          const proxyBase = buildLibraryUrl(effectiveScope, '/pdf-proxy');
+          const proxyBase = buildLibraryUrl(effectiveSpaceId, '/pdf-proxy');
           const sep = proxyBase.includes('?') ? '&' : '?';
           const proxyUrl = `${proxyBase}${sep}url=${encodeURIComponent(resolvedUrl)}`;
           const proxyHeaders: Record<string, string> = {};
           if (token) proxyHeaders.Authorization = `Bearer ${token}`;
-          if (effectiveScope) proxyHeaders['X-Space-Id'] = effectiveScope;
+          if (effectiveSpaceId) proxyHeaders['X-Space-Id'] = effectiveSpaceId;
           response = await fetch(proxyUrl, {
             credentials: 'same-origin',
             headers: proxyHeaders,

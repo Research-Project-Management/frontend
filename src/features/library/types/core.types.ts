@@ -2,14 +2,14 @@ import { z } from 'zod';
 import { userSchema, itemSchema, type Provenance } from './items.types';
 import { feedRetentionDaysSchema } from './ingestion.types';
 
-// Matt Pocock Branded Types
+// Branded ID types
 declare const __brand: unique symbol;
 export type Brand<T, B> = T & { readonly [__brand]: B };
 
 export type ItemId = Brand<string, 'ItemId'>;
-export type CollectionId = Brand<string, 'CollectionId'>;
-export type NoteId = Brand<string, 'NoteId'>;
-export type SpaceId = Brand<string, 'SpaceId'>;
+type CollectionId = Brand<string, 'CollectionId'>;
+type NoteId = Brand<string, 'NoteId'>;
+type SpaceId = Brand<string, 'SpaceId'>;
 export type UserId = Brand<string, 'UserId'>;
 export type ProjectId = Brand<string, 'ProjectId'>;
 
@@ -41,9 +41,9 @@ export {
 } from '@/features/library/subsystems/reader/types/reader.types';
 
 // ── Citation & CSL Schemas ───────────────────────────────────────────────────
-export const cslStyleSchema = z.string().min(1);
+const cslStyleSchema = z.string().min(1);
 
-export const cslStyleMetadataSchema = z.object({
+const cslStyleMetadataSchema = z.object({
   id: z.string(),
   name: z.string(),
   title: z.string(),
@@ -64,7 +64,7 @@ export interface StyleSummary {
   isPrimary?: boolean;
 }
 
-export const formattedCitationSchema = z.object({
+const formattedCitationSchema = z.object({
   style: cslStyleSchema.optional(),
   styleId: z.string().optional(),
   inText: z.string(),
@@ -138,7 +138,7 @@ export interface ReferenceData {
 // ── Scope & RBAC ─────────────────────────────────────────────────────────────
 export type ProjectRole = 'owner' | 'coordinator' | 'contributor' | 'reviewer';
 
-export type LibraryScopeType = 'user' | 'project';
+export type LibrarySpaceType = 'user' | 'project';
 
 export interface LibraryPermissions {
   readonly canRead: boolean;
@@ -152,7 +152,7 @@ export interface LibraryPermissions {
   readonly canAnnotate?: boolean;
 }
 
-export interface UserLibraryScope {
+interface UserLibraryScope {
   type: 'user';
   id?: string;
   spaceId?: string;
@@ -162,7 +162,7 @@ export interface UserLibraryScope {
   effectivePermissions?: string[];
 }
 
-export interface ProjectLibraryScope {
+interface ProjectLibraryScope {
   type: 'project';
   id: string;
   spaceId?: string;
@@ -173,10 +173,10 @@ export interface ProjectLibraryScope {
   effectivePermissions?: string[];
 }
 
-export type LibraryScope = UserLibraryScope | ProjectLibraryScope;
+export type LibrarySpace = UserLibraryScope | ProjectLibraryScope;
 
 // ── Collections ──────────────────────────────────────────────────────────────
-export const collectionSchema = z.object({
+const collectionSchema = z.object({
   id: z.string().optional().default(''),
   name: z.string().optional().default(''),
   description: z.string().optional().default(''),
@@ -271,7 +271,7 @@ export interface CollectionActionHandlers {
 }
 
 // ── Curation & Integrity ─────────────────────────────────────────────────────
-export const duplicateMatchTypeSchema = z.enum([
+const duplicateMatchTypeSchema = z.enum([
   'DOI',
   'ARXIV',
   'PMID',
@@ -281,7 +281,7 @@ export const duplicateMatchTypeSchema = z.enum([
   'TITLE_AUTHOR',
 ]);
 
-export const duplicateGroupSchema = z.object({
+const duplicateGroupSchema = z.object({
   matchType: duplicateMatchTypeSchema,
   matchReason: z.string().optional(),
   confidence: z.enum(['high', 'medium']),
@@ -375,14 +375,10 @@ export const myPublicationFormSchema = z.object({
 
 export type MyPublicationFormValues = z.infer<typeof myPublicationFormSchema>;
 
-export const zoteroApiKeyConnectSchema = z.object({
+const zoteroApiKeyConnectSchema = z.object({
   zoteroUserId: z.string().trim().min(1, 'Zotero User ID is required'),
   apiKey: z.string().trim().min(1, 'Personal API Key is required'),
 });
-
-export type ZoteroApiKeyConnectFormValues = z.infer<
-  typeof zoteroApiKeyConnectSchema
->;
 
 export const addFeedSchema = z.object({
   url: z

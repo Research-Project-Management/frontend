@@ -15,7 +15,7 @@ export { useLibraryDeltaSync };
 /**
  * Unified Space Hook for features/library
  * Directly consumes the canonical activeSpace from useSpaceStore,
- * eliminating the legacy activeScope technical debt.
+ * eliminating the legacy activeSpace technical debt.
  */
 export function useActiveLibrarySpace() {
   const activeSpace = useSpaceStore((s) => s.activeSpace);
@@ -518,7 +518,9 @@ export function useLibraryNavigation() {
 
   const navigateToCollection = useCallback(
     (collectionId?: string) => {
-      useLibraryUIStore.getState().clearSelection();
+      const uiStore = useLibraryUIStore.getState();
+      uiStore.clearSelection();
+      uiStore.setEphemeralFilters({});
       if (!collectionId) {
         router.push('/library');
       } else {

@@ -118,7 +118,7 @@ let memorySchemaSnapshot: unknown | null | undefined = undefined;
  * Synchronizes dynamic item-type schemas into the in-memory domain registry,
  * increments the schema registry version counter, and notifies all subscribers.
  */
-export function syncDynamicSchemasToMemory(
+function syncDynamicSchemasToMemory(
   data: unknown,
   options?: { persist?: boolean },
 ): LibrarySchemaRegistrySnapshot {
@@ -126,7 +126,7 @@ export function syncDynamicSchemasToMemory(
   return getLibrarySchemaSnapshot();
 }
 
-export function saveSchemaCache(data: unknown, storage = getActiveStorage()): void {
+function saveSchemaCache(data: unknown, storage = getActiveStorage()): void {
   if (!data) return;
   memorySchemaSnapshot = data;
   if (!storage) return;
@@ -141,7 +141,7 @@ export function saveSchemaCache(data: unknown, storage = getActiveStorage()): vo
   );
 }
 
-export function loadSchemaCache(storage = getActiveStorage()): unknown | null {
+function loadSchemaCache(storage = getActiveStorage()): unknown | null {
   if (memorySchemaSnapshot !== undefined && memorySchemaSnapshot !== null) {
     return memorySchemaSnapshot;
   }
@@ -201,7 +201,7 @@ if (isBrowser()) {
 const FEED_READ_IDS_STORAGE_KEY = 'flux_feed_read_entry_ids_v1';
 const MAX_PERSISTED_FEED_READ_IDS = 2000;
 
-export function resolveUserScopedStorageKey(baseKey: string): string {
+function resolveUserScopedStorageKey(baseKey: string): string {
   const token = typeof window !== 'undefined' ? getAuthToken() : null;
   const ns = extractStableUserNamespace(token);
   return ns === 'anon' ? baseKey : `${baseKey}:${ns}`;
@@ -252,7 +252,7 @@ export function saveFeedReadEntryIdsToStorage(
 // ── 3. Reader Tabs Persistence ──────────────────────────────────────────────
 
 export const READER_TABS_STORAGE_KEY = 'flux_reader_tabs';
-export const READER_ACTIVE_TAB_STORAGE_KEY = 'flux_reader_active_tab';
+const READER_ACTIVE_TAB_STORAGE_KEY = 'flux_reader_active_tab';
 export { FEED_READ_IDS_STORAGE_KEY };
 
 /**
@@ -317,7 +317,7 @@ export function loadReaderStorageState(
  * to prevent a background browser tab with stale in-memory state from clobbering
  * newly opened tabs in another browser tab.
  */
-export function mergeReaderTabsWithStorage(
+function mergeReaderTabsWithStorage(
   localTabs: ReaderTab[],
   options?: {
     removedIds?: Iterable<string>;

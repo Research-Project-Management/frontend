@@ -268,9 +268,9 @@ export function resolveActionMeta(
             ? `Move ${items.length} items to Trash`
             : 'Move to Trash',
         HeaderIcon: Trash2,
-        confirmLabel: 'Move to Trash',
-        submittingLabel: 'Moving…',
-        cancelLabel: 'Cancel',
+        confirmLabel: 'Accept',
+        submittingLabel: 'Applying…',
+        cancelLabel: 'Reject',
       };
     }
 
@@ -282,9 +282,9 @@ export function resolveActionMeta(
         headerTitle:
           mode === 'delete' ? 'Delete Work Item' : 'Archive Work Item',
         HeaderIcon: meta.icon,
-        confirmLabel: mode === 'delete' ? 'Delete Item' : 'Archive Item',
-        submittingLabel: 'Updating…',
-        cancelLabel: 'Cancel',
+        confirmLabel: 'Accept',
+        submittingLabel: 'Applying…',
+        cancelLabel: 'Reject',
       };
     }
 
@@ -305,9 +305,9 @@ export function resolveActionMeta(
       isDestructive,
       headerTitle: meta?.label || 'Confirm action',
       HeaderIcon: meta?.icon || ShieldAlert,
-      confirmLabel: 'Approve',
+      confirmLabel: 'Accept',
       submittingLabel: 'Applying…',
-      cancelLabel: isDestructive ? 'Cancel' : 'Reject',
+      cancelLabel: 'Reject',
     };
   }
 
@@ -318,8 +318,8 @@ export function resolveActionMeta(
         ? `Confirm ${interrupts.length} actions`
         : 'Confirm action',
     HeaderIcon: isDestructive ? Trash2 : ShieldAlert,
-    confirmLabel: 'Approve',
+    confirmLabel: 'Accept',
     submittingLabel: 'Applying…',
-    cancelLabel: isDestructive ? 'Cancel' : 'Reject',
+    cancelLabel: 'Reject',
   };
 }

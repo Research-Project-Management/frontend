@@ -123,7 +123,7 @@ export function WebSearchPopover({
         align="start"
         side="top"
         sideOffset={8}
-        className="w-48 p-1.5 space-y-0.5"
+        className="z-[120] w-48 p-1.5 space-y-0.5"
       >
         <button
           type="button"

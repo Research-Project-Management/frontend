@@ -38,6 +38,10 @@ import {
   ClarificationCard,
   findActiveClarification,
 } from '../parts/ClarificationCard';
+import {
+  HitlApprovalPart,
+  findActiveHitlApproval,
+} from '../parts/HitlApprovalPart';
 import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts } from '../parts/MessageParts';
 import { StreamErrorCard } from '../parts/StreamErrorCard';
@@ -343,6 +347,10 @@ export function ChatPage() {
     () => findActiveClarification(thread.messages),
     [thread.messages],
   );
+  const activeHitlApproval = useMemo(
+    () => findActiveHitlApproval(thread.messages),
+    [thread.messages],
+  );
 
   const lastMessage = thread.messages[thread.messages.length - 1];
   const isWaitingFirstChunk =
@@ -497,7 +505,7 @@ export function ChatPage() {
                       : undefined
                   }
                   onResumeHitl={handleResumeHitl}
-                  dockActiveClarification={Boolean(activeClarification)}
+                  dockActiveClarification={Boolean(activeClarification || activeHitlApproval)}
                 />
               );
             })}
@@ -546,6 +554,15 @@ export function ChatPage() {
               interruptId={activeClarification.interruptId}
               questions={activeClarification.questions}
               status={activeClarification.status}
+              onResume={handleResumeHitl}
+            />
+          </div>
+        )}
+
+        {!activeClarification && activeHitlApproval && (
+          <div className="max-w-3xl mx-auto mb-2.5">
+            <HitlApprovalPart
+              part={activeHitlApproval}
               onResume={handleResumeHitl}
             />
           </div>

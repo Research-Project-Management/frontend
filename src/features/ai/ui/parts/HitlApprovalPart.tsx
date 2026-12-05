@@ -1,13 +1,11 @@
 'use client';
 
-import React, { memo, useId, useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  Loader2,
-} from 'lucide-react';
+import React, { memo, useId, useMemo } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import type {
+  FluxMessage,
   HitlDecision,
   HitlInterrupt,
   MessagePart,
@@ -26,6 +24,29 @@ import {
 import { PlanReviewCard } from './PlanReviewCard';
 
 export type HitlPartData = Extract<MessagePart, { type: 'hitl' }>;
+
+export function findActiveHitlApproval(
+  messages: readonly FluxMessage[],
+): HitlPartData | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (!msg || msg.role !== 'assistant') continue;
+    for (let j = msg.parts.length - 1; j >= 0; j--) {
+      const part = msg.parts[j];
+      if (!part || part.type !== 'hitl') continue;
+      if (part.status !== 'pending' && part.status !== 'submitting') continue;
+      const first = part.interrupts[0];
+      if (
+        part.interrupts.length === 1 &&
+        (first?.kind === 'clarification' || first?.kind === 'plan_review')
+      ) {
+        continue;
+      }
+      return part;
+    }
+  }
+  return null;
+}
 
 export interface HitlApprovalPartProps {
   part: HitlPartData;
@@ -123,7 +144,7 @@ function InterruptBody({
         </p>
 
         {visibleItems.length > 0 && (
-          <div className="mt-2 rounded-md border border-border bg-surface divide-y divide-border-subtle">
+          <div className="mt-2 rounded-md bg-muted/40 divide-y divide-border-subtle">
             {visibleItems.map((item, idx) => (
               <AffectedItemRow
                 key={item.id || `${idx}-${item.title}`}
@@ -252,9 +273,7 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
   compact = false,
   dockActiveClarification = false,
 }: HitlApprovalPartProps) {
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const headingId = useId();
-  const detailsId = useId();
 
   const isPending = part.status === 'pending';
   const isSubmitting = part.status === 'submitting';
@@ -263,15 +282,6 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
 
   const actionMeta = useMemo(
     () => resolveActionMeta(part.interrupts),
-    [part.interrupts],
-  );
-
-  const hasTechnicalDetails = useMemo(
-    () =>
-      part.interrupts.some(
-        (intr) =>
-          Boolean(intr.tool) || (intr.args && Object.keys(intr.args).length > 0),
-      ),
     [part.interrupts],
   );
 
@@ -309,23 +319,15 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
       />
     );
   }
+  if (dockActiveClarification && (isPending || isSubmitting)) {
+    return null;
+  }
+
+  if (isApproved || isRejected) {
+    return null;
+  }
+
   const showActionButtons = (isPending || isSubmitting) && Boolean(onResume);
-
-  const statusLabel = isPending
-    ? compact
-      ? 'Confirm'
-      : 'Confirmation required'
-    : isSubmitting
-      ? 'Applying…'
-      : isApproved
-        ? 'Approved'
-        : 'Cancelled';
-
-  const statusDotClass = isApproved
-    ? 'bg-success'
-    : isRejected || isSubmitting
-      ? 'bg-muted-foreground'
-      : 'bg-warning';
 
   const handleDecision = (decision: 'approve' | 'reject') => {
     if (!onResume || isSubmitting) return;
@@ -341,44 +343,24 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
       role="region"
       aria-labelledby={headingId}
       aria-busy={isSubmitting}
-      className="my-2 rounded-md border border-border bg-card overflow-hidden"
+      className={cn(
+        'my-2 rounded-lg border border-border bg-card space-y-2.5',
+        compact ? 'p-3' : 'p-3.5',
+      )}
     >
-      <div
-        className={cn(
-          'flex items-center justify-between gap-2 border-b border-border bg-panel/40',
-          compact ? 'px-2.5 py-2' : 'px-3.5 py-2.5',
-        )}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <h4
-            id={headingId}
-            className={cn(
-              'font-semibold text-foreground truncate',
-              compact ? 'text-12' : 'text-13',
-            )}
-          >
-            {actionMeta.headerTitle}
-          </h4>
-        </div>
-
-        <span
-          aria-live="polite"
-          className="h-5 px-2 rounded-sm border border-border bg-card text-11 font-medium text-foreground inline-flex items-center gap-1.5 shrink-0"
+      <div className="flex items-center justify-between gap-2">
+        <h4
+          id={headingId}
+          className={cn(
+            'font-medium text-foreground truncate',
+            compact ? 'text-12' : 'text-13',
+          )}
         >
-          <span
-            className={cn('size-1.5 rounded-full shrink-0', statusDotClass)}
-            aria-hidden="true"
-          />
-          <span>{statusLabel}</span>
-        </span>
+          {actionMeta.headerTitle}
+        </h4>
       </div>
 
-      <div
-        className={cn(
-          'divide-y divide-border-subtle',
-          compact ? 'px-2.5 py-2.5' : 'px-3.5 py-3',
-        )}
-      >
+      <div className="divide-y divide-border-subtle">
         {part.interrupts.length > 0 ? (
           part.interrupts.map((intr) => (
             <InterruptBody
@@ -404,107 +386,46 @@ export const HitlApprovalPart = memo(function HitlApprovalPart({
         )}
       </div>
 
-      {detailsOpen && hasTechnicalDetails && (
-        <div
-          id={detailsId}
-          className={cn(
-            'border-t border-border bg-surface/60 space-y-2',
-            compact ? 'px-2.5 py-2' : 'px-3.5 py-2.5',
-          )}
-        >
-          {part.interrupts.map((intr) => (
-            <div key={`details-${intr.id}`} className="space-y-1 min-w-0">
-              {intr.tool && (
-                <div className="flex items-center gap-1.5 text-11 text-muted-foreground">
-                  <span>Tool:</span>
-                  <code className="font-mono text-11 text-foreground">
-                    {intr.tool}
-                  </code>
-                </div>
-              )}
-              {intr.args && Object.keys(intr.args).length > 0 && (
-                <pre
-                  tabIndex={0}
-                  className="rounded-md border border-border bg-card p-2.5 font-mono text-11 leading-relaxed text-foreground/85 overflow-x-auto max-h-48 outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  {JSON.stringify(intr.args, null, 2)}
-                </pre>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {(showActionButtons || hasTechnicalDetails) && (
-        <div
-          className={cn(
-            'flex flex-wrap items-center justify-between gap-2 border-t border-border bg-panel/25',
-            compact ? 'px-2.5 py-2' : 'px-3.5 py-2.5',
-          )}
-        >
-          {hasTechnicalDetails ? (
-            <button
-              type="button"
-              aria-expanded={detailsOpen}
-              aria-controls={detailsOpen ? detailsId : undefined}
-              onClick={() => setDetailsOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 min-h-8 px-2 text-12 font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
-            >
-              <ChevronDown
-                className={cn(
-                  'size-3.5 transition-transform motion-reduce:transition-none',
-                  detailsOpen && 'rotate-180',
-                )}
+      {showActionButtons && (
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            size={compact ? 'sm' : 'default'}
+            disabled={isSubmitting}
+            onClick={() => handleDecision('reject')}
+            className={cn(
+              compact
+                ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
+                : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
+            )}
+          >
+            <span>{actionMeta.cancelLabel}</span>
+          </Button>
+          <Button
+            type="button"
+            variant={actionMeta.isDestructive ? 'destructive' : 'default'}
+            size={compact ? 'sm' : 'default'}
+            disabled={isSubmitting}
+            onClick={() => handleDecision('approve')}
+            className={cn(
+              compact
+                ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
+                : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
+            )}
+          >
+            {isSubmitting && (
+              <Loader2
+                className="size-3.5 animate-spin motion-reduce:animate-none"
                 aria-hidden="true"
               />
-              <span>Details</span>
-            </button>
-          ) : (
-            <span />
-          )}
-
-          {showActionButtons && (
-            <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
-              <Button
-                type="button"
-                variant="outline"
-                size={compact ? 'sm' : 'default'}
-                disabled={isSubmitting}
-                onClick={() => handleDecision('reject')}
-                className={cn(
-                  compact
-                    ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
-                    : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
-                )}
-              >
-                <span>{actionMeta.cancelLabel}</span>
-              </Button>
-              <Button
-                type="button"
-                variant={actionMeta.isDestructive ? 'destructive' : 'default'}
-                size={compact ? 'sm' : 'default'}
-                disabled={isSubmitting}
-                onClick={() => handleDecision('approve')}
-                className={cn(
-                  compact
-                    ? 'h-7 px-2.5 text-12 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden'
-                    : 'h-8 px-3 text-13 relative before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden',
-                )}
-              >
-                {isSubmitting && (
-                  <Loader2
-                    className="size-3.5 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>
-                  {isSubmitting
-                    ? actionMeta.submittingLabel
-                    : actionMeta.confirmLabel}
-                </span>
-              </Button>
-            </div>
-          )}
+            )}
+            <span>
+              {isSubmitting
+                ? actionMeta.submittingLabel
+                : actionMeta.confirmLabel}
+            </span>
+          </Button>
         </div>
       )}
     </div>

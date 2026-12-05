@@ -382,7 +382,7 @@ function EditorPatchesCard({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <span
-                      className="font-mono text-11 font-medium text-foreground/90 shrink-0"
+                      className="font-mono text-11 font-medium text-foreground/90 truncate"
                       title={patch.filePath}
                     >
                       {patch.filePath}
@@ -392,10 +392,6 @@ function EditorPatchesCard({
                         {lineRef}
                       </span>
                     )}
-                    <span className="text-muted-foreground/30 shrink-0">·</span>
-                    <span className="text-11 text-muted-foreground truncate" title={patch.title}>
-                      {patch.title}
-                    </span>
                   </div>
 
                   {onReviewEditorPatch && (
@@ -409,6 +405,15 @@ function EditorPatchesCard({
                     </button>
                   )}
                 </div>
+
+                {patch.title && (
+                  <p
+                    className="text-11 text-muted-foreground leading-snug line-clamp-2"
+                    title={patch.title}
+                  >
+                    {patch.title}
+                  </p>
+                )}
 
                 {patch.warnings && patch.warnings.length > 0 && (
                   <div className="flex items-start gap-1 text-11 text-warning bg-warning/5 rounded px-2 py-0.5">

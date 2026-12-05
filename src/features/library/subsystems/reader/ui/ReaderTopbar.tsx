@@ -103,7 +103,7 @@ interface ReaderTopbarProps {
   paper?: ReaderDocument | null;
   tabs?: ReaderTab[];
   activeTabId?: string;
-  scopeTitle?: string;
+  spaceTitle?: string;
   onSelectTab?: (id: string) => void;
   onCloseTab?: (id: string) => void;
   onCloseOtherTabs?: (id: string) => void;
@@ -247,7 +247,7 @@ export const ReaderTopbar = memo(function ReaderTopbar({
   paper,
   tabs = [],
   activeTabId,
-  scopeTitle,
+  spaceTitle,
   onSelectTab,
   onCloseTab,
   onCloseOtherTabs,
@@ -257,7 +257,7 @@ export const ReaderTopbar = memo(function ReaderTopbar({
   onBack,
   onExportAnnotatedPdf,
 }: ReaderTopbarProps) {
-  const libraryTitle = scopeTitle || "My Library";
+  const libraryTitle = spaceTitle || "My Library";
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 

@@ -36,7 +36,7 @@ export function useDuplicateGroups(
 
 export function useMergeDuplicates(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
     mutationFn: ({
@@ -49,7 +49,7 @@ export function useMergeDuplicates(spaceId?: string) {
       overrides?: Record<string, unknown>;
     }) => {
       return CurationService.mergeDuplicates(
-        effectiveScope,
+        effectiveSpaceId,
         primaryItemId,
         duplicateItemIds,
         overrides,
@@ -62,7 +62,7 @@ export function useMergeDuplicates(spaceId?: string) {
       if (data?.primaryItem) {
         patchItemAcrossScopeCaches(
           queryClient,
-          effectiveScope,
+          effectiveSpaceId,
           variables.primaryItemId,
           data.primaryItem as Record<string, unknown>,
         );
@@ -71,9 +71,9 @@ export function useMergeDuplicates(spaceId?: string) {
         Array.isArray(data?.softDeletedItemIds) && data.softDeletedItemIds.length > 0
           ? data.softDeletedItemIds
           : variables.duplicateItemIds;
-      removeItemsFromScopeCaches(queryClient, effectiveScope, deletedIds);
+      removeItemsFromScopeCaches(queryClient, effectiveSpaceId, deletedIds);
       notifyDraftCacheCleared(variables.primaryItemId);
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId: variables.primaryItemId,
         itemsList: true,
         counts: true,
@@ -81,9 +81,9 @@ export function useMergeDuplicates(spaceId?: string) {
         collections: true,
         smartCollections: true,
       });
-      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveScope) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
       const count = data.mergedCount ?? 1;
       toast.success('Duplicates merged', {
         description: `Consolidated ${count} duplicate record(s) into master. Notes and citations preserved.`,
@@ -101,7 +101,7 @@ export function useMergeDuplicates(spaceId?: string) {
 
 export function useBatchMergeDuplicates(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: (
       merges: Array<{
@@ -109,14 +109,14 @@ export function useBatchMergeDuplicates(spaceId?: string) {
         duplicateItemIds: string[];
         fieldSelections?: Record<string, string>;
       }>,
-    ) => CurationService.mergeDuplicatesBatch(effectiveScope, merges),
+    ) => CurationService.mergeDuplicatesBatch(effectiveSpaceId, merges),
     onSuccess: (data, variables) => {
       const allDeletedIds = new Set<string>();
       (data?.results ?? []).forEach((res) => {
         if (res.primaryItem) {
           patchItemAcrossScopeCaches(
             queryClient,
-            effectiveScope,
+            effectiveSpaceId,
             res.primaryItem.id,
             res.primaryItem as Record<string, unknown>,
           );
@@ -127,18 +127,18 @@ export function useBatchMergeDuplicates(spaceId?: string) {
         variables.forEach((m) => m.duplicateItemIds.forEach((id) => allDeletedIds.add(id)));
       }
       if (allDeletedIds.size > 0) {
-        removeItemsFromScopeCaches(queryClient, effectiveScope, Array.from(allDeletedIds));
+        removeItemsFromScopeCaches(queryClient, effectiveSpaceId, Array.from(allDeletedIds));
       }
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         counts: true,
         tags: true,
         collections: true,
         smartCollections: true,
       });
-      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveScope) });
-      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveScope) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.integrity(effectiveSpaceId) });
       const groupsCount = data?.mergedGroups ?? variables.length;
       const failedCount = data?.failedGroups?.length ?? 0;
       if (failedCount > 0 && groupsCount > 0) {
@@ -164,34 +164,34 @@ export function useBatchMergeDuplicates(spaceId?: string) {
 
 export function useDismissDuplicatesMutation(spaceId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: (itemIds: string[]) =>
-      CurationService.dismissDuplicates(effectiveScope, itemIds),
+      CurationService.dismissDuplicates(effectiveSpaceId, itemIds),
     onSuccess: (_data, itemIds) => {
       if (Array.isArray(itemIds) && itemIds.length > 0) {
         notifyDraftCacheCleared(itemIds[0]);
       } else {
         notifyDraftCacheCleared();
       }
-      queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveScope) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
     },
   });
 }
 
 const invalidateRetraction = (qc: QueryClient, spaceId?: string) => {
-  const effectiveScope = normalizeSpaceId(spaceId);
-  qc.invalidateQueries({ queryKey: retractionKeys.all(effectiveScope) });
-  qc.invalidateQueries({ queryKey: itemKeys.all(effectiveScope) });
-  qc.invalidateQueries({ queryKey: itemKeys.counts(effectiveScope) });
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
+  qc.invalidateQueries({ queryKey: retractionKeys.all(effectiveSpaceId) });
+  qc.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+  qc.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
 };
 
 export function useRetractedItems(spaceId?: string, enabled = true) {
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useQuery({
-    queryKey: retractionKeys.items(effectiveScope),
-    queryFn: () => RetractionService.getRetractedItems(effectiveScope),
+    queryKey: retractionKeys.items(effectiveSpaceId),
+    queryFn: () => RetractionService.getRetractedItems(effectiveSpaceId),
     enabled,
     staleTime: 1000 * 60 * 60,
   });
@@ -199,19 +199,19 @@ export function useRetractedItems(spaceId?: string, enabled = true) {
 
 export function useRetraction(spaceId?: string, options?: { includeItems?: boolean }) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const statsQuery = useQuery({
-    queryKey: retractionKeys.stats(effectiveScope),
-    queryFn: () => RetractionService.getStats(effectiveScope),
+    queryKey: retractionKeys.stats(effectiveSpaceId),
+    queryFn: () => RetractionService.getStats(effectiveSpaceId),
     enabled: true,
     staleTime: 1000 * 60 * 60,
   });
   const itemsQuery = useRetractedItems(
-    effectiveScope,
-    (options?.includeItems ?? true) && Boolean(effectiveScope),
+    effectiveSpaceId,
+    (options?.includeItems ?? true) && Boolean(effectiveSpaceId),
   );
   const checkItemMutation = useMutation({
-    mutationFn: (itemId: string) => RetractionService.checkItem(effectiveScope, itemId),
+    mutationFn: (itemId: string) => RetractionService.checkItem(effectiveSpaceId, itemId),
     onSuccess: (data) => {
       invalidateRetraction(queryClient, spaceId);
       if (data.status === 'unknown') {
@@ -234,7 +234,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
     onError: (err: Error) => toast.error('Check failed', { description: err.message, id: 'retraction-check' }),
   });
   const checkLibraryMutation = useMutation({
-    mutationFn: (itemIds?: string[]) => RetractionService.checkLibrary(effectiveScope, itemIds),
+    mutationFn: (itemIds?: string[]) => RetractionService.checkLibrary(effectiveSpaceId, itemIds),
     onSuccess: (res) => {
       invalidateRetraction(queryClient, spaceId);
       if (res.newlyRetracted > 0) {
@@ -253,7 +253,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
   });
   const flagMutation = useMutation({
     mutationFn: ({ itemId, data }: { itemId: string; data: FlagRetractionInput }) =>
-      RetractionService.flagItem(effectiveScope, itemId, data),
+      RetractionService.flagItem(effectiveSpaceId, itemId, data),
     onSuccess: () => {
       invalidateRetraction(queryClient, spaceId);
       toast.warning('Item flagged as retracted', { id: 'retraction-flag' });
@@ -261,7 +261,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
     onError: (err: Error) => toast.error('Failed to flag item', { description: err.message, id: 'retraction-flag' }),
   });
   const unflagMutation = useMutation({
-    mutationFn: (itemId: string) => RetractionService.unflagItem(effectiveScope, itemId),
+    mutationFn: (itemId: string) => RetractionService.unflagItem(effectiveSpaceId, itemId),
     onSuccess: () => {
       invalidateRetraction(queryClient, spaceId);
       toast.success('Retraction flag removed', { id: 'retraction-flag' });
@@ -270,7 +270,7 @@ export function useRetraction(spaceId?: string, options?: { includeItems?: boole
   });
   const syncLibraryMutation = useMutation({
     mutationFn: (syncOptions?: { maxDays?: number; limit?: number }) =>
-      RetractionService.syncLibrary(effectiveScope, syncOptions),
+      RetractionService.syncLibrary(effectiveSpaceId, syncOptions),
     onSuccess: (res) => {
       invalidateRetraction(queryClient, spaceId);
       if (res.newlyRetracted > 0) {

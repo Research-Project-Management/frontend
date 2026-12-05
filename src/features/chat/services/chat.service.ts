@@ -19,11 +19,11 @@ export const CHAT_UPLOAD_LIMITS = {
 export const chatService = {
   // ─── Conversations & Channels ───────────────────────────────────────────────
   async getConversations(): Promise<ConversationsData> {
-    return apiGet<ConversationsData>('/api/chat/conversations');
+    return apiGet<ConversationsData>('/api/v1/chat/conversations');
   },
 
   async createDirectConversation(targetUserId: string): Promise<ConversationItem> {
-    return apiPost<ConversationItem>('/api/chat/conversations/direct', { targetUserId });
+    return apiPost<ConversationItem>('/api/v1/chat/conversations/direct', { targetUserId });
   },
 
   async createGroupConversation(dto: {
@@ -31,7 +31,7 @@ export const chatService = {
     avatar?: string;
     memberIds?: string[];
   }): Promise<ConversationItem> {
-    return apiPost<ConversationItem>('/api/chat/conversations/group', dto);
+    return apiPost<ConversationItem>('/api/v1/chat/conversations/group', dto);
   },
 
   // ─── Messages & Reactions ───────────────────────────────────────────────────
@@ -45,7 +45,7 @@ export const chatService = {
     if (limit) params.append('limit', limit.toString());
 
     const qs = params.toString();
-    const url = `/api/chat/conversations/${conversationId}/messages${qs ? `?${qs}` : ''}`;
+    const url = `/api/v1/chat/conversations/${conversationId}/messages${qs ? `?${qs}` : ''}`;
     return apiGet<{ messages: ChatMessage[]; nextCursor: string | null }>(url);
   },
 
@@ -58,19 +58,19 @@ export const chatService = {
       replyToId?: string;
     },
   ): Promise<ChatMessage> {
-    return apiPost<ChatMessage>(`/api/chat/conversations/${conversationId}/messages`, dto);
+    return apiPost<ChatMessage>(`/api/v1/chat/conversations/${conversationId}/messages`, dto);
   },
 
   async markAsRead(conversationId: string): Promise<{ success: boolean; lastReadAt: string }> {
-    return apiPost<{ success: boolean; lastReadAt: string }>(`/api/chat/conversations/${conversationId}/read`);
+    return apiPost<{ success: boolean; lastReadAt: string }>(`/api/v1/chat/conversations/${conversationId}/read`);
   },
 
   async addReaction(messageId: string, emoji: string): Promise<unknown> {
-    return apiPost(`/api/chat/messages/${messageId}/reactions`, { emoji });
+    return apiPost(`/api/v1/chat/messages/${messageId}/reactions`, { emoji });
   },
 
   async removeReaction(messageId: string, emoji: string): Promise<unknown> {
-    return apiDelete(`/api/chat/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`);
+    return apiDelete(`/api/v1/chat/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`);
   },
 
   // ─── Attachments & Media (Cloudflare R2 Direct Upload & Scale) ───────────
@@ -88,7 +88,7 @@ export const chatService = {
     type: 'image' | 'file';
   }> {
     return apiPost(
-      `/api/chat/conversations/${conversationId}/attachments/presign`,
+      `/api/v1/chat/conversations/${conversationId}/attachments/presign`,
       dto,
     );
   },
@@ -138,7 +138,7 @@ export const chatService = {
     },
   ): Promise<ChatAttachment> {
     return apiPost<ChatAttachment>(
-      `/api/chat/conversations/${conversationId}/attachments/complete`,
+      `/api/v1/chat/conversations/${conversationId}/attachments/complete`,
       dto,
     );
   },
@@ -148,7 +148,7 @@ export const chatService = {
     formData: FormData,
   ): Promise<ChatAttachment> {
     return apiPost<ChatAttachment>(
-      `/api/chat/conversations/${conversationId}/attachments/upload`,
+      `/api/v1/chat/conversations/${conversationId}/attachments/upload`,
       formData,
     );
   },
@@ -207,18 +207,18 @@ export const chatService = {
 
   // ─── Project Chat Channels ──────────────────────────────────────────────────
   async enableProjectChat(projectId: string): Promise<ConversationItem> {
-    return apiPost<ConversationItem>(`/api/projects/${projectId}/chat/enable`);
+    return apiPost<ConversationItem>(`/api/v1/spaces/${projectId}/chat/enable`);
   },
 
   async getProjectChannels(projectId: string): Promise<ConversationItem[]> {
-    return apiGet<ConversationItem[]>(`/api/projects/${projectId}/channels`);
+    return apiGet<ConversationItem[]>(`/api/v1/spaces/${projectId}/channels`);
   },
 
   async createProjectChannel(
     projectId: string,
     dto: { name: string; topic?: string },
   ): Promise<ConversationItem> {
-    return apiPost<ConversationItem>(`/api/projects/${projectId}/channels`, dto);
+    return apiPost<ConversationItem>(`/api/v1/spaces/${projectId}/channels`, dto);
   },
 
   async updateProjectChannel(
@@ -227,39 +227,39 @@ export const chatService = {
     dto: { name?: string; topic?: string },
   ): Promise<ConversationItem> {
     return apiPatch<ConversationItem>(
-      `/api/projects/${projectId}/channels/${channelId}`,
+      `/api/v1/spaces/${projectId}/channels/${channelId}`,
       dto,
     );
   },
 
   async deleteProjectChannel(projectId: string, channelId: string): Promise<{ success: boolean }> {
-    return apiDelete<{ success: boolean }>(`/api/projects/${projectId}/channels/${channelId}`);
+    return apiDelete<{ success: boolean }>(`/api/v1/spaces/${projectId}/channels/${channelId}`);
   },
 
   // ─── Friends & Relationships ───────────────────────────────────────────────
   async getFriends(): Promise<FriendItem[]> {
-    return apiGet<FriendItem[]>('/api/friends');
+    return apiGet<FriendItem[]>('/api/v1/friends');
   },
 
   async getFriendRequests(): Promise<FriendRequestsData> {
-    return apiGet<FriendRequestsData>('/api/friends/requests');
+    return apiGet<FriendRequestsData>('/api/v1/friends/requests');
   },
 
   async sendFriendRequest(targetUserId: string): Promise<unknown> {
-    return apiPost(`/api/friends/request/${targetUserId}`);
+    return apiPost(`/api/v1/friends/request/${targetUserId}`);
   },
 
   async acceptFriendRequest(requestId: string): Promise<unknown> {
-    return apiPut(`/api/friends/requests/${requestId}/accept`);
+    return apiPut(`/api/v1/friends/requests/${requestId}/accept`);
   },
 
   async declineFriendRequest(requestId: string): Promise<unknown> {
-    return apiPut(`/api/friends/requests/${requestId}/decline`);
+    return apiPut(`/api/v1/friends/requests/${requestId}/decline`);
   },
 
   async searchUsers(query: string = ''): Promise<SearchedUser[]> {
     const clean = query?.trim() || '';
     const qParam = clean ? `?q=${encodeURIComponent(clean)}` : '';
-    return apiGet<SearchedUser[]>(`/api/friends/search${qParam}`);
+    return apiGet<SearchedUser[]>(`/api/v1/friends/search${qParam}`);
   },
 };

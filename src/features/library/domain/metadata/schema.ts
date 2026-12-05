@@ -170,10 +170,6 @@ export function hydrateBibliographicSchema(
 /**
  * Subscribes to live schema hydration updates.
  */
-export function subscribeBibliographicSchema(listener: () => void): () => void {
-  return registerSchemaRegistryUpdateListener(listener);
-}
-
 /**
  * Resolves the display value of any Zotero Schema v42 field on a `BibliographicRecord` (`Item`),
  * respecting Base Field aliases, type-specific fallback chains, and `Extra` key-value lines.

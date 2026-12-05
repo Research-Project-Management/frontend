@@ -13,7 +13,7 @@ import type { SavedFeedSubscription } from '@/features/library/types/ingestion.t
 // 1. Binary Cache Port (SDK HTTP Client -> Core IndexedDB Storage Adapter)
 // ---------------------------------------------------------------------------
 
-export interface BinaryCachePort {
+interface BinaryCachePort {
   extractUserNamespace: (token?: string | null) => string;
   getDocumentBinary: (key: string) => Promise<Blob | null>;
   saveDocumentBinary: (key: string, blob: Blob) => Promise<void>;
@@ -50,7 +50,7 @@ export function getBinaryCachePort(): BinaryCachePort {
 // 2. Ingestion Progress & Notification Port (SDK Polling -> Core Process Modal & Toasts)
 // ---------------------------------------------------------------------------
 
-export interface IngestionProgressPort {
+interface IngestionProgressPort {
   startBackgroundRun: (params: {
     runId: string;
     itemId: string;
@@ -98,7 +98,7 @@ export function getIngestionProgressPort(): IngestionProgressPort {
 // 3. Feed Hydration Port (SDK Queries -> Core Feeds Store)
 // ---------------------------------------------------------------------------
 
-export interface FeedHydrationObserver {
+interface FeedHydrationObserver {
   onServerFeedsHydrated: (feeds: SavedFeedSubscription[]) => void;
   onReadEntriesHydrated: (entryIds: Iterable<string>) => void;
   onLoadFeedsFallback?: (options?: { force?: boolean }) => Promise<SavedFeedSubscription[]>;
@@ -234,7 +234,7 @@ export function getRegisteredFeedsSnapshot(): SavedFeedSubscription[] {
 // 4. Draft Cache Clear Event Port (SDK Mutations -> Core Curation Draft Cache)
 // ---------------------------------------------------------------------------
 
-export type DraftCacheClearListener = (groupKey?: string) => void;
+type DraftCacheClearListener = (groupKey?: string) => void;
 
 const draftCacheClearListeners = new Set<DraftCacheClearListener>();
 
@@ -253,7 +253,7 @@ export function notifyDraftCacheCleared(groupKey?: string): void {
 // 5. Navigation Prefetch Port (SDK Cache Patcher -> External Shell Prefetcher)
 // ---------------------------------------------------------------------------
 
-export interface NavigationPrefetchPort {
+interface NavigationPrefetchPort {
   prefetchLibraryCollection: (
     queryClient: unknown,
     projectId: string | undefined,
@@ -286,7 +286,7 @@ export function getNavigationPrefetchPort(): NavigationPrefetchPort {
 // 6. External Integration Port (SDK Ingestion -> External Settings Integration Service)
 // ---------------------------------------------------------------------------
 
-export interface ExternalIntegrationPort {
+interface ExternalIntegrationPort {
   getCollectionBibtex: (
     provider: 'zotero' | 'mendeley',
     remoteCollectionId: string,
@@ -316,12 +316,12 @@ export function getExternalIntegrationPort(): ExternalIntegrationPort {
 // 7. Notification Port (Headless SDK Queries -> Core Toast / Notification UI)
 // ---------------------------------------------------------------------------
 
-export interface NotificationOptions {
+interface NotificationOptions {
   id?: string | number;
   description?: string;
 }
 
-export interface NotificationPort {
+interface NotificationPort {
   loading: (message: string, options?: NotificationOptions) => void;
   success: (message: string, options?: NotificationOptions) => void;
   error: (message: string, options?: NotificationOptions) => void;
@@ -360,7 +360,7 @@ export const sdkNotify: NotificationPort = {
 // 8. Client Storage Port (Headless SDK -> Browser Key-Value Storage)
 // ---------------------------------------------------------------------------
 
-export interface ClientStoragePort {
+interface ClientStoragePort {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
 }

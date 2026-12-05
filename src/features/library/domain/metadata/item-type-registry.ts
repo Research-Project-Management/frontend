@@ -1,5 +1,4 @@
 import type {
-  SchemaCreatorTypeDefinition,
   SchemaItemTypeDefinition,
   RegistryItemTypeDefinition,
 } from '@/features/library/types/item-types.types';
@@ -28,7 +27,6 @@ import {
   DEFAULT_BIBLIOGRAPHIC_FIELDS,
   ITEM_TYPE_CREATOR_ROLES_MAP,
   type SchemaFieldDefinition,
-  type ItemTypeCategoryGroup,
 } from './item-type-mappings';
 
 export {
@@ -228,7 +226,7 @@ interface SchemaRegistryPayload {
   data?: unknown;
 }
 
-export type SchemaPersistenceListener = (data: unknown) => void;
+type SchemaPersistenceListener = (data: unknown) => void;
 let persistenceListener: SchemaPersistenceListener | null = null;
 let pendingUnpersistedSchemaData: unknown = null;
 let schemaRegistryVersion = 1;

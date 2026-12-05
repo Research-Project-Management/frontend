@@ -120,7 +120,7 @@ export function resolveNextActiveTabOnClose(
   return nextTabs[0]?.id ?? 'library';
 }
 
-export class LruNode<T> {
+class LruNode<T> {
   key: string;
   value: T;
   prev: LruNode<T> | null = null;
@@ -132,7 +132,7 @@ export class LruNode<T> {
   }
 }
 
-export interface TabPoolEntry {
+interface TabPoolEntry {
   id: string;
   title: string;
   isSuspended: boolean;

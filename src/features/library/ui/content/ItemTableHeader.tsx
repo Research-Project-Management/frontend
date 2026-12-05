@@ -6,7 +6,7 @@ import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
-export interface ItemTableHeaderProps {
+interface ItemTableHeaderProps {
   columns: Record<string, boolean>;
   isTrash?: boolean;
   isAllSelected: boolean;

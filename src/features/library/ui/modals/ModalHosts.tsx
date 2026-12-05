@@ -94,7 +94,7 @@ export interface LibraryModalPayload {
 export interface ModalHostProps {
   activeModal: LibraryModalType;
   payload: LibraryModalPayload;
-  effectiveScope: string;
+  effectiveSpaceId: string;
   closeModal: () => void;
 }
 
@@ -105,14 +105,14 @@ export interface ModalHostProps {
 export function WorkspaceIntegrationsModalsHost({
   activeModal,
   payload,
-  effectiveScope,
+  effectiveSpaceId,
   closeModal,
 }: ModalHostProps) {
   const isExternalSyncOpen = activeModal === 'EXPORT_LIBRARY';
   const isFeedsManagerOpen = activeModal === 'FEEDS_MANAGER';
 
   const collectionsController = useCollections({
-    spaceId: effectiveScope,
+    spaceId: effectiveSpaceId,
     enabled: isExternalSyncOpen || isFeedsManagerOpen,
   });
   const collections = collectionsController.collections;
@@ -123,7 +123,7 @@ export function WorkspaceIntegrationsModalsHost({
         open={isExternalSyncOpen}
         onOpenChange={(open) => !open && closeModal()}
         defaultProvider={payload?.provider || 'zotero'}
-        spaceId={effectiveScope}
+        spaceId={effectiveSpaceId}
         collections={collections}
         defaultCollectionId={payload?.collectionId || null}
       />
@@ -135,7 +135,7 @@ export function WorkspaceIntegrationsModalsHost({
       <FeedsManagerModal
         open={isFeedsManagerOpen}
         onOpenChange={(open) => !open && closeModal()}
-        spaceId={effectiveScope}
+        spaceId={effectiveSpaceId}
         collections={collections}
         defaultCollectionId={payload?.collectionId || null}
       />
@@ -151,18 +151,18 @@ export function WorkspaceIntegrationsModalsHost({
  * and delegates workspace integration modals to `WorkspaceIntegrationsModalsHost`.
  */
 export function CollectionModalsHost(props: ModalHostProps) {
-  const { activeModal, payload, effectiveScope, closeModal } = props;
+  const { activeModal, payload, effectiveSpaceId, closeModal } = props;
   const { isProject: isProjectSpace, name: activeSpaceName } = useActiveLibrarySpace();
   const isCreateCollectionOpen = activeModal === 'CREATE_COLLECTION';
 
   const collectionsController = useCollections({
-    spaceId: effectiveScope,
+    spaceId: effectiveSpaceId,
     enabled: isCreateCollectionOpen,
   });
   const collections = collectionsController.collections;
 
-  const createCollectionMutation = useCreateCollectionMutation(effectiveScope);
-  const updateItemMutation = useUpdateLibraryItemMutation(effectiveScope);
+  const createCollectionMutation = useCreateCollectionMutation(effectiveSpaceId);
+  const updateItemMutation = useUpdateLibraryItemMutation(effectiveSpaceId);
   const [isCustomSubmitting, setIsCustomSubmitting] = React.useState(false);
 
   const handleCreateCollection = async (data: CollectionFormValues) => {
@@ -262,16 +262,16 @@ export function CollectionModalsHost(props: ModalHostProps) {
 export function DestructiveItemModalsHost({
   activeModal,
   payload,
-  effectiveScope,
+  effectiveSpaceId,
   closeModal,
 }: ModalHostProps) {
   const clearSelection = useLibraryUIStore((s) => s.clearSelection);
   const evictItems = useLibraryUIStore((s) => s.evictItems);
   const setActiveItem = useLibraryUIStore((s) => s.setActiveItem);
 
-  const deleteItemsMutation = useDeleteLibraryItemsMutation(effectiveScope);
-  const restoreItemsMutation = useBatchRestoreItemsMutation(effectiveScope);
-  const purgeItemsMutation = useBatchPurgeItemsMutation(effectiveScope);
+  const deleteItemsMutation = useDeleteLibraryItemsMutation(effectiveSpaceId);
+  const restoreItemsMutation = useBatchRestoreItemsMutation(effectiveSpaceId);
+  const purgeItemsMutation = useBatchPurgeItemsMutation(effectiveSpaceId);
   const executeCommand = useLibraryCommandStore((s) => s.executeCommand);
   const clearCommandHistory = useLibraryCommandStore((s) => s.clearHistory);
   const [isCustomSubmitting, setIsCustomSubmitting] = React.useState(false);
@@ -280,7 +280,7 @@ export function DestructiveItemModalsHost({
   const isEmptyTrashMode = activeModal === 'EMPTY_TRASH';
   const isPermanentDelete = Boolean(payload?.permanent) || isEmptyTrashMode;
   const customConfirmCallback = payload?.onConfirm;
-  const { emptyTrash } = useTrash(effectiveScope, {
+  const { emptyTrash } = useTrash(effectiveSpaceId, {
     enabled: isEmptyTrashMode && !customConfirmCallback,
   });
 
@@ -383,7 +383,7 @@ export function DestructiveItemModalsHost({
  */
 export function SavedSearchModalHost({
   payload,
-  effectiveScope,
+  effectiveSpaceId,
   closeModal,
 }: ModalHostProps) {
   const {
@@ -391,14 +391,14 @@ export function SavedSearchModalHost({
     updateSavedSearch,
     isCreating,
     isUpdating,
-  } = useSavedSearches(effectiveScope, { enabled: true });
+  } = useSavedSearches(effectiveSpaceId, { enabled: true });
 
   return (
     <CreateSavedSearchModal
       open={true}
       onOpenChange={(open) => !open && closeModal()}
       savedSearch={payload?.savedSearch || null}
-      spaceId={effectiveScope}
+      spaceId={effectiveSpaceId}
       onSubmit={async (data: CreateSavedSearchInput) => {
         if (payload?.savedSearch?.id) {
           await updateSavedSearch({

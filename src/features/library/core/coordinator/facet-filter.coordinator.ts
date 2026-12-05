@@ -21,19 +21,6 @@ import {
 } from '@/features/library/domain/metadata/extra-mapper';
 import { useLibraryNavigation } from '@/features/library/core/coordinator/navigation.coordinator';
 
-/** Standard Zotero 7 9-Color Tag Palette */
-export const TAG_PALETTE_COLORS = [
-  { label: 'Red', value: '#ff6666' },
-  { label: 'Orange', value: '#fb923c' },
-  { label: 'Yellow', value: '#facc15' },
-  { label: 'Green', value: '#4ade80' },
-  { label: 'Cyan', value: '#22d3ee' },
-  { label: 'Blue', value: '#60a5fa' },
-  { label: 'Purple', value: '#a78bfa' },
-  { label: 'Magenta', value: '#f472b6' },
-  { label: 'Gray', value: '#94a3b8' },
-] as const;
-
 const FILE_STATUS_OPTIONS = [
   {
     id: 'has-pdf' as const,

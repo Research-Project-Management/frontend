@@ -9,7 +9,7 @@ import {
   resolveLibraryUrl,
   getCatalogUrl,
   getSyncUrl,
-  isProjectScope,
+  isProjectSpace,
   mapBackendItem,
 } from './http.client';
 

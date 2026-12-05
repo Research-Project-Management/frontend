@@ -307,7 +307,7 @@ export function resolveOpenAccessLicenseBadge(
   };
 }
 
-export function isItemTrashed(item: Record<string, unknown>): boolean {
+function isItemTrashed(item: Record<string, unknown>): boolean {
   return Boolean(
     item.isTrashed === true ||
       item.trashed === true ||
@@ -337,7 +337,7 @@ export function isItemInMyPublications(item: Record<string, unknown>): boolean {
   );
 }
 
-export function isItemUnfiled(item: Record<string, unknown>): boolean {
+function isItemUnfiled(item: Record<string, unknown>): boolean {
   const colIds = Array.isArray(item.collectionIds) ? item.collectionIds : [];
   const cols = Array.isArray(item.collections) ? item.collections : [];
   const singleColId =
@@ -387,7 +387,7 @@ function isItemBroken(item: Record<string, unknown>): boolean {
  * `favorites`, `trash`, `unfiled`, `my-publications`, `publications`, `retracted`, `recent`,
  * `unread`, `has_pdf`, `broken`).
  */
-export function doesItemMatchSystemView(
+function doesItemMatchSystemView(
   item: Record<string, unknown>,
   view: string,
 ): boolean {

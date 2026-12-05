@@ -13,7 +13,7 @@ import type {
 } from '@/features/library/types/ingestion.types';
 import { cleanFilenameToTitle } from '@/features/library/domain/metadata/mapper';
 
-export type BatchUploadExecutor = (
+type BatchUploadExecutor = (
   files: File[],
   options: ProcessBatchUploadOptions,
   store: ProcessModalStoreApi,

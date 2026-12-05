@@ -389,8 +389,8 @@ export function CollectionTree({
 }: CollectionTreeProps) {
   const selectedIds = useLibraryUIStore((s) => s.selectedIds);
   const activeItemId = useLibraryUIStore((s) => s.activeItemId);
-  const { spaceId: scopeKey } = useActiveLibrarySpace();
-  const { resolveCachedItem } = useLibraryCacheSynchronizer(scopeKey);
+  const { spaceId: spaceKey } = useActiveLibrarySpace();
+  const { resolveCachedItem } = useLibraryCacheSynchronizer(spaceKey);
   const [isHoldingHighlightKey, setIsHoldingHighlightKey] = useState(false);
 
   useEffect(() => {
@@ -428,7 +428,7 @@ export function CollectionTree({
 
     const containingSet = new Set<string>();
     for (const itemId of idsToInspect) {
-      const cached = resolveCachedItem(itemId, scopeKey);
+      const cached = resolveCachedItem(itemId, spaceKey);
       if (cached?.collectionIds) {
         for (const colId of cached.collectionIds) {
           containingSet.add(colId);
@@ -443,7 +443,7 @@ export function CollectionTree({
       }
     }
     return containingSet.size > 0 ? containingSet : undefined;
-  }, [isHoldingHighlightKey, selectedIds, activeItemId, scopeKey, resolveCachedItem]);
+  }, [isHoldingHighlightKey, selectedIds, activeItemId, spaceKey, resolveCachedItem]);
 
   if (isSearching && tree.length === 0) {
     return (
@@ -521,9 +521,9 @@ function CollectionContextMenu({
   onDeleteWithItems,
 }: CollectionContextMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { isProject: isProjectScope, spaceId: activeSpaceId } = useActiveLibrarySpace();
+  const { isProject: isProjectSpace, spaceId: activeSpaceId } = useActiveLibrarySpace();
   const isNodeProjectScope =
-    Boolean(node.projectId) || (node.projectId === undefined && isProjectScope);
+    Boolean(node.projectId) || (node.projectId === undefined && isProjectSpace);
   const nodeSpaceId: string =
     node.projectId || (isNodeProjectScope && activeSpaceId ? activeSpaceId : 'user');
   const rootLibraryName = isNodeProjectScope ? 'Project Library' : 'My Library';

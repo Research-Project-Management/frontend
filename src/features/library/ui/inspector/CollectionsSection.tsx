@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { createUpdateItemMetadataCommand } from "@/features/library/core/manager/command.manager";
 import { useLibraryProjectContext } from "@/features/library/core/adapters/project-context.adapter";
-import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
+import { useSpaceStore } from "@/features/library/core/adapters/space.adapter";
 import { resolveProjectRole } from "@/features/library/ui/sidebar/ProjectLibrariesSection";
 import {
   getCollectionAncestorPath,
@@ -76,10 +76,10 @@ function CollectionPickerContent({
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreatingQuick, setIsCreatingQuick] = useState(false);
 
-  const effectiveScope = spaceId || item?.projectId || "user";
+  const effectiveSpaceId = spaceId || item?.projectId || "user";
   const internalManager = useItemCollectionsManager(
     item,
-    effectiveScope,
+    effectiveSpaceId,
     canEdit && !externalManager,
     externalCollections,
     externalCreateCollection,
@@ -360,10 +360,10 @@ interface CollectionsSectionProps {
 
 export default function CollectionsSection(props: CollectionsSectionProps) {
   const { item, spaceId, hideHeader = false, canEdit = true, onUpdateItem } = props;
-  const effectiveScope = spaceId || item?.projectId || "user";
+  const effectiveSpaceId = spaceId || item?.projectId || "user";
   const manager = useItemCollectionsManager(
     item,
-    effectiveScope,
+    effectiveSpaceId,
     canEdit,
     undefined,
     undefined,
@@ -378,23 +378,22 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
     handleToggleCollection: handleRemoveFromCollection,
   } = manager;
   const { projects = [], currentUserId } = useLibraryProjectContext();
-  const setActiveScope = useLibraryUIStore((s) => s.setActiveScope);
 
   // Resolve active library root name and icon (My Library vs Project Library)
   const isProject = Boolean(
-    (typeof effectiveScope === "string" &&
-      effectiveScope.startsWith("project:")) ||
+    (typeof effectiveSpaceId === "string" &&
+      effectiveSpaceId.startsWith("project:")) ||
     item?.projectId,
   );
 
   const matchedProject = useMemo(() => {
     if (!isProject) return null;
-    const cleanId = effectiveScope.replace(/^project:/, "");
+    const cleanId = effectiveSpaceId.replace(/^project:/, "");
     return (
       projects.find((p) => p.id === cleanId || p.id === item?.projectId) ||
       null
     );
-  }, [isProject, effectiveScope, item?.projectId, projects]);
+  }, [isProject, effectiveSpaceId, item?.projectId, projects]);
 
   const libraryTitle = isProject
     ? matchedProject?.name || "Project Library"
@@ -404,26 +403,12 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
 
   const handleLibraryScopeNavigation = () => {
     if (isProject && matchedProject) {
-      const role = resolveProjectRole(matchedProject, currentUserId);
-      setActiveScope({
-        type: "project",
+      useSpaceStore.getState().setProjectSpace({
         id: matchedProject.id,
-        projectId: matchedProject.id,
         name: matchedProject.name || "",
-        role,
-        ...(Array.isArray(matchedProject.permissions)
-          ? { permissions: matchedProject.permissions }
-          : {}),
-        ...(matchedProject.effectivePermissions
-          ? { effectivePermissions: matchedProject.effectivePermissions }
-          : {}),
       });
     } else if (!isProject) {
-      setActiveScope({
-        type: "user",
-        id: "user",
-        name: "My Library",
-      });
+      useSpaceStore.getState().setPersonalSpace();
     }
   };
 
@@ -452,7 +437,7 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
           {canEdit && (
             <CollectionPickerPopover
               item={item}
-              spaceId={effectiveScope}
+              spaceId={effectiveSpaceId}
               canEdit={canEdit}
               align="end"
               collections={collections}

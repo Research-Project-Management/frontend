@@ -137,7 +137,7 @@ export const feedRetentionDaysSchema = z.union([
 
 export type FeedRetentionDays = z.infer<typeof feedRetentionDaysSchema>;
 
-export const savedFeedSubscriptionSchema = z.object({
+const savedFeedSubscriptionSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   url: z.string().url(),
@@ -149,7 +149,7 @@ export const savedFeedSubscriptionSchema = z.object({
 
 export type SavedFeedSubscription = z.infer<typeof savedFeedSubscriptionSchema>;
 
-export interface RetentionOption {
+interface RetentionOption {
   value: FeedRetentionDays;
   label: string;
 }
@@ -172,7 +172,7 @@ export const UNREAD_RETENTION_OPTIONS: RetentionOption[] = [
 ];
 
 // ── Ingestion Payloads & Responses ───────────────────────────────────────────
-export const DoiIngestionPayloadSchema = z.object({
+const DoiIngestionPayloadSchema = z.object({
   source: z.literal('doi'),
   doi: z.string().min(1, 'DOI is required'),
   collectionId: z.string().optional(),
@@ -181,7 +181,7 @@ export const DoiIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const CreatorOverrideSchema = z.object({
+const CreatorOverrideSchema = z.object({
   creatorType: z.string().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
@@ -190,7 +190,7 @@ export const CreatorOverrideSchema = z.object({
   fieldMode: z.number().optional(),
 });
 
-export const IngestionOverridesSchema = z
+const IngestionOverridesSchema = z
   .object({
     title: z.string().optional(),
     abstract: z.string().optional(),
@@ -205,7 +205,7 @@ export const IngestionOverridesSchema = z
   })
   .passthrough();
 
-export const UrlIngestionPayloadSchema = z.object({
+const UrlIngestionPayloadSchema = z.object({
   source: z.literal('url'),
   url: z.string().url('A valid URL is required'),
   previewToken: z.string().optional(),
@@ -215,7 +215,7 @@ export const UrlIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const BibtexIngestionPayloadSchema = z.object({
+const BibtexIngestionPayloadSchema = z.object({
   source: z.literal('bibtex'),
   content: z.string().optional(),
   bibtex: z.string().optional(),
@@ -225,7 +225,7 @@ export const BibtexIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const PdfIngestionPayloadSchema = z.object({
+const PdfIngestionPayloadSchema = z.object({
   source: z.literal('pdf'),
   fileId: z.string().min(1, 'fileId is required'),
   filename: z.string().optional(),
@@ -235,7 +235,7 @@ export const PdfIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const ArxivIngestionPayloadSchema = z.object({
+const ArxivIngestionPayloadSchema = z.object({
   source: z.literal('arxiv'),
   arxivId: z.string().min(1, 'arXiv ID is required'),
   collectionId: z.string().optional(),
@@ -244,7 +244,7 @@ export const ArxivIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const PmidIngestionPayloadSchema = z.object({
+const PmidIngestionPayloadSchema = z.object({
   source: z.literal('pmid'),
   pmid: z.string().min(1, 'PMID is required'),
   collectionId: z.string().optional(),
@@ -253,7 +253,7 @@ export const PmidIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const IsbnIngestionPayloadSchema = z.object({
+const IsbnIngestionPayloadSchema = z.object({
   source: z.literal('isbn'),
   isbn: z.string().min(1, 'ISBN is required'),
   collectionId: z.string().optional(),
@@ -262,7 +262,7 @@ export const IsbnIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const RisIngestionPayloadSchema = z.object({
+const RisIngestionPayloadSchema = z.object({
   source: z.literal('ris'),
   content: z.string().optional(),
   ris: z.string().optional(),
@@ -272,7 +272,7 @@ export const RisIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const CslJsonIngestionPayloadSchema = z.object({
+const CslJsonIngestionPayloadSchema = z.object({
   source: z.literal('csl_json'),
   content: z.string().optional(),
   cslJson: z.string().optional(),
@@ -282,7 +282,7 @@ export const CslJsonIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const EndnoteXmlIngestionPayloadSchema = z.object({
+const EndnoteXmlIngestionPayloadSchema = z.object({
   source: z.literal('endnote_xml'),
   content: z.string().optional(),
   collectionId: z.string().optional(),
@@ -290,7 +290,7 @@ export const EndnoteXmlIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const ModsIngestionPayloadSchema = z.object({
+const ModsIngestionPayloadSchema = z.object({
   source: z.literal('mods'),
   content: z.string().optional(),
   collectionId: z.string().optional(),
@@ -298,7 +298,7 @@ export const ModsIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const ZoteroRdfIngestionPayloadSchema = z.object({
+const ZoteroRdfIngestionPayloadSchema = z.object({
   source: z.literal('zotero_rdf'),
   content: z.string().optional(),
   collectionId: z.string().optional(),
@@ -306,7 +306,7 @@ export const ZoteroRdfIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const MedlineIngestionPayloadSchema = z.object({
+const MedlineIngestionPayloadSchema = z.object({
   source: z.literal('medline'),
   content: z.string().optional(),
   collectionId: z.string().optional(),
@@ -314,7 +314,7 @@ export const MedlineIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const CsvIngestionPayloadSchema = z.object({
+const CsvIngestionPayloadSchema = z.object({
   source: z.literal('csv'),
   content: z.string().optional(),
   collectionId: z.string().optional(),
@@ -322,7 +322,7 @@ export const CsvIngestionPayloadSchema = z.object({
   silent: z.boolean().optional(),
 });
 
-export const ZoteroIngestionPayloadSchema = z.object({
+const ZoteroIngestionPayloadSchema = z.object({
   source: z.literal('zotero'),
   connectionId: z.string().min(1),
   externalItemKey: z.string().min(1),
@@ -354,7 +354,7 @@ export type UnifiedIngestionPayload = z.infer<
   typeof UnifiedIngestionPayloadSchema
 >;
 
-export const UnifiedIngestionDataSchema = z.object({
+const UnifiedIngestionDataSchema = z.object({
   runId: z.string(),
   status: z.enum(['completed', 'processing', 'failed']).or(z.string()),
   itemId: z.string().nullable().optional(),
@@ -374,7 +374,7 @@ export type UnifiedIngestionResponse = z.infer<
   typeof UnifiedIngestionResponseSchema
 >;
 
-export const IngestionRunSnapshotDataSchema = z
+const IngestionRunSnapshotDataSchema = z
   .object({
     id: z.string().nullable().optional(),
     runId: z.string().nullable().optional(),
@@ -409,7 +409,7 @@ export type IngestionRunSnapshotResponse = z.infer<
 >;
 
 // ── Search & Facets ──────────────────────────────────────────────────────────
-export const searchSortBySchema = z.enum([
+const searchSortBySchema = z.enum([
   'relevance',
   'dateAdded',
   'createdAt',
@@ -422,16 +422,16 @@ export const searchSortBySchema = z.enum([
   'deletedAt',
 ]);
 
-export const searchSortOrderSchema = z.enum(['asc', 'desc']);
+const searchSortOrderSchema = z.enum(['asc', 'desc']);
 
-export const searchFacetsSchema = z.object({
+const searchFacetsSchema = z.object({
   itemTypes: z.record(z.string(), z.number()).optional().default({}),
   collections: z.record(z.string(), z.number()).optional().default({}),
   years: z.record(z.string(), z.number()).optional().default({}),
   tags: z.record(z.string(), z.number()).optional().default({}),
 });
 
-export const searchResponseSchema = z.object({
+const searchResponseSchema = z.object({
   items: z.array(itemSchema).default([]),
   total: z.number().optional().default(0),
   facets: searchFacetsSchema.optional(),
@@ -526,9 +526,9 @@ export const DEFAULT_LIBRARY_DISPLAY_OPTIONS: LibraryDisplayOptions = {
 };
 
 // ── Saved Searches ───────────────────────────────────────────────────────────
-export const savedSearchFieldSchema = z.string();
+const savedSearchFieldSchema = z.string();
 
-export const savedSearchOperatorSchema = z.enum([
+const savedSearchOperatorSchema = z.enum([
   'is',
   'isNot',
   'is_not',
@@ -557,7 +557,7 @@ export const savedSearchOperatorSchema = z.enum([
   'not_equals',
 ]);
 
-export const savedSearchScopeOptionsSchema = z.object({
+const savedSearchScopeOptionsSchema = z.object({
   searchSubcollections: z.boolean().optional().default(true),
   showOnlyTopLevel: z.boolean().optional().default(false),
   includeParentsAndChildren: z.boolean().optional().default(true),
@@ -565,7 +565,7 @@ export const savedSearchScopeOptionsSchema = z.object({
 
 export type SavedSearchScopeOptions = z.infer<typeof savedSearchScopeOptionsSchema>;
 
-export const savedSearchConditionSchema = z.object({
+const savedSearchConditionSchema = z.object({
   field: savedSearchFieldSchema,
   operator: savedSearchOperatorSchema,
   value: z.union([
@@ -585,7 +585,7 @@ export interface SavedSearchConditionGroup {
   scopeOptions?: SavedSearchScopeOptions;
 }
 
-export const savedSearchConditionGroupSchema: z.ZodType<SavedSearchConditionGroup> = z.lazy(() =>
+const savedSearchConditionGroupSchema: z.ZodType<SavedSearchConditionGroup> = z.lazy(() =>
   z.object({
     conjunction: z.enum(['AND', 'OR', 'NOT']).default('AND'),
     conditions: z.array(
@@ -595,7 +595,7 @@ export const savedSearchConditionGroupSchema: z.ZodType<SavedSearchConditionGrou
   }),
 );
 
-export const savedSearchSortBySchema = z.enum([
+const savedSearchSortBySchema = z.enum([
   'dateAdded',
   'createdAt',
   'year',
@@ -610,7 +610,7 @@ export const savedSearchSortBySchema = z.enum([
   'updatedAt',
 ]);
 
-export const savedSearchSchema = z.object({
+const savedSearchSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
   description: z.string().optional().default(''),
@@ -639,7 +639,7 @@ export const savedSearchSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-export const createSavedSearchSchema = z.object({
+const createSavedSearchSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().optional(),
   icon: z.string().optional(),
@@ -654,9 +654,9 @@ export const createSavedSearchSchema = z.object({
   scope: z.string().optional(),
 });
 
-export const updateSavedSearchSchema = createSavedSearchSchema.partial();
+const updateSavedSearchSchema = createSavedSearchSchema.partial();
 
-export const savedSearchResultsResponseSchema = z.object({
+const savedSearchResultsResponseSchema = z.object({
   savedSearch: savedSearchSchema,
   items: z.array(itemSchema),
   meta: z.object({
@@ -666,7 +666,7 @@ export const savedSearchResultsResponseSchema = z.object({
   }),
 });
 
-export const savedSearchPreviewResponseSchema = z.object({
+const savedSearchPreviewResponseSchema = z.object({
   count: z.number(),
   sampleItems: z.array(itemSchema),
 });

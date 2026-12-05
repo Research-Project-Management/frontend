@@ -23,7 +23,7 @@ import {
  * Strictly contains NO action buttons, seamless default background, and
  * authentic 3D isometric illustration.
  */
-export function RecentlyReadEmptyState() {
+function RecentlyReadEmptyState() {
   return (
     <div
       data-testid="recently-read-empty"

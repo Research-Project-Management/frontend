@@ -315,7 +315,7 @@ export function normalizeTitleCase(title?: string | null): string {
     .join(' ');
 }
 
-export function isProjectScope(spaceId?: string): spaceId is string {
+export function isProjectSpace(spaceId?: string): spaceId is string {
   if (!spaceId) return false;
   const s = spaceId.trim().toLowerCase();
   return s !== 'user' && s !== 'me' && s !== 'personal' && s !== 'global' && s !== 'default';
@@ -350,16 +350,16 @@ export function getItemFileUrl(
 ): string {
   if (!item) return '';
 
-  const effectiveScope = isProjectScope(spaceId)
+  const effectiveSpaceId = isProjectSpace(spaceId)
     ? spaceId
-    : typeof item.projectId === 'string' && isProjectScope(item.projectId)
+    : typeof item.projectId === 'string' && isProjectSpace(item.projectId)
       ? item.projectId
       : undefined;
 
   const normalizeUrl = (url?: string | null, fileId?: string | null): string => {
     if (fileId) {
-      return isProjectScope(effectiveScope)
-        ? `/api/v1/spaces/${encodeURIComponent(effectiveScope)}/library/files/${encodeURIComponent(fileId)}/content`
+      return isProjectSpace(effectiveSpaceId)
+        ? `/api/v1/spaces/${encodeURIComponent(effectiveSpaceId)}/library/files/${encodeURIComponent(fileId)}/content`
         : `/api/v1/library/files/${encodeURIComponent(fileId)}/content`;
     }
     if (!url || typeof url !== 'string') return '';
@@ -400,8 +400,8 @@ export function getItemFileUrl(
     (typeof metaObj?.fileId === 'string' ? metaObj.fileId : undefined) ||
     (typeof metaObj?.file_id === 'string' ? metaObj.file_id : undefined);
   if (resolvedDirectFileId) {
-    return isProjectScope(effectiveScope)
-      ? `/api/v1/spaces/${encodeURIComponent(effectiveScope)}/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`
+    return isProjectSpace(effectiveSpaceId)
+      ? `/api/v1/spaces/${encodeURIComponent(effectiveSpaceId)}/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`
       : `/api/v1/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`;
   }
 
@@ -462,7 +462,7 @@ export async function computeEdgeFileSha256(file: Blob): Promise<string | null> 
   }
 }
 
-export type EdgeSniffedIdentifier =
+type EdgeSniffedIdentifier =
   | { type: 'doi'; value: string }
   | { type: 'arxiv'; value: string }
   | { type: 'pmid'; value: string }

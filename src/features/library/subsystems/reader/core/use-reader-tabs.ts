@@ -34,11 +34,11 @@ function parseScrollPositionObject(scrollPosition: unknown): Record<string, unkn
 
 function syncPaperStateQueryCache(
   queryClient: QueryClient,
-  effectiveScope: string,
+  effectiveSpaceId: string,
   paperId: string,
   patch: Partial<ItemStateData>,
 ): void {
-  const stateKey = itemKeys.state(effectiveScope, paperId);
+  const stateKey = itemKeys.state(effectiveSpaceId, paperId);
   queryClient.setQueryData<ItemStateData>(stateKey, (prev) => ({
     ...(prev ?? ({ itemId: paperId } as unknown as ItemStateData)),
     ...patch,
@@ -65,7 +65,7 @@ export function useReadingProgress({
 }: UseReadingProgressOptions): void {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   const hasExplicitDeepLink = Boolean(
     searchParams?.get('page') || searchParams?.get('annotation'),
   );
@@ -110,7 +110,7 @@ export function useReadingProgress({
         useReaderStore.getState().updateTabState(paperId, { scrollTop: Math.round(parsedScroll.scrollTop) });
       }
 
-      syncPaperStateQueryCache(queryClient, effectiveScope, paperId, {
+      syncPaperStateQueryCache(queryClient, effectiveSpaceId, paperId, {
         ...(typeof currentPage === 'number' ? { currentPage } : {}),
         ...(scrollPosition !== undefined ? { scrollPosition: parsedScroll } : {}),
       });
@@ -134,7 +134,7 @@ export function useReadingProgress({
       return () => { isCancelled = true; };
     }
 
-    const stateKey = itemKeys.state(effectiveScope, paperId);
+    const stateKey = itemKeys.state(effectiveSpaceId, paperId);
     const cachedState = queryClient.getQueryData<ItemStateData | null>(stateKey);
     if (cachedState && (cachedState.currentPage !== undefined || cachedState.scrollPosition !== undefined)) {
       applyHydratedState(cachedState.currentPage, cachedState.scrollPosition);
@@ -144,7 +144,7 @@ export function useReadingProgress({
     queryClient
       .fetchQuery({
         queryKey: stateKey,
-        queryFn: () => fetchReaderItemState(effectiveScope, paperId),
+        queryFn: () => fetchReaderItemState(effectiveSpaceId, paperId),
         staleTime: 30_000,
       })
       .then((stateData) => {
@@ -155,7 +155,7 @@ export function useReadingProgress({
       });
 
     return () => { isCancelled = true; };
-  }, [paper, effectiveAttachmentId, effectiveScope, queryClient, setTargetPage, setVisiblePage, hasExplicitDeepLink]);
+  }, [paper, effectiveAttachmentId, effectiveSpaceId, queryClient, setTargetPage, setVisiblePage, hasExplicitDeepLink]);
 
   useEffect(() => {
     if (!paper?.id || visiblePage < 1 || !isInitialStateLoadedRef.current) return;
@@ -165,7 +165,7 @@ export function useReadingProgress({
     }
 
     const paperId = paper.id;
-    pendingPageUpdateRef.current = { scope: effectiveScope, paperId, page: visiblePage };
+    pendingPageUpdateRef.current = { scope: effectiveSpaceId, paperId, page: visiblePage };
 
     const timeout = setTimeout(() => {
       const pending = pendingPageUpdateRef.current;
@@ -184,20 +184,20 @@ export function useReadingProgress({
       };
       latestScrollPositionRef.current = currentScrollPos;
 
-      syncPaperStateQueryCache(queryClient, effectiveScope, paperId, {
+      syncPaperStateQueryCache(queryClient, effectiveSpaceId, paperId, {
         currentPage: targetPage,
         ...(Object.keys(currentScrollPos).length > 0 ? { scrollPosition: currentScrollPos } : {}),
       });
       patchItemAcrossScopeCaches(
         queryClient,
-        effectiveScope,
+        effectiveSpaceId,
         paperId,
         { currentPage: targetPage },
         { forceSkipMembershipInvalidation: true },
       );
 
       const seq = ++pageSyncSeqRef.current;
-      updateReaderItemState(effectiveScope, paperId, {
+      updateReaderItemState(effectiveSpaceId, paperId, {
         currentPage: targetPage,
         scrollPosition: currentScrollPos,
       })
@@ -207,7 +207,7 @@ export function useReadingProgress({
             updatedState?.scrollPosition !== undefined
               ? { ...parseScrollPositionObject(updatedState.scrollPosition), ...latestScrollPositionRef.current }
               : latestScrollPositionRef.current;
-          syncPaperStateQueryCache(queryClient, effectiveScope, paperId, {
+          syncPaperStateQueryCache(queryClient, effectiveSpaceId, paperId, {
             ...(updatedState ?? {}),
             currentPage: updatedState?.currentPage ?? targetPage,
             ...(Object.keys(mergedScrollPos).length > 0 ? { scrollPosition: mergedScrollPos } : {}),
@@ -219,13 +219,13 @@ export function useReadingProgress({
             lastSavedPageRef.current = previousSavedPage;
           }
           if (previousSavedPage !== null) {
-            syncPaperStateQueryCache(queryClient, effectiveScope, paperId, { currentPage: previousSavedPage });
+            syncPaperStateQueryCache(queryClient, effectiveSpaceId, paperId, { currentPage: previousSavedPage });
           }
         });
     }, 800);
 
     return () => clearTimeout(timeout);
-  }, [visiblePage, paper?.id, effectiveScope, queryClient]);
+  }, [visiblePage, paper?.id, effectiveSpaceId, queryClient]);
 
   useEffect(() => {
     const flushPendingReadingProgress = () => {
@@ -277,16 +277,16 @@ export function useReadingProgress({
     if (paper?.id && markedPaperIdRef.current !== paper.id) {
       const paperId = paper.id;
       markedPaperIdRef.current = paperId;
-      markReaderItemAsRead(effectiveScope, paperId)
+      markReaderItemAsRead(effectiveSpaceId, paperId)
         .then((updatedState) => {
           const nextReadStatus = updatedState?.readStatus || 'reading';
           const lastReadAt = updatedState?.lastReadAt || new Date().toISOString();
-          syncPaperStateQueryCache(queryClient, effectiveScope, paperId, {
+          syncPaperStateQueryCache(queryClient, effectiveSpaceId, paperId, {
             ...(updatedState ?? {}),
             readStatus: nextReadStatus,
             lastReadAt,
           });
-          patchItemAcrossScopeCaches(queryClient, effectiveScope, paperId, {
+          patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, paperId, {
             isRead: nextReadStatus === 'completed',
             readStatus: nextReadStatus,
             lastReadAt,
@@ -296,7 +296,7 @@ export function useReadingProgress({
           if (markedPaperIdRef.current === paperId) markedPaperIdRef.current = null;
         });
     }
-  }, [effectiveScope, paper?.id, queryClient]);
+  }, [effectiveSpaceId, paper?.id, queryClient]);
 }
 
 interface UseReaderTabHistoryOptions {

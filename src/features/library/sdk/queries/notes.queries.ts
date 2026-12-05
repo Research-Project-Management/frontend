@@ -23,19 +23,19 @@ export { noteKeys };
 
 export function useNotes(spaceId?: string, itemId?: string) {
   const queryClient = useQueryClient();
-  const effectiveScope = normalizeSpaceId(spaceId);
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   const notesQuery = useQuery({
-    queryKey: noteKeys.list(effectiveScope, itemId),
+    queryKey: noteKeys.list(effectiveSpaceId, itemId),
     queryFn: async ({ client, queryKey }) => {
       if (!itemId) return [];
       const seeded = await waitForBootstrapCache<Note[]>(
         client,
-        getReaderBootstrapScope(effectiveScope),
+        getReaderBootstrapScope(effectiveSpaceId),
         queryKey,
       );
       if (seeded !== undefined) return seeded;
-      return NotesService.list(effectiveScope, itemId);
+      return NotesService.list(effectiveSpaceId, itemId);
     },
     enabled: !!itemId,
     staleTime: 30_000,
@@ -43,7 +43,7 @@ export function useNotes(spaceId?: string, itemId?: string) {
 
   const createMutation = useMutation({
     mutationFn: (dto: CreateNoteDTO) =>
-      NotesService.create(effectiveScope, {
+      NotesService.create(effectiveSpaceId, {
         ...dto,
         itemId: dto.itemId !== undefined ? dto.itemId : itemId,
       }),
@@ -52,7 +52,7 @@ export function useNotes(spaceId?: string, itemId?: string) {
         (dto.itemId !== undefined ? dto.itemId : itemId) ?? undefined;
       if (createdNote && typeof createdNote === 'object' && 'id' in createdNote) {
         queryClient.setQueryData<Note[]>(
-          noteKeys.list(effectiveScope, targetItemId),
+          noteKeys.list(effectiveSpaceId, targetItemId),
           (old) => {
             const list = Array.isArray(old) ? old : [];
             if (list.some((n) => n.id === (createdNote as Note).id)) return list;
@@ -62,10 +62,10 @@ export function useNotes(spaceId?: string, itemId?: string) {
       }
       queryClient.invalidateQueries({
         queryKey: targetItemId
-          ? noteKeys.list(effectiveScope, targetItemId)
-          : noteKeys.all(effectiveScope),
+          ? noteKeys.list(effectiveSpaceId, targetItemId)
+          : noteKeys.all(effectiveSpaceId),
       });
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId: targetItemId,
         itemsList: true,
         counts: true,
@@ -89,10 +89,10 @@ export function useNotes(spaceId?: string, itemId?: string) {
       id: string;
       version: number;
       dto: UpdateNoteDTO;
-    }) => NotesService.update(effectiveScope, id, version, dto),
+    }) => NotesService.update(effectiveSpaceId, id, version, dto),
     onSuccess: (updatedNote, variables) => {
       queryClient.setQueryData<Note[]>(
-        noteKeys.list(effectiveScope, itemId),
+        noteKeys.list(effectiveSpaceId, itemId),
         (old) => {
           if (!Array.isArray(old)) return old;
           const serverPatch =
@@ -114,19 +114,19 @@ export function useNotes(spaceId?: string, itemId?: string) {
           );
         },
       );
-      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
+      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
       if (itemId) {
         queryClient.invalidateQueries({
-          queryKey: itemKeys.byId(effectiveScope, itemId),
+          queryKey: itemKeys.byId(effectiveSpaceId, itemId),
         });
       }
       toast.success('Note updated', { id: 'note-mutation-toast' });
     },
     onError: (err: Error) => {
       if (isVersionConflictError(err)) {
-        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
-        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
+        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
         toast.error('Note modified elsewhere — synced latest version', {
           description: 'Please review the latest note before saving again.',
           id: 'note-mutation-toast',
@@ -142,9 +142,9 @@ export function useNotes(spaceId?: string, itemId?: string) {
 
   const deleteMutation = useMutation({
     mutationFn: ({ id, version }: { id: string; version?: number }) =>
-      NotesService.delete(effectiveScope, id, version),
+      NotesService.delete(effectiveSpaceId, id, version),
     onMutate: async ({ id }) => {
-      const listKey = noteKeys.list(effectiveScope, itemId);
+      const listKey = noteKeys.list(effectiveSpaceId, itemId);
       await queryClient.cancelQueries({ queryKey: listKey });
       const previousNotes = queryClient.getQueryData<Note[]>(listKey);
       if (Array.isArray(previousNotes)) {
@@ -156,9 +156,9 @@ export function useNotes(spaceId?: string, itemId?: string) {
       return { previousNotes };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId,
         itemsList: true,
         counts: true,
@@ -168,13 +168,13 @@ export function useNotes(spaceId?: string, itemId?: string) {
     onError: (err: Error, _variables, context) => {
       if (context?.previousNotes !== undefined) {
         queryClient.setQueryData(
-          noteKeys.list(effectiveScope, itemId),
+          noteKeys.list(effectiveSpaceId, itemId),
           context.previousNotes,
         );
       }
       if (isVersionConflictError(err)) {
-        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
-        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
+        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
         toast.error('Note modified elsewhere — synced latest version', {
           id: 'note-mutation-toast',
         });
@@ -201,12 +201,12 @@ export function useNotes(spaceId?: string, itemId?: string) {
       if (!itemId) {
         return Promise.reject(new DOMException('itemId is required to extract annotations', 'InvalidStateError'));
       }
-      return NotesService.extractFromAnnotations(effectiveScope, itemId, options);
+      return NotesService.extractFromAnnotations(effectiveSpaceId, itemId, options);
     },
     onSuccess: (res: unknown) => {
-      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveScope, itemId) });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveScope) });
-      void invalidateLibraryCatalogDependencies(queryClient, effectiveScope, {
+      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId,
         itemsList: true,
         counts: true,

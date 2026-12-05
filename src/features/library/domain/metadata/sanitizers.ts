@@ -580,40 +580,6 @@ const HTML_ENTITIES: Record<string, string> = {
  * Strips JATS/XML/HTML tags (e.g. `<jats:title>Abstract</jats:title><jats:p>...`),
  * decodes HTML entities, strips leading "Abstract" headers, and filters placeholder strings.
  */
-export function cleanAbstractText(text?: string | null): string {
-  if (!text || typeof text !== "string") return "";
-  if (!isValidValue(text)) return "";
-
-  let cleaned = text
-    // Strip leading <jats:title>Abstract</jats:title> or <title>Abstract</title> blocks
-    .replace(
-      /<(?:jats:)?title[^>]*>\s*abstract\s*:?\s*<\/(?:jats:)?title>/gi,
-      " ",
-    )
-    // Replace paragraph/block closing tags with spaces so sentences don't concatenate
-    .replace(/<\/(?:jats:)?(?:p|sec|div|li|br)\s*>/gi, " ")
-    // Strip remaining XML/HTML tags
-    .replace(/<[^>]+>/g, "")
-    // Decode named HTML entities
-    .replace(
-      /&(?:amp|lt|gt|quot|#39|apos|nbsp|ndash|mdash|lsquo|rsquo|ldquo|rdquo);/gi,
-      (m) => HTML_ENTITIES[m.toLowerCase()] ?? m,
-    )
-    // Decode numeric HTML entities
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-      String.fromCharCode(parseInt(hex, 16)),
-    )
-    // Strip leading "Abstract:" or "Summary:" prefix if left over
-    .replace(/^(?:abstract|summary)\s*[:.—\-]\s*/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!isValidValue(cleaned)) return "";
-  return cleaned;
-}
-
-
 export function isValidValue(val?: unknown): boolean {
   if (val === undefined || val === null) return false;
   if (typeof val === "number")

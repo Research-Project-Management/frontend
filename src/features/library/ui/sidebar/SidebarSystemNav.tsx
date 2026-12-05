@@ -317,6 +317,7 @@ const SYSTEM_BOTTOM_NAV_ITEMS: SystemNavItemConfig[] = [
     icon: Trash2,
     isActive: (pathname, currentFilter, _isUserScope, basePath) =>
       pathname === basePath && currentFilter === 'trash',
+    getBadge: (stats) => stats.trashCount || null,
   },
 ];
 

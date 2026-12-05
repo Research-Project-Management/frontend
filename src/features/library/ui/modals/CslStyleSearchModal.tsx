@@ -18,14 +18,14 @@ import {
   normalizeCitationStyleId,
 } from '@/features/library/core/view-models/library.view-model';
 
-export interface CslStyleSearchModalProps {
+interface CslStyleSearchModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelectStyle: (style: { id: string; label: string }) => void;
   currentStyleId?: string;
 }
 
-export const CSL_CATEGORY_LABELS: Readonly<Record<string, string>> = {
+const CSL_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   'author-date': 'Author-Date',
   numeric: 'Numeric',
   note: 'Note',

@@ -8,23 +8,23 @@ import type {
   InlineTextInputState,
   AreaSelectionState,
   InkDrawingState,
-} from '@/features/library/types/reader.types';
-import type { ReaderAnnotationTool } from '@/features/library/core/store/reader.store';
-import { cropCanvasSelectionToDataUrl } from '@/features/library/domain/reader/search-outline';
+} from '@/features/library/subsystems/reader/types/reader.types';
+import type { ReaderAnnotationTool } from '@/features/library/subsystems/reader/core/reader.store';
+import { cropCanvasSelectionToDataUrl } from '@/features/library/subsystems/reader/domain/search-outline';
 import {
   calculatePointsBoundingBox,
   simplifyPointsRdp,
   getFreehandStrokePath,
-} from '@/features/library/domain/reader/ink-canvas';
-import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/domain/ink-canvas';
+import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/domain/reader';
 import {
   extractSelectionSegmentsByPage,
   normalizePdfSelectionText,
   rotatePointToCanonical,
   rotateRectToCanonical,
   type SelectionPageSegment,
-} from '@/features/library/domain/reader/annotation-geometry';
-import { searchReaderAttachmentAnchors } from '@/features/library/sdk/queries/reader.queries';
+} from '@/features/library/subsystems/reader/domain/annotation-geometry';
+import { searchReaderAttachmentAnchors } from '@/features/library/subsystems/reader/sdk/reader.queries';
 
 export { cropCanvasSelectionToDataUrl };
 

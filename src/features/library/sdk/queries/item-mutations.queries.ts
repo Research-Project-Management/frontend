@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { ItemsService } from '../clients/items.client';
 import { StateService } from '../clients/search-state.client';
 import { getMappedItemMeta, hasExplicitUserStateInPayload, preserveMappedItemFlags, setMappedItemMeta } from '@/features/library/domain/metadata/mapper';

@@ -9,14 +9,14 @@ import {
   arrow,
   autoUpdate,
 } from '@floating-ui/react';
-import type { DocumentFulltext } from '@/features/library/types/reader.types';
+import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   extractPdfPageHoverGeometry,
   normalizePageRotation,
   rotateRectFromCanonical,
   type PdfPageHoverGeometry,
   type PdfPageProxyLike,
-} from '@/features/library/domain/reader/annotation-geometry';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 import {
   AUTHOR_YEAR_CITATION_RE,
   buildSemanticLookupIndex,
@@ -25,11 +25,10 @@ import {
   refineSemanticOverlaysWithTextLayer,
   type SemanticOverlayEntry,
   type SemanticPageOverlay,
-} from '@/features/library/domain/reader/semantic-overlays';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
 import { cn } from '@/shared/lib/utils';
 
-export { TextSelectionToolbar } from './TextSelectionToolbar';
 export { AUTHOR_YEAR_CITATION_RE };
 
 const OPEN_DELAY_MS = 350;

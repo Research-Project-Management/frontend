@@ -20,15 +20,15 @@ import { useCollections } from '@/features/library/core/coordinator/collection.c
 import {
   formatCreatorCompact,
   normalizeAuthors,
-} from '@/features/library/domain/creators';
+} from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
-import { ImportPersonalDetailPane } from './import-personal/ImportPersonalDetailPane';
+import { ImportPersonalDetailPane } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalDetailPane';
 import {
   ImportPersonalListPane,
   type ImportPersonalSortBy,
   type IndexedPersonalItemMeta,
-} from './import-personal/ImportPersonalListPane';
-import { ImportPersonalSidebar } from './import-personal/ImportPersonalSidebar';
+} from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalListPane';
+import { ImportPersonalSidebar } from '@/features/library/subsystems/ingestion/ui/import-personal/ImportPersonalSidebar';
 
 export interface ImportPersonalModalProps {
   open: boolean;

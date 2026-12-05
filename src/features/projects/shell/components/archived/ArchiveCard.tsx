@@ -133,8 +133,8 @@ export const ArchiveCard = React.memo(function ArchiveCard({
               onClick={(e) => onRestore(projectId, e)}
               disabled={isRestoring}
               className="flex items-center gap-1 h-7 px-2 rounded-md text-12 font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              title="Restore project to workspace"
-              aria-label="Restore project to workspace"
+              title="Restore project"
+              aria-label="Restore project"
             >
               <RotateCcw className="size-3 shrink-0" />
               <span>Restore</span>

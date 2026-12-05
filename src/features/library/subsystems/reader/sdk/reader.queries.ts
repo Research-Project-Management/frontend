@@ -2,30 +2,28 @@
 
 import { useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { getErrorMessage } from '@/shared/lib/utils';
-import { ItemsService } from '../clients/items.client';
-import { AnnotationsService, normalizeAnnotationEntity } from '../clients/annotations.client';
-import { NotesService, type ExtractNotesOptions } from '../clients/notes.client';
+import { ItemsService } from '@/features/library/sdk/clients/items.client';
+import { AnnotationsService, normalizeAnnotationEntity } from '@/features/library/subsystems/reader/sdk/annotations.client';
+import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
 import {
   StateService,
   SearchService,
   type ItemStateData,
-} from '../clients/search-state.client';
+} from '@/features/library/sdk/clients/search-state.client';
 import {
   fetchPdfBlob,
   prefetchPdfBlob,
   invalidatePdfBlobCache,
   buildPdfBlobCacheKey,
-} from '../clients/http.client';
+} from '@/features/library/subsystems/reader/sdk/pdf-blob.client';
 import { uuidv7 } from '@/shared/utils/uuid.util';
-import { READER_TOAST_IDS } from '@/features/library/domain/reader/reader';
-
-export { READER_TOAST_IDS };
+import { READER_TOAST_IDS } from '@/features/library/subsystems/reader/domain/reader';
 
 export type { ExtractNotesOptions, ItemStateData };
-export { buildPdfBlobCacheKey };
+export { buildPdfBlobCacheKey, READER_TOAST_IDS };
 
 export const fetchReaderDocumentBlob = fetchPdfBlob;
 export const prefetchReaderDocumentBlob = prefetchPdfBlob;
@@ -46,13 +44,13 @@ import {
   waitForBootstrapCache,
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
-import { useDownloadAnnotatedPdfMutation } from './extraction.queries';
+import { useDownloadAnnotatedPdfMutation } from '@/features/library/sdk/queries/attachments.queries';
 import {
   invalidateLibraryCatalogDependencies,
   registerMultiTabQueryCacheSync,
-} from './cache-patcher.queries';
-import { PdfAnnotationEngine } from '@/features/library/domain/reader/reader';
-import { buildClientAnnotationSortIndex } from '@/features/library/domain/reader/search-outline';
+} from '@/features/library/sdk/queries/cache-patcher.queries';
+import { PdfAnnotationEngine } from '@/features/library/subsystems/reader/domain/reader';
+import { buildClientAnnotationSortIndex } from '@/features/library/subsystems/reader/domain/search-outline';
 import {
   ANNOTATION_HISTORY_HANDLERS,
   executeAnnotationBatchSync,
@@ -64,14 +62,14 @@ import {
   type AnnotationHistoryEntry,
   type AnnotationHistoryContext,
   type AnnotationHistoryStrategy,
-} from './annotation-history.queries';
+} from '@/features/library/subsystems/reader/sdk/annotation-history.queries';
 import type {
   AnnotationRect,
   CreateAnnotationDto,
   UpdateAnnotationDto,
   ReaderAnnotation,
   ReaderDocument,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 
 type UpdateAnnotationPayload = UpdateAnnotationDto & {
   rects?: AnnotationRect[];

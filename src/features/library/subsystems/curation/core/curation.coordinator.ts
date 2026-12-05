@@ -13,7 +13,7 @@ import {
   normalizeCompareValue,
   getMergeableFieldsForTypes,
   type FieldOptionValue,
-} from '@/features/library/domain/diff';
+} from '@/features/library/subsystems/curation/domain/diff';
 import type { Item } from '@/features/library/types/core.types';
 import {
   useLibraryCommandStore,
@@ -31,19 +31,8 @@ export {
   useDismissDuplicatesMutation,
   useMergeDuplicates,
   useBatchMergeDuplicates,
-  useFeedArticlesQuery,
-  useFetchFeed,
-  useIngestMutation,
   useRetraction,
-  useSubscribeFeedMutation,
-  useUpdateFeedSubscriptionMutation,
-  useSyncExternalBibtexMutation,
-  useTrackedIdentifierIngestion,
-  useFeedSubscriptionsQuery,
-  useUnsubscribeFeedMutation,
-  useExportOpmlFeedsMutation,
-  useImportOpmlFeedsMutation,
-} from '@/features/library/sdk/queries/ingestion.queries';
+} from '@/features/library/subsystems/curation/sdk/curation.queries';
 
 const MAX_DRAFT_GROUPS = 50;
 const groupMergeDraftCache = new Map<string, DuplicateGroupMergeDraft>();

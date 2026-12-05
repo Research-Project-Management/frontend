@@ -10,7 +10,7 @@ import {
   executeExtractAnnotationNotes,
   READER_TOAST_IDS,
   type ExtractNotesOptions,
-} from '@/features/library/sdk/queries/reader.queries';
+} from '@/features/library/subsystems/reader/sdk/reader.queries';
 import {
   ANNOTATION_HISTORY_HANDLERS,
   pruneAnnotationHistoryEntry,
@@ -21,8 +21,8 @@ import {
   type AnnotationHistoryEntry,
   type AnnotationHistoryContext,
   type AnnotationHistoryStrategy,
-} from '@/features/library/sdk/queries/annotation-history.queries';
-import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/domain/reader/reader';
+} from '@/features/library/subsystems/reader/sdk/annotation-history.queries';
+import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/domain/reader';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import {
   dispatchContextualOrCommandUndo,
@@ -31,7 +31,7 @@ import {
 import type {
   ReaderAnnotation,
   ReaderDocument,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 
 export {
   ANNOTATION_HISTORY_HANDLERS,

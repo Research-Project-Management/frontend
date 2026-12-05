@@ -15,7 +15,7 @@ import {
   Bookmark,
   RefreshCw,
 } from 'lucide-react';
-import { safeHttpUrl } from '@/features/library/domain/system-views.policy';
+import { safeHttpUrl } from '@/features/library/core/view-models/library.view-model';
 import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import {
@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import type { Collection } from '@/features/library/types/core.types';
-import type { ParsedFeedEntry } from '@/features/library/domain/feed-parser';
+import type { ParsedFeedEntry } from '@/features/library/subsystems/feeds/core/feeds.view-model';
 import { cn } from '@/shared/lib/utils';
 
 interface FeedSubNavigationBarProps {

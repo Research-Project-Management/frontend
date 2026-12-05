@@ -8,10 +8,10 @@ import {
   updateReaderItemState,
   markReaderItemAsRead,
   type ItemStateData,
-} from '@/features/library/sdk/queries/reader.queries';
+} from '@/features/library/subsystems/reader/sdk/reader.queries';
 import { itemKeys, normalizeSpaceId } from '@/features/library/sdk/query-keys';
 import { patchItemAcrossScopeCaches } from '@/features/library/sdk/queries/cache-patcher.queries';
-import { useReaderStore, type ReaderTab } from '@/features/library/core/store/reader.store';
+import { useReaderStore, type ReaderTab } from '@/features/library/subsystems/reader/core/reader.store';
 import {
   MIN_READER_ZOOM,
   MAX_READER_ZOOM,
@@ -23,7 +23,7 @@ import type {
   AnnotationRect,
   ReaderDocument,
   ReaderNavigationTarget,
-} from '@/features/library/types/reader.types';
+} from '@/features/library/subsystems/reader/types/reader.types';
 
 function parseScrollPositionObject(scrollPosition: unknown): Record<string, unknown> {
   if (scrollPosition && typeof scrollPosition === 'object' && !Array.isArray(scrollPosition)) {

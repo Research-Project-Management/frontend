@@ -15,7 +15,7 @@ import {
   isPageInVirtualWindow,
   calculatePageAspectRatio,
   normalizeRectCoordinates,
-} from '@/features/library/domain/reader/search-outline';
+} from '@/features/library/subsystems/reader/domain/search-outline';
 
 describe('Library Deep Domain Models (Pure In-Process)', () => {
   describe('filter-matcher.domain', () => {

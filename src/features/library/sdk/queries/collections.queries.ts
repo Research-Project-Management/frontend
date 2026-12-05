@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { CollectionsService } from '../clients/collections.client';
 
 export function copyLibraryCollection(

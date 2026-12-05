@@ -1,17 +1,17 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
-import { resolveEpubOrSnapshot } from '@/features/library/domain/reader/reader';
-import { EpubAndSnapshotViewer } from '@/features/library/ui/reader/viewer/EpubAndSnapshotViewer';
+import { resolveEpubOrSnapshot } from '@/features/library/subsystems/reader/domain/reader';
+import { EpubAndSnapshotViewer } from '@/features/library/subsystems/reader/ui/viewer/EpubAndSnapshotViewer';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 
 // Mock dependencies
 const mockLoadDocumentBlob = vi.fn();
-vi.mock('@/features/library/core/coordinator/reader/use-reader', () => ({
+vi.mock('@/features/library/subsystems/reader/core/use-reader', () => ({
   useReaderDocumentBlobLoader: () => mockLoadDocumentBlob,
 }));
 
-vi.mock('@/features/library/domain/reader/epub-html', () => ({
+vi.mock('@/features/library/subsystems/reader/domain/epub-html', () => ({
   sanitizeReaderHtml: (html: string) => html,
   unpackEpubArchiveChapters: vi.fn().mockResolvedValue([
     { id: 'ch1', title: 'Chapter 1: Introduction', htmlContent: '<p>This is Chapter 1 content.</p>' },

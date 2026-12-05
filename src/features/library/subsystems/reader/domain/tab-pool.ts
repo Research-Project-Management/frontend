@@ -4,7 +4,7 @@
  * Used by Reader to govern Active, Warm Standby, and Hibernated tab tiers.
  */
 
-import type { ReaderFitMode, ReaderTab, ReaderTheme } from '@/features/library/types/reader.types';
+import type { ReaderFitMode, ReaderTab, ReaderTheme } from '@/features/library/subsystems/reader/types/reader.types';
 import { resolveHardwareBudget } from '@/shared/lib/memory-governor';
 
 export const DEFAULT_READER_TABS: ReaderTab[] = [

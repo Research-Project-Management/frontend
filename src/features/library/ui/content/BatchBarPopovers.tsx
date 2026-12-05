@@ -23,7 +23,7 @@ import {
   DropdownMenuItem,
 } from '@/shared/components/ui/dropdown-menu';
 import { executeDownloadFormatFile } from '@/features/library/core/coordinator/citation.coordinator';
-import { getCollectionAncestorPath } from '@/features/library/domain/collection-tree';
+import { getCollectionAncestorPath } from '@/features/library/core/view-models/library.view-model';
 import type {
   Collection,
   CslStyle,

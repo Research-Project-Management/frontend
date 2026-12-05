@@ -7,23 +7,19 @@ import type {
   ReaderAnnotation,
   AnnotationRect,
   ActiveHighlightTooltipState,
-} from '@/features/library/types/reader.types';
-import type { ReaderAnnotationTool } from '@/features/library/core/store/reader.store';
-import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/domain/reader/reader';
-import { cropCanvasSelectionToDataUrl } from '@/features/library/domain/reader/search-outline';
+} from '@/features/library/subsystems/reader/types/reader.types';
+import type { ReaderAnnotationTool } from '@/features/library/subsystems/reader/core/reader.store';
+import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { cropCanvasSelectionToDataUrl } from '@/features/library/subsystems/reader/core/reader.view-model';
 import {
   normalizePageRotation,
   rotatePointFromCanonical,
   rotateRectFromCanonical,
   rotateRectToCanonical,
   splitVerticalOverlaps,
-} from '@/features/library/domain/reader/annotation-geometry';
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 
 export type { ActiveHighlightTooltipState };
-export {
-  AnnotationQuickEditCard,
-  type AnnotationQuickEditCardProps,
-} from './AnnotationQuickEditCard';
 
 interface PageAnnotationOverlayProps {
   annotations: ReaderAnnotation[];

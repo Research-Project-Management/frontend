@@ -8,10 +8,6 @@ import { useItemActionHandlers } from '@/features/library/core/coordinator/item-
 import type { Item, Collection, CslStyle } from '@/features/library/types/core.types';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from '@/shared/components/ui/context-menu';
 
-export {
-  ItemTableHeader,
-  type ItemTableHeaderProps,
-} from './ItemTableHeader';
 
 interface ItemRowActionsProps {
   item: Item;

@@ -10,7 +10,7 @@ import {
   mapCrossRefWorksToFeedEntries,
   mapEuropePmcWorksToFeedEntries,
   type FeedEntryApiItem,
-} from '@/features/library/domain/feed-parser';
+} from '@/features/library/subsystems/feeds/domain/feed-parser';
 
 // ── Identifier / Link Ingestion & Polling Orchestration ───────────────────────
 

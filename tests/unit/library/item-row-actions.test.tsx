@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
-import { ItemRowActions, ItemTableHeader } from '@/features/library/ui/content/ItemRowActions';
+import { ItemRowActions } from '@/features/library/ui/content/ItemRowActions';
+import { ItemTableHeader } from '@/features/library/ui/content/ItemTableHeader';
 import { ItemTableRow } from '@/features/library/ui/content/ItemTableRow';
 import { BatchBar } from '@/features/library/ui/content/BatchBar';
-import { DuplicatesContent } from '@/features/library/ui/content/DuplicatesContent';
+import { DuplicatesContent } from '@/features/library/subsystems/curation/ui/DuplicatesContent';
 import { LibraryEmptyState } from '@/features/library/ui/content/LibraryEmptyState';
 import { DEFAULT_COLLECTION_COLOR } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
@@ -18,7 +19,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/library',
 }));
 
-vi.mock('@/features/library/ui/content/LibraryIllustrations', () => ({
+vi.mock('@/features/library/ui/primitives/LibraryIllustrations', () => ({
   libraryIllustrationStyles: '',
   StarredStackIllustration: () => <div data-testid="starred-icon" />,
   TrashStackIllustration: () => <div data-testid="trash-icon" />,
@@ -33,12 +34,15 @@ vi.mock('@/features/library/ui/content/LibraryIllustrations', () => ({
   RecentlyReadVerticalStackIllustration: () => <div data-testid="recently-read-icon" />,
 }));
 
-vi.mock('@/features/library/sdk/queries/extraction.queries', () => ({
+vi.mock('@/features/library/sdk/queries/citations.queries', () => ({
   useCitationStyles: () => ({
     data: [],
     styles: [],
     isLoading: false,
   }),
+}));
+
+vi.mock('@/features/library/sdk/queries/attachments.queries', () => ({
   useBatchRenameAttachmentsMutation: () => ({
     mutate: vi.fn(),
     mutateAsync: vi.fn().mockResolvedValue({}),
@@ -85,8 +89,8 @@ const mockDuplicateGroups: DuplicateGroup[] = [
   },
 ];
 
-vi.mock('@/features/library/sdk/queries/ingestion.queries', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/library/sdk/queries/ingestion.queries')>();
+vi.mock('@/features/library/subsystems/curation/sdk/curation.queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/library/subsystems/curation/sdk/curation.queries')>();
   return {
     ...actual,
     useDuplicateGroups: () => ({

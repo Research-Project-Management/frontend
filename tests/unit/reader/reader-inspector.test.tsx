@@ -25,8 +25,8 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('@/features/library/sdk/queries/reader.queries', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/library/sdk/queries/reader.queries')>();
+vi.mock('@/features/library/subsystems/reader/sdk/reader.queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/library/subsystems/reader/sdk/reader.queries')>();
   return {
     ...actual,
     useReaderItem: vi.fn().mockReturnValue({
@@ -106,7 +106,7 @@ vi.mock('@/features/library/sdk/queries/relations.queries', () => ({
   }),
 }));
 
-vi.mock('@/features/library/sdk/queries/ingestion.queries', () => ({
+vi.mock('@/features/library/subsystems/curation/sdk/curation.queries', () => ({
   useRetraction: vi.fn().mockReturnValue({
     unflagItem: vi.fn(),
     checkItem: vi.fn(),

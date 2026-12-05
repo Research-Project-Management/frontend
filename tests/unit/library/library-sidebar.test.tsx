@@ -4,10 +4,10 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 import { LibrarySidebar } from '@/features/library/ui/sidebar/LibrarySidebar';
-import { FeedsListSection } from '@/features/library/ui/sidebar/FeedsListSection';
+import { FeedsListSection } from '@/features/library/subsystems/feeds/ui/FeedsListSection';
 import { SavedSearchListSection } from '@/features/library/ui/sidebar/SavedSearchListSection';
 import { SidebarSystemNav } from '@/features/library/ui/sidebar/SidebarSystemNav';
-import { useFeedsStore } from '@/features/library/core/store/feeds.store';
+import { useFeedsStore } from '@/features/library/subsystems/feeds/core/feeds.store';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 
 vi.mock('next/navigation', () => ({
@@ -70,7 +70,7 @@ vi.mock('@/features/library/core/adapters/project-context.adapter', async (impor
   };
 });
 
-vi.mock('@/features/library/core/coordinator/curation.coordinator', () => ({
+vi.mock('@/features/library/subsystems/feeds/core/feeds.coordinator', () => ({
   useFeedSubscriptionsQuery: () => ({ data: [] }),
   useUnsubscribeFeedMutation: () => ({ mutateAsync: vi.fn() }),
 }));

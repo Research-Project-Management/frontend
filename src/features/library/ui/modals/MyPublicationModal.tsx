@@ -27,7 +27,7 @@ import {
   type MyPublicationFormValues,
   type Item,
 } from '@/features/library/types/core.types';
-import { ALL_ITEM_TYPES_FLAT } from '@/features/library/domain/metadata/item-type-registry';
+import { ALL_ITEM_TYPES_FLAT } from '@/features/library/core/view-models/library.view-model';
 
 interface MyPublicationModalProps {
   open: boolean;

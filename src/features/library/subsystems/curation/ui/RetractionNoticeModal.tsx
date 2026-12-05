@@ -11,7 +11,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import type { Item } from '@/features/library/types/core.types';
-import { getRetractionInfo, safeHttpUrl } from '@/features/library/domain/system-views.policy';
+import { getRetractionInfo, safeHttpUrl } from '@/features/library/core/view-models/library.view-model';
 
 interface RetractionNoticeModalProps {
   open: boolean;

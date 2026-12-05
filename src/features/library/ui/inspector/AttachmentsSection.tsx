@@ -33,7 +33,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { useAttachmentCoordinator } from "@/features/library/core/coordinator/attachment.coordinator";
-import { classifyAttachmentDescriptor } from "@/features/library/domain/reader/reader";
+import { classifyAttachmentDescriptor } from "@/features/library/subsystems/reader/core/reader.view-model";
 import type { Item } from "@/features/library/types/core.types";
 import {
   PdfPageCanvas,

@@ -15,7 +15,7 @@ import {
   FeedStackIllustration,
   FeedAllReadIllustration,
   RecentlyReadVerticalStackIllustration,
-} from '@/features/library/ui/content/LibraryIllustrations';
+} from '@/features/library/ui/primitives/LibraryIllustrations';
 
 /**
  * RecentlyReadEmptyState

@@ -4,7 +4,7 @@ import {
   rotateRectFromCanonical,
   rotateRectToCanonical,
   type PdfPageHoverGeometry,
-} from './annotation-geometry';
+} from '@/features/library/subsystems/reader/domain/annotation-geometry';
 import {
   AUTHOR_YEAR_CITATION_RE,
   cleanRawCitation,
@@ -23,7 +23,7 @@ import {
   type DocumentSectionItem,
   type IndexedReferenceEntry,
   type SemanticLookupIndex,
-} from './semantic-index';
+} from '@/features/library/subsystems/reader/domain/semantic-index';
 
 export {
   AUTHOR_YEAR_CITATION_RE,

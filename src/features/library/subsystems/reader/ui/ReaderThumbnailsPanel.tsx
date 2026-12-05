@@ -17,7 +17,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from '@/shared/components/ui/context-menu';
-import type { FlattenedOutlineSection } from '@/features/library/domain/reader/search-outline';
+import type { FlattenedOutlineSection } from '@/features/library/subsystems/reader/core/reader.view-model';
 
 setupPdfWorker();
 const SHARED_PDF_OPTIONS = getSharedPdfDocumentOptions();

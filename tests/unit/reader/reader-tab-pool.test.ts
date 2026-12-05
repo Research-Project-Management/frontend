@@ -4,10 +4,10 @@ import {
   calculateAdaptiveTabPoolCapacity,
   DEFAULT_ZOTERO_WARM_TAB_CAPACITY,
   warmViewerPool,
-} from '@/features/library/domain/reader/tab-pool';
+} from '@/features/library/subsystems/reader/domain/tab-pool';
 import { normalizeReaderTab } from '@/features/library/core/adapters/local-storage.adapter';
-import { useReaderStore } from '@/features/library/core/store/reader.store';
-import { cleanupReaderResourcesForItems } from '@/features/library/core/coordinator/reader/use-reader';
+import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
+import { cleanupReaderResourcesForItems } from '@/features/library/subsystems/reader/core/use-reader';
 
 describe('Reader Tab Pool & Lifecycle Cleanup', () => {
   describe('LruTabPool Capacity & Protected Eviction', () => {

@@ -9,16 +9,21 @@ import { logger } from '@/shared/lib/logger';
 import {
   pagesQueryOptions,
   trashPagesQueryOptions,
+  pageFavoritesQueryOptions,
+  pageReviewOverviewQueryOptions,
   usePageActions,
 } from './hooks/use-page';
 import { usePagesWorkspace } from './hooks/use-pages-workspace';
 import { Topbar } from './components/layout/Topbar';
+import { TemplatesTopbar } from './components/layout/TemplatesTopbar';
 import { PagesSidebar, type PagesFilterTab } from './components/layout/PagesSidebar';
 import { PagesEmptyState } from './components/layout/PagesEmptyState';
 import { GridView } from './components/views/GridView';
 import { ListView } from './components/views/ListView';
 import { TrashView } from './components/views/TrashView';
+import { TemplatesView } from './components/views/TemplatesView';
 import type { Page, PagesViewMode } from './types/page.types';
+import type { TemplateCategory } from '@/features/editor/sdk/pages/templates.client';
 import { buildPageEditorHref } from './utils/page-url';
 import {
   useProjectLabels,
@@ -42,9 +47,9 @@ const EditModal = dynamic(
   () => import('./components/modals/EditModal').then((m) => m.EditModal),
   { ssr: false }
 );
-const TemplateGalleryModal = dynamic(
-  () => import('@/features/editor').then((m) => m.TemplateGalleryModal),
-  { ssr: false },
+const PublishTemplateModal = dynamic(
+  () => import('./components/modals/PublishTemplateModal').then((m) => m.PublishTemplateModal),
+  { ssr: false }
 );
 const ImportDocumentModal = dynamic(
   () => import('./components/modals/ImportDocumentModal').then((m) => m.ImportDocumentModal),
@@ -56,7 +61,10 @@ const ImportGithubModal = dynamic(
 );
 
 const FILTER_VIEW_LABELS: Record<PagesFilterTab, string> = {
-  all: 'All pages',
+  all: 'Project pages',
+  favorites: 'Starred',
+  'needs-review': 'Needs review',
+  templates: 'Templates',
   trash: 'Trash',
 };
 
@@ -75,11 +83,12 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<Page | null>(null);
-  const [isTemplatePickerOpen, setIsTemplatePickerOpen] = useState(false);
+  const [isPublishTemplateOpen, setIsPublishTemplateOpen] = useState(false);
   const [isImportDocModalOpen, setIsImportDocModalOpen] = useState(false);
   const [isImportGithubOpen, setIsImportGithubOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
+  const [selectedTemplateCategories, setSelectedTemplateCategories] = useState<TemplateCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   const isTrashTab = activeFilter === 'trash';
@@ -99,7 +108,38 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
     isError: isTrashError,
     error: trashError,
     refetch: refetchTrash,
-  } = useQuery(trashPagesQueryOptions(effectiveSpaceId, isTrashTab));
+  } = useQuery(trashPagesQueryOptions(effectiveSpaceId, true));
+
+  const { data: favoritePageIds = [] } = useQuery(
+    pageFavoritesQueryOptions(effectiveSpaceId),
+  );
+
+  const { data: reviewOverview } = useQuery(
+    pageReviewOverviewQueryOptions(effectiveSpaceId, isProjectMode),
+  );
+
+  const favoritePageIdSet = useMemo(
+    () => new Set(favoritePageIds),
+    [favoritePageIds],
+  );
+
+  const needsReviewPageIdSet = useMemo(
+    () => new Set(reviewOverview?.needsReviewPageIds ?? []),
+    [reviewOverview?.needsReviewPageIds],
+  );
+
+  const pinnedPages = useMemo(
+    () =>
+      pages
+        .filter((p) => p.status !== 'archived' && favoritePageIdSet.has(p.id))
+        .slice(0, 5)
+        .map((p) => ({
+          id: p.id,
+          title: p.title || 'Untitled',
+          href: buildPageEditorHref(p, spaceId || null),
+        })),
+    [pages, favoritePageIdSet, spaceId],
+  );
 
   const isLoading = isTrashTab ? isTrashLoading : isPagesLoading;
   const isError = isTrashTab ? isTrashError : isPagesError;
@@ -167,6 +207,15 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
 
     return pages.filter((page) => {
       if (page.status === 'archived') return false;
+      if (activeFilter === 'favorites' && !favoritePageIdSet.has(page.id)) {
+        return false;
+      }
+      if (
+        activeFilter === 'needs-review' &&
+        !needsReviewPageIdSet.has(page.id)
+      ) {
+        return false;
+      }
       if (hasLabelFilter) {
         const hasMatch = page.labels?.some((label) => {
           const lid = typeof label === 'string' ? label : label?.id || label?.name;
@@ -177,9 +226,22 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       if (q && !matchesSearch(page, q)) return false;
       return true;
     });
-  }, [isTrashTab, trashPages, pages, selectedLabelIdSet, searchQuery]);
+  }, [
+    isTrashTab,
+    trashPages,
+    pages,
+    activeFilter,
+    favoritePageIdSet,
+    needsReviewPageIdSet,
+    selectedLabelIdSet,
+    searchQuery,
+  ]);
 
-  const { createPage } = usePageActions();
+  const { createPage, toggleStar } = usePageActions();
+
+  const handleToggleStar = (pageId: string, isStarred: boolean) => {
+    toggleStar.mutate({ spaceId: effectiveSpaceId, pageId, isStarred });
+  };
 
   const handleCreate = async () => {
     const trimmedTitle = title.trim();
@@ -217,6 +279,9 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
       selectedLabelIds={selectedLabelIds}
       onClearLabels={() => setSelectedLabelIds([])}
       onToggleCollapse={() => handleToggleSidebar(false)}
+      pinnedPages={pinnedPages}
+      needsReviewCount={reviewOverview?.totalCount ?? 0}
+      trashCount={trashPages.length}
     />
   );
 
@@ -284,25 +349,34 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
         )}
 
         <PageLayout className="bg-canvas">
-          <Topbar
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-            activeFilter={activeFilter}
-            activeViewLabel={
-              activeFilter === 'all' && !isProjectMode
-                ? 'My pages'
-                : FILTER_VIEW_LABELS[activeFilter]
-            }
-            onCreateClick={() => setIsCreateModalOpen(true)}
-            onOpenTemplates={() => setIsTemplatePickerOpen(true)}
-            onOpenImportFile={() => setIsImportDocModalOpen(true)}
-            onOpenImportGithub={() => setIsImportGithubOpen(true)}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            labels={availableLabels}
-            selectedLabelIds={selectedLabelIds}
-            onSelectLabelIds={handleSelectTopbarLabels}
-          />
+          {activeFilter === 'templates' ? (
+            <TemplatesTopbar
+              onCreateTemplate={() => setIsPublishTemplateOpen(true)}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              selectedCategories={selectedTemplateCategories}
+              onSelectCategories={setSelectedTemplateCategories}
+            />
+          ) : (
+            <Topbar
+              viewMode={viewMode}
+              setViewMode={setViewMode}
+              activeFilter={activeFilter}
+              activeViewLabel={
+                activeFilter === 'all' && !isProjectMode
+                  ? 'My pages'
+                  : FILTER_VIEW_LABELS[activeFilter]
+              }
+              onCreateClick={() => setIsCreateModalOpen(true)}
+              onOpenImportFile={() => setIsImportDocModalOpen(true)}
+              onOpenImportGithub={() => setIsImportGithubOpen(true)}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              labels={availableLabels}
+              selectedLabelIds={selectedLabelIds}
+              onSelectLabelIds={handleSelectTopbarLabels}
+            />
+          )}
 
           {selectedLabels.length >= 2 && (
             <div className="flex items-center flex-wrap gap-1.5 px-3 sm:px-4 py-1.5 border-b border-border bg-transparent shrink-0">
@@ -339,7 +413,17 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
           )}
 
           <PageContent maxWidth="full" noPadding className="pb-8">
-            {isLoading ? (
+            {activeFilter === 'templates' ? (
+              <WorkspaceViewTransition>
+                <TemplatesView
+                  spaceId={effectiveSpaceId}
+                  projectId={spaceId || null}
+                  isProjectMode={isProjectMode}
+                  searchQuery={searchQuery}
+                  selectedCategories={selectedTemplateCategories}
+                />
+              </WorkspaceViewTransition>
+            ) : isLoading ? (
               viewMode === 'grid' ? (
                 <div className="p-4 pb-12 w-full">
                   <WorkspaceCardGridSkeleton variant="pages" count={8} />
@@ -360,7 +444,16 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               <PagesEmptyState
                 searchQuery={searchQuery}
                 onClearSearch={() => setSearchQuery('')}
-                variant={isTrashTab ? 'trash' : undefined}
+                isProjectMode={isProjectMode}
+                variant={
+                  isTrashTab
+                    ? 'trash'
+                    : activeFilter === 'favorites'
+                      ? 'starred'
+                      : activeFilter === 'needs-review'
+                        ? 'needs-review'
+                        : undefined
+                }
                 labelName={
                   selectedLabels.length === 1
                     ? selectedLabels[0].name
@@ -378,11 +471,21 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
               </WorkspaceViewTransition>
             ) : viewMode === 'grid' ? (
               <WorkspaceViewTransition>
-                <GridView pages={filteredPages} onEdit={setEditingPage} />
+                <GridView
+                  pages={filteredPages}
+                  onEdit={setEditingPage}
+                  starredPageIds={favoritePageIdSet}
+                  onToggleStar={handleToggleStar}
+                />
               </WorkspaceViewTransition>
             ) : (
               <WorkspaceViewTransition>
-                <ListView pages={filteredPages} onEdit={setEditingPage} />
+                <ListView
+                  pages={filteredPages}
+                  onEdit={setEditingPage}
+                  starredPageIds={favoritePageIdSet}
+                  onToggleStar={handleToggleStar}
+                />
               </WorkspaceViewTransition>
             )}
           </PageContent>
@@ -411,12 +514,12 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
             />
           )}
 
-          {isTemplatePickerOpen && (
-            <TemplateGalleryModal
-              open={isTemplatePickerOpen}
-              onOpenChange={setIsTemplatePickerOpen}
-              spaceId={effectiveSpaceId}
-              initialCategory="all"
+          {isPublishTemplateOpen && (
+            <PublishTemplateModal
+              open={isPublishTemplateOpen}
+              onOpenChange={setIsPublishTemplateOpen}
+              pages={pages}
+              isProjectMode={isProjectMode}
             />
           )}
 

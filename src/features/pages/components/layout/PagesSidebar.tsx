@@ -1,8 +1,16 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
-import { PanelLeft, Files, Trash2 } from 'lucide-react';
+import {
+  PanelLeft,
+  FileText,
+  Star,
+  FileCheck2,
+  Layers,
+  Trash2,
+} from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -10,7 +18,18 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 
-export type PagesFilterTab = 'all' | 'trash';
+export type PagesFilterTab =
+  | 'all'
+  | 'favorites'
+  | 'needs-review'
+  | 'templates'
+  | 'trash';
+
+export interface PinnedPageShortcut {
+  id: string;
+  title: string;
+  href: string;
+}
 
 export interface PagesSidebarProps {
   /** 'personal' (userId space) vs 'project' (projectId space) */
@@ -20,6 +39,9 @@ export interface PagesSidebarProps {
   selectedLabelIds?: string[];
   onClearLabels?: () => void;
   onToggleCollapse?: () => void;
+  pinnedPages?: PinnedPageShortcut[];
+  needsReviewCount?: number;
+  trashCount?: number;
 }
 
 export function PagesSidebar({
@@ -29,9 +51,25 @@ export function PagesSidebar({
   selectedLabelIds = [],
   onClearLabels,
   onToggleCollapse,
+  pinnedPages = [],
+  needsReviewCount: _needsReviewCount = 0,
+  trashCount: _trashCount = 0,
 }: PagesSidebarProps) {
   const isPersonalSpace = spaceType === 'personal';
-  const allPagesLabel = isPersonalSpace ? 'My pages' : 'All pages';
+  const allPagesLabel = isPersonalSpace ? 'My pages' : 'Project pages';
+
+  const selectTab = (tab: PagesFilterTab) => {
+    onSelectFilter(tab);
+    if (selectedLabelIds.length > 0) onClearLabels?.();
+  };
+
+  const navItemClass = (isActive: boolean) =>
+    cn(
+      'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left focus-visible:ring-1 focus-visible:ring-ring',
+      isActive
+        ? 'bg-muted text-foreground font-medium'
+        : 'text-foreground hover:bg-muted font-normal',
+    );
 
   return (
     <aside className="flex flex-col h-full w-full shrink-0 overflow-hidden bg-transparent select-none">
@@ -53,7 +91,7 @@ export function PagesSidebar({
                   }
                 }}
                 aria-label="Collapse sidebar"
-                className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+                className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
               >
                 <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
               </button>
@@ -66,44 +104,84 @@ export function PagesSidebar({
       </div>
 
       {/* 2. Scrollable Navigation Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col gap-3 p-2.5 pt-2.5 pb-2">
-        <div className="shrink-0">
-          <nav className="flex flex-col gap-0.5" aria-label="Pages navigation">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectFilter('all');
-                if (selectedLabelIds.length > 0) onClearLabels?.();
-              }}
-              className={cn(
-                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left',
-                activeFilter === 'all' && selectedLabelIds.length === 0
-                  ? 'bg-muted text-foreground font-medium'
-                  : 'text-foreground hover:bg-muted font-normal'
-              )}
-            >
-              <Files className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span className="min-w-0 truncate flex-1 tracking-tight">{allPagesLabel}</span>
-            </button>
+      <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col gap-3 p-2.5 pt-2 pb-2">
+        {/* Seamless Primary Navigation */}
+        <nav className="flex flex-col gap-0.5 shrink-0" aria-label="Pages navigation">
+          <button
+            type="button"
+            onClick={() => selectTab('all')}
+            className={navItemClass(activeFilter === 'all' && selectedLabelIds.length === 0)}
+          >
+            <FileText className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <span className="min-w-0 truncate flex-1 tracking-tight">{allPagesLabel}</span>
+          </button>
 
+          <button
+            type="button"
+            onClick={() => selectTab('favorites')}
+            className={navItemClass(activeFilter === 'favorites' && selectedLabelIds.length === 0)}
+          >
+            <Star className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <span className="min-w-0 truncate flex-1 tracking-tight">Starred</span>
+          </button>
+
+          {!isPersonalSpace && (
             <button
               type="button"
-              onClick={() => {
-                onSelectFilter('trash');
-                if (selectedLabelIds.length > 0) onClearLabels?.();
-              }}
-              className={cn(
-                'group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 transition-colors outline-none select-none cursor-pointer text-left',
-                activeFilter === 'trash' && selectedLabelIds.length === 0
-                  ? 'bg-muted text-foreground font-medium'
-                  : 'text-foreground hover:bg-muted font-normal'
+              onClick={() => selectTab('needs-review')}
+              className={navItemClass(
+                activeFilter === 'needs-review' && selectedLabelIds.length === 0,
               )}
             >
-              <Trash2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span className="min-w-0 truncate flex-1 tracking-tight">Trash</span>
+              <FileCheck2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+              <span className="min-w-0 truncate flex-1 tracking-tight">Needs review</span>
             </button>
-          </nav>
-        </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => selectTab('templates')}
+            className={navItemClass(activeFilter === 'templates' && selectedLabelIds.length === 0)}
+          >
+            <Layers className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <span className="min-w-0 truncate flex-1 tracking-tight">Templates</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectTab('trash')}
+            className={navItemClass(activeFilter === 'trash' && selectedLabelIds.length === 0)}
+          >
+            <Trash2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+            <span className="min-w-0 truncate flex-1 tracking-tight">Trash</span>
+          </button>
+        </nav>
+
+        {/* Pinned Shortcuts (only shown when user has starred pages) */}
+        {pinnedPages.length > 0 && (
+          <div className="flex flex-col gap-1 shrink-0 pt-2.5 border-t border-border/60">
+            <span className="px-2.5 text-11 font-medium text-muted-foreground select-none">
+              Pinned
+            </span>
+            <div className="flex flex-col gap-0.5">
+              {pinnedPages.slice(0, 5).map((page) => (
+                <Link
+                  key={page.id}
+                  href={page.href}
+                  className="group relative flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-13 leading-5 text-foreground hover:bg-muted transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <FileText
+                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors"
+                    strokeWidth={1.5}
+                  />
+                  <span className="min-w-0 truncate flex-1 tracking-tight">
+                    {page.title || 'Untitled'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

@@ -8,8 +8,30 @@ export const pageKeys = {
   space: (spaceId: string, status?: string, search?: string) =>
     [...pageKeys.all, 'space', spaceId, { status, search }] as const,
   trash: (spaceId: string) => [...pageKeys.all, 'trash', spaceId] as const,
+  favorites: (spaceId: string) => [...pageKeys.all, 'favorites', spaceId] as const,
+  reviewOverview: (spaceId: string) =>
+    [...pageKeys.all, 'review-overview', spaceId] as const,
   detail: (pageId: string) => [...pageKeys.all, 'detail', pageId] as const,
 };
+
+export const pageFavoritesQueryOptions = (spaceId: string) =>
+  queryOptions({
+    queryKey: pageKeys.favorites(spaceId),
+    queryFn: () => PageService.getFavoriteIds(spaceId),
+    enabled: Boolean(spaceId),
+    staleTime: 30_000,
+  });
+
+export const pageReviewOverviewQueryOptions = (
+  spaceId: string,
+  enabled = true,
+) =>
+  queryOptions({
+    queryKey: pageKeys.reviewOverview(spaceId),
+    queryFn: () => PageService.getReviewOverview(spaceId),
+    enabled: Boolean(spaceId) && enabled,
+    staleTime: 30_000,
+  });
 
 export const pagesQueryOptions = (
   spaceId: string,
@@ -130,6 +152,37 @@ export const usePageActions = () => {
       toast.error(error.message || 'Failed to update page', { id: 'page-action' }),
   });
 
+  const toggleStar = useMutation({
+    mutationFn: ({
+      spaceId,
+      pageId,
+      isStarred,
+    }: {
+      spaceId: string;
+      pageId: string;
+      isStarred: boolean;
+    }) => PageService.setFavorite(spaceId, pageId, isStarred),
+    onMutate: async ({ spaceId, pageId, isStarred }) => {
+      const key = pageKeys.favorites(spaceId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<string[]>(key) ?? [];
+      const next = isStarred
+        ? Array.from(new Set([pageId, ...previous]))
+        : previous.filter((id) => id !== pageId);
+      queryClient.setQueryData(key, next);
+      return { key, previous };
+    },
+    onError: (error: Error, _vars, context) => {
+      if (context?.key) {
+        queryClient.setQueryData(context.key, context.previous);
+      }
+      toast.error(error.message || 'Failed to update star', { id: 'page-action' });
+    },
+    onSettled: (_data, _err, variables) => {
+      queryClient.invalidateQueries({ queryKey: pageKeys.favorites(variables.spaceId) });
+    },
+  });
+
   return {
     createPage,
     deletePage,
@@ -138,5 +191,6 @@ export const usePageActions = () => {
     duplicatePage,
     updateStatus,
     savePage,
+    toggleStar,
   };
 };

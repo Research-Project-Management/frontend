@@ -1,11 +1,10 @@
-import type { Metadata } from 'next';
-import ExperimentsPage from '@/features/experiments/pages/ExperimentsPage';
+import { ExperimentsPage } from '@/features/experiments';
 
-export const metadata: Metadata = {
-  title: 'Experiments',
-  description: 'Project experiment tracking, model benchmarks, and dataset management',
-};
-
-export default function ProjectExperimentsRoute() {
-  return <ExperimentsPage />;
+export default async function ProjectExperimentsRoutePage({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
+  const { projectId } = await params;
+  return <ExperimentsPage projectId={projectId} />;
 }

@@ -1,0 +1,164 @@
+'use client';
+
+import React from 'react';
+import { FolderPlus, KeyRound, Play } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import { useExperimentsUIStore } from '../../core/store/ui.store';
+import type { ExperimentsViewId } from '../../types/common.types';
+
+const PRIMARY_BUTTON_CLASS =
+  'h-8 px-3 rounded-lg cursor-pointer font-medium text-13 shadow-none inline-flex items-center justify-center';
+
+interface TopbarActionMenuProps {
+  activeView: ExperimentsViewId;
+  selectedGroupId: string | null;
+  selectedRunCount: number;
+  canEdit: boolean;
+}
+
+export function TopbarActionMenu({
+  activeView,
+  selectedGroupId,
+  selectedRunCount,
+  canEdit,
+}: TopbarActionMenuProps) {
+  const openModal = useExperimentsUIStore((s) => s.openModal);
+
+  if (activeView === 'trash') {
+    return null;
+  }
+
+  if (activeView === 'compare-runs') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        disabled={selectedRunCount < 2}
+        onClick={() => openModal('export-latex')}
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        Export LaTeX
+      </Button>
+    );
+  }
+
+  if (!canEdit) {
+    return null;
+  }
+
+  if (activeView === 'sweeps') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        onClick={() =>
+          openModal('create-sweep', selectedGroupId ? { experimentId: selectedGroupId } : undefined)
+        }
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        New Sweep
+      </Button>
+    );
+  }
+
+  if (activeView === 'artifacts') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => openModal('create-artifact')}
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        Register Artifact
+      </Button>
+    );
+  }
+
+  if (activeView === 'protocols') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => openModal('create-protocol')}
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        New Protocol
+      </Button>
+    );
+  }
+
+  if (activeView === 'capsules') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => openModal('create-capsule')}
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        Package Capsule
+      </Button>
+    );
+  }
+
+  if (activeView === 'tokens') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => openModal('issue-token')}
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        Issue Token
+      </Button>
+    );
+  }
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" size="sm" className={PRIMARY_BUTTON_CLASS}>
+          <span>New</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={4}
+        collisionPadding={12}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        className="w-52 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
+      >
+        <DropdownMenuItem
+          onClick={() =>
+            openModal('log-run', selectedGroupId ? { experimentId: selectedGroupId } : undefined)
+          }
+          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+        >
+          <Play className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <span>Log Run</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={() => openModal('create-group')}
+          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+        >
+          <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <span>New Group</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={() => openModal('issue-token')}
+          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+        >
+          <KeyRound className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+          <span>Stream via SDK</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

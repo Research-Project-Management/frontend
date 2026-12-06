@@ -1,0 +1,82 @@
+'use client';
+
+import React from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import type { InspectorSectionId } from '../../types/common.types';
+
+interface InspectorSectionProps {
+  id: InspectorSectionId;
+  title: string;
+  isExpanded: boolean;
+  onToggle: () => void;
+  actionSlot?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export function InspectorSection({
+  id,
+  title,
+  isExpanded,
+  onToggle,
+  actionSlot,
+  children,
+}: InspectorSectionProps) {
+  return (
+    <div
+      id={`exp-inspector-section-${id}`}
+      className="border-b border-border/60 last:border-b-0 w-full"
+    >
+      <div
+        onClick={onToggle}
+        className="flex items-center justify-between px-2.5 h-8 select-none w-full cursor-pointer hover:bg-muted/40"
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          aria-expanded={isExpanded}
+          aria-controls={`exp-section-body-${id}`}
+          className="flex-1 flex items-center gap-1.5 min-w-0 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs py-0.5 cursor-pointer"
+        >
+          <span className="text-12 font-medium text-foreground tracking-tight">{title}</span>
+        </button>
+
+        <div
+          role="presentation"
+          className="flex items-center gap-1 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {actionSlot}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggle}
+                aria-label={isExpanded ? `Collapse ${title}` : `Expand ${title}`}
+                className="relative size-5 rounded flex items-center justify-center text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2.5 md:before:hidden"
+              >
+                {isExpanded ? (
+                  <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {isExpanded ? 'Collapse' : 'Expand'}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div id={`exp-section-body-${id}`} className="px-3 pt-1.5 pb-3 bg-background">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}

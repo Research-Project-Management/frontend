@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import { formatDuration, formatMetricValue } from '@/features/experiments/domain/format.domain';
+import {
+  ACM_DOMAIN_PRESETS,
+  collectMetricKeys,
+  exportRunsToCsv,
+  filterRuns,
+  summarizeMetricSeries,
+} from '@/features/experiments/domain/run.domain';
+import {
+  extractOverlaySeries,
+  isDeltaImprovement,
+  resolveCompareDirection,
+} from '@/features/experiments/subsystems/comparison/domain/compare.domain';
+import {
+  buildCapsuleMarkdown,
+  serializeCapsuleManifest,
+  slugifyCapsuleFilename,
+} from '@/features/experiments/subsystems/reproducibility/domain/repro.domain';
+import {
+  buildCurlIngestionSnippet,
+  buildPythonIngestionSnippet,
+} from '@/features/experiments/subsystems/telemetry/domain/token.domain';
+import type { ExperimentRunItem } from '@/features/experiments/types/run.types';
+
+describe('Experiments Frontend Pure Domain', () => {
+  const sampleRuns: ExperimentRunItem[] = [
+    {
+      id: 'run-1',
+      spaceId: 'space-1',
+      experimentId: 'exp-1',
+      sweepId: null,
+      protocolId: null,
+      name: 'phobert-baseline',
+      status: 'completed',
+      device: 'RTX 4090',
+      gitBranch: 'main',
+      gitCommit: 'abc1234',
+      durationMs: 125_000,
+      hyperparameters: { lr: 1e-4 },
+      summaryMetrics: { f1: 0.84, loss: 0.32 },
+      notes: null,
+      isStarred: false,
+      isBaseline: true,
+      isSota: false,
+      createdById: 'user-1',
+      startedAt: '2026-12-05T00:00:00Z',
+      finishedAt: '2026-12-05T00:02:05Z',
+      deletedAt: null,
+      createdAt: '2026-12-05T00:00:00Z',
+      updatedAt: '2026-12-05T00:02:05Z',
+      experiment: { id: 'exp-1', code: 'EXP-01', name: 'NLP' },
+    },
+  ];
+
+  it('defines all 6 empirical ACM CCS domain presets', () => {
+    expect(ACM_DOMAIN_PRESETS).toHaveLength(6);
+    expect(ACM_DOMAIN_PRESETS.map((p) => p.id)).toEqual([
+      'ai-ml',
+      'systems',
+      'networks',
+      'databases',
+      'security',
+      'software-eng',
+    ]);
+  });
+
+  it('formats durations and metric values cleanly', () => {
+    expect(formatDuration(null)).toBe('--');
+    expect(formatDuration(45_000)).toBe('45s');
+    expect(formatDuration(125_000)).toBe('2m 5s');
+    expect(formatMetricValue(0.84567)).toBe('0.8457');
+    expect(formatMetricValue(null)).toBe('--');
+  });
+
+  it('collects sorted metric keys, filters runs, and summarizes metric curves by step', () => {
+    expect(collectMetricKeys(sampleRuns)).toEqual(['f1', 'loss']);
+    expect(filterRuns(sampleRuns, { search: 'rtx', status: 'completed' })).toHaveLength(1);
+    expect(filterRuns(sampleRuns, { status: 'failed' })).toHaveLength(0);
+
+    const curves = summarizeMetricSeries([
+      { id: '1', runId: 'run-1', key: 'loss', step: 2, value: 0.32, recordedAt: '' },
+      { id: '2', runId: 'run-1', key: 'loss', step: 1, value: 0.55, recordedAt: '' },
+    ]);
+    expect(curves).toHaveLength(1);
+    expect(curves[0].points.map((p) => p.step)).toEqual([1, 2]);
+    expect(curves[0].min).toBe(0.32);
+    expect(curves[0].max).toBe(0.55);
+    expect(curves[0].latest).toBe(0.32);
+  });
+
+  it('builds valid Python and cURL SDK ingestion snippets', () => {
+    const py = buildPythonIngestionSnippet({
+      apiBaseUrl: 'https://api.flux.local/',
+      token: 'flx_exp_secret',
+      experimentId: 'exp-1',
+    });
+    const curl = buildCurlIngestionSnippet({
+      apiBaseUrl: 'https://api.flux.local/',
+      token: 'flx_exp_secret',
+      experimentId: 'exp-1',
+    });
+    expect(py).toContain('https://api.flux.local/api/v1/experiments/ingest');
+    expect(curl).toContain('x-experiment-token: $TOKEN');
+  });
+
+  it('exports experiment runs to RFC 4180 CSV with sorted param.* and metric.* columns', () => {
+    const runsWithQuotes: ExperimentRunItem[] = [
+      ...sampleRuns,
+      {
+        ...sampleRuns[0],
+        id: 'run-2',
+        name: 'lora, "rank=8"',
+        hyperparameters: { lr: 2e-4, rank: 8 },
+        summaryMetrics: { f1: 0.91 },
+      },
+    ];
+
+    const csv = exportRunsToCsv(runsWithQuotes);
+    const [header, row1, row2] = csv.trim().split('\n');
+    expect(header).toContain('param.lr,param.rank,metric.f1,metric.loss');
+    expect(row1).toContain('phobert-baseline,EXP-01,NLP,completed,RTX 4090,main,abc1234');
+    expect(row2).toContain('"lora, ""rank=8"""');
+    expect(row2).toContain('0.0002,8,0.91,');
+  });
+
+  it('serializes capsule manifest and generates reproducibility README markdown', () => {
+    const capsule = {
+      id: 'cap-1',
+      spaceId: 'space-1',
+      runId: 'run-1',
+      name: 'NLP PhoBERT Repro v1',
+      gitCommit: 'abc1234',
+      dockerDigest: null,
+      baseImage: 'pytorch/pytorch:2.4.0-cuda12.1',
+      pythonVersion: '3.11',
+      cudaVersion: '12.1',
+      manifest: {
+        schemaVersion: '1.0',
+        completeness: { score: 80, missing: ['artifacts'] },
+      },
+      createdAt: '2026-12-06T00:00:00Z',
+    };
+
+    expect(slugifyCapsuleFilename(capsule.name)).toBe('nlp-phobert-repro-v1');
+    expect(serializeCapsuleManifest(capsule)).toContain('"schemaVersion": "1.0"');
+    const md = buildCapsuleMarkdown(capsule, 'phobert-baseline');
+    expect(md).toContain('# Reproducibility Capsule: NLP PhoBERT Repro v1');
+    expect(md).toContain('git checkout abc1234');
+    expect(md).toContain('docker pull pytorch/pytorch:2.4.0-cuda12.1');
+  });
+
+  it('evaluates delta direction accurately and extracts multi-run curve overlays', () => {
+    expect(resolveCompareDirection('val_loss')).toBe('minimize');
+    expect(resolveCompareDirection('p95_latency_ms')).toBe('minimize');
+    expect(resolveCompareDirection('f1')).toBe('maximize');
+
+    // Increase on minimize metric (e.g. +0.12 loss) is a regression (false), decrease (-0.12) is an improvement (true)
+    expect(isDeltaImprovement(0.12, 'minimize')).toBe(false);
+    expect(isDeltaImprovement(-0.12, 'minimize')).toBe(true);
+    expect(isDeltaImprovement(0.05, 'maximize')).toBe(true);
+    expect(isDeltaImprovement(0, 'maximize')).toBe(null);
+
+    const charts = extractOverlaySeries(
+      {
+        runIds: ['r1', 'r2'],
+        metricKeys: ['loss'],
+        steps: [
+          { step: 1, values: { r1: { loss: 0.9 }, r2: { loss: 0.8 } } },
+          { step: 2, values: { r1: { loss: 0.5 }, r2: { loss: 0.3 } } },
+        ],
+        summaries: {},
+      },
+      { r1: 'baseline', r2: 'proposed' },
+    );
+    expect(charts).toHaveLength(1);
+    expect(charts[0].series).toHaveLength(2);
+    expect(charts[0].series[1].runName).toBe('proposed');
+    expect(charts[0].series[1].lastValue).toBe(0.3);
+  });
+});

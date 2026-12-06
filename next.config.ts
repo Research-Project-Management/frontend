@@ -233,16 +233,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: `/:workspaceId((?!${excludedPrefixes}).+)/storage/:path*`,
-        destination: '/storage/:path*',
-        permanent: false,
-      },
-      {
-        source: `/:workspaceId((?!${excludedPrefixes}).+)/storage`,
-        destination: '/storage',
-        permanent: false,
-      },
-      {
         source: `/:workspaceId((?!${excludedPrefixes}).+)/settings/:path*`,
         destination: '/settings/:path*',
         permanent: false,

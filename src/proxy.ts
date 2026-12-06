@@ -6,7 +6,6 @@ const PROTECTED_PREFIXES = [
   '/home',
   '/projects',
   '/library',
-  '/storage',
   '/experiments',
   '/settings',
   '/drafts',

@@ -135,7 +135,9 @@ export default function Recent() {
                   : `/pages/${item.id}`;
               }
               if (item.type === 'file') {
-                return `/storage?highlight=${encodeURIComponent(item.id)}`;
+                return item.project?.id
+                  ? `/projects/${item.project.id}/experiments`
+                  : '/experiments';
               }
               return item.project?.id ? `/projects/${item.project.id}/overview` : '/home';
             })();

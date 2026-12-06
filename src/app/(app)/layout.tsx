@@ -36,7 +36,6 @@ const PROJECT_SHELL_PREFIXES = [
   '/your-work',
   '/work-items',
   '/milestones',
-  '/storage',
 ];
 
 function usesProjectShell(pathname: string): boolean {

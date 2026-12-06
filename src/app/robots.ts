@@ -18,7 +18,6 @@ export default function robots(): MetadataRoute.Robots {
           '/ai',
           '/chat',
           '/settings',
-          '/storage',
           '/your-work',
           '/work-items',
           '/milestones',

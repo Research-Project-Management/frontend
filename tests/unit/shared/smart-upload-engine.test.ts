@@ -12,7 +12,6 @@ import {
   USER_ABORT_ERROR_MESSAGE,
 } from '@/shared/lib/smart-upload-engine';
 import { uploadFileWithDetails, uploadGenericFile } from '@/shared/lib/file-client';
-import { uploadFile as uploadExperimentFile } from '@/features/storage/services/upload.service';
 
 const nodeSha = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
 
@@ -468,9 +467,6 @@ describe('Unified SmartUploadEngine', () => {
     expect(resumedProgress[resumedProgress.length - 1]).toBe(100);
     expect(checkpointStore.load(fingerprint)).toBeNull();
     expect(resumedResult.fileId).toBe('exp-file-1');
-
-    // Also ensure experiments facade uploadFile exports seamlessly
-    expect(typeof uploadExperimentFile).toBe('function');
   });
 
   it('5. Explicit user cancellation sends DELETE /multipart/:sessionId, clears checkpoint, and rejects cleanly', async () => {

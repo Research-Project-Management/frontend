@@ -8,6 +8,9 @@ import {
   PagesSearchStackIllustration,
   PagesLabelStackIllustration,
   PagesArchivedStackIllustration,
+  PagesStarredStackIllustration,
+  PagesReviewStackIllustration,
+  PagesTemplatesStackIllustration,
 } from './PagesIllustrations';
 
 export interface PagesEmptyStateProps {
@@ -15,11 +18,26 @@ export interface PagesEmptyStateProps {
   onClearSearch?: () => void;
   labelName?: string;
   onClearFilter?: () => void;
-  variant?: 'default' | 'search' | 'label' | 'trash';
+  variant?:
+    | 'default'
+    | 'search'
+    | 'label'
+    | 'starred'
+    | 'needs-review'
+    | 'templates'
+    | 'trash';
+  isProjectMode?: boolean;
   className?: string;
 }
 
-type PagesEmptyVariant = 'default' | 'search' | 'label' | 'trash';
+type PagesEmptyVariant =
+  | 'default'
+  | 'search'
+  | 'label'
+  | 'starred'
+  | 'needs-review'
+  | 'templates'
+  | 'trash';
 
 interface PagesEmptyConfig {
   illustration: React.ComponentType<{ className?: string }>;
@@ -33,6 +51,7 @@ export function PagesEmptyState({
   labelName,
   onClearFilter,
   variant: propVariant,
+  isProjectMode = false,
   className,
 }: PagesEmptyStateProps) {
   const isSearchActive = Boolean(searchQuery.trim());
@@ -62,6 +81,30 @@ export function PagesEmptyState({
           description: labelName
             ? `No pages are assigned the "${labelName}" label.`
             : 'No pages match the selected label filter.',
+        };
+      case 'starred':
+        return {
+          illustration: PagesStarredStackIllustration,
+          title: 'No starred pages',
+          description:
+            'Star important manuscripts to pin them to your sidebar for one-click access.',
+        };
+      case 'needs-review':
+        return {
+          illustration: PagesReviewStackIllustration,
+          title: 'All caught up',
+          description:
+            'No pages in this project have unresolved review comments or pending approvals.',
+        };
+      case 'templates':
+        return {
+          illustration: PagesTemplatesStackIllustration,
+          title: isProjectMode
+            ? 'No project templates yet'
+            : 'No personal templates yet',
+          description: isProjectMode
+            ? 'Save a page from this project as a reusable template for your team. System templates are always available under Add page → From template.'
+            : 'Save any personal page as a reusable template. System templates are always available under Add page → From template.',
         };
       case 'trash':
         return {

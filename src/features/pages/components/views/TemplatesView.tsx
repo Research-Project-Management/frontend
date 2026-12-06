@@ -1,0 +1,398 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Trash2, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  pagesService,
+  type TemplateSummary,
+  type TemplateCategory,
+} from '@/features/editor/sdk/pages.service';
+import { buildPageEditorHref } from '@/features/pages/utils/page-url';
+import { PagesEmptyState } from '@/features/pages/components/layout/PagesEmptyState';
+import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
+import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { cn } from '@/shared/lib/utils';
+
+type TemplateScopeTab = 'custom' | 'system';
+
+interface TemplatesViewProps {
+  spaceId: string;
+  projectId: string | null;
+  isProjectMode: boolean;
+  searchQuery?: string;
+  selectedCategories?: TemplateCategory[];
+}
+
+/**
+ * Miniature geometric document sheet preview tailored to each academic category
+ * (Overleaf / Google Docs gallery style — real paper proportions, zero emoji/clipart).
+ */
+function TemplatePaperPreview({ tpl }: { tpl: TemplateSummary }) {
+  if (tpl.thumbnail) {
+    return (
+      <img
+        src={tpl.thumbnail}
+        alt={tpl.name}
+        className="h-full w-full object-cover object-top"
+        loading="lazy"
+      />
+    );
+  }
+
+  const cat = tpl.category;
+
+  // 16:9 Slide Deck preview
+  if (cat === 'presentation') {
+    return (
+      <div className="w-[82%] aspect-[16/10] rounded-[3px] bg-background border border-border/90 shadow-xs overflow-hidden flex flex-col">
+        <div className="h-5 bg-foreground/90 px-2.5 flex items-center">
+          <div className="h-1.5 w-16 rounded-full bg-background/80" />
+        </div>
+        <div className="flex-1 p-2.5 flex flex-col justify-center gap-1.5">
+          <div className="h-2 w-3/4 rounded-full bg-foreground/25" />
+          <div className="h-1.5 w-1/2 rounded-full bg-muted-foreground/25" />
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <div className="h-6 rounded-[2px] bg-muted/80" />
+            <div className="h-6 rounded-[2px] bg-muted/60" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // CV / Resume sidebar layout
+  if (cat === 'cv') {
+    return (
+      <div className="w-[62%] aspect-[3/4] rounded-[3px] bg-background border border-border/90 shadow-xs overflow-hidden flex">
+        <div className="w-[32%] bg-muted/80 p-2 flex flex-col gap-1.5">
+          <div className="size-4 rounded-full bg-foreground/20 mx-auto" />
+          <div className="h-1 w-full rounded-full bg-foreground/15 mt-1" />
+          <div className="h-1 w-3/4 rounded-full bg-foreground/10" />
+          <div className="h-1 w-4/5 rounded-full bg-foreground/10 mt-1" />
+        </div>
+        <div className="flex-1 p-2.5 flex flex-col gap-1.5">
+          <div className="h-2 w-2/3 rounded-full bg-foreground/30" />
+          <div className="h-1 w-1/2 rounded-full bg-muted-foreground/25" />
+          <div className="h-px bg-border my-0.5" />
+          <div className="h-1 w-full rounded-full bg-muted-foreground/20" />
+          <div className="h-1 w-5/6 rounded-full bg-muted-foreground/20" />
+          <div className="h-1 w-4/5 rounded-full bg-muted-foreground/15 mt-1" />
+          <div className="h-1 w-full rounded-full bg-muted-foreground/15" />
+        </div>
+      </div>
+    );
+  }
+
+  // Thesis / Book / Report formal title-page cover
+  if (cat === 'thesis' || cat === 'book' || cat === 'report') {
+    return (
+      <div className="w-[62%] aspect-[3/4] rounded-[3px] bg-background border border-border/90 shadow-xs p-3 flex flex-col items-center justify-between text-center">
+        <div className="w-full flex flex-col items-center gap-1 pt-1">
+          <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+          <div className="h-px w-12 bg-border mt-1" />
+        </div>
+        <div className="w-full flex flex-col items-center gap-1.5">
+          <div className="h-2 w-4/5 rounded-full bg-foreground/35" />
+          <div className="h-2 w-3/5 rounded-full bg-foreground/25" />
+          <div className="h-1 w-1/2 rounded-full bg-muted-foreground/25 mt-1" />
+        </div>
+        <div className="w-full flex flex-col items-center gap-1 pb-0.5">
+          <div className="h-1 w-8 rounded-full bg-muted-foreground/25" />
+          <div className="h-1 w-12 rounded-full bg-muted-foreground/15" />
+        </div>
+      </div>
+    );
+  }
+
+  // Two-column academic paper (Journal / Conference / Default)
+  return (
+    <div className="w-[62%] aspect-[3/4] rounded-[3px] bg-background border border-border/90 shadow-xs p-2.5 flex flex-col gap-1.5">
+      <div className="flex flex-col items-center gap-1 pb-1 border-b border-border/60">
+        <div className="h-1.5 w-4/5 rounded-full bg-foreground/35" />
+        <div className="h-1 w-1/2 rounded-full bg-muted-foreground/25" />
+      </div>
+      <div className="grid grid-cols-2 gap-2 flex-1 pt-0.5">
+        <div className="flex flex-col gap-1">
+          <div className="h-1 w-full rounded-full bg-muted-foreground/25" />
+          <div className="h-1 w-5/6 rounded-full bg-muted-foreground/20" />
+          <div className="h-1 w-full rounded-full bg-muted-foreground/20" />
+          <div className="h-5 w-full rounded-[2px] bg-muted/80 my-0.5" />
+          <div className="h-1 w-4/5 rounded-full bg-muted-foreground/20" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="h-1 w-full rounded-full bg-muted-foreground/25" />
+          <div className="h-1 w-4/5 rounded-full bg-muted-foreground/20" />
+          <div className="h-1 w-full rounded-full bg-muted-foreground/20" />
+          <div className="h-1 w-3/4 rounded-full bg-muted-foreground/20" />
+          <div className="h-1 w-full rounded-full bg-muted-foreground/15 mt-0.5" />
+          <div className="h-1 w-5/6 rounded-full bg-muted-foreground/15" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function TemplatesView({
+  spaceId,
+  projectId,
+  isProjectMode,
+  searchQuery = '',
+  selectedCategories = [],
+}: TemplatesViewProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<TemplateScopeTab>('custom');
+  const [instantiatingId, setInstantiatingId] = useState<string | null>(null);
+
+  const effectiveSearch = searchQuery.trim();
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['pages', 'templates', spaceId, searchQuery],
+    queryFn: () =>
+      pagesService.templates.list({
+        spaceId: isProjectMode ? spaceId : undefined,
+        search: searchQuery.trim() || undefined,
+        limit: 100,
+      }),
+    staleTime: 60_000,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (templateId: string) => pagesService.templates.remove(templateId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pages', 'templates'] });
+      toast.success('Template deleted', { id: 'template-action' });
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || 'Failed to delete template', {
+        id: 'template-action',
+      });
+    },
+  });
+
+  const handleCreateFromTemplate = async (tpl: TemplateSummary) => {
+    if (instantiatingId) return;
+    setInstantiatingId(tpl.id);
+    try {
+      const result = await pagesService.templates.instantiate(spaceId, tpl.id, {
+        title: tpl.name,
+      });
+      queryClient.invalidateQueries({ queryKey: ['pages', 'space'] });
+      const targetUrl = buildPageEditorHref(
+        {
+          id: result.pageId,
+          projectId: result.spaceId,
+          mainFile: result.mainFile,
+          mainFileId: result.rootDocId,
+        },
+        projectId,
+      );
+      router.push(targetUrl);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to create page from template';
+      toast.error(message, { id: 'template-action' });
+    } finally {
+      setInstantiatingId(null);
+    }
+  };
+
+  const { customTemplates, systemTemplates, systemCategories } = useMemo(() => {
+    const items = data ?? [];
+    const custom: TemplateSummary[] = [];
+    const system: TemplateSummary[] = [];
+    const catSet = new Set<TemplateCategory>();
+    for (const item of items) {
+      if (item.isCustom) {
+        if (isProjectMode) {
+          if (item.spaceId === spaceId) custom.push(item);
+        } else {
+          if (!item.spaceId || item.spaceId === spaceId) custom.push(item);
+        }
+      } else {
+        system.push(item);
+        catSet.add(item.category);
+      }
+    }
+    return {
+      customTemplates: custom,
+      systemTemplates: system,
+      systemCategories: Array.from(catSet).sort(),
+    };
+  }, [data, isProjectMode, spaceId]);
+
+  const displayedTemplates = useMemo(() => {
+    const base = activeTab === 'custom' ? customTemplates : systemTemplates;
+    const q = effectiveSearch.toLowerCase();
+    return base.filter((t) => {
+      if (selectedCategories.length > 0 && !selectedCategories.includes(t.category)) {
+        return false;
+      }
+      if (q) {
+        const matchName = t.name.toLowerCase().includes(q);
+        const matchDesc = t.description?.toLowerCase().includes(q) ?? false;
+        const matchCat = t.category.toLowerCase().includes(q);
+        if (!matchName && !matchDesc && !matchCat) return false;
+      }
+      return true;
+    });
+  }, [activeTab, customTemplates, systemTemplates, selectedCategories, effectiveSearch]);
+
+  const availableCategories = useMemo(() => {
+    const base = activeTab === 'custom' ? customTemplates : systemTemplates;
+    return Array.from(new Set(base.map((t) => t.category))).sort();
+  }, [activeTab, customTemplates, systemTemplates]);
+
+  if (isLoading) {
+    return <WorkspaceCardGridSkeleton variant="pages" count={8} />;
+  }
+
+  if (isError) {
+    return (
+      <PlaneErrorState
+        title="Unable to load templates"
+        description="An issue occurred while loading templates. Please try again."
+        error={error}
+        reset={() => void refetch()}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col w-full">
+      {/* Sub-Navigation Bar matching Your work NavigationBar */}
+      <nav
+        role="tablist"
+        aria-label="Template scope"
+        className="flex items-center gap-4 border-b border-border px-4 sm:px-6 bg-transparent select-none shrink-0 h-10 min-h-10"
+      >
+        {(
+          [
+            {
+              key: 'custom' as const,
+              label: isProjectMode ? 'Project templates' : 'My templates',
+            },
+            {
+              key: 'system' as const,
+              label: 'System templates',
+            },
+          ] as const
+        ).map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                'relative flex h-full items-center px-3.5 text-13 font-medium transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 cursor-pointer',
+                isActive
+                  ? 'text-primary'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <span>{tab.label}</span>
+              {isActive && (
+                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 sm:p-6 pb-12 sm:pb-16 w-full">
+
+      {displayedTemplates.length === 0 ? (
+        <PagesEmptyState variant="templates" isProjectMode={isProjectMode} />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+          {displayedTemplates.map((tpl) => {
+            const isBusy = instantiatingId === tpl.id;
+            return (
+              <div
+                key={tpl.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => void handleCreateFromTemplate(tpl)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    void handleCreateFromTemplate(tpl);
+                  }
+                }}
+                className="group flex flex-col text-left cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-lg"
+              >
+                {/* Paper Preview Stage */}
+                <div className="relative aspect-[4/3] w-full rounded-lg border border-border bg-surface/80 overflow-hidden flex items-center justify-center transition-colors group-hover:border-foreground/30 group-hover:bg-muted/40">
+                  <TemplatePaperPreview tpl={tpl} />
+
+                  {/* Hover Action Hint */}
+                  <div className="absolute inset-0 bg-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-2 pointer-events-none">
+                    <span className="rounded-md bg-background/95 border border-border px-2 py-0.5 text-11 font-medium text-foreground shadow-xs">
+                      Create page
+                    </span>
+                  </div>
+
+                  {/* Loading Overlay */}
+                  {isBusy && (
+                    <div className="absolute inset-0 bg-background/70 flex items-center justify-center">
+                      <Loader2 className="size-5 animate-spin text-foreground" />
+                    </div>
+                  )}
+
+                  {/* Delete button for custom templates */}
+                  {tpl.isCustom && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteMutation.mutate(tpl.id);
+                      }}
+                      disabled={deleteMutation.isPending}
+                      aria-label={`Delete ${tpl.name}`}
+                      className="absolute top-2 right-2 z-10 p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:text-destructive transition-colors cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.5} />
+                    </button>
+                  )}
+                </div>
+
+                {/* Clean Caption Below Paper */}
+                <div className="pt-2 px-0.5 space-y-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3
+                      className="text-13 font-medium text-foreground truncate"
+                      title={tpl.name}
+                    >
+                      {tpl.name}
+                    </h3>
+                    <span className="text-11 text-muted-foreground capitalize shrink-0">
+                      {tpl.category}
+                    </span>
+                  </div>
+                  {tpl.description && (
+                    <p className="text-12 text-muted-foreground line-clamp-1">
+                      {tpl.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}

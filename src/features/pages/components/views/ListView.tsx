@@ -13,6 +13,7 @@ import {
   Copy,
   Archive,
   Trash2,
+  Star,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -39,9 +40,16 @@ import { formatDate, cn } from '@/shared/lib/utils';
 interface ListViewProps {
   pages: Page[];
   onEdit?: (page: Page) => void;
+  starredPageIds?: Set<string>;
+  onToggleStar?: (pageId: string, isStarred: boolean) => void;
 }
 
-export const ListView = React.memo(function ListView({ pages, onEdit }: ListViewProps) {
+export const ListView = React.memo(function ListView({
+  pages,
+  onEdit,
+  starredPageIds,
+  onToggleStar,
+}: ListViewProps) {
   const router = useRouter();
   const params = useParams<{ projectId?: string }>();
   const [sortColumn, setSortColumn] = useState<'title' | 'author' | 'updatedAt' | 'status'>('updatedAt');
@@ -286,9 +294,37 @@ export const ListView = React.memo(function ListView({ pages, onEdit }: ListView
                 {/* 6. Actions Column */}
                 <td className="px-2 h-10 py-0 align-middle text-right">
                   <div
-                    className="flex items-center justify-end"
+                    className="flex items-center justify-end gap-0.5"
                     onClick={(e) => e.stopPropagation()}
                   >
+                    {onToggleStar && (
+                      <button
+                        type="button"
+                        aria-pressed={starredPageIds?.has(page.id) ?? false}
+                        onClick={() =>
+                          onToggleStar(page.id, !(starredPageIds?.has(page.id) ?? false))
+                        }
+                        aria-label={
+                          starredPageIds?.has(page.id)
+                            ? `Unstar ${page.title}`
+                            : `Star ${page.title}`
+                        }
+                        className={cn(
+                          'size-7 rounded-md flex items-center justify-center transition-colors outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
+                          starredPageIds?.has(page.id)
+                            ? 'text-warning opacity-100'
+                            : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:text-foreground hover:bg-muted',
+                        )}
+                      >
+                        <Star
+                          className={cn(
+                            'size-3.5 shrink-0',
+                            starredPageIds?.has(page.id) && 'fill-current',
+                          )}
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                    )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button

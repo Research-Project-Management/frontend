@@ -1,0 +1,154 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import { FolderPlus, PanelLeft, Search, X } from 'lucide-react';
+import { Input } from '@/shared/components/ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import { cn } from '@/shared/lib/utils';
+
+interface SidebarHeaderProps {
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  canEdit: boolean;
+  onCreateGroup: () => void;
+  onToggleCollapse: () => void;
+}
+
+export function SidebarHeader({
+  searchQuery,
+  onSearchChange,
+  canEdit,
+  onCreateGroup,
+  onToggleCollapse,
+}: SidebarHeaderProps) {
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const expandSearch = () => {
+    if (!isSearchExpanded) {
+      setIsSearchExpanded(true);
+      window.setTimeout(() => inputRef.current?.focus(), 40);
+    }
+  };
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onSearchChange('');
+    setIsSearchExpanded(false);
+  };
+
+  const showSearch = isSearchExpanded || Boolean(searchQuery);
+
+  return (
+    <div
+      className={cn(
+        'flex items-center h-8 font-semibold text-sm tracking-tight text-foreground select-none w-full',
+        showSearch ? 'px-0' : 'justify-between px-1',
+      )}
+    >
+      {showSearch ? (
+        <div className="relative flex items-center w-full h-8 rounded-md border border-border bg-background overflow-hidden font-normal text-13">
+          <Search
+            className="absolute top-1/2 -translate-y-1/2 size-3.5 z-10 left-2.5 text-muted-foreground pointer-events-none shrink-0"
+            strokeWidth={1.5}
+          />
+          <Input
+            ref={inputRef}
+            autoFocus
+            placeholder="Search groups..."
+            aria-label="Search experiment groups"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                onSearchChange('');
+                setIsSearchExpanded(false);
+              }
+            }}
+            onBlur={() => {
+              if (!searchQuery) setIsSearchExpanded(false);
+            }}
+            className="h-full text-13 font-normal tracking-tight py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground pl-8 pr-7 text-foreground"
+          />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onClick={handleClear}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center size-5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                aria-label="Clear group search"
+              >
+                <X className="size-3 shrink-0" strokeWidth={1.5} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="start" sideOffset={6}>
+              Clear search
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      ) : (
+        <>
+          <span className="shrink-0 font-semibold text-15 tracking-tight text-foreground">
+            Experiments
+          </span>
+
+          <div className="flex items-center gap-0.5 shrink-0">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={expandSearch}
+                  aria-label="Search experiment groups"
+                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                >
+                  <Search className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" sideOffset={6}>
+                Search groups
+              </TooltipContent>
+            </Tooltip>
+
+            {canEdit && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={onCreateGroup}
+                    aria-label="New experiment group"
+                    className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                  >
+                    <FolderPlus className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="start" sideOffset={6}>
+                  New group
+                </TooltipContent>
+              </Tooltip>
+            )}
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  aria-label="Collapse sidebar"
+                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary relative before:absolute before:-inset-1.5 md:before:hidden"
+                >
+                  <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" sideOffset={6}>
+                Collapse sidebar
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

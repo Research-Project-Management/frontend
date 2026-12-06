@@ -7,7 +7,6 @@ const PERSONAL_ROUTE_PREFIXES = [
   '/your-work',
   '/drafts',
   '/stickies',
-  '/storage',
   '/experiments',
   '/settings',
   '/milestones',
@@ -30,7 +29,6 @@ export function resolvePersonalSwitchPath(pathname: string | null | undefined): 
   if (pathname.includes('/settings')) return '/settings';
   if (pathname.includes('/pages')) return '/pages';
   if (pathname.includes('/experiments')) return '/experiments';
-  if (pathname.includes('/storage')) return '/storage';
   if (pathname.includes('/analytics')) return '/your-work';
   return '/home';
 }
@@ -52,9 +50,6 @@ export function resolveProjectSwitchPath(
   }
   if (pathname.startsWith('/experiments') || pathname.includes('/experiments')) {
     return `/projects/${targetProjectId}/experiments`;
-  }
-  if (pathname.startsWith('/storage') || pathname.includes('/storage')) {
-    return `/projects/${targetProjectId}/storage`;
   }
   if (pathname.startsWith('/projects/') && currentProjectId) {
     return pathname.replace(`/projects/${currentProjectId}`, `/projects/${targetProjectId}`);

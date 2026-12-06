@@ -25,14 +25,13 @@ const FEATURES: Record<string, FeatureSpec> = {
   auth: { src: ['src/features/auth'], tests: ['tests/unit/auth'] },
   chat: { src: ['src/features/chat'], tests: ['tests/unit/chat'] },
   editor: { src: ['src/features/editor'], tests: ['tests/unit/editor'] },
-  experiments: { src: ['src/features/experiments'], tests: [] },
+  experiments: { src: ['src/features/experiments'], tests: ['tests/unit/experiments'] },
   library: { src: ['src/features/library'], tests: ['tests/unit/library', 'tests/unit/reader'] },
   marketing: { src: ['src/features/marketing'], tests: [] },
   pages: { src: ['src/features/pages'], tests: [] },
   projects: { src: ['src/features/projects'], tests: ['tests/unit/projects', 'tests/unit/sticky'] },
   settings: { src: ['src/features/settings'], tests: [] },
   shell: { src: ['src/features/shell'], tests: ['tests/unit/shell'] },
-  storage: { src: ['src/features/storage'], tests: ['tests/unit/storage'] },
 };
 
 function existing(paths: string[]): string[] {

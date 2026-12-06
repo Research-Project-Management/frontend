@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
-import { ExperimentsPage } from '@/features/experiments/pages/ExperimentsPage';
+import { ExperimentsPage } from '@/features/experiments';
 
-export const metadata: Metadata = { title: 'Experiments' };
-
-export default function ExperimentsIndexPage() {
+export default function ExperimentsRoutePage() {
   return <ExperimentsPage />;
 }

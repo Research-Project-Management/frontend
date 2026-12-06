@@ -1,0 +1,189 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
+import { Input } from '@/shared/components/ui/input';
+import { Label } from '@/shared/components/ui/label';
+import type { ExperimentItem } from '../../../types/group.types';
+import { useTokensCoordinator } from '../core/token.coordinator';
+
+interface IssueTokenModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  spaceId: string | null;
+  groups: ExperimentItem[];
+}
+
+export function IssueTokenModal({
+  open,
+  onOpenChange,
+  spaceId,
+}: IssueTokenModalProps) {
+  const { issueToken, isIssuing, copyWithToast } = useTokensCoordinator(spaceId);
+
+  const [name, setName] = useState('');
+  const [secret, setSecret] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setName('');
+    setSecret(null);
+    setCopied(false);
+    setError(null);
+  }, [open]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError('Token label is required.');
+      return;
+    }
+    try {
+      const res = await issueToken(name.trim());
+      setSecret(res.token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to issue token.');
+    }
+  };
+
+  const handleCopySecret = async () => {
+    if (!secret) return;
+    await copyWithToast(secret, 'Copied SDK token');
+    setCopied(true);
+  };
+
+  const envExportLine = secret ? `export FLUX_EXPERIMENT_TOKEN="${secret}"` : '';
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isIssuing) onOpenChange(next);
+      }}
+    >
+      <DialogContent
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => {
+          if (Boolean(name.trim() || secret) || isIssuing) e.preventDefault();
+        }}
+        className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+      >
+        <DialogHeader>
+          <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
+            {secret ? 'SDK Token Issued' : 'Issue SDK Token'}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Create an ingestion token for logging runs and metrics from external workers.
+          </DialogDescription>
+        </DialogHeader>
+
+        {!secret ? (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="token-label" className="text-11 font-medium text-foreground">
+                Label
+              </Label>
+              <Input
+                id="token-label"
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter token label"
+                className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
+                required
+              />
+            </div>
+
+            {error && (
+              <p role="alert" className="text-12 text-destructive">
+                {error}
+              </p>
+            )}
+
+            <DialogFooter className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isIssuing}
+                onClick={() => onOpenChange(false)}
+                className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isIssuing}
+                className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              >
+                {isIssuing ? 'Issuing...' : 'Issue Token'}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-12 text-warning">
+              Copy this secret token now. For security, it will not be shown again.
+            </p>
+
+            <div className="space-y-1.5">
+              <span className="text-11 font-medium text-foreground">Secret Token</span>
+              <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-12 text-foreground">
+                <span className="truncate select-all">{secret}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySecret()}
+                  aria-label="Copy token"
+                  className="inline-flex items-center gap-1 text-11 font-sans font-medium text-foreground hover:text-primary cursor-pointer shrink-0"
+                >
+                  {copied ? (
+                    <Check className="size-3.5 shrink-0 text-primary" strokeWidth={1.5} />
+                  ) : (
+                    <Copy className="size-3.5 shrink-0" strokeWidth={1.5} />
+                  )}
+                  <span>{copied ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-11 font-medium text-muted-foreground">Shell Environment</span>
+                <button
+                  type="button"
+                  onClick={() => void copyWithToast(envExportLine, 'Copied export command')}
+                  className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  Copy export
+                </button>
+              </div>
+              <pre className="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2 font-mono text-11 text-foreground select-all">
+                {envExportLine}
+              </pre>
+            </div>
+
+            <DialogFooter className="flex justify-end pt-1">
+              <Button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              >
+                Done
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

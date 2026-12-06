@@ -1,0 +1,108 @@
+'use client';
+
+import React from 'react';
+import {
+  Activity,
+  Info,
+  PanelRight,
+  Sliders,
+  StickyNote,
+  Terminal,
+  type LucideIcon,
+} from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import { cn } from '@/shared/lib/utils';
+import type { InspectorSectionId } from '../../types/common.types';
+
+interface RailItem {
+  id: InspectorSectionId;
+  label: string;
+  icon: LucideIcon;
+}
+
+interface InspectorRailProps {
+  activeSection: InspectorSectionId;
+  onSelectSection: (section: InspectorSectionId) => void;
+  isInspectorOpen: boolean;
+  onToggleInspector: () => void;
+  hideToggle?: boolean;
+}
+
+export function InspectorRail({
+  activeSection,
+  onSelectSection,
+  isInspectorOpen,
+  onToggleInspector,
+  hideToggle = false,
+}: InspectorRailProps) {
+  const items: RailItem[] = [
+    { id: 'overview', label: 'Overview', icon: Info },
+    { id: 'metrics', label: 'Metrics', icon: Activity },
+    { id: 'params', label: 'Hyperparameters', icon: Sliders },
+    { id: 'logs', label: 'Console Logs', icon: Terminal },
+    { id: 'notes', label: 'Notes', icon: StickyNote },
+  ];
+
+  return (
+    <aside
+      aria-label="Run inspector rail"
+      className="w-10 shrink-0 h-full min-h-full self-stretch border-l border-border bg-background flex flex-col items-center select-none z-20"
+    >
+      {!hideToggle && (
+        <div className="h-11 w-full flex items-center justify-center shrink-0 border-b border-border">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggleInspector}
+                aria-label={isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+                aria-expanded={isInspectorOpen}
+                className="size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors text-foreground hover:bg-muted cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
+              >
+                <PanelRight className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left" sideOffset={6}>
+              {isInspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      )}
+
+      <div className={cn('flex flex-col items-center gap-1 w-full px-1', hideToggle ? 'pt-1' : 'pt-1.5')}>
+        {items.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = isInspectorOpen && activeSection === tab.id;
+          return (
+            <Tooltip key={tab.id}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isInspectorOpen) onToggleInspector();
+                    onSelectSection(tab.id);
+                  }}
+                  aria-label={tab.label}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={cn(
+                    'relative size-8 flex items-center justify-center rounded-md outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer before:absolute before:-inset-1.5 md:before:hidden',
+                    isActive
+                      ? 'bg-muted text-foreground font-semibold'
+                      : 'text-foreground hover:bg-muted font-normal',
+                  )}
+                >
+                  <Icon className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="left" sideOffset={6} className="text-11">
+                <span className="font-medium">{tab.label}</span>
+              </TooltipContent>
+            </Tooltip>
+          );
+        })}
+      </div>
+
+      <div className="flex-1" />
+    </aside>
+  );
+}

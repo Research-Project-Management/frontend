@@ -11,6 +11,7 @@ import {
   Copy,
   Archive,
   Trash2,
+  Star,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -37,6 +38,8 @@ import { formatDate, cn } from '@/shared/lib/utils';
 interface CardProps {
   page: Page;
   onEdit?: (page: Page) => void;
+  isStarred?: boolean;
+  onToggleStar?: (pageId: string, isStarred: boolean) => void;
 }
 
 function extractSnippet(content?: unknown): string | null {
@@ -66,7 +69,12 @@ function extractSnippet(content?: unknown): string | null {
   return cleaned.length > 0 ? (cleaned.length > 110 ? cleaned.slice(0, 110) + '…' : cleaned) : null;
 }
 
-export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
+export const Card = React.memo(function Card({
+  page,
+  onEdit,
+  isStarred = false,
+  onToggleStar,
+}: CardProps) {
   const router = useRouter();
   const params = useParams<{ projectId?: string }>();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -247,6 +255,29 @@ export const Card = React.memo(function Card({ page, onEdit }: CardProps) {
             >
               {page.title}
             </h2>
+            {onToggleStar && (
+              <button
+                type="button"
+                aria-pressed={isStarred}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onToggleStar(page.id, !isStarred);
+                }}
+                aria-label={isStarred ? `Unstar ${page.title}` : `Star ${page.title}`}
+                className={cn(
+                  'relative shrink-0 p-1 -m-1 rounded-md transition-colors cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden',
+                  isStarred
+                    ? 'text-warning opacity-100'
+                    : 'text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 hover:text-foreground',
+                )}
+              >
+                <Star
+                  className={cn('size-3.5 shrink-0', isStarred && 'fill-current')}
+                  strokeWidth={1.5}
+                />
+              </button>
+            )}
           </div>
 
           <p className="text-12 text-muted-foreground line-clamp-2 leading-relaxed min-h-[2rem]">

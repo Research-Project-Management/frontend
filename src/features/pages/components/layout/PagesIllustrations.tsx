@@ -409,3 +409,128 @@ export function PagesArchivedStackIllustration({ className }: TIllustrationAsset
     </svg>
   );
 }
+
+/**
+ * 5. PagesStarredStackIllustration
+ * 3D isometric Document Sheet with a floating 3D Star crest.
+ */
+export function PagesStarredStackIllustration({ className }: TIllustrationAssetProps) {
+  return (
+    <svg width="162" height="180" viewBox="0 0 162 180" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <IsometricBaseSlabs />
+      <ellipse cx="80.0" cy="105.0" rx="32.0" ry="11.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.quaternary} opacity="0.28" />
+      {/* Isometric Document Sheet */}
+      <g>
+        <path
+          d="M44.0 80.0L80.0 62.0L116.0 80.0L80.0 98.0L44.0 80.0Z"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.5"
+        />
+        <path
+          d="M44.0 80.0L80.0 98.0V103.0L44.0 85.0V80.0Z"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.5"
+        />
+        <path
+          d="M80.0 98.0L116.0 80.0V85.0L80.0 103.0V98.0Z"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.tertiary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.5"
+        />
+      </g>
+      {/* Floating Star Crest */}
+      <g>
+        <path
+          d="M80.0 26.0L85.8 37.8L98.8 39.7L89.4 48.8L91.6 61.8L80.0 55.7L68.4 61.8L70.6 48.8L61.2 39.7L74.2 37.8L80.0 26.0Z"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.6"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 6. PagesReviewStackIllustration
+ * 3D isometric Document Sheet with a floating Review Speech Bubble & Checkmark.
+ */
+export function PagesReviewStackIllustration({ className }: TIllustrationAssetProps) {
+  return (
+    <svg width="162" height="180" viewBox="0 0 162 180" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <IsometricBaseSlabs />
+      <ellipse cx="80.0" cy="105.0" rx="32.0" ry="11.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.quaternary} opacity="0.28" />
+      {/* Isometric Document Sheet */}
+      <g>
+        <path
+          d="M44.0 82.0L80.0 64.0L116.0 82.0L80.0 100.0L44.0 82.0Z"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.5"
+        />
+        <path d="M62.0 80.0L80.0 71.0L98.0 80.0" stroke={ILLUSTRATION_COLOR_TOKEN_MAP.fill.quaternary} strokeWidth="0.9" strokeLinecap="round" />
+      </g>
+      {/* Floating Review Card / Bubble */}
+      <g>
+        <rect
+          x="54.0"
+          y="28.0"
+          width="52.0"
+          height="32.0"
+          rx="6.0"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.6"
+        />
+        <path
+          d="M72.0 44.0L77.5 49.5L89.0 38.0"
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.secondary}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 7. PagesTemplatesStackIllustration
+ * 3D isometric Academic Manuscript Blueprint Grid (2-column layout wireframe).
+ */
+export function PagesTemplatesStackIllustration({ className }: TIllustrationAssetProps) {
+  return (
+    <svg width="162" height="180" viewBox="0 0 162 180" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <IsometricBaseSlabs />
+      <ellipse cx="80.0" cy="105.0" rx="34.0" ry="12.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.quaternary} opacity="0.28" />
+      {/* Back Blueprint Sheet */}
+      <path
+        d="M40.0 74.0L80.0 54.0L120.0 74.0L80.0 94.0L40.0 74.0Z"
+        fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary}
+        stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+        strokeWidth="0.5"
+      />
+      {/* Top Blueprint Grid Card */}
+      <g>
+        <rect
+          x="48.0"
+          y="24.0"
+          width="64.0"
+          height="46.0"
+          rx="5.0"
+          fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary}
+          stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary}
+          strokeWidth="0.6"
+        />
+        {/* Header block */}
+        <rect x="55.0" y="31.0" width="50.0" height="7.0" rx="2.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} />
+        {/* 2-Column Manuscript Wireframe */}
+        <rect x="55.0" y="42.0" width="23.0" height="21.0" rx="2.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} opacity="0.85" />
+        <rect x="82.0" y="42.0" width="23.0" height="21.0" rx="2.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} opacity="0.6" />
+      </g>
+    </svg>
+  );
+}

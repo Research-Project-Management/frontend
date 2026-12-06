@@ -5,7 +5,10 @@ import {
   Search,
   X,
   ListFilter,
-  Files,
+  FileText,
+  Star,
+  FileCheck2,
+  Layers,
   Trash2,
   Tag,
 } from 'lucide-react';
@@ -38,6 +41,7 @@ export interface TopbarProps {
   viewMode: 'grid' | 'list';
   setViewMode: (mode: 'grid' | 'list') => void;
   onCreateClick: () => void;
+  onCreateTemplate?: () => void;
   onOpenTemplates?: () => void;
   onOpenImportFile?: () => void;
   onOpenImportGithub?: () => void;
@@ -59,6 +63,7 @@ export function Topbar({
   viewMode,
   setViewMode,
   onCreateClick,
+  onCreateTemplate,
   onOpenTemplates,
   onOpenImportFile,
   onOpenImportGithub,
@@ -121,8 +126,14 @@ export function Topbar({
           <>
             {activeFilter === 'trash' ? (
               <Trash2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+            ) : activeFilter === 'templates' ? (
+              <Layers className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+            ) : activeFilter === 'favorites' ? (
+              <Star className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+            ) : activeFilter === 'needs-review' ? (
+              <FileCheck2 className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             ) : (
-              <Files className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+              <FileText className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             )}
             <h1 className="text-base font-semibold tracking-tight text-foreground truncate">
               {activeViewLabel || 'All pages'}
@@ -201,7 +212,7 @@ export function Topbar({
         </div>
 
         {/* Label Filter Popover Icon Button (hidden in Trash view) */}
-        {activeFilter !== 'trash' && (
+        {activeFilter !== 'trash' && activeFilter !== 'templates' && (
         <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -324,7 +335,7 @@ export function Topbar({
         )}
 
         {/* Segmented View Switcher matching Storage and Work-Items (hidden in Trash view) */}
-        {activeFilter !== 'trash' && (
+        {activeFilter !== 'trash' && activeFilter !== 'templates' && (
         <div
           role="tablist"
           aria-label="View mode"
@@ -367,7 +378,16 @@ export function Topbar({
         </div>
         )}
 
-        {/* Primary Action CTA: Create or import a page */}
+        {/* Primary Action CTA: Create template (on Templates view) or Create/Import page */}
+        {activeFilter === 'templates' ? (
+          <Button
+            size="sm"
+            onClick={() => onCreateTemplate?.()}
+            className="h-8 rounded-md px-2.5 sm:px-3 text-12 font-medium cursor-pointer shadow-none shrink-0 relative before:absolute before:-inset-1 md:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            New template
+          </Button>
+        ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -381,9 +401,6 @@ export function Topbar({
             <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onCreateClick()}>
               Blank page
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-12 cursor-pointer" onSelect={() => onOpenTemplates?.()}>
-              From template
-            </DropdownMenuItem>
 
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-11 font-normal text-muted-foreground">Import</DropdownMenuLabel>
@@ -395,6 +412,7 @@ export function Topbar({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </div>
     </header>
   );

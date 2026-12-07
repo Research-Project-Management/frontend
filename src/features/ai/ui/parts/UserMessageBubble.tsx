@@ -65,7 +65,6 @@ function AttachmentChips({
               key={att.id || idx}
               className="relative overflow-hidden rounded-md border border-border bg-card max-w-[240px] max-h-[180px]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={att.imageDataUrl}
                 alt={att.name}

@@ -89,7 +89,6 @@ export function AttachmentBar({
               key={src.id}
               className="group relative size-12 rounded-md border border-border overflow-hidden bg-muted/40 shrink-0 select-none"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src.imageDataUrl}
                 alt={src.name}

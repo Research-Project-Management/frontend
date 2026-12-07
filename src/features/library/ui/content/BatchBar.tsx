@@ -15,11 +15,11 @@ import {
   executeCopyInTextCite,
   executeExportAllBibtex,
   executeDownloadBibFile,
+  normalizeCitationStyleId,
   useCitationStyles,
 } from '@/features/library/core/coordinator/citation.coordinator';
 import { useBatchRenameAttachmentsMutation } from '@/features/library/core/coordinator/item-action.coordinator';
 import { formatCitationStyleLabel } from '@/features/library/core/view-models/library.view-model';
-import { normalizeCitationStyleId } from '@/features/library/domain/citations';
 import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { BatchMoveCollectionPopover, BatchCitationExportPopovers, BatchSmartViewActions, BatchLifecycleActions } from '@/features/library/ui/content/BatchBarPopovers';
 

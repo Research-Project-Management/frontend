@@ -121,12 +121,18 @@ export function TableExperimentsTab({
       await qc.invalidateQueries({
         queryKey: ['editor-exp-manuscript-syncs', targetSpaceId, pageId],
       });
-      toast.success(`Updated ${syncItem.targetPath}`, { id: 'editor-exp-resync-ok' });
+      toast.success(`Synced table to ${syncItem.targetPath}`, {
+        id: 'exp-sync-manuscript',
+      });
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to re-sync manuscript table',
-        { id: 'editor-exp-resync-err' },
-      );
+      const detail = err instanceof Error ? err.message.trim() : '';
+      toast.error('Failed to sync table to manuscript', {
+        id: 'editor-exp-resync-err',
+        description:
+          detail && detail.toLowerCase() !== 'failed to sync table to manuscript'
+            ? detail
+            : undefined,
+      });
     } finally {
       setResyncingId(null);
     }
@@ -155,10 +161,14 @@ export function TableExperimentsTab({
         onDirectInsert(res.latex);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to generate experiment table',
-        { id: 'editor-exp-table-err' },
-      );
+      const detail = err instanceof Error ? err.message.trim() : '';
+      toast.error('Failed to generate LaTeX table', {
+        id: 'editor-exp-table-err',
+        description:
+          detail && detail.toLowerCase() !== 'failed to generate latex table'
+            ? detail
+            : undefined,
+      });
     } finally {
       setIsExporting(false);
     }

@@ -56,7 +56,7 @@ export const useOAuthCallback = () => {
 
       try {
         // Exchange single-use code via POST body (HttpOnly refresh cookie is set automatically)
-        const exchangeData = await apiPost<OAuthExchangeResponse>('/auth/oauth/exchange', {
+        const exchangeData = await apiPost<OAuthExchangeResponse>('/api/v1/auth/oauth/exchange', {
           code,
         });
 

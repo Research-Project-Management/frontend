@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useId } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -51,17 +51,39 @@ export default function ExternalSyncModal({
   const sourceCollectionSelectId = useId();
   const targetCollectionSelectId = useId();
 
-  useEffect(() => {
+  const [prevDefaultCollectionId, setPrevDefaultCollectionId] = useState(defaultCollectionId);
+  if (prevDefaultCollectionId !== defaultCollectionId) {
+    setPrevDefaultCollectionId(defaultCollectionId);
     setTargetCollectionIds(defaultCollectionId ? [defaultCollectionId] : ['__root__']);
-  }, [defaultCollectionId]);
+  }
+
+  const {
+    integrations,
+    connect,
+    isConnecting,
+    disconnect,
+    isDisconnecting,
+  } = useIntegrations();
+
+  const currentIntegration = integrations.find((i) => i.provider === 'zotero');
+  const isConnected =
+    currentIntegration?.status === 'connected' &&
+    !currentIntegration.needsReconnect;
+
+  const {
+    data: remoteCollections = [],
+    isLoading: isLoadingRemoteCollections,
+    refetch: refetchCollections,
+  } = useRemoteCollections('zotero', open && isConnected);
 
   const toggleRemoteCollection = (id: string) => {
     const rootId = remoteCollections[0]?.id;
     setSelectedRemoteCollections((prev) => {
+      const base = prev.length > 0 ? prev : rootId ? [rootId] : [];
       if (rootId && id === rootId) {
         return [rootId];
       }
-      const withoutRoot = rootId ? prev.filter((item) => item !== rootId) : prev;
+      const withoutRoot = rootId ? base.filter((item) => item !== rootId) : base;
       const next = withoutRoot.includes(id)
         ? withoutRoot.filter((item) => item !== id)
         : [...withoutRoot, id];
@@ -82,43 +104,19 @@ export default function ExternalSyncModal({
     });
   };
 
-  const {
-    integrations,
-    connect,
-    isConnecting,
-    disconnect,
-    isDisconnecting,
-  } = useIntegrations();
+  const firstRemoteCollectionId = remoteCollections[0]?.id;
+  const effectiveSelectedRemoteCollections =
+    selectedRemoteCollections.length > 0
+      ? selectedRemoteCollections
+      : firstRemoteCollectionId
+        ? [firstRemoteCollectionId]
+        : [];
 
-  const currentIntegration = integrations.find((i) => i.provider === 'zotero');
-  const isConnected =
-    currentIntegration?.status === 'connected' &&
-    !currentIntegration.needsReconnect;
-
-  const {
-    data: remoteCollections = [],
-    isLoading: isLoadingRemoteCollections,
-    refetch: refetchCollections,
-  } = useRemoteCollections('zotero', Boolean(open && isConnected));
-
-  useEffect(() => {
-    const first = remoteCollections[0];
-    if (first && selectedRemoteCollections.length === 0) {
-      setSelectedRemoteCollections([first.id]);
-    }
-  }, [remoteCollections, selectedRemoteCollections.length]);
-
-  const selectedRemoteSet = React.useMemo(
-    () => new Set(selectedRemoteCollections),
-    [selectedRemoteCollections],
-  );
-  const targetCollectionSet = React.useMemo(
-    () => new Set(targetCollectionIds),
-    [targetCollectionIds],
-  );
+  const selectedRemoteSet = new Set(effectiveSelectedRemoteCollections);
+  const targetCollectionSet = new Set(targetCollectionIds);
 
   const handleSyncToLibrary = async () => {
-    if (selectedRemoteCollections.length === 0) {
+    if (effectiveSelectedRemoteCollections.length === 0) {
       toast.warning('Please select at least one collection');
       return;
     }
@@ -137,7 +135,7 @@ export default function ExternalSyncModal({
       );
 
       let importedAny = false;
-      for (const remoteId of selectedRemoteCollections) {
+      for (const remoteId of effectiveSelectedRemoteCollections) {
         const remoteColName = remoteNameById.get(remoteId) || 'Zotero';
         for (const destinationCollectionId of destinations) {
           const syncRes = await syncExternalBibtexMutation.mutateAsync({
@@ -269,14 +267,14 @@ export default function ExternalSyncModal({
                         <span className="truncate">
                           {isLoadingRemoteCollections
                             ? 'Loading collections...'
-                            : selectedRemoteCollections.length === 0
+                            : effectiveSelectedRemoteCollections.length === 0
                               ? 'Select collections'
-                              : selectedRemoteCollections.length === 1
+                              : effectiveSelectedRemoteCollections.length === 1
                                 ? remoteCollections
-                                    .find((c) => c.id === selectedRemoteCollections[0])
+                                    .find((c) => c.id === effectiveSelectedRemoteCollections[0])
                                     ?.name.replace(/\s*\(Entire Library\)\s*$/i, '') ||
                                   '1 selected'
-                                : `${selectedRemoteCollections.length} selected`}
+                                : `${effectiveSelectedRemoteCollections.length} selected`}
                         </span>
                         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
                       </button>
@@ -405,7 +403,7 @@ export default function ExternalSyncModal({
             <Button
               type="button"
               size="sm"
-              disabled={selectedRemoteCollections.length === 0 || isSyncing}
+              disabled={effectiveSelectedRemoteCollections.length === 0 || isSyncing}
               onClick={handleSyncToLibrary}
               className="h-8 px-3.5 text-xs font-medium gap-1.5 cursor-pointer"
             >

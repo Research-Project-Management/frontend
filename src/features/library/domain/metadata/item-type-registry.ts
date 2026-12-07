@@ -1,7 +1,8 @@
 import type {
   SchemaItemTypeDefinition,
-  RegistryItemTypeDefinition,
+  SchemaCreatorTypeDefinition,
 } from '@/features/library/types/item-types.types';
+import { isRecord, getStringField, getNumberField } from '../type-guards';
 /**
  * Library Item-Type Registry — Dynamic Backend Schema Consumer & Lightweight Definitions
  * Standardized 100% against Official Zotero Schema v42 (https://api.zotero.org/schema).
@@ -150,11 +151,68 @@ const FIELD_CATEGORY_BY_LOWER_KEY: Record<string, NonNullable<SchemaFieldDefinit
   rights: 'extra',
 };
 
+const ITEM_TYPE_CATEGORY_SET: ReadonlySet<NonNullable<SchemaItemTypeDefinition['category']>> = new Set([
+  'academic',
+  'books',
+  'articles',
+  'legal',
+  'media',
+  'documents',
+  'special',
+]);
+
+function toItemTypeCategory(
+  value: unknown,
+): NonNullable<SchemaItemTypeDefinition['category']> {
+  if (
+    typeof value === 'string' &&
+    (value === 'academic' ||
+      value === 'books' ||
+      value === 'articles' ||
+      value === 'legal' ||
+      value === 'media' ||
+      value === 'documents' ||
+      value === 'special')
+  ) {
+    return value;
+  }
+  return 'documents';
+}
+
+function toFieldInputType(value: unknown): SchemaFieldDefinition['type'] {
+  if (
+    value === 'text' ||
+    value === 'textarea' ||
+    value === 'date' ||
+    value === 'number' ||
+    value === 'url'
+  ) {
+    return value;
+  }
+  return 'text';
+}
+
+function toFieldCategory(
+  value: unknown,
+): NonNullable<SchemaFieldDefinition['category']> {
+  if (
+    value === 'core' ||
+    value === 'venue' ||
+    value === 'publication' ||
+    value === 'identifiers' ||
+    value === 'archive' ||
+    value === 'extra'
+  ) {
+    return value;
+  }
+  return 'publication';
+}
+
 export function buildStaticFieldsForType(itemType: string): SchemaFieldDefinition[] {
   const keys = ITEM_TYPE_FIELDS_MAP[itemType] || [];
   const reverseMap = REVERSE_BASE_FIELD_MAPPINGS[itemType] || {};
   return keys.map((field, idx) => {
-    const fieldName = String(field);
+    const fieldName = field;
     const fieldLower = fieldName.toLowerCase();
     return {
       field: fieldName,
@@ -182,7 +240,7 @@ for (const t of ALL_ITEM_TYPES_FLAT) {
   const roleKeys = ITEM_TYPE_CREATOR_ROLES_MAP[t.value] || ['author', 'contributor', 'editor', 'translator'];
   const primaryRole = roleKeys[0] || 'author';
   const group = ITEM_TYPE_GROUPS.find((g) => g.types.some((ty) => ty.value === t.value));
-  const category = (group?.id ?? 'documents') as SchemaItemTypeDefinition['category'];
+  const category = toItemTypeCategory(group?.id);
   const typeFields = buildStaticFieldsForType(t.value);
 
   LIBRARY_ITEM_TYPES[t.value] = {
@@ -464,45 +522,68 @@ export function getPublisherFieldForType(itemType?: string | null): string {
  * Converts the server-owned registry payload from GET /api/v1/spaces/:spaceId/library/types
  * into strongly-typed SchemaItemTypeDefinition[].
  */
+function parseCreatorTypeDefs(raw: unknown): SchemaCreatorTypeDefinition[] {
+  if (!Array.isArray(raw)) return [];
+  const list: SchemaCreatorTypeDefinition[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const creatorType = getStringField(item, 'creatorType');
+    const label = getStringField(item, 'label');
+    if (!creatorType || !label) continue;
+    list.push({
+      creatorType,
+      label,
+      ...(typeof item.primary === 'boolean' ? { primary: item.primary } : {}),
+    });
+  }
+  return list;
+}
+
 export function mapRegistryItemTypes(value: unknown): SchemaItemTypeDefinition[] {
   if (!Array.isArray(value)) return [];
 
   return value.flatMap((entry): SchemaItemTypeDefinition[] => {
-    if (!entry || typeof entry !== 'object') return [];
-    const type = entry as RegistryItemTypeDefinition;
-    if (type.isBibliographic === false || !type.itemType || !type.label) {
+    if (!isRecord(entry)) return [];
+    const itemType = getStringField(entry, 'itemType');
+    const label = getStringField(entry, 'label');
+    if (entry.isBibliographic === false || !itemType || !label) {
       return [];
     }
 
-    const fields: SchemaFieldDefinition[] = Array.isArray(type.fields)
-      ? type.fields
-          .filter((field) => field && typeof (field.key || field.field) === 'string')
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-          .map((field): SchemaFieldDefinition => {
-            const fieldName = (field.key || field.field) as string;
-            return {
-              field: fieldName,
-              label: field.label || fieldName,
-              placeholder: field.placeholder,
-              type: field.type || 'text',
-              category: field.category || 'publication',
-              mono: Boolean(field.mono),
-              baseField: field.baseField,
-              order: field.order,
-            };
-          })
-      : [];
+    const rawFields = Array.isArray(entry.fields) ? entry.fields : [];
+    const parsedFields: Array<SchemaFieldDefinition & { sortOrder: number }> = [];
+    for (const rawField of rawFields) {
+      if (!isRecord(rawField)) continue;
+      const fieldName = getStringField(rawField, 'key') || getStringField(rawField, 'field');
+      if (!fieldName) continue;
+      const order = getNumberField(rawField, 'order');
+      parsedFields.push({
+        field: fieldName,
+        label: getStringField(rawField, 'label') || fieldName,
+        placeholder: getStringField(rawField, 'placeholder'),
+        type: toFieldInputType(rawField.type),
+        category: toFieldCategory(rawField.category),
+        mono: Boolean(rawField.mono),
+        baseField: getStringField(rawField, 'baseField'),
+        order,
+        sortOrder: order ?? 0,
+      });
+    }
+    parsedFields.sort((a, b) => a.sortOrder - b.sortOrder);
+    const fields: SchemaFieldDefinition[] = parsedFields.map(({ sortOrder: _sortOrder, ...rest }) => rest);
 
     return [
       {
-        itemType: type.itemType,
-        label: type.label,
-        category: type.category || 'documents',
-        primaryCreatorType: type.primaryCreatorType || 'author',
-        creatorTypes: Array.isArray(type.creatorTypes) ? type.creatorTypes : [],
+        itemType,
+        label,
+        category: ITEM_TYPE_CATEGORY_SET.has(toItemTypeCategory(entry.category))
+          ? toItemTypeCategory(entry.category)
+          : 'documents',
+        primaryCreatorType: getStringField(entry, 'primaryCreatorType') || 'author',
+        creatorTypes: parseCreatorTypeDefs(entry.creatorTypes),
         fields,
-        isBibliographic: Boolean(type.isBibliographic ?? true),
-        isSpecial: Boolean(type.isSpecial),
+        isBibliographic: entry.isBibliographic !== false,
+        isSpecial: Boolean(entry.isSpecial),
       },
     ];
   });

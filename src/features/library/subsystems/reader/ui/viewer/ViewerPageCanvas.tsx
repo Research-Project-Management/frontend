@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useCallback, useLayoutEffect } from 'react';
-import { Page } from 'react-pdf';
+import { Page, type PageProps } from 'react-pdf';
 import { Check, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -22,6 +22,11 @@ import { PagePdfLinkOverlay } from '@/features/library/subsystems/reader/ui/view
 
 export type { InlineTextInputState, AreaSelectionState, InkDrawingState };
 
+type ReactPdfProp = NonNullable<PageProps['pdf']>;
+function isReactPdfProp(doc: unknown): doc is ReactPdfProp {
+  return isPdfDocumentValid(doc);
+}
+
 export function DocumentPageSkeleton({
   width,
   height,
@@ -32,7 +37,7 @@ export function DocumentPageSkeleton({
   animated?: boolean;
 }) {
   const w = width || 600;
-  const h = height ? Math.round(height) : Math.round(w * 1.414);
+  const h = height ? Math.round(height) : Math.round(w * Math.SQRT2);
   return (
     <div
       className={cn(
@@ -157,7 +162,7 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
   );
 
   useLayoutEffect(() => {
-    if (!inWindow) return;
+    if (!inWindow) return undefined;
     const container = containerRef.current;
     return () => {
       releaseCanvasMemory(container ?? containerRef.current);
@@ -188,9 +193,9 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
         activeTool === 'text' && 'cursor-text',
       )}
     >
-      {inWindow && (!pdfDocument || isPdfDocumentValid(pdfDocument)) ? (
+      {inWindow && (!pdfDocument || isReactPdfProp(pdfDocument)) ? (
         <Page
-          pdf={isPdfDocumentValid(pdfDocument) ? (pdfDocument as never) : undefined}
+          pdf={isReactPdfProp(pdfDocument) ? pdfDocument : undefined}
           pageNumber={pageNum}
           width={effectivePageWidth}
           rotate={rotation}

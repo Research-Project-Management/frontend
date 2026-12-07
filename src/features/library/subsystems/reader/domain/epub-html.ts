@@ -82,6 +82,13 @@ function resolveEpubPath(baseDir: string, relativeHref: string): string {
   return resolved.join('/');
 }
 
+function isTextNode(node: Node | null, doc: Document): node is Text {
+  if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+  const viewText = doc.defaultView?.Text;
+  if (viewText) return node instanceof viewText;
+  return typeof Text !== 'undefined' ? node instanceof Text : true;
+}
+
 function safeDecodePath(rawPath: string): string {
   try {
     return decodeURIComponent(rawPath);
@@ -253,10 +260,12 @@ export function highlightReaderHtml(
     const injectQuoteAcrossTextNodes = (quote: string, id: string, color: string): void => {
       const textNodes: Text[] = [];
       const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-      let current = walker.nextNode() as Text | null;
+      let current = walker.nextNode();
       while (current) {
-        textNodes.push(current);
-        current = walker.nextNode() as Text | null;
+        if (isTextNode(current, doc)) {
+          textNodes.push(current);
+        }
+        current = walker.nextNode();
       }
       if (textNodes.length === 0) return;
 
@@ -329,7 +338,9 @@ export function highlightReaderHtml(
   const textNodes: Text[] = [];
   let currentNode = walker.nextNode();
   while (currentNode) {
-    textNodes.push(currentNode as Text);
+    if (isTextNode(currentNode, doc)) {
+      textNodes.push(currentNode);
+    }
     currentNode = walker.nextNode();
   }
 

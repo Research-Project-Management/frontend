@@ -6,6 +6,7 @@ import type { DocumentFulltext } from '@/features/library/subsystems/reader/type
 import { useViewerSearchAnchors } from '@/features/library/subsystems/reader/core/use-pdf-interaction';
 import {
   foldDiacritics,
+  isRecord,
   searchPdfPages,
   cyclePdfSearchMatch,
   type PdfTextMatch,
@@ -17,6 +18,7 @@ export interface PdfSearchDocumentProxy {
     getTextContent: () => Promise<{
       items: Array<unknown>;
     }>;
+    cleanup?: () => Promise<void> | void;
   }>;
 }
 
@@ -44,14 +46,37 @@ export function useViewerSearch({
   scrollToPage,
 }: UseViewerSearchOptions) {
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery || '');
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(initialSearchQuery || '');
+  const [debouncedState, setDebouncedState] = useState(initialSearchQuery || '');
+  const debouncedSearchQuery = searchQuery.trim() ? debouncedState : '';
   const deferredSearchQuery = useDeferredValue(debouncedSearchQuery);
   const [matchCase, setMatchCase] = useState(false);
   const [wholeWords, setWholeWords] = useState(false);
   const [currentMatchIdx, setCurrentMatchIdx] = useState(0);
-  const [extractedPageList, setExtractedPageList] = useState<
-    ReadonlyArray<{ pageNumber: number; text: string }> | null
-  >(null);
+
+  const [prevInitialSearchQuery, setPrevInitialSearchQuery] = useState(initialSearchQuery);
+  if (prevInitialSearchQuery !== initialSearchQuery) {
+    setPrevInitialSearchQuery(initialSearchQuery);
+    if (initialSearchQuery) {
+      setSearchQuery(initialSearchQuery);
+      setDebouncedState(initialSearchQuery);
+    }
+  }
+
+  const [prevIsSearchOpen, setPrevIsSearchOpen] = useState(isSearchOpen);
+  if (prevIsSearchOpen !== isSearchOpen) {
+    setPrevIsSearchOpen(isSearchOpen);
+    if (!isSearchOpen) {
+      setSearchQuery('');
+      setDebouncedState('');
+      setCurrentMatchIdx(0);
+    }
+  }
+
+  const [extractedDocPages, setExtractedDocPages] = useState<{
+    doc: PdfSearchDocumentProxy | null;
+    pages: ReadonlyArray<{ pageNumber: number; text: string }>;
+  }>({ doc: null, pages: [] });
+
   const serverAnchorMatches = useViewerSearchAnchors(
     attachmentId,
     debouncedSearchQuery,
@@ -59,43 +84,30 @@ export function useViewerSearch({
   );
   const searchInputRef = useRef<HTMLInputElement>(null);
   const extractedForDocRef = useRef<PdfSearchDocumentProxy | null>(null);
-  const domPageObjectCacheRef = useRef<Map<number, { pageNumber: number; text: string }>>(
-    new Map(),
-  );
-
-  useEffect(() => {
-    if (initialSearchQuery) {
-      setSearchQuery(initialSearchQuery);
-      setDebouncedSearchQuery(initialSearchQuery);
-    }
-  }, [initialSearchQuery]);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
-      setDebouncedSearchQuery('');
-      return;
+      return undefined;
     }
     const timer = setTimeout(() => {
-      setDebouncedSearchQuery(trimmed);
+      setDebouncedState(trimmed);
     }, 250);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
   useEffect(() => {
-    if (isSearchOpen) {
-      const timerId = setTimeout(() => searchInputRef.current?.focus(), 80);
-      return () => clearTimeout(timerId);
-    } else {
-      setSearchQuery('');
-      setDebouncedSearchQuery('');
-      setCurrentMatchIdx(0);
+    if (!isSearchOpen) {
+      return undefined;
     }
+    const timerId = setTimeout(() => searchInputRef.current?.focus(), 80);
+    return () => clearTimeout(timerId);
   }, [isSearchOpen]);
 
+  const fulltextSections = fulltext?.sections;
   const indexedSections = useMemo(() => {
-    if (!fulltext?.sections) return null;
-    return fulltext.sections
+    if (!fulltextSections) return null;
+    return fulltextSections
       .filter((sec) => typeof sec.page === 'number' && Number.isFinite(sec.page) && sec.page >= 1)
       .map((sec) => {
         const lowerCorpus = [
@@ -109,45 +121,43 @@ export function useViewerSearch({
           foldedCorpus: foldDiacritics(lowerCorpus),
         };
       });
-  }, [fulltext?.sections]);
+  }, [fulltextSections]);
 
+  const fulltextPages = fulltext?.pages;
   const backendFulltextPages = useMemo(() => {
-    const rawPages = (
-      fulltext as { pages?: Array<{ pageNumber: number; text: string }> } | null | undefined
-    )?.pages;
-    if (!Array.isArray(rawPages) || rawPages.length === 0) return null;
-    return rawPages.filter(
+    if (!Array.isArray(fulltextPages) || fulltextPages.length === 0) return null;
+    return fulltextPages.filter(
       (p) =>
         p &&
         typeof p.pageNumber === 'number' &&
         p.pageNumber >= 1 &&
         typeof p.text === 'string',
     );
-  }, [fulltext]);
+  }, [fulltextPages]);
 
   const hasActiveSearchQuery = debouncedSearchQuery.trim().length >= 2;
 
   useEffect(() => {
     if (backendFulltextPages && backendFulltextPages.length > 0) {
-      setExtractedPageList(backendFulltextPages);
-      return;
+      return undefined;
     }
     if (!pdfDocument) {
       extractedForDocRef.current = null;
-      setExtractedPageList(null);
-      return;
+      return undefined;
     }
-    if (!hasActiveSearchQuery) return;
-    if (extractedForDocRef.current === pdfDocument) return;
+    if (!hasActiveSearchQuery) return undefined;
+    if (extractedForDocRef.current === pdfDocument) return undefined;
+    const getPageFn = pdfDocument.getPage;
     if (
       !isPdfDocumentValid(pdfDocument) ||
-      typeof pdfDocument.getPage !== 'function' ||
+      typeof getPageFn !== 'function' ||
       numPages <= 0
     ) {
-      return;
+      return undefined;
     }
 
     const currentDoc = pdfDocument;
+    const boundGetPage = getPageFn.bind(currentDoc);
     let cancelled = false;
 
     async function extractAllPagesText() {
@@ -167,15 +177,14 @@ export function useViewerSearch({
               | Awaited<ReturnType<NonNullable<PdfSearchDocumentProxy['getPage']>>>
               | undefined;
             try {
-              page = await currentDoc.getPage!(p);
+              page = await boundGetPage(p);
               if (cancelled) return null;
               const textContent = await page.getTextContent();
               if (cancelled) return null;
               const pageStr = textContent.items
                 .map((item) => {
-                  if (item && typeof item === 'object' && 'str' in item) {
-                    const s = (item as { str?: unknown }).str;
-                    return typeof s === 'string' ? s : '';
+                  if (isRecord(item) && typeof item.str === 'string') {
+                    return item.str;
                   }
                   return '';
                 })
@@ -185,7 +194,7 @@ export function useViewerSearch({
               return null;
             } finally {
               try {
-                (page as { cleanup?: () => void } | undefined)?.cleanup?.();
+                void page?.cleanup?.();
               } catch (_err) {
                 // Ignore cleanup failure
               }
@@ -198,7 +207,7 @@ export function useViewerSearch({
       }
       if (!cancelled) {
         extractedForDocRef.current = currentDoc;
-        setExtractedPageList(pages);
+        setExtractedDocPages({ doc: currentDoc, pages });
       }
     }
 
@@ -207,6 +216,50 @@ export function useViewerSearch({
       cancelled = true;
     };
   }, [backendFulltextPages, pdfDocument, numPages, hasActiveSearchQuery]);
+
+  const extractedPageList = useMemo(() => {
+    if (backendFulltextPages && backendFulltextPages.length > 0) {
+      return backendFulltextPages;
+    }
+    if (pdfDocument && extractedDocPages.doc === pdfDocument) {
+      return extractedDocPages.pages;
+    }
+    return null;
+  }, [backendFulltextPages, pdfDocument, extractedDocPages]);
+
+  const [domFallbackPages, setDomFallbackPages] = useState<
+    ReadonlyArray<{ pageNumber: number; text: string }>
+  >([]);
+  useEffect(() => {
+    const query = deferredSearchQuery.trim();
+    if (!query || query.length < 2 || numPages <= 0) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      const nextDomPages: Array<{ pageNumber: number; text: string }> = [];
+      for (let p = 1; p <= numPages; p++) {
+        const pEl = pageRefs.current.get(p);
+        const domText = pEl?.querySelector('.react-pdf__Page__textContent')?.textContent || '';
+        if (domText) {
+          nextDomPages.push({ pageNumber: p, text: domText });
+        }
+      }
+      setDomFallbackPages((prev) => {
+        if (
+          prev.length === nextDomPages.length &&
+          prev.every(
+            (item, idx) =>
+              item.pageNumber === nextDomPages[idx]?.pageNumber &&
+              item.text === nextDomPages[idx]?.text,
+          )
+        ) {
+          return prev;
+        }
+        return nextDomPages;
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [deferredSearchQuery, numPages, pageRefs]);
 
   const searchMatches = useMemo(() => {
     const rawQuery = deferredSearchQuery.trim();
@@ -231,25 +284,17 @@ export function useViewerSearch({
           extractedByPage.set(pageObj.pageNumber, pageObj);
         }
       }
+      for (const domObj of domFallbackPages) {
+        if (!extractedByPage.has(domObj.pageNumber)) {
+          extractedByPage.set(domObj.pageNumber, domObj);
+        }
+      }
 
       const candidatePages: Array<{ pageNumber: number; text: string }> = [];
       for (let p = 1; p <= numPages; p++) {
         const extractedObj = extractedByPage.get(p);
         if (extractedObj) {
           candidatePages.push(extractedObj);
-          continue;
-        }
-        const pEl = pageRefs.current.get(p);
-        const domText = pEl?.querySelector('.react-pdf__Page__textContent')?.textContent || '';
-        if (domText) {
-          const existingDomObj = domPageObjectCacheRef.current.get(p);
-          if (existingDomObj && existingDomObj.text === domText) {
-            candidatePages.push(existingDomObj);
-          } else {
-            const nextDomObj = { pageNumber: p, text: domText };
-            domPageObjectCacheRef.current.set(p, nextDomObj);
-            candidatePages.push(nextDomObj);
-          }
         }
       }
 
@@ -326,8 +371,8 @@ export function useViewerSearch({
     serverAnchorMatches,
     indexedSections,
     numPages,
-    pageRefs,
     extractedPageList,
+    domFallbackPages,
   ]);
 
   const highlightActiveOccurrenceOnPage = useCallback(
@@ -335,18 +380,18 @@ export function useViewerSearch({
       const applyMarkFocus = () => {
         const pageEl = pageRefs.current.get(pageNumber);
         if (!pageEl) return false;
-        const marks = pageEl.querySelectorAll('mark[data-pdf-search-match="true"]');
+        const marks = pageEl.querySelectorAll<HTMLElement>('mark[data-pdf-search-match="true"]');
         if (marks.length === 0) return false;
 
         pageRefs.current.forEach((el) => {
-          el.querySelectorAll('mark[data-pdf-search-active="true"]').forEach((m) => {
+          el.querySelectorAll<HTMLElement>('mark[data-pdf-search-active="true"]').forEach((m) => {
             m.removeAttribute('data-pdf-search-active');
-            (m as HTMLElement).style.backgroundColor = 'rgba(250, 204, 21, 0.45)';
-            (m as HTMLElement).style.boxShadow = 'none';
+            m.style.backgroundColor = 'rgba(250, 204, 21, 0.45)';
+            m.style.boxShadow = 'none';
           });
         });
 
-        const targetMark = (marks[occurrenceInPage] ?? marks[0]) as HTMLElement | undefined;
+        const targetMark = marks[occurrenceInPage] ?? marks[0];
         if (targetMark) {
           targetMark.setAttribute('data-pdf-search-active', 'true');
           targetMark.style.backgroundColor = 'rgba(249, 115, 22, 0.65)';
@@ -392,6 +437,18 @@ export function useViewerSearch({
     }
   }, [searchMatches, currentMatchIdx, scrollToPage, highlightActiveOccurrenceOnPage]);
 
+  const activeQueryScrollKey = useMemo(() => {
+    const q = debouncedSearchQuery.trim();
+    return q.length >= 2 && searchMatches.length > 0 ? `${q}|${matchCase}|${wholeWords}` : '';
+  }, [debouncedSearchQuery, matchCase, wholeWords, searchMatches.length]);
+  const [prevQueryScrollKey, setPrevQueryScrollKey] = useState<string>('');
+  if (prevQueryScrollKey !== activeQueryScrollKey) {
+    setPrevQueryScrollKey(activeQueryScrollKey);
+    if (activeQueryScrollKey) {
+      setCurrentMatchIdx(0);
+    }
+  }
+
   const lastScrolledQueryKeyRef = useRef<string>('');
   useEffect(() => {
     const q = debouncedSearchQuery.trim();
@@ -403,7 +460,6 @@ export function useViewerSearch({
       lastScrolledQueryKeyRef.current !== queryKey
     ) {
       lastScrolledQueryKeyRef.current = queryKey;
-      setCurrentMatchIdx(0);
       const first = searchMatches[0];
       if (first?.page) {
         scrollToPage(first.page);
@@ -457,7 +513,7 @@ export function useViewerSearch({
         }
       } else {
         for (let i = 0; i < normStr.length; ) {
-          const cp = normStr.codePointAt(i)!;
+          const cp = normStr.codePointAt(i) ?? 0;
           const charLen = cp > 0xffff ? 2 : 1;
           const rawChar = normStr.slice(i, i + charLen);
           const foldedChar = foldDiacritics(rawChar);

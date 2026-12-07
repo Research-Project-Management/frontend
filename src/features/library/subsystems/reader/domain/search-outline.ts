@@ -8,7 +8,6 @@
 import type {
   ReaderDocument,
   DocumentCreator,
-  PdfOutlineItem,
   ViewportParams,
   PdfTextMatch,
   PdfSearchCycleResult,
@@ -66,7 +65,7 @@ export function computeEffectivePdfPageWidth(params: ViewportParams): number {
   const {
     containerWidth,
     containerHeight,
-    zoom = 1.0,
+    zoom,
     fitMode = 'fit-width',
     viewMode = 'continuous',
   } = params;
@@ -376,11 +375,14 @@ export function buildOutlineSections(
     const headingStack: Array<{ id: string; level: number }> = [];
     return raw.map((item, idx) => {
       const next = raw[idx + 1];
-      const hasChildren = Boolean(next && next.level > item.level);
-      while (headingStack.length > 0 && headingStack[headingStack.length - 1]!.level >= item.level) {
+      const hasChildren = next !== undefined && next.level > item.level;
+      while (
+        headingStack.length > 0 &&
+        (headingStack[headingStack.length - 1]?.level ?? 0) >= item.level
+      ) {
         headingStack.pop();
       }
-      const parentId = headingStack.length > 0 ? headingStack[headingStack.length - 1]!.id : null;
+      const parentId = headingStack[headingStack.length - 1]?.id ?? null;
       headingStack.push({ id: item.id, level: item.level });
       return { ...item, hasChildren, parentId };
     });
@@ -463,14 +465,16 @@ export function formatInTextCitation(
 ): string {
   const authors = normalizeReaderAuthors(paper.authors, paper.creators);
   let authorStr = 'Unknown';
-  if (authors.length === 1) {
-    authorStr = getSurnameForCitation(authors[0]!);
-  } else if (authors.length === 2) {
-    const s1 = getSurnameForCitation(authors[0]!);
-    const s2 = getSurnameForCitation(authors[1]!);
+  const a0 = authors[0];
+  const a1 = authors[1];
+  if (authors.length === 1 && a0 !== undefined) {
+    authorStr = getSurnameForCitation(a0);
+  } else if (authors.length === 2 && a0 !== undefined && a1 !== undefined) {
+    const s1 = getSurnameForCitation(a0);
+    const s2 = getSurnameForCitation(a1);
     authorStr = `${s1} & ${s2}`;
-  } else if (authors.length > 2) {
-    const s1 = getSurnameForCitation(authors[0]!);
+  } else if (authors.length > 2 && a0 !== undefined) {
+    const s1 = getSurnameForCitation(a0);
     authorStr = `${s1} et al.`;
   }
   const yearStr = paper.year && isValidValue(paper.year) ? String(paper.year) : 'n.d.';
@@ -488,7 +492,8 @@ export function formatAnnotationCitation(
   pageLabel?: string | null,
 ): { label: string; url: string; markdown: string } {
   const authors = paper ? normalizeReaderAuthors(paper.authors, paper.creators) : [];
-  const firstAuthor = authors.length > 0 ? getSurnameForCitation(authors[0]!) : 'Unknown';
+  const firstAuthorRaw = authors[0];
+  const firstAuthor = firstAuthorRaw !== undefined ? getSurnameForCitation(firstAuthorRaw) : 'Unknown';
   const hasMultipleAuthors = authors.length > 1;
   const year = paper?.year && isValidValue(paper.year) ? paper.year : 'n.d.';
   const authorCitation = hasMultipleAuthors ? `${firstAuthor} et al., ${year}` : `${firstAuthor}, ${year}`;
@@ -499,8 +504,8 @@ export function formatAnnotationCitation(
   const itemId = paper?.id;
   const effectiveProjectId = isProjectSpace(spaceId)
     ? spaceId
-    : paper?.projectId && isProjectSpace(String(paper.projectId))
-      ? String(paper.projectId)
+    : paper?.projectId && isProjectSpace(paper.projectId)
+      ? paper.projectId
       : undefined;
   const projParam = effectiveProjectId ? `projectId=${encodeURIComponent(effectiveProjectId)}` : '';
   const attParam = attachmentId ? `attachmentId=${encodeURIComponent(attachmentId)}` : '';

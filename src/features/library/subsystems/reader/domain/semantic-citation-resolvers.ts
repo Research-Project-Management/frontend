@@ -73,7 +73,7 @@ export interface SemanticLookupIndex {
 }
 
 export const AUTHOR_YEAR_CITATION_RE =
-  /\b([A-ZÀ-Ỹ][A-Za-zÀ-ỹ'\-]{1,24})(?:\s+(?:&|and)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ'\-]{1,24})|\s+et\s+al\.?)?(?:\s*,\s*|\s+)\(?((?:19|20)\d{2}[a-z]?)\b\)?/gu;
+  /\b([A-ZÀ-Ỹ][A-Za-zÀ-ỹ'-]{1,24})(?:\s+(?:&|and)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ'-]{1,24})|\s+et\s+al\.?)?(?:\s*,\s*|\s+)\(?((?:19|20)\d{2}[a-z]?)\b\)?/gu;
 
 export const BRACKET_CITATION_RE = /\[(\d{1,3}(?:\s*[,;–\-—]\s*\d{1,3})*)\]/g;
 export const FIGURE_CITATION_RE = /\b(?:Fig\.?|Figure)\s*(\d+[A-Za-z]?)\b/gi;
@@ -107,9 +107,9 @@ export function parseBracketCitationIndices(inner: string): number[] {
   for (const part of parts) {
     const trimmed = part.trim();
     const rangeMatch = trimmed.match(/^(\d{1,3})\s*[-–—]\s*(\d{1,3})$/);
-    if (rangeMatch) {
-      const start = parseInt(rangeMatch[1]!, 10);
-      const end = parseInt(rangeMatch[2]!, 10);
+    if (rangeMatch && rangeMatch[1] && rangeMatch[2]) {
+      const start = parseInt(rangeMatch[1], 10);
+      const end = parseInt(rangeMatch[2], 10);
       if (start >= 1 && end >= start && end - start <= 12) {
         for (let n = start; n <= end; n++) {
           if (!seen.has(n)) {
@@ -122,8 +122,8 @@ export function parseBracketCitationIndices(inner: string): number[] {
       continue;
     }
     const singleMatch = trimmed.match(/^(\d{1,3})$/);
-    if (singleMatch) {
-      const n = parseInt(singleMatch[1]!, 10);
+    if (singleMatch && singleMatch[1]) {
+      const n = parseInt(singleMatch[1], 10);
       if (n >= 1 && !seen.has(n)) {
         seen.add(n);
         result.push(n);
@@ -181,10 +181,10 @@ export function resolveAuthorYearMatch(
   match: RegExpExecArray,
   lookup: SemanticLookupIndex,
 ): SemanticOverlayEntry | null {
-  if (lookup.indexedReferences.length === 0) return null;
-  const surname = match[1]!.toLowerCase();
+  if (lookup.indexedReferences.length === 0 || !match[1] || !match[3]) return null;
+  const surname = match[1].toLowerCase();
   const coAuthorSurname = match[2]?.toLowerCase();
-  const yearToken = match[3]!.toLowerCase();
+  const yearToken = match[3].toLowerCase();
   const yearNum = parseInt(yearToken.slice(0, 4), 10);
   const yearStr = String(yearNum);
   const matchedCandidates = lookup.referencesByYear.get(yearNum) ?? lookup.indexedReferences;
@@ -195,7 +195,8 @@ export function resolveAuthorYearMatch(
       (item.lowerAuthors.some((a) => a.includes(surname)) ||
         (item.lowerCitation.includes(surname) && item.lowerCitation.includes(yearStr))),
   );
-  if (matchingEntries.length === 0) return null;
+  const firstMatch = matchingEntries[0];
+  if (!firstMatch) return null;
 
   const scoreEntry = (item: IndexedReferenceEntry): number => {
     let score = 0;
@@ -213,10 +214,11 @@ export function resolveAuthorYearMatch(
     return score;
   };
 
-  let foundEntry = matchingEntries[0]!;
+  let foundEntry = firstMatch;
   let bestScore = scoreEntry(foundEntry);
   for (let i = 1; i < matchingEntries.length; i += 1) {
-    const candidate = matchingEntries[i]!;
+    const candidate = matchingEntries[i];
+    if (!candidate) continue;
     const candidateScore = scoreEntry(candidate);
     if (candidateScore > bestScore) {
       foundEntry = candidate;
@@ -367,10 +369,18 @@ export function extractSlicedTextForLink(
 
     let i0 = Math.max(0, Math.min(len, Math.floor(f0 * len)));
     let i1 = Math.max(i0, Math.min(len, Math.ceil(f1 * len)));
-    while (i0 > 0 && /\S/.test(item.str[i0 - 1]!) && (i0 === len || /\S/.test(item.str[i0]!))) {
+    while (
+      i0 > 0 &&
+      /\S/.test(item.str.charAt(i0 - 1)) &&
+      (i0 === len || /\S/.test(item.str.charAt(i0)))
+    ) {
       i0 -= 1;
     }
-    while (i1 < len && /\S/.test(item.str[i1]!) && (i1 === 0 || /\S/.test(item.str[i1 - 1]!))) {
+    while (
+      i1 < len &&
+      /\S/.test(item.str.charAt(i1)) &&
+      (i1 === 0 || /\S/.test(item.str.charAt(i1 - 1)))
+    ) {
       i1 += 1;
     }
     if (!contextPrefix && i0 > 0) {
@@ -384,12 +394,15 @@ export function extractSlicedTextForLink(
 
   let joined = '';
   for (let i = 0; i < parts.length; i++) {
-    const cur = parts[i]!;
+    const cur = parts[i];
+    if (!cur) continue;
     if (i > 0) {
-      const prev = parts[i - 1]!;
-      const gap = cur.item.x1 - prev.item.x2;
-      if (gap > 0.002 && !joined.endsWith(' ') && !cur.str.startsWith(' ')) {
-        joined += ' ';
+      const prev = parts[i - 1];
+      if (prev) {
+        const gap = cur.item.x1 - prev.item.x2;
+        if (gap > 0.002 && !joined.endsWith(' ') && !cur.str.startsWith(' ')) {
+          joined += ' ';
+        }
       }
     }
     joined += cur.str;
@@ -411,20 +424,20 @@ export function resolveLinkText(
   if (!linkText) return null;
 
   const figMatch = FIGURE_LINK_RE.exec(linkText);
-  if (figMatch) {
-    const entry = resolveFigureByNumber(figMatch[1]!, lookup);
+  if (figMatch && figMatch[1]) {
+    const entry = resolveFigureByNumber(figMatch[1], lookup);
     if (entry) return { type: 'internal-link', kind: 'Figure', entries: [entry] };
   }
 
   const tblMatch = TABLE_LINK_RE.exec(linkText);
-  if (tblMatch) {
-    const entry = resolveTableByNumber(tblMatch[1]!, lookup);
+  if (tblMatch && tblMatch[1]) {
+    const entry = resolveTableByNumber(tblMatch[1], lookup);
     if (entry) return { type: 'internal-link', kind: 'Table', entries: [entry] };
   }
 
   const bracketMatch = BRACKET_LINK_RE.exec(linkText);
-  if (bracketMatch) {
-    const entries = resolveBracketEntries(bracketMatch[1]!, lookup);
+  if (bracketMatch && bracketMatch[1]) {
+    const entries = resolveBracketEntries(bracketMatch[1], lookup);
     if (entries.length > 0) return { type: 'citation', kind: 'Reference', entries };
   }
 
@@ -440,7 +453,7 @@ export function resolveLinkText(
       /\b(?:fig\.?|figure|table|tab\.?|sec\.?|section|eq\.?|equation|alg\.?|algorithm|chapter|pp?\.|§)\s*$/i.test(
         contextPrefix,
       );
-    const hasCitationDelimiter = /[\[;,–\-—]\s*$/.test(contextPrefix) || contextPrefix === '';
+    const hasCitationDelimiter = /[[;,–\-—]\s*$/.test(contextPrefix) || contextPrefix === '';
     if (!hasNonCitationLabel && hasCitationDelimiter && num >= 1 && num <= 999) {
       const found = lookup.referencesByNumber.get(num) ?? lookup.indexedReferences[num - 1];
       if (found) {

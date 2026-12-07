@@ -339,10 +339,16 @@ export function InspectorHeader({
   const isRetracted = isItemRetracted(item);
   const { title: retractionTitle } = getRetractionInfo(item);
 
-  useEffect(() => {
+  const titleSyncKey = `${item.id}::${item.itemType ?? ''}::${displayTitle}`;
+  const [prevTitleSyncKey, setPrevTitleSyncKey] = useState(titleSyncKey);
+  if (prevTitleSyncKey !== titleSyncKey) {
+    setPrevTitleSyncKey(titleSyncKey);
     setTitleDraft(displayTitle);
+  }
+
+  useEffect(() => {
     focusedItemIdRef.current = item.id;
-  }, [item.id, item.itemType, displayTitle]);
+  }, [item.id]);
 
   const handleCommitTitle = () => {
     if (!effectiveCanEdit) return;
@@ -389,11 +395,11 @@ export function InspectorHeader({
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   handleCommitTitle();
-                  (e.target as HTMLInputElement).blur();
+                  e.currentTarget.blur();
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
                   setTitleDraft(displayTitle);
-                  (e.target as HTMLInputElement).blur();
+                  e.currentTarget.blur();
                 }
               }}
               className={cn(

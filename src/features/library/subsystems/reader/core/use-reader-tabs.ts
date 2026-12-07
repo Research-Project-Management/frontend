@@ -12,6 +12,7 @@ import {
 import { itemKeys, normalizeSpaceId } from '@/features/library/sdk/query-keys';
 import { patchItemAcrossScopeCaches } from '@/features/library/sdk/queries/cache-patcher.queries';
 import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
+import { getNumberField, isRecord } from '@/features/library/domain/type-guards';
 import type {
   AnnotationRect,
   ReaderDocument,
@@ -25,8 +26,8 @@ import {
 export { useReaderKeyboardShortcuts, useReaderTabPresentation };
 
 function parseScrollPositionObject(scrollPosition: unknown): Record<string, unknown> {
-  if (scrollPosition && typeof scrollPosition === 'object' && !Array.isArray(scrollPosition)) {
-    return { ...(scrollPosition as Record<string, unknown>) };
+  if (isRecord(scrollPosition)) {
+    return { ...scrollPosition };
   }
   return {};
 }
@@ -81,7 +82,9 @@ export function useReadingProgress({
 
   useEffect(() => {
     const restorationKey = paper?.id ? `${paper.id}:${effectiveAttachmentId || ''}` : null;
-    if (!paper?.id || !restorationKey || restoredPaperIdRef.current === restorationKey) return;
+    if (!paper?.id || !restorationKey || restoredPaperIdRef.current === restorationKey) {
+      return undefined;
+    }
     const paperId = paper.id;
     const isSwitchingSecondaryAttachment =
       restoredPaperIdRef.current !== null &&
@@ -130,7 +133,7 @@ export function useReadingProgress({
 
     const embeddedState = paper.readingState;
     const embeddedCurrentPage =
-      embeddedState?.currentPage ?? (paper as { currentPage?: number }).currentPage;
+      embeddedState?.currentPage ?? getNumberField(paper, 'currentPage');
 
     if (embeddedState !== undefined || embeddedCurrentPage !== undefined) {
       applyHydratedState(embeddedCurrentPage, embeddedState?.scrollPosition);
@@ -164,10 +167,10 @@ export function useReadingProgress({
   }, [paper, effectiveAttachmentId, effectiveSpaceId, queryClient, setTargetPage, setVisiblePage, hasExplicitDeepLink]);
 
   useEffect(() => {
-    if (!paper?.id || visiblePage < 1 || !isInitialStateLoadedRef.current) return;
+    if (!paper?.id || visiblePage < 1 || !isInitialStateLoadedRef.current) return undefined;
     if (lastSavedPageRef.current === visiblePage) {
       pendingPageUpdateRef.current = null;
-      return;
+      return undefined;
     }
 
     const paperId = paper.id;
@@ -348,8 +351,8 @@ export function useReaderTabHistory({
   );
 
   const handleNavigateBack = useCallback(() => {
-    if (pageHistory.length === 0) return;
-    const prevPage = pageHistory[pageHistory.length - 1]!;
+    const prevPage = pageHistory[pageHistory.length - 1];
+    if (prevPage === undefined) return;
     setTabHistoryByTabId((prev) => {
       const current = prev[tabKey] ?? { pageHistory: [], forwardHistory: [] };
       return {
@@ -367,8 +370,8 @@ export function useReaderTabHistory({
   }, [pageHistory, visiblePage, onNavigateToPage, tabKey]);
 
   const handleNavigateForward = useCallback(() => {
-    if (forwardHistory.length === 0) return;
-    const nextPage = forwardHistory[forwardHistory.length - 1]!;
+    const nextPage = forwardHistory[forwardHistory.length - 1];
+    if (nextPage === undefined) return;
     setTabHistoryByTabId((prev) => {
       const current = prev[tabKey] ?? { pageHistory: [], forwardHistory: [] };
       return {

@@ -51,7 +51,10 @@ export function CslStyleSearchModal({
     [currentStyleId],
   );
 
-  useEffect(() => {
+  const openSyncKey = `${String(open)}::${normalizedCurrentId}`;
+  const [prevOpenSyncKey, setPrevOpenSyncKey] = useState(openSyncKey);
+  if (prevOpenSyncKey !== openSyncKey) {
+    setPrevOpenSyncKey(openSyncKey);
     if (open) {
       if (normalizedCurrentId) {
         setSelectedStyle({
@@ -61,8 +64,11 @@ export function CslStyleSearchModal({
       } else {
         setSelectedStyle(null);
       }
+    } else {
+      setSearchQuery('');
+      setDebouncedQuery('');
     }
-  }, [open, normalizedCurrentId]);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -70,13 +76,6 @@ export function CslStyleSearchModal({
     }, 250);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (!open) {
-      setSearchQuery('');
-      setDebouncedQuery('');
-    }
-  }, [open]);
 
   const { data: searchData, isLoading } = useSearchCslStyles(debouncedQuery, 50, {
     enabled: open,

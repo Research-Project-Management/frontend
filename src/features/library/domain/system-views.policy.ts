@@ -6,6 +6,7 @@ import type {
   Item,
   OpenAccessLicenseBadge,
 } from '@/features/library/types/core.types';
+import { isRecord, asRecord, getStringField, toStringArray } from './type-guards';
 
 export type { OpenAccessLicenseBadge };
 
@@ -35,41 +36,18 @@ interface RetractionInfo {
   date?: string;
 }
 
-type RetractableLike = {
-  isRetracted?: boolean | null;
-  retractionStatus?: string | null;
-  retractionNature?: string | null;
-  retractionDetails?: unknown;
-  retraction?: unknown;
-  metadata?: unknown;
-  retractionReason?: string | null;
-  retractionReasons?: string[] | null;
-  retractionDate?: string | null;
-  retractionNoticeDoi?: string | null;
-  noticeUrl?: string | null;
-  doi?: string | null;
-};
-
 export function isItemRetracted(item: unknown): boolean {
-  if (!item || typeof item !== 'object') return false;
-  const i = item as RetractableLike;
-  const meta =
-    i.metadata && typeof i.metadata === 'object'
-      ? (i.metadata as Record<string, unknown>)
-      : null;
-  const retObj =
-    i.retraction && typeof i.retraction === 'object'
-      ? (i.retraction as Record<string, unknown>)
-      : null;
-  const rawObj = item as Record<string, unknown>;
-  return Boolean(
-    i.isRetracted ||
-      rawObj.is_retracted === true ||
-      i.retractionStatus === 'retracted' ||
-      meta?.isRetracted === true ||
-      meta?.is_retracted === true ||
-      meta?.retractionStatus === 'retracted' ||
-      retObj?.isRetracted === true,
+  if (!isRecord(item)) return false;
+  const meta = asRecord(item.metadata);
+  const retObj = asRecord(item.retraction);
+  return (
+    item.isRetracted === true ||
+    item.is_retracted === true ||
+    item.retractionStatus === 'retracted' ||
+    meta?.isRetracted === true ||
+    meta?.is_retracted === true ||
+    meta?.retractionStatus === 'retracted' ||
+    retObj?.isRetracted === true
   );
 }
 
@@ -123,22 +101,12 @@ function getRetractionTitle(nature?: string): string {
 
 /** Normalised retraction details (reason, reasons, notice link, noticeDoi, date) for display. */
 export function getRetractionInfo(item: unknown): RetractionInfo {
-  if (!item || typeof item !== 'object') {
+  if (!isRecord(item)) {
     return { title: 'This item has been retracted' };
   }
-  const i = item as RetractableLike;
-  const d =
-    i.retractionDetails && typeof i.retractionDetails === 'object'
-      ? (i.retractionDetails as Record<string, unknown>)
-      : {};
-  const r =
-    i.retraction && typeof i.retraction === 'object'
-      ? (i.retraction as Record<string, unknown>)
-      : {};
-  const m =
-    i.metadata && typeof i.metadata === 'object'
-      ? (i.metadata as Record<string, unknown>)
-      : {};
+  const d = asRecord(item.retractionDetails) ?? {};
+  const r = asRecord(item.retraction) ?? {};
+  const m = asRecord(item.metadata) ?? {};
 
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
   const strArr = (v: unknown): string[] | undefined => {
@@ -151,7 +119,7 @@ export function getRetractionInfo(item: unknown): RetractionInfo {
     str(d.nature) ??
     str(r.nature) ??
     str(m.retractionNature) ??
-    str(i.retractionNature);
+    str(item.retractionNature);
 
   const reasons =
     strArr(d.reasons) ??
@@ -159,13 +127,13 @@ export function getRetractionInfo(item: unknown): RetractionInfo {
     strArr(r.reasons) ??
     strArr(r.retractionReasons) ??
     strArr(m.retractionReasons) ??
-    strArr(i.retractionReasons);
+    strArr(item.retractionReasons);
 
   const rawReason =
     str(d.reason) ??
     str(r.reason) ??
     str(m.retractionReason) ??
-    str(i.retractionReason) ??
+    str(item.retractionReason) ??
     (reasons && reasons.length > 0 ? reasons.join('; ') : undefined);
 
   const noticeDoi =
@@ -174,15 +142,16 @@ export function getRetractionInfo(item: unknown): RetractionInfo {
     str(r.noticeDoi) ??
     str(r.retractionNoticeDoi) ??
     str(m.retractionNoticeDoi) ??
-    str(i.retractionNoticeDoi);
+    str(item.retractionNoticeDoi);
 
+  const itemDoi = str(item.doi);
   const rawNoticeUrl =
     str(d.noticeUrl) ??
     str(r.noticeUrl) ??
     str(m.noticeUrl) ??
-    str(i.noticeUrl) ??
+    str(item.noticeUrl) ??
     (noticeDoi ? `https://doi.org/${noticeDoi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')}` : undefined) ??
-    (i.doi ? `https://doi.org/${i.doi}` : undefined);
+    (itemDoi ? `https://doi.org/${itemDoi}` : undefined);
   const noticeUrl = safeHttpUrl(rawNoticeUrl);
 
   const date =
@@ -191,7 +160,7 @@ export function getRetractionInfo(item: unknown): RetractionInfo {
     str(r.date) ??
     str(r.retractionDate) ??
     str(m.retractionDate) ??
-    str(i.retractionDate);
+    str(item.retractionDate);
 
   return {
     nature,
@@ -263,14 +232,8 @@ const KNOWN_LICENSES: Record<string, { label: string; isOpenAccess: boolean; url
 export function resolveOpenAccessLicenseBadge(
   item: Record<string, unknown>,
 ): OpenAccessLicenseBadge | null {
-  const extra =
-    item.extraFields && typeof item.extraFields === 'object'
-      ? (item.extraFields as Record<string, unknown>)
-      : {};
-  const meta =
-    item.metadata && typeof item.metadata === 'object'
-      ? (item.metadata as Record<string, unknown>)
-      : {};
+  const extra = asRecord(item.extraFields) ?? {};
+  const meta = asRecord(item.metadata) ?? {};
 
   const rawLicense =
     item.license ??
@@ -308,32 +271,26 @@ export function resolveOpenAccessLicenseBadge(
 }
 
 function isItemTrashed(item: Record<string, unknown>): boolean {
-  return Boolean(
+  return (
     item.isTrashed === true ||
-      item.trashed === true ||
-      (typeof item.deletedAt === 'string' && item.deletedAt.trim().length > 0),
+    item.trashed === true ||
+    (typeof item.deletedAt === 'string' && item.deletedAt.trim().length > 0)
   );
 }
 
 export function isItemInMyPublications(item: Record<string, unknown>): boolean {
-  const extra =
-    item.extraFields && typeof item.extraFields === 'object'
-      ? (item.extraFields as Record<string, unknown>)
-      : {};
-  const meta =
-    item.metadata && typeof item.metadata === 'object'
-      ? (item.metadata as Record<string, unknown>)
-      : {};
-  return Boolean(
+  const extra = asRecord(item.extraFields) ?? {};
+  const meta = asRecord(item.metadata) ?? {};
+  return (
     item.isMyPublication === true ||
-      item.isInMyPublications === true ||
-      item.inPublications === true ||
-      extra.isMyPublication === true ||
-      extra.isInMyPublications === true ||
-      extra.inPublications === true ||
-      meta.isMyPublication === true ||
-      meta.isInMyPublications === true ||
-      meta.inPublications === true,
+    item.isInMyPublications === true ||
+    item.inPublications === true ||
+    extra.isMyPublication === true ||
+    extra.isInMyPublications === true ||
+    extra.inPublications === true ||
+    meta.isMyPublication === true ||
+    meta.isInMyPublications === true ||
+    meta.inPublications === true
   );
 }
 
@@ -363,12 +320,11 @@ function doesItemHavePdf(item: Record<string, unknown>): boolean {
   if (typeof item.openAccessPdfUrl === 'string' && item.openAccessPdfUrl.trim().length > 0) return true;
   if (Array.isArray(item.attachments)) {
     return item.attachments.some((att) => {
-      if (!att || typeof att !== 'object') return false;
-      const a = att as Record<string, unknown>;
+      if (!isRecord(att)) return false;
       return (
-        a.attachmentType === 'primary_pdf' ||
-        a.mimeType === 'application/pdf' ||
-        (typeof a.filename === 'string' && a.filename.toLowerCase().endsWith('.pdf'))
+        att.attachmentType === 'primary_pdf' ||
+        att.mimeType === 'application/pdf' ||
+        (typeof att.filename === 'string' && att.filename.toLowerCase().endsWith('.pdf'))
       );
     });
   }
@@ -468,8 +424,8 @@ export function doesItemMatchQueryFilter(
   const collectionId = typeof params.collectionId === 'string' ? params.collectionId : undefined;
   if (collectionId) {
     const colIds = Array.isArray(item.collectionIds) ? item.collectionIds : [];
-    const singleColId = (item as { collectionId?: string }).collectionId;
-    const expandedIds = Array.isArray(params.collectionIds) ? (params.collectionIds as string[]) : null;
+    const singleColId = getStringField(rec, 'collectionId');
+    const expandedIds = Array.isArray(params.collectionIds) ? toStringArray(params.collectionIds) : null;
     if (expandedIds && expandedIds.length > 0) {
       if (!colIds.some((c) => expandedIds.includes(c)) && (!singleColId || !expandedIds.includes(singleColId))) return false;
     } else if (params.includeSubcollections === false) {
@@ -492,7 +448,7 @@ export function doesItemMatchQueryFilter(
 
   if (typeof params.itemType === 'string' && params.itemType.trim()) {
     const targetType = params.itemType.trim();
-    const currentType = (item.itemType || (rec.type as string | undefined) || '').trim();
+    const currentType = (item.itemType || getStringField(rec, 'type') || '').trim();
     if (currentType && currentType !== targetType) return false;
   }
 
@@ -552,7 +508,7 @@ export function hasMembershipFieldsChanged(
   if (!oldItem) {
     return (
       nextCols.length > 0 ||
-      Boolean((updatedItem as { collectionId?: string }).collectionId) ||
+      Boolean(getStringField(nextRec, 'collectionId')) ||
       isItemStarred(nextRec) ||
       isItemTrashed(nextRec) ||
       isItemInMyPublications(nextRec) ||

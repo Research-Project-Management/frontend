@@ -15,6 +15,7 @@ import {
   type FieldOptionValue,
 } from '@/features/library/subsystems/curation/domain/diff';
 import type { Item } from '@/features/library/types/core.types';
+import { getStringField } from '@/features/library/domain/type-guards';
 import {
   useLibraryCommandStore,
   createMergeDuplicatesCommand,
@@ -267,7 +268,7 @@ export function useDuplicateMergeState(
 
   useEffect(() => {
     if (items.length > 0 && !items.some((i) => i.id === selectedMasterId)) {
-      const nextMasterId = recommendedMasterId || items[0]!.id;
+      const nextMasterId = recommendedMasterId || items[0].id;
       updateGroupDraft(
         setKey,
         (prev) => ({
@@ -305,10 +306,10 @@ export function useDuplicateMergeState(
 
   const effectiveItemType = useMemo(
     () =>
-      (fieldOverrides.itemType as string | undefined) ||
+      getStringField(fieldOverrides, 'itemType') ||
       masterPaper?.itemType ||
       'journalArticle',
-    [fieldOverrides.itemType, masterPaper?.itemType],
+    [fieldOverrides, masterPaper?.itemType],
   );
 
   const explicitMergeOverrides = useMemo(

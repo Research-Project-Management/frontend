@@ -13,7 +13,11 @@ import {
 import { createUpdateItemMetadataCommand } from "@/features/library/core/manager/command.manager";
 import { useLibraryProjectContext } from "@/features/library/core/adapters/project-context.adapter";
 import { useSpaceStore } from "@/features/library/core/adapters/space.adapter";
-import { resolveProjectRole } from "@/features/library/ui/sidebar/ProjectLibrariesSection";
+import {
+  asRecord,
+  getRecordField,
+  getStringField,
+} from "@/features/library/core/view-models/library.view-model";
 import {
   getCollectionAncestorPath,
   useItemCollectionsManager,
@@ -122,9 +126,10 @@ function CollectionPickerContent({
         name: trimmed,
         parentId: null,
       });
+      const resRec = asRecord(res);
       const createdId =
-        (res as { collection?: { id: string }; id?: string })?.collection?.id ||
-        (res as { id?: string })?.id;
+        getStringField(getRecordField(resRec, "collection"), "id") ||
+        getStringField(resRec, "id");
       if (createdId) {
         const prevIds = Array.from(assignedCollectionIdsSet);
         const nextIds = [...prevIds, createdId];
@@ -225,12 +230,12 @@ function CollectionPickerContent({
             return (
               <div
                 key={col.id}
-                onClick={() => handleToggleCollection(col.id)}
+                onClick={() => void handleToggleCollection(col.id)}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted cursor-pointer transition-colors text-12 select-none group"
               >
                 <Checkbox
                   checked={isAssigned}
-                  onCheckedChange={() => handleToggleCollection(col.id)}
+                  onCheckedChange={() => void handleToggleCollection(col.id)}
                   onClick={(e) => e.stopPropagation()}
                   className="size-3.5 rounded-xs border-border shrink-0 cursor-pointer"
                 />
@@ -276,7 +281,7 @@ function CollectionPickerContent({
           <button
             type="button"
             disabled={isCreatingQuick}
-            onClick={handleQuickCreateAndAssign}
+            onClick={() => void handleQuickCreateAndAssign()}
             className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-muted/60 hover:bg-muted text-foreground text-12 cursor-pointer transition-colors"
           >
             {isCreatingQuick ? (
@@ -377,7 +382,7 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
     createCollection,
     handleToggleCollection: handleRemoveFromCollection,
   } = manager;
-  const { projects = [], currentUserId } = useLibraryProjectContext();
+  const { projects } = useLibraryProjectContext();
 
   // Resolve active library root name and icon (My Library vs Project Library)
   const isProject = Boolean(
@@ -530,7 +535,7 @@ export default function CollectionsSection(props: CollectionsSectionProps) {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleRemoveFromCollection(col.id);
+                      void handleRemoveFromCollection(col.id);
                     }}
                     className="invisible group-hover:visible group-focus-within:visible focus-visible:visible max-md:visible size-5 flex items-center justify-center rounded hover:bg-muted text-foreground cursor-pointer shrink-0 transition-colors"
                     aria-label={`Remove from collection ${col.name}, item will remain in library`}

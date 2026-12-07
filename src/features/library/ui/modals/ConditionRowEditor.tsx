@@ -53,6 +53,10 @@ interface ConditionFieldSelectProps {
   ariaLabel?: string;
 }
 
+function isSavedSearchOperatorValue(val: string, operators: readonly { value: SavedSearchOperator }[]): val is SavedSearchOperator {
+  return operators.some((op) => op.value === val);
+}
+
 function ConditionFieldSelect({
   value,
   onChange,
@@ -61,6 +65,13 @@ function ConditionFieldSelect({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const handlePopoverOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setSearch("");
+    }
+  };
 
   const activeConfig = getFieldConfig(value);
 
@@ -85,18 +96,17 @@ function ConditionFieldSelect({
   }, [search]);
 
   useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-      return () => clearTimeout(t);
-    } else {
-      setSearch("");
-    }
+    if (!open) return undefined;
+    const t = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+    return () => {
+      clearTimeout(t);
+    };
   }, [open]);
 
   return (
-    <Popover modal={true} open={open} onOpenChange={setOpen}>
+    <Popover modal={true} open={open} onOpenChange={handlePopoverOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -262,9 +272,11 @@ export function ConditionRowEditor({
         <Select
           key={`${cond.id}-${cond.field}`}
           value={cond.operator}
-          onValueChange={(val) =>
-            onOperatorChange(cond.id, val as SavedSearchOperator)
-          }
+          onValueChange={(val) => {
+            if (isSavedSearchOperatorValue(val, activeConfig.operators)) {
+              onOperatorChange(cond.id, val);
+            }
+          }}
         >
           <SelectTrigger
             size="sm"

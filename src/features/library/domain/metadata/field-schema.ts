@@ -5,6 +5,7 @@ import type {
 import { ALL_SCHEMA_FIELD_KEYS } from '@/features/library/domain/metadata/item-type-mappings';
 import { normalizeCanonicalItemType, registerSchemaRegistryUpdateListener, type SchemaFieldDefinition } from '@/features/library/domain/metadata/item-type-registry';
 import { cleanDoi } from '../identifiers';
+import { isRecord, asRecord, getStringField, toSafeString } from '../type-guards';
 import { isValidValue, cleanValue, parseItemExtraField, stripOrUpdateExtraKeyLine } from './mapper';
 import { FIRST_CLASS_ITEM_COLUMNS, CANONICAL_FIELD_ALIASES, buildDerivedFieldMappings, getDirectExtraAliases, parseValidYear } from './extra-rules';
 import {
@@ -96,7 +97,7 @@ function pickFirst(
     : "";
   const rawConferenceName =
     fieldKeyLower === "proceedingstitle" && canonicalItemType === "conferencepaper"
-      ? String(p.conferenceName || ef.conferenceName || "").trim().toLowerCase()
+      ? toSafeString(p.conferenceName || ef.conferenceName || "").trim().toLowerCase()
       : "";
 
   for (const [src, k] of entries) {
@@ -149,9 +150,9 @@ export function prepareInspectorFieldContext(
     const cached = PREPARED_ITEM_CONTEXT_CACHE.get(item);
     if (cached) return cached;
   }
-  const p = item as Record<string, unknown>;
+  const p: Record<string, unknown> = isRecord(item) ? item : {};
   const parsedExtraMap = preParsedExtraMap ?? parseItemExtraField(item.extra);
-  const rawEf = (item.extraFields as Record<string, unknown>) || {};
+  const rawEf = asRecord(item.extraFields) ?? {};
   const ef: Record<string, unknown> =
     Object.keys(parsedExtraMap).length > 0 ? { ...parsedExtraMap, ...rawEf } : { ...rawEf };
 
@@ -167,7 +168,7 @@ export function prepareInspectorFieldContext(
   const isDoiCleared = item.doi === "" && (rawEf.doi === null || rawEf.DOI === null);
   const fallbackDoi = isDoiCleared
     ? ""
-    : item.doi || (p.DOI as string | undefined) || (typeof ef.doi === "string" ? ef.doi : undefined);
+    : item.doi || getStringField(p, "DOI") || (typeof ef.doi === "string" ? ef.doi : undefined);
   const displayDoi = preCleanedDoi !== undefined ? preCleanedDoi : cleanDoi(fallbackDoi);
   const ctx: PreparedInspectorFieldContext = { p, ef, displayDoi };
   if (canUseWeakCache) {
@@ -243,7 +244,7 @@ export function resolveInspectorFieldValue(
     p[fieldKey] ??
       ef[fieldKey] ??
       ef[keyLower] ??
-      (p.customFields as Record<string, unknown> | undefined)?.[fieldKey],
+      asRecord(p.customFields)?.[fieldKey],
   );
   if (directOrCustom) return directOrCustom;
 
@@ -271,13 +272,12 @@ export function buildInspectorFieldPatch(
   const item: Partial<Item> & Record<string, unknown> =
     typeof itemOrType === "string"
       ? { ...(maybeItem || {}), itemType: itemOrType }
-      : ((itemOrType || {}) as Partial<Item> & Record<string, unknown>);
+      : { ...(itemOrType || {}) };
   const key =
     typeof fieldDefOrKey === "string" ? fieldDefOrKey : fieldDefOrKey.field;
   const keyLower = key.toLowerCase();
   const isClearing = !val.trim();
-  const currentExtraFields =
-    (item.extraFields as Record<string, unknown> | undefined) || {};
+  const currentExtraFields = asRecord(item.extraFields) ?? {};
 
   let patch: Partial<Item> & Record<string, unknown> = {};
   const descriptor = INSPECTOR_FIELD_DESCRIPTORS[keyLower];
@@ -335,9 +335,10 @@ export function buildInspectorFieldPatch(
 
   const directAliases = getDirectExtraAliases(key);
   if (directAliases.length > 0 || patch.extraFields) {
+    const patchEf = asRecord(patch.extraFields) ?? {};
     const nextEf: Record<string, unknown> = {
       ...currentExtraFields,
-      ...((patch.extraFields as Record<string, unknown> | undefined) || {}),
+      ...patchEf,
     };
     const collapsedKey = keyLower.replace(/[\s_-]+/g, "");
     const effectiveValForEf =
@@ -361,7 +362,7 @@ export function buildInspectorFieldPatch(
     for (const existingKey of Object.keys(currentExtraFields)) {
       if (
         existingKey.toLowerCase().replace(/[\s_-]+/g, "") === collapsedKey &&
-        !(existingKey in ((patch.extraFields as Record<string, unknown> | undefined) || {}))
+        !(existingKey in patchEf)
       ) {
         nextEf[existingKey] = effectiveValForEf;
         aliasMutated = true;
@@ -390,8 +391,8 @@ export function buildInspectorFieldPatch(
     patch.extra = updatedExtraText;
   }
 
-  if (isClearing && item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)) {
-    const currentMeta = item.metadata as Record<string, unknown>;
+  const currentMeta = asRecord(item.metadata);
+  if (isClearing && currentMeta) {
     const clearedMetaTombstones: Record<string, unknown> = {};
     const keysToClear = new Set<string>([
       key,
@@ -418,11 +419,11 @@ export function buildInspectorFieldPatch(
   return patch;
 }
 
-export function cloneSnapshotValue<T>(val: T): T {
+export function cloneSnapshotValue(val: unknown): unknown {
   if (Array.isArray(val)) {
-    return val.map((item) => (item && typeof item === 'object' ? { ...(item as Record<string, unknown>) } : item)) as unknown as T;
+    return val.map((item: unknown) => (isRecord(item) ? { ...item } : item));
   }
-  if (Boolean(val) && typeof val === 'object') return { ...(val as Record<string, unknown>) } as unknown as T;
+  if (isRecord(val)) return { ...val };
   return val;
 }
 
@@ -454,10 +455,7 @@ const MULTI_KEY_SIBLING_FALLBACKS: Record<string, readonly string[]> = {
 
 function resolvePreviousScalarValue(itemRecord: Record<string, unknown>, key: string): unknown {
   if (itemRecord[key] !== undefined) return itemRecord[key];
-  const currentEf =
-    itemRecord.extraFields && typeof itemRecord.extraFields === 'object' && !Array.isArray(itemRecord.extraFields)
-      ? (itemRecord.extraFields as Record<string, unknown>)
-      : undefined;
+  const currentEf = asRecord(itemRecord.extraFields) ?? undefined;
   const siblingCandidates = MULTI_KEY_SIBLING_FALLBACKS[key] ?? CANONICAL_FIELD_ALIASES[key];
   if (siblingCandidates) {
     for (const sibling of siblingCandidates) {
@@ -469,21 +467,18 @@ function resolvePreviousScalarValue(itemRecord: Record<string, unknown>, key: st
 }
 
 export function buildInverseMetadataPatch(currentItem: Item, forwardPatch: Partial<Item>): Partial<Item> {
-  const itemRecord = currentItem as Record<string, unknown>;
-  const patchRecord = forwardPatch as Record<string, unknown>;
-  const inverse: Record<string, unknown> = {};
+  const itemRecord: Record<string, unknown> = currentItem;
+  const patchRecord: Record<string, unknown> = forwardPatch;
+  const inverse: Partial<Item> & Record<string, unknown> = {};
 
   for (const key of Object.keys(patchRecord)) {
     if (TRANSIENT_PATCH_KEYS.has(key)) continue;
     if (key === 'extraFields' || key === 'metadata') {
-      const forwardNested = patchRecord[key];
-      if (forwardNested && typeof forwardNested === 'object' && !Array.isArray(forwardNested)) {
-        const currentNested =
-          itemRecord[key] && typeof itemRecord[key] === 'object' && !Array.isArray(itemRecord[key])
-            ? (itemRecord[key] as Record<string, unknown>)
-            : {};
+      const forwardNested = asRecord(patchRecord[key]);
+      if (forwardNested) {
+        const currentNested = asRecord(itemRecord[key]) ?? {};
         const inverseNested: Record<string, unknown> = { ...currentNested };
-        for (const subKey of Object.keys(forwardNested as Record<string, unknown>)) {
+        for (const subKey of Object.keys(forwardNested)) {
           inverseNested[subKey] =
             subKey in currentNested && currentNested[subKey] !== undefined ? cloneSnapshotValue(currentNested[subKey]) : null;
         }
@@ -494,7 +489,7 @@ export function buildInverseMetadataPatch(currentItem: Item, forwardPatch: Parti
     const prevVal = resolvePreviousScalarValue(itemRecord, key);
     inverse[key] = prevVal === undefined ? null : cloneSnapshotValue(prevVal);
   }
-  return inverse as Partial<Item>;
+  return inverse;
 }
 
 const BASE_PRE_CONVERSION_SCALAR_KEYS = [
@@ -510,8 +505,8 @@ export const PRE_CONVERSION_BIBLIOGRAPHIC_SCALAR_KEYS: readonly string[] = Array
 );
 
 export function buildPreConversionSnapshot(sourceItem: Partial<Item>): Partial<Item> {
-  const srcRecord = sourceItem as Record<string, unknown>;
-  const snap: Record<string, unknown> = {};
+  const srcRecord: Record<string, unknown> = sourceItem;
+  const snap: Partial<Item> & Record<string, unknown> = {};
   if (typeof sourceItem.id === 'string' && sourceItem.id) snap.id = sourceItem.id;
 
   const allKeysToSnapshot = new Set<string>([...PRE_CONVERSION_BIBLIOGRAPHIC_SCALAR_KEYS, ...ALL_SCHEMA_PROMOTE_KEYS]);
@@ -525,11 +520,12 @@ export function buildPreConversionSnapshot(sourceItem: Partial<Item>): Partial<I
     }
   }
   snap.extra = typeof sourceItem.extra === 'string' ? sourceItem.extra : '';
-  if (sourceItem.extraFields && typeof sourceItem.extraFields === 'object') {
-    snap.extraFields = { ...(sourceItem.extraFields as Record<string, unknown>) };
+  const srcEf = asRecord(sourceItem.extraFields);
+  if (srcEf) {
+    snap.extraFields = { ...srcEf };
   }
   if (Array.isArray(sourceItem.creators)) snap.creators = sourceItem.creators.map((c) => ({ ...c }));
   if (Array.isArray(sourceItem.contributors)) snap.contributors = sourceItem.contributors.map((c) => ({ ...c }));
   if (Array.isArray(sourceItem.authors)) snap.authors = [...sourceItem.authors];
-  return snap as Partial<Item>;
+  return snap;
 }

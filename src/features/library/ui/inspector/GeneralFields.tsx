@@ -450,12 +450,14 @@ function InlineTextarea({
   }, []);
 
   useEffect(() => {
-    adjustHeight();
+    if (draft !== undefined) {
+      adjustHeight();
+    }
   }, [draft, adjustHeight]);
 
   useEffect(() => {
     const el = textareaRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
@@ -520,13 +522,13 @@ function InlineTextarea({
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          (e.target as HTMLTextAreaElement).blur();
+          e.currentTarget.blur();
         } else if (e.key === 'Escape') {
           e.preventDefault();
           skipBlurCommitRef.current = true;
           draftRef.current = value;
           setDraft(value);
-          (e.target as HTMLTextAreaElement).blur();
+          e.currentTarget.blur();
         }
       }}
       className={cn(

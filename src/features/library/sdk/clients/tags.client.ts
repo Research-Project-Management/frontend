@@ -5,6 +5,17 @@ function getTagsUrl(spaceId?: string, suffix = ''): string {
   return resolveLibraryUrl('catalog', '/tags', spaceId, suffix);
 }
 
+type TagEnvelope = TagWithCount | { tag: TagWithCount } | { data: TagWithCount };
+
+function unwrapTagResponse(raw: TagEnvelope): TagWithCount {
+  if (raw && typeof raw === 'object') {
+    if ('tag' in raw && raw.tag) return raw.tag;
+    if ('data' in raw && raw.data) return raw.data;
+    if ('id' in raw) return raw;
+  }
+  return { id: '', name: '', color: '#3b82f6', type: 'manual', itemCount: 0 };
+}
+
 
 export const TagsService = {
   list: async (spaceId?: string): Promise<TagWithCount[]> => {
@@ -26,9 +37,7 @@ export const TagsService = {
     type: string = 'manual',
     shortcut?: number | null,
   ): Promise<TagWithCount> => {
-    const raw = await libraryClient.post<
-      TagWithCount | { data?: TagWithCount; tag?: TagWithCount }
-    >(
+    const raw = await libraryClient.post<TagEnvelope>(
       getTagsUrl(spaceId),
       {
         name,
@@ -38,11 +47,7 @@ export const TagsService = {
         ...(isProjectSpace(spaceId) ? { spaceId: spaceId } : {}),
       },
     );
-    if (raw && typeof raw === 'object') {
-      if ('tag' in raw && raw.tag) return raw.tag;
-      if ('data' in raw && raw.data) return raw.data;
-    }
-    return raw as TagWithCount;
+    return unwrapTagResponse(raw);
   },
 
   update: async (
@@ -50,17 +55,11 @@ export const TagsService = {
     tagId: string,
     data: { name?: string; color?: string; type?: string; shortcut?: number | null },
   ): Promise<TagWithCount> => {
-    const raw = await libraryClient.patch<
-      TagWithCount | { data?: TagWithCount; tag?: TagWithCount }
-    >(
+    const raw = await libraryClient.patch<TagEnvelope>(
       getTagsUrl(spaceId, encodeURIComponent(tagId)),
       data,
     );
-    if (raw && typeof raw === 'object') {
-      if ('tag' in raw && raw.tag) return raw.tag;
-      if ('data' in raw && raw.data) return raw.data;
-    }
-    return raw as TagWithCount;
+    return unwrapTagResponse(raw);
   },
 
   delete: async (spaceId: string | undefined, tagId: string): Promise<void> => {

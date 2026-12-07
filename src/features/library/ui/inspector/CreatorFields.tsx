@@ -77,9 +77,6 @@ export function CreatorFields({
   );
 
   const itemId = item?.id;
-  const itemCreators = item?.creators;
-  const itemContributors = item?.contributors;
-  const itemAuthors = item?.authors;
   const lastSyncedItemIdRef = useRef<string | undefined>(itemId);
 
   useEffect(() => {
@@ -96,17 +93,18 @@ export function CreatorFields({
         );
       }
     }
-  }, [item, itemId, itemCreators, itemContributors, itemAuthors]);
+  }, [item, itemId]);
 
   useEffect(() => {
     if (
       focusAuthorIndex !== null &&
+      focusAuthorIndex < localCreators.length &&
       authorInputRefs.current[focusAuthorIndex]
     ) {
       authorInputRefs.current[focusAuthorIndex]?.focus();
       setFocusAuthorIndex(null);
     }
-  }, [focusAuthorIndex, localCreators]);
+  }, [focusAuthorIndex, localCreators.length]);
 
   /** Helper to determine if a creator entry belongs to authors (which can collapse) */
   const isAuthorRole = useCallback(
@@ -326,7 +324,7 @@ export function CreatorFields({
               }}
               onKeyDown={(keyboardEvent) => {
                 if (keyboardEvent.key === "Enter") {
-                  (keyboardEvent.target as HTMLInputElement).blur();
+                  keyboardEvent.currentTarget.blur();
                 }
               }}
               className="flex-1 h-7 bg-transparent px-2 py-1 rounded-md border border-transparent hover:bg-muted focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background text-foreground text-13 leading-normal outline-none min-w-0 font-normal font-sans"

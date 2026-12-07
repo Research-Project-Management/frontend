@@ -72,15 +72,15 @@ export function useAttachments(
         data as Record<string, unknown>,
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: attachmentKeys.byItem(spaceId, itemId),
       });
       if (itemId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: readerQueryKeys.item(spaceId, itemId),
         });
       }
-      invalidateLibraryCatalogDependencies(queryClient, spaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, spaceId, {
         itemId,
         itemsList: true,
         counts: true,
@@ -118,15 +118,15 @@ export function useAttachments(
     },
     onSuccess: (result) => {
       const effectiveItemId = result.itemId || itemId;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: attachmentKeys.byItem(spaceId, effectiveItemId),
       });
       if (effectiveItemId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: readerQueryKeys.item(spaceId, effectiveItemId),
         });
       }
-      invalidateLibraryCatalogDependencies(queryClient, spaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, spaceId, {
         itemId: effectiveItemId,
         itemsList: true,
         counts: true,
@@ -163,15 +163,15 @@ export function useAttachments(
       return { previous, key };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: attachmentKeys.byItem(spaceId, itemId),
       });
       if (itemId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: readerQueryKeys.item(spaceId, itemId),
         });
       }
-      invalidateLibraryCatalogDependencies(queryClient, spaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, spaceId, {
         itemId,
         itemsList: true,
       });
@@ -222,18 +222,18 @@ export function useRenameAttachment(spaceId?: string) {
         pattern,
       }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: libraryKeys.attachmentsAll(effectiveSpaceId),
       });
       if (res?.attachment?.itemId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: libraryKeys.attachments(effectiveSpaceId, res.attachment.itemId),
         });
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: readerQueryKeys.item(effectiveSpaceId, res.attachment.itemId),
         });
       }
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success("File renamed", {
         description: `Renamed to "${res.newFilename}"`,
         id: "attachment-rename",
@@ -259,10 +259,10 @@ export function useBatchRenameAttachmentsMutation(spaceId?: string) {
       pattern?: string;
     }) => AttachmentsService.batchRename(effectiveSpaceId, dto),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: libraryKeys.attachmentsAll(effectiveSpaceId),
       });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success("Attachments renamed", {
         description: `Renamed ${res.renamedCount ?? 0} attachment(s) from parent metadata.`,
         id: "attachment-batch-rename",
@@ -297,7 +297,7 @@ export function useUploadAttachmentMutation(spaceId?: string) {
           "name" in fileOrInput &&
           !("file" in fileOrInput))
       ) {
-        return UploadService.uploadMultipart(effectiveSpaceId, fileOrInput as File);
+        return UploadService.uploadMultipart(effectiveSpaceId, fileOrInput);
       }
       const { file, spaceId: overrideScope, onProgress, signal } = fileOrInput;
       const targetScope = overrideScope

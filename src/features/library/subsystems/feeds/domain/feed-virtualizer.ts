@@ -2,6 +2,14 @@ import type {
   FeedCreatorApiItem,
   FeedEntryApiItem,
 } from '@/features/library/types/ingestion.types';
+import {
+  asRecord,
+  getArrayField,
+  getNumberField,
+  getStringField,
+  isRecord,
+  toSafeString,
+} from '@/features/library/domain/type-guards';
 
 export type FeedVirtualizationStrategy =
   | {
@@ -87,7 +95,7 @@ export function resolveFeedVirtualizationPlan(
     /(?:rss\.arxiv\.org\/(?:rss|atom)|export\.arxiv\.org\/rss|arxiv\.org\/rss)\/([A-Za-z0-9.-]+(?:\+[A-Za-z0-9.-]+)*)/i,
   );
   if (arxivRssMatch?.[1]) {
-    const rawCat = arxivRssMatch[1].split('+')[0]!;
+    const rawCat = arxivRssMatch[1].split('+')[0] ?? arxivRssMatch[1];
     const queryTerm = encodeURIComponent(rawCat);
     return {
       kind: 'openalex',
@@ -177,10 +185,8 @@ export function resolveFeedVirtualizationPlan(
   return { kind: 'server-fallback', endpointUrl: trimmed };
 }
 
-function reconstructOpenAlexAbstract(
-  invertedIndex?: Record<string, number[]> | null,
-): string | undefined {
-  if (!invertedIndex || typeof invertedIndex !== 'object') return undefined;
+function reconstructOpenAlexAbstract(invertedIndex: unknown): string | undefined {
+  if (!isRecord(invertedIndex)) return undefined;
   const wordsByPosition: string[] = [];
   for (const [word, positions] of Object.entries(invertedIndex)) {
     if (!Array.isArray(positions)) continue;
@@ -194,61 +200,64 @@ function reconstructOpenAlexAbstract(
   return text || undefined;
 }
 
+function getFirstDateParts(field: unknown): number[] | undefined {
+  const rawParts = getArrayField(field, 'date-parts');
+  const firstRow = rawParts?.[0];
+  if (!Array.isArray(firstRow)) return undefined;
+  const nums = firstRow.filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
+  return nums.length > 0 ? nums : undefined;
+}
+
 export function mapOpenAlexWorksToFeedEntries(
   payload: unknown,
   defaultCategory?: string,
 ): FeedEntryApiItem[] {
-  const results = Array.isArray((payload as { results?: unknown[] })?.results)
-    ? ((payload as { results: Array<Record<string, unknown>> }).results)
-    : [];
+  const rawResults = getArrayField(payload, 'results') ?? [];
+  const results = rawResults.filter(isRecord);
   return results.map((work, idx) => {
-    const rawDoi = typeof work.doi === 'string' ? work.doi.replace(/^https?:\/\/doi\.org\//i, '') : undefined;
-    const ids = (work.ids && typeof work.ids === 'object' ? work.ids : {}) as Record<string, unknown>;
-    const rawArxiv = typeof ids.arxiv === 'string'
-      ? ids.arxiv.replace(/^https?:\/\/arxiv\.org\/abs\//i, '')
+    const rawDoiStr = getStringField(work, 'doi');
+    const rawDoi = rawDoiStr ? rawDoiStr.replace(/^https?:\/\/doi\.org\//i, '') : undefined;
+    const ids = asRecord(work.ids) ?? {};
+    const arxivIdStr = getStringField(ids, 'arxiv');
+    const rawArxiv = arxivIdStr
+      ? arxivIdStr.replace(/^https?:\/\/arxiv\.org\/abs\//i, '')
       : rawDoi && /10\.48550\/arxiv\./i.test(rawDoi)
         ? rawDoi.replace(/^.*10\.48550\/arxiv\./i, '')
         : undefined;
-    const authorships = Array.isArray(work.authorships)
-      ? (work.authorships as Array<{ author?: { display_name?: string } }>)
-      : [];
+    const authorships = getArrayField(work, 'authorships') ?? [];
     const authors = authorships
-      .map((a) => a?.author?.display_name?.trim() || '')
+      .map((a) => {
+        const authorRec = isRecord(a) ? asRecord(a.author) : null;
+        return getStringField(authorRec, 'display_name')?.trim() || '';
+      })
       .filter(Boolean);
-    const primaryLoc = (work.primary_location && typeof work.primary_location === 'object'
-      ? work.primary_location
-      : {}) as {
-      landing_page_url?: string;
-      pdf_url?: string;
-      source?: { display_name?: string };
-    };
-    const oa = (work.open_access && typeof work.open_access === 'object' ? work.open_access : {}) as {
-      oa_url?: string;
-    };
-    const biblio = (work.biblio && typeof work.biblio === 'object' ? work.biblio : {}) as {
-      volume?: string;
-      issue?: string;
-      first_page?: string;
-      last_page?: string;
-    };
-    const pages = [biblio.first_page, biblio.last_page].filter(Boolean).join('-');
-    const pubDate = typeof work.publication_date === 'string' ? work.publication_date : undefined;
-    const pubYear = typeof work.publication_year === 'number' ? work.publication_year : null;
-    const abstractText = reconstructOpenAlexAbstract(
-      work.abstract_inverted_index as Record<string, number[]> | null | undefined,
-    );
+    const primaryLoc = asRecord(work.primary_location) ?? {};
+    const primarySource = asRecord(primaryLoc.source);
+    const oa = asRecord(work.open_access) ?? {};
+    const biblio = asRecord(work.biblio) ?? {};
+    const firstPage = getStringField(biblio, 'first_page');
+    const lastPage = getStringField(biblio, 'last_page');
+    const pages = [firstPage, lastPage].filter(Boolean).join('-');
+    const pubDate = getStringField(work, 'publication_date');
+    const pubYear = getNumberField(work, 'publication_year') ?? null;
+    const abstractText = reconstructOpenAlexAbstract(work.abstract_inverted_index);
     const pdfUrl =
-      primaryLoc.pdf_url ||
-      oa.oa_url ||
+      getStringField(primaryLoc, 'pdf_url') ||
+      getStringField(oa, 'oa_url') ||
       (rawArxiv ? `https://arxiv.org/pdf/${rawArxiv}.pdf` : undefined);
     const landingUrl =
-      primaryLoc.landing_page_url ||
+      getStringField(primaryLoc, 'landing_page_url') ||
       (rawArxiv ? `https://arxiv.org/abs/${rawArxiv}` : undefined) ||
       (rawDoi ? `https://doi.org/${rawDoi}` : undefined);
+    const workId = toSafeString(work.id);
+    const workTitle =
+      getStringField(work, 'title') ||
+      getStringField(work, 'display_name') ||
+      'Untitled Article';
 
     return {
-      id: rawDoi ? `doi:${rawDoi}` : rawArxiv ? `arxiv:${rawArxiv}` : String(work.id || `oa-${idx}`),
-      title: String(work.title || work.display_name || 'Untitled Article'),
+      id: rawDoi ? `doi:${rawDoi}` : rawArxiv ? `arxiv:${rawArxiv}` : workId || `oa-${idx}`,
+      title: workTitle,
       authors,
       doi: rawDoi,
       arxivId: rawArxiv,
@@ -259,9 +268,10 @@ export function mapOpenAlexWorksToFeedEntries(
       publicationDate: pubDate,
       published: pubDate,
       year: pubYear,
-      publicationTitle: primaryLoc.source?.display_name || (rawArxiv ? 'arXiv' : undefined),
-      volume: biblio.volume || undefined,
-      issue: biblio.issue || undefined,
+      publicationTitle:
+        getStringField(primarySource, 'display_name') || (rawArxiv ? 'arXiv' : undefined),
+      volume: getStringField(biblio, 'volume') || undefined,
+      issue: getStringField(biblio, 'issue') || undefined,
       pages: pages || undefined,
       abstract: abstractText,
       summary: abstractText,
@@ -274,47 +284,55 @@ export function mapCrossRefWorksToFeedEntries(
   defaultTitle?: string,
   defaultCategory?: string,
 ): FeedEntryApiItem[] {
-  const msg = (payload && typeof payload === 'object' && 'message' in payload
-    ? (payload as { message?: { items?: Array<Record<string, unknown>> } }).message
-    : undefined);
-  const items = Array.isArray(msg?.items) ? msg.items : [];
+  const msg = isRecord(payload) ? asRecord(payload.message) : null;
+  const rawItems = getArrayField(msg, 'items') ?? [];
+  const items = rawItems.filter(isRecord);
   return items.map((item, idx) => {
-    const rawTitle = Array.isArray(item.title) ? String(item.title[0] || '') : String(item.title || 'Untitled Article');
-    const doi = typeof item.DOI === 'string' ? item.DOI : undefined;
+    const rawTitle = Array.isArray(item.title)
+      ? toSafeString(item.title[0])
+      : getStringField(item, 'title') || 'Untitled Article';
+    const doi = getStringField(item, 'DOI');
     const containerArr = item['container-title'];
-    const journal = Array.isArray(containerArr) && containerArr[0]
-      ? String(containerArr[0])
-      : typeof containerArr === 'string' && containerArr
-        ? containerArr
-        : defaultTitle;
-    const rawAuthors = Array.isArray(item.author)
-      ? (item.author as Array<{ given?: string; family?: string; name?: string }>)
-      : [];
+    const journal =
+      Array.isArray(containerArr) && containerArr[0]
+        ? toSafeString(containerArr[0]) || defaultTitle
+        : typeof containerArr === 'string' && containerArr
+          ? containerArr
+          : defaultTitle;
+    const rawAuthors = (getArrayField(item, 'author') ?? []).filter(isRecord);
     const authors = rawAuthors
-      .map((a) => [a.given, a.family].filter(Boolean).join(' ') || a.name || '')
+      .map((a) => {
+        const given = getStringField(a, 'given');
+        const family = getStringField(a, 'family');
+        return [given, family].filter(Boolean).join(' ') || getStringField(a, 'name') || '';
+      })
       .filter(Boolean);
     const creators: FeedCreatorApiItem[] = rawAuthors.map((a) => ({
-      firstName: a.given || '',
-      lastName: a.family || a.name || '',
+      firstName: getStringField(a, 'given') || '',
+      lastName: getStringField(a, 'family') || getStringField(a, 'name') || '',
       creatorType: 'author',
     }));
     const dateParts =
-      (item.published as { 'date-parts'?: number[][] } | undefined)?.['date-parts']?.[0] ||
-      (item['published-online'] as { 'date-parts'?: number[][] } | undefined)?.['date-parts']?.[0] ||
-      (item.issued as { 'date-parts'?: number[][] } | undefined)?.['date-parts']?.[0] ||
-      (item.created as { 'date-parts'?: number[][] } | undefined)?.['date-parts']?.[0];
-    const pubDate = dateParts && dateParts[0]
-      ? `${dateParts[0]}-${String(dateParts[1] || 1).padStart(2, '0')}-${String(dateParts[2] || 1).padStart(2, '0')}`
-      : undefined;
-    const links = Array.isArray(item.link)
-      ? (item.link as Array<{ 'content-type'?: string; URL?: string }>)
-      : [];
+      getFirstDateParts(item.published) ||
+      getFirstDateParts(item['published-online']) ||
+      getFirstDateParts(item.issued) ||
+      getFirstDateParts(item.created);
+    const pubDate =
+      dateParts && dateParts[0]
+        ? `${dateParts[0]}-${String(dateParts[1] || 1).padStart(2, '0')}-${String(dateParts[2] || 1).padStart(2, '0')}`
+        : undefined;
+    const links = (getArrayField(item, 'link') ?? []).filter(isRecord);
+    const pdfLinkObj = links.find((l) => getStringField(l, 'content-type') === 'application/pdf');
     const pdfUrl =
-      links.find((l) => l['content-type'] === 'application/pdf')?.URL ||
-      (doi && /^10\.1101\//.test(doi) ? `https://www.biorxiv.org/content/${doi}.full.pdf` : undefined);
-    const rawAbstract = typeof item.abstract === 'string'
-      ? item.abstract.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      getStringField(pdfLinkObj, 'URL') ||
+      (doi && /^10\.1101\//.test(doi)
+        ? `https://www.biorxiv.org/content/${doi}.full.pdf`
+        : undefined);
+    const abstractRawStr = getStringField(item, 'abstract');
+    const rawAbstract = abstractRawStr
+      ? abstractRawStr.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
       : undefined;
+    const itemUrl = getStringField(item, 'URL');
 
     return {
       id: doi ? `doi:${doi}` : `cr-${idx}`,
@@ -323,16 +341,16 @@ export function mapCrossRefWorksToFeedEntries(
       creators,
       doi,
       primaryCategory: defaultCategory,
-      url: (typeof item.URL === 'string' ? item.URL : undefined) || (doi ? `https://doi.org/${doi}` : undefined),
-      link: (typeof item.URL === 'string' ? item.URL : undefined) || (doi ? `https://doi.org/${doi}` : undefined),
+      url: itemUrl || (doi ? `https://doi.org/${doi}` : undefined),
+      link: itemUrl || (doi ? `https://doi.org/${doi}` : undefined),
       pdfUrl,
       publicationDate: pubDate,
       published: pubDate,
       year: dateParts?.[0] ?? null,
       publicationTitle: journal,
-      volume: typeof item.volume === 'string' ? item.volume : undefined,
-      issue: typeof item.issue === 'string' ? item.issue : undefined,
-      pages: typeof item.page === 'string' ? item.page : undefined,
+      volume: getStringField(item, 'volume'),
+      issue: getStringField(item, 'issue'),
+      pages: getStringField(item, 'page'),
       abstract: rawAbstract,
       summary: rawAbstract,
     };
@@ -340,19 +358,21 @@ export function mapCrossRefWorksToFeedEntries(
 }
 
 export function mapEuropePmcWorksToFeedEntries(payload: unknown): FeedEntryApiItem[] {
-  const resultList = (payload as { resultList?: { result?: Array<Record<string, unknown>> } })?.resultList;
-  const items = Array.isArray(resultList?.result) ? resultList.result : [];
+  const resultList = isRecord(payload) ? asRecord(payload.resultList) : null;
+  const rawItems = getArrayField(resultList, 'result') ?? [];
+  const items = rawItems.filter(isRecord);
   return items.map((item, idx) => {
-    const doi = typeof item.doi === 'string' ? item.doi : undefined;
-    const pmid = typeof item.pmid === 'string' ? item.pmid : undefined;
-    const pmcid = typeof item.pmcid === 'string' ? item.pmcid : undefined;
-    const authorStr = typeof item.authorString === 'string' ? item.authorString : '';
+    const doi = getStringField(item, 'doi');
+    const pmid = getStringField(item, 'pmid');
+    const pmcid = getStringField(item, 'pmcid');
+    const authorStr = getStringField(item, 'authorString') ?? '';
     const authors = authorStr
       .split(',')
       .map((s) => s.replace(/\.$/, '').trim())
       .filter(Boolean);
-    const pubDate = typeof item.firstPublicationDate === 'string' ? item.firstPublicationDate : undefined;
-    const pubYear = typeof item.pubYear === 'string' ? Number.parseInt(item.pubYear, 10) : null;
+    const pubDate = getStringField(item, 'firstPublicationDate');
+    const pubYearStr = getStringField(item, 'pubYear');
+    const pubYear = pubYearStr ? Number.parseInt(pubYearStr, 10) : null;
     const landingUrl = doi
       ? `https://doi.org/${doi}`
       : pmid
@@ -361,13 +381,15 @@ export function mapEuropePmcWorksToFeedEntries(payload: unknown): FeedEntryApiIt
     const pdfUrl = pmcid
       ? `https://europepmc.org/backend/ptpmcrender.fcgi?accid=${pmcid}&blobtype=pdf`
       : undefined;
-    const abstractText = typeof item.abstractText === 'string'
-      ? item.abstractText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    const rawAbstractStr = getStringField(item, 'abstractText');
+    const abstractText = rawAbstractStr
+      ? rawAbstractStr.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
       : undefined;
+    const itemTitle = getStringField(item, 'title') || 'Untitled Article';
 
     return {
       id: doi ? `doi:${doi}` : pmid ? `pmid:${pmid}` : `epmc-${idx}`,
-      title: String(item.title || 'Untitled Article').replace(/\.$/, ''),
+      title: itemTitle.replace(/\.$/, ''),
       authors,
       doi,
       url: landingUrl,
@@ -375,11 +397,11 @@ export function mapEuropePmcWorksToFeedEntries(payload: unknown): FeedEntryApiIt
       pdfUrl,
       publicationDate: pubDate,
       published: pubDate,
-      year: Number.isFinite(pubYear) ? pubYear : null,
-      publicationTitle: typeof item.journalTitle === 'string' ? item.journalTitle : undefined,
-      volume: typeof item.journalVolume === 'string' ? item.journalVolume : undefined,
-      issue: typeof item.issue === 'string' ? item.issue : undefined,
-      pages: typeof item.pageInfo === 'string' ? item.pageInfo : undefined,
+      year: pubYear !== null && Number.isFinite(pubYear) ? pubYear : null,
+      publicationTitle: getStringField(item, 'journalTitle'),
+      volume: getStringField(item, 'journalVolume'),
+      issue: getStringField(item, 'issue'),
+      pages: getStringField(item, 'pageInfo'),
       abstract: abstractText,
       summary: abstractText,
     };

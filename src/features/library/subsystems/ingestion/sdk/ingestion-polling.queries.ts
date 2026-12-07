@@ -7,6 +7,13 @@ import { lookupAcademicIdentifierDirect } from '@/features/library/subsystems/in
 import type { UnifiedIngestionPayload } from '@/features/library/types/core.types';
 import { itemKeys, invalidateCollections } from '@/features/library/sdk/query-keys';
 import {
+  asRecord,
+  getErrorStatus,
+  getNumberField,
+  getStringField,
+  isRecord,
+} from '@/features/library/domain/type-guards';
+import {
   cleanDoi,
   extractArxivId,
   extractPmid,
@@ -133,28 +140,15 @@ export async function pollIngestionRunCompletion(
     try {
       const runStatus = await IngestionService.getRunStatus(spaceId, runId);
       consecutiveErrors = 0;
-      const statusPayload = runStatus as {
-        data?: {
-          status?: string;
-          ingestionStatus?: string;
-          resolutionStatus?: string;
-          title?: string;
-          itemId?: string;
-          lastError?: string;
-          errorMessage?: string;
-        };
-        status?: string;
-        ingestionStatus?: string;
-        resolutionStatus?: string;
-        title?: string;
-        itemId?: string;
-        lastError?: string;
-        errorMessage?: string;
-      } | null;
-      const currentRun = statusPayload?.data || statusPayload;
-      const currentStatus = (currentRun?.status || '').toUpperCase();
-      const currentIngestionStatus = (currentRun?.ingestionStatus || '').toUpperCase();
-      const currentResolutionStatus = (currentRun?.resolutionStatus || '').toUpperCase();
+      const statusRec = asRecord(runStatus);
+      const currentRun = asRecord(statusRec?.data) ?? statusRec;
+      const currentStatus = (getStringField(currentRun, 'status') ?? '').toUpperCase();
+      const currentIngestionStatus = (getStringField(currentRun, 'ingestionStatus') ?? '').toUpperCase();
+      const currentResolutionStatus = (getStringField(currentRun, 'resolutionStatus') ?? '').toUpperCase();
+      const runLastError = getStringField(currentRun, 'lastError');
+      const runErrorMessage = getStringField(currentRun, 'errorMessage');
+      const runTitle = getStringField(currentRun, 'title');
+      const runItemId = getStringField(currentRun, 'itemId');
 
       if (
         currentStatus === 'BLOCKED' ||
@@ -166,8 +160,8 @@ export async function pollIngestionRunCompletion(
           ok: false,
           status: 'BLOCKED',
           error:
-            currentRun?.lastError ||
-            currentRun?.errorMessage ||
+            runLastError ||
+            runErrorMessage ||
             'Publisher blocked automated access — please download and upload the PDF directly.',
         };
       }
@@ -177,15 +171,14 @@ export async function pollIngestionRunCompletion(
         currentStatus === 'READY' ||
         currentStatus === 'SUCCEEDED' ||
         currentStatus === 'PARTIAL' ||
-        currentRun?.resolutionStatus === 'NEEDS_REVIEW' ||
         currentResolutionStatus === 'NEEDS_REVIEW' ||
         currentStatus === 'NEEDS_REVIEW'
       ) {
-        if (currentRun?.title && currentRun.title !== 'Uploaded Document') {
-          finalTitle = currentRun.title;
+        if (runTitle && runTitle !== 'Uploaded Document') {
+          finalTitle = runTitle;
         }
-        if (currentRun?.itemId) {
-          finalItemId = currentRun.itemId;
+        if (runItemId) {
+          finalItemId = runItemId;
         }
         return {
           kind: 'completed',
@@ -210,8 +203,8 @@ export async function pollIngestionRunCompletion(
           ok: false,
           status: currentStatus === 'STALLED' || currentIngestionStatus === 'STALLED' ? 'STALLED' : 'FAILED',
           error:
-            currentRun?.lastError ||
-            currentRun?.errorMessage ||
+            runLastError ||
+            runErrorMessage ||
             (currentStatus === 'STALLED' || currentIngestionStatus === 'STALLED'
               ? 'Ingestion stalled on the server — please retry.'
               : 'Extraction failed'),
@@ -219,8 +212,8 @@ export async function pollIngestionRunCompletion(
       }
     } catch (err: unknown) {
       consecutiveErrors += 1;
-      const errObj = err as { status?: number; statusCode?: number; response?: { status?: number } } | null;
-      const status = errObj?.status ?? errObj?.statusCode ?? errObj?.response?.status;
+      const nestedResp = isRecord(err) ? asRecord(err.response) : null;
+      const status = getErrorStatus(err) ?? getNumberField(nestedResp, 'status');
       if (status === 401 || status === 403 || status === 404 || consecutiveErrors >= 5) {
         throw err;
       }
@@ -391,7 +384,7 @@ export async function ingestByIdentifier({
           })
         : Promise.resolve(),
     ]);
-    invalidateCollections(queryClient, spaceId);
+    void invalidateCollections(queryClient, spaceId);
   };
 
   try {
@@ -403,12 +396,12 @@ export async function ingestByIdentifier({
       initialStatus === 'COMPLETED' ||
       initialStatus === 'SUCCEEDED' ||
       initialStatus === 'READY' ||
-      Boolean(ingestData?.deduplicated);
+      (ingestData?.deduplicated ?? false);
 
-    const itemObj = ingestData?.item as Record<string, unknown> | undefined;
+    const itemTitle = getStringField(ingestData?.item, 'title') ?? '';
     let finalTitle =
       userTitle ||
-      (typeof itemObj?.title === 'string' && itemObj.title ? itemObj.title : '') ||
+      itemTitle ||
       directTitle ||
       '';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ExternalLink, Copy, CheckCircle2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import type { SchemaFieldDefinition } from '@/features/library/types/core.types';
@@ -175,7 +175,7 @@ function resolveInspectorFieldAction(
   const rawKey = typeof fieldKeyOrDef === "string" ? fieldKeyOrDef : fieldDef?.field || "";
   const keyLower = rawKey.trim().toLowerCase();
   const isCitationKey = keyLower === "citationkey" || keyLower === "citekey";
-  const isMono = Boolean(fieldDef?.mono || MONO_FIELD_KEYS.has(keyLower));
+  const isMono = fieldDef?.mono || MONO_FIELD_KEYS.has(keyLower);
 
   for (const strategy of INSPECTOR_FIELD_ACTION_STRATEGIES) {
     if (strategy.matches(keyLower, value, { displayDoi, fieldDef })) {
@@ -200,10 +200,11 @@ export function DynamicInspectorField({
   onCopy,
 }: DynamicInspectorFieldProps) {
   const [liveValue, setLiveValue] = useState(val);
-
-  useEffect(() => {
+  const [prevVal, setPrevVal] = useState(val);
+  if (prevVal !== val) {
+    setPrevVal(val);
     setLiveValue(val);
-  }, [val]);
+  }
 
   const currentVal = liveValue ?? val;
   const descriptor = resolveInspectorFieldAction(fieldDef, currentVal, displayDoi);

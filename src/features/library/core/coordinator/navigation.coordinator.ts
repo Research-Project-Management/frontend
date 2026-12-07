@@ -19,12 +19,13 @@ export { useLibraryDeltaSync };
  */
 export function useActiveLibrarySpace() {
   const activeSpace = useSpaceStore((s) => s.activeSpace);
-  const isProject = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
-  const spaceId = isProject ? activeSpace.spaceId! : 'user';
+  const rawSpaceId = activeSpace.spaceId;
+  const isProject = activeSpace.type === 'project' && Boolean(rawSpaceId);
+  const spaceId = isProject && rawSpaceId ? rawSpaceId : 'user';
   return {
     isProject,
     spaceId,
-    projectId: isProject ? activeSpace.spaceId! : undefined,
+    projectId: isProject && rawSpaceId ? rawSpaceId : undefined,
     name: isProject ? (activeSpace.spaceName || 'Project Library') : 'My Library',
     activeSpace,
   };
@@ -38,15 +39,16 @@ export function useActiveLibrarySpace() {
  */
 export function useLibraryPermissions(): LibraryPermissions {
   const activeSpace = useSpaceStore((state) => state.activeSpace);
-  const isProject = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
-  const effectiveSpaceId = isProject ? activeSpace.spaceId! : 'user';
+  const rawSpaceId = activeSpace.spaceId;
+  const isProject = activeSpace.type === 'project' && Boolean(rawSpaceId);
+  const effectiveSpaceId = isProject && rawSpaceId ? rawSpaceId : 'user';
   const { data: countsData } = useLibraryCountsQuery(effectiveSpaceId);
 
   return useMemo(
     () =>
       resolveEffectiveLibraryPermissions(
-        isProject
-          ? { type: 'project', id: activeSpace.spaceId!, name: activeSpace.spaceName || 'Project Library' }
+        isProject && rawSpaceId
+          ? { type: 'project', id: rawSpaceId, name: activeSpace.spaceName || 'Project Library' }
           : { type: 'user', id: 'user', name: 'My Library' },
         countsData
           ? {
@@ -57,7 +59,7 @@ export function useLibraryPermissions(): LibraryPermissions {
             }
           : null,
       ),
-    [isProject, activeSpace, countsData],
+    [isProject, rawSpaceId, activeSpace, countsData],
   );
 }
 
@@ -82,9 +84,15 @@ interface LibraryNavigationFilters {
   collectionId?: string;
 }
 
-/**
- * Pure URLSearchParams parser for Library Navigation state.
- */
+const LIBRARY_ORDER_BY_VALUES: ReadonlySet<string> = new Set<LibraryOrderBy>([
+  'title', 'year', 'createdAt', 'updatedAt', 'deletedAt', 'authors', 'publicationTitle', 'citationKey', 'relevance',
+]);
+
+function isLibraryOrderBy(val: string | null): val is LibraryOrderBy {
+  return val !== null && LIBRARY_ORDER_BY_VALUES.has(val);
+}
+
+/** Pure URLSearchParams parser for Library Navigation state. */
 function parseLibrarySearchParams(searchParams: {
   get: (name: string) => string | null;
   getAll?: (name: string) => string[];
@@ -92,9 +100,7 @@ function parseLibrarySearchParams(searchParams: {
   const search = searchParams.get('q') || undefined;
   const rawSearchMode = searchParams.get('searchMode');
   const searchMode =
-    rawSearchMode === 'title_creator_year' ||
-    rawSearchMode === 'fields_tags' ||
-    rawSearchMode === 'everything'
+    rawSearchMode === 'title_creator_year' || rawSearchMode === 'fields_tags' || rawSearchMode === 'everything'
       ? rawSearchMode
       : undefined;
   const filter = searchParams.get('filter') || undefined;
@@ -106,36 +112,21 @@ function parseLibrarySearchParams(searchParams: {
   const toYearRaw = searchParams.get('toYear');
   const parsedFromYear = fromYearRaw ? parseInt(fromYearRaw, 10) : undefined;
   const parsedToYear = toYearRaw ? parseInt(toYearRaw, 10) : undefined;
-  const fromYear =
-    parsedFromYear !== undefined && Number.isFinite(parsedFromYear)
-      ? parsedFromYear
-      : undefined;
-  const toYear =
-    parsedToYear !== undefined && Number.isFinite(parsedToYear)
-      ? parsedToYear
-      : undefined;
+  const fromYear = parsedFromYear !== undefined && Number.isFinite(parsedFromYear) ? parsedFromYear : undefined;
+  const toYear = parsedToYear !== undefined && Number.isFinite(parsedToYear) ? parsedToYear : undefined;
 
   const types = searchParams.getAll ? searchParams.getAll('type').filter(Boolean) : [];
-  const type =
-    types.length > 0
-      ? types.join(',')
-      : (searchParams.get('type') || searchParams.get('itemType') || undefined);
+  const type = types.length > 0 ? types.join(',') : (searchParams.get('type') || searchParams.get('itemType') || undefined);
 
   const readStatuses = searchParams.getAll ? searchParams.getAll('readStatus').filter(Boolean) : [];
-  const readStatus =
-    readStatuses.length > 0
-      ? readStatuses.join(',')
-      : (searchParams.get('readStatus') || undefined);
+  const readStatus = readStatuses.length > 0 ? readStatuses.join(',') : (searchParams.get('readStatus') || undefined);
 
   const hasFileParam = searchParams.get('hasFile');
   const hasNotesParam = searchParams.get('hasNotes');
   const fileStatusParam = searchParams.get('fileStatus');
 
   const tags = searchParams.getAll ? searchParams.getAll('tag').filter(Boolean) : [];
-  const tag =
-    tags.length > 0
-      ? tags.join(',')
-      : (searchParams.get('tag') || undefined);
+  const tag = tags.length > 0 ? tags.join(',') : (searchParams.get('tag') || undefined);
 
   let hasFile: boolean | undefined = undefined;
   if (hasFileParam !== null) hasFile = hasFileParam === 'true';
@@ -146,9 +137,11 @@ function parseLibrarySearchParams(searchParams: {
   if (hasNotesParam !== null) hasNotes = hasNotesParam === 'true';
   else if (fileStatusParam === 'has-notes') hasNotes = true;
 
-  const orderBy = (searchParams.get('orderBy') as LibraryOrderBy | null) || undefined;
+  const rawOrderBy = searchParams.get('orderBy');
+  const orderBy = isLibraryOrderBy(rawOrderBy) ? rawOrderBy : undefined;
+  const rawOrderDir = searchParams.get('orderDirection');
   const orderDirection =
-    (searchParams.get('orderDirection') as 'asc' | 'desc' | null) || undefined;
+    rawOrderDir === 'asc' || rawOrderDir === 'desc' ? rawOrderDir : undefined;
 
   const pageParam = parseInt(searchParams.get('page') || '1', 10);
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
@@ -255,7 +248,7 @@ export function useLibraryNavigation() {
       if (Array.isArray(val)) {
         for (const item of val) {
           if (item !== undefined && item !== '') {
-            params.append(key, String(item));
+            params.append(key, item);
           }
         }
       } else if (val !== undefined && val !== '') {
@@ -317,7 +310,7 @@ export function useLibraryNavigation() {
         if (Array.isArray(val)) {
           for (const item of val) {
             if (item !== undefined && item !== '') {
-              params.append(key, String(item));
+              params.append(key, item);
             }
           }
         } else if (val !== undefined && val !== '') {

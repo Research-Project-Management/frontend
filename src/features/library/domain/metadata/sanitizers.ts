@@ -2,6 +2,7 @@ import type {
   NormalizedNote,
   StructuredItemTag,
 } from '@/features/library/types/items.types';
+import { isRecord, asRecord, getStringField, toSafeString, isAsciiString } from '../type-guards';
 
 export type { NormalizedNote, StructuredItemTag };
 
@@ -247,17 +248,13 @@ export function normalizeTags(
       for (const part of parts) {
         addTag(cleanSingleFrontendTag(part));
       }
-    } else if (item && typeof item === "object") {
-      const tagObj = item as Record<string, unknown>;
-      const innerTag =
-        tagObj.tag && typeof tagObj.tag === "object"
-          ? (tagObj.tag as Record<string, unknown>)
-          : null;
+    } else if (isRecord(item)) {
+      const innerTag = asRecord(item.tag);
       const name =
-        typeof tagObj.name === "string"
-          ? tagObj.name
-          : typeof tagObj.tag === "string"
-            ? tagObj.tag
+        typeof item.name === "string"
+          ? item.name
+          : typeof item.tag === "string"
+            ? item.tag
             : innerTag && typeof innerTag.name === "string"
               ? innerTag.name
               : "";
@@ -326,17 +323,13 @@ export function extractStructuredItemTags(
   const itemTagByLower = new Map<string, StructuredItemTag>();
   const rawItemTags = Array.isArray(rawItem.itemTags) ? rawItem.itemTags : [];
   for (const entry of rawItemTags) {
-    if (!entry || typeof entry !== "object") continue;
-    const obj = entry as Record<string, unknown>;
-    const innerTag =
-      obj.tag && typeof obj.tag === "object"
-        ? (obj.tag as Record<string, unknown>)
-        : null;
+    if (!isRecord(entry)) continue;
+    const innerTag = asRecord(entry.tag);
     const rawName =
-      typeof obj.name === "string"
-        ? obj.name
-        : typeof obj.tag === "string"
-          ? obj.tag
+      typeof entry.name === "string"
+        ? entry.name
+        : typeof entry.tag === "string"
+          ? entry.tag
           : innerTag && typeof innerTag.name === "string"
             ? innerTag.name
             : "";
@@ -345,18 +338,18 @@ export function extractStructuredItemTags(
     const lower = cleaned.toLowerCase();
     if (itemTagByLower.has(lower)) continue;
 
-    const rawType = obj.type ?? innerTag?.type;
+    const rawType = entry.type ?? innerTag?.type;
     const isAuto =
       rawType === "automatic" || rawType === 1 || rawType === "1";
-    const rawColor = obj.color ?? innerTag?.color;
-    const rawShortcut = obj.shortcut ?? innerTag?.shortcut;
+    const rawColor = entry.color ?? innerTag?.color;
+    const rawShortcut = entry.shortcut ?? innerTag?.shortcut;
     const tagId =
-      typeof obj.tagId === "string"
-        ? obj.tagId
+      typeof entry.tagId === "string"
+        ? entry.tagId
         : innerTag && typeof innerTag.id === "string"
           ? innerTag.id
           : undefined;
-    const id = typeof obj.id === "string" ? obj.id : undefined;
+    const id = typeof entry.id === "string" ? entry.id : undefined;
 
     itemTagByLower.set(lower, {
       ...(id ? { id } : {}),
@@ -517,20 +510,19 @@ export function normalizeNotes(rawNotes?: unknown): NormalizedNote[] {
           content: cleaned,
         });
       }
-    } else if (typeof n === "object") {
-      const obj = n as Record<string, unknown>;
+    } else if (isRecord(n)) {
       const rawText =
-        typeof obj.contentMd === "string" && obj.contentMd
-          ? obj.contentMd
-          : typeof obj.content === "string" && obj.content
-            ? obj.content
-            : typeof obj.note === "string"
-              ? obj.note
+        typeof n.contentMd === "string" && n.contentMd
+          ? n.contentMd
+          : typeof n.content === "string" && n.content
+            ? n.content
+            : typeof n.note === "string"
+              ? n.note
               : "";
       const cleaned = cleanNoteContent(rawText);
       const realId =
-        typeof obj.id === "string" && obj.id.trim().length > 0
-          ? obj.id.trim()
+        typeof n.id === "string" && n.id.trim().length > 0
+          ? n.id.trim()
           : null;
       const dedupeKey = realId
         ? `id:${realId}`
@@ -541,16 +533,16 @@ export function normalizeNotes(rawNotes?: unknown): NormalizedNote[] {
           id: realId || `note-${index++}`,
           note: cleaned,
           content: cleaned,
-          title: typeof obj.title === "string" ? obj.title : undefined,
-          tags: Array.isArray(obj.tags)
-            ? obj.tags.filter((t): t is string => typeof t === "string")
+          title: typeof n.title === "string" ? n.title : undefined,
+          tags: Array.isArray(n.tags)
+            ? n.tags.filter((t): t is string => typeof t === "string")
             : undefined,
           createdAt:
-            typeof obj.createdAt === "string" ? obj.createdAt : undefined,
+            typeof n.createdAt === "string" ? n.createdAt : undefined,
           updatedAt:
-            typeof obj.updatedAt === "string" ? obj.updatedAt : undefined,
+            typeof n.updatedAt === "string" ? n.updatedAt : undefined,
           dateModified:
-            typeof obj.dateModified === "string" ? obj.dateModified : undefined,
+            typeof n.dateModified === "string" ? n.dateModified : undefined,
         });
       }
     }
@@ -558,22 +550,6 @@ export function normalizeNotes(rawNotes?: unknown): NormalizedNote[] {
 
   return results;
 }
-
-const HTML_ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-  "&apos;": "'",
-  "&nbsp;": " ",
-  "&ndash;": "–",
-  "&mdash;": "—",
-  "&lsquo;": "‘",
-  "&rsquo;": "’",
-  "&ldquo;": "“",
-  "&rdquo;": "”",
-};
 
 /**
  * Fallback abstract text cleaner for UI presentation.
@@ -587,8 +563,8 @@ export function isValidValue(val?: unknown): boolean {
   if (typeof val === "boolean") return true;
   if (Array.isArray(val)) return val.some((item) => isValidValue(item));
   if (typeof val === "object")
-    return Object.keys(val as Record<string, unknown>).length > 0;
-  const s = String(val).trim();
+    return Object.keys(val).length > 0;
+  const s = toSafeString(val).trim();
   if (!s) return false;
   const lower = s.toLowerCase();
   if (
@@ -618,22 +594,18 @@ export function cleanValue(val?: unknown): string {
     return val
       .map((item) => {
         if (typeof item === "string") return item;
-        if (item && typeof item === "object") {
-          const obj = item as {
-            name?: string;
-            firstName?: string;
-            lastName?: string;
-          };
-          return (
-            obj.name || [obj.firstName, obj.lastName].filter(Boolean).join(" ")
-          );
+        if (isRecord(item)) {
+          const name = getStringField(item, "name");
+          const firstName = getStringField(item, "firstName");
+          const lastName = getStringField(item, "lastName");
+          return name || [firstName, lastName].filter(Boolean).join(" ");
         }
-        return String(item);
+        return toSafeString(item);
       })
       .filter(Boolean)
       .join(", ");
   }
-  return String(val).trim();
+  return toSafeString(val).trim();
 }
 
 export function cleanFilenameToTitle(filename?: string | null): string {
@@ -650,7 +622,6 @@ export function cleanFilenameToTitle(filename?: string | null): string {
     .join(" ");
 }
 
-const ASCII_ONLY_RE = /^[\x00-\x7F]*$/;
 const SPECIAL_LATIN_FOLD_RE = /[ĐđŁłØøßÆæŒœ]/g;
 const COMBINING_DIACRITIC_RE = /[\u0300-\u036f]/g;
 const SPECIAL_LATIN_MAP: Readonly<Record<string, string>> = {
@@ -661,7 +632,7 @@ const MULTI_WHITESPACE_RE = /\s+/g;
 
 export function foldDiacritics(input?: string | null): string {
   if (!input) return '';
-  if (ASCII_ONLY_RE.test(input)) return input.toLowerCase();
+  if (isAsciiString(input)) return input.toLowerCase();
   return input
     .replace(SPECIAL_LATIN_FOLD_RE, (m) => SPECIAL_LATIN_MAP[m] ?? m)
     .normalize('NFD')

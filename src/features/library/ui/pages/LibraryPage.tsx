@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -103,6 +103,8 @@ const FILTER_ICON_MAP: Record<string, React.ComponentType<{ className?: string; 
   feed: Rss,
 };
 
+const emptySubscribe = () => () => {};
+
 /**
  * Modern Workspace Engine Library Page
  * Decoupled layout frame combining 5 autonomous UI zones.
@@ -116,11 +118,12 @@ export function LibraryPage({
 }: LibraryPageProps) {
   const router = useRouter();
   const nav = useLibraryNavigation();
-  const params = useParams() as { collectionId?: string; projectId?: string; feedId?: string };
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const params = useParams<{ collectionId?: string; projectId?: string; feedId?: string }>();
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const openModal = useLibraryUIStore((s) => s.openModal);
   const setActiveItem = useLibraryUIStore((s) => s.setActiveItem);
   const selectOnly = useLibraryUIStore((s) => s.selectOnly);
@@ -155,7 +158,7 @@ export function LibraryPage({
   }, [feeds, effectiveFeedId]);
 
   const { spaceId: activeSpaceId, isProject, name: spaceName } = useActiveLibrarySpace();
-  const { projects = [], isLoading: isLoadingProjects, isError: isProjectsError } = useProjects();
+  const { projects, isLoading: isLoadingProjects, isError: isProjectsError } = useProjects();
   const validateOrHealSpace = useSpaceStore((s) => s.validateOrHealSpace);
 
   // Proactive auto-heal workspace space and library scope if active project is inaccessible / deleted
@@ -194,7 +197,7 @@ export function LibraryPage({
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
+      return undefined;
     }
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       setIsInspectorOpen(false);
@@ -209,7 +212,7 @@ export function LibraryPage({
   // Master-Detail Layout: Auto-open Inspector when viewing RSS feeds on desktop (>= 1024px)
   React.useEffect(() => {
     if (effectiveView === 'feed') {
-      loadFeeds();
+      void loadFeeds();
       if (
         typeof window === 'undefined' ||
         typeof window.matchMedia !== 'function' ||
@@ -283,8 +286,8 @@ export function LibraryPage({
   useLibraryDeltaSync(effectiveSpaceId);
 
   const { data: collections = [] } = useCollectionsQuery(effectiveSpaceId);
-  const collectionList: Collection[] = (collections as Collection[]) || [];
-  const { savedSearches = [] } = useSavedSearches(effectiveSpaceId, { enabled: isSavedSearchView });
+  const collectionList: Collection[] = collections;
+  const { savedSearches } = useSavedSearches(effectiveSpaceId, { enabled: isSavedSearchView });
   const collectionMap = useMemo(() => {
     const map = new Map<string, (typeof collections)[number]>();
     for (const c of collections) {
@@ -306,6 +309,12 @@ export function LibraryPage({
 
   const [selectedDuplicateGroup, setSelectedDuplicateGroup] = useState<DuplicateGroup | null>(null);
   const [selectedDuplicateGroupKey, setSelectedDuplicateGroupKey] = useState<string | null>(null);
+  const [prevSpaceId, setPrevSpaceId] = useState<string>(effectiveSpaceId);
+  if (prevSpaceId !== effectiveSpaceId) {
+    setPrevSpaceId(effectiveSpaceId);
+    setSelectedDuplicateGroup(null);
+    setSelectedDuplicateGroupKey(null);
+  }
   const dismissDuplicateGroupRef = useRef<((groupKey: string) => Promise<void> | void) | null>(null);
   const openMergeModalRef = useRef<((group: DuplicateGroup, groupKey?: string) => void) | null>(null);
 
@@ -317,8 +326,6 @@ export function LibraryPage({
     const scopeChanged = prevSpaceIdRef.current !== effectiveSpaceId;
     if (scopeChanged) {
       prevSpaceIdRef.current = effectiveSpaceId;
-      setSelectedDuplicateGroup(null);
-      setSelectedDuplicateGroupKey(null);
       lastConsumedItemIdRef.current = nav.selectedItemId ?? null;
       return;
     }
@@ -547,9 +554,9 @@ export function LibraryPage({
     [],
   );
 
-  const selectedDuplicateGroupItems = useMemo(() => {
+  const selectedDuplicateGroupItems: Item[] = useMemo(() => {
     if (effectiveView !== 'duplicates' || !selectedDuplicateGroup) return [];
-    return (selectedDuplicateGroup.items || []) as Item[];
+    return selectedDuplicateGroup.items;
   }, [effectiveView, selectedDuplicateGroup]);
 
   const handleExecuteDuplicateMerge = useCallback(
@@ -560,7 +567,7 @@ export function LibraryPage({
     ) => {
       await mergeDuplicatesWithUndo({
         masterPaper,
-        mergedFields: mergedFields as Record<string, unknown>,
+        mergedFields,
         duplicateIdsToDelete,
         effectiveSpaceId,
         resolveCachedItem,
@@ -584,7 +591,7 @@ export function LibraryPage({
 
   const handleMergeDuplicateGroup = useCallback(
     async (group: DuplicateGroup, groupKey: string) => {
-      const items = (group.items || []) as Item[];
+      const items: Item[] = group.items;
       if (items.length < 2) return;
       const setKey = computeDuplicateSetKey(items);
       const draft = getGroupMergeDraft(setKey) || getGroupMergeDraft(groupKey);
@@ -605,7 +612,7 @@ export function LibraryPage({
       const overrides = draft?.fieldOverrides
         ? extractExplicitUserMergeOverrides(items, masterPaper.id, draft.fieldOverrides)
         : {};
-      await handleExecuteDuplicateMerge(masterPaper, overrides as Partial<Item>, duplicateIdsToDelete);
+      await handleExecuteDuplicateMerge(masterPaper, overrides, duplicateIdsToDelete);
       clearGroupMergeDraft(groupKey);
       clearGroupMergeDraft(setKey);
     },

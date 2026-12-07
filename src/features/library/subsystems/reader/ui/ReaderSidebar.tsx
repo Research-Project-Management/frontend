@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useRef, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { PlaneEmptyState } from "@/shared/components/ui/PlaneEmptyState";
@@ -97,6 +97,11 @@ interface ReaderSidebarProps {
   onRotatePageLeft?: (pageNum?: number) => void;
 }
 
+const emptySubscribe = () => () => {};
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+}
+
 export function ReaderSidebar({
   isOpen,
   onClose,
@@ -144,25 +149,33 @@ export function ReaderSidebar({
   const [annotationsSortBy, setAnnotationsSortBy] = useState<
     "position" | "newest" | "oldest" | "color"
   >("position");
+  const outlineKey = `${paper?.id ?? ""}::${attachmentId ?? ""}`;
+  const [prevOutlineKey, setPrevOutlineKey] = useState(outlineKey);
   const [selectedOutlineId, setSelectedOutlineId] = useState<string | null>(
     null,
   );
   const [collapsedOutlineIds, setCollapsedOutlineIds] = useState<Set<string>>(
     () => new Set(),
   );
+  if (prevOutlineKey !== outlineKey) {
+    setPrevOutlineKey(outlineKey);
+    setSelectedOutlineId(null);
+    setCollapsedOutlineIds(new Set());
+  }
   const outlineSearchInputRef = useRef<HTMLInputElement | null>(null);
   const annotationsSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [width, setWidth] = useState(288);
   const thumbContainerRef = useRef<HTMLDivElement | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsHydrated();
   const isTablet = useIsTablet();
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
-    setIsMounted(true);
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      return;
+      return undefined;
     }
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       onCloseRef.current();
@@ -173,11 +186,6 @@ export function ReaderSidebar({
       }
     });
   }, []);
-
-  useEffect(() => {
-    setSelectedOutlineId(null);
-    setCollapsedOutlineIds(new Set());
-  }, [paper?.id, attachmentId]);
 
   const { isDragging, handleMouseDown } = usePanelResize({
     width,
@@ -192,17 +200,15 @@ export function ReaderSidebar({
     [fulltext?.sections, pdfOutline, outlineFilter],
   );
 
-  const hasAnyOutline = Boolean(
-    (fulltext?.sections && fulltext.sections.length > 0) ||
-      (pdfOutline && pdfOutline.length > 0),
-  );
+  const hasAnyOutline =
+    (fulltext?.sections?.length ?? 0) > 0 || (pdfOutline?.length ?? 0) > 0;
 
   const filteredSections = useMemo(
     () =>
       filterVisibleOutlineSections(
         sections,
         outlineFilter,
-        Boolean(fulltext?.sections && fulltext.sections.length > 0),
+        (fulltext?.sections?.length ?? 0) > 0,
         collapsedOutlineIds,
       ),
     [sections, outlineFilter, fulltext?.sections, collapsedOutlineIds],
@@ -236,6 +242,7 @@ export function ReaderSidebar({
       case "pages":
         return "Thumbnails";
       case "annotations":
+      default:
         return "Annotations";
     }
   }, [activeTab]);

@@ -4,13 +4,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { ItemsService } from '../clients/items.client';
 import type {
-  Item,
   DroppedField,
   FieldMappingChange,
   CreatorRoleChange,
   TypeConversionPreview,
 } from '@/features/library/types/core.types';
 import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
+import { asRecord } from '@/features/library/domain/type-guards';
 import { itemKeys, normalizeSpaceId } from '@/features/library/sdk/query-keys';
 import {
   patchItemAcrossScopeCaches,
@@ -25,6 +25,21 @@ export type {
   TypeConversionPreview,
 };
 
+function unwrapTypeConversionPreview(
+  res:
+    | { preview?: TypeConversionPreview; data?: TypeConversionPreview }
+    | TypeConversionPreview,
+): TypeConversionPreview {
+  if ('preview' in res && res.preview) return res.preview;
+  if ('data' in res && res.data) return res.data;
+  if ('targetType' in res) return res;
+  return {
+    sourceType: '',
+    targetType: '',
+    preservedFields: [],
+    droppedFields: [],
+  };
+}
 
 export function useItemTypeConversionPreviewQuery(
   spaceId: string,
@@ -39,16 +54,10 @@ export function useItemTypeConversionPreviewQuery(
     queryFn: () =>
       ItemsService.previewConvertType(
         effectiveSpaceId,
-        itemId!,
-        targetType!,
+        itemId || '',
+        targetType || '',
         true,
-      ).then(
-        (res: unknown): TypeConversionPreview =>
-          (res as { preview?: TypeConversionPreview; data?: TypeConversionPreview })
-            ?.preview ??
-          (res as { data?: TypeConversionPreview })?.data ??
-          (res as TypeConversionPreview),
-      ),
+      ).then(unwrapTypeConversionPreview),
     enabled: Boolean(enabled && itemId && targetType),
   });
 }
@@ -63,7 +72,7 @@ export function useItemTypeConversion(spaceId?: string) {
       targetType,
       expectedVersion,
       retainUnmappedInExtra = true,
-      silent = false,
+      silent: _silent = false,
     }: {
       itemId: string;
       targetType: string;
@@ -83,12 +92,10 @@ export function useItemTypeConversion(spaceId?: string) {
       );
     },
     onSuccess: (data, variables) => {
-      const rawUpdated =
-        (data as { item?: unknown; data?: unknown })?.item ??
-        (data as { data?: unknown })?.data ??
-        data;
-      if (rawUpdated && typeof rawUpdated === 'object' && 'id' in rawUpdated) {
-        const mapped = mapBackendItem(rawUpdated as Record<string, unknown>) as Item;
+      const dataRec = asRecord(data);
+      const rawUpdated = asRecord(dataRec?.item) ?? asRecord(dataRec?.data) ?? dataRec;
+      if (rawUpdated && typeof rawUpdated.id === 'string') {
+        const mapped = mapBackendItem(rawUpdated);
         patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, variables.itemId, mapped);
       }
       void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
@@ -107,7 +114,7 @@ export function useItemTypeConversion(spaceId?: string) {
       }
     },
     onError: (err: Error, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: itemKeys.byId(effectiveSpaceId, variables.itemId),
       });
       toast.error('Conversion failed', {

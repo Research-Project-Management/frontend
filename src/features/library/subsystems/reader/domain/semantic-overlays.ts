@@ -3,7 +3,6 @@ import {
   rotatePointToCanonical,
   rotateRectFromCanonical,
   rotateRectToCanonical,
-  type PdfPageHoverGeometry,
 } from '@/features/library/subsystems/reader/domain/annotation-geometry';
 import {
   AUTHOR_YEAR_CITATION_RE,
@@ -126,7 +125,9 @@ function measureSubstringClientRectInSpan(
     let node: Node | null;
 
     while ((node = walker.nextNode())) {
-      const textNode = node as Text;
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const textNode = node instanceof Text ? node : null;
+      if (!textNode) continue;
       const len = textNode.data.length;
       if (!startNode && offset + len >= matchStart) {
         startNode = textNode;
@@ -198,7 +199,8 @@ export function refineSemanticOverlaysWithTextLayer(
   for (const entry of spanEntries) {
     const midY = (entry.vy1 + entry.vy2) / 2;
     const bIdx = Math.max(0, Math.min(BUCKET_COUNT - 1, Math.floor(midY * BUCKET_COUNT)));
-    buckets[bIdx]!.push(entry);
+    const bucket = buckets[bIdx];
+    if (bucket) bucket.push(entry);
   }
   for (const bucket of buckets) {
     if (bucket.length > 1) {
@@ -212,9 +214,11 @@ export function refineSemanticOverlaysWithTextLayer(
     const minB = Math.max(0, center - 1);
     const maxB = Math.min(BUCKET_COUNT - 1, center + 1);
     for (let b = minB; b <= maxB; b++) {
-      const list = buckets[b]!;
+      const list = buckets[b];
+      if (!list) continue;
       for (let i = 0; i < list.length; i++) {
-        result.push(list[i]!);
+        const item = list[i];
+        if (item) result.push(item);
       }
     }
     return result;
@@ -222,7 +226,8 @@ export function refineSemanticOverlaysWithTextLayer(
 
   let changed = false;
   const refined = overlays.map((overlay) => {
-    if (overlay.source !== 'matched' || overlay.rects.length !== 1) {
+    const firstRect = overlay.rects[0];
+    if (overlay.source !== 'matched' || overlay.rects.length !== 1 || !firstRect) {
       return overlay;
     }
     const token = overlay.matchedText?.trim() || overlay.entries[0]?.badge?.trim();
@@ -230,10 +235,10 @@ export function refineSemanticOverlaysWithTextLayer(
 
     const approxRotated = rotateRectFromCanonical(
       {
-        x1: overlay.rects[0]!.x1,
-        y1: overlay.rects[0]!.y1,
-        x2: overlay.rects[0]!.x2,
-        y2: overlay.rects[0]!.y2,
+        x1: firstRect.x1,
+        y1: firstRect.y1,
+        x2: firstRect.x2,
+        y2: firstRect.y2,
       },
       normRot,
     );
@@ -304,7 +309,7 @@ export function refineSemanticOverlaysWithTextLayer(
 
         for (const span of lineSpans) {
           for (let ci = 0; ci < span.text.length; ci++) {
-            const ch = span.text[ci]!;
+            const ch = span.text.charAt(ci);
             if (!/\s/.test(ch)) {
               strippedLine += ch;
               charMap.push({ span, charIndex: ci });
@@ -319,7 +324,8 @@ export function refineSemanticOverlaysWithTextLayer(
           const spanRanges = new Map<(typeof spanEntries)[number], { start: number; end: number }>();
 
           for (let k = matchIdx; k < matchIdx + strippedToken.length; k++) {
-            const mapped = charMap[k]!;
+            const mapped = charMap[k];
+            if (!mapped) continue;
             const existing = spanRanges.get(mapped.span);
             if (existing) {
               existing.start = Math.min(existing.start, mapped.charIndex);
@@ -369,10 +375,10 @@ export function refineSemanticOverlaysWithTextLayer(
     if (
       exactRect.x2 <= exactRect.x1 ||
       exactRect.y2 <= exactRect.y1 ||
-      (Math.abs(exactRect.x1 - overlay.rects[0]!.x1) < 0.0005 &&
-        Math.abs(exactRect.y1 - overlay.rects[0]!.y1) < 0.0005 &&
-        Math.abs(exactRect.x2 - overlay.rects[0]!.x2) < 0.0005 &&
-        Math.abs(exactRect.y2 - overlay.rects[0]!.y2) < 0.0005)
+      (Math.abs(exactRect.x1 - firstRect.x1) < 0.0005 &&
+        Math.abs(exactRect.y1 - firstRect.y1) < 0.0005 &&
+        Math.abs(exactRect.x2 - firstRect.x2) < 0.0005 &&
+        Math.abs(exactRect.y2 - firstRect.y2) < 0.0005)
     ) {
       return overlay;
     }

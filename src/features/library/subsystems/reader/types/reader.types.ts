@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { primaryFileSchema, createNoteSchema, updateNoteSchema } from '@/features/library/types/items.types';
 
-export { primaryFileSchema, createNoteSchema, updateNoteSchema };
+export {
+  primaryFileSchema,
+  createNoteSchema,
+  updateNoteSchema,
+  readerDocumentSchema,
+  readerAnnotationSchema,
+};
 
 export type {
   ItemFieldDefinition,
@@ -541,7 +547,7 @@ export interface PdfOutlineProxyDoc {
     getViewport?: (params: { scale: number }) => {
       width?: number;
       height: number;
-      convertToViewportPoint?: (x: number, y: number) => [number, number];
+      convertToViewportPoint?: (x: number, y: number) => ReadonlyArray<number>;
     };
   }>;
 }

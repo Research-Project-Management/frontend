@@ -42,25 +42,30 @@ export function TopbarSearch({
       : 'fields_tags';
 
   const [internalValue, setInternalValue] = useState(storeSearch);
+  const [prevStoreSearch, setPrevStoreSearch] = useState(storeSearch);
+  const [prevPropValue, setPrevPropValue] = useState(propValue);
 
   const effectiveValue = isControlled ? (propValue || '') : internalValue;
   const [isExpanded, setIsExpanded] = useState(Boolean(effectiveValue));
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!isControlled) {
-      setInternalValue(storeSearch);
-      if (storeSearch) {
-        setIsExpanded(true);
-      }
-    } else if (propValue) {
+  if (!isControlled && prevStoreSearch !== storeSearch) {
+    setPrevStoreSearch(storeSearch);
+    setInternalValue(storeSearch);
+    if (storeSearch) {
       setIsExpanded(true);
     }
-  }, [storeSearch, isControlled, propValue]);
+  }
+  if (isControlled && prevPropValue !== propValue) {
+    setPrevPropValue(propValue);
+    if (propValue) {
+      setIsExpanded(true);
+    }
+  }
 
   // Debounced store sync (uncontrolled mode only)
   useEffect(() => {
-    if (isControlled) return;
+    if (isControlled) return undefined;
 
     const timer = setTimeout(() => {
       if (internalValue === storeSearch) return;
@@ -81,7 +86,9 @@ export function TopbarSearch({
       });
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [internalValue, storeSearch, setEphemeralFilters, isControlled]);
 
   const active = isExpanded || Boolean(effectiveValue);
@@ -89,8 +96,11 @@ export function TopbarSearch({
   useEffect(() => {
     if (isExpanded) {
       const timerId = setTimeout(() => inputRef.current?.focus(), 50);
-      return () => clearTimeout(timerId);
+      return () => {
+        clearTimeout(timerId);
+      };
     }
+    return undefined;
   }, [isExpanded]);
 
   const expand = () => {

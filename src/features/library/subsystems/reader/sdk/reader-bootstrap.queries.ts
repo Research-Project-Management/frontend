@@ -15,10 +15,58 @@ import {
   waitForBootstrapCache,
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
-import type {
-  ReaderAnnotation,
-  ReaderDocument,
+import {
+  readerDocumentSchema,
+  readerAnnotationSchema,
+  type ReaderAnnotation,
+  type ReaderDocument,
 } from '@/features/library/subsystems/reader/types/reader.types';
+import { getArrayField, getStringField, isRecord } from '@/features/library/domain/type-guards';
+
+function toReaderDocument(raw: unknown): ReaderDocument {
+  const parsed = readerDocumentSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  const rec = isRecord(raw) ? raw : {};
+  return {
+    ...rec,
+    id: getStringField(rec, 'id') ?? '',
+    title: getStringField(rec, 'title') ?? 'Untitled Item',
+  };
+}
+
+function toReaderAnnotationList(raw: unknown[]): ReaderAnnotation[] {
+  const result: ReaderAnnotation[] = [];
+  for (const entry of raw) {
+    const parsed = readerAnnotationSchema.safeParse(entry);
+    if (parsed.success) {
+      const rectCoords = isRecord(entry) ? entry.rectCoords : undefined;
+      result.push(
+        normalizeAnnotationEntity({
+          ...parsed.data,
+          ...(rectCoords !== undefined ? { rectCoords } : {}),
+        }),
+      );
+    } else if (isRecord(entry)) {
+      const id = getStringField(entry, 'id');
+      if (id) {
+        result.push(
+          normalizeAnnotationEntity({
+            id,
+            color: getStringField(entry, 'color') ?? '#ffd400',
+            type: 'highlight',
+            quoteText: getStringField(entry, 'quoteText'),
+            text: getStringField(entry, 'text'),
+            comment: getStringField(entry, 'comment'),
+            pageIndex: typeof entry.pageIndex === 'number' ? entry.pageIndex : undefined,
+            pageNumber: typeof entry.pageNumber === 'number' ? entry.pageNumber : undefined,
+            rectCoords: entry.rectCoords,
+          }),
+        );
+      }
+    }
+  }
+  return result;
+}
 
 function hydrateReaderBootstrapPayload(
   queryClient: QueryClient,
@@ -31,9 +79,9 @@ function hydrateReaderBootstrapPayload(
   const degradedBranches = Array.isArray(res.degradedBranches) ? res.degradedBranches : [];
 
   if (res.item) {
-    queryClient.setQueryData(
+    queryClient.setQueryData<ReaderDocument>(
       readerQueryKeys.item(targetScope, itemId),
-      res.item as ReaderDocument,
+      toReaderDocument(res.item),
     );
     const rawAttachments = Array.isArray(res.item.attachments) ? res.item.attachments : [];
     for (const attachment of rawAttachments) {
@@ -44,12 +92,9 @@ function hydrateReaderBootstrapPayload(
           : typeof attachmentRecord.attachmentId === 'string'
             ? attachmentRecord.attachmentId
             : undefined;
-      if (attachmentId && Array.isArray(attachmentRecord.annotations)) {
-        const normalizedAttachmentAnns = (
-          attachmentRecord.annotations as Array<
-            ReaderAnnotation & { rectCoords?: unknown; quoteText?: string }
-          >
-        ).map(normalizeAnnotationEntity);
+      const rawAnns = getArrayField(attachmentRecord, 'annotations');
+      if (attachmentId && rawAnns) {
+        const normalizedAttachmentAnns = toReaderAnnotationList(rawAnns);
         queryClient.setQueryData<ReaderAnnotation[]>(
           annotationKeys.byAttachment(targetScope, attachmentId),
           normalizedAttachmentAnns,
@@ -183,7 +228,8 @@ export function useReaderItem(spaceId?: string, itemId?: string) {
         queryKey,
       );
       if (seeded !== undefined) return seeded;
-      return (await ItemsService.getById(targetScope, itemId)) as ReaderDocument;
+      const fetched = await ItemsService.getById(targetScope, itemId);
+      return fetched ? toReaderDocument(fetched) : null;
     },
     enabled: Boolean(itemId),
     staleTime: 1000 * 60 * 5,

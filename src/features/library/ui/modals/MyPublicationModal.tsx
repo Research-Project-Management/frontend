@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useId, useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import {
@@ -63,21 +63,29 @@ export function MyPublicationModal({
     },
   });
 
-  const { control, handleSubmit, reset, watch } = form;
-  const isPublic = watch('isPublic');
-  const includeAttachments = watch('includeAttachments');
+  const { control, handleSubmit, reset } = form;
+  const isPublic = useWatch({ control, name: 'isPublic' });
+  const includeAttachments = useWatch({ control, name: 'includeAttachments' });
+
+  const resetKey = `${String(open)}::${item?.id ?? ''}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    if (open) {
+      setIsSubmitting(false);
+    }
+  }
 
   useEffect(() => {
-    if (open) {
+    if (open && resetKey) {
       reset({
         contributorId: 'unlinked',
         isPublic: true,
         includeAttachments: true,
         openAccessLicense: 'CC-BY-4.0',
       });
-      setIsSubmitting(false);
     }
-  }, [open, item?.id, reset]);
+  }, [open, resetKey, reset]);
 
   const itemTypeLabel = item?.itemType
     ? ALL_ITEM_TYPES_FLAT.find((t) => t.value === item.itemType)?.label ||

@@ -15,6 +15,7 @@ import {
 } from '@/features/library/sdk/queries/citations.queries';
 import { useBatchRenameAttachmentsMutation } from '@/features/library/sdk/queries/attachments.queries';
 import type { Item, CslStyle } from '@/features/library/types/core.types';
+import { getRecordField, getStringField } from '@/features/library/domain/type-guards';
 import { isItemRetracted } from '@/features/library/domain/system-views.policy';
 import { isInputOrModalFocused } from './shortcuts.coordinator';
 
@@ -220,7 +221,7 @@ export function warnIfRetractedHelper(
 export async function executeCopyMultiCite(
   items: Item[],
   spaceId: string,
-  style: CslStyle | 'latex' = 'apa',
+  style: CslStyle = 'apa',
   retractedCount: number = 0,
 ): Promise<void> {
   warnIfRetractedHelper(retractedCount, items.length, 'citation formatting');
@@ -525,13 +526,12 @@ export function useQuickCopyCoordinator({
 
   // Global Keyboard Listener
   useEffect(() => {
-    if (!enableKeydownListener) return;
+    if (!enableKeydownListener) return undefined;
+    const uaData = typeof navigator !== 'undefined' ? getRecordField(navigator, 'userAgentData') : undefined;
+    const uaPlatform = getStringField(uaData, 'platform') ?? '';
     const isMac =
       typeof navigator !== 'undefined'
-        ? /mac/i.test(navigator.userAgent) ||
-          /mac/i.test(
-            (navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ?? '',
-          )
+        ? /mac/i.test(navigator.userAgent) || /mac/i.test(uaPlatform)
         : false;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -553,7 +553,9 @@ export function useQuickCopyCoordinator({
     };
 
     window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
   }, [enableKeydownListener, copyBibliography, copyInTextCitation]);
 
   return useMemo(

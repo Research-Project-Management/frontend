@@ -7,27 +7,20 @@ import type {
   SavedSearchScopeOptions,
 } from '@/features/library/types/ingestion.types';
 import { FIELD_LABELS, humanizeFieldName } from '@/features/library/domain/metadata/item-type-registry';
+import { isRecord, getStringField, getBooleanField, toSafeString } from './type-guards';
 
 export type { ConditionRow };
-
-/**
- * Pure Domain SavedSearchAstEngine
- * Zero React imports. Encapsulates Saved Search AST hydration, condition state transitions,
- * multi-mode validation (preview vs submit), and smart fallback naming.
- * All Saved Search query execution and live previews are evaluated authoritatively by Backend.
- */
 
 function parseBetweenBounds(raw: unknown): [string, string] | null {
   if (Array.isArray(raw)) {
     if (raw.length < 2) return null;
-    const a = String(raw[0] ?? '').trim();
-    const b = String(raw[1] ?? '').trim();
+    const a = toSafeString(raw[0] ?? '').trim();
+    const b = toSafeString(raw[1] ?? '').trim();
     return a && b ? [a, b] : null;
   }
-  if (raw && typeof raw === 'object') {
-    const rec = raw as Record<string, unknown>;
-    const a = String(rec.min ?? rec.from ?? rec.start ?? '').trim();
-    const b = String(rec.max ?? rec.to ?? rec.end ?? '').trim();
+  if (isRecord(raw)) {
+    const a = toSafeString(raw.min ?? raw.from ?? raw.start ?? '').trim();
+    const b = toSafeString(raw.max ?? raw.to ?? raw.end ?? '').trim();
     return a && b ? [a, b] : null;
   }
   if (typeof raw !== 'string') return null;
@@ -84,29 +77,27 @@ function isNoValueOperator(op: string): boolean {
 }
 
 function isConditionGroupNode(node: unknown): node is SavedSearchConditionGroup {
-  return (
-    Boolean(node) &&
-    typeof node === 'object' &&
-    'conditions' in (node as Record<string, unknown>) &&
-    Array.isArray((node as SavedSearchConditionGroup).conditions)
-  );
+  return isRecord(node) && Array.isArray(node.conditions);
+}
+
+function isSavedSearchConditionNode(node: unknown): node is SavedSearchCondition {
+  return isRecord(node) && !Array.isArray(node.conditions);
 }
 
 function serializeConditionValueToRowString(val: unknown): string {
   if (val === undefined || val === null) return '';
   if (Array.isArray(val)) {
-    return val.map((v) => String(v ?? '').trim()).filter(Boolean).join(', ');
+    return val.map((v) => toSafeString(v ?? '').trim()).filter(Boolean).join(', ');
   }
-  if (typeof val === 'object') {
-    const rec = val as Record<string, unknown>;
-    const start = rec.min ?? rec.from ?? rec.start;
-    const end = rec.max ?? rec.to ?? rec.end;
+  if (isRecord(val)) {
+    const start = val.min ?? val.from ?? val.start;
+    const end = val.max ?? val.to ?? val.end;
     if (start !== undefined || end !== undefined) {
-      return `${String(start ?? '')}, ${String(end ?? '')}`.trim();
+      return `${toSafeString(start ?? '')}, ${toSafeString(end ?? '')}`.trim();
     }
     return '';
   }
-  return String(val);
+  return toSafeString(val);
 }
 
 function formatRowConditionPayloadValue(row: ConditionRow): SavedSearchCondition['value'] {
@@ -149,13 +140,13 @@ export const SavedSearchAstEngine = {
       };
     }
 
-    const rawConj = String(
-      (group as { conjunction?: string; matchMode?: string }).conjunction ||
-        (group as { matchMode?: string }).matchMode ||
-        'AND',
+    const rawConj = (
+      group.conjunction ||
+      getStringField(group, 'matchMode') ||
+      'AND'
     ).toUpperCase();
     const isRootNot =
-      rawConj === 'NOT' || Boolean((group as { not?: boolean }).not);
+      rawConj === 'NOT' || getBooleanField(group, 'not') === true;
     const conjunction: 'AND' | 'OR' =
       rawConj === 'OR' || rawConj === 'ANY' ? 'OR' : 'AND';
     const rawScope = group.scopeOptions;
@@ -177,8 +168,8 @@ export const SavedSearchAstEngine = {
       for (const node of group.conditions) {
         if (isConditionGroupNode(node)) {
           preservedGroups.push(node);
-        } else if (node && typeof node === 'object') {
-          leafNodes.push(node as SavedSearchCondition);
+        } else if (isSavedSearchConditionNode(node)) {
+          leafNodes.push(node);
         }
       }
     }
@@ -187,8 +178,8 @@ export const SavedSearchAstEngine = {
       leafNodes.length > 0
         ? leafNodes.map((c, idx) => ({
             id: `row-${idx}-${Date.now()}`,
-            field: (c.field || 'title') as SavedSearchField,
-            operator: (c.operator || 'contains') as SavedSearchOperator,
+            field: c.field || 'title',
+            operator: c.operator || 'contains',
             value: serializeConditionValueToRowString(c.value),
           }))
         : [createDefaultConditionRow()];
@@ -484,7 +475,7 @@ export const ALL_SCHEMA_FIELD_ITEMS: {
     }
     seenLabels.add(lowerLabel);
     items.push({
-      value: key as SavedSearchField,
+      value: key,
       label,
     });
   }
@@ -493,7 +484,7 @@ export const ALL_SCHEMA_FIELD_ITEMS: {
 })();
 
 export function getFieldConfig(field: SavedSearchField | (string & {})): SavedSearchFieldConfig {
-  const f = field as SavedSearchField;
+  const f: SavedSearchField = field;
 
   if (f === 'anyField') {
     return {
@@ -710,7 +701,7 @@ export function formatConditionValue(
   if (val === null || val === undefined) return '';
   if (typeof val === 'boolean') return val;
   if (typeof val === 'number') return val;
-  const trimmed = String(val).trim();
+  const trimmed = toSafeString(val).trim();
   if (field === 'year' || field === 'rating') {
     const num = Number(trimmed);
     return !isNaN(num) && trimmed !== '' ? num : trimmed;

@@ -26,11 +26,17 @@ import {
   SuggestionBulkActions,
 } from './subcomponents/Suggestions';
 import { OverviewView } from './subcomponents/Overview';
+import { ReviewStatusBar } from './subcomponents/ReviewStatusBar';
 
 export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: () => void }) {
-  const isReadOnly = isEffectiveSessionReadOnly(useEffectiveSessionMode());
+  const effectiveSession = useEffectiveSessionMode();
+  const isReadOnly = isEffectiveSessionReadOnly(effectiveSession);
+  const isStatusLocked =
+    effectiveSession.mode === 'viewing' &&
+    effectiveSession.lockReason === 'server-revoked';
   const {
     pageId,
+    rootPageId,
     projectId,
     currentFileName,
     user,
@@ -166,6 +172,12 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
           }
         }}
         onClose={onClose}
+      />
+
+      <ReviewStatusBar
+        docId={rootPageId || pageId}
+        spaceId={projectId}
+        disabled={isStatusLocked}
       />
 
       {/* ── Content View Area ── */}

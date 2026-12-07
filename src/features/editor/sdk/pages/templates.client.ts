@@ -4,7 +4,7 @@
  * SDK client for browsing, previewing, instantiating, and deleting LaTeX templates.
  */
 
-import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
 import { PAGES_API_BASE } from './base';
 
 export type TemplateCategory =
@@ -74,6 +74,13 @@ export interface PublishTemplateInput {
   tags?: string[];
 }
 
+export interface UpdateTemplateInput {
+  name?: string;
+  category?: TemplateCategory;
+  description?: string;
+  tags?: string[];
+}
+
 export interface InstantiateTemplateResult {
   pageId: string;
   spaceId: string;
@@ -138,6 +145,12 @@ export const templatesApi = {
 
   publish: (dto: PublishTemplateInput): Promise<TemplateDetail> =>
     apiPost<TemplateDetail>(`${PAGES_API_BASE}/templates`, dto),
+
+  update: (id: string, dto: UpdateTemplateInput): Promise<TemplateSummary> =>
+    apiPatch<TemplateSummary>(
+      `${PAGES_API_BASE}/templates/${encodeURIComponent(id.trim())}`,
+      dto,
+    ),
 
   remove: (id: string): Promise<{ success: boolean }> =>
     apiDelete<{ success: boolean }>(

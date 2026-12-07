@@ -315,6 +315,7 @@ export function useReviewState() {
 
   return {
     pageId,
+    rootPageId,
     projectId: editorScope.projectId,
     currentFileName: activeFileTitle || currentPageTitle || 'document.tex',
     user,

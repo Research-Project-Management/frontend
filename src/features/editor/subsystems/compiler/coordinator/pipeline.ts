@@ -204,6 +204,13 @@ export const CompilePipeline = {
     // 3. Compile: Enter compiling phase
     onPhaseChange?.('compiling');
 
+    if (opts.forceClean) {
+      const cleanTargetId = pageId || projectId;
+      if (cleanTargetId) {
+        await pagesService.compiler.cleanAuxFiles(cleanTargetId);
+      }
+    }
+
     const payload = buildCompileRequestPayload({
       projectId,
       pageId,

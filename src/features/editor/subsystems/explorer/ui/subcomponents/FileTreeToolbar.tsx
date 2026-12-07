@@ -15,12 +15,14 @@ import React from 'react';
 import {
   ChevronRight,
   FilePlus,
+  FolderInput,
   FolderPlus,
   FolderUp,
   Library,
   Link2,
   ListFilter,
   Plus,
+  RotateCcw,
   Upload,
 } from 'lucide-react';
 import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
@@ -29,6 +31,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import {
@@ -101,7 +104,7 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                 </TooltipContent>
               </Tooltip>
 
-              <DropdownMenuContent align="end" className="w-44 select-none">
+              <DropdownMenuContent align="end" className="w-52 select-none">
                 <DropdownMenuItem
                   onClick={onOpenFileModal}
                   className="flex items-center gap-2 cursor-pointer text-xs"
@@ -158,6 +161,20 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                   onClick={() =>
                     editorCommandBus.dispatch({
                       type: 'dialog:open',
+                      dialog: 'add-files',
+                      payload: { initialTab: 'project' },
+                    })
+                  }
+                  className="flex items-center gap-2 cursor-pointer text-xs"
+                >
+                  <FolderInput className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <span>Import from another page</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() =>
+                    editorCommandBus.dispatch({
+                      type: 'dialog:open',
                       dialog: 'citation-picker',
                     })
                   }
@@ -165,6 +182,21 @@ export const FileTreeToolbar = React.memo(function FileTreeToolbar({
                 >
                   <Library className="size-3.5 text-foreground" strokeWidth={1.5} />
                   <span>Add from Library</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  onClick={() =>
+                    editorCommandBus.dispatch({
+                      type: 'dialog:open',
+                      dialog: 'deleted-files',
+                    })
+                  }
+                  className="flex items-center gap-2 cursor-pointer text-xs"
+                >
+                  <RotateCcw className="size-3.5 text-foreground" strokeWidth={1.5} />
+                  <span>Deleted files</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

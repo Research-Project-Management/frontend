@@ -99,6 +99,7 @@ export function useFilesTabController() {
 
   const [isFileTreeOpen, setIsFileTreeOpen] = useState(true);
   const [isAddFilesModalOpen, setIsAddFilesModalOpen] = useState(false);
+  const [isDeletedFilesOpen, setIsDeletedFilesOpen] = useState(false);
   const [addFilesTab, setAddFilesTab] = useState<AddFilesTab>('upload');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -257,12 +258,15 @@ export function useFilesTabController() {
       if (cmd.dialog === 'add-files') {
         setIsFileTreeOpen(true);
         const tab = cmd.payload?.initialTab;
-        if (tab === 'upload' || tab === 'upload-folder' || tab === 'url') {
+        if (tab === 'upload' || tab === 'upload-folder' || tab === 'url' || tab === 'project') {
           setAddFilesTab(tab);
         } else {
           setAddFilesTab('upload');
         }
         setIsAddFilesModalOpen(true);
+      } else if (cmd.dialog === 'deleted-files') {
+        setIsFileTreeOpen(true);
+        setIsDeletedFilesOpen(true);
       } else if (cmd.dialog === 'new-file') {
         setIsFileTreeOpen(true);
         setIsCreatingFolder(false);
@@ -516,7 +520,8 @@ export function useFilesTabController() {
     () => ({
       pageId, parentPageId, projectId, activeTabId, activeFileId, fileParam,
       configuredMainFile, activeOutlineFileName, isFileTreeOpen, setIsFileTreeOpen,
-      isAddFilesModalOpen, setIsAddFilesModalOpen, addFilesTab, renamingId, setRenamingId,
+      isAddFilesModalOpen, setIsAddFilesModalOpen, isDeletedFilesOpen, setIsDeletedFilesOpen,
+      addFilesTab, renamingId, setRenamingId,
       renameValue, setRenameValue, fileFilter, setFileFilter, isCreatingFile, setIsCreatingFile,
       isCreatingFolder, setIsCreatingFolder, setCreateParentFolderPath, newFileName, setNewFileName,
       newFolderName, setNewFolderName, fileToDelete, setFileToDelete, isLoading, isFilesError,
@@ -532,7 +537,8 @@ export function useFilesTabController() {
     }),
     [
       pageId, parentPageId, projectId, activeTabId, activeFileId, fileParam,
-      configuredMainFile, activeOutlineFileName, isFileTreeOpen, isAddFilesModalOpen, addFilesTab,
+      configuredMainFile, activeOutlineFileName, isFileTreeOpen, isAddFilesModalOpen,
+      isDeletedFilesOpen, addFilesTab,
       renamingId, renameValue, fileFilter, isCreatingFile, isCreatingFolder, newFileName,
       newFolderName, fileToDelete, isLoading, isFilesError, filesError, projectFilesLoading,
       createFileMutation.isPending, createFolder.isPending, deletePageMutation.isPending,

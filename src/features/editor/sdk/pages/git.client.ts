@@ -96,5 +96,5 @@ export const gitApi = {
     ),
 
   importGithubRepo: (dto: ImportGithubRepoInput): Promise<ImportGithubRepoResult> =>
-    apiPost<ImportGithubRepoResult>('/api/v1/integrations/github/import', dto),
+    apiPost<ImportGithubRepoResult>('/api/v1/integrations/github/pages/import', dto),
 };

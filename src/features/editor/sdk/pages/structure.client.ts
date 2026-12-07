@@ -108,12 +108,67 @@ export function mapStructureNodesToPageFiles(
     });
 }
 
+function resolveStructureRoute(
+  spaceOrPageId: string,
+  explicitPageId?: string,
+): { base: string; pageId?: string } {
+  const argId = spaceOrPageId?.trim() || '';
+  const explicitPage = explicitPageId?.trim() || undefined;
+  const scope = getSdkPageScopeState();
+  const storeSpaceId =
+    scope?.projectId?.trim() ||
+    scope?.spaceId?.trim() ||
+    scope?.currentPage?.projectId?.trim() ||
+    scope?.currentPage?.spaceId?.trim() ||
+    '';
+  const storePageId =
+    scope?.rootPageId?.trim() ||
+    scope?.parentPageId?.trim() ||
+    scope?.currentPage?.id?.trim() ||
+    '';
+
+  if (explicitPage && argId && argId !== explicitPage) {
+    return {
+      base: `${PAGES_API_BASE}/spaces/${encodeURIComponent(argId)}/structure`,
+      pageId: explicitPage,
+    };
+  }
+
+  if (storeSpaceId && storeSpaceId !== argId) {
+    return {
+      base: `${PAGES_API_BASE}/spaces/${encodeURIComponent(storeSpaceId)}/structure`,
+      pageId: explicitPage || argId || storePageId || undefined,
+    };
+  }
+
+  if (storeSpaceId && storeSpaceId === argId) {
+    return {
+      base: `${PAGES_API_BASE}/spaces/${encodeURIComponent(storeSpaceId)}/structure`,
+      pageId:
+        explicitPage ||
+        (storePageId && storePageId !== storeSpaceId ? storePageId : undefined),
+    };
+  }
+
+  return {
+    base: `${PAGES_API_BASE}/spaces/personal/structure`,
+    pageId: explicitPage || argId || undefined,
+  };
+}
+
+function withPageQuery(url: string, pageId?: string): string {
+  if (!pageId) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}pageId=${encodeURIComponent(pageId)}`;
+}
+
 export const structure = {
   getSymbols: async (pageId: string): Promise<ProjectSymbolsResponseDto | null> => {
     if (!pageId) return null;
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
       return await apiGet<ProjectSymbolsResponseDto>(
-        `${PAGES_API_BASE}/pages/${encodeURIComponent(pageId)}/structure/symbols`,
+        withPageQuery(`${base}/symbols`, resolvedPageId),
         { silent: true },
       );
     } catch {
@@ -129,20 +184,27 @@ export const structure = {
     if (!targetId) {
       return { rootDocPath: null, entries: [], tree: [] };
     }
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(
+      projectId || targetId,
+      params?.pageId,
+    );
     try {
       if (params?.content !== undefined) {
         return await apiPost<ProjectOutlineResponseDto>(
-          `${PAGES_API_BASE}/pages/${targetId}/structure/outline`,
-          params,
+          withPageQuery(`${base}/outline`, resolvedPageId),
+          {
+            ...params,
+            ...(resolvedPageId ? { pageId: resolvedPageId } : {}),
+          },
           { silent: true },
         );
       }
       const query: Record<string, string> = {};
       if (params?.filePath) query.filePath = params.filePath;
       if (params?.docId) query.docId = params.docId;
-      if (params?.pageId) query.pageId = params.pageId;
+      if (resolvedPageId) query.pageId = resolvedPageId;
       return await apiGet<ProjectOutlineResponseDto>(
-        `${PAGES_API_BASE}/pages/${targetId}/structure/outline`,
+        `${base}/outline`,
         { params: query, silent: true },
       );
     } catch {
@@ -152,16 +214,22 @@ export const structure = {
 
   getNodeById: async (pageId: string, nodeId: string): Promise<StructureNodeDto | null> => {
     if (!pageId || !nodeId) return null;
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
-      return await apiGet<StructureNodeDto>(`${PAGES_API_BASE}/pages/${pageId}/structure/nodes/${nodeId}`, { silent: true });
+      return await apiGet<StructureNodeDto>(
+        withPageQuery(`${base}/nodes/${encodeURIComponent(nodeId)}`, resolvedPageId),
+        { silent: true },
+      );
     } catch {
       return null;
     }
   },
 
   createNode: async (pageId: string, dto: Partial<StructureNodeDto> & { name: string; content?: string }) => {
-    return await apiPost(`${PAGES_API_BASE}/pages/${pageId}/structure/nodes`, {
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await apiPost(withPageQuery(`${base}/nodes`, resolvedPageId), {
       ...dto,
+      ...(resolvedPageId ? { pageId: resolvedPageId } : {}),
       type: typeof dto?.type === 'string' ? dto.type.toUpperCase() : (dto?.type || 'DOC'),
     });
   },
@@ -171,52 +239,50 @@ export const structure = {
     nodeId: string,
     dto: { parentId?: string | null; destParentId?: string | null; destPath?: string; sortOrder?: number; [key: string]: unknown },
   ) => {
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     const payload = {
       ...dto,
       ...(dto.destParentId === undefined && dto.parentId !== undefined
         ? { destParentId: dto.parentId }
         : {}),
     };
-    return await apiPatch(`${PAGES_API_BASE}/pages/${pageId}/structure/nodes/${nodeId}/move`, payload);
-  },
-
-  renameNode: async (pageId: string, nodeId: string, dto: { name: string; [key: string]: unknown }) => {
-    return await apiPatch(`${PAGES_API_BASE}/pages/${pageId}/structure/nodes/${nodeId}/rename`, dto);
-  },
-
-  deleteNode: async (pageId: string, nodeId: string) => {
-    return await apiDelete(`${PAGES_API_BASE}/pages/${pageId}/structure/nodes/${nodeId}`);
-  },
-
-  getRootDoc: async (pageId: string): Promise<StructureNodeDto | null> => {
-    if (!pageId) return null;
-    try {
-      return await apiGet<StructureNodeDto>(`${PAGES_API_BASE}/pages/${pageId}/structure/root-doc`, { silent: true });
-    } catch {
-      return null;
-    }
-  },
-
-  setRootDoc: async (pageId: string, nodeId: string): Promise<StructureNodeDto> => {
-    return await apiPost<StructureNodeDto>(
-      `${PAGES_API_BASE}/pages/${pageId}/structure/root-doc/${nodeId}`,
-      {},
+    return await apiPatch(
+      withPageQuery(`${base}/nodes/${encodeURIComponent(nodeId)}/move`, resolvedPageId),
+      payload,
     );
   },
 
-  reorderNode: async (pageId: string, nodeId: string, sortOrder: number): Promise<void> => {
-    await apiPost(
-      `${PAGES_API_BASE}/pages/${pageId}/structure/nodes/${nodeId}/reorder`,
-      { sortOrder },
+  renameNode: async (pageId: string, nodeId: string, dto: { name: string; [key: string]: unknown }) => {
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await apiPatch(
+      withPageQuery(`${base}/nodes/${encodeURIComponent(nodeId)}/rename`, resolvedPageId),
+      dto,
+    );
+  },
+
+  deleteNode: async (pageId: string, nodeId: string) => {
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await apiDelete(
+      withPageQuery(`${base}/nodes/${encodeURIComponent(nodeId)}`, resolvedPageId),
+    );
+  },
+
+  setRootDoc: async (pageId: string, nodeId: string): Promise<StructureNodeDto> => {
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await apiPost<StructureNodeDto>(
+      withPageQuery(`${base}/root-doc/${encodeURIComponent(nodeId)}`, resolvedPageId),
+      {},
     );
   },
 
   getProjectFiles: async (pageId: string, parentId?: string | null): Promise<EditorStorageItem[]> => {
     if (!pageId) return [];
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
-      const endpoint = parentId
-        ? `${PAGES_API_BASE}/pages/${pageId}/structure/nodes?parentId=${parentId}`
-        : `${PAGES_API_BASE}/pages/${pageId}/structure/nodes`;
+      const baseEndpoint = parentId
+        ? `${base}/nodes?parentId=${encodeURIComponent(parentId)}`
+        : `${base}/nodes`;
+      const endpoint = withPageQuery(baseEndpoint, resolvedPageId);
       const nodes = await apiGet<StructureNodeDto[]>(endpoint, { silent: true });
       if (Array.isArray(nodes)) {
         return mapStructureNodesToStorageItems(nodes, pageId);
@@ -232,10 +298,12 @@ export const structure = {
   },
 
   createFolder: async (pageId: string, name: string, parentId?: string | null) => {
-    return await apiPost(`${PAGES_API_BASE}/pages/${pageId}/structure/nodes`, {
+    const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
+    return await apiPost(withPageQuery(`${base}/nodes`, resolvedPageId), {
       name,
       type: 'FOLDER',
       parentId: parentId ?? null,
+      ...(resolvedPageId ? { pageId: resolvedPageId } : {}),
     });
   },
 };

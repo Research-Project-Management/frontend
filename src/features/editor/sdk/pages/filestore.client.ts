@@ -2,11 +2,10 @@
  * filestore.client.ts
  *
  * Filestore binary assets & linked files sub-API: stream URLs, multipart uploads,
- * signed URLs, deletion, and cross-project/URL linked files.
+ * deletion, and cross-project linked files.
  */
 
 import {
-  apiGet,
   apiPost,
   apiDelete,
 } from '@/shared/lib/api';
@@ -62,27 +61,6 @@ export const filestore = {
     );
   },
 
-  getSignedUrl: async (
-    projectIdOrPageId: string,
-    fileId: string,
-    expiresIn = 3600,
-    pageId?: string,
-  ): Promise<{ signedUrl: string | null }> => {
-    try {
-      const { basePath } = resolveFilestoreCollectionRoute(
-        PAGES_API_BASE,
-        projectIdOrPageId,
-        pageId,
-        getStoreContext(),
-      );
-      return await apiGet<{ signedUrl: string | null }>(
-        `${basePath}/${encodeURIComponent(fileId)}/signed-url?expiresIn=${expiresIn}`,
-      );
-    } catch {
-      return { signedUrl: null };
-    }
-  },
-
   delete: async (projectIdOrPageId: string, fileId: string, pageId?: string): Promise<void> => {
     const { basePath } = resolveFilestoreCollectionRoute(
       PAGES_API_BASE,
@@ -97,8 +75,9 @@ export const filestore = {
     projectIdOrPageId: string,
     payload: ImportFromProjectPayload,
   ): Promise<{ file: Record<string, unknown> }> => {
+    const targetSpace = projectIdOrPageId?.trim() || 'personal';
     return await apiPost<{ file: Record<string, unknown> }>(
-      `${PAGES_API_BASE}/spaces/${projectIdOrPageId}/files/import-from-project`,
+      `${PAGES_API_BASE}/spaces/${encodeURIComponent(targetSpace)}/files/import-from-project`,
       payload,
     );
   },

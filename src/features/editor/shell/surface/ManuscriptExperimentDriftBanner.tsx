@@ -98,7 +98,14 @@ export function ManuscriptExperimentDriftBanner({
     if (resyncingId || readOnly) return;
     setResyncingId(item.id);
     try {
-      if (item.artifactType === 'figure') {
+      if (item.artifactType === 'macros') {
+        await compareClient.syncMacrosToPage(targetSpaceId, {
+          pageId: rootPageId,
+          targetFilePath: item.targetPath,
+          runIds: item.runIds,
+          metricKeys: item.metricKeys,
+        });
+      } else if (item.artifactType === 'figure') {
         await compareClient.syncFigureToPage(targetSpaceId, {
           pageId: rootPageId,
           targetFilePath: item.targetPath,
@@ -137,8 +144,48 @@ export function ManuscriptExperimentDriftBanner({
     }
   };
 
+  const handleSyncAll = async () => {
+    if (resyncingId || readOnly) return;
+    setResyncingId('__all__');
+    try {
+      const res = await compareClient.syncAllPageArtifacts(
+        targetSpaceId,
+        rootPageId,
+      );
+      await qc.invalidateQueries({
+        queryKey: ['editor-exp-manuscript-syncs', targetSpaceId, rootPageId],
+      });
+      toast.success(`Synced ${res.syncedCount} stale manuscript artifacts`, {
+        id: 'editor-inline-drift-resync-ok',
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to sync stale artifacts',
+        { id: 'editor-inline-drift-resync-err' },
+      );
+    } finally {
+      setResyncingId(null);
+    }
+  };
+
   return (
     <div className="shrink-0 border-b border-warning/30 bg-warning/10 px-3 py-1.5 flex flex-col gap-1">
+      {!readOnly && driftedItems.length > 1 && (
+        <div className="flex items-center justify-between gap-2 pb-1 border-b border-warning/20 text-11">
+          <span className="font-medium text-foreground">
+            {`${driftedItems.length} experiment tables/figures/macros out of date`}
+          </span>
+          <button
+            type="button"
+            disabled={resyncingId !== null}
+            onClick={() => void handleSyncAll()}
+            className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
+          >
+            <RefreshCw className="size-3" strokeWidth={1.5} />
+            <span>{resyncingId === '__all__' ? 'Syncing all...' : 'Sync all'}</span>
+          </button>
+        </div>
+      )}
       {driftedItems.map((item) => (
         <div
           key={item.id}

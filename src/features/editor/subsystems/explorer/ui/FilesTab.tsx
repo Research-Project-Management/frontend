@@ -34,6 +34,11 @@ const AddFilesModal = dynamic(
   { ssr: false },
 );
 
+const DeletedFilesModal = dynamic(
+  () => import('./modals/DeletedFilesModal').then((m) => m.DeletedFilesModal),
+  { ssr: false },
+);
+
 export interface FilesTabProps {
   onClose?: () => void;
 }
@@ -346,6 +351,14 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
           parentPageId={c.parentPageId}
           projectId={c.projectId}
           onPickItems={c.handleAddFilesPick}
+        />
+      )}
+
+      {c.isDeletedFilesOpen && (
+        <DeletedFilesModal
+          open={c.isDeletedFilesOpen}
+          onOpenChange={c.setIsDeletedFilesOpen}
+          parentPageId={c.parentPageId}
         />
       )}
 

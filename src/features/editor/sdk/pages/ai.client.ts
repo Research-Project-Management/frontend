@@ -124,7 +124,7 @@ async function executeSyncLatexPrompt(params: {
       ]
     : undefined;
 
-  const res = await apiPost<SyncChatResponseDto>('/api/ai/editor-chat/sync', {
+  const res = await apiPost<SyncChatResponseDto>('/api/v1/ai/editor-chat/sync', {
     spaceId,
     ...(pageId ? { pageId } : {}),
     ephemeral: true,
@@ -190,7 +190,7 @@ function parseJsonRecordFromAiResponse(raw: string): Record<string, unknown> | n
 }
 
 /**
- * Suggest a fix for a LaTeX compilation error via `/api/ai/editor-chat/sync`,
+ * Suggest a fix for a LaTeX compilation error via `/api/v1/ai/editor-chat/sync`,
  * falling back to `fixLatexError(params)` only when offline or when the AI request fails/returns empty.
  */
 export async function suggestLatexFix(
@@ -227,7 +227,7 @@ export async function suggestLatexFix(
 
   try {
     const res = await apiPost<SyncChatResponseDto>(
-      '/api/ai/editor-chat/sync',
+      '/api/v1/ai/editor-chat/sync',
       {
         spaceId,
         ...(pageId ? { pageId } : {}),

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-export type AddFilesTab = 'upload' | 'upload-folder' | 'url';
+export type AddFilesTab = 'upload' | 'upload-folder' | 'url' | 'project';
 
 export interface AddFilesModalProps {
   open: boolean;

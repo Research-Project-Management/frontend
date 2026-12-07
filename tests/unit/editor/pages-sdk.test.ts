@@ -438,7 +438,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
         pageId: 'page-ai-1',
       });
 
-      expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('/api/ai/editor-chat/sync');
+      expect(String(fetchSpy.mock.calls[1]?.[0])).toContain('/api/v1/ai/editor-chat/sync');
       expect(latex).toBe('\\begin{equation}\nE = mc^2\n\\end{equation}');
     });
   });
@@ -647,7 +647,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
       expect(mismatchFix.fixedSnippet).toBe('\\end{figure}');
     });
 
-    it('always calls /api/ai/editor-chat/sync first and avoids false package/unicode clobbering', async () => {
+    it('always calls /api/v1/ai/editor-chat/sync first and avoids false package/unicode clobbering', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         jsonResponse({
           content: JSON.stringify({
@@ -664,7 +664,7 @@ describe('Pages SDK, PageScope Resolution, Git, Templates, Spelling & AI Heurist
         detail: '\\includegraphics',
       });
       expect(fetchSpy).toHaveBeenCalledTimes(1);
-      expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/api/ai/editor-chat/sync');
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/api/v1/ai/editor-chat/sync');
       expect(llmResult.isOfflineFallback).toBe(false);
       expect(llmResult.fixedSnippet).toBe('\\usepackage{graphicx}');
 

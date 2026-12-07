@@ -50,11 +50,11 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
       `${PAGES_API_BASE}/spaces/space-1/files/file-1?pageId=page-2`,
     );
 
-    // Personal Space: store spaceId differs from active rootPageId
+    // Personal Space: store spaceId differs from active rootPageId -> /spaces/:spaceId/files/:fileId?pageId=:pageId
     usePageStore.getState().setWorkspaceContext({ spaceId: 'user-personal' });
     usePageStore.getState().setRootPageId('page-personal');
     expect(filestore.getStreamUrl('page-personal', 'file-9')).toBe(
-      `${PAGES_API_BASE}/pages/page-personal/files/file-9`,
+      `${PAGES_API_BASE}/spaces/user-personal/files/file-9?pageId=page-personal`,
     );
 
     const uploadSpy = vi.spyOn(filestore, 'upload').mockResolvedValue({

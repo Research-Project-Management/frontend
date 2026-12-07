@@ -11,17 +11,23 @@ import {
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { getDefaultRunSortDirection } from '../../core/view-models/run.vm';
 import type { RunOrderBy } from '../../types/common.types';
+import type { ExperimentItem } from '../../types/group.types';
 import type { ExperimentRunItem } from '../../types/run.types';
 import { RunBatchBar } from './RunBatchBar';
+import { RunPaginationBar } from './RunPaginationBar';
 import { RunTableHeader } from './RunTableHeader';
 import { RunTableRow } from './RunTableRow';
+import { TrashedGroupsBanner } from './TrashedGroupsBanner';
 
 interface RunTableProps {
   spaceId: string | null;
   runs: ExperimentRunItem[];
+  deletedGroups?: ExperimentItem[];
   totalRuns?: number;
-  hasMoreRuns?: boolean;
-  onLoadMore?: () => void;
+  pageIndex?: number;
+  pageSize?: number;
+  onPageIndexChange?: (idx: number) => void;
+  onPageSizeChange?: (size: number) => void;
   metricColumns: string[];
   isLoading: boolean;
   isError: boolean;
@@ -34,9 +40,12 @@ interface RunTableProps {
 export function RunTable({
   spaceId,
   runs,
+  deletedGroups = [],
   totalRuns,
-  hasMoreRuns = false,
-  onLoadMore,
+  pageIndex = 0,
+  pageSize = 100,
+  onPageIndexChange,
+  onPageSizeChange,
   metricColumns,
   isLoading,
   isError,
@@ -46,6 +55,8 @@ export function RunTable({
   hasActiveFilters,
 }: RunTableProps) {
   const activeView = useExperimentsUIStore((s) => s.activeView);
+  const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
+  const hasSelection = useExperimentsUIStore((s) => s.selectedRunIds.size > 0);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
   const setDisplayOptions = useExperimentsUIStore((s) => s.setDisplayOptions);
   const toggleActiveRun = useExperimentsUIStore((s) => s.toggleActiveRun);
@@ -63,7 +74,8 @@ export function RunTable({
     ),
   );
 
-  const { updateRun, restoreRuns } = useRunMutationsCoordinator(spaceId);
+  const { updateRun, restoreRuns, cloneRun } =
+    useRunMutationsCoordinator(spaceId);
   const lastClickedIndexRef = useRef<number | null>(null);
 
   const handleSort = useCallback(
@@ -157,19 +169,27 @@ export function RunTable({
     [openModal],
   );
 
+  const effectiveColumns = useMemo(
+    () =>
+      activeView === 'all-runs' && selectedGroupId
+        ? { ...displayOptions.columns, group: false }
+        : displayOptions.columns,
+    [activeView, selectedGroupId, displayOptions.columns],
+  );
+
   const minWidth = useMemo(() => {
-    const c = displayOptions.columns;
-    let w = 260;
-    if (c.status) w += 120;
-    if (c.group) w += 110;
-    if (c.metrics) w += metricColumns.length * 104;
-    if (c.device) w += 130;
-    if (c.git) w += 150;
-    if (c.duration) w += 96;
-    if (c.startedAt) w += 120;
+    const c = effectiveColumns;
+    let w = 280;
+    if (c.status) w += 116;
+    if (c.group) w += 140;
+    if (c.metrics) w += metricColumns.length * 124;
+    if (c.device) w += 140;
+    if (c.git) w += 156;
+    if (c.duration) w += 92;
+    if (c.startedAt) w += 108;
     w += 44;
     return Math.max(640, w);
-  }, [displayOptions.columns, metricColumns.length]);
+  }, [effectiveColumns, metricColumns.length]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={10} variant="work-items" />;
@@ -197,11 +217,22 @@ export function RunTable({
     }
 
     if (isTrashView) {
+      if (deletedGroups.length > 0) {
+        return (
+          <div className="flex flex-col h-full w-full overflow-auto">
+            <TrashedGroupsBanner
+              spaceId={spaceId}
+              deletedGroups={deletedGroups}
+              canEdit={canEdit}
+            />
+          </div>
+        );
+      }
       return (
         <PlaneEmptyState
           variant="archive"
           title="Trash is empty"
-          description="Deleted experiment runs appear here before permanent removal."
+          description="Deleted experiment groups and runs appear here before permanent removal."
         />
       );
     }
@@ -237,6 +268,15 @@ export function RunTable({
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden relative">
+      {isTrashView && deletedGroups.length > 0 && (
+        <div className="shrink-0">
+          <TrashedGroupsBanner
+            spaceId={spaceId}
+            deletedGroups={deletedGroups}
+            canEdit={canEdit}
+          />
+        </div>
+      )}
       <div
         tabIndex={0}
         onKeyDown={(e) => {
@@ -261,21 +301,22 @@ export function RunTable({
           className="w-full table-fixed text-left border-collapse"
         >
           <colgroup>
-            <col style={{ minWidth: '240px' }} />
-            {displayOptions.columns.status && <col style={{ width: '124px' }} />}
-            {displayOptions.columns.group && <col style={{ width: '112px' }} />}
-            {displayOptions.columns.metrics &&
-              metricColumns.map((k) => <col key={k} style={{ width: '104px' }} />)}
-            {displayOptions.columns.device && <col style={{ width: '136px' }} />}
-            {displayOptions.columns.git && <col style={{ width: '156px' }} />}
-            {displayOptions.columns.duration && <col style={{ width: '96px' }} />}
-            {displayOptions.columns.startedAt && <col style={{ width: '120px' }} />}
+            <col style={{ minWidth: '260px' }} />
+            {effectiveColumns.status && <col style={{ width: '116px' }} />}
+            {effectiveColumns.group && <col style={{ width: '140px' }} />}
+            {effectiveColumns.metrics &&
+              metricColumns.map((k) => <col key={k} style={{ width: '124px' }} />)}
+            {effectiveColumns.device && <col style={{ width: '140px' }} />}
+            {effectiveColumns.git && <col style={{ width: '156px' }} />}
+            {effectiveColumns.duration && <col style={{ width: '92px' }} />}
+            {effectiveColumns.startedAt && <col style={{ width: '108px' }} />}
             <col style={{ width: '44px' }} />
           </colgroup>
 
           <RunTableHeader
-            columns={displayOptions.columns}
+            columns={effectiveColumns}
             metricColumns={metricColumns}
+            hasSelection={hasSelection}
             isAllSelected={isAllSelected}
             onSelectAll={handleSelectAll}
             sortColumn={displayOptions.orderBy}
@@ -290,13 +331,14 @@ export function RunTable({
                 run={run}
                 index={idx}
                 isLast={idx === runs.length - 1}
-                columns={displayOptions.columns}
+                columns={effectiveColumns}
                 metricColumns={metricColumns}
                 isTrash={isTrashView}
                 canEdit={canEdit}
                 onRowClick={handleRowClick}
                 onToggleCheckbox={handleToggleCheckbox}
                 onInspect={handleInspect}
+                onCloneRun={canEdit && !isTrashView ? (rid) => void cloneRun(rid) : undefined}
                 onToggleStar={canEdit && !isTrashView ? handleToggleStar : undefined}
                 onToggleBaseline={canEdit && !isTrashView ? handleToggleBaseline : undefined}
                 onToggleSota={canEdit && !isTrashView ? handleToggleSota : undefined}
@@ -322,19 +364,15 @@ export function RunTable({
           </tbody>
         </table>
 
-        {hasMoreRuns && onLoadMore && (
-          <div className="flex items-center justify-between border-t border-border px-4 py-2 text-12 text-muted-foreground">
-            <span className="font-mono tabular-nums">
-              Showing {runs.length} of {totalRuns ?? runs.length} runs
-            </span>
-            <button
-              type="button"
-              onClick={onLoadMore}
-              className="h-7 rounded-md border border-border bg-background px-2.5 text-12 font-medium text-foreground hover:bg-muted cursor-pointer"
-            >
-              Load more runs
-            </button>
-          </div>
+        {onPageIndexChange && onPageSizeChange && (
+          <RunPaginationBar
+            totalRuns={totalRuns ?? runs.length}
+            pageIndex={pageIndex}
+            pageSize={pageSize}
+            currentCount={runs.length}
+            onPageIndexChange={onPageIndexChange}
+            onPageSizeChange={onPageSizeChange}
+          />
         )}
       </div>
 

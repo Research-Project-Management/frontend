@@ -35,16 +35,33 @@ export function useTokensCoordinator(spaceId: string | null) {
     }
   };
 
+  const apiBaseUrl = resolveApiBaseUrl();
+
+  const downloadSdkBundle = (filename: 'flux_exp.py' | 'flux_exp.ts') => {
+    if (typeof window === 'undefined') return;
+    const base = apiBaseUrl.replace(/\/$/, '');
+    const url = `${base}/api/v1/experiments/ingest/sdk/${filename}`;
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    experimentsNotify.success(`Downloading ${filename}`, { id: 'exp-sdk-download' });
+  };
+
   return {
     visibleTokens,
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
-    apiBaseUrl: resolveApiBaseUrl(),
+    apiBaseUrl,
     issueToken: issueMutation.mutateAsync,
     isIssuing: issueMutation.isPending,
     revokeToken: revokeMutation.mutateAsync,
     isRevoking: revokeMutation.isPending,
     copyWithToast,
+    downloadSdkBundle,
   };
 }

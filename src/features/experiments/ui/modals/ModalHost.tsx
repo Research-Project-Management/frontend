@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { CreateArtifactModal } from '../../subsystems/artifacts/ui/CreateArtifactModal';
+import { ExportFigureModal } from '../../subsystems/comparison/ui/ExportFigureModal';
 import { ExportLatexModal } from '../../subsystems/comparison/ui/ExportLatexModal';
 import { useProtocolsCoordinator } from '../../subsystems/reproducibility/core/repro.coordinator';
 import { CreateCapsuleModal } from '../../subsystems/reproducibility/ui/CreateCapsuleModal';
@@ -20,11 +21,12 @@ import { LogRunModal } from './LogRunModal';
 
 interface ModalHostProps {
   spaceId: string | null;
+  isProject?: boolean;
   groups: ExperimentItem[];
   runs: ExperimentRunItem[];
 }
 
-export function ModalHost({ spaceId, groups, runs }: ModalHostProps) {
+export function ModalHost({ spaceId, isProject = false, groups, runs }: ModalHostProps) {
   const activeModal = useExperimentsUIStore((s) => s.activeModal);
   const closeModal = useExperimentsUIStore((s) => s.closeModal);
   const selectedRunIds = useExperimentsUIStore((s) => s.selectedRunIds);
@@ -106,8 +108,27 @@ export function ModalHost({ spaceId, groups, runs }: ModalHostProps) {
           open
           onOpenChange={onOpenChange}
           spaceId={spaceId}
+          isProject={isProject}
           runs={runs}
           targetRunIds={targetIds}
+        />
+      );
+    }
+
+    case 'export-figure': {
+      const targetIds =
+        activeModal.payload?.runIds && activeModal.payload.runIds.length > 0
+          ? activeModal.payload.runIds
+          : checkedIds;
+      return (
+        <ExportFigureModal
+          open
+          onOpenChange={onOpenChange}
+          spaceId={spaceId}
+          isProject={isProject}
+          runs={runs}
+          targetRunIds={targetIds}
+          defaultMetricKey={activeModal.payload?.metricKeys?.[0]}
         />
       );
     }

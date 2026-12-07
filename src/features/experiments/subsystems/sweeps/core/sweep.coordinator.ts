@@ -5,12 +5,14 @@ import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/port
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { filterSweeps } from '../domain/sweep.domain';
 import {
+  useAskSweepTrialMutation,
   useCreateSweepMutation,
   useDeleteSweepMutation,
   useSweepAnalysisQuery,
   useSweepsQuery,
+  useUpdateSweepMutation,
 } from '../sdk/sweep.queries';
-import type { SweepMethod } from '../types/sweep.types';
+import type { SweepMethod, UpdateSweepPayload } from '../types/sweep.types';
 
 ensureExperimentsPortsRegistered();
 
@@ -41,9 +43,16 @@ export function useSweepsCoordinator(
 
 export function useSweepDetailCoordinator(spaceId: string | null, sweepId: string | null) {
   const query = useSweepAnalysisQuery(spaceId, sweepId);
+  const askMutation = useAskSweepTrialMutation(spaceId);
+  const updateMutation = useUpdateSweepMutation(spaceId);
   return {
     analysis: query.data ?? null,
     isLoading: query.isLoading,
+    askNextTrial: () => (sweepId ? askMutation.mutateAsync(sweepId) : Promise.resolve(null)),
+    isAskingTrial: askMutation.isPending,
+    updateSweep: (body: UpdateSweepPayload) =>
+      sweepId ? updateMutation.mutateAsync({ sweepId, body }) : Promise.resolve(null),
+    isUpdatingSweep: updateMutation.isPending,
   };
 }
 

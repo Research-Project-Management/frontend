@@ -24,7 +24,7 @@ export function TokenQuickstartPopover({
 }: TokenQuickstartPopoverProps) {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<SdkSnippetLanguage>('python');
-  const { apiBaseUrl, copyWithToast } = useTokensCoordinator(spaceId);
+  const { apiBaseUrl, copyWithToast, downloadSdkBundle } = useTokensCoordinator(spaceId);
 
   const snippet = buildSdkIngestionSnippet(lang, {
     apiBaseUrl,
@@ -92,6 +92,28 @@ export function TokenQuickstartPopover({
         <pre className="max-h-64 overflow-auto rounded-md border border-border bg-muted/50 p-2.5 font-mono text-11 text-foreground leading-relaxed select-all">
           {snippet}
         </pre>
+
+        <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-border/60">
+          <span className="text-11 font-medium text-muted-foreground">
+            Client SDK
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => downloadSdkBundle('flux_exp.py')}
+              className="inline-flex items-center h-6 px-2 rounded-sm border border-border bg-background hover:bg-muted text-11 font-mono text-foreground cursor-pointer"
+            >
+              flux_exp.py
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadSdkBundle('flux_exp.ts')}
+              className="inline-flex items-center h-6 px-2 rounded-sm border border-border bg-background hover:bg-muted text-11 font-mono text-foreground cursor-pointer"
+            >
+              flux_exp.ts
+            </button>
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   );

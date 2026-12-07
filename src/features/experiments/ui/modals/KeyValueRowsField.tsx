@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
 
 export interface KeyValueRowEntry {
@@ -77,16 +77,13 @@ export function KeyValueRowsField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-11 font-medium text-foreground">
-          {label} <span className="font-normal text-muted-foreground">(optional)</span>
-        </span>
+        <span className="text-11 font-medium text-foreground">{label}</span>
         <button
           type="button"
           onClick={() => onChange([...rows, { key: '', value: '' }])}
-          className="inline-flex items-center gap-1 text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+          className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
         >
-          <Plus className="size-3" strokeWidth={1.5} />
-          <span>{addLabel}</span>
+          {addLabel}
         </button>
       </div>
 

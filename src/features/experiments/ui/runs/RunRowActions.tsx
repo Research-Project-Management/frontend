@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {
   Award,
   Box,
+  CopyPlus,
   Download,
   FileCode2,
   Flag,
@@ -32,6 +33,7 @@ import type { ExperimentRunItem } from '../../types/run.types';
 
 export interface RunActionHandlers {
   onInspect: (runId: string) => void;
+  onCloneRun?: (runId: string) => void;
   onToggleStar?: (run: ExperimentRunItem) => void;
   onToggleBaseline?: (run: ExperimentRunItem) => void;
   onToggleSota?: (run: ExperimentRunItem) => void;
@@ -57,6 +59,7 @@ export function RunContextMenu({
   isTrash,
   canEdit,
   onInspect,
+  onCloneRun,
   onToggleStar,
   onToggleBaseline,
   onToggleSota,
@@ -78,6 +81,13 @@ export function RunContextMenu({
           <Info className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
           <span>Inspect details</span>
         </ContextMenuItem>
+
+        {!isTrash && canEdit && onCloneRun && (
+          <ContextMenuItem onClick={() => onCloneRun(run.id)} className={MENU_ITEM_CLASS}>
+            <CopyPlus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+            <span>Clone run</span>
+          </ContextMenuItem>
+        )}
 
         {isTrash ? (
           canEdit && onRestore ? (
@@ -160,6 +170,7 @@ export function RunRowActions({
   isTrash,
   canEdit,
   onInspect,
+  onCloneRun,
   onToggleStar,
   onToggleBaseline,
   onToggleSota,
@@ -214,6 +225,13 @@ export function RunRowActions({
             <Info className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
             <span>Inspect details</span>
           </DropdownMenuItem>
+
+          {!isTrash && canEdit && onCloneRun && (
+            <DropdownMenuItem onClick={() => onCloneRun(run.id)} className={MENU_ITEM_CLASS}>
+              <CopyPlus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+              <span>Clone run</span>
+            </DropdownMenuItem>
+          )}
 
           {isTrash ? (
             canEdit && onRestore ? (

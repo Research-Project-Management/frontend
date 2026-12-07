@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
 import { sdkNotify } from '../../../sdk/ports';
-import type { CreateSweepPayload } from '../types/sweep.types';
+import type { CreateSweepPayload, UpdateSweepPayload } from '../types/sweep.types';
 import { sweepClient } from './sweep.client';
 
 export function useSweepsQuery(spaceId: string | null) {
@@ -57,6 +57,49 @@ export function useDeleteSweepMutation(spaceId: string | null) {
     onError: (err) => {
       sdkNotify.error(err instanceof Error ? err.message : 'Failed to delete sweep', {
         id: 'exp-sweep-del-err',
+      });
+    },
+  });
+}
+
+export function useAskSweepTrialMutation(spaceId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sweepId: string) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return sweepClient.askTrial(spaceId, sweepId);
+    },
+    onSuccess: (res) => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+      }
+      sdkNotify.success(`Suggested Trial #${res.trialNumber}: ${res.runName}`, {
+        id: 'exp-sweep-ask',
+      });
+    },
+    onError: (err) => {
+      sdkNotify.error(err instanceof Error ? err.message : 'Failed to suggest next trial', {
+        id: 'exp-sweep-ask-err',
+      });
+    },
+  });
+}
+
+export function useUpdateSweepMutation(spaceId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sweepId, body }: { sweepId: string; body: UpdateSweepPayload }) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return sweepClient.update(spaceId, sweepId, body);
+    },
+    onSuccess: () => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+      }
+    },
+    onError: (err) => {
+      sdkNotify.error(err instanceof Error ? err.message : 'Failed to update sweep', {
+        id: 'exp-sweep-update-err',
       });
     },
   });

@@ -197,13 +197,16 @@ export function GroupNavSection({
                               name: group.name,
                               domain: group.domain,
                               hypothesis: group.hypothesis,
+                              conclusionStatus: group.conclusionStatus,
+                              conclusionSummary: group.conclusionSummary,
                               protocolId: group.protocolId,
+                              paperRefId: group.paperRefId,
                             })
                           }
                           className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted"
                         >
                           <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                          <span>Rename...</span>
+                          <span>Edit Group...</span>
                         </ContextMenuItem>
                         <ContextMenuSeparator className="my-1" />
                         <ContextMenuItem
@@ -255,13 +258,16 @@ export function GroupNavSection({
                               name: group.name,
                               domain: group.domain,
                               hypothesis: group.hypothesis,
+                              conclusionStatus: group.conclusionStatus,
+                              conclusionSummary: group.conclusionSummary,
                               protocolId: group.protocolId,
+                              paperRefId: group.paperRefId,
                             })
                           }
                           className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted"
                         >
                           <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                          <span>Rename...</span>
+                          <span>Edit Group...</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator className="my-1" />
                         <DropdownMenuItem

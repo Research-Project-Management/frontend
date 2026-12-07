@@ -24,7 +24,13 @@ import { useGroupMutationsCoordinator } from '../../../core/coordinator/group.co
 import { deriveGroupCode } from '../../../core/view-models/group.vm';
 import type { ExperimentItem } from '../../../types/group.types';
 import { useSweepMutationsCoordinator } from '../core/sweep.coordinator';
-import type { MetricDirection, SweepMethod } from '../types/sweep.types';
+import type {
+  MetricDirection,
+  SearchParameterSpec,
+  SecondaryObjectiveSpec,
+  SweepMethod,
+} from '../types/sweep.types';
+import { SweepSearchSpaceSection } from './SweepSearchSpaceSection';
 
 interface CreateSweepModalProps {
   open: boolean;
@@ -51,6 +57,10 @@ export function CreateSweepModal({
   const [method, setMethod] = useState<SweepMethod>('bayesian');
   const [objectiveKey, setObjectiveKey] = useState('');
   const [objectiveDirection, setObjectiveDirection] = useState<MetricDirection>('maximize');
+  const [maxTrials, setMaxTrials] = useState('24');
+  const [enableAsha, setEnableAsha] = useState(true);
+  const [searchSpace, setSearchSpace] = useState<Record<string, SearchParameterSpec>>({});
+  const [secondaryObjectives, setSecondaryObjectives] = useState<SecondaryObjectiveSpec[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,6 +72,10 @@ export function CreateSweepModal({
     setMethod('bayesian');
     setObjectiveKey('');
     setObjectiveDirection('maximize');
+    setMaxTrials('24');
+    setEnableAsha(true);
+    setSearchSpace({});
+    setSecondaryObjectives([]);
   }, [open, defaultGroupId, groups]);
 
   const isDirty = Boolean(name.trim() || objectiveKey.trim() || newGroupName.trim());
@@ -88,12 +102,23 @@ export function CreateSweepModal({
         targetExpId = grp.id;
       }
 
+      const parsedMax = Number(maxTrials);
       await createSweep({
         experimentId: targetExpId,
         name: name.trim(),
         method,
         objectiveKey: objectiveKey.trim(),
         objectiveDirection,
+        ...(Number.isFinite(parsedMax) && parsedMax >= 1
+          ? { maxTrials: Math.round(parsedMax) }
+          : {}),
+        ...(Object.keys(searchSpace).length > 0 ? { searchSpace } : {}),
+        ...(secondaryObjectives.length > 0 ? { secondaryObjectives } : {}),
+        prunerConfig: {
+          enabled: enableAsha,
+          minResource: 5,
+          reductionFactor: 3,
+        },
       });
       onOpenChange(false);
     } catch (err) {
@@ -113,14 +138,14 @@ export function CreateSweepModal({
         onPointerDownOutside={(e) => {
           if (isDirty || isPending) e.preventDefault();
         }}
-        className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[500px] max-h-[85dvh] overflow-y-auto p-6 bg-background border border-border shadow-raised-200 rounded-md"
       >
         <DialogHeader>
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             New Sweep
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Configure search method and objective metric for a hyperparameter sweep.
+            Configure search method, multi-objective metrics, and search space for an HPO sweep.
           </DialogDescription>
         </DialogHeader>
 
@@ -148,7 +173,8 @@ export function CreateSweepModal({
               <Select value={experimentId} onValueChange={setExperimentId}>
                 <SelectTrigger
                   id="sweep-group"
-                  className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                  size="sm"
+                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                 >
                   <SelectValue placeholder="Select group" />
                 </SelectTrigger>
@@ -195,7 +221,8 @@ export function CreateSweepModal({
               <Select value={method} onValueChange={(v) => setMethod(v as SweepMethod)}>
                 <SelectTrigger
                   id="sweep-method"
-                  className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                  size="sm"
+                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -204,13 +231,13 @@ export function CreateSweepModal({
                   className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                 >
                   <SelectItem value="bayesian" className="text-13 rounded-md py-1.5 px-2">
-                    Bayesian
+                    Bayesian (TPE)
                   </SelectItem>
                   <SelectItem value="grid" className="text-13 rounded-md py-1.5 px-2">
                     Grid
                   </SelectItem>
                   <SelectItem value="random" className="text-13 rounded-md py-1.5 px-2">
-                    Random
+                    Random (Halton)
                   </SelectItem>
                   <SelectItem value="manual" className="text-13 rounded-md py-1.5 px-2">
                     Manual
@@ -221,13 +248,13 @@ export function CreateSweepModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="sweep-obj-key" className="text-11 font-medium text-foreground">
-                Objective
+                Primary Objective
               </Label>
               <Input
                 id="sweep-obj-key"
                 value={objectiveKey}
                 onChange={(e) => setObjectiveKey(e.target.value)}
-                placeholder="Objective metric name"
+                placeholder="f1"
                 className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
                 required
               />
@@ -243,7 +270,8 @@ export function CreateSweepModal({
               >
                 <SelectTrigger
                   id="sweep-obj-dir"
-                  className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                  size="sm"
+                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -261,6 +289,19 @@ export function CreateSweepModal({
               </Select>
             </div>
           </div>
+
+          {method !== 'manual' && (
+            <SweepSearchSpaceSection
+              searchSpace={searchSpace}
+              onSearchSpaceChange={setSearchSpace}
+              secondaryObjectives={secondaryObjectives}
+              onSecondaryObjectivesChange={setSecondaryObjectives}
+              enableAsha={enableAsha}
+              onEnableAshaChange={setEnableAsha}
+              maxTrials={maxTrials}
+              onMaxTrialsChange={setMaxTrials}
+            />
+          )}
 
           {error && (
             <p role="alert" className="text-12 text-destructive">

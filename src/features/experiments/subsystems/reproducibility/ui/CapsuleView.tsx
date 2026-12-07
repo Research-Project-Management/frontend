@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  Archive,
   ChevronDown,
   ChevronRight,
   FileCode2,
@@ -22,9 +23,11 @@ import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useCapsulesCoordinator } from '../core/repro.coordinator';
 import { formatShortDate } from '../core/repro.vm';
+import { CapsuleBundlePreview } from './CapsuleBundlePreview';
 
 interface CapsuleViewProps {
   spaceId: string | null;
@@ -36,6 +39,9 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { visibleCapsules, isLoading, isError, error, downloadCapsuleFile, deleteCapsule } =
     useCapsulesCoordinator(spaceId);
+  const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
+  const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
+  const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const runMap = useMemo(() => new Map(runs.map((r) => [r.id, r])), [runs]);
 
   if (isLoading) {
@@ -63,7 +69,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
   }
 
   return (
-    <div className="h-full overflow-auto scrollbar-none">
+    <div className="h-full overflow-auto">
       <table className="w-full min-w-[720px] border-collapse text-left text-13">
         <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
           <tr className="h-8">
@@ -119,8 +125,21 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                   <td className="px-3 font-medium text-foreground truncate max-w-[220px]">
                     {cap.name}
                   </td>
-                  <td className="px-3 text-12 text-foreground truncate max-w-[180px]">
-                    {linkedRun?.name ?? cap.manifest?.run?.name ?? '—'}
+                  <td
+                    className="px-3 text-12 text-foreground truncate max-w-[180px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveRunId(cap.runId);
+                        setInspectorOpen(true);
+                        setActiveView('all-runs');
+                      }}
+                      className="truncate text-left text-foreground hover:underline underline-offset-2 cursor-pointer"
+                    >
+                      {linkedRun?.name ?? cap.manifest?.run?.name ?? '—'}
+                    </button>
                   </td>
                   <td className="px-3 font-mono text-11 text-muted-foreground truncate max-w-[260px]">
                     {[
@@ -139,41 +158,46 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                     )}
                   </td>
                   <td className="px-3">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div
-                          tabIndex={0}
-                          role="progressbar"
-                          aria-label={`Manifest completeness for ${cap.name}`}
-                          aria-valuenow={boundedScore}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center py-1 rounded-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-default"
-                        >
-                          <div className="h-1.5 w-20 rounded-full bg-muted overflow-hidden">
-                            <div
-                              style={{ width: `${boundedScore}%` }}
-                              className={cn(
-                                'h-full transition-[width] duration-200 ease-out',
-                                boundedScore >= 80
-                                  ? 'bg-success'
-                                  : boundedScore >= 50
-                                    ? 'bg-warning'
-                                    : 'bg-muted-foreground',
-                              )}
-                            />
+                    <div className="inline-flex items-center gap-1.5">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div
+                            tabIndex={0}
+                            role="progressbar"
+                            aria-label={`Manifest completeness for ${cap.name}`}
+                            aria-valuenow={boundedScore}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-2 py-1 rounded-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-default"
+                          >
+                            <div className="h-1.5 w-16 rounded-full bg-muted overflow-hidden">
+                              <div
+                                style={{ width: `${boundedScore}%` }}
+                                className={cn(
+                                  'h-full transition-[width] duration-200 ease-out',
+                                  boundedScore >= 80
+                                    ? 'bg-success'
+                                    : boundedScore >= 50
+                                      ? 'bg-warning'
+                                      : 'bg-muted-foreground',
+                                )}
+                              />
+                            </div>
+                            <span className="tabular-nums text-11 text-muted-foreground">
+                              {boundedScore}%
+                            </span>
                           </div>
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {missing.length > 0
-                          ? `Missing: ${missing.join(', ')}`
-                          : 'Manifest complete'}
-                      </TooltipContent>
-                    </Tooltip>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {missing.length > 0
+                            ? `Missing: ${missing.join(', ')}`
+                            : 'Complete environment manifest'}
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
                   </td>
-                  <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
+                  <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                     {formatShortDate(cap.createdAt)}
                   </td>
                   <td className="w-11 px-1.5 text-right" onClick={(e) => e.stopPropagation()}>
@@ -194,6 +218,13 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                         onCloseAutoFocus={(e) => e.preventDefault()}
                         className="min-w-[13rem] w-max p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
                       >
+                        <DropdownMenuItem
+                          onClick={() => void downloadCapsuleFile(cap, 'archive', linkedRun?.name)}
+                          className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none"
+                        >
+                          <Archive className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                          <span>Download .zip bundle</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => void downloadCapsuleFile(cap, 'manifest', linkedRun?.name)}
                           className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none"
@@ -287,6 +318,9 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                               ))
                             )}
                           </div>
+                        </div>
+                        <div className="md:col-span-3">
+                          <CapsuleBundlePreview spaceId={spaceId} capsuleId={cap.id} />
                         </div>
                       </div>
                     </td>

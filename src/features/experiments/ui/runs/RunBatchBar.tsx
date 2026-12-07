@@ -53,9 +53,11 @@ export function RunBatchBar({
           transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3 py-1.5 bg-background border border-border rounded-md select-none shadow-raised-200 max-w-[calc(100vw-1.5rem)] overflow-x-auto scrollbar-none"
         >
-          <span className="rounded bg-muted px-2 py-1 text-12 font-medium text-foreground whitespace-nowrap">
-            Selected
-          </span>
+          <div className="flex items-center gap-1.5 pr-2.5 border-r border-border">
+            <span className="text-12 font-medium text-foreground whitespace-nowrap">
+              <span className="font-mono tabular-nums">{count}</span> selected
+            </span>
+          </div>
 
           {!isTrash && (
             <>

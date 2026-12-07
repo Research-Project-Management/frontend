@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, FileCode2 } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
@@ -13,6 +14,13 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useLatexExportCoordinator } from '../core/compare.coordinator';
@@ -29,6 +37,7 @@ interface ExportLatexModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   spaceId: string | null;
+  isProject?: boolean;
   runs: ExperimentRunItem[];
   targetRunIds: string[];
 }
@@ -37,11 +46,20 @@ export function ExportLatexModal({
   open,
   onOpenChange,
   spaceId,
+  isProject = false,
   runs,
   targetRunIds,
 }: ExportLatexModalProps) {
-  const { generateLatex, isGenerating, copyLatex, downloadTex } =
-    useLatexExportCoordinator(spaceId);
+  const {
+    generateLatex,
+    isGenerating,
+    syncToPage,
+    isSyncingToPage,
+    manuscriptPages,
+    buildPageHref,
+    copyLatex,
+    downloadTex,
+  } = useLatexExportCoordinator(spaceId, isProject, open);
   const generateRef = useRef(generateLatex);
   useEffect(() => {
     generateRef.current = generateLatex;
@@ -58,14 +76,29 @@ export function ExportLatexModal({
   const [caption, setCaption] = useState('');
   const [tableLabel, setTableLabel] = useState('');
   const [highlightBest, setHighlightBest] = useState(true);
+  const [groupBySeed, setGroupBySeed] = useState(false);
+  const [includeSignificance, setIncludeSignificance] = useState(true);
+  const [useSiunitx, setUseSiunitx] = useState(false);
   const [latex, setLatex] = useState('');
   const [copied, setCopied] = useState(false);
+  const [selectedPageId, setSelectedPageId] = useState<string>('');
+  const [targetFilePath, setTargetFilePath] = useState<string>('tables/results.tex');
+  const [syncedPageLink, setSyncedPageLink] = useState<{ href: string; filePath: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!open) return;
     setChosenKeys(allMetricKeys);
     setCopied(false);
+    setSyncedPageLink(null);
   }, [open, allMetricKeys]);
+
+  useEffect(() => {
+    if (!selectedPageId && manuscriptPages.length > 0) {
+      setSelectedPageId(manuscriptPages[0].id);
+    }
+  }, [manuscriptPages, selectedPageId]);
 
   useEffect(() => {
     if (!open || targetRunIds.length === 0) {
@@ -81,6 +114,9 @@ export function ExportLatexModal({
         caption: caption.trim() || undefined,
         label: tableLabel.trim() || undefined,
         highlightBest,
+        groupBySeed,
+        includeSignificance,
+        useSiunitx,
       };
       try {
         const res = await generateRef.current(payload);
@@ -101,6 +137,9 @@ export function ExportLatexModal({
     caption,
     tableLabel,
     highlightBest,
+    groupBySeed,
+    includeSignificance,
+    useSiunitx,
     allMetricKeys,
     chosenKeys,
     targetRunIds,
@@ -121,6 +160,27 @@ export function ExportLatexModal({
 
   const activeLabelRef = tableLabel.trim() || 'tab:results';
 
+  const handleSyncToPage = async () => {
+    if (!selectedPageId || targetRunIds.length === 0 || isSyncingToPage) return;
+    const res = await syncToPage({
+      pageId: selectedPageId,
+      targetFilePath: targetFilePath.trim() || undefined,
+      runIds: targetRunIds,
+      metricKeys: chosenKeys.length > 0 ? chosenKeys : allMetricKeys,
+      style,
+      caption: caption.trim() || undefined,
+      label: tableLabel.trim() || undefined,
+      highlightBest,
+      groupBySeed,
+      includeSignificance,
+      useSiunitx,
+    });
+    setSyncedPageLink({
+      href: buildPageHref(res.pageId, res.fileId),
+      filePath: res.filePath,
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -129,23 +189,13 @@ export function ExportLatexModal({
       >
         <DialogHeader className="p-4 pb-3 border-b border-border bg-background shrink-0">
           <div className="flex items-center justify-between flex-wrap gap-2 pr-6">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-8 rounded-md bg-background flex items-center justify-center text-foreground border border-border shrink-0">
-                <FileCode2
-                  className="size-4 shrink-0 text-foreground"
-                  strokeWidth={1.5}
-                />
-              </div>
-              <div className="min-w-0">
-                <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-                  LaTeX Export
-                </DialogTitle>
-                <DialogDescription className="text-12 text-muted-foreground truncate">
-                  {selectedRuns.length === 1
-                    ? selectedRuns[0].name
-                    : 'Quantitative comparison table'}
-                </DialogDescription>
-              </div>
+            <div className="min-w-0">
+              <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
+                Export LaTeX
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Configure LaTeX table style, metrics, and manuscript synchronization.
+              </DialogDescription>
             </div>
 
             <div
@@ -188,7 +238,7 @@ export function ExportLatexModal({
                       className={cn(
                         'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',
                         active
-                          ? 'border-primary/40 bg-primary/10 text-primary font-medium'
+                          ? 'border-foreground/30 bg-muted text-foreground font-medium'
                           : 'border-border bg-background text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -201,14 +251,42 @@ export function ExportLatexModal({
               <span className="text-12 text-muted-foreground">No scalar metrics recorded</span>
             )}
 
-            <label className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none">
-              <Checkbox
-                checked={highlightBest}
-                onCheckedChange={(v) => setHighlightBest(Boolean(v))}
-                className="size-3.5 border-border data-[state=checked]:border-primary"
-              />
-              <span>Highlight best</span>
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none">
+                <Checkbox
+                  checked={groupBySeed}
+                  onCheckedChange={(v) => setGroupBySeed(Boolean(v))}
+                  className="size-3.5 border-border data-[state=checked]:border-primary"
+                />
+                <span>Group seeds (mean ± std)</span>
+              </label>
+              {groupBySeed && (
+                <label className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none">
+                  <Checkbox
+                    checked={includeSignificance}
+                    onCheckedChange={(v) => setIncludeSignificance(Boolean(v))}
+                    className="size-3.5 border-border data-[state=checked]:border-primary"
+                  />
+                  <span>p-value markers</span>
+                </label>
+              )}
+              <label className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none">
+                <Checkbox
+                  checked={useSiunitx}
+                  onCheckedChange={(v) => setUseSiunitx(Boolean(v))}
+                  className="size-3.5 border-border data-[state=checked]:border-primary"
+                />
+                <span>siunitx</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none">
+                <Checkbox
+                  checked={highlightBest}
+                  onCheckedChange={(v) => setHighlightBest(Boolean(v))}
+                  className="size-3.5 border-border data-[state=checked]:border-primary"
+                />
+                <span>Highlight best</span>
+              </label>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
@@ -239,16 +317,76 @@ export function ExportLatexModal({
             </div>
           </div>
 
-          <pre className="p-3.5 bg-muted border border-border rounded-md font-mono text-11 overflow-x-auto max-h-[260px] text-foreground leading-relaxed select-all">
+          <pre className="p-3.5 bg-muted border border-border rounded-md font-mono text-11 overflow-x-auto max-h-[220px] text-foreground leading-relaxed select-all">
             {targetRunIds.length === 0
               ? '% Select runs to export LaTeX source.'
               : latex || (isGenerating ? '% Generating LaTeX table...' : '% Ready.')}
           </pre>
+
+          {manuscriptPages.length > 0 && (
+            <div className="rounded-md border border-border bg-muted/25 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-11 font-medium text-foreground">
+                  Sync directly to LaTeX Page
+                </span>
+                {syncedPageLink && (
+                  <Link
+                    href={syncedPageLink.href}
+                    onClick={() => onOpenChange(false)}
+                    className="inline-flex items-center gap-1 text-11 font-medium text-primary hover:underline"
+                  >
+                    <span>Open {syncedPageLink.filePath}</span>
+                    <ArrowUpRight className="size-3 shrink-0" strokeWidth={1.5} />
+                  </Link>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_170px_auto] gap-2">
+                <Select value={selectedPageId} onValueChange={setSelectedPageId}>
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="Target manuscript page"
+                    className="text-12 bg-background border-border rounded-md cursor-pointer"
+                  >
+                    <SelectValue placeholder="Select manuscript page" />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    className="max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                  >
+                    {manuscriptPages.map((pg) => (
+                      <SelectItem key={pg.id} value={pg.id} className="text-12 rounded-md py-1.5 px-2">
+                        {pg.title || 'Untitled Manuscript'}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Input
+                  value={targetFilePath}
+                  onChange={(e) => setTargetFilePath(e.target.value)}
+                  placeholder="tables/results.tex"
+                  aria-label="Target LaTeX file path"
+                  className="h-8 text-11 font-mono bg-background border-border rounded-md"
+                />
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!selectedPageId || !latex || isSyncingToPage}
+                  onClick={() => void handleSyncToPage()}
+                  className="h-8 px-3 text-12 font-medium border-border bg-background text-foreground hover:bg-muted cursor-pointer rounded-md shadow-none shrink-0"
+                >
+                  {isSyncingToPage ? 'Syncing...' : 'Sync to page'}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between flex-wrap gap-2 p-3 border-t border-border bg-background shrink-0">
           <span className="text-11 text-muted-foreground font-mono">
-            Ref: <strong className="text-foreground font-medium">{`\\ref{${activeLabelRef}}`}</strong>
+            {`\\ref{${activeLabelRef}}`}
           </span>
 
           <div className="flex items-center gap-2">
@@ -258,14 +396,9 @@ export function ExportLatexModal({
               size="sm"
               disabled={!latex || isGenerating}
               onClick={() => void handleCopy()}
-              className="h-8 px-3 text-12 font-medium gap-1.5 border-border bg-background text-foreground hover:bg-muted cursor-pointer rounded-md shadow-none"
+              className="h-8 px-3 text-12 font-medium border-border bg-background text-foreground hover:bg-muted cursor-pointer rounded-md shadow-none"
             >
-              {copied ? (
-                <Check className="size-3.5 text-primary shrink-0" strokeWidth={1.5} />
-              ) : (
-                <Copy className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-              )}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              {copied ? 'Copied' : 'Copy'}
             </Button>
 
             <Button
@@ -273,10 +406,9 @@ export function ExportLatexModal({
               size="sm"
               disabled={!latex || isGenerating}
               onClick={() => downloadTex(latex, `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`)}
-              className="h-8 px-3 text-12 font-medium gap-1.5 cursor-pointer rounded-md shadow-none"
+              className="h-8 px-3 text-12 font-medium cursor-pointer rounded-md shadow-none"
             >
-              <Download className="size-3.5 shrink-0" strokeWidth={1.5} />
-              <span>Download .tex</span>
+              Download .tex
             </Button>
           </div>
         </div>

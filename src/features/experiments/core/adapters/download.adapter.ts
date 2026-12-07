@@ -10,6 +10,13 @@ export function triggerTextFileDownload(
   }
   const payload = mimeType.startsWith('text/csv') ? `\ufeff${content}` : content;
   const blob = new Blob([payload], { type: mimeType });
+  triggerBinaryBlobDownload(filename, blob);
+}
+
+export function triggerBinaryBlobDownload(filename: string, blob: Blob): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

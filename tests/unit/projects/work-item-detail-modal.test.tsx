@@ -140,11 +140,11 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     expect(screen.queryByText(/Time spent/i)).toBeNull();
     expect(screen.queryByRole('tab', { name: /History/i })).toBeNull();
 
-    // Comment composer is visible on All/Comments
+    // Comment composer is visible on All/Comments, and Show/Hide details toggles activity visibility
     expect(screen.getByPlaceholderText('Leave a comment...')).toBeTruthy();
-    const toggleDetailsBtn = screen.getByRole('button', { name: /Hide details/i });
+    const toggleDetailsBtn = screen.getByRole('button', { name: /Show details/i });
     fireEvent.click(toggleDetailsBtn);
-    expect(screen.getByRole('button', { name: /Show details/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Hide details/i })).toBeTruthy();
   });
 
   it('flushes unsaved title/description edits immediately when closing before debounce completes', () => {

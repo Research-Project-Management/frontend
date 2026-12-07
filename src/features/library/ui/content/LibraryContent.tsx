@@ -9,6 +9,7 @@ import {
   usePrefetchNextLibraryItemsPage,
   normalizeSpaceId,
 } from '@/features/library/core/coordinator/item-action.coordinator';
+import { useAccumulatedScrollChunks } from '@/features/library/core/coordinator/scroll-chunks.coordinator';
 import {
   useCollectionsQuery,
   useBatchDetachItemsMutation,
@@ -372,77 +373,47 @@ export function LibraryContent({
     ? savedSearchQuery.data?.meta?.totalCount
     : (data?.meta?.totalCount ?? data?.total);
 
-  const accumulatedStateRef = React.useRef<{
-    filterKey: string;
-    itemsByPage: Map<number, Item[]>;
-    knownTotalCount: number;
-  }>({ filterKey: '', itemsByPage: new Map(), knownTotalCount: 0 });
+  const serverHasNextPage = isSavedSearchView
+    ? Boolean(savedSearchQuery.data?.meta?.hasNextPage)
+    : Boolean(data?.hasNextPage);
 
-  React.useEffect(() => {
-    if (accumulatedStateRef.current.filterKey !== filterKey || activePage <= 1) {
-      const nextMap = new Map<number, Item[]>();
-      nextMap.set(1, pageItems);
-      const nextKnownTotal =
-        typeof rawServerTotal === 'number' && rawServerTotal >= pageItems.length
-          ? rawServerTotal
-          : pageItems.length;
-      accumulatedStateRef.current = {
-        filterKey,
-        itemsByPage: nextMap,
-        knownTotalCount: nextKnownTotal,
-      };
-      return;
-    }
-    const nextMap = new Map(accumulatedStateRef.current.itemsByPage);
-    nextMap.set(activePage, pageItems);
-    const prevKnown = accumulatedStateRef.current.knownTotalCount;
-    const nextKnownTotal =
-      typeof rawServerTotal === 'number' && rawServerTotal > prevKnown
-        ? rawServerTotal
-        : prevKnown;
-    accumulatedStateRef.current = {
-      filterKey,
-      itemsByPage: nextMap,
-      knownTotalCount: nextKnownTotal,
-    };
-  }, [filterKey, activePage, pageItems, rawServerTotal]);
+  const effectiveSavedSearchSortBy =
+    mapOrderByToSavedSearchSortBy(effectiveOrderBy) ||
+    mapOrderByToSavedSearchSortBy(savedSearchSortBy);
 
-  const items: Item[] = useMemo(() => {
-    if (accumulatedStateRef.current.filterKey !== filterKey || activePage <= 1) {
-      return pageItems;
-    }
-    const seen = new Set<string>();
-    const combined: Item[] = [];
-    const pages = Array.from(
-      new Set([...accumulatedStateRef.current.itemsByPage.keys(), activePage]),
-    ).sort((a, b) => a - b);
-    for (const p of pages) {
-      if (p > activePage) continue;
-      const list =
-        p === activePage
-          ? pageItems
-          : accumulatedStateRef.current.itemsByPage.get(p) || [];
-      for (const it of list) {
-        if (!seen.has(it.id)) {
-          seen.add(it.id);
-          combined.push(it);
-        }
-      }
-    }
-    return combined;
-  }, [filterKey, activePage, pageItems]);
+  const { items, baseTotalCount, hasEarlierItems } = useAccumulatedScrollChunks({
+    filterKey,
+    activePage,
+    pageItems,
+    rawServerTotal,
+    serverHasNextPage,
+    spaceId,
+    isSavedSearchView,
+    savedSearchId: effectiveSavedSearchId,
+    savedSearchSortBy: effectiveSavedSearchSortBy,
+    savedSearchSortOrder: effectiveOrderDirection,
+    queryParams,
+    pageSize: PAGE_SIZE,
+  });
 
   // Empty-page boundary recovery: if user is on page > 1 and the current page returned 0 items
   // (e.g. after deleting the last item on a page), step back to the previous loaded chunk.
   React.useEffect(() => {
     if (isDuplicates || isFeed) return;
     if (!isLoading && !isFetching && !isError && activePage > 1 && pageItems.length === 0) {
-      const hasEarlierItems = Array.from(
-        accumulatedStateRef.current.itemsByPage.entries(),
-      ).some(([p, list]) => p < activePage && list.length > 0);
       setActivePage(hasEarlierItems ? activePage - 1 : 1);
     }
-  }, [isDuplicates, isFeed, isLoading, isFetching, isError, activePage, pageItems.length, setActivePage]);
+  }, [
+    isDuplicates,
+    isFeed,
+    isLoading,
+    isFetching,
+    isError,
+    activePage,
+    pageItems.length,
+    hasEarlierItems,
+    setActivePage,
+  ]);
 
   // Construct provisional raw items from active background uploads
   const provisionalItems: Item[] = useMemo(() => {
@@ -478,18 +449,6 @@ export function LibraryContent({
     if (provisionalItems.length === 0) return items;
     return [...provisionalItems, ...items];
   }, [provisionalItems, items]);
-
-  const serverHasNextPage = isSavedSearchView
-    ? Boolean(savedSearchQuery.data?.meta?.hasNextPage)
-    : Boolean(data?.hasNextPage);
-
-  const baseTotalCount = Math.max(
-    typeof rawServerTotal === 'number' ? rawServerTotal : 0,
-    accumulatedStateRef.current.filterKey === filterKey
-      ? accumulatedStateRef.current.knownTotalCount
-      : 0,
-    items.length + (serverHasNextPage ? 1 : 0),
-  );
 
   const totalCount = baseTotalCount + provisionalItems.length;
 

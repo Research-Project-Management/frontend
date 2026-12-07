@@ -7,151 +7,29 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { withWebLock } from '@/shared/lib/multi-tab';
 import { isQuotaExceededError } from '@/shared/utils/storage-error.util';
+import {
+  ARXIV_MEAN_PAPER_BYTES,
+  MAX_READER_DISK_CEILING_BYTES,
+  MIN_READER_DISK_FLOOR_BYTES,
+  calculateAdaptiveReaderQuota,
+  extractStableUserNamespace,
+  hasPdfMagicBytes,
+  isValidDocumentBinary,
+  toSafeOpfsFileName,
+} from './reader-storage-quota';
+
+export {
+  MIN_READER_DISK_FLOOR_BYTES,
+  MAX_READER_DISK_CEILING_BYTES,
+  calculateAdaptiveReaderQuota,
+  extractStableUserNamespace,
+  hasPdfMagicBytes,
+  isValidDocumentBinary,
+};
 
 const STORAGE_DB_NAME = 'flux:library:doc_storage:v1';
 const STORAGE_STORE_NAME = 'pdf_binaries';
 const DOC_STORAGE_LOCK_PREFIX = 'flux:doc-storage:';
-
-/**
- * Empirical Benchmarks & W3C Browser Quota Survey Constants:
- * 1. Academic PDF Distribution (arXiv / IEEE / PubMed):
- *    - Median: 0.5 MB - 1.5 MB | Mean: ~3.0 MB | Heavy CV/ML P95: 5 MB - 10 MB.
- * 2. Browser Engine Per-Origin Quotas (W3C Storage Standard):
- *    - Chromium (Chrome/Edge): 60% of total disk space.
- *    - WebKit (Safari): 60% browser / 15% WebView (7-day ITP eviction unless persistent).
- *    - Gecko (Firefox Best-Effort Group Limit): ~2 GB cap per eTLD+1 (or 10% disk).
- *      Exceeding best-effort triggers ALL-OR-NOTHING origin wipe!
- * 3. Zotero Standard Baseline: 300 MB attachment tier (~100 papers at 3 MB mean).
- * 4. Multi-Subsystem Allocation: Reader binary cache is capped at 20% of the origin's
- *    available quota, clamped between a 64 MB mobile floor and a 300 MB safe ceiling
- *    (strictly <= 15% of Firefox's 2 GB group limit).
- */
-const ARXIV_MEAN_PAPER_BYTES = 3 * 1024 * 1024; // 3 MB empirical mean
-export const MIN_READER_DISK_FLOOR_BYTES = 64 * 1024 * 1024; // 64 MB (~21 papers)
-export const MAX_READER_DISK_CEILING_BYTES = 300 * 1024 * 1024; // 300 MB (~100 papers, Zotero tier)
-const READER_ORIGIN_QUOTA_SHARE = 0.2; // 20% of origin quota allocated to Reader PDFs
-
-interface AdaptiveQuotaPolicy {
-  maxDiskBytes: number;
-  maxCachedDocs: number;
-  originQuotaBytes?: number;
-}
-
-/**
- * Computes the Reader's disk quota dynamically from `navigator.storage.estimate()`
- * rather than relying on a single static magic number.
- */
-export function calculateAdaptiveReaderQuota(
-  originQuotaBytes?: number,
-  originUsageBytes?: number,
-): AdaptiveQuotaPolicy {
-  let maxDiskBytes = MAX_READER_DISK_CEILING_BYTES;
-
-  if (typeof originQuotaBytes === 'number' && Number.isFinite(originQuotaBytes) && originQuotaBytes > 0) {
-    const usedBytes = typeof originUsageBytes === 'number' && Number.isFinite(originUsageBytes) && originUsageBytes > 0 ? originUsageBytes : 0;
-    const proportionalShare = Math.floor(Math.max(0, originQuotaBytes - usedBytes) * READER_ORIGIN_QUOTA_SHARE);
-    maxDiskBytes = Math.max(MIN_READER_DISK_FLOOR_BYTES, Math.min(MAX_READER_DISK_CEILING_BYTES, proportionalShare));
-  }
-  const maxCachedDocs = Math.max(20, Math.min(100, Math.floor(maxDiskBytes / ARXIV_MEAN_PAPER_BYTES)));
-  return { maxDiskBytes, maxCachedDocs, originQuotaBytes };
-}
-
-/**
- * Extracts a stable user namespace from an authentication token (e.g. JWT `sub` / `userId`).
- * Unlike slicing the last 16 chars of a JWT signature (which changes on every token refresh),
- * extracting the user's immutable subject ID prevents false IndexedDB Cache Misses and
- * orphaned disk entries across sessions while strictly isolating multi-user shared devices.
- */
-export function extractStableUserNamespace(token?: string | null): string {
-  if (!token || typeof token !== 'string') return 'anon';
-  const trimmed = token.trim();
-  if (!trimmed) return 'anon';
-
-  const parts = trimmed.split('.');
-  if (parts.length === 3 && parts[1]) {
-    try {
-      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-      const jsonStr =
-        typeof atob === 'function'
-          ? atob(padded)
-          : typeof Buffer !== 'undefined'
-            ? Buffer.from(padded, 'base64').toString('utf-8')
-            : '';
-      if (jsonStr) {
-        const payload = JSON.parse(jsonStr) as Record<string, unknown>;
-        const rawUserId = payload.sub ?? payload.userId ?? payload.user_id ?? payload.id;
-        if (
-          (typeof rawUserId === 'string' || typeof rawUserId === 'number') &&
-          String(rawUserId).trim().length > 0
-        ) {
-          return `usr_${String(rawUserId).trim()}`;
-        }
-      }
-    } catch {
-      // Fallback for non-standard JWT payload
-    }
-  }
-
-  return `tok_${trimmed.slice(-16)}`;
-}
-
-/**
- * Checks whether an ArrayBuffer contains the ISO 32000-1 `%PDF-` magic header
- * within the first 1024 bytes.
- */
-export function hasPdfMagicBytes(buffer: ArrayBuffer): boolean {
-  if (!buffer || buffer.byteLength < 5) return false;
-  const scanLength = Math.min(buffer.byteLength, 1024);
-  const bytes = new Uint8Array(buffer, 0, scanLength);
-  // '%PDF-' => [0x25, 0x50, 0x44, 0x46, 0x2D]
-  for (let i = 0; i <= scanLength - 5; i++) {
-    if (
-      bytes[i] === 0x25 &&
-      bytes[i + 1] === 0x50 &&
-      bytes[i + 2] === 0x44 &&
-      bytes[i + 3] === 0x46 &&
-      bytes[i + 4] === 0x2d
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
- * Pre-write validation gate to prevent poisoning persistent disk storage
- * with 0-byte files, captive portal HTML pages, or JSON error responses.
- */
-export function isValidDocumentBinary(
-  buffer: ArrayBuffer | null | undefined,
-  mimeType = 'application/pdf',
-): boolean {
-  if (!buffer || buffer.byteLength <= 0) return false;
-
-  if (mimeType.toLowerCase().includes('pdf')) {
-    const sampleLength = Math.min(buffer.byteLength, 256);
-    const sampleBytes = new Uint8Array(buffer, 0, sampleLength);
-    let prefix = '';
-    for (let i = 0; i < sampleBytes.length; i++) {
-      prefix += String.fromCharCode(sampleBytes[i]);
-    }
-    const normalizedPrefix = prefix.trimStart().toLowerCase();
-    if (
-      normalizedPrefix.startsWith('<!doctype') ||
-      normalizedPrefix.startsWith('<html') ||
-      normalizedPrefix.startsWith('<head') ||
-      normalizedPrefix.startsWith('<body') ||
-      normalizedPrefix.startsWith('{"error"') ||
-      normalizedPrefix.startsWith('{"message"') ||
-      normalizedPrefix.startsWith('{"statuscode"')
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
 
 interface StoredDocumentMeta {
   key: string;
@@ -322,12 +200,15 @@ class DocumentStorageService {
         return;
       } catch (idbErr) {
         if (isQuotaExceededError(idbErr)) {
-          try {
+          const retryAfterEviction = async (): Promise<boolean> => {
             await this.evictOldestFraction(0.5);
             await writeToIdb();
             await this.enforceQuota();
-            return;
-          } catch {
+            return true;
+          };
+          try {
+            if (await retryAfterEviction()) return;
+          } catch (_err) {
             // Fall through to memory fallback
           }
         }
@@ -339,27 +220,8 @@ class DocumentStorageService {
     await this.enforceMemoryQuota();
   }
 
-  /**
-   * Computes a deterministic, OS-safe OPFS filename guaranteed <= 64 characters,
-   * avoiding >255 byte `TypeError` failures on long URLs with query tokens.
-   */
   private toSafeOpfsFileName(key: string): string {
-    const encoded = encodeURIComponent(key);
-    if (encoded.length <= 180) {
-      return encoded;
-    }
-    let h1 = 0xdeadbeef ^ key.length;
-    let h2 = 0x41c6ce57 ^ key.length;
-    for (let i = 0; i < key.length; i++) {
-      const ch = key.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
-    const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
-    return `doc_${encoded.slice(0, 64)}_${hex1}${hex2}_${key.length}.bin`;
+    return toSafeOpfsFileName(key);
   }
 
   /**
@@ -370,30 +232,40 @@ class DocumentStorageService {
     await this.ensureInitialized();
     // 1. Try OPFS
     if (this.isOpfsSupported && this.opfsRootDir) {
-      try {
+      const opfsDir = this.opfsRootDir;
+      const readFromOpfs = async (): Promise<Blob> => {
         const safeName = this.toSafeOpfsFileName(key);
-        const fileHandle = await this.opfsRootDir.getFileHandle(safeName);
+        const fileHandle = await opfsDir.getFileHandle(safeName);
         const file = await fileHandle.getFile();
         const meta = await this.getMetaFromIndexedDb(key);
         void this.touchAccess(key);
         return new Blob([await file.arrayBuffer()], { type: meta?.mimeType || 'application/pdf' });
-      } catch {
-        // Continue to IDB
+      };
+      try {
+        return await readFromOpfs();
+      } catch (_err) {
+        // Continue to IDB when OPFS entry does not exist
       }
     }
 
     // 2. Try IndexedDB
     const db = await this.openIndexedDb();
     if (db) {
-      try {
+      const readFromIdb = async (): Promise<Blob | null> => {
         const record = await db.get(STORAGE_STORE_NAME, key);
         if (record && record.buffer) {
           void this.touchAccess(key);
           return new Blob([record.buffer], { type: record.mimeType || 'application/pdf' });
         }
-      } catch {
-        // Fallback to memory
+        return null;
+      };
+      let idbBlob: Blob | null = null;
+      try {
+        idbBlob = await readFromIdb();
+      } catch (_err) {
+        // Fallback to memory when IDB read fails
       }
+      if (idbBlob) return idbBlob;
     }
 
     // 3. Try In-Memory Fallback
@@ -413,13 +285,15 @@ class DocumentStorageService {
   async hasDocumentBinary(key: string): Promise<boolean> {
     if (this.memoryFallback.has(key)) return true;
     if (this.isOpfsSupported && this.opfsRootDir) {
+      const safeName = this.toSafeOpfsFileName(key);
+      const opfsDir = this.opfsRootDir;
+      let foundHandle: FileSystemFileHandle | null = null;
       try {
-        const safeName = this.toSafeOpfsFileName(key);
-        await this.opfsRootDir.getFileHandle(safeName);
-        return true;
-      } catch {
-        // Not in OPFS
+        foundHandle = await opfsDir.getFileHandle(safeName);
+      } catch (_err) {
+        // Entry not present in OPFS
       }
+      if (foundHandle) return true;
     }
     const db = await this.openIndexedDb();
     if (db) {
@@ -440,24 +314,20 @@ class DocumentStorageService {
     if (this.isOpfsSupported && this.opfsRootDir) {
       const safeName = this.toSafeOpfsFileName(key);
       const opfsDir = this.opfsRootDir;
-      try {
-        await withWebLock(`${DOC_STORAGE_LOCK_PREFIX}write:${safeName}`, async () => {
-          await opfsDir.removeEntry(safeName);
-        });
-        deleted = true;
-      } catch (_err) {
-        // Ignore missing OPFS entry or lock errors during cleanup
-      }
+      const removedFromOpfs = await withWebLock(`${DOC_STORAGE_LOCK_PREFIX}write:${safeName}`, async () => {
+        await opfsDir.removeEntry(safeName);
+        return true;
+      }).catch(() => false);
+      if (removedFromOpfs) deleted = true;
     }
 
     const db = await this.openIndexedDb();
     if (db) {
-      try {
-        await db.delete(STORAGE_STORE_NAME, key);
-        deleted = true;
-      } catch {
-        // Ignore
-      }
+      const removedFromIdb = await db
+        .delete(STORAGE_STORE_NAME, key)
+        .then(() => true)
+        .catch(() => false);
+      if (removedFromIdb) deleted = true;
     }
 
     return deleted;
@@ -506,8 +376,8 @@ class DocumentStorageService {
     if (db) {
       try {
         await db.clear(STORAGE_STORE_NAME);
-      } catch {
-        // Ignore
+      } catch (_err) {
+        // Ignore IDB clear failure during reset
       }
     }
   }
@@ -550,20 +420,18 @@ class DocumentStorageService {
 
     const db = await this.openIndexedDb();
     if (db) {
-      try {
-        const metas = await this.getAllMetas();
+      const metas = await this.getAllMetas().catch(() => null);
+      if (metas) {
         count = metas.length;
         totalBytes = metas.reduce((s, m) => s + (m.sizeBytes || 0), 0);
-      } catch {
-        // Ignore
       }
     }
 
     let quotaBytes: number | undefined;
     let usageBytes: number | undefined;
     if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
-      try {
-        const est = await navigator.storage.estimate();
+      const est = await navigator.storage.estimate().catch(() => null);
+      if (est) {
         quotaBytes = est.quota;
         usageBytes = est.usage;
         if (typeof quotaBytes === 'number' && quotaBytes > 0) {
@@ -571,8 +439,6 @@ class DocumentStorageService {
           this.maxDiskBytes = policy.maxDiskBytes;
           this.maxCachedDocs = policy.maxCachedDocs;
         }
-      } catch {
-        // Ignore
       }
     }
 
@@ -637,7 +503,7 @@ class DocumentStorageService {
 
     const db = await this.openIndexedDb();
     if (!db) return;
-    try {
+    const updateTimestampInIdb = async (): Promise<void> => {
       const tx = db.transaction(STORAGE_STORE_NAME, 'readwrite');
       const existing = await tx.store.get(key);
       if (existing) {
@@ -645,8 +511,11 @@ class DocumentStorageService {
         await tx.store.put(existing);
       }
       await tx.done;
-    } catch {
-      // Ignore
+    };
+    try {
+      await updateTimestampInIdb();
+    } catch (_err) {
+      // Ignore best-effort LRU timestamp touch failure
     }
   }
 

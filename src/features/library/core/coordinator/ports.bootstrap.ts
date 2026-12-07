@@ -94,17 +94,25 @@ export function ensureLibraryPortsRegistered(): void {
 
   // 3. SDK Queries -> Core Feeds Store Hydration Port
   registerFeedHydrationObserver({
-    onServerFeedsHydrated: (feeds) => useFeedsStore.getState().hydrateFeeds(feeds),
+    onServerFeedsHydrated: (feeds, spaceId) =>
+      useFeedsStore.getState().hydrateFeeds(feeds, spaceId),
     onReadEntriesHydrated: (entryIds) => useFeedsStore.getState().hydrateReadEntries(entryIds),
     onLoadFeedsFallback: async (options) => {
       await useFeedsStore.getState().loadFeeds(options);
       return useFeedsStore.getState().feeds;
     },
     onAddFeed: async (name, url, retentionDays, options) =>
-      useFeedsStore.getState().addFeed(name, url, retentionDays, options),
-    onUpdateFeed: (id, updates) => useFeedsStore.getState().updateFeed(id, updates),
-    onRemoveFeed: (id) => useFeedsStore.getState().removeFeed(id),
-    getFeeds: () => useFeedsStore.getState().feeds,
+      useFeedsStore.getState().subscribeFeedAsync(name, url, retentionDays, options),
+    onUpdateFeed: (id, updates, spaceId) =>
+      useFeedsStore.getState().updateFeed(id, updates, spaceId),
+    onRemoveFeed: (id, spaceId) => useFeedsStore.getState().removeFeed(id, spaceId),
+    getFeeds: (spaceId) => {
+      const state = useFeedsStore.getState();
+      if (spaceId && state.feedsBySpace[spaceId]) {
+        return state.feedsBySpace[spaceId];
+      }
+      return state.feeds;
+    },
   });
 
   // 4. Core Feeds Store -> SDK Feeds HTTP Client Gateway

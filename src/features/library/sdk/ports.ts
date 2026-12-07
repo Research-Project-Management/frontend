@@ -99,9 +99,12 @@ export function getIngestionProgressPort(): IngestionProgressPort {
 // ---------------------------------------------------------------------------
 
 interface FeedHydrationObserver {
-  onServerFeedsHydrated: (feeds: SavedFeedSubscription[]) => void;
+  onServerFeedsHydrated: (feeds: SavedFeedSubscription[], spaceId?: string) => void;
   onReadEntriesHydrated: (entryIds: Iterable<string>) => void;
-  onLoadFeedsFallback?: (options?: { force?: boolean }) => Promise<SavedFeedSubscription[]>;
+  onLoadFeedsFallback?: (options?: {
+    force?: boolean;
+    spaceId?: string;
+  }) => Promise<SavedFeedSubscription[]>;
   onAddFeed?: (
     name: string,
     url: string,
@@ -109,14 +112,16 @@ interface FeedHydrationObserver {
     options?: {
       cleanupReadAfter?: SavedFeedSubscription['cleanupReadAfter'];
       cleanupUnreadAfter?: SavedFeedSubscription['cleanupUnreadAfter'];
+      spaceId?: string;
     },
   ) => Promise<SavedFeedSubscription> | SavedFeedSubscription;
   onUpdateFeed?: (
     id: string,
     updates: Partial<Omit<SavedFeedSubscription, 'id'>>,
+    spaceId?: string,
   ) => Promise<void>;
-  onRemoveFeed?: (id: string) => Promise<void>;
-  getFeeds?: () => SavedFeedSubscription[];
+  onRemoveFeed?: (id: string, spaceId?: string) => Promise<void>;
+  getFeeds?: (spaceId?: string) => SavedFeedSubscription[];
 }
 
 let activeFeedObserver: FeedHydrationObserver | null = null;
@@ -169,20 +174,27 @@ export function registerFeedHydrationObserver(observer: FeedHydrationObserver): 
   };
 }
 
-export function notifyServerFeedsHydrated(feeds: SavedFeedSubscription[]): void {
+export function notifyServerFeedsHydrated(
+  feeds: SavedFeedSubscription[],
+  spaceId?: string,
+): void {
   const observer = getEffectiveFeedObserver();
   if (!Array.isArray(feeds)) return;
-  const nextKey = feeds
+  const scopePrefix = spaceId ?? 'user';
+  const nextKey = `${scopePrefix}::${feeds
     .map(
       (f) =>
         `${f.id}|${f.name}|${f.url}|${f.retentionDays ?? ''}|${f.cleanupReadAfter ?? ''}|${f.cleanupUnreadAfter ?? ''}`,
     )
-    .join(';;');
-  if (nextKey === lastHydratedFeedsKey && (observer.getFeeds?.()?.length ?? 0) === feeds.length) {
+    .join(';;')}`;
+  if (
+    nextKey === lastHydratedFeedsKey &&
+    (observer.getFeeds?.(spaceId)?.length ?? 0) === feeds.length
+  ) {
     return;
   }
   lastHydratedFeedsKey = nextKey;
-  observer.onServerFeedsHydrated(feeds);
+  observer.onServerFeedsHydrated(feeds, spaceId);
 }
 
 export function notifyReadEntriesHydrated(entryIds: Iterable<string>): void {
@@ -191,12 +203,13 @@ export function notifyReadEntriesHydrated(entryIds: Iterable<string>): void {
 
 export async function invokeLoadFeedsFallback(options?: {
   force?: boolean;
+  spaceId?: string;
 }): Promise<SavedFeedSubscription[]> {
   const observer = getEffectiveFeedObserver();
   if (observer.onLoadFeedsFallback) {
     return observer.onLoadFeedsFallback(options);
   }
-  return observer.getFeeds?.() ?? [];
+  return observer.getFeeds?.(options?.spaceId) ?? [];
 }
 
 export async function invokeAddFeed(
@@ -206,6 +219,7 @@ export async function invokeAddFeed(
   options?: {
     cleanupReadAfter?: SavedFeedSubscription['cleanupReadAfter'];
     cleanupUnreadAfter?: SavedFeedSubscription['cleanupUnreadAfter'];
+    spaceId?: string;
   },
 ): Promise<SavedFeedSubscription> {
   const observer = getEffectiveFeedObserver();
@@ -218,16 +232,17 @@ export async function invokeAddFeed(
 export async function invokeUpdateFeed(
   id: string,
   updates: Partial<Omit<SavedFeedSubscription, 'id'>>,
+  spaceId?: string,
 ): Promise<void> {
-  await getEffectiveFeedObserver().onUpdateFeed?.(id, updates);
+  await getEffectiveFeedObserver().onUpdateFeed?.(id, updates, spaceId);
 }
 
-export async function invokeRemoveFeed(id: string): Promise<void> {
-  await getEffectiveFeedObserver().onRemoveFeed?.(id);
+export async function invokeRemoveFeed(id: string, spaceId?: string): Promise<void> {
+  await getEffectiveFeedObserver().onRemoveFeed?.(id, spaceId);
 }
 
-export function getRegisteredFeedsSnapshot(): SavedFeedSubscription[] {
-  return getEffectiveFeedObserver().getFeeds?.() ?? [];
+export function getRegisteredFeedsSnapshot(spaceId?: string): SavedFeedSubscription[] {
+  return getEffectiveFeedObserver().getFeeds?.(spaceId) ?? [];
 }
 
 // ---------------------------------------------------------------------------

@@ -16,23 +16,25 @@ export {
 } from '@/features/library/subsystems/feeds/sdk/feeds.queries';
 import {
   mapFeedEntryToCreateItemPayload,
+  type CreateLibraryItemFromFeedPayload,
   type ParsedFeedEntry,
 } from '@/features/library/subsystems/feeds/domain/feed-parser';
 import type {
   AddFeedFormValues,
   Collection,
-  UnifiedIngestionPayload,
 } from '@/features/library/types/core.types';
 import type {
   FeedRetentionDays,
   SavedFeedSubscription,
 } from '@/features/library/types/ingestion.types';
 
-async function executeSaveFeedEntryToLibrary<TCreatePayload extends Record<string, unknown>>(params: {
+type FeedCreateItemPayload = CreateLibraryItemFromFeedPayload & { silent?: boolean };
+
+async function executeSaveFeedEntryToLibrary(params: {
   entry: ParsedFeedEntry;
   spaceId: string;
   targetCollectionId?: string;
-  createItem: (payload: TCreatePayload) => Promise<unknown>;
+  createItem: (payload: FeedCreateItemPayload) => Promise<unknown>;
   ingestItem?: (
     payload:
       | {
@@ -112,17 +114,15 @@ async function executeSaveFeedEntryToLibrary<TCreatePayload extends Record<strin
   }
 
   if (!savedViaPipeline) {
-    await createItem({ ...createPayload, silent: true } as unknown as TCreatePayload);
+    await createItem({ ...createPayload, silent: true });
   }
 }
 
-interface SaveFeedEntryCoordinatorOptions<
-  TCreatePayload extends Record<string, unknown> = Record<string, unknown>,
-> {
+interface SaveFeedEntryCoordinatorOptions {
   entry: ParsedFeedEntry;
   spaceId: string;
   targetCollectionId?: string;
-  createItem: (payload: TCreatePayload) => Promise<unknown>;
+  createItem: (payload: FeedCreateItemPayload) => Promise<unknown>;
   ingestItem?: Parameters<typeof executeSaveFeedEntryToLibrary>[0]['ingestItem'];
   collections?: readonly Collection[];
   markEntryAsRead: (entryId: string) => void;
@@ -134,9 +134,7 @@ interface SaveFeedEntryCoordinatorOptions<
  * Shared coordinator workflow for saving an RSS/Atom feed entry into the user's or project's library.
  * Centralizes read marking, saving state tracking, collection toast notifications, and error handling.
  */
-export async function saveFeedEntry<
-  TCreatePayload extends Record<string, unknown> = Record<string, unknown>,
->({
+export async function saveFeedEntry({
   entry,
   spaceId,
   targetCollectionId,
@@ -146,7 +144,7 @@ export async function saveFeedEntry<
   markEntryAsRead,
   setEntrySaving,
   markEntrySaved,
-}: SaveFeedEntryCoordinatorOptions<TCreatePayload>): Promise<void> {
+}: SaveFeedEntryCoordinatorOptions): Promise<void> {
   setEntrySaving(entry.id, true);
   try {
     await executeSaveFeedEntryToLibrary({
@@ -190,18 +188,20 @@ export async function resolveFeedTitleFromUrl(
 ): Promise<string | undefined> {
   const trimmedUrl = url.trim();
   if (!trimmedUrl) return undefined;
+  let res: unknown;
   try {
-    const res = await fetchAcademicFeed({ url: trimmedUrl, silent: true });
-    const payload =
-      typeof res === 'object' && res !== null && 'data' in res
-        ? (res as { data?: { feedTitle?: string } }).data
-        : (res as { feedTitle?: string });
-    const detected = payload?.feedTitle;
-    if (detected && typeof detected === 'string' && detected.trim()) {
-      return detected.trim();
-    }
-  } catch {
+    res = await fetchAcademicFeed({ url: trimmedUrl, silent: true });
+  } catch (_err) {
     // Background detection failure is non-fatal
+    return undefined;
+  }
+  const payload =
+    typeof res === 'object' && res !== null && 'data' in res
+      ? (res as { data?: { feedTitle?: string } }).data
+      : (res as { feedTitle?: string });
+  const detected = payload?.feedTitle;
+  if (detected && typeof detected === 'string' && detected.trim()) {
+    return detected.trim();
   }
   return undefined;
 }

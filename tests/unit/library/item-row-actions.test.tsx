@@ -9,7 +9,12 @@ import { DuplicatesContent } from '@/features/library/subsystems/curation/ui/Dup
 import { LibraryEmptyState } from '@/features/library/ui/content/LibraryEmptyState';
 import { DEFAULT_COLLECTION_COLOR } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
+import { itemSchema } from '@/features/library/types/items.types';
 import type { Item, Collection, DuplicateGroup } from '@/features/library/types/core.types';
+
+function makeTestItem(overrides: Partial<Item> & { id: string; title: string; itemType: string }): Item {
+  return itemSchema.parse(overrides);
+}
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -57,16 +62,16 @@ const mockDuplicateGroups: DuplicateGroup[] = [
     confidence: 'high',
     recommendedMasterId: 'item-123',
     items: [
-      {
+      makeTestItem({
         id: 'item-123',
         title: 'Faster R-CNN: Towards Real-Time Object Detection',
         itemType: 'journalArticle',
-      },
-      {
+      }),
+      makeTestItem({
         id: 'item-456',
         title: 'Faster R-CNN (Duplicate)',
         itemType: 'journalArticle',
-      },
+      }),
     ],
   },
   {
@@ -75,16 +80,16 @@ const mockDuplicateGroups: DuplicateGroup[] = [
     confidence: 'high',
     recommendedMasterId: 'item-789',
     items: [
-      {
+      makeTestItem({
         id: 'item-789',
         title: 'Attention Is All You Need',
         itemType: 'conferencePaper',
-      },
-      {
+      }),
+      makeTestItem({
         id: 'item-790',
         title: 'Attention Is All You Need (Preprint)',
         itemType: 'preprint',
-      },
+      }),
     ],
   },
 ];
@@ -119,29 +124,31 @@ vi.mock('@/features/library/subsystems/curation/sdk/curation.queries', async (im
   };
 });
 
-const mockItem: Item = {
+const mockItem: Item = makeTestItem({
   id: 'item-123',
   title: 'Faster R-CNN: Towards Real-Time Object Detection',
   itemType: 'journalArticle',
   citationKey: 'ren2015faster',
-  authors: [{ firstName: 'Shaoqing', lastName: 'Ren' }],
+  authors: ['Shaoqing Ren'],
+  creators: [{ firstName: 'Shaoqing', lastName: 'Ren' }],
   createdAt: '2023-01-01T00:00:00Z',
   updatedAt: '2023-01-01T00:00:00Z',
   version: 1,
-};
+});
 
-const mockItem2: Item = {
+const mockItem2: Item = makeTestItem({
   id: 'item-456',
   title: 'Attention Is All You Need',
   itemType: 'conferencePaper',
   citationKey: 'vaswani2017attention',
   hasFile: true,
   attachmentCount: 1,
-  authors: [{ firstName: 'Ashish', lastName: 'Vaswani' }],
+  authors: ['Ashish Vaswani'],
+  creators: [{ firstName: 'Ashish', lastName: 'Vaswani' }],
   createdAt: '2023-01-02T00:00:00Z',
   updatedAt: '2023-01-02T00:00:00Z',
   version: 1,
-};
+});
 
 const mockCollections: Collection[] = [
   { id: 'col-1', name: 'Deep Learning', itemCount: 5 },

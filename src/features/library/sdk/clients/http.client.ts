@@ -268,12 +268,14 @@ const RECORD_SUBMISSION_CONFIG: Readonly<
 export function toIngestionSubmission(payload: UnifiedIngestionPayload): Record<string, unknown> {
   const p = payload as Record<string, unknown>;
   const source = p.source as string;
-  const base = {
+  const base: Record<string, unknown> = {
     source,
     collectionId: p.collectionId,
     allowDuplicates: p.allowDuplicates,
     overrides: p.overrides,
     idempotencyKey: p.idempotencyKey,
+    ...(p.silent !== undefined ? { silent: p.silent } : {}),
+    ...(p.tagIds !== undefined ? { tagIds: p.tagIds } : {}),
   };
 
   const identCfg = IDENTIFIER_SUBMISSION_CONFIG[source];

@@ -142,13 +142,14 @@ export function RetractionNoticeModal({
               variant="ghost"
               size="sm"
               disabled={isDismissing}
-              onClick={async () => {
-                try {
-                  await onDismiss();
-                  onOpenChange(false);
-                } catch {
-                  // Handled by caller mutation error toast
-                }
+              onClick={() => {
+                void Promise.resolve(onDismiss())
+                  .then(() => {
+                    onOpenChange(false);
+                  })
+                  .catch(() => {
+                    // Handled by caller mutation error toast
+                  });
               }}
               className="text-12 font-medium h-8 px-3 text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
             >

@@ -28,18 +28,20 @@ import {
 import { triggerBrowserTextDownload } from "@/features/library/core/coordinator/citation.coordinator";
 
 interface TopbarNewFeedDropdownProps {
+  spaceId?: string;
   onRefreshFeed?: () => void;
   onMarkAllFeedRead?: () => void;
 }
 
 export function TopbarNewFeedDropdown({
+  spaceId,
   onRefreshFeed,
   onMarkAllFeedRead,
 }: TopbarNewFeedDropdownProps) {
   const openModal = useLibraryUIStore((s) => s.openModal);
   const feeds = useFeedsStore((s) => s.feeds);
-  const { mutateAsync: exportOpmlMutation } = useExportOpmlFeedsMutation();
-  const { mutateAsync: importOpmlMutation } = useImportOpmlFeedsMutation();
+  const { mutateAsync: exportOpmlMutation } = useExportOpmlFeedsMutation(spaceId);
+  const { mutateAsync: importOpmlMutation } = useImportOpmlFeedsMutation(spaceId);
   const opmlInputRef = useRef<HTMLInputElement>(null);
 
   const handleExportOPML = async () => {

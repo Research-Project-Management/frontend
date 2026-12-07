@@ -77,7 +77,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await ItemService.getAll('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/library/items',
+        '/api/v1/spaces/user/library/items',
         expect.anything(),
       );
     });
@@ -118,7 +118,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       });
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/library/items',
+        '/api/v1/spaces/user/library/items',
         {
           params: expect.objectContaining({
             orderBy: 'year',
@@ -146,7 +146,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await ItemService.update('user', 'item-1', { title: 'Updated Paper' }, 4);
 
       expect(api.apiPatch).toHaveBeenCalledWith(
-        '/api/v1/library/items/item-1',
+        '/api/v1/spaces/user/library/items/item-1',
         expect.objectContaining({
           title: 'Updated Paper',
           expectedVersion: 4,
@@ -186,7 +186,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       await QualityService.getDuplicates('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/library/curation/duplicates',
+        '/api/v1/spaces/user/library/curation/duplicates',
       );
     });
   });
@@ -202,7 +202,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       const res = await SyncService.getVersion('user');
 
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/library/sync/version',
+        '/api/v1/spaces/user/library/sync/version',
       );
       expect(res.version).toBe('42');
     });
@@ -256,24 +256,24 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
   });
 
   describe('FeedsService — API Prefix & Scope Resolution', () => {
-    it('should include /api/v1/library/feeds prefix for all feed operations', async () => {
+    it('should include /api/v1/spaces/:spaceId/library/feeds prefix for all feed operations', async () => {
       vi.mocked(api.apiGet).mockResolvedValueOnce({ data: [] });
       await FeedsService.getSubscriptions();
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/library/feeds/subscriptions',
+        '/api/v1/spaces/user/library/feeds/subscriptions',
       );
 
       vi.mocked(api.apiPost).mockResolvedValueOnce({ data: { id: 'sub-1' } });
       await FeedsService.subscribe({ url: 'https://arxiv.org/rss/cs.AI' });
       expect(api.apiPost).toHaveBeenCalledWith(
-        '/api/v1/library/feeds/subscriptions',
+        '/api/v1/spaces/user/library/feeds/subscriptions',
         { url: 'https://arxiv.org/rss/cs.AI' },
       );
 
       vi.mocked(api.apiPost).mockResolvedValueOnce({ success: true });
       await FeedsService.markItemRead('feed-item-1', true);
       expect(api.apiPost).toHaveBeenCalledWith(
-        '/api/v1/library/feeds/items/feed-item-1/read',
+        '/api/v1/spaces/user/library/feeds/items/feed-item-1/read',
         { isRead: true },
       );
     });
@@ -320,7 +320,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       });
       await CitationService.formatCitation('user', 'item-1', 'apa');
       expect(api.apiGet).toHaveBeenCalledWith(
-        '/api/v1/library/citation/items/item-1/citation?style=apa-7th&index=1',
+        '/api/v1/spaces/user/library/citation/items/item-1/citation?style=apa-7th&index=1',
       );
     });
 
@@ -513,7 +513,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
         expect(fallbackResult.fileId).toBe('file-fallback-1');
         expect(recordedXhrs).toHaveLength(1);
         expect(recordedXhrs[0].method).toBe('POST');
-        expect(recordedXhrs[0].url).toContain('/api/v1/library/upload');
+        expect(recordedXhrs[0].url).toContain('/api/v1/spaces/user/library/upload');
       } finally {
         (globalThis as unknown as { XMLHttpRequest: typeof XMLHttpRequest }).XMLHttpRequest =
           OriginalXhr;
@@ -569,6 +569,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
       const field = {
         key: 'title',
         label: 'Title',
+        category: 'core' as const,
         hasConflict: true,
         status: 'CONFLICT' as const,
         recommendedItemId: 'item-2',
@@ -579,6 +580,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
           displayValue: 'Master Title',
           isEmpty: false,
           isMaster: true,
+          sourceItemIndex: 0,
         },
         options: [
           {
@@ -588,6 +590,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
             displayValue: 'Master Title',
             isEmpty: false,
             isMaster: true,
+            sourceItemIndex: 0,
           },
           {
             itemId: 'item-2',
@@ -596,6 +599,7 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
             displayValue: 'Candidate Title',
             isEmpty: false,
             isMaster: false,
+            sourceItemIndex: 1,
           },
         ],
       };
@@ -874,6 +878,106 @@ describe('Library Module — Client Zero-Trust & Sanitization', () => {
         { membershipPatch: { isStarred: true } },
       );
       expect(invalidateSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('Ingestion Polling Timeout & Canonical File URLs (U-2, C-5)', () => {
+    it('does not throw Import failed or mark background item FAILED when polling times out after 60s (U-2)', async () => {
+      vi.useFakeTimers();
+      try {
+        const { QueryClient } = await import('@tanstack/react-query');
+        const { ingestByIdentifier } = await import(
+          '@/features/library/subsystems/ingestion/sdk/ingestion-polling.queries'
+        );
+        const { IngestionService } = await import(
+          '@/features/library/subsystems/ingestion/sdk/ingestion.client'
+        );
+        const { registerIngestionProgressPort } = await import(
+          '@/features/library/sdk/ports'
+        );
+
+        vi.spyOn(IngestionService, 'ingest').mockResolvedValueOnce({
+          success: true,
+          data: {
+            runId: 'run-slow-60s',
+            status: 'PROCESSING',
+            attachmentIds: [],
+            deduplicated: false,
+          },
+        });
+        vi.spyOn(IngestionService, 'getRunStatus').mockResolvedValue({
+          success: true,
+          data: {
+            runId: 'run-slow-60s',
+            status: 'PROCESSING',
+            sourceType: 'url',
+            totalItems: 1,
+            processedItems: 0,
+            failedItems: 0,
+            startedAt: new Date().toISOString(),
+          },
+        });
+
+        const backgroundPatches: Array<{ status: string; title?: string; error?: string }> = [];
+        const errorNotifications: Array<{ title: string; description: string }> = [];
+        const unregisterPort = registerIngestionProgressPort({
+          startBackgroundRun: vi.fn(),
+          updateBackgroundItem: (_id, patch) => {
+            backgroundPatches.push(patch);
+          },
+          completeBackgroundRun: vi.fn(),
+          hasBackgroundItem: () => true,
+          notifyLoading: vi.fn(),
+          notifySuccess: vi.fn(),
+          notifyError: (title, description) => {
+            errorNotifications.push({ title, description });
+          },
+        });
+
+        try {
+          const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+          const onDismissProvisionalItem = vi.fn();
+          const ingestPromise = ingestByIdentifier({
+            spaceId: 'user',
+            rawInput: 'https://example.org/slow-paper',
+            title: 'Slow Server Ingestion Paper',
+            rethrowOnError: true,
+            queryClient,
+            onCloseModal: vi.fn(),
+            onAddProvisionalItem: vi.fn(),
+            onDismissProvisionalItem,
+          });
+
+          await vi.advanceTimersByTimeAsync(65_000);
+          await expect(ingestPromise).resolves.toBeUndefined();
+
+          expect(errorNotifications).toHaveLength(0);
+          expect(backgroundPatches.some((p) => p.status === 'FAILED')).toBe(false);
+          expect(backgroundPatches).toContainEqual({
+            status: 'PROCESSING',
+            title: 'Slow Server Ingestion Paper',
+          });
+          expect(onDismissProvisionalItem).not.toHaveBeenCalled();
+        } finally {
+          unregisterPort();
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('always mints canonical space-scoped file URLs for personal space and never unscoped /api/v1/library/files/:id/content (C-5)', async () => {
+      const { getItemFileUrl } = await import('@/features/library/domain/identifiers');
+
+      const personalUrl = getItemFileUrl({ fileId: 'file-abc' }, 'user');
+      expect(personalUrl).toBe('/api/v1/spaces/user/library/files/file-abc/content');
+      expect(personalUrl).not.toContain('/api/v1/library/files/');
+
+      const defaultScopeUrl = getItemFileUrl({
+        primaryFile: { fileId: 'file-primary', url: '' },
+      });
+      expect(defaultScopeUrl).toBe('/api/v1/spaces/user/library/files/file-primary/content');
+      expect(defaultScopeUrl).not.toContain('/api/v1/library/files/');
     });
   });
 });

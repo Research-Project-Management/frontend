@@ -622,7 +622,7 @@ export function LibraryPage({
       createItem,
       ingestItem: ingestFeedItem,
       collections: collectionList,
-      markEntryAsRead,
+      markEntryAsRead: (id) => markEntryAsRead(id, effectiveSpaceId),
       setEntrySaving,
       markEntrySaved,
     });
@@ -670,9 +670,9 @@ export function LibraryPage({
               ? () => {
                   const allIds = currentFeedEntries.map((e) => e.id);
                   if (allIds.length > 0) {
-                    markAllEntriesAsRead(allIds);
+                    markAllEntriesAsRead(allIds, effectiveSpaceId);
                   } else if (selectedFeedEntry) {
-                    markAllEntriesAsRead([selectedFeedEntry.id]);
+                    markAllEntriesAsRead([selectedFeedEntry.id], effectiveSpaceId);
                   }
                   toast.success(`Marked all articles in "${currentFeed?.name || 'feed'}" as read`, { id: 'feed-mark-read', duration: 2000 });
                 }
@@ -807,7 +807,7 @@ export function LibraryPage({
                         isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
                         isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
                         isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}
-                        onToggleRead={toggleEntryRead}
+                        onToggleRead={(id) => toggleEntryRead(id, effectiveSpaceId)}
                         onSave={handleSaveFeedItemFromInspector}
                         onClose={() => setIsInspectorOpen(false)}
                       />
@@ -825,7 +825,7 @@ export function LibraryPage({
                   isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
                   isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
                   isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}
-                  onToggleRead={toggleEntryRead}
+                  onToggleRead={(id) => toggleEntryRead(id, effectiveSpaceId)}
                   onSave={handleSaveFeedItemFromInspector}
                   onClose={() => setIsInspectorOpen(false)}
                 />

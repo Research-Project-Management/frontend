@@ -265,7 +265,7 @@ function IngestionAndUtilityModalsHost({
   const [isSubmittingLink, setIsSubmittingLink] = React.useState(false);
   const router = useRouter();
   const setMyPublicationMutation = useSetMyPublicationMutation(effectiveSpaceId);
-  const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation();
+  const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation(effectiveSpaceId);
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
   const [isSubmittingFeed, setIsSubmittingFeed] = React.useState(false);
 
@@ -281,10 +281,15 @@ function IngestionAndUtilityModalsHost({
       await invalidateScopeItemsAndCounts(effectiveSpaceId);
       closeModal();
       if (newFeed.id) {
-        router.push(`/library/feeds/${newFeed.id}`);
+        const feedBasePath =
+          effectiveSpaceId && effectiveSpaceId !== 'user'
+            ? `/projects/${encodeURIComponent(effectiveSpaceId)}/library`
+            : '/library';
+        router.push(`${feedBasePath}/feeds/${newFeed.id}`);
       }
-    } catch {
+    } catch (err: unknown) {
       toast.error('Failed to subscribe to feed', { id: 'feed-subscribe' });
+      throw err;
     } finally {
       setIsSubmittingFeed(false);
     }
@@ -389,6 +394,7 @@ function IngestionAndUtilityModalsHost({
         onOpenChange={(open) => !open && closeModal()}
         onSubmit={handleAddFeedSubmit}
         isPending={isSubmittingFeed}
+        spaceId={effectiveSpaceId}
       />
     );
   }
@@ -399,6 +405,7 @@ function IngestionAndUtilityModalsHost({
         open={true}
         onOpenChange={(open) => !open && closeModal()}
         feed={payload?.feed as SavedFeedSubscription | null}
+        spaceId={effectiveSpaceId}
       />
     );
   }

@@ -11,7 +11,7 @@ import { useAuth } from './use-auth';
 import { registerUser } from '../services/auth.service';
 import { authKeys } from '../constants/auth.keys';
 import { registerSchema, type RegisterSchema } from '../schemas/auth.schema';
-import { env } from '@/config/env';
+import { getEffectiveBaseUrl } from '@/shared/lib/api';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import type { RegisterPayload } from '../types/auth.types';
 import { getSafeRedirectUrl } from '@/shared/utils/auth-token.util';
@@ -93,7 +93,7 @@ export const useRegister = () => {
         sessionStorage.setItem(STORAGE_KEYS.OAUTH_REDIRECT, redirect);
       }
     }
-    window.location.href = `${env.NEXT_PUBLIC_API_URL}/auth/${provider}`;
+    window.location.href = `${getEffectiveBaseUrl()}/api/v1/auth/${provider}`;
   };
 
   const onSubmit = (data: RegisterSchema) => {

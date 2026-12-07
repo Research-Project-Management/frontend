@@ -25,7 +25,7 @@ export const loginUser = async (payload: LoginPayload): Promise<AuthUser> => {
   const res = await apiPost<{
     user?: AuthUser;
     accessToken?: string;
-  } & Partial<AuthUser>>('/auth/login', payload);
+  } & Partial<AuthUser>>('/api/v1/auth/login', payload);
 
   if (res.accessToken) {
     setAuthToken(res.accessToken);
@@ -119,7 +119,7 @@ export const registerUser = async (
     RegisterResponse & {
       accessToken?: string;
     }
-  >('/auth/register', payload);
+  >('/api/v1/auth/register', payload);
 
   if (res.accessToken) {
     setAuthToken(res.accessToken);
@@ -138,7 +138,7 @@ import { socketPool } from '@/shared/realtime/socket-pool';
  */
 export const logoutUser = async (): Promise<void> => {
   try {
-    await apiPost('/auth/logout', {});
+    await apiPost('/api/v1/auth/logout', {});
   } catch (_err) {
     // Graceful swallow of network/auth failures during client logout
   } finally {
@@ -153,7 +153,7 @@ export const logoutUser = async (): Promise<void> => {
  * Dispatches a password reset request email to the specified address.
  */
 export const forgotPassword = async (email: string): Promise<void> => {
-  await apiPost('/auth/forgot-password', { email });
+  await apiPost('/api/v1/auth/forgot-password', { email });
 };
 
 /**
@@ -172,7 +172,7 @@ export const resetPassword = async (
   token: string,
   newPassword: string,
 ): Promise<{ message: string }> => {
-  return apiPost<{ message: string }>('/auth/reset-password', {
+  return apiPost<{ message: string }>('/api/v1/auth/reset-password', {
     token,
     newPassword,
   });

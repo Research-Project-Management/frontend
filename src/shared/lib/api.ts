@@ -165,7 +165,7 @@ async function silentRefresh(staleTokenAt401?: string | null): Promise<RefreshTo
       }
 
       try {
-        const refreshEndpointUrl = `${getEffectiveBaseUrl()}/auth/refresh`;
+        const refreshEndpointUrl = `${getEffectiveBaseUrl()}/api/v1/auth/refresh`;
 
         const refreshResponse = await fetch(refreshEndpointUrl, {
           method: 'POST',

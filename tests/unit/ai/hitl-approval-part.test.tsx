@@ -38,45 +38,29 @@ function makeTrashPart(overrides?: Partial<HitlPartData>): HitlPartData {
 }
 
 describe('HitlApprovalPart', () => {
-  it('renders structured trash_items confirmation, hides raw JSON until Details is expanded, and dispatches decisions', () => {
+  it('renders structured trash_items confirmation, hides raw JSON/UUIDs, and dispatches Accept/Reject decisions', () => {
     const onResume = vi.fn();
     render(<HitlApprovalPart part={makeTrashPart()} onResume={onResume} />);
 
     const region = screen.getByRole('region', { name: 'Move to Trash' });
     expect(region).toHaveAttribute('aria-busy', 'false');
     expect(screen.getByRole('heading', { level: 4, name: 'Move to Trash' })).toBeInTheDocument();
-    expect(screen.getByText('Confirmation required')).toBeInTheDocument();
     expect(screen.getByText('Attention Is All You Need')).toBeInTheDocument();
     expect(screen.queryByText('01a1b589')).not.toBeInTheDocument();
-
-    // Raw JSON and tool slug are hidden by default
     expect(screen.queryByText(/"item_ids"/)).not.toBeInTheDocument();
 
-    const detailsBtn = screen.getByRole('button', { name: /Details/i });
-    expect(detailsBtn).toHaveAttribute('aria-expanded', 'false');
-    expect(detailsBtn).not.toHaveAttribute('aria-controls');
-
-    fireEvent.click(detailsBtn);
-    expect(detailsBtn).toHaveAttribute('aria-expanded', 'true');
-    const controlsId = detailsBtn.getAttribute('aria-controls');
-    expect(controlsId).toBeTruthy();
-    const pre = document.querySelector(`#${controlsId} pre`);
-    expect(pre).not.toBeNull();
-    expect(pre).toHaveAttribute('tabindex', '0');
-    expect(pre?.textContent).toContain('"item_ids"');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     expect(onResume).toHaveBeenCalledWith([
       { decision: 'approve', interruptId: 'lib-2-0-trash_items' },
     ]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(onResume).toHaveBeenCalledWith([
       { decision: 'reject', interruptId: 'lib-2-0-trash_items' },
     ]);
   });
 
-  it('renders merge_duplicates with Primary and Duplicate badges and Merge items CTA', () => {
+  it('renders merge_duplicates with Keep and Merge badges and Accept/Reject CTAs', () => {
     const part: HitlPartData = {
       type: 'hitl',
       interruptId: 'lib-3-0-merge_duplicates',
@@ -102,12 +86,12 @@ describe('HitlApprovalPart', () => {
 
     render(<HitlApprovalPart part={part} onResume={vi.fn()} />);
 
-    expect(screen.getByRole('heading', { level: 4, name: 'Merge duplicate items' })).toBeInTheDocument();
-    expect(screen.getByText('Primary')).toBeInTheDocument();
-    expect(screen.getByText('Duplicate')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Merge Duplicates' })).toBeInTheDocument();
+    expect(screen.getByText('Keep')).toBeInTheDocument();
+    expect(screen.getByText('Merge')).toBeInTheDocument();
     expect(screen.getByText('Deep Residual Learning')).toBeInTheDocument();
     expect(screen.getByText('Deep Residual Learning (Duplicate)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Merge items' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
   });
 
   it('strips legacy UUID suffix from generic descriptions and formats fields', () => {
@@ -136,12 +120,12 @@ describe('HitlApprovalPart', () => {
     expect(screen.getByText('high')).toBeInTheDocument();
     expect(screen.getByText('Assignee')).toBeInTheDocument();
     expect(screen.getByText('Dr. Lan')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
   });
 
-  it('handles submitting, approved, rejected with reason, and empty interrupts states', () => {
-    const { rerender } = render(
+  it('handles submitting, approved/rejected collapse, and empty interrupts states', () => {
+    const { rerender, container } = render(
       <HitlApprovalPart
         part={makeTrashPart({ status: 'submitting' })}
         onResume={vi.fn()}
@@ -149,9 +133,8 @@ describe('HitlApprovalPart', () => {
     );
 
     expect(screen.getByRole('region')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByText('Applying…')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Moving…' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Applying…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled();
 
     rerender(
       <HitlApprovalPart
@@ -159,8 +142,7 @@ describe('HitlApprovalPart', () => {
         onResume={vi.fn()}
       />,
     );
-    expect(screen.getByText('Approved')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Move to Trash' })).not.toBeInTheDocument();
+    expect(container.firstChild).toBeNull();
 
     rerender(
       <HitlApprovalPart
@@ -168,8 +150,7 @@ describe('HitlApprovalPart', () => {
         onResume={vi.fn()}
       />,
     );
-    expect(screen.getByText('Cancelled')).toBeInTheDocument();
-    expect(screen.getByText('Keep this reference.')).toBeInTheDocument();
+    expect(container.firstChild).toBeNull();
 
     rerender(
       <HitlApprovalPart
@@ -187,7 +168,7 @@ describe('HitlApprovalPart', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders Phase 2 editor HITL headings, tailored CTA labels, and dispatches approve/reject', () => {
+  it('renders Phase 2 editor HITL headings, Accept/Reject CTAs, and dispatches approve/reject', () => {
     const onResume = vi.fn();
     const { rerender } = render(
       <HitlApprovalPart
@@ -209,8 +190,8 @@ describe('HitlApprovalPart', () => {
       />,
     );
 
-    expect(screen.getByText('Resolve & Add Citation')).toBeInTheDocument();
-    const resolveBtn = screen.getByRole('button', { name: 'Resolve & Add' });
+    expect(screen.getByRole('heading', { level: 4, name: 'Resolve Citation' })).toBeInTheDocument();
+    const resolveBtn = screen.getByRole('button', { name: 'Accept' });
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
     fireEvent.click(resolveBtn);
     expect(onResume).toHaveBeenCalledWith([
@@ -237,8 +218,8 @@ describe('HitlApprovalPart', () => {
         onResume={onResume}
       />,
     );
-    expect(screen.getByText('Add BibTeX Entries')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add to .bib' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Add BibTeX Entries' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
 
     rerender(
       <HitlApprovalPart
@@ -259,8 +240,8 @@ describe('HitlApprovalPart', () => {
         onResume={onResume}
       />,
     );
-    expect(screen.getByText('Sync Library Citations')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sync Collection' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Sync Library Citations' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
 
     rerender(
       <HitlApprovalPart
@@ -281,8 +262,8 @@ describe('HitlApprovalPart', () => {
         onResume={onResume}
       />,
     );
-    expect(screen.getByText('Create Track Changes Suggestion')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create Suggestion' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Create Suggestion' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(onResume).toHaveBeenCalledWith([
@@ -312,9 +293,9 @@ describe('HitlApprovalPart', () => {
       />,
     );
 
-    expect(screen.getByText('Delete Work Item')).toBeInTheDocument();
-    const deleteBtn = screen.getByRole('button', { name: 'Delete Item' });
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Delete Work Item' })).toBeInTheDocument();
+    const deleteBtn = screen.getByRole('button', { name: 'Accept' });
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
     fireEvent.click(deleteBtn);
     expect(onResume).toHaveBeenCalledWith([
       { interruptId: 'intr-del-wi-1', decision: 'approve' },
@@ -341,9 +322,9 @@ describe('HitlApprovalPart', () => {
       />,
     );
 
-    expect(screen.getByText('Remove Project Member')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove Member' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('heading', { level: 4, name: 'Remove Member' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(onResume).toHaveBeenCalledWith([
       { interruptId: 'intr-rem-mem-1', decision: 'reject' },
     ]);

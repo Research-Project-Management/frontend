@@ -156,7 +156,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
 
       expect(result.chatIdHeader).toBe('hdr-chat-9');
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('/api/ai/papers/paper-7/chat'),
+        expect.stringContaining('/api/v1/ai/papers/paper-7/chat'),
         expect.objectContaining({ method: 'POST' }),
       );
 
@@ -167,7 +167,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
       expect(events.map((e) => e.type)).toEqual(['text-delta', 'meta', 'done']);
     });
 
-    it('sends POST /api/ai/chat/resume and POST /api/ai/chat/:id/cancel and throws on non-200 or null body', async () => {
+    it('sends POST /api/v1/ai/chat/resume and POST /api/v1/ai/chat/:id/cancel and throws on non-200 or null body', async () => {
       const transport = new FluxHttpTransport();
 
       const resumeMock = vi.fn().mockResolvedValue(
@@ -185,7 +185,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
       for await (const ev of resumed.events) resumedEvents.push(ev);
       expect(resumedEvents[0]).toEqual({ type: 'text-delta', delta: 'Resumed ok' });
       expect(resumeMock).toHaveBeenCalledWith(
-        expect.stringContaining('/api/ai/chat/resume'),
+        expect.stringContaining('/api/v1/ai/chat/resume'),
         expect.objectContaining({ method: 'POST' }),
       );
 
@@ -198,7 +198,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
       global.fetch = cancelMock;
       await transport.cancel('c-1', 'sp-1');
       expect(cancelMock).toHaveBeenCalledWith(
-        expect.stringContaining('/api/ai/chat/c-1/cancel?spaceId=sp-1'),
+        expect.stringContaining('/api/v1/ai/chat/c-1/cancel?spaceId=sp-1'),
         expect.objectContaining({ method: 'POST' }),
       );
 

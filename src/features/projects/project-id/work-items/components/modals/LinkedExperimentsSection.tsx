@@ -75,11 +75,15 @@ export function LinkedExperimentsSection({
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: linksKey });
-      toast.success('Linked experiment run', { id: 'wi-exp-link' });
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Failed to link experiment run', {
+      const detail = err instanceof Error ? err.message.trim() : '';
+      toast.error('Failed to link experiment run', {
         id: 'wi-exp-link-err',
+        description:
+          detail && detail.toLowerCase() !== 'failed to link experiment run'
+            ? detail
+            : undefined,
       });
     },
   });
@@ -91,7 +95,16 @@ export function LinkedExperimentsSection({
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: linksKey });
-      toast.success('Unlinked experiment run', { id: 'wi-exp-unlink' });
+    },
+    onError: (err) => {
+      const detail = err instanceof Error ? err.message.trim() : '';
+      toast.error('Failed to unlink experiment run', {
+        id: 'wi-exp-unlink-err',
+        description:
+          detail && detail.toLowerCase() !== 'failed to unlink experiment run'
+            ? detail
+            : undefined,
+      });
     },
   });
 

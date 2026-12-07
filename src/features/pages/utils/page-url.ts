@@ -1,7 +1,7 @@
 import {
   buildPageScopeHref,
   type BuildPageEditorHrefOptions,
-} from '@/features/editor';
+} from '@/features/editor/core/coordinator/editor-scope';
 import { copyToClipboard } from '@/shared/lib/utils';
 import { toast } from 'sonner';
 import type { Page } from '../types/page.types';

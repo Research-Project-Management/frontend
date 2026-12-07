@@ -14,7 +14,7 @@ import {
   formatMention,
 } from '@/features/editor/domain/collaboration/mention';
 import { cn } from '@/shared/lib/utils';
-import { User, Users } from 'lucide-react';
+import { User } from 'lucide-react';
 
 export interface MentionTextareaRef {
   focus: () => void;
@@ -90,7 +90,8 @@ export const MentionTextarea = React.forwardRef<
   },
   ref,
 ) {
-  const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  const singleLineInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaInputRef = useRef<HTMLTextAreaElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -157,13 +158,14 @@ export const MentionTextarea = React.forwardRef<
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
         focusTimerRef.current = null;
-        if (inputRef.current) {
-          inputRef.current.focus();
-          inputRef.current.setSelectionRange(newCursorPos, newCursorPos);
+        const el = singleLine ? singleLineInputRef.current : textareaInputRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(newCursorPos, newCursorPos);
         }
       }, 10);
     },
-    [value, mentionRange, format, onChange],
+    [value, mentionRange, format, onChange, singleLine],
   );
 
   // Expose focus and programmatic insertion via ref
@@ -171,13 +173,14 @@ export const MentionTextarea = React.forwardRef<
     ref,
     () => ({
       focus: () => {
-        inputRef.current?.focus();
+        const el = singleLine ? singleLineInputRef.current : textareaInputRef.current;
+        el?.focus();
       },
       insertMention: (member: MentionMember) => {
         handleSelectMember(member);
       },
     }),
-    [handleSelectMember],
+    [handleSelectMember, singleLine],
   );
 
   const handleKeyDown = (
@@ -228,11 +231,14 @@ export const MentionTextarea = React.forwardRef<
   // Close popover if clicked outside
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target;
+      const activeInputEl = singleLine ? singleLineInputRef.current : textareaInputRef.current;
       if (
+        target instanceof Node &&
         popoverRef.current &&
-        !popoverRef.current.contains(event.target as Node) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target as Node)
+        !popoverRef.current.contains(target) &&
+        activeInputEl &&
+        !activeInputEl.contains(target)
       ) {
         setIsOpen(false);
       }
@@ -240,7 +246,7 @@ export const MentionTextarea = React.forwardRef<
 
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
+  }, [singleLine]);
 
   return (
     <div className="relative w-full">
@@ -319,7 +325,7 @@ export const MentionTextarea = React.forwardRef<
       {/* ── Input or Textarea ── */}
       {singleLine ? (
         <input
-          ref={inputRef as React.RefObject<HTMLInputElement>}
+          ref={singleLineInputRef}
           type="text"
           value={value}
           disabled={disabled}
@@ -340,7 +346,7 @@ export const MentionTextarea = React.forwardRef<
         />
       ) : (
         <textarea
-          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+          ref={textareaInputRef}
           value={value}
           rows={rows}
           disabled={disabled}

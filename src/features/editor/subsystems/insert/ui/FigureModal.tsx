@@ -3,13 +3,14 @@
 /**
  * FigureModal.tsx
  *
- * Minimal figure insertion dialog aligned with Overleaf:
+ * Minimal figure insertion dialog aligned with Overleaf + Living Manuscript Figures:
  * - Project image picker, folder-targeted upload, drag-and-drop, clipboard paste, and path input
  * - Width presets/custom input, Center toggle, Caption, and Label
+ * - "Experiments" tab for live PGFPlots (.tex) and Vector SVG (.svg) curve synchronization
  */
 
 import React, { useState, useRef, useMemo, useCallback } from 'react';
-import { Upload, Check, FileImage, Loader2 } from 'lucide-react';
+import { Upload, Check, FileImage, FlaskConical, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -20,7 +21,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { Checkbox } from '@/shared/components/ui/checkbox';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 import {
   Select,
@@ -34,6 +35,10 @@ import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/
 import { useAuthorizedImageSrc } from '@/features/editor/core/hooks/useAuthorizedImageSrc';
 import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
 import { IMAGE_EXTENSIONS, usePageStore } from '@/features/editor/core';
+import { FigureDisplaySettings } from './FigureDisplaySettings';
+import { FigureExperimentsTab } from './FigureExperimentsTab';
+
+type FigureModalTab = 'assets' | 'experiments';
 
 function FigureThumb({ url, alt }: { url?: string | null; alt: string }) {
   const src = useAuthorizedImageSrc(url);
@@ -71,13 +76,6 @@ export interface FigureModalProps {
   onInsert: (latexCode: string) => void;
 }
 
-const WIDTH_PRESETS = [
-  { id: '0.5\\linewidth', label: '50%' },
-  { id: '0.8\\linewidth', label: '80%' },
-  { id: '1.0\\linewidth', label: '100%' },
-  { id: '\\textwidth', label: 'Full' },
-];
-
 export function FigureModal({
   open,
   onOpenChange,
@@ -85,6 +83,8 @@ export function FigureModal({
   spaceId,
   onInsert,
 }: FigureModalProps) {
+  const [activeTab, setActiveTab] = useState<FigureModalTab>('assets');
+
   const canonicalPageId = usePageStore(
     (s) =>
       resolveEditorScopeFromState(s, { pageId: parentPageId, spaceId }).rootPageId ||
@@ -270,6 +270,7 @@ export function FigureModal({
 
   const handlePaste = useCallback(
     async (e: React.ClipboardEvent) => {
+      if (activeTab !== 'assets') return;
       const items = e.clipboardData?.items;
       if (!items) return;
       const pasted: File[] = [];
@@ -283,7 +284,7 @@ export function FigureModal({
         await handleUploadFiles(pasted);
       }
     },
-    [handleUploadFiles],
+    [activeTab, handleUploadFiles],
   );
 
   return (
@@ -293,274 +294,245 @@ export function FigureModal({
         className="w-[95vw] sm:max-w-2xl max-h-[90vh] flex flex-col p-5 gap-3 text-xs bg-background border border-border shadow-raised-200 rounded-md"
       >
         <DialogHeader className="shrink-0 pb-1">
-          <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-            Insert figure
-          </DialogTitle>
+          <div className="flex items-center justify-between gap-3 mr-6">
+            <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
+              Insert figure
+            </DialogTitle>
+            <Tabs
+              value={activeTab}
+              onValueChange={(v) => {
+                if (v === 'assets' || v === 'experiments') setActiveTab(v);
+              }}
+              className="shrink-0"
+            >
+              <TabsList className="h-7 bg-muted p-0.5 border border-border rounded-md">
+                <TabsTrigger
+                  value="assets"
+                  className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileImage className="size-3.5" />
+                  <span>Assets</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="experiments"
+                  className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FlaskConical className="size-3.5" />
+                  <span>Experiments</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,.pdf,.eps"
-            aria-label="Upload figure image"
-            className="hidden"
-            onChange={handleFilePicked}
-          />
+        {activeTab === 'experiments' ? (
+          <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+            <FigureExperimentsTab
+              pageId={canonicalPageId || null}
+              spaceId={canonicalSpaceId || spaceId || null}
+              onDirectInsert={(snippet) => {
+                onInsert(snippet);
+                onOpenChange(false);
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf,.eps"
+                aria-label="Upload figure image"
+                className="hidden"
+                onChange={handleFilePicked}
+              />
 
-          {/* Image Source */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                setIsDragging(false);
-              }
-            }}
-            onDrop={handleDrop}
-            className={cn(
-              'space-y-2.5 rounded-md transition-colors',
-              isDragging && 'ring-2 ring-primary ring-offset-2 bg-primary/5 p-1',
-            )}
-          >
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {folders.length > 0 && (
-                <Select
-                  value={folderId || '__root__'}
-                  onValueChange={(val) => setFolderId(val === '__root__' ? '' : val)}
-                >
-                  <SelectTrigger
-                    aria-label="Target folder for upload"
-                    className="h-7 w-auto min-w-[96px] text-12 bg-background border-border"
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  if (
+                    !(e.relatedTarget instanceof Node) ||
+                    !e.currentTarget.contains(e.relatedTarget)
+                  ) {
+                    setIsDragging(false);
+                  }
+                }}
+                onDrop={handleDrop}
+                className={cn(
+                  'space-y-2.5 rounded-md transition-colors',
+                  isDragging && 'ring-2 ring-primary ring-offset-2 bg-primary/5 p-1',
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {folders.length > 0 && (
+                    <Select
+                      value={folderId || '__root__'}
+                      onValueChange={(val) => setFolderId(val === '__root__' ? '' : val)}
+                    >
+                      <SelectTrigger
+                        aria-label="Target folder for upload"
+                        className="h-7 w-auto min-w-[96px] text-12 bg-background border-border"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="shadow-overlay">
+                        <SelectItem value="__root__" className="text-12">
+                          /
+                        </SelectItem>
+                        {folders.map((folder) => (
+                          <SelectItem key={folder.id} value={folder.id} className="text-12">
+                            /{resolveRelativePath(folder, folderMap)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadFile.isPending}
+                    className="gap-1.5 h-7 text-xs cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground"
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="shadow-overlay">
-                    <SelectItem value="__root__" className="text-12">
-                      /
-                    </SelectItem>
-                    {folders.map((folder) => (
-                      <SelectItem key={folder.id} value={folder.id} className="text-12">
-                        /{resolveRelativePath(folder, folderMap)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+                    {uploadFile.isPending ? (
+                      <Loader2 className="size-3 animate-spin text-muted-foreground motion-reduce:animate-none" />
+                    ) : (
+                      <Upload className="size-3" />
+                    )}
+                    <span>Upload</span>
+                  </Button>
+                </div>
 
+                {isLoading ? (
+                  <div className="h-28 rounded-md border border-border bg-muted/20 flex items-center justify-center">
+                    <Loader2 className="size-5 animate-spin text-muted-foreground motion-reduce:animate-none" />
+                  </div>
+                ) : images.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    aria-label="Upload image"
+                    className={cn(
+                      'w-full h-28 rounded-md border border-dashed bg-muted/20 flex flex-col items-center justify-center gap-1.5 text-center p-4 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      isDragging ? 'border-primary bg-primary/10' : 'border-border',
+                    )}
+                  >
+                    <FileImage
+                      className={cn(
+                        'size-7',
+                        isDragging ? 'text-foreground' : 'text-muted-foreground/50',
+                      )}
+                    />
+                    <p className="text-xs font-medium text-foreground">
+                      {isDragging ? 'Drop image here' : 'No images yet'}
+                    </p>
+                    <p className="text-11 text-muted-foreground">
+                      Drop, paste, or click to upload
+                    </p>
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto p-1.5 border border-border rounded-md bg-muted/10">
+                    {images.map((img) => {
+                      const path = resolveRelativePath(img, folderMap);
+                      const isSelected = effectiveFilename === path;
+                      return (
+                        <div
+                          key={img.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleSelect(path)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleSelect(path);
+                            }
+                          }}
+                          className={cn(
+                            'group relative rounded-md border p-1.5 flex flex-col items-center gap-1.5 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                            isSelected
+                              ? 'bg-primary/10 border-primary'
+                              : 'bg-background border-border hover:bg-muted/40',
+                          )}
+                        >
+                          <div className="w-full h-16 rounded-sm bg-muted flex items-center justify-center overflow-hidden">
+                            <FigureThumb url={img.url} alt={img.filename} />
+                          </div>
+                          <span
+                            title={path}
+                            className="w-full truncate text-11 text-center font-mono font-medium text-foreground"
+                          >
+                            {img.filename}
+                          </span>
+
+                          {isSelected && (
+                            <div className="absolute top-1 right-1 size-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                              <Check className="size-2.5" strokeWidth={3} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="figure-image-path"
+                    className="text-11 font-medium text-muted-foreground w-14 shrink-0"
+                  >
+                    Path
+                  </label>
+                  <Input
+                    id="figure-image-path"
+                    value={effectiveFilename}
+                    onChange={(e) => setSelectedFilename(e.target.value)}
+                    placeholder="figures/plot.png"
+                    className="h-8 text-xs font-mono rounded-md border-border bg-background flex-1"
+                  />
+                </div>
+              </div>
+
+              <FigureDisplaySettings
+                width={width}
+                onWidthChange={setWidth}
+                centering={centering}
+                onCenteringChange={setCentering}
+                caption={caption}
+                onCaptionChange={setCaption}
+                effectiveLabel={effectiveLabel}
+                onLabelChange={setLabel}
+              />
+            </div>
+
+            <DialogFooter className="flex items-center justify-end gap-2 pt-1 shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadFile.isPending}
-                className="gap-1.5 h-7 text-xs cursor-pointer rounded-md border-border bg-background hover:bg-muted text-foreground"
+                onClick={() => onOpenChange(false)}
+                className="h-8 text-xs cursor-pointer"
               >
-                {uploadFile.isPending ? (
-                  <Loader2 className="size-3 animate-spin text-muted-foreground motion-reduce:animate-none" />
-                ) : (
-                  <Upload className="size-3" />
-                )}
-                <span>Upload</span>
+                Cancel
               </Button>
-            </div>
-
-            {isLoading ? (
-              <div className="h-28 rounded-md border border-border bg-muted/20 flex items-center justify-center">
-                <Loader2 className="size-5 animate-spin text-muted-foreground motion-reduce:animate-none" />
-              </div>
-            ) : images.length === 0 ? (
-              <button
+              <Button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                aria-label="Upload image"
-                className={cn(
-                  'w-full h-28 rounded-md border border-dashed bg-muted/20 flex flex-col items-center justify-center gap-1.5 text-center p-4 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                  isDragging ? 'border-primary bg-primary/10' : 'border-border',
-                )}
+                variant="default"
+                size="sm"
+                onClick={handleInsert}
+                disabled={!hasValidPath}
+                className="h-8 text-xs font-medium cursor-pointer"
               >
-                <FileImage
-                  className={cn(
-                    'size-7',
-                    isDragging ? 'text-foreground' : 'text-muted-foreground/50',
-                  )}
-                />
-                <p className="text-xs font-medium text-foreground">
-                  {isDragging ? 'Drop image here' : 'No images yet'}
-                </p>
-                <p className="text-11 text-muted-foreground">
-                  Drop, paste, or click to upload
-                </p>
-              </button>
-            ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto p-1.5 border border-border rounded-md bg-muted/10">
-                {images.map((img) => {
-                  const path = resolveRelativePath(img, folderMap);
-                  const isSelected = effectiveFilename === path;
-                  return (
-                    <div
-                      key={img.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleSelect(path)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleSelect(path);
-                        }
-                      }}
-                      className={cn(
-                        'group relative rounded-md border p-1.5 flex flex-col items-center gap-1.5 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                        isSelected
-                          ? 'bg-primary/10 border-primary'
-                          : 'bg-background border-border hover:bg-muted/40',
-                      )}
-                    >
-                      <div className="w-full h-16 rounded-sm bg-muted flex items-center justify-center overflow-hidden">
-                        <FigureThumb url={img.url} alt={img.filename} />
-                      </div>
-                      <span
-                        title={path}
-                        className="w-full truncate text-11 text-center font-mono font-medium text-foreground"
-                      >
-                        {img.filename}
-                      </span>
-
-                      {isSelected && (
-                        <div className="absolute top-1 right-1 size-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                          <Check className="size-2.5" strokeWidth={3} />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="figure-image-path"
-                className="text-11 font-medium text-muted-foreground w-14 shrink-0"
-              >
-                Path
-              </label>
-              <Input
-                id="figure-image-path"
-                value={effectiveFilename}
-                onChange={(e) => setSelectedFilename(e.target.value)}
-                placeholder="figures/plot.png"
-                className="h-8 text-xs font-mono rounded-md border-border bg-background flex-1"
-              />
-            </div>
-          </div>
-
-          {/* Display Settings */}
-          <div className="space-y-2.5 pt-2.5 border-t border-border">
-            <div className="flex flex-wrap items-center gap-2">
-              <label
-                htmlFor="figure-width-input"
-                className="text-11 font-medium text-muted-foreground w-14 shrink-0"
-              >
-                Width
-              </label>
-              <div className="flex flex-wrap items-center gap-1.5 flex-1">
-                {WIDTH_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    title={p.id}
-                    onClick={() => setWidth(p.id)}
-                    className={cn(
-                      'h-7 px-2.5 text-11 font-medium rounded-sm border transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                      width === p.id
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-background border-border text-foreground hover:bg-muted',
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-                <Input
-                  id="figure-width-input"
-                  value={width}
-                  onChange={(e) => setWidth(e.target.value)}
-                  placeholder="8cm"
-                  className="h-7 w-32 text-xs font-mono bg-background"
-                />
-              </div>
-
-              <label className="flex items-center gap-1.5 text-xs font-medium text-foreground cursor-pointer shrink-0 ml-auto">
-                <Checkbox
-                  checked={centering}
-                  onCheckedChange={(c) => setCentering(Boolean(c))}
-                />
-                <span>Center</span>
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="figure-caption-input"
-                  className="text-11 font-medium text-muted-foreground w-14 shrink-0"
-                >
-                  Caption
-                </label>
-                <Input
-                  id="figure-caption-input"
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder="Describe what the figure shows…"
-                  className="h-8 text-xs rounded-md border-border bg-background flex-1"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="figure-label-input"
-                  className="text-11 font-medium text-muted-foreground shrink-0"
-                >
-                  Label
-                </label>
-                <Input
-                  id="figure-label-input"
-                  value={effectiveLabel}
-                  onChange={(e) => setLabel(e.target.value)}
-                  placeholder="fig:label"
-                  className="h-8 text-xs font-mono rounded-md border-border bg-background flex-1"
-                />
-              </div>
-            </div>
-            {Boolean(effectiveLabel.trim() && !caption.trim()) && (
-              <p className="text-11 text-muted-foreground">
-                Caption required for numbered <code className="font-mono">\ref</code>
-              </p>
-            )}
-          </div>
-        </div>
-
-        <DialogFooter className="flex items-center justify-end gap-2 pt-1 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            className="h-8 text-xs cursor-pointer"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={handleInsert}
-            disabled={!hasValidPath}
-            className="h-8 text-xs font-medium cursor-pointer"
-          >
-            Insert
-          </Button>
-        </DialogFooter>
+                Insert
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

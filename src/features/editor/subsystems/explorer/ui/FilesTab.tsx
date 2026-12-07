@@ -253,10 +253,7 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
           multiple
           className="hidden"
           onChange={c.handleFolderPicked}
-          {...({ webkitdirectory: '', directory: '' } as React.InputHTMLAttributes<HTMLInputElement> & {
-            webkitdirectory?: string;
-            directory?: string;
-          })}
+          {...({ webkitdirectory: '', directory: '' })}
         />
 
         <FileTreeToolbar

@@ -126,7 +126,7 @@ export function generateLatexTable(grid: TableGrid): string {
     headers,
     data,
     alignments,
-    style = 'booktabs',
+    style,
     caption = '',
     label = '',
     placement = 'htbp',
@@ -192,14 +192,14 @@ function extractBalancedArg(text: string, prefixRe: RegExp): string {
 
 function skipWs(source: string, index: number): number {
   let k = index;
-  while (k < source.length && /\s/.test(source[k]!)) k++;
+  while (k < source.length && /\s/.test(source[k])) k++;
   return k;
 }
 
 function extractTabularSpecAndBody(latex: string): { spec: string; body: string } | null {
   const beginMatch = /\\begin\{(tabular\*?)\}/.exec(latex);
   if (!beginMatch) return null;
-  const envName = beginMatch[1]!;
+  const envName = beginMatch[1];
   let cursor = skipWs(latex, beginMatch.index + beginMatch[0].length);
 
   if (envName === 'tabular*' && latex[cursor] === '{') {
@@ -253,7 +253,7 @@ function parseColumnAlignments(spec: string): {
   const walk = (input: string): void => {
     let i = 0;
     while (i < input.length) {
-      const ch = input[i]!;
+      const ch = input[i];
       if (/\s/.test(ch)) {
         i++;
       } else if (ch === '|') {
@@ -313,7 +313,7 @@ function splitAtTopLevel(source: string, mode: 'rows' | 'cells'): string[] {
   let i = 0;
 
   while (i < source.length) {
-    const ch = source[i]!;
+    const ch = source[i];
     if (ch === '\\' && !isEscapedAt(source, i)) {
       if (mode === 'rows' && source[i + 1] === '\\' && braceDepth === 0 && envDepth === 0) {
         parts.push(source.slice(segStart, i));
@@ -401,7 +401,7 @@ export function parseLatexTabular(latex: string): TableGrid | null {
   let detectedHeader = false;
 
   for (let i = 0; i < rawRows.length; i++) {
-    const rawRow = rawRows[i]!.trim();
+    const rawRow = rawRows[i].trim();
     if (!rawRow) continue;
 
     const cleanRow = rawRow
@@ -443,7 +443,7 @@ export function parseLatexTabular(latex: string): TableGrid | null {
     if (
       parsedRows.length === 1 &&
       (/\\(midrule|cmidrule|hline)/.test(rawRow) ||
-        (i + 1 < rawRows.length && /\\(midrule|cmidrule|hline)/.test(rawRows[i + 1]!)))
+        (i + 1 < rawRows.length && /\\(midrule|cmidrule|hline)/.test(rawRows[i + 1])))
     ) {
       detectedHeader = true;
     }
@@ -454,11 +454,11 @@ export function parseLatexTabular(latex: string): TableGrid | null {
   const cols = Math.max(alignments.length, ...parsedRows.map((r) => r.length), 1);
   while (alignments.length < cols) alignments.push('c');
 
-  const hasHeader = Boolean(detectedHeader || (parsedRows.length > 1 && hasBooktabs));
+  const hasHeader = detectedHeader || (parsedRows.length > 1 && hasBooktabs);
   const merges: TableCellMerge[] = [];
   const padRow = (row: string[]) => Array.from({ length: cols }, (_, c) => row[c] || '');
 
-  const headers = hasHeader ? padRow(parsedRows[0]!) : Array.from({ length: cols }, () => '');
+  const headers = hasHeader ? padRow(parsedRows[0]) : Array.from({ length: cols }, () => '');
   const data = (hasHeader ? parsedRows.slice(1) : parsedRows).map(padRow);
 
   if (hasHeader) {
@@ -575,7 +575,7 @@ export function parseDelimitedTextToGrid(
     return row;
   });
 
-  const headers = hasHeaderRow && normalized.length > 0 ? normalized[0]! : Array.from({ length: cols }, () => '');
+  const headers = hasHeaderRow && normalized.length > 0 ? normalized[0] : Array.from({ length: cols }, () => '');
   const data = hasHeaderRow && normalized.length > 0 ? normalized.slice(1) : normalized;
   return { headers, data, cols, rows: data.length };
 }

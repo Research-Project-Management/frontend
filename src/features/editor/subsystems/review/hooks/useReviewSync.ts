@@ -16,24 +16,13 @@ import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-cl
 import type { QueryClient } from '@tanstack/react-query';
 import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import type { PageSuggestion, SuggestionStatus } from '@/features/editor/domain/types/suggestion.types';
+import { asRecord, isRecord } from '@/features/editor/domain/utils/type-guards';
 import { reviewCoordinator } from '../coordinator/review.coordinator';
 import { usePageComments } from './useComments';
 import { usePageSuggestions } from './useSuggestions';
 
 const EMPTY_SUGGESTIONS: never[] = [];
 const EMPTY_COMMENTS: never[] = [];
-
-interface CommentEventPayload {
-  comment?: PageComment;
-  commentId?: string;
-}
-
-interface SuggestionEventPayload {
-  suggestion?: PageSuggestion;
-  change?: PageSuggestion;
-  changeIds?: string[];
-  action?: SuggestionStatus;
-}
 
 interface CommentPage {
   comments: PageComment[];
@@ -46,8 +35,12 @@ interface InfiniteCommentPages {
   pageParams: unknown[];
 }
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
+function isPageCommentItem(value: unknown): value is PageComment {
+  return isRecord(value) && typeof value.id === 'string';
+}
+
+function isPageSuggestionItem(value: unknown): value is PageSuggestion {
+  return isRecord(value) && typeof value.id === 'string';
 }
 
 function isInfiniteCommentsData(value: unknown): value is InfiniteCommentPages {
@@ -113,24 +106,25 @@ function applyCommentDelta(
   event: string,
   rawPayload: unknown,
 ): boolean {
-  const payload = asRecord(rawPayload) as CommentEventPayload | null;
+  const payload = asRecord(rawPayload);
   if (!payload) return false;
 
-  const queries = client.getQueriesData<unknown>({ queryKey: ['page-comments', docId] });
+  const queries = client.getQueriesData({ queryKey: ['page-comments', docId] });
   if (queries.length === 0) return false;
 
   if (event === 'comment:deleted' && typeof payload.commentId === 'string') {
     const targetId = payload.commentId;
     for (const [queryKey, old] of queries) {
+      const statusFilter = typeof queryKey[2] === 'string' ? queryKey[2] : undefined;
       if (Array.isArray(old)) {
         client.setQueryData<PageComment[]>(
           queryKey,
-          old.filter((c: PageComment) => c.id !== targetId),
+          old.filter((c): c is PageComment => isPageCommentItem(c) && c.id !== targetId),
         );
       } else if (isInfiniteCommentsData(old)) {
         client.setQueryData<InfiniteCommentPages>(
           queryKey,
-          patchInfiniteCommentPages(old, queryKey[2] as string | undefined, {
+          patchInfiniteCommentPages(old, statusFilter, {
             type: 'delete',
             id: targetId,
           }),
@@ -140,13 +134,13 @@ function applyCommentDelta(
     return true;
   }
 
-  const incoming = payload.comment;
-  if (!incoming || typeof incoming.id !== 'string') return false;
+  const incoming = isPageCommentItem(payload.comment) ? payload.comment : null;
+  if (!incoming) return false;
 
   for (const [queryKey, old] of queries) {
-    const statusFilter = queryKey[2] as string | undefined;
+    const statusFilter = typeof queryKey[2] === 'string' ? queryKey[2] : undefined;
     if (Array.isArray(old)) {
-      const list = old as PageComment[];
+      const list = old.filter(isPageCommentItem);
       const matchesFilter = !statusFilter || incoming.status === statusFilter;
       const exists = list.some((c) => c.id === incoming.id);
 
@@ -172,13 +166,17 @@ function applyCommentDelta(
   return true;
 }
 
+function isSuggestionStatus(value: unknown): value is SuggestionStatus {
+  return value === 'pending' || value === 'accepted' || value === 'rejected';
+}
+
 function applySuggestionDelta(
   client: QueryClient,
   docId: string,
   event: string,
   rawPayload: unknown,
 ): boolean {
-  const payload = asRecord(rawPayload) as SuggestionEventPayload | null;
+  const payload = asRecord(rawPayload);
   if (!payload) return false;
 
   const queries = client.getQueriesData<PageSuggestion[]>({ queryKey: ['page-suggestions', docId] });
@@ -186,13 +184,12 @@ function applySuggestionDelta(
 
   if (
     (event === 'track-changes:created' || event === 'suggestion:created') &&
-    payload.suggestion &&
-    typeof payload.suggestion.id === 'string'
+    isPageSuggestionItem(payload.suggestion)
   ) {
     const incoming = payload.suggestion;
     for (const [queryKey, old] of queries) {
       if (!old) continue;
-      const statusFilter = queryKey[2] as string | undefined;
+      const statusFilter = typeof queryKey[2] === 'string' ? queryKey[2] : undefined;
       if (statusFilter && incoming.status !== statusFilter) continue;
       const exists = old.some((s) => s.id === incoming.id);
       const next = exists
@@ -210,20 +207,21 @@ function applySuggestionDelta(
         if (typeof id === 'string') resolvedIds.add(id);
       }
     }
-    if (payload.change && typeof payload.change.id === 'string') {
-      resolvedIds.add(payload.change.id);
+    const change = isPageSuggestionItem(payload.change) ? payload.change : null;
+    if (change) {
+      resolvedIds.add(change.id);
     }
-    const nextStatus = payload.action ?? payload.change?.status;
-    if (resolvedIds.size === 0 || !nextStatus) return false;
+    const rawStatus = isSuggestionStatus(payload.action) ? payload.action : change?.status;
+    if (resolvedIds.size === 0 || !rawStatus) return false;
 
     for (const [queryKey, old] of queries) {
       if (!old) continue;
-      const statusFilter = queryKey[2] as string | undefined;
+      const statusFilter = typeof queryKey[2] === 'string' ? queryKey[2] : undefined;
       const updated = old.map((s) =>
         resolvedIds.has(s.id)
-          ? payload.change && payload.change.id === s.id
-            ? payload.change
-            : { ...s, status: nextStatus }
+          ? change && change.id === s.id
+            ? change
+            : { ...s, status: rawStatus }
           : s,
       );
       const next = statusFilter ? updated.filter((s) => s.status === statusFilter) : updated;
@@ -276,7 +274,7 @@ export function useReviewSync(
       suggestions,
       effectiveComments,
       trackChangesViewMode,
-      Boolean(reviewMode),
+      reviewMode,
       docId,
     );
   }, [docId, view, suggestions, effectiveComments, trackChangesViewMode, reviewMode]);

@@ -131,6 +131,7 @@ function ProjectTitleDropdown() {
       const rafId = requestAnimationFrame(() => renameInputRef.current?.select());
       return () => cancelAnimationFrame(rafId);
     }
+    return undefined;
   }, [isRenameOpen, displayTitle, renameForm]);
 
   const onRenameSubmit = renameForm.handleSubmit(async (data) => {
@@ -257,7 +258,7 @@ function ProjectTitleDropdown() {
                       id="project-rename-input"
                       ref={(el) => {
                         ref(el);
-                        (renameInputRef as React.MutableRefObject<HTMLInputElement | null>).current = el;
+                        (renameInputRef).current = el;
                       }}
                       {...rest}
                       disabled={isSubmittingAction}

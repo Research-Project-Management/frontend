@@ -128,11 +128,11 @@ function extractTouchingCommandToken(doc: Text, fromB: number, toB: number): str
   const relTo = toB - probeStart;
 
   let left = relFrom;
-  while (left > 0 && COMMAND_TOKEN_CHAR_RE.test(windowText[left - 1]!)) {
+  while (left > 0 && COMMAND_TOKEN_CHAR_RE.test(windowText[left - 1])) {
     left--;
   }
   let right = relTo;
-  while (right < windowText.length && COMMAND_TOKEN_CHAR_RE.test(windowText[right]!)) {
+  while (right < windowText.length && COMMAND_TOKEN_CHAR_RE.test(windowText[right])) {
     right++;
   }
   if (right <= left) return null;

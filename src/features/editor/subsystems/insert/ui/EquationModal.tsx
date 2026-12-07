@@ -8,7 +8,7 @@
  */
 
 import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
-import { Check, Loader2, Upload, X } from 'lucide-react';
+import { Loader2, Upload, X } from 'lucide-react';
 import katex from 'katex';
 import { aiNotify } from '@/features/ai/engine/notify';
 import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
@@ -251,7 +251,7 @@ export function EquationModal({
                 setIsDragOver(true);
               }}
               onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
                   setIsDragOver(false);
                 }
               }}

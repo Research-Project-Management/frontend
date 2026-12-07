@@ -387,7 +387,7 @@ export class AiCoordinator {
             editorCommandBus.dispatch({
               type: 'workspace:open-file',
               fileId: targetKey,
-              filePath: items[0]!.filePath,
+              filePath: items[0].filePath,
             });
             openedDeferred = true;
           }
@@ -527,7 +527,7 @@ export class AiCoordinator {
 
     const model = fileId ? lruDocumentCache.getModel(fileId) : null;
     const pooledProvider = fileId ? getActiveYjsProvider(fileId) : null;
-    const baseContent = model?.content ?? pooledProvider?.yText.toString();
+    const baseContent = model?.content ?? pooledProvider?.yText.toJSON();
 
     if (baseContent !== undefined) {
       let nextContent = baseContent;

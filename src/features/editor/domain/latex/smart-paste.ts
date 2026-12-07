@@ -138,7 +138,7 @@ function parseTsvTable(plain: string): ParsedTableGrid {
     return { headers: [], rows: [], maxCols: 0 };
   }
 
-  const headers = allRows.length > 1 ? allRows[0]! : [];
+  const headers = allRows.length > 1 ? allRows[0] : [];
   const rows = allRows.length > 1 ? allRows.slice(1) : allRows;
 
   return { headers, rows, maxCols };
@@ -224,7 +224,7 @@ export function isImageData(clipboardData: DataTransfer): boolean {
 
   if (clipboardData.items) {
     for (let i = 0; i < clipboardData.items.length; i++) {
-      if (clipboardData.items[i]!.type.startsWith('image/')) {
+      if (clipboardData.items[i].type.startsWith('image/')) {
         return true;
       }
     }
@@ -232,7 +232,7 @@ export function isImageData(clipboardData: DataTransfer): boolean {
 
   if (clipboardData.files) {
     for (let i = 0; i < clipboardData.files.length; i++) {
-      if (clipboardData.files[i]!.type.startsWith('image/')) {
+      if (clipboardData.files[i].type.startsWith('image/')) {
         return true;
       }
     }
@@ -248,7 +248,7 @@ export function extractImageFile(clipboardData: DataTransfer): File | null {
 
   if (clipboardData.items) {
     for (let i = 0; i < clipboardData.items.length; i++) {
-      const item = clipboardData.items[i]!;
+      const item = clipboardData.items[i];
       if (item.type.startsWith('image/')) {
         file = item.getAsFile();
         if (file) break;
@@ -258,7 +258,7 @@ export function extractImageFile(clipboardData: DataTransfer): File | null {
 
   if (!file && clipboardData.files) {
     for (let i = 0; i < clipboardData.files.length; i++) {
-      const f = clipboardData.files[i]!;
+      const f = clipboardData.files[i];
       if (f.type.startsWith('image/')) {
         file = f;
         break;
@@ -319,11 +319,11 @@ export function parseHtmlToLatex(html: string): string {
       return escapeLatex(text).replace(/\u00B1/g, '$\\pm$');
     }
 
-    if (node.nodeType !== Node.ELEMENT_NODE) {
+    if (node.nodeType !== Node.ELEMENT_NODE || !(node instanceof Element)) {
       return '';
     }
 
-    const el = node as HTMLElement;
+    const el = node;
     const tag = el.tagName.toLowerCase();
 
     const style = el.getAttribute('style') || '';
@@ -408,7 +408,7 @@ export function parseHtmlToLatex(html: string): string {
         let maxCols = 1;
 
         for (let rIdx = 0; rIdx < trList.length; rIdx++) {
-          const tr = trList[rIdx]!;
+          const tr = trList[rIdx];
           const cellEls = Array.from(tr.querySelectorAll(':scope > th, :scope > td'));
           if (cellEls.length === 0) continue;
           const isHeader =
@@ -441,9 +441,9 @@ export function parseHtmlToLatex(html: string): string {
         const colSpec = Array.from({ length: maxCols }, () => 'c').join(' ');
         const tableLines: string[] = [`\\begin{tabular}{${colSpec}}`, '  \\toprule'];
         for (let idx = 0; idx < renderedRows.length; idx++) {
-          const row = renderedRows[idx]!;
+          const row = renderedRows[idx];
           tableLines.push(row.line);
-          if (row.isHeader && idx < renderedRows.length - 1 && !renderedRows[idx + 1]!.isHeader) {
+          if (row.isHeader && idx < renderedRows.length - 1 && !renderedRows[idx + 1].isHeader) {
             tableLines.push('  \\midrule');
           }
         }

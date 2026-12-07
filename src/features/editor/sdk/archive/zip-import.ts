@@ -65,17 +65,22 @@ async function assertPkzipMagicSignature(blob: File | Blob): Promise<void> {
   }
 }
 
+function toIdString(val: unknown): string {
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number') return String(val);
+  return '';
+}
+
 function extractCreatedId(res: unknown): string {
   if (!res || typeof res !== 'object') return '';
-  const obj = res as Record<string, unknown>;
-  if (obj.project && typeof obj.project === 'object' && 'id' in obj.project) {
-    return String((obj.project as { id: unknown }).id);
+  if ('project' in res && res.project && typeof res.project === 'object' && 'id' in res.project) {
+    return toIdString(res.project.id);
   }
-  if (obj.data && typeof obj.data === 'object' && 'id' in obj.data) {
-    return String((obj.data as { id: unknown }).id);
+  if ('data' in res && res.data && typeof res.data === 'object' && 'id' in res.data) {
+    return toIdString(res.data.id);
   }
-  if ('id' in obj && obj.id) {
-    return String(obj.id);
+  if ('id' in res && res.id) {
+    return toIdString(res.id);
   }
   return '';
 }

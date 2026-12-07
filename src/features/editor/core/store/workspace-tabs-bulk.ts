@@ -40,7 +40,7 @@ export function decorateTabWithDirtyGetter(
   now?: number,
 ): WorkspaceTab {
   const isRoot = Boolean(tab.isRoot);
-  const isPinned = isRoot ? true : Boolean(tab.isPinned ?? !tab.isPreview);
+  const isPinned = isRoot ? true : (tab.isPinned ?? !tab.isPreview);
   const isPreview = isRoot ? false : Boolean(tab.isPreview && !isPinned);
 
   const result: WorkspaceTab = {

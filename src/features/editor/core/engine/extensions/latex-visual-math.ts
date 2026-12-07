@@ -123,8 +123,19 @@ const VERBATIM_ENV_REGEX =
   /\\begin\{(verbatim\*?|lstlisting|minted|Verbatim|alltt)\}[\s\S]*?\\end\{\1\}/g;
 const INLINE_VERB_REGEX = /\\verb\*?([^a-zA-Z\s])[^\n]*?\1/g;
 
+function hasVerbatimTrigger(text: string): boolean {
+  return (
+    text.indexOf('\\verb') !== -1 ||
+    text.indexOf('\\begin{verbatim') !== -1 ||
+    text.indexOf('\\begin{lstlisting}') !== -1 ||
+    text.indexOf('\\begin{minted}') !== -1 ||
+    text.indexOf('\\begin{Verbatim}') !== -1 ||
+    text.indexOf('\\begin{alltt}') !== -1
+  );
+}
+
 function maskVerbatimPreservingOffsets(text: string): string {
-  if (text.indexOf('\\begin{') === -1 && text.indexOf('\\verb') === -1) return text;
+  if (!hasVerbatimTrigger(text)) return text;
   const blank = (m: string) => m.replace(/[^\n]/g, ' ');
   return text.replace(VERBATIM_ENV_REGEX, blank).replace(INLINE_VERB_REGEX, blank);
 }
@@ -146,20 +157,20 @@ function isContainedInMonotonicSpans(outer: readonly MathSpan[], from: number, t
   let lo = 0, hi = outer.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (outer[mid]!.from <= from) lo = mid + 1;
+    if (outer[mid].from <= from) lo = mid + 1;
     else hi = mid;
   }
-  return lo > 0 && outer[lo - 1]!.to >= to;
+  return lo > 0 && outer[lo - 1].to >= to;
 }
 
 function overlapsMonotonicSpans(outer: readonly MathSpan[], from: number, to: number): boolean {
   let lo = 0, hi = outer.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (outer[mid]!.from < to) lo = mid + 1;
+    if (outer[mid].from < to) lo = mid + 1;
     else hi = mid;
   }
-  return lo > 0 && outer[lo - 1]!.to > from;
+  return lo > 0 && outer[lo - 1].to > from;
 }
 
 function mergeSortedSpans(a: readonly MathSpan[], b: readonly MathSpan[]): MathSpan[] {
@@ -168,7 +179,7 @@ function mergeSortedSpans(a: readonly MathSpan[], b: readonly MathSpan[]): MathS
   const merged = new Array<MathSpan>(a.length + b.length);
   let i = 0, j = 0, k = 0;
   while (i < a.length && j < b.length) {
-    merged[k++] = a[i]!.from <= b[j]!.from ? a[i++]! : b[j++]!;
+    merged[k++] = a[i].from <= b[j].from ? a[i++] : b[j++];
   }
   while (i < a.length) merged[k++] = a[i++]!;
   while (j < b.length) merged[k++] = b[j++]!;
@@ -186,23 +197,25 @@ export function findMathSpans(rawText: string, offset: number): MathSpan[] {
   const displaySpans: MathSpan[] = [];
   let match: RegExpExecArray | null;
 
-  if (hasDollar) {
+  if (hasDollar && text.indexOf('$$') !== -1) {
     DISPLAY_DOLLAR_REGEX.lastIndex = 0;
     while ((match = DISPLAY_DOLLAR_REGEX.exec(text)) !== null) {
-      displaySpans.push({ formula: match[1]!.trim(), displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
+      displaySpans.push({ formula: match[1].trim(), displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
     }
   }
 
   if (hasBackslash) {
-    BRACKET_MATH_REGEX.lastIndex = 0;
-    while ((match = BRACKET_MATH_REGEX.exec(text)) !== null) {
-      displaySpans.push({ formula: match[1]!.trim(), displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
+    if (text.indexOf('\\[') !== -1) {
+      BRACKET_MATH_REGEX.lastIndex = 0;
+      while ((match = BRACKET_MATH_REGEX.exec(text)) !== null) {
+        displaySpans.push({ formula: match[1].trim(), displayMode: true, from: offset + match.index, to: offset + match.index + match[0].length });
+      }
     }
     if (text.indexOf('\\begin{') !== -1) {
       ENV_MATH_REGEX.lastIndex = 0;
       while ((match = ENV_MATH_REGEX.exec(text)) !== null) {
-        const envName = match[1]!;
-        const innerRaw = match[2]!.replace(/\\label\{[^}]*\}/g, '').trim();
+        const envName = match[1];
+        const innerRaw = match[2].replace(/\\label\{[^}]*\}/g, '').trim();
         const katexFormula = envName.startsWith('align')
           ? `\\begin{aligned}\n${innerRaw}\n\\end{aligned}`
           : envName.startsWith('gather')
@@ -223,7 +236,7 @@ export function findMathSpans(rawText: string, offset: number): MathSpan[] {
       const from = offset + match.index;
       const to = from + match[0].length;
       if (!isContainedInMonotonicSpans(outerDisplaySpans, from, to)) {
-        inlineDollarSpans.push({ formula: match[1]!.trim(), displayMode: false, from, to });
+        inlineDollarSpans.push({ formula: match[1].trim(), displayMode: false, from, to });
       }
     }
   }
@@ -235,7 +248,7 @@ export function findMathSpans(rawText: string, offset: number): MathSpan[] {
       const from = offset + match.index;
       const to = from + match[0].length;
       if (!isContainedInMonotonicSpans(outerDisplaySpans, from, to) && !overlapsMonotonicSpans(inlineDollarSpans, from, to)) {
-        parenSpans.push({ formula: match[1]!.trim(), displayMode: false, from, to });
+        parenSpans.push({ formula: match[1].trim(), displayMode: false, from, to });
       }
     }
   }
@@ -330,12 +343,12 @@ function findTouchingSpanIndices(
   let hi = spans.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (spans[mid]!.to < selFrom) lo = mid + 1;
+    if (spans[mid].to < selFrom) lo = mid + 1;
     else hi = mid;
   }
   const indices: number[] = [];
   for (let i = lo; i < spans.length; i++) {
-    const span = spans[i]!;
+    const span = spans[i];
     if (span.from > selTo) break;
     if (selFrom <= span.to && selTo >= span.from) indices.push(i);
   }
@@ -362,7 +375,7 @@ function applySelectionRevealDelta(
   const nextSet = new Set(nextRevealed);
   const toAdd = [];
   for (const idx of prevRevealed) {
-    if (!nextSet.has(idx) && spans[idx]) toAdd.push(createMathRangeDecoration(spans[idx]!));
+    if (!nextSet.has(idx) && spans[idx]) toAdd.push(createMathRangeDecoration(spans[idx]));
   }
 
   const removeByFrom = new Map<number, number>();
@@ -370,7 +383,7 @@ function applySelectionRevealDelta(
   let maxRemoveTo = -1;
   for (const idx of nextRevealed) {
     if (!prevSet.has(idx) && spans[idx]) {
-      const s = spans[idx]!;
+      const s = spans[idx];
       removeByFrom.set(s.from, s.to);
       if (s.from < minRemoveFrom) minRemoveFrom = s.from;
       if (s.to > maxRemoveTo) maxRemoveTo = s.to;
@@ -476,12 +489,7 @@ const visualMathField = StateField.define<VisualMathState>({
         }
       }
       return {
-        decorations: applySelectionRevealDelta(
-          prev.decorations,
-          prev.spans,
-          prev.revealedIndices,
-          nextRevealed,
-        ),
+        decorations: applySelectionRevealDelta(prev.decorations, prev.spans, prev.revealedIndices, nextRevealed),
         spans: prev.spans,
         preambleEndPos: prev.preambleEndPos,
         revealedIndices: nextRevealed,
@@ -489,9 +497,8 @@ const visualMathField = StateField.define<VisualMathState>({
     }
 
     // Fast path 1: Typing strictly inside a single currently-revealed math span without delimiter/trigger chars.
-    // Avoids O(N) full-document regex scans on every keystroke while editing an equation.
     if (prev.revealedIndices.length === 1) {
-      const revealedIdx = prev.revealedIndices[0]!;
+      const revealedIdx = prev.revealedIndices[0];
       const revealedSpan = prev.spans[revealedIdx];
       if (revealedSpan) {
         let strictlyInside = true;
@@ -503,8 +510,7 @@ const visualMathField = StateField.define<VisualMathState>({
             return;
           }
           const deletedText = tr.startState.sliceDoc(fromA, toA);
-          const insertedText = inserted.toString();
-          if (MATH_TRIGGER_RE.test(deletedText) || MATH_TRIGGER_RE.test(insertedText)) {
+          if (MATH_TRIGGER_RE.test(deletedText) || MATH_TRIGGER_RE.test(inserted.toString())) {
             strictlyInside = false;
           }
         });
@@ -512,18 +518,9 @@ const visualMathField = StateField.define<VisualMathState>({
           const shiftedSpans: ActiveMathSpan[] = prev.spans.map((span, idx) => {
             if (idx < revealedIdx) return span;
             if (idx === revealedIdx) {
-              return {
-                ...span,
-                from: tr.changes.mapPos(span.from, -1),
-                to: tr.changes.mapPos(span.to, 1),
-                dirty: true,
-              };
+              return { ...span, from: tr.changes.mapPos(span.from, -1), to: tr.changes.mapPos(span.to, 1), dirty: true };
             }
-            return {
-              ...span,
-              from: tr.changes.mapPos(span.from),
-              to: tr.changes.mapPos(span.to),
-            };
+            return { ...span, from: tr.changes.mapPos(span.from), to: tr.changes.mapPos(span.to) };
           });
           const sel = tr.state.selection.main;
           const nextRevealed = findTouchingSpanIndices(shiftedSpans, sel.from, sel.to);
@@ -550,30 +547,19 @@ const visualMathField = StateField.define<VisualMathState>({
       tr.changes.iterChangedRanges((fromA) => {
         if (fromA < minChangePos) minChangePos = fromA;
       });
-
       const shiftedSpans: ActiveMathSpan[] =
         prev.spans.length === 0
           ? []
           : prev.spans.map((span) =>
               span.to < minChangePos
                 ? span
-                : {
-                    ...span,
-                    from: tr.changes.mapPos(span.from),
-                    to: tr.changes.mapPos(span.to),
-                  },
+                : { ...span, from: tr.changes.mapPos(span.from), to: tr.changes.mapPos(span.to) },
             );
-
       const mappedDecorations = prev.decorations.map(tr.changes);
       const sel = tr.state.selection.main;
       const nextRevealed = findTouchingSpanIndices(shiftedSpans, sel.from, sel.to);
       return {
-        decorations: applySelectionRevealDelta(
-          mappedDecorations,
-          shiftedSpans,
-          prev.revealedIndices,
-          nextRevealed,
-        ),
+        decorations: applySelectionRevealDelta(mappedDecorations, shiftedSpans, prev.revealedIndices, nextRevealed),
         spans: shiftedSpans,
         preambleEndPos: prev.preambleEndPos > 0 ? tr.changes.mapPos(prev.preambleEndPos, 1) : 0,
         revealedIndices: nextRevealed,

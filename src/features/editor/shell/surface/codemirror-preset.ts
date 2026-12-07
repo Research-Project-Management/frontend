@@ -218,7 +218,7 @@ export function createCodeMirrorPreset(options: CodeMirrorPresetOptions = {}): E
     compartments = createEditorCompartments(),
   } = options;
 
-  const showLineNumbers = Boolean(showLineNumbersOption);
+  const showLineNumbers = showLineNumbersOption ?? true;
 
   const extensions: Extension[] = [
     editorCompartmentsFacet.of(compartments),

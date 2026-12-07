@@ -74,6 +74,10 @@ const DECO_LIST_DEPTH: Record<number, Decoration> = {
 
 type EnvKind = 'quote' | 'itemize' | 'enumerate' | 'description';
 
+function isEnvKind(val: string | undefined): val is EnvKind {
+  return val === 'quote' || val === 'itemize' || val === 'enumerate' || val === 'description';
+}
+
 interface EnvStackFrame {
   kind: EnvKind;
   counter: number;
@@ -99,15 +103,15 @@ function advanceEnvStackForLine(stack: EnvStackFrame[], text: string): void {
     return;
   }
   const beginMatch = BEGIN_ENV_RE.exec(text);
-  if (beginMatch) {
-    stack.push({ kind: beginMatch[1] as EnvKind, counter: 0 });
+  if (beginMatch && isEnvKind(beginMatch[1])) {
+    stack.push({ kind: beginMatch[1], counter: 0 });
     return;
   }
   const endMatch = END_ENV_RE.exec(text);
-  if (endMatch) {
-    const closingKind = endMatch[1] as EnvKind;
+  if (endMatch && isEnvKind(endMatch[1])) {
+    const closingKind = endMatch[1];
     for (let idx = stack.length - 1; idx >= 0; idx--) {
-      if (stack[idx]!.kind === closingKind) {
+      if (stack[idx].kind === closingKind) {
         stack.splice(idx);
         break;
       }
@@ -146,7 +150,7 @@ function ensureCheckpointsUpTo(cache: EnvCheckpointCache, doc: Text, targetLine:
       if (
         l > cache.bodyStartLine &&
         (l - cache.bodyStartLine) % ENV_CHECKPOINT_STRIDE === 0 &&
-        cache.checkpoints[cache.checkpoints.length - 1]!.line < l
+        cache.checkpoints[cache.checkpoints.length - 1].line < l
       ) {
         cache.checkpoints.push({ line: l, stack: cloneEnvStack(workingStack) });
       }
@@ -157,10 +161,10 @@ function ensureCheckpointsUpTo(cache: EnvCheckpointCache, doc: Text, targetLine:
 
   let lo = 0;
   let hi = cache.checkpoints.length - 1;
-  let best = cache.checkpoints[0]!;
+  let best = cache.checkpoints[0];
   while (lo <= hi) {
     const mid = (lo + hi) >>> 1;
-    const cp = cache.checkpoints[mid]!;
+    const cp = cache.checkpoints[mid];
     if (cp.line <= clampedTarget) {
       best = cp;
       lo = mid + 1;
@@ -193,7 +197,7 @@ const envCheckpointField = StateField.define<EnvCheckpointCache>({
     if (keptCheckpoints.length === 0) {
       return createInitialCheckpointCache(tr.state.doc);
     }
-    const lastKept = keptCheckpoints[keptCheckpoints.length - 1]!;
+    const lastKept = keptCheckpoints[keptCheckpoints.length - 1];
     return {
       bodyStartLine: prev.bodyStartLine,
       checkpoints: keptCheckpoints,
@@ -209,8 +213,8 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
   const visibleRanges = view.visibleRanges;
   if (visibleRanges.length === 0) return Decoration.none;
 
-  const firstVisibleFrom = visibleRanges[0]!.from;
-  const maxVisibleTo = visibleRanges[visibleRanges.length - 1]!.to;
+  const firstVisibleFrom = visibleRanges[0].from;
+  const maxVisibleTo = visibleRanges[visibleRanges.length - 1].to;
   const firstVisibleLine = doc.lineAt(Math.min(firstVisibleFrom, doc.length)).number;
   const maxVisibleLine = doc.lineAt(Math.min(maxVisibleTo, doc.length)).number;
 
@@ -251,8 +255,8 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
 
     const isCursorOnLine = selection.from <= line.to && selection.to >= line.from;
     const beginMatch = text.includes('\\begin{') ? BEGIN_ENV_RE.exec(text) : null;
-    if (beginMatch) {
-      stack.push({ kind: beginMatch[1] as EnvKind, counter: 0 });
+    if (beginMatch && isEnvKind(beginMatch[1])) {
+      stack.push({ kind: beginMatch[1], counter: 0 });
       if (!isCursorOnLine) {
         pending.push({ from: line.from, to: line.from, deco: DECO_HIDDEN_LINE });
         if (line.to > line.from) {
@@ -263,10 +267,10 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
     }
 
     const endMatch = text.includes('\\end{') ? END_ENV_RE.exec(text) : null;
-    if (endMatch) {
-      const closingKind = endMatch[1] as EnvKind;
+    if (endMatch && isEnvKind(endMatch[1])) {
+      const closingKind = endMatch[1];
       for (let idx = stack.length - 1; idx >= 0; idx--) {
-        if (stack[idx]!.kind === closingKind) {
+        if (stack[idx].kind === closingKind) {
           stack.splice(idx);
           break;
         }
@@ -314,11 +318,11 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
           pending.push({
             from: line.from,
             to: line.from,
-            deco: DECO_LIST_DEPTH[listDepth] ?? DECO_LIST_DEPTH[1]!,
+            deco: DECO_LIST_DEPTH[listDepth] ?? DECO_LIST_DEPTH[1],
           });
 
           const cmdFrom = line.from;
-          const cmdTo = line.from + itemMatch[1]!.length;
+          const cmdTo = line.from + itemMatch[1].length;
           itemCmdEnd = cmdTo;
           const isCursorInItemPrefix = selection.from < cmdTo && selection.to >= cmdFrom;
           if (!isCursorInItemPrefix && cmdTo > cmdFrom) {
@@ -336,7 +340,7 @@ function computeVisualEnvironmentDecorations(view: EditorView): DecorationSet {
             pending.push({
               from: line.from,
               to: line.from,
-              deco: DECO_LIST_DEPTH[listDepth] ?? DECO_LIST_DEPTH[1]!,
+              deco: DECO_LIST_DEPTH[listDepth] ?? DECO_LIST_DEPTH[1],
             });
           }
         }

@@ -317,7 +317,7 @@ const activeIncludedChildAncestorRule: RootInferenceRule = ({
   rootAncestors.sort(
     (a, b) => (scoreByPath.get(b.path) ?? 0) - (scoreByPath.get(a.path) ?? 0),
   );
-  const best = rootAncestors[0]!;
+  const best = rootAncestors[0];
   return makeRes(best.path, best.id || graph.pathToIdMap.get(best.path), 'dag-backtracking', hasCycleWarning);
 };
 
@@ -359,7 +359,7 @@ const canonicalFilenameRule: RootInferenceRule = ({ graph, hasCycleWarning }) =>
       scoreHeuristicRootCandidate(b.path, b, graph) -
       scoreHeuristicRootCandidate(a.path, a, graph),
   );
-  const best = canonical[0]!;
+  const best = canonical[0];
   return makeRes(best.path, best.id || graph.pathToIdMap.get(best.path), 'heuristic', hasCycleWarning);
 };
 
@@ -367,7 +367,7 @@ const canonicalFilenameRule: RootInferenceRule = ({ graph, hasCycleWarning }) =>
 const soleRootCandidateRule: RootInferenceRule = ({ graph, hasCycleWarning }) => {
   const topRoots = collectValidRootCandidates(graph).filter((n) => n.inDegree === 0);
   if (topRoots.length === 1) {
-    const sole = topRoots[0]!;
+    const sole = topRoots[0];
     return makeRes(sole.path, sole.id || graph.pathToIdMap.get(sole.path), 'heuristic', hasCycleWarning);
   }
   return null;

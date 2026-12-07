@@ -9,7 +9,7 @@
  * - TSV/CSV/LaTeX import parser and LaTeX output generation
  */
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   type TableAlignment,
@@ -21,7 +21,7 @@ import {
   parseDelimitedTextToGrid,
 } from '@/features/editor/domain/latex/table-matrix';
 
-export type TableTab = 'table' | 'import' | 'ai';
+export type TableTab = 'table' | 'import' | 'experiments' | 'ai';
 
 export interface UseTableEditorOptions {
   onInsert: (latexCode: string) => void;
@@ -31,7 +31,7 @@ export interface UseTableEditorOptions {
 }
 
 function normalizeTab(tab?: TableTab | 'matrix'): TableTab {
-  if (tab === 'import' || tab === 'ai') return tab;
+  if (tab === 'import' || tab === 'experiments' || tab === 'ai') return tab;
   return 'table';
 }
 
@@ -41,59 +41,91 @@ export function useTableEditor({
   initialTab = 'table',
   initialLatex = '',
 }: UseTableEditorOptions) {
-  const [tab, setTab] = useState<TableTab>(() => normalizeTab(initialTab));
+  const initialParsed = useMemo(
+    () => (initialLatex && initialLatex.trim() ? parseLatexTabular(initialLatex) : null),
+    [initialLatex],
+  );
 
-  useEffect(() => {
-    setTab(normalizeTab(initialTab));
-  }, [initialTab]);
+  const [tab, setTab] = useState<TableTab>(() =>
+    initialParsed ? 'table' : normalizeTab(initialTab),
+  );
+  const prevInitialTabRef = useRef(initialTab);
+  const prevInitialLatexRef = useRef(initialLatex);
 
-  const [rows, setRows] = useState<number>(3);
-  const [cols, setCols] = useState<number>(3);
-  const [headers, setHeaders] = useState<string[]>(['', '', '']);
-  const [cells, setCells] = useState<string[][]>([
-    ['', '', ''],
-    ['', '', ''],
-    ['', '', ''],
-  ]);
-  const [alignments, setAlignments] = useState<TableAlignment[]>(['c', 'c', 'c']);
-  const [style, setStyle] = useState<TableStyle>('booktabs');
-  const [merges, setMerges] = useState<TableCellMerge[]>([]);
-  const [borders, setBorders] = useState<TableBorderConfig>({
-    outer: false,
-    innerHorizontal: false,
-    innerVertical: false,
-  });
-  const [caption, setCaption] = useState<string>('');
-  const [label, setLabel] = useState<string>('');
-  const [placement, setPlacement] = useState<string>('htbp');
-  const [centering, setCentering] = useState<boolean>(true);
-  const [hasHeader, setHasHeader] = useState<boolean>(true);
+  const [rows, setRows] = useState<number>(() => initialParsed?.rows ?? 3);
+  const [cols, setCols] = useState<number>(() => initialParsed?.cols ?? 3);
+  const [headers, setHeaders] = useState<string[]>(() => initialParsed?.headers ?? ['', '', '']);
+  const [cells, setCells] = useState<string[][]>(
+    () =>
+      initialParsed?.data ?? [
+        ['', '', ''],
+        ['', '', ''],
+        ['', '', ''],
+      ],
+  );
+  const [alignments, setAlignments] = useState<TableAlignment[]>(
+    () => initialParsed?.alignments ?? ['c', 'c', 'c'],
+  );
+  const [style, setStyle] = useState<TableStyle>(() => initialParsed?.style ?? 'booktabs');
+  const [merges, setMerges] = useState<TableCellMerge[]>(() => initialParsed?.merges ?? []);
+  const [borders, setBorders] = useState<TableBorderConfig>(() =>
+    initialParsed
+      ? (initialParsed.borders ??
+        (initialParsed.style === 'bordered'
+          ? { outer: true, innerHorizontal: true, innerVertical: true }
+          : { outer: false, innerHorizontal: false, innerVertical: false }))
+      : {
+          outer: false,
+          innerHorizontal: false,
+          innerVertical: false,
+        },
+  );
+  const [caption, setCaption] = useState<string>(() => initialParsed?.caption ?? '');
+  const [label, setLabel] = useState<string>(() => initialParsed?.label ?? '');
+  const [placement, setPlacement] = useState<string>(() => initialParsed?.placement || 'htbp');
+  const [centering, setCentering] = useState<boolean>(() =>
+    initialParsed ? Boolean(initialParsed.centering) : true,
+  );
+  const [hasHeader, setHasHeader] = useState<boolean>(() =>
+    initialParsed ? Boolean(initialParsed.hasHeaderRow) : true,
+  );
   const [importText, setImportText] = useState<string>('');
 
   useEffect(() => {
+    if (prevInitialTabRef.current !== initialTab) {
+      prevInitialTabRef.current = initialTab;
+      queueMicrotask(() => setTab(normalizeTab(initialTab)));
+    }
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (prevInitialLatexRef.current === initialLatex) return;
+    prevInitialLatexRef.current = initialLatex;
     if (!initialLatex || !initialLatex.trim()) return;
 
     const parsed = parseLatexTabular(initialLatex);
     if (parsed) {
-      setTab('table');
-      setRows(parsed.rows);
-      setCols(parsed.cols);
-      setHeaders(parsed.headers);
-      setCells(parsed.data);
-      setAlignments(parsed.alignments);
-      setStyle(parsed.style);
-      setMerges(parsed.merges ?? []);
-      setBorders(
-        parsed.borders ??
-          (parsed.style === 'bordered'
-            ? { outer: true, innerHorizontal: true, innerVertical: true }
-            : { outer: false, innerHorizontal: false, innerVertical: false }),
-      );
-      setCaption(parsed.caption ?? '');
-      setLabel(parsed.label ?? '');
-      if (parsed.placement) setPlacement(parsed.placement);
-      setCentering(Boolean(parsed.centering));
-      setHasHeader(Boolean(parsed.hasHeaderRow));
+      queueMicrotask(() => {
+        setTab('table');
+        setRows(parsed.rows);
+        setCols(parsed.cols);
+        setHeaders(parsed.headers);
+        setCells(parsed.data);
+        setAlignments(parsed.alignments);
+        setStyle(parsed.style);
+        setMerges(parsed.merges ?? []);
+        setBorders(
+          parsed.borders ??
+            (parsed.style === 'bordered'
+              ? { outer: true, innerHorizontal: true, innerVertical: true }
+              : { outer: false, innerHorizontal: false, innerVertical: false }),
+        );
+        setCaption(parsed.caption ?? '');
+        setLabel(parsed.label ?? '');
+        if (parsed.placement) setPlacement(parsed.placement);
+        setCentering(Boolean(parsed.centering));
+        setHasHeader(Boolean(parsed.hasHeaderRow));
+      });
     }
   }, [initialLatex]);
 

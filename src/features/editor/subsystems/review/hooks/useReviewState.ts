@@ -7,14 +7,12 @@ import {
   useDocumentCollaborationStore,
   useEditorScope,
   usePageStore,
-  useSettingsStore,
 } from '@/features/editor/core';
 import { useActiveDocument } from '@/features/editor/core/queries/useActiveDocument';
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { ProjectService } from '@/features/projects/shell/services/project.service';
 import type { MentionMember } from '@/features/editor/domain/collaboration/mention';
-import type { PageComment } from '@/features/editor/domain/types/comment.types';
 import { jumpToEditorLine } from '@/features/editor/core/navigation';
 import { reviewCoordinator } from '../coordinator/review.coordinator';
 import type { ReviewScope } from '../ui/subcomponents/Nav';
@@ -91,7 +89,6 @@ export function useReviewState() {
 
   const pendingComment = useDocumentCollaborationStore((s) => s.pendingComment);
   const clearPendingComment = useDocumentCollaborationStore((s) => s.clearPendingComment);
-  const activeDraftComment = useDocumentCollaborationStore((s) => s.activeDraftComment);
 
   const { data: spaceMembersData } = useQuery({
     queryKey: ['space-members', spaceId],
@@ -185,10 +182,14 @@ export function useReviewState() {
 
   useEffect(() => {
     if (!pendingComment) return;
-    setCommentLine(pendingComment.startLine ?? null);
-    setCommentLineEnd(pendingComment.endLine ?? null);
-    setShowAddForm(true);
-    clearPendingComment();
+    const nextStart = pendingComment.startLine ?? null;
+    const nextEnd = pendingComment.endLine ?? null;
+    queueMicrotask(() => {
+      setCommentLine(nextStart);
+      setCommentLineEnd(nextEnd);
+      setShowAddForm(true);
+      clearPendingComment();
+    });
   }, [pendingComment, clearPendingComment]);
 
   const {
@@ -250,9 +251,6 @@ export function useReviewState() {
   const openComments = useMemo(() => comments.filter((c) => c.status === 'open'), [comments]);
   const resolvedComments = useMemo(() => comments.filter((c) => c.status === 'resolved'), [comments]);
   const pendingSuggestions = useMemo(() => suggestions.filter((s) => s.status === 'pending'), [suggestions]);
-
-  const reviewMode = useSettingsStore((s) => s.reviewMode);
-  const trackChangesViewMode = useSettingsStore((s) => s.trackChangesViewMode);
 
   // CodeMirror decoration synchronization is owned exclusively by `useReviewSync`
   // to avoid duplicate transactions and fake `__draft-comment__` construction.

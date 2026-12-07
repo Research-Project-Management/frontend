@@ -69,7 +69,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   const [hasSelection, setHasSelection] = useState(false);
 
   useEffect(() => {
-    if (!shiftBypass) return;
+    if (!shiftBypass) return undefined;
     const resetBypass = () => setShiftBypass(false);
     const rafId = requestAnimationFrame(resetBypass);
     window.addEventListener('blur', resetBypass);
@@ -93,7 +93,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
   const handleContextMenuCapture = useCallback((e: React.MouseEvent) => {
     // Overleaf specification: Holding Shift while right-clicking triggers native browser context menu
-    setShiftBypass(Boolean(e.shiftKey));
+    setShiftBypass(e.shiftKey);
   }, []);
 
   const handleCut = useCallback(async () => {

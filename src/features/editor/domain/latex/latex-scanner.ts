@@ -127,7 +127,7 @@ export function readBalancedGroup(
   options?: ReadBalancedGroupOptions,
 ): BalancedGroupSpan | null {
   if (openIndex < 0 || openIndex >= source.length) return null;
-  const openCh = source[openIndex]!;
+  const openCh = source[openIndex];
   const closeCh = MATCHING_CLOSE_BY_OPEN[openCh];
   if (!closeCh) return null;
 
@@ -152,7 +152,7 @@ export function readBalancedGroup(
   let inQuotes = false;
 
   for (let i = openIndex + 1; i < source.length; i++) {
-    const ch = source[i]!;
+    const ch = source[i];
     if (ch === '\\') {
       i++;
       continue;
@@ -191,7 +191,7 @@ function matchEnvControlAt(
   if (source.charCodeAt(index) !== 92 /* '\\' */) return null;
   if (!source.startsWith(keyword, index + 1)) return null;
   let cursor = index + 1 + keyword.length;
-  if (cursor < source.length && /[a-zA-Z@]/.test(source[cursor]!)) return null;
+  if (cursor < source.length && /[a-zA-Z@]/.test(source[cursor])) return null;
   while (cursor < source.length && (source[cursor] === ' ' || source[cursor] === '\t')) cursor++;
   if (source[cursor] !== '{') return null;
   const closeBrace = source.indexOf('}', cursor + 1);
@@ -210,10 +210,10 @@ function matchInlineVerbAt(
   if (!source.startsWith('\\verb', index)) return null;
   let cursor = index + 5;
   if (source[cursor] === '*') cursor++;
-  else if (cursor < source.length && /[a-zA-Z@]/.test(source[cursor]!)) return null;
+  else if (cursor < source.length && /[a-zA-Z@]/.test(source[cursor])) return null;
 
   if (cursor >= source.length) return null;
-  const delim = source[cursor]!;
+  const delim = source[cursor];
   if (/\s|[a-zA-Z]/.test(delim)) return null;
 
   const lineEnd = source.indexOf('\n', cursor + 1);

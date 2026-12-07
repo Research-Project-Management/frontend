@@ -331,7 +331,7 @@ function computeDocumentShellMemento(state: EditorState): DocumentShellMemento {
       lineFrom = lineTo + 1;
     }
     for (let i = tailLines.length - 1; i >= 0; i--) {
-      const entry = tailLines[i]!;
+      const entry = tailLines[i];
       if (STRUCTURAL_SINGLE_LINE_RE.test(entry.text) && /^\s*\\end\{document\}/.test(entry.text)) {
         endDocumentFrom = entry.from;
         hideStructuralLine(entry.from, entry.to);

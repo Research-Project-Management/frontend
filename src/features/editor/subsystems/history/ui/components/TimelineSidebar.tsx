@@ -12,7 +12,8 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState, type PlaneErrorStateProps } from '@/shared/components/ui/PlaneErrorState';
+import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -201,7 +202,7 @@ export function TimelineSidebar({
             isCompact
             title="Failed to load history"
             description="Could not fetch version history."
-            error={error as PlaneErrorStateProps['error']}
+            error={toErrorProp(error)}
             action={
               onRetry ? (
                 <Button size="sm" variant="outline" onClick={onRetry} className="h-7 text-xs cursor-pointer">

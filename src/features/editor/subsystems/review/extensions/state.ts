@@ -167,11 +167,11 @@ export function normalizeSuggestionAnchorFields(s: SuggestionLike): SuggestionAn
 }
 
 function isPageSuggestionRecord(input: PageSuggestion | RawSuggestion): input is PageSuggestion {
-  return 'author' in input && Boolean(input.author && typeof input.author === 'object');
+  return 'author' in input && input.author !== null && typeof input.author === 'object';
 }
 
 function isPageCommentRecord(input: PageComment | RawComment): input is PageComment {
-  return 'author' in input && Boolean(input.author && typeof input.author === 'object');
+  return 'author' in input && input.author !== null && typeof input.author === 'object';
 }
 
 function normalizeSuggestionRecord(raw: PageSuggestion | RawSuggestion): PageSuggestion {

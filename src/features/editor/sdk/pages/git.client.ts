@@ -52,9 +52,14 @@ export interface ImportGithubRepoResult {
 
 const inFlight = new Map<string, Promise<unknown>>();
 
+function assertTypedPromise<T>(_p: Promise<unknown>): asserts _p is Promise<T> {}
+
 function coalesce<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const active = inFlight.get(key) as Promise<T> | undefined;
-  if (active) return active;
+  const active = inFlight.get(key);
+  if (active) {
+    assertTypedPromise<T>(active);
+    return active;
+  }
 
   const req = fn().finally(() => {
     inFlight.delete(key);

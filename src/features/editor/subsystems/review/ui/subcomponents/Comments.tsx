@@ -176,7 +176,10 @@ export const CommentCard = React.memo(function CommentCard({
       style={REVIEW_CARD_CONTAINMENT_STYLE}
       onClick={(e) => {
         if (comment.line == null || !onNavigate) return;
-        if ((e.target as HTMLElement).closest('button, input, textarea, a, [role="menuitem"]')) {
+        if (
+          e.target instanceof Element &&
+          e.target.closest('button, input, textarea, a, [role="menuitem"]')
+        ) {
           return;
         }
         onNavigate(comment.line);

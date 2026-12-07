@@ -27,7 +27,7 @@ export interface DocumentScrollViewport { top: number; left: number; }
 export interface DocumentModelState {
   fileId: string; filePath: string; projectId?: string; spaceId?: string; pageId?: string;
   content: string; cachedByteLength?: number; selection?: DocumentCursorSelection;
-  scrollViewport?: DocumentScrollViewport; yText?: unknown | null; isDirty: boolean;
+  scrollViewport?: DocumentScrollViewport; yText?: unknown; isDirty: boolean;
   /** False when pre-populated as an empty tab shell awaiting async IDB/Server hydration. */
   isAuthoritative?: boolean;
   /** Monotonic counter bumped on every content mutation; used for race-free markClean. */

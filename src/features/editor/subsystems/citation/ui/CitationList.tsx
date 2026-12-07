@@ -8,7 +8,7 @@
 'use client';
 
 import React from 'react';
-import type { Virtualizer } from '@tanstack/react-virtual';
+import type { ElementVirtualizerSnapshot } from '@/features/editor/core';
 import { Search, X, Loader2, ArrowUpDown, Check } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
@@ -44,7 +44,7 @@ export interface CitationPickerListPaneProps {
   selectedEntry: BibEntry | null;
   citedKeysSet: ReadonlySet<string>;
   isLargeCardsList: boolean;
-  cardsVirtualizer: Virtualizer<HTMLDivElement, Element>;
+  cardsVirtualizer: ElementVirtualizerSnapshot;
   onSelectCard: (entry: BibEntry, e?: React.MouseEvent) => void;
   onSelectItem: (entry: BibEntry) => void;
 }

@@ -163,7 +163,7 @@ export function parseLatexStructure(latex: string): LatexStructure {
       const targetEnv = eMatch[1].trim();
       let idx = -1;
       for (let k = envStack.length - 1; k >= 0; k--) {
-        if (envStack[k]!.type === targetEnv) {
+        if (envStack[k].type === targetEnv) {
           idx = k;
           break;
         }

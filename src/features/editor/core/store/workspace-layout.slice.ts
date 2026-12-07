@@ -4,7 +4,6 @@
  * Workbench Layout State Slice (Sidebar, Split Modes, Active Pane, Detached Preview).
  */
 
-import type { StateCreator } from 'zustand';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { saveEditorWindowSplitState } from './editor-tabs-storage.adapter';
 
@@ -77,19 +76,24 @@ export interface SecondaryActiveLookup {
   readonly secondaryActiveByProject: Record<string, string | null>;
 }
 
-export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLookup>(
+type LayoutSliceState = LayoutState & SecondaryActiveLookup;
+type LayoutSliceSetter = (
+  partial:
+    | Partial<LayoutSliceState>
+    | ((state: LayoutSliceState) => Partial<LayoutSliceState> | LayoutSliceState),
+) => void;
+
+export function createLayoutSlice(
   getScope: () => string | null,
-): StateCreator<TState, [], [], LayoutState> {
+): (set: LayoutSliceSetter) => LayoutState {
   return (set) => ({
     ...DEFAULT_LAYOUT,
 
     toggleSidebarLeft: () =>
-      set((state) => ({ sidebarLeftOpen: !state.sidebarLeftOpen }) as Partial<TState>),
+      set((state) => ({ sidebarLeftOpen: !state.sidebarLeftOpen })),
 
     setSidebarLeftOpen: (open) =>
-      set((state) =>
-        (state.sidebarLeftOpen === open ? state : { sidebarLeftOpen: open }) as Partial<TState>,
-      ),
+      set((state) => (state.sidebarLeftOpen === open ? state : { sidebarLeftOpen: open })),
 
     setSidebarLeftWidth: (width) =>
       set((state) => {
@@ -98,50 +102,42 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
             ? Math.max(480, Math.round(window.innerWidth * 0.75))
             : 960;
         const clamped = Math.max(180, Math.min(width, maxAllowed));
-        return (state.sidebarLeftWidth === clamped
-          ? state
-          : { sidebarLeftWidth: clamped }) as Partial<TState>;
+        return state.sidebarLeftWidth === clamped ? state : { sidebarLeftWidth: clamped };
       }),
 
     setActiveSidebarTab: (tab) =>
-      set((state) =>
-        (state.activeSidebarTab === tab ? state : { activeSidebarTab: tab }) as Partial<TState>,
-      ),
+      set((state) => (state.activeSidebarTab === tab ? state : { activeSidebarTab: tab })),
 
     selectActivityTab: (tab) =>
       set((state) => {
         if (state.activeSidebarTab === tab && state.sidebarLeftOpen) {
-          return { sidebarLeftOpen: false } as Partial<TState>;
+          return { sidebarLeftOpen: false };
         }
         return {
           activeSidebarTab: tab,
           sidebarLeftOpen: true,
-        } as Partial<TState>;
+        };
       }),
 
     toggleFileOutline: () =>
-      set((state) => ({ fileOutlineOpen: !state.fileOutlineOpen }) as Partial<TState>),
+      set((state) => ({ fileOutlineOpen: !state.fileOutlineOpen })),
 
     setFileOutlineOpen: (open) =>
-      set((state) =>
-        (state.fileOutlineOpen === open ? state : { fileOutlineOpen: open }) as Partial<TState>,
-      ),
+      set((state) => (state.fileOutlineOpen === open ? state : { fileOutlineOpen: open })),
 
     setSplitRatio: (ratio) =>
       set((state) => {
         const clamped = Math.max(0.15, Math.min(ratio, 0.85));
-        return (state.splitRatio === clamped ? state : { splitRatio: clamped }) as Partial<TState>;
+        return state.splitRatio === clamped ? state : { splitRatio: clamped };
       }),
 
     setPreviewCollapsed: (collapsed) =>
       set((state) =>
-        (state.isPreviewCollapsed === collapsed
-          ? state
-          : { isPreviewCollapsed: collapsed }) as Partial<TState>,
+        state.isPreviewCollapsed === collapsed ? state : { isPreviewCollapsed: collapsed },
       ),
 
     togglePreviewCollapsed: () =>
-      set((state) => ({ isPreviewCollapsed: !state.isPreviewCollapsed }) as Partial<TState>),
+      set((state) => ({ isPreviewCollapsed: !state.isPreviewCollapsed })),
 
     setEditorSplitMode: (mode) =>
       set((state) => {
@@ -153,7 +149,7 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
         if (mode === 'none') {
           lruDocumentCache.setSecondaryActiveFileId(null);
         }
-        return { editorSplitMode: mode } as Partial<TState>;
+        return { editorSplitMode: mode };
       }),
 
     toggleEditorSplit: (direction = 'vertical') =>
@@ -166,21 +162,17 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
         if (nextMode === 'none') {
           lruDocumentCache.setSecondaryActiveFileId(null);
         }
-        return { editorSplitMode: nextMode } as Partial<TState>;
+        return { editorSplitMode: nextMode };
       }),
 
     setEditorSplitRatio: (ratio) =>
       set((state) => {
         const clamped = Math.max(0.2, Math.min(ratio, 0.8));
-        return (state.editorSplitRatio === clamped
-          ? state
-          : { editorSplitRatio: clamped }) as Partial<TState>;
+        return state.editorSplitRatio === clamped ? state : { editorSplitRatio: clamped };
       }),
 
     setActiveEditorPane: (pane) =>
-      set((state) =>
-        (state.activeEditorPane === pane ? state : { activeEditorPane: pane }) as Partial<TState>,
-      ),
+      set((state) => (state.activeEditorPane === pane ? state : { activeEditorPane: pane })),
 
     setSecondaryFileId: (fileId) =>
       set((state) => {
@@ -205,20 +197,18 @@ export function createLayoutSlice<TState extends LayoutState & SecondaryActiveLo
                 },
               }
             : {}),
-        } as Partial<TState>;
+        };
       }),
 
     setPdfDetached: (detached) =>
-      set((state) =>
-        (state.isPdfDetached === detached ? state : { isPdfDetached: detached }) as Partial<TState>,
-      ),
+      set((state) => (state.isPdfDetached === detached ? state : { isPdfDetached: detached })),
 
     togglePdfDetached: () =>
-      set((state) => ({ isPdfDetached: !state.isPdfDetached }) as Partial<TState>),
+      set((state) => ({ isPdfDetached: !state.isPdfDetached })),
 
     resetLayout: () => {
       lruDocumentCache.setSecondaryActiveFileId(null);
-      set(DEFAULT_LAYOUT as Partial<TState>);
+      set(DEFAULT_LAYOUT);
     },
   });
 }

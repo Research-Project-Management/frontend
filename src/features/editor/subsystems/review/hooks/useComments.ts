@@ -65,7 +65,7 @@ function computeLineAnchors(
   if (!yText || line == null) {
     return typeof baseDocRev === 'number' ? { baseDocRev } : {};
   }
-  const { from, to } = computeLineCharOffsets(yText.toString(), line, lineEnd ?? line);
+  const { from, to } = computeLineCharOffsets(yText.toJSON(), line, lineEnd ?? line);
   const anchorStart = encodeYjsAnchor(yText, from);
   const anchorEnd = encodeYjsAnchor(yText, to);
   return {
@@ -201,17 +201,19 @@ export const useCreateComment = (customClient?: QueryClient) => {
 
         return { previousData, pageId };
       },
-      onError: (err: Error | unknown, _vars, context) => {
+      onError: (err: unknown, _vars, context) => {
         if (context?.previousData) {
           context.previousData.forEach(([key, val]) => {
             queryClient.setQueryData(key, val);
           });
         }
-        toast.error((err as Error)?.message || 'Failed to add comment', { id: 'create-comment' });
+        toast.error(err instanceof Error && err.message ? err.message : 'Failed to add comment', {
+          id: 'create-comment',
+        });
       },
       onSettled: (_data, _err, variables) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -266,17 +268,19 @@ export const useUpdateComment = (customClient?: QueryClient) => {
 
         return { previousData, pageId };
       },
-      onError: (err: Error | unknown, vars, context) => {
+      onError: (err: unknown, vars, context) => {
         if (context?.previousData) {
           context.previousData.forEach(([key, val]) => {
             queryClient.setQueryData(key, val);
           });
         }
-        toast.error((err as Error)?.message || 'Failed to update comment', { id: `comment-${vars.commentId}` });
+        toast.error(err instanceof Error && err.message ? err.message : 'Failed to update comment', {
+          id: `comment-${vars.commentId}`,
+        });
       },
       onSettled: (_data, _err, variables) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -321,8 +325,8 @@ export const useDeleteComment = (customClient?: QueryClient) => {
         toast.error('Failed to delete comment', { id: `comment-${vars.commentId}` });
       },
       onSettled: (_data, _err, vars) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -346,11 +350,13 @@ export const useAddReply = (customClient?: QueryClient) => {
         return await pagesService.comments.addReply(pageId, commentId, content);
       },
       onSuccess: (_, variables) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
-      onError: (err: Error | unknown, variables) => {
-        toast.error((err as Error)?.message || 'Failed to add reply', { id: `reply-${variables.commentId}` });
+      onError: (err: unknown, variables) => {
+        toast.error(err instanceof Error && err.message ? err.message : 'Failed to add reply', {
+          id: `reply-${variables.commentId}`,
+        });
       },
     },
     queryClient,
@@ -386,7 +392,7 @@ export const useResolveComment = (customClient?: QueryClient) => {
           (old) =>
             Array.isArray(old)
               ? old.map((c) =>
-                  c.id === commentId ? { ...c, status: (resolved ? 'resolved' : 'open') as CommentStatus } : c,
+                  c.id === commentId ? { ...c, status: (resolved ? 'resolved' : 'open') } : c,
                 )
               : old,
         );
@@ -405,8 +411,8 @@ export const useResolveComment = (customClient?: QueryClient) => {
         );
       },
       onSettled: (_data, _err, vars) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', vars.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
     },
     queryClient,
@@ -430,11 +436,13 @@ export const useDeleteReply = (customClient?: QueryClient) => {
         return await pagesService.comments.deleteReply(pageId, commentId, replyId);
       },
       onSuccess: (_, variables) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
-      onError: (err: Error | unknown, variables) => {
-        toast.error((err as Error)?.message || 'Failed to delete reply', { id: `reply-${variables.replyId}` });
+      onError: (err: unknown, variables) => {
+        toast.error(err instanceof Error && err.message ? err.message : 'Failed to delete reply', {
+          id: `reply-${variables.replyId}`,
+        });
       },
     },
     queryClient,
@@ -460,11 +468,13 @@ export const useUpdateReply = (customClient?: QueryClient) => {
         return await pagesService.comments.updateReply(pageId, commentId, replyId, content);
       },
       onSuccess: (_, variables) => {
-        queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
-        queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+        void queryClient.invalidateQueries({ queryKey: ['page-comments', variables.pageId] });
+        void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       },
-      onError: (err: Error | unknown, variables) => {
-        toast.error((err as Error)?.message || 'Failed to update reply', { id: `reply-${variables.replyId}` });
+      onError: (err: unknown, variables) => {
+        toast.error(err instanceof Error && err.message ? err.message : 'Failed to update reply', {
+          id: `reply-${variables.replyId}`,
+        });
       },
     },
     queryClient,

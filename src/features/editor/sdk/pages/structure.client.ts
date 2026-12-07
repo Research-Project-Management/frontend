@@ -39,7 +39,9 @@ export function mapStructureNodesToStorageItems(
     rootPageId: pageState?.rootPageId || pageState?.parentPageId || undefined,
   };
   return nodes.map((n) => {
-    const upperType = (n.type?.toUpperCase() || 'FILE') as 'FOLDER' | 'DOC' | 'FILE';
+    const rawUpper = n.type?.toUpperCase();
+    const upperType: 'FOLDER' | 'DOC' | 'FILE' =
+      rawUpper === 'FOLDER' || rawUpper === 'DOC' ? rawUpper : 'FILE';
     const isFolder = upperType === 'FOLDER';
     const isFileAsset = upperType === 'FILE';
     const normalizedPath = normalizeVirtualPath(n.path || n.name) || n.name;

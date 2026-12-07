@@ -156,21 +156,21 @@ export function maskNovalidateBlocks(text: string): string {
   let inNovalidate = false;
   let mutated = false;
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i]!.trim();
+    const trimmed = lines[i].trim();
     if (trimmed === '%begin novalidate') {
       inNovalidate = true;
-      lines[i] = ' '.repeat(lines[i]!.length);
+      lines[i] = ' '.repeat(lines[i].length);
       mutated = true;
       continue;
     }
     if (trimmed === '%end novalidate') {
       inNovalidate = false;
-      lines[i] = ' '.repeat(lines[i]!.length);
+      lines[i] = ' '.repeat(lines[i].length);
       mutated = true;
       continue;
     }
     if (inNovalidate) {
-      lines[i] = ' '.repeat(lines[i]!.length);
+      lines[i] = ' '.repeat(lines[i].length);
       mutated = true;
     }
   }

@@ -90,7 +90,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
 
   useEffect(() => {
     const el = toolbarRef.current;
-    if (!el) return;
+    if (!el) return undefined;
 
     let rafId: number | null = null;
     let pendingWidth: number | null = null;

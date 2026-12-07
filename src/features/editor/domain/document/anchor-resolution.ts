@@ -98,8 +98,8 @@ export class LineOffsetsIndex implements AnchorDocReader {
   public line(n: number): AnchorLineSnapshot {
     const safeLine = Math.max(1, Math.min(n, this.lineStarts.length));
     const idx = safeLine - 1;
-    const from = this.lineStarts[idx]!;
-    const to = this.lineEnds[idx]!;
+    const from = this.lineStarts[idx];
+    const to = this.lineEnds[idx];
     return { number: safeLine, from, to, text: this.source.slice(from, to) };
   }
 
@@ -109,7 +109,7 @@ export class LineOffsetsIndex implements AnchorDocReader {
     let high = this.lineStarts.length - 1;
     while (low <= high) {
       const mid = (low + high) >>> 1;
-      if (this.lineStarts[mid]! <= clamped) {
+      if (this.lineStarts[mid] <= clamped) {
         low = mid + 1;
       } else {
         high = mid - 1;
@@ -296,10 +296,10 @@ function disambiguateCandidates(
   if (rawRanges.length === 0) return null;
   if (rawRanges.length === 1) {
     if (!allowGlobalUnique && anchorLine && maxLineDistance !== undefined) {
-      const dist = Math.abs(doc.lineAt(rawRanges[0]!.from).number - anchorLine);
+      const dist = Math.abs(doc.lineAt(rawRanges[0].from).number - anchorLine);
       if (dist > maxLineDistance) return null;
     }
-    return { status: 'unique', from: rawRanges[0]!.from, to: rawRanges[0]!.to };
+    return { status: 'unique', from: rawRanges[0].from, to: rawRanges[0].to };
   }
   if (!anchorLine) return { status: 'ambiguous', count: rawRanges.length };
 
@@ -311,11 +311,11 @@ function disambiguateCandidates(
     }
   }
   if (scored.length === 0) return { status: 'ambiguous', count: rawRanges.length };
-  if (scored.length === 1) return { status: 'unique', from: scored[0]!.from, to: scored[0]!.to };
+  if (scored.length === 1) return { status: 'unique', from: scored[0].from, to: scored[0].to };
 
   scored.sort((a, b) => a.dist - b.dist);
-  if (scored[0]!.dist < scored[1]!.dist) {
-    return { status: 'unique', from: scored[0]!.from, to: scored[0]!.to };
+  if (scored[0].dist < scored[1].dist) {
+    return { status: 'unique', from: scored[0].from, to: scored[0].to };
   }
   return { status: 'ambiguous', count: scored.length };
 }
@@ -393,7 +393,7 @@ const lineWindowSubstringLink: AnchorChainLink = (doc, req) => {
   if (secondary && secondary !== primary) candidates.push({ text: secondary, isSecondary: true });
 
   const hasAnchorLine = typeof req.fromLine === 'number' && req.fromLine >= 1;
-  const safeStartLine = hasAnchorLine ? Math.max(1, Math.min(req.fromLine!, doc.lines)) : 1;
+  const safeStartLine = hasAnchorLine ? Math.max(1, Math.min(req.fromLine, doc.lines)) : 1;
   const safeEndLine = hasAnchorLine
     ? Math.max(safeStartLine, Math.min(req.toLine ?? safeStartLine, doc.lines))
     : doc.lines;

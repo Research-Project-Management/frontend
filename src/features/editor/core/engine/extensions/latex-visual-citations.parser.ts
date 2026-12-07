@@ -136,7 +136,7 @@ function isIndexInLineComment(bounds: readonly LineCommentBound[], index: number
   let hi = bounds.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >>> 1;
-    const b = bounds[mid]!;
+    const b = bounds[mid];
     if (index < b.lineStart) {
       hi = mid - 1;
     } else if (index > b.lineEnd) {
@@ -169,7 +169,7 @@ export function scanVisualCitationBadges(
       const matchTo = matchFrom + citeMatch[0].length;
       if (overlapsSelection(matchFrom, matchTo)) continue;
 
-      const keys = citeMatch[1]!
+      const keys = citeMatch[1]
         .split(',')
         .map((k) => k.trim())
         .filter(Boolean);
@@ -188,7 +188,7 @@ export function scanVisualCitationBadges(
       if (overlapsSelection(matchFrom, matchTo)) continue;
 
       const isEq = refMatch[0].replace(/^~/, '').startsWith('\\eqref');
-      const label = refMatch[1]!.trim();
+      const label = refMatch[1].trim();
       badges.push({ kind: 'ref', from: matchFrom, to: matchTo, label, rawText: refMatch[0], isEq });
     }
   }
@@ -204,7 +204,7 @@ export function scanVisualCitationBadges(
       if (closeUrlBrace === null) continue;
 
       let labelOpenBrace = closeUrlBrace + 1;
-      while (labelOpenBrace < text.length && /\s/.test(text[labelOpenBrace]!)) {
+      while (labelOpenBrace < text.length && /\s/.test(text[labelOpenBrace])) {
         labelOpenBrace++;
       }
       if (text[labelOpenBrace] !== '{') continue;

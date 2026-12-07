@@ -8,10 +8,9 @@
  */
 
 import React from 'react';
-import { ChevronRight, ChevronLeft, Download } from 'lucide-react';
+import { ChevronRight, Download } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
-import { Button } from '@/shared/components/ui/button';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import type {
   LogEntry,

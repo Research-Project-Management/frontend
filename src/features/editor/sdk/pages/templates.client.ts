@@ -20,6 +20,8 @@ export type TemplateCategory =
   | 'thesis'
   | 'other';
 
+export type TemplateScope = 'personal' | 'project';
+
 export type TemplateCompiler = 'pdflatex' | 'xelatex' | 'lualatex' | 'latex';
 
 export interface TemplateSummary {
@@ -63,6 +65,15 @@ export interface QueryTemplatesParams {
   offset?: number;
 }
 
+export interface PublishTemplateInput {
+  pageId: string;
+  name: string;
+  category?: TemplateCategory;
+  scope?: TemplateScope;
+  description?: string;
+  tags?: string[];
+}
+
 export interface InstantiateTemplateResult {
   pageId: string;
   spaceId: string;
@@ -78,9 +89,14 @@ export interface InstantiateTemplateResult {
 
 const inFlight = new Map<string, Promise<unknown>>();
 
+function assertTypedPromise<T>(_p: Promise<unknown>): asserts _p is Promise<T> {}
+
 function coalesce<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const active = inFlight.get(key) as Promise<T> | undefined;
-  if (active) return active;
+  const active = inFlight.get(key);
+  if (active) {
+    assertTypedPromise<T>(active);
+    return active;
+  }
 
   const task = fn().finally(() => {
     inFlight.delete(key);
@@ -119,6 +135,9 @@ export const templatesApi = {
       ),
     );
   },
+
+  publish: (dto: PublishTemplateInput): Promise<TemplateDetail> =>
+    apiPost<TemplateDetail>(`${PAGES_API_BASE}/templates`, dto),
 
   remove: (id: string): Promise<{ success: boolean }> =>
     apiDelete<{ success: boolean }>(

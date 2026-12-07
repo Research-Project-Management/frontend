@@ -7,7 +7,7 @@
  */
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useElementVirtualizer } from '@/features/editor/core';
 import { logger } from '@/shared/lib/logger';
 import {
   resolveProjectFileByLogPath,
@@ -370,7 +370,7 @@ export function useCompilerLogsState({
   }, []);
 
   const isVirtualized = visibleRows.length >= COMPILER_LOGS_VIRTUAL_THRESHOLD;
-  const rowVirtualizer = useVirtualizer({
+  const rowVirtualizer = useElementVirtualizer({
     count: visibleRows.length,
     getScrollElement: () => logsScrollRef.current,
     estimateSize: () => 68,
@@ -503,13 +503,14 @@ export function useCompilerLogsState({
             ? activeTab
             : 'info';
 
-    if (targetTab !== activeTab) {
-      setActiveTab(targetTab);
-    }
-
-    if (match.type === 'error') {
-      setCurrentErrorIdx(match.index);
-    }
+    queueMicrotask(() => {
+      if (targetTab !== activeTab) {
+        setActiveTab(targetTab);
+      }
+      if (match.type === 'error') {
+        setCurrentErrorIdx(match.index);
+      }
+    });
 
     const visibleIdx =
       targetTab !== 'all'

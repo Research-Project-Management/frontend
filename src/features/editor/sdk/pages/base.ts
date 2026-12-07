@@ -39,17 +39,21 @@ export function resolveFilestoreCollectionRoute(
   const storeSpaceId = storeContext?.spaceId?.trim() || '';
   const storePageId = storeContext?.rootPageId?.trim() || '';
   if (trimmedPage && (!trimmedScope || (storeSpaceId && storeSpaceId !== trimmedPage))) {
+    const effectiveSpace = storeSpaceId || 'personal';
     return {
-      basePath: `${apiBase}/pages/${encodeURIComponent(trimmedPage)}/files`,
+      basePath: `${apiBase}/spaces/${encodeURIComponent(effectiveSpace)}/files`,
+      pageQuery: `pageId=${encodeURIComponent(trimmedPage)}`,
     };
   }
   if (!trimmedPage && trimmedScope && storePageId && trimmedScope === storePageId && storeSpaceId !== trimmedScope) {
+    const effectiveSpace = storeSpaceId || 'personal';
     return {
-      basePath: `${apiBase}/pages/${encodeURIComponent(trimmedScope)}/files`,
+      basePath: `${apiBase}/spaces/${encodeURIComponent(effectiveSpace)}/files`,
+      pageQuery: `pageId=${encodeURIComponent(trimmedScope)}`,
     };
   }
   return {
-    basePath: `${apiBase}/spaces/${encodeURIComponent(trimmedScope || trimmedPage || '')}/files`,
+    basePath: `${apiBase}/spaces/${encodeURIComponent(trimmedScope || trimmedPage || 'personal')}/files`,
     pageQuery: trimmedPage ? `pageId=${encodeURIComponent(trimmedPage)}` : undefined,
   };
 }

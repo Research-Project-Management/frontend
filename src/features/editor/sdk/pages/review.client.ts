@@ -6,6 +6,7 @@
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
 import { PAGES_API_BASE } from './base';
+import { getSdkPageScopeState } from './scope-port';
 import type {
   ReviewStatus,
   ReviewRoundInfo,
@@ -266,13 +267,22 @@ export const review = {
 
   getProjectOverview: async (
     targetId: string,
-    options?: { isPageScope?: boolean },
+    options?: { isPageScope?: boolean; pageId?: string },
   ): Promise<ProjectReviewOverviewResponseDto | null> => {
     if (!targetId) return null;
-    const segment = options?.isPageScope ? 'pages' : 'spaces';
+    const scope = getSdkPageScopeState();
+    const storeSpaceId =
+      scope?.projectId?.trim() ||
+      scope?.spaceId?.trim() ||
+      'personal';
+    const spaceId = options?.isPageScope ? storeSpaceId : targetId;
+    const pageId = options?.isPageScope
+      ? (options.pageId?.trim() || targetId)
+      : options?.pageId?.trim();
+    const qs = pageId ? `?pageId=${encodeURIComponent(pageId)}` : '';
     try {
       return await apiGet<ProjectReviewOverviewResponseDto>(
-        `${PAGES_API_BASE}/${segment}/${targetId}/review-overview`,
+        `${PAGES_API_BASE}/spaces/${encodeURIComponent(spaceId)}/review-overview${qs}`,
         { silent: true },
       );
     } catch {

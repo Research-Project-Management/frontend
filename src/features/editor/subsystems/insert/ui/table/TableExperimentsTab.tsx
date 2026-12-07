@@ -103,6 +103,30 @@ export function TableExperimentsTab({
     return Array.from(keys);
   }, [runs, selectedRunIds]);
 
+  const handleSyncProseMacros = async () => {
+    if (!pageId || selectedRunIds.length === 0 || isExporting) return;
+    setIsExporting(true);
+    try {
+      const res = await compareClient.syncMacrosToPage(targetSpaceId, {
+        pageId,
+        runIds: selectedRunIds,
+        metricKeys,
+        targetFilePath: 'tables/experiments_macros.tex',
+      });
+      await qc.invalidateQueries({
+        queryKey: ['editor-exp-manuscript-syncs', targetSpaceId, pageId],
+      });
+      onDirectInsert(`\\input{${res.filePath}}\n`);
+      toast.success(`Synced prose macros to ${res.filePath}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to sync prose macros',
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const handleResyncTable = async (syncItem: (typeof pageSyncs)[number]) => {
     if (!pageId || resyncingId) return;
     setResyncingId(syncItem.id);
@@ -342,6 +366,18 @@ export function TableExperimentsTab({
           </label>
         </div>
         <div className="flex items-center gap-2">
+          {pageId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={selectedRunIds.length === 0 || isExporting}
+              onClick={() => void handleSyncProseMacros()}
+              className="h-8 px-3 text-12 cursor-pointer shadow-none"
+            >
+              Sync Prose Macros
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"

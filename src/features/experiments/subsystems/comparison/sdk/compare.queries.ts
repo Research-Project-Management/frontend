@@ -125,3 +125,41 @@ export function useSyncFigureToPageMutation(spaceId: string | null) {
     },
   });
 }
+
+export function useExportMacrosMutation(spaceId: string | null) {
+  return useMutation({
+    mutationFn: (body: { runIds: string[]; metricKeys?: string[]; precision?: number }) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return compareClient.exportMacros(spaceId, body);
+    },
+    onError: (err) => {
+      sdkNotifyError('Failed to generate LaTeX prose macros', err, 'exp-macros-err');
+    },
+  });
+}
+
+export function useSyncMacrosToPageMutation(spaceId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      pageId: string;
+      runIds: string[];
+      metricKeys?: string[];
+      targetFilePath?: string;
+    }) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return compareClient.syncMacrosToPage(spaceId, body);
+    },
+    onSuccess: (res) => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.manuscriptSyncs(spaceId) });
+      }
+      sdkNotify.success(`Synced prose macros to ${res.filePath}`, {
+        id: 'exp-sync-manuscript',
+      });
+    },
+    onError: (err) => {
+      sdkNotifyError('Failed to sync prose macros', err, 'exp-sync-manuscript-err');
+    },
+  });
+}

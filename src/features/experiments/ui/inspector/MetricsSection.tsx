@@ -1,11 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import {
   buildMetricSeriesViewModel,
   formatMetricValue,
+  formatShortDate,
 } from '../../core/view-models/run.vm';
 import type { MetricMap } from '../../types/common.types';
 import type { MetricPointItem } from '../../types/run.types';
@@ -14,9 +18,12 @@ import { MetricCurveChart } from './MetricCurveChart';
 
 interface MetricsSectionProps {
   summaryMetrics: MetricMap;
+  editedMetricKeys?: Record<string, string>;
   metricPoints: MetricPointItem[];
   isLoadingSeries: boolean;
   editable?: boolean;
+  isEditingSummary?: boolean;
+  onEditingSummaryChange?: (open: boolean) => void;
   isLoggingStep?: boolean;
   onLoggingStepChange?: (open: boolean) => void;
   onSaveSummaryMetrics?: (metrics: Record<string, number>) => void;
@@ -26,9 +33,12 @@ interface MetricsSectionProps {
 
 export function MetricsSection({
   summaryMetrics,
+  editedMetricKeys = {},
   metricPoints,
   isLoadingSeries,
   editable = false,
+  isEditingSummary: controlledEditing,
+  onEditingSummaryChange,
   isLoggingStep = false,
   onLoggingStepChange,
   onSaveSummaryMetrics,
@@ -44,18 +54,47 @@ export function MetricsSection({
     [metricPoints],
   );
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [internalEditing, setInternalEditing] = useState(false);
+  const isEditing = controlledEditing ?? internalEditing;
+  const setIsEditing = (next: boolean) => {
+    setInternalEditing(next);
+    onEditingSummaryChange?.(next);
+  };
   const [rows, setRows] = useState<KeyValueRowEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [prevEditing, setPrevEditing] = useState(false);
+
+  if (isEditing !== prevEditing) {
+    setPrevEditing(isEditing);
+    if (isEditing) {
+      setError(null);
+      setRows(
+        summaryEntries.length > 0
+          ? summaryEntries.map(([key, val]) => ({ key, value: String(val) }))
+          : [{ key: '', value: '' }],
+      );
+    }
+  }
 
   const [stepKey, setStepKey] = useState('');
   const [stepNum, setStepNum] = useState('');
   const [stepVal, setStepVal] = useState('');
   const [stepErr, setStepErr] = useState<string | null>(null);
+  const [prevLoggingStep, setPrevLoggingStep] = useState(false);
+
+  if (isLoggingStep !== prevLoggingStep) {
+    setPrevLoggingStep(isLoggingStep);
+    if (isLoggingStep) {
+      setStepKey((cur) => cur || summaryEntries[0]?.[0] || '');
+      setStepErr(null);
+    }
+  }
+
+  const canEditSummary = Boolean(editable && onSaveSummaryMetrics);
 
   const handleLogStep = async () => {
     if (!onAppendMetricPoint) return;
-    const cleanKey = stepKey.trim() || summaryEntries[0]?.[0] || '';
+    const cleanKey = stepKey.trim();
     const parsedStep = Number.parseInt(stepNum.trim(), 10);
     const parsedVal = Number(stepVal.trim());
     if (!cleanKey) {
@@ -78,12 +117,6 @@ export function MetricsSection({
 
   const startEditing = () => {
     if (!editable || !onSaveSummaryMetrics) return;
-    setError(null);
-    setRows(
-      summaryEntries.length > 0
-        ? summaryEntries.map(([key, val]) => ({ key, value: String(val) }))
-        : [{ key: '', value: '' }],
-    );
     setIsEditing(true);
   };
 
@@ -120,105 +153,137 @@ export function MetricsSection({
             keyPlaceholder="Metric"
             valuePlaceholder="0.0000"
             numericValues
+            compact
             rows={rows}
             onChange={setRows}
           />
-          {error && <p className="text-11 text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="text-11 text-destructive">
+              {error}
+            </p>
+          )}
           <div className="flex justify-end gap-1.5">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => setIsEditing(false)}
-              className="h-6 rounded-md px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="xs"
               onClick={handleSave}
-              className="h-6 rounded-md bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               Save
-            </button>
+            </Button>
           </div>
         </div>
       ) : summaryEntries.length === 0 ? (
         <div className="flex items-center justify-between gap-2">
           <p className="text-12 text-muted-foreground">No metrics recorded.</p>
-          {editable && onSaveSummaryMetrics && (
-            <button
+          {canEditSummary && (
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={startEditing}
-              className="h-6 rounded-md px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               Add
-            </button>
+            </Button>
           )}
         </div>
       ) : (
         <div className="space-y-0.5">
-          {summaryEntries.map(([key, val]) => (
-            <div
-              key={key}
-              role={editable && onSaveSummaryMetrics ? 'button' : undefined}
-              tabIndex={editable && onSaveSummaryMetrics ? 0 : undefined}
-              onClick={startEditing}
-              onKeyDown={(e) => {
-                if (editable && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault();
-                  startEditing();
-                }
-              }}
-              className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-md px-1.5 py-1 text-12 font-mono tabular-nums hover:bg-muted/60 cursor-pointer"
-            >
-              <span className="truncate text-muted-foreground">{key}</span>
-              <span className="font-medium text-foreground">{formatMetricValue(val)}</span>
-            </div>
-          ))}
+          {summaryEntries.map(([key, val]) => {
+            const editedAt = editedMetricKeys[key];
+            return (
+              <div
+                key={key}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1.5 py-1 text-12 font-mono tabular-nums"
+              >
+                <span className="truncate text-muted-foreground" title={key}>
+                  {key}
+                </span>
+                <div className="inline-flex items-center gap-1.5">
+                  {editedAt && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Badge
+                          variant="outline"
+                          className="h-4 px-1 font-sans text-10 font-normal text-muted-foreground cursor-default"
+                        >
+                          edited manually
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {`Edited manually on ${formatShortDate(editedAt)}`}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  <span className="font-medium text-foreground">{formatMetricValue(val)}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {isLoggingStep && editable && (
         <div className="space-y-1.5 rounded-md border border-border bg-muted/20 p-2">
-          <div className="grid grid-cols-[1fr_64px_84px] gap-1.5">
-            <Input
-              value={stepKey || summaryEntries[0]?.[0] || ''}
-              onChange={(e) => setStepKey(e.target.value)}
-              placeholder="loss"
-              aria-label="Step metric key"
-              className="h-7 text-11 font-mono bg-background border-border rounded-md"
-            />
+          <Input
+            value={stepKey}
+            onChange={(e) => setStepKey(e.target.value)}
+            placeholder="Metric key (e.g. loss)"
+            aria-label="Step metric key"
+            className="h-7 w-full min-w-0 px-2 text-11 font-mono bg-background border-border rounded-md"
+          />
+          <div className="grid grid-cols-2 gap-1.5">
             <Input
               value={stepNum}
               onChange={(e) => setStepNum(e.target.value)}
-              placeholder="step"
+              placeholder="Step (0)"
+              inputMode="numeric"
               aria-label="Step index"
-              className="h-7 text-11 font-mono bg-background border-border rounded-md"
+              className="h-7 w-full min-w-0 px-2 text-11 font-mono bg-background border-border rounded-md"
             />
             <Input
               value={stepVal}
               onChange={(e) => setStepVal(e.target.value)}
-              placeholder="0.00"
+              placeholder="Value (0.00)"
+              inputMode="decimal"
               aria-label="Step metric value"
-              className="h-7 text-11 font-mono bg-background border-border rounded-md"
+              className="h-7 w-full min-w-0 px-2 text-11 font-mono bg-background border-border rounded-md"
             />
           </div>
-          {stepErr && <p className="text-11 text-destructive">{stepErr}</p>}
-          <div className="flex justify-end gap-1">
-            <button
+          {stepErr && (
+            <p role="alert" className="text-11 text-destructive">
+              {stepErr}
+            </p>
+          )}
+          <div className="flex justify-end gap-1.5">
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => onLoggingStepChange?.(false)}
-              className="h-6 rounded-md px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               Close
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="xs"
               disabled={isAppendingPoint}
               onClick={() => void handleLogStep()}
-              className="h-6 rounded-md bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               {isAppendingPoint ? 'Saving...' : 'Append'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

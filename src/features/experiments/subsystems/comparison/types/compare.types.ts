@@ -137,7 +137,7 @@ export interface ManuscriptSyncItem {
   experimentId: string | null;
   pageId: string;
   docId: string | null;
-  artifactType?: 'table' | 'figure';
+  artifactType?: 'table' | 'figure' | 'macros';
   targetPath: string;
   tableLabel: string;
   runIds: string[];

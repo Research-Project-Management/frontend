@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, MoreVertical, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { MoreVertical, Trash2 } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
-import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
@@ -13,16 +11,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { Input } from '@/shared/components/ui/input';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { Progress } from '@/shared/components/ui/progress';
 import { cn } from '@/shared/lib/utils';
+import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { useProtocolsCoordinator } from '../core/repro.coordinator';
 import {
   computeProtocolVerification,
   formatShortDate,
 } from '../core/repro.vm';
-import type { ProtocolItem } from '../types/repro.types';
+import { ProtocolDetailPanel } from './ProtocolDetailPanel';
 
 interface ProtocolViewProps {
   spaceId: string | null;
@@ -30,13 +29,12 @@ interface ProtocolViewProps {
 }
 
 export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftCmd, setDraftCmd] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(
     null,
   );
 
+  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
   const {
     visibleProtocols,
     isLoading,
@@ -45,41 +43,24 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
     updateSteps,
     deleteProtocol,
     isDeleting,
+    copyCommand,
   } = useProtocolsCoordinator(spaceId);
 
-  const handleToggleStep = (protocol: ProtocolItem, stepIdx: number) => {
-    if (!canEdit) return;
-    const nextSteps = protocol.steps.map((s, idx) =>
-      idx === stepIdx ? { ...s, isVerified: !s.isVerified } : s,
-    );
-    updateSteps({ id: protocol.id, steps: nextSteps });
-  };
+  const selectedProtocol = useMemo(
+    () => visibleProtocols.find((p) => p.id === selectedId) ?? null,
+    [visibleProtocols, selectedId],
+  );
 
-  const handleRemoveStep = (protocol: ProtocolItem, stepIdx: number) => {
-    if (!canEdit) return;
-    const nextSteps = protocol.steps
-      .filter((_, idx) => idx !== stepIdx)
-      .map((s, idx) => ({ ...s, stepNumber: idx + 1 }));
-    updateSteps({ id: protocol.id, steps: nextSteps });
-  };
-
-  const handleAddStep = (protocol: ProtocolItem) => {
-    const cleanTitle = draftTitle.trim();
-    if (!canEdit || !cleanTitle) return;
-    const current = Array.isArray(protocol.steps) ? protocol.steps : [];
-    const nextSteps = [
-      ...current,
-      {
-        stepNumber: current.length + 1,
-        title: cleanTitle,
-        commandOrAction: draftCmd.trim() || cleanTitle,
-        isVerified: false,
-      },
-    ];
-    updateSteps({ id: protocol.id, steps: nextSteps });
-    setDraftTitle('');
-    setDraftCmd('');
-  };
+  useEffect(() => {
+    if (!selectedProtocol) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedProtocol]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -96,6 +77,15 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
   }
 
   if (visibleProtocols.length === 0) {
+    if (searchQuery.trim()) {
+      return (
+        <PlaneEmptyState
+          variant="search"
+          title="No matching protocols"
+          description="No lab protocols match your current search query."
+        />
+      );
+    }
     return (
       <PlaneEmptyState
         variant="experiments"
@@ -106,31 +96,39 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
   }
 
   return (
-    <div className="h-full overflow-auto">
-      <table className="w-full min-w-[640px] border-collapse text-left text-13">
-        <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
-          <tr className="h-8">
-            <th scope="col" className="w-8 pl-2" aria-label="Expand protocol" />
-            <th scope="col" className="px-3 font-medium">Protocol</th>
-            <th scope="col" className="px-3 font-medium">Version</th>
-            <th scope="col" className="px-3 font-medium">DOI</th>
-            <th scope="col" className="px-3 font-medium">Verification</th>
-            <th scope="col" className="px-3 text-right font-medium">Updated</th>
-            {canEdit && <th scope="col" className="w-11 px-1" aria-label="Actions" />}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/60">
-          {visibleProtocols.map((p) => {
-            const isExpanded = expandedId === p.id;
-            const stats = computeProtocolVerification(p.steps);
-            const toggleRow = () =>
-              setExpandedId((prev) => (prev === p.id ? null : p.id));
+    <div className="flex h-full min-h-0 flex-col lg:flex-row overflow-hidden">
+      {/* Master Protocol Catalog */}
+      <div
+        className={cn(
+          'overflow-auto',
+          selectedProtocol
+            ? 'shrink-0 max-h-[38%] lg:max-h-none lg:flex-1 lg:min-w-0 border-b lg:border-b-0 border-border'
+            : 'flex-1 min-h-0',
+        )}
+      >
+        <table className="w-full min-w-[540px] border-collapse text-left text-13">
+          <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
+            <tr className="h-8">
+              <th scope="col" className="px-3 font-medium">Protocol</th>
+              <th scope="col" className="px-3 font-medium">Version</th>
+              <th scope="col" className="px-3 font-medium">DOI</th>
+              <th scope="col" className="px-3 font-medium">Verification</th>
+              <th scope="col" className="px-3 text-right font-medium">Updated</th>
+              {canEdit && <th scope="col" className="w-11 px-1" aria-label="Actions" />}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {visibleProtocols.map((p) => {
+              const isSelected = selectedProtocol?.id === p.id;
+              const stats = computeProtocolVerification(p.steps);
+              const toggleRow = () =>
+                setSelectedId((prev) => (prev === p.id ? null : p.id));
 
-            return (
-              <React.Fragment key={p.id}>
+              return (
                 <tr
+                  key={p.id}
                   tabIndex={0}
-                  aria-expanded={isExpanded}
+                  aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -140,21 +138,21 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                   }}
                   className={cn(
                     'group h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
-                    isExpanded ? 'bg-muted/60 font-medium' : 'hover:bg-muted',
+                    isSelected
+                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                      : 'hover:bg-muted',
                   )}
                 >
-                  <td className="pl-2.5 text-muted-foreground">
-                    {isExpanded ? (
-                      <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    ) : (
-                      <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    )}
+                  <td
+                    title={p.title}
+                    className="px-3 font-medium text-foreground truncate max-w-[280px]"
+                  >
+                    {p.title}
                   </td>
-                  <td className="px-3 text-foreground truncate max-w-[320px]">{p.title}</td>
                   <td className="px-3 font-mono text-12 text-foreground">
                     {p.version.startsWith('v') ? p.version : `v${p.version}`}
                   </td>
-                  <td className="px-3">
+                  <td className="px-3" onClick={(e) => e.stopPropagation()}>
                     {p.doi ? (
                       <ArchivalTag
                         value={p.doi}
@@ -167,19 +165,11 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                   </td>
                   <td className="px-3">
                     <div className="flex items-center gap-2">
-                      <div
-                        role="progressbar"
+                      <Progress
+                        value={stats.percent}
                         aria-label={`Verification progress for ${p.title}`}
-                        aria-valuenow={stats.percent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-1.5 w-20 rounded-full bg-muted overflow-hidden"
-                      >
-                        <div
-                          style={{ width: `${stats.percent}%` }}
-                          className="h-full bg-success transition-[width] duration-200 ease-out"
-                        />
-                      </div>
+                        className="h-1.5 w-20 [&>[data-slot=progress-indicator]]:bg-success"
+                      />
                       <span className="tabular-nums text-11 text-muted-foreground">
                         {stats.verified}/{stats.total}
                       </span>
@@ -222,110 +212,23 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                     </td>
                   )}
                 </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-                {isExpanded && (
-                  <tr>
-                    <td colSpan={canEdit ? 7 : 6} className="p-0">
-                      <div className="px-8 py-3 bg-muted/20 space-y-2.5">
-                        {p.abstract && (
-                          <p className="text-12 text-muted-foreground leading-relaxed max-w-[70ch]">
-                            {p.abstract}
-                          </p>
-                        )}
-                        {Array.isArray(p.steps) && p.steps.length > 0 ? (
-                          <div className="space-y-1.5">
-                            {p.steps.map((step, idx) => (
-                              <div
-                                key={`${p.id}-step-${step.stepNumber}-${idx}`}
-                                className="flex items-start gap-2.5 rounded-md bg-background px-3 py-2 text-12"
-                              >
-                                <Checkbox
-                                  checked={step.isVerified}
-                                  disabled={!canEdit}
-                                  onCheckedChange={() => handleToggleStep(p, idx)}
-                                  aria-label={`Verify ${step.title}`}
-                                  className="mt-0.5 size-3.5 border-border data-[state=checked]:border-primary shrink-0"
-                                />
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span
-                                      className={cn(
-                                        'font-medium text-foreground',
-                                        step.isVerified && 'text-muted-foreground line-through',
-                                      )}
-                                    >
-                                      {step.title}
-                                    </span>
-                                    <div className="flex items-center gap-1.5">
-                                      {step.duration && (
-                                        <span className="font-mono text-11 text-muted-foreground">
-                                          {step.duration}
-                                        </span>
-                                      )}
-                                      {canEdit && (
-                                        <button
-                                          type="button"
-                                          aria-label={`Remove step ${step.title}`}
-                                          onClick={() => handleRemoveStep(p, idx)}
-                                          className="size-5 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-                                        >
-                                          <X className="size-3" strokeWidth={1.5} />
-                                        </button>
-                                      )}
-                                    </div>
-                                  </div>
-                                  {step.commandOrAction && (
-                                    <pre className="rounded-sm bg-muted/50 px-2 py-1 font-mono text-11 text-foreground overflow-x-auto">
-                                      {step.commandOrAction}
-                                    </pre>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-12 text-muted-foreground">
-                            No procedural steps recorded yet.
-                          </p>
-                        )}
-
-                        {canEdit && (
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <Input
-                              value={draftTitle}
-                              onChange={(e) => setDraftTitle(e.target.value)}
-                              placeholder="New step title..."
-                              aria-label="New protocol step title"
-                              className="h-8 flex-1 min-w-[180px] text-12 bg-background border-border rounded-md"
-                            />
-                            <Input
-                              value={draftCmd}
-                              onChange={(e) => setDraftCmd(e.target.value)}
-                              placeholder="Command (optional)"
-                              aria-label="New protocol step command"
-                              className="h-8 flex-1 min-w-[200px] text-11 font-mono bg-background border-border rounded-md"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={!draftTitle.trim()}
-                              onClick={() => handleAddStep(p)}
-                              className="h-8 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer"
-                            >
-                              Add step
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+      {/* Full-Height Protocol Sheet */}
+      {selectedProtocol && (
+        <ProtocolDetailPanel
+          key={selectedProtocol.id}
+          protocol={selectedProtocol}
+          canEdit={canEdit}
+          onUpdateSteps={(steps) => updateSteps({ id: selectedProtocol.id, steps })}
+          onCopyCommand={(cmd) => void copyCommand(cmd)}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
 
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
@@ -333,16 +236,16 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
           if (!open) setPendingDelete(null);
         }}
         title="Delete protocol"
-        description="Linked experiment groups and runs will detach from this protocol."
+        description="This standardized lab protocol and its verification checklist will be permanently deleted."
         itemName={pendingDelete?.title}
-        confirmLabel="Delete protocol"
-        loadingLabel="Deleting..."
         isLoading={isDeleting}
-        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
-        onConfirm={async () => {
+        onConfirm={() => {
           if (!pendingDelete) return;
-          await deleteProtocol(pendingDelete.id);
-          setPendingDelete(null);
+          const targetId = pendingDelete.id;
+          void deleteProtocol(targetId).then(() => {
+            if (selectedId === targetId) setSelectedId(null);
+            setPendingDelete(null);
+          });
         }}
       />
     </div>

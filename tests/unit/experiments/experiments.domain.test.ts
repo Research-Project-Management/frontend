@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  buildUpdatedManualEditMetadata,
+  extractManualEditProvenance,
+} from '@/features/experiments/core/view-models/run.vm';
+import { useExperimentsUIStore } from '@/features/experiments/core/store/ui.store';
 import { formatDuration, formatMetricValue } from '@/features/experiments/domain/format.domain';
 import {
   ACM_DOMAIN_PRESETS,
@@ -182,32 +187,22 @@ describe('Experiments Frontend Pure Domain', () => {
         paramDiffs: [{ key: 'lr', values: { r1: 1e-4, r2: 2e-4 }, differs: true }],
         rows: [
           {
-            id: 'r1',
+            runId: 'r1',
             name: 'baseline',
-            status: 'completed',
-            experimentCode: 'EXP-01',
-            device: 'A100',
-            durationMs: 1000,
             isBaseline: true,
             isSota: false,
             isParetoOptimal: true,
-            hyperparameters: { lr: 1e-4 },
             metrics: { f1: 0.82, loss: 0.45 },
-            deltasFromBaseline: { f1: null, loss: null },
+            deltas: { f1: null, loss: null },
           },
           {
-            id: 'r2',
+            runId: 'r2',
             name: 'trial',
-            status: 'completed',
-            experimentCode: 'EXP-01',
-            device: 'A100',
-            durationMs: 950,
             isBaseline: false,
             isSota: true,
             isParetoOptimal: true,
-            hyperparameters: { lr: 2e-4 },
             metrics: { f1: 0.91, loss: 0.28 },
-            deltasFromBaseline: { f1: 0.09, loss: -0.17 },
+            deltas: { f1: 0.09, loss: -0.17 },
           },
         ],
       },
@@ -280,5 +275,35 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(filterRuns(taggedAndStalledRuns, { onlyStalled: true }).map((r) => r.id)).toEqual([
       'r-stalled',
     ]);
+  });
+
+  it('tracks manual-edit provenance in systemMetadata and isolates compareRunIds from selectedRunIds', () => {
+    const meta1 = buildUpdatedManualEditMetadata(
+      { gpuCount: 2 },
+      'metrics',
+      { f1: 0.84, loss: 0.32 },
+      { f1: 0.86, loss: 0.32, mmlu: 0.71 },
+      '2026-12-07T12:00:00.000Z',
+    );
+    const prov1 = extractManualEditProvenance(meta1);
+    expect(prov1.editedMetricKeys).toEqual({
+      f1: '2026-12-07T12:00:00.000Z',
+      mmlu: '2026-12-07T12:00:00.000Z',
+    });
+    expect(prov1.editedParamKeys).toEqual({});
+
+    useExperimentsUIStore.getState().resetScopeSelection();
+    useExperimentsUIStore.getState().selectAllRuns(['run-1', 'run-2']);
+    useExperimentsUIStore.getState().setCompareRunIds(['run-1', 'run-2', 'run-3']);
+    useExperimentsUIStore.getState().removeCompareRun('run-2');
+    expect(useExperimentsUIStore.getState().compareRunIds).toEqual(['run-1', 'run-3']);
+    expect(Array.from(useExperimentsUIStore.getState().selectedRunIds)).toEqual([
+      'run-1',
+      'run-2',
+    ]);
+    useExperimentsUIStore.getState().clearCompareRuns();
+    expect(useExperimentsUIStore.getState().compareRunIds).toEqual([]);
+    expect(useExperimentsUIStore.getState().selectedRunIds.size).toBe(2);
+    useExperimentsUIStore.getState().resetScopeSelection();
   });
 });

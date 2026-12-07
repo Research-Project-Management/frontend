@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo } from 'react';
 import { triggerTextFileDownload } from '../../../core/adapters/download.adapter';
+import { copyTextWithFeedback } from '../../../core/adapters/env.adapter';
+import { experimentsNotify } from '../../../core/adapters/notify.adapter';
 import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/ports.bootstrap';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { sdkNotify } from '../../../sdk/ports';
@@ -13,6 +15,8 @@ import {
   slugifyCapsuleFilename,
 } from '../domain/repro.domain';
 import {
+  useAttestCapsuleMutation,
+  useAuditLogsQuery,
   useCapsuleBundleMutation,
   useCapsuleBundleQuery,
   useCapsulesQuery,
@@ -41,6 +45,15 @@ export function useProtocolsCoordinator(spaceId: string | null) {
     [allProtocols, searchQuery],
   );
 
+  const copyCommand = useCallback(async (text: string) => {
+    const ok = await copyTextWithFeedback(text);
+    if (ok) {
+      experimentsNotify.success('Copied command', { id: 'exp-clipboard' });
+    } else {
+      experimentsNotify.error('Failed to copy command', { id: 'exp-clipboard' });
+    }
+  }, []);
+
   return {
     allProtocols,
     visibleProtocols,
@@ -52,6 +65,7 @@ export function useProtocolsCoordinator(spaceId: string | null) {
     updateSteps: stepsMutation.mutate,
     deleteProtocol: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
+    copyCommand,
   };
 }
 
@@ -61,9 +75,35 @@ export function useCapsuleBundlePreviewCoordinator(
   enabled = true,
 ) {
   const query = useCapsuleBundleQuery(spaceId, capsuleId, enabled);
+
+  const copyBundleFile = useCallback(async (filename: string, content: string) => {
+    const ok = await copyTextWithFeedback(content);
+    if (ok) {
+      experimentsNotify.success(`Copied ${filename}`, { id: 'exp-clipboard' });
+    } else {
+      experimentsNotify.error(`Failed to copy ${filename}`, { id: 'exp-clipboard' });
+    }
+  }, []);
+
+  const downloadBundleFile = useCallback(
+    (filename: string, content: string, slug?: string) => {
+      const targetName = slug && !filename.startsWith(slug) ? `${slug}-${filename}` : filename;
+      const mime = filename.endsWith('.json')
+        ? 'application/json;charset=utf-8'
+        : filename.endsWith('.md')
+          ? 'text/markdown;charset=utf-8'
+          : 'text/plain;charset=utf-8';
+      triggerTextFileDownload(targetName, content, mime);
+      sdkNotify.success(`Exported ${targetName}`, { id: 'exp-export-capsule' });
+    },
+    [],
+  );
+
   return {
     bundle: query.data ?? null,
     isLoading: query.isLoading,
+    copyBundleFile,
+    downloadBundleFile,
   };
 }
 
@@ -149,5 +189,38 @@ export function useCapsulesCoordinator(spaceId: string | null) {
     isDownloadingBundle: bundleMutation.isPending || archiveMutation.isPending,
     deleteCapsule: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
+  };
+}
+
+export function useCapsuleAttestationCoordinator(
+  spaceId: string | null,
+  capsuleId: string | null,
+) {
+  const attestMutation = useAttestCapsuleMutation(spaceId);
+  const auditQuery = useAuditLogsQuery(
+    spaceId,
+    capsuleId ?? undefined,
+    Boolean(capsuleId),
+  );
+
+  return {
+    attestCapsule: attestMutation.mutateAsync,
+    isAttesting: attestMutation.isPending,
+    auditChainValid: auditQuery.data?.chainValid ?? true,
+    auditEntries: auditQuery.data?.items ?? [],
+  };
+}
+
+export function useSpaceAuditLogsCoordinator(
+  spaceId: string | null,
+  enabled = true,
+) {
+  const auditQuery = useAuditLogsQuery(spaceId, undefined, enabled);
+  return {
+    items: auditQuery.data?.items ?? [],
+    chainValid: auditQuery.data?.chainValid ?? true,
+    brokenAtIndex: auditQuery.data?.brokenAtIndex ?? null,
+    totalEntries: auditQuery.data?.totalEntries ?? 0,
+    isLoading: auditQuery.isLoading,
   };
 }

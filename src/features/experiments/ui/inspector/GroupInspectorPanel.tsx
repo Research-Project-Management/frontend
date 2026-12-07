@@ -105,7 +105,7 @@ export function GroupInspectorPanel({
   const labelClass =
     'text-11 font-medium text-muted-foreground text-right pr-1 select-none whitespace-nowrap truncate';
   const triggerClass =
-    'w-full px-2 text-12 border-transparent bg-transparent hover:bg-muted focus:border-primary shadow-none rounded-md cursor-pointer justify-between data-[size=sm]:h-7';
+    'w-full min-w-0 overflow-hidden px-2 text-12 border-transparent bg-transparent hover:bg-muted focus:border-primary shadow-none rounded-md cursor-pointer justify-between data-[size=sm]:h-7';
 
   return (
     <>
@@ -228,14 +228,14 @@ export function GroupInspectorPanel({
           onToggle={() => setExpanded((p) => ({ ...p, overview: !p.overview }))}
         >
           <dl className="space-y-0.5 text-12">
-            <div className="grid grid-cols-[76px_1fr] items-center gap-2 py-0.5">
+            <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
               <dt className={labelClass}>Code</dt>
-              <dd className="px-2 h-7 flex items-center">
+              <dd className="px-2 h-7 flex items-center min-w-0">
                 <ArchivalTag value={group.code} borderless={false} />
               </dd>
             </div>
 
-            <div className="grid grid-cols-[76px_1fr] items-center gap-2 py-0.5">
+            <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
               <dt className={labelClass}>Conclusion</dt>
               <dd className="min-w-0">
                 {canEdit ? (
@@ -283,7 +283,7 @@ export function GroupInspectorPanel({
               </dd>
             </div>
 
-            <div className="grid grid-cols-[76px_1fr] items-center gap-2 py-0.5">
+            <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
               <dt className={labelClass}>Domain</dt>
               <dd className="min-w-0">
                 {canEdit ? (
@@ -301,7 +301,7 @@ export function GroupInspectorPanel({
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
-                      className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      className="w-[var(--radix-select-trigger-width)] max-w-[min(20rem,calc(100vw-2rem))] bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
                       {ACM_DOMAIN_PRESETS.map((preset) => (
                         <SelectItem key={preset.id} value={preset.id} className="text-12 rounded-md py-1 px-2">
@@ -319,7 +319,7 @@ export function GroupInspectorPanel({
             </div>
 
             {(Boolean(group.protocolId) || (canEdit && protocols.length > 0)) && (
-              <div className="grid grid-cols-[76px_1fr] items-center gap-2 py-0.5">
+              <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
                 <dt className={labelClass}>Protocol</dt>
                 <dd className="min-w-0">
                   {canEdit && protocols.length > 0 ? (
@@ -337,7 +337,7 @@ export function GroupInspectorPanel({
                       </SelectTrigger>
                       <SelectContent
                         position="popper"
-                        className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                        className="w-[var(--radix-select-trigger-width)] max-w-[min(20rem,calc(100vw-2rem))] bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                       >
                         <SelectItem value={NONE_VALUE} className="text-12 rounded-md py-1 px-2">
                           None
@@ -359,7 +359,7 @@ export function GroupInspectorPanel({
             )}
 
             {group.paperRefId && (
-              <div className="grid grid-cols-[76px_1fr] items-center gap-2 py-0.5">
+              <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
                 <dt className={labelClass}>Paper</dt>
                 <dd className="px-2 h-7 flex items-center min-w-0">
                   <Link

@@ -2,9 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -17,27 +15,25 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useLatexExportCoordinator } from '../core/compare.coordinator';
 import { collectMetricKeys } from '../core/compare.vm';
 import type { LatexFormatStyle } from '../types/compare.types';
+import { LatexManuscriptSyncBox } from './LatexManuscriptSyncBox';
 
-const STYLES: ReadonlyArray<{ id: LatexFormatStyle; label: string }> = [
+type LatexExportMode = LatexFormatStyle | 'macros';
+
+const STYLES: ReadonlyArray<{ id: LatexExportMode; label: string }> = [
   { id: 'booktabs', label: 'Booktabs' },
   { id: 'ieee', label: 'IEEEtran' },
   { id: 'plain', label: 'Plain' },
+  { id: 'macros', label: 'Prose Macros' },
 ];
 
 const exportLatexSchema = z.object({
-  style: z.enum(['booktabs', 'ieee', 'plain']),
+  mode: z.enum(['booktabs', 'ieee', 'plain', 'macros']),
   chosenKeys: z.array(z.string()),
   caption: z.string(),
   tableLabel: z.string(),
@@ -52,7 +48,7 @@ const exportLatexSchema = z.object({
 type ExportLatexFormValues = z.infer<typeof exportLatexSchema>;
 
 const BASE_LATEX_DEFAULTS: ExportLatexFormValues = {
-  style: 'booktabs',
+  mode: 'booktabs',
   chosenKeys: [],
   caption: '',
   tableLabel: '',
@@ -83,8 +79,10 @@ export function ExportLatexModal({
 }: ExportLatexModalProps) {
   const {
     generateLatex,
+    generateMacros,
     isGenerating,
     syncToPage,
+    syncMacrosToPage,
     isSyncingToPage,
     manuscriptPages,
     buildPageHref,
@@ -92,9 +90,11 @@ export function ExportLatexModal({
     downloadTex,
   } = useLatexExportCoordinator(spaceId, isProject, open);
   const generateRef = useRef(generateLatex);
+  const macrosRef = useRef(generateMacros);
   useEffect(() => {
     generateRef.current = generateLatex;
-  }, [generateLatex]);
+    macrosRef.current = generateMacros;
+  }, [generateLatex, generateMacros]);
 
   const selectedRuns = useMemo(
     () => runs.filter((r) => targetRunIds.includes(r.id)),
@@ -130,7 +130,8 @@ export function ExportLatexModal({
   }, [open, allMetricKeys, manuscriptPages, reset]);
 
   const watched = useWatch({ control });
-  const style = watched.style ?? 'booktabs';
+  const mode = watched.mode ?? 'booktabs';
+  const isMacros = mode === 'macros';
   const chosenKeys = watched.chosenKeys ?? allMetricKeys;
   const caption = watched.caption ?? '';
   const tableLabel = watched.tableLabel ?? '';
@@ -138,6 +139,7 @@ export function ExportLatexModal({
   const groupBySeed = watched.groupBySeed ?? false;
   const includeSignificance = watched.includeSignificance ?? true;
   const useSiunitx = watched.useSiunitx ?? false;
+  const targetFilePath = watched.targetFilePath ?? 'tables/results.tex';
   const effectivePageId = watched.selectedPageId || manuscriptPages[0]?.id || '';
 
   useEffect(() => {
@@ -145,20 +147,25 @@ export function ExportLatexModal({
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
+      const keys = chosenKeys.length > 0 ? chosenKeys : allMetricKeys;
       try {
-        const res = await generateRef.current({
-          runIds: targetRunIds,
-          metricKeys: chosenKeys.length > 0 ? chosenKeys : allMetricKeys,
-          style,
-          caption: caption.trim() || undefined,
-          label: tableLabel.trim() || undefined,
-          highlightBest,
-          groupBySeed,
-          includeSignificance,
-          useSiunitx,
-        });
+        const res =
+          mode === 'macros'
+            ? await macrosRef.current({ runIds: targetRunIds, metricKeys: keys })
+            : await generateRef.current({
+                runIds: targetRunIds,
+                metricKeys: keys,
+                style: mode,
+                caption: caption.trim() || undefined,
+                label: tableLabel.trim() || undefined,
+                highlightBest,
+                groupBySeed,
+                includeSignificance,
+                useSiunitx,
+              });
         if (!cancelled) setLatex(res.latex);
       } catch (_err) {
+        // Error notification is handled by mutation onError handler
         if (!cancelled) setLatex('');
       }
     }, 200);
@@ -167,19 +174,7 @@ export function ExportLatexModal({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [
-    open,
-    style,
-    caption,
-    tableLabel,
-    highlightBest,
-    groupBySeed,
-    includeSignificance,
-    useSiunitx,
-    allMetricKeys,
-    chosenKeys,
-    targetRunIds,
-  ]);
+  }, [open, mode, caption, tableLabel, highlightBest, groupBySeed, includeSignificance, useSiunitx, allMetricKeys, chosenKeys, targetRunIds]);
 
   const toggleMetricKey = (key: string) => {
     const cur = getValues('chosenKeys');
@@ -194,23 +189,33 @@ export function ExportLatexModal({
   };
 
   const activeLabelRef = tableLabel.trim() || 'tab:results';
+  const defaultPath = isMacros ? 'tables/experiments_macros.tex' : 'tables/results.tex';
 
   const handleSyncToPage = async () => {
     const vals = getValues();
     if (!effectivePageId || targetRunIds.length === 0 || isSyncingToPage) return;
-    const res = await syncToPage({
-      pageId: effectivePageId,
-      targetFilePath: vals.targetFilePath.trim() || undefined,
-      runIds: targetRunIds,
-      metricKeys: vals.chosenKeys.length > 0 ? vals.chosenKeys : allMetricKeys,
-      style: vals.style,
-      caption: vals.caption.trim() || undefined,
-      label: vals.tableLabel.trim() || undefined,
-      highlightBest: vals.highlightBest,
-      groupBySeed: vals.groupBySeed,
-      includeSignificance: vals.includeSignificance,
-      useSiunitx: vals.useSiunitx,
-    });
+    const keys = vals.chosenKeys.length > 0 ? vals.chosenKeys : allMetricKeys;
+    const res =
+      vals.mode === 'macros'
+        ? await syncMacrosToPage({
+            pageId: effectivePageId,
+            runIds: targetRunIds,
+            metricKeys: keys,
+            targetFilePath: vals.targetFilePath.trim() || 'tables/experiments_macros.tex',
+          })
+        : await syncToPage({
+            pageId: effectivePageId,
+            targetFilePath: vals.targetFilePath.trim() || undefined,
+            runIds: targetRunIds,
+            metricKeys: keys,
+            style: vals.mode,
+            caption: vals.caption.trim() || undefined,
+            label: vals.tableLabel.trim() || undefined,
+            highlightBest: vals.highlightBest,
+            groupBySeed: vals.groupBySeed,
+            includeSignificance: vals.includeSignificance,
+            useSiunitx: vals.useSiunitx,
+          });
     setSyncedPageLink({
       href: buildPageHref(res.pageId, res.fileId),
       filePath: res.filePath,
@@ -223,199 +228,170 @@ export function ExportLatexModal({
     checked: boolean;
     visible: boolean;
   }> = [
-    { field: 'groupBySeed', label: 'Aggregate seeds', checked: groupBySeed, visible: true },
-    { field: 'includeSignificance', label: 'p-value markers', checked: includeSignificance, visible: groupBySeed },
-    { field: 'useSiunitx', label: 'siunitx', checked: useSiunitx, visible: true },
-    { field: 'highlightBest', label: 'Highlight best', checked: highlightBest, visible: true },
+    { field: 'groupBySeed', label: 'Aggregate seeds', checked: groupBySeed, visible: !isMacros },
+    { field: 'includeSignificance', label: 'p-value markers', checked: includeSignificance, visible: !isMacros && groupBySeed },
+    { field: 'useSiunitx', label: 'siunitx', checked: useSiunitx, visible: !isMacros },
+    { field: 'highlightBest', label: 'Highlight best', checked: highlightBest, visible: !isMacros },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="w-[calc(100vw-1.5rem)] sm:w-[600px] sm:max-w-[600px] max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-md font-sans"
+        className="w-[calc(100vw-1.5rem)] sm:w-[820px] sm:max-w-[820px] max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-md font-sans"
       >
-        <DialogHeader className="p-4 pb-3 border-b border-border bg-background shrink-0">
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <div className="flex items-center justify-between flex-wrap gap-2 pr-6">
             <div className="min-w-0">
               <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
                 Export LaTeX
               </DialogTitle>
               <DialogDescription className="sr-only">
-                Configure LaTeX table style, metrics, and manuscript synchronization.
+                Configure LaTeX table style, inline prose macros, and manuscript synchronization.
               </DialogDescription>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="LaTeX table style"
-              className="flex items-center gap-0.5 bg-muted p-0.5 rounded-md"
+            <Tabs
+              value={mode}
+              onValueChange={(val) => {
+                const next = val as LatexExportMode;
+                setValue('mode', next);
+                const curPath = getValues('targetFilePath').trim();
+                if (next === 'macros' && (!curPath || curPath === 'tables/results.tex')) {
+                  setValue('targetFilePath', 'tables/experiments_macros.tex');
+                } else if (next !== 'macros' && curPath === 'tables/experiments_macros.tex') {
+                  setValue('targetFilePath', 'tables/results.tex');
+                }
+              }}
             >
-              {STYLES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={style === s.id}
-                  onClick={() => setValue('style', s.id)}
-                  className={cn(
-                    'h-6 px-2.5 text-12 font-medium rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                    style === s.id
-                      ? 'bg-background text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
+              <TabsList aria-label="LaTeX export mode" className="h-7 p-0.5 rounded-md">
+                {STYLES.map((s) => (
+                  <TabsTrigger
+                    key={s.id}
+                    value={s.id}
+                    className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
+                  >
+                    {s.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           </div>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 bg-background">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            {allMetricKeys.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {allMetricKeys.map((key) => {
-                  const active = chosenKeys.includes(key);
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => toggleMetricKey(key)}
-                      className={cn(
-                        'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',
-                        active
-                          ? 'border-foreground/30 bg-muted text-foreground font-medium'
-                          : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {key}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <span className="text-12 text-muted-foreground">No scalar metrics recorded</span>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3">
-              {toggleItems
-                .filter((item) => item.visible)
-                .map((item) => (
-                  <label
-                    key={item.field}
-                    className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none"
-                  >
-                    <Checkbox
-                      checked={item.checked}
-                      onCheckedChange={(v) => setValue(item.field, Boolean(v))}
-                      className="size-3.5 border-border data-[state=checked]:border-primary"
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="col-span-2 space-y-1">
-              <Label htmlFor="latex-caption" className="text-11 font-medium text-foreground">
-                Caption
-              </Label>
-              <Input
-                id="latex-caption"
-                placeholder="Enter table caption"
-                className="h-8 text-12 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                {...register('caption')}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="latex-label" className="text-11 font-medium text-foreground">
-                Label
-              </Label>
-              <Input
-                id="latex-label"
-                placeholder="tab:results"
-                className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-                {...register('tableLabel')}
-              />
-            </div>
-          </div>
-
-          <pre className="p-3.5 bg-muted border border-border rounded-md font-mono text-11 overflow-x-auto max-h-[220px] text-foreground leading-relaxed select-all">
-            {targetRunIds.length === 0
-              ? '% Select runs to export LaTeX source.'
-              : latex || (isGenerating ? '% Generating LaTeX table...' : '% Ready.')}
-          </pre>
-
-          {manuscriptPages.length > 0 && (
-            <div className="rounded-md border border-border bg-muted/25 p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-11 font-medium text-foreground">Sync directly to LaTeX Page</span>
-                {syncedPageLink && (
-                  <Link
-                    href={syncedPageLink.href}
-                    onClick={() => onOpenChange(false)}
-                    className="inline-flex items-center gap-1 text-11 font-medium text-primary hover:underline"
-                  >
-                    <span>Open {syncedPageLink.filePath}</span>
-                    <ArrowUpRight className="size-3 shrink-0" strokeWidth={1.5} />
-                  </Link>
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-background">
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4 items-start">
+            <div className="space-y-3.5 min-w-0">
+              <div className="space-y-1.5">
+                <Label className="text-12 font-medium text-foreground">Metrics</Label>
+                {allMetricKeys.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {allMetricKeys.map((key) => {
+                      const active = chosenKeys.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => toggleMetricKey(key)}
+                          className={cn(
+                            'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',
+                            active
+                              ? 'border-foreground/30 bg-muted text-foreground font-medium'
+                              : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {key}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-12 text-muted-foreground">No scalar metrics recorded</p>
                 )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_170px_auto] gap-2">
-                <Controller
-                  control={control}
-                  name="selectedPageId"
-                  render={({ field }) => (
-                    <Select value={field.value || effectivePageId} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        size="sm"
-                        aria-label="Target manuscript page"
-                        className="text-12 bg-background border-border rounded-md cursor-pointer"
-                      >
-                        <SelectValue placeholder="Select manuscript page" />
-                      </SelectTrigger>
-                      <SelectContent
-                        position="popper"
-                        className="max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                      >
-                        {manuscriptPages.map((pg) => (
-                          <SelectItem key={pg.id} value={pg.id} className="text-12 rounded-md py-1.5 px-2">
-                            {pg.title || 'Untitled Manuscript'}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
 
-                <Input
-                  placeholder="tables/results.tex"
-                  aria-label="Target LaTeX file path"
-                  className="h-8 text-11 font-mono bg-background border-border rounded-md"
-                  {...register('targetFilePath')}
-                />
+              {isMacros ? (
+                <p className="text-12 text-muted-foreground leading-relaxed">
+                  Generates deterministic <code className="font-mono text-11">\providecommand</code> macros for inline manuscript prose so numbers stay synchronized with empirical runs.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {toggleItems
+                      .filter((item) => item.visible)
+                      .map((item) => (
+                        <label
+                          key={item.field}
+                          className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none"
+                        >
+                          <Checkbox
+                            checked={item.checked}
+                            onCheckedChange={(v) => setValue(item.field, Boolean(v))}
+                            className="size-3.5 border-border data-[state=checked]:border-primary"
+                          />
+                          <span>{item.label}</span>
+                        </label>
+                      ))}
+                  </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!effectivePageId || !latex || isSyncingToPage}
-                  onClick={() => void handleSyncToPage()}
-                  className="h-8 px-3 text-12 font-medium border-border bg-background text-foreground hover:bg-muted cursor-pointer rounded-md shadow-none shrink-0"
-                >
-                  {isSyncingToPage ? 'Syncing...' : 'Sync to page'}
-                </Button>
-              </div>
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <Label htmlFor="latex-caption" className="text-12 font-medium text-foreground">
+                        Caption
+                      </Label>
+                      <Input
+                        id="latex-caption"
+                        placeholder="Enter table caption"
+                        className="h-8 text-12 bg-background border-border rounded-md placeholder:text-muted-foreground"
+                        {...register('caption')}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="latex-label" className="text-12 font-medium text-foreground">
+                        Label
+                      </Label>
+                      <Input
+                        id="latex-label"
+                        placeholder="tab:results"
+                        className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+                        {...register('tableLabel')}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <LatexManuscriptSyncBox
+                manuscriptPages={manuscriptPages}
+                selectedPageId={effectivePageId}
+                onSelectPageId={(id) => setValue('selectedPageId', id)}
+                targetFilePath={targetFilePath}
+                onTargetFilePathChange={(p) => setValue('targetFilePath', p)}
+                placeholderPath={defaultPath}
+                hasSource={Boolean(latex)}
+                isSyncing={isSyncingToPage}
+                syncedPageLink={syncedPageLink}
+                onSync={() => void handleSyncToPage()}
+                onNavigateAway={() => onOpenChange(false)}
+              />
             </div>
-          )}
+
+            <div className="space-y-1.5 min-w-0">
+              <Label className="text-12 font-medium text-foreground">Generated Source</Label>
+              <pre className="min-h-[240px] max-h-[52dvh] p-3.5 bg-muted border border-border rounded-md font-mono text-11 overflow-auto text-foreground leading-relaxed select-all">
+                {targetRunIds.length === 0
+                  ? '% Select runs to export LaTeX source.'
+                  : latex || (isGenerating ? '% Generating LaTeX source...' : '% Ready.')}
+              </pre>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between flex-wrap gap-2 p-3 border-t border-border bg-background shrink-0">
-          <span className="text-11 text-muted-foreground font-mono">{`\\ref{${activeLabelRef}}`}</span>
+        <div className="flex items-center justify-between flex-wrap gap-2 px-5 py-3 border-t border-border bg-background shrink-0">
+          <span className="text-11 text-muted-foreground font-mono">
+            {isMacros ? `\\input{${defaultPath}}` : `\\ref{${activeLabelRef}}`}
+          </span>
 
           <div className="flex items-center gap-2">
             <Button
@@ -433,7 +409,14 @@ export function ExportLatexModal({
               type="button"
               size="sm"
               disabled={!latex || isGenerating}
-              onClick={() => downloadTex(latex, `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`)}
+              onClick={() =>
+                downloadTex(
+                  latex,
+                  isMacros
+                    ? 'experiments_macros.tex'
+                    : `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`,
+                )
+              }
               className="h-8 px-3 text-12 font-medium cursor-pointer rounded-md shadow-none"
             >
               Download .tex

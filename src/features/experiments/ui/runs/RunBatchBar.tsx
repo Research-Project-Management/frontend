@@ -27,6 +27,7 @@ export function RunBatchBar({
 }: RunBatchBarProps) {
   const selectedRunIds = useExperimentsUIStore((s) => s.selectedRunIds);
   const clearSelectedRuns = useExperimentsUIStore((s) => s.clearSelectedRuns);
+  const setCompareRunIds = useExperimentsUIStore((s) => s.setCompareRunIds);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const openModal = useExperimentsUIStore((s) => s.openModal);
 
@@ -38,9 +39,26 @@ export function RunBatchBar({
   const ids = Array.from(selectedRunIds);
   const count = ids.length;
 
-  if (!mounted || typeof document === 'undefined' || count === 0) {
+  if (!mounted || typeof document === 'undefined') {
     return null;
   }
+
+  const compareButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={count < 2}
+      onClick={() => {
+        setCompareRunIds(ids);
+        setActiveView('compare-runs');
+      }}
+      className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer shadow-none"
+    >
+      <GitCompare className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
+      <span>Compare</span>
+    </Button>
+  );
 
   return createPortal(
     <AnimatePresence>
@@ -61,17 +79,23 @@ export function RunBatchBar({
 
           {!isTrash && (
             <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={count < 2}
-                onClick={() => setActiveView('compare-runs')}
-                className="h-8 px-2.5 gap-1.5 text-12 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer shadow-none"
-              >
-                <GitCompare className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-                <span>Compare</span>
-              </Button>
+              {count < 2 ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      className="inline-flex rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      {compareButton}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={8}>
+                    Select 2+ runs to compare
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                compareButton
+              )}
 
               <Button
                 type="button"

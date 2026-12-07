@@ -180,9 +180,9 @@ export function CreateSweepModal({
         onPointerDownOutside={(e) => {
           if (isDirty || isPending) e.preventDefault();
         }}
-        className="sm:max-w-[500px] max-h-[85dvh] overflow-y-auto p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[500px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             New Sweep
           </DialogTitle>
@@ -191,9 +191,10 @@ export function CreateSweepModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="sweep-name" className="text-11 font-medium text-foreground">
+            <Label htmlFor="sweep-name" className="text-12 font-medium text-foreground">
               Name
             </Label>
             <Input
@@ -207,7 +208,7 @@ export function CreateSweepModal({
 
           {groups.length > 0 ? (
             <div className="space-y-1.5">
-              <Label htmlFor="sweep-group" className="text-11 font-medium text-foreground">
+              <Label htmlFor="sweep-group" className="text-12 font-medium text-foreground">
                 Group
               </Label>
               <Controller
@@ -224,7 +225,7 @@ export function CreateSweepModal({
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
-                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
                       {groups.map((g) => (
                         <SelectItem
@@ -232,7 +233,7 @@ export function CreateSweepModal({
                           value={g.id}
                           className="rounded-md text-13 py-1.5 px-2"
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
                             <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
                             <span className="truncate text-foreground">{g.name}</span>
                           </div>
@@ -245,7 +246,7 @@ export function CreateSweepModal({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="sweep-new-group" className="text-11 font-medium text-foreground">
+              <Label htmlFor="sweep-new-group" className="text-12 font-medium text-foreground">
                 Group
               </Label>
               <Input
@@ -258,8 +259,8 @@ export function CreateSweepModal({
           )}
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="sweep-method" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="sweep-method" className="text-12 font-medium text-foreground">
                 Method
               </Label>
               <Controller
@@ -296,8 +297,8 @@ export function CreateSweepModal({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="sweep-obj-key" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="sweep-obj-key" className="text-12 font-medium text-foreground">
                 Primary Objective
               </Label>
               <Input
@@ -308,8 +309,8 @@ export function CreateSweepModal({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="sweep-obj-dir" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="sweep-obj-dir" className="text-12 font-medium text-foreground">
                 Direction
               </Label>
               <Controller
@@ -359,14 +360,15 @@ export function CreateSweepModal({
               {errorMessage}
             </p>
           )}
+          </div>
 
-          <DialogFooter className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={isPending}
               onClick={() => onOpenChange(false)}
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
             >
               Cancel
             </Button>

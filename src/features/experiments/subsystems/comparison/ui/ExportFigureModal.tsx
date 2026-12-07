@@ -172,9 +172,9 @@ export function ExportFigureModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="sm:max-w-[560px] max-h-[88dvh] overflow-y-auto p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[560px] max-h-[88dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             Export Figure
           </DialogTitle>
@@ -183,10 +183,10 @@ export function ExportFigureModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 text-12">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4 text-12">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="fig-metric-key" className="text-11 font-medium text-foreground">
+              <Label htmlFor="fig-metric-key" className="text-12 font-medium text-foreground">
                 Metric
               </Label>
               <Input
@@ -198,7 +198,7 @@ export function ExportFigureModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="fig-format" className="text-11 font-medium text-foreground">
+              <Label htmlFor="fig-format" className="text-12 font-medium text-foreground">
                 Format
               </Label>
               <Select
@@ -229,7 +229,7 @@ export function ExportFigureModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="fig-caption" className="text-11 font-medium text-foreground">
+              <Label htmlFor="fig-caption" className="text-12 font-medium text-foreground">
                 Caption
               </Label>
               <Input
@@ -241,7 +241,7 @@ export function ExportFigureModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="fig-label" className="text-11 font-medium text-foreground">
+              <Label htmlFor="fig-label" className="text-12 font-medium text-foreground">
                 Label
               </Label>
               <Input
@@ -264,10 +264,10 @@ export function ExportFigureModal({
 
           {manuscriptPages.length > 0 && (
             <div className="rounded-md border border-border bg-muted/25 p-3 space-y-2">
-              <span className="text-11 font-medium text-foreground">
+              <span className="text-12 font-medium text-foreground">
                 Sync to LaTeX Page
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_170px_auto] items-center gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_160px_auto] items-center gap-2">
                 <Controller
                   control={control}
                   name="selectedPageId"
@@ -279,13 +279,13 @@ export function ExportFigureModal({
                       <SelectTrigger
                         size="sm"
                         aria-label="Target manuscript page"
-                        className="text-12 bg-background border-border rounded-md cursor-pointer"
+                        className="w-full min-w-0 text-12 bg-background border-border rounded-md cursor-pointer"
                       >
                         <SelectValue placeholder="Select manuscript" />
                       </SelectTrigger>
                       <SelectContent
                         position="popper"
-                        className="max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                        className="w-[var(--radix-select-trigger-width)] max-w-[min(24rem,calc(100vw-2rem))] max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                       >
                         {manuscriptPages.map((pg) => (
                           <SelectItem
@@ -323,19 +323,19 @@ export function ExportFigureModal({
           )}
 
           {previewCode && (
-            <pre className="max-h-48 overflow-auto rounded-md border border-border bg-muted p-3 font-mono text-11 text-foreground whitespace-pre-wrap select-all">
+            <pre className="max-h-80 overflow-auto rounded-md border border-border bg-muted p-3 font-mono text-11 text-foreground whitespace-pre-wrap select-all">
               {previewCode}
             </pre>
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+        <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+            className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
           >
             Close
           </Button>

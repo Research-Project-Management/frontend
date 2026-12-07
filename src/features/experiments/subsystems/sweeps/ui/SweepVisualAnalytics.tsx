@@ -9,12 +9,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Button } from '@/shared/components/ui/button';
 import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from '@/shared/components/ui/chart';
+import { formatMetricValue } from '../core/sweep.vm';
 import type { MetricDirection, SweepTrialRunItem } from '../types/sweep.types';
 
 interface SweepVisualAnalyticsProps {
@@ -86,6 +88,21 @@ export function SweepVisualAnalytics({
     return rows;
   }, [validTrials, objectiveKey, objectiveDirection]);
 
+  const paretoSet = useMemo(() => new Set(paretoIds), [paretoIds]);
+
+  const displayedParallelTrials = useMemo(() => {
+    if (!topOnly) return validTrials;
+    if (paretoSet.size > 0) {
+      return validTrials.filter((t) => paretoSet.has(t.id));
+    }
+    const sorted = [...validTrials].sort((a, b) => {
+      const va = a.summaryMetrics?.[objectiveKey] ?? 0;
+      const vb = b.summaryMetrics?.[objectiveKey] ?? 0;
+      return objectiveDirection === 'minimize' ? va - vb : vb - va;
+    });
+    return sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.25)));
+  }, [topOnly, validTrials, paretoSet, objectiveKey, objectiveDirection]);
+
   if (validTrials.length < 2) {
     return null;
   }
@@ -104,36 +121,25 @@ export function SweepVisualAnalytics({
     };
   });
 
-  const paretoSet = useMemo(() => new Set(paretoIds), [paretoIds]);
   const latestBest = convergenceData[convergenceData.length - 1]?.bestEnvelope ?? 0;
 
-  const displayedParallelTrials = useMemo(() => {
-    if (!topOnly) return validTrials;
-    if (paretoSet.size > 0) {
-      return validTrials.filter((t) => paretoSet.has(t.id));
-    }
-    const sorted = [...validTrials].sort((a, b) => {
-      const va = a.summaryMetrics?.[objectiveKey] ?? 0;
-      const vb = b.summaryMetrics?.[objectiveKey] ?? 0;
-      return objectiveDirection === 'minimize' ? va - vb : vb - va;
-    });
-    return sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.25)));
-  }, [topOnly, validTrials, paretoSet, objectiveKey, objectiveDirection]);
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
-      {/* 1. Recharts Optimization Convergence History */}
-      <div className="rounded-md border border-border bg-background p-2.5 space-y-1">
-        <div className="flex items-center justify-between text-11 text-muted-foreground">
+    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+      {/* 1. Optimization Convergence History */}
+      <div className="min-w-0 rounded-md border border-border bg-card p-3.5 space-y-2">
+        <div className="flex items-center justify-between gap-2 text-12">
           <span className="font-medium text-foreground">Optimization Convergence</span>
-          <span className="font-mono tabular-nums">
-            Best: {latestBest.toFixed(4)}
+          <span className="font-mono text-11 text-muted-foreground tabular-nums">
+            Best:{' '}
+            <span className="text-foreground font-medium">
+              {formatMetricValue(latestBest)}
+            </span>
           </span>
         </div>
-        <ChartContainer config={CONVERGENCE_CONFIG} className="h-32 w-full">
+        <ChartContainer config={CONVERGENCE_CONFIG} className="h-56 w-full">
           <ComposedChart
             data={convergenceData}
-            margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+            margin={{ top: 8, right: 10, left: 0, bottom: 2 }}
             onClick={(state) => {
               const activeIdx =
                 typeof state?.activeTooltipIndex === 'number'
@@ -150,14 +156,15 @@ export function SweepVisualAnalytics({
             />
             <XAxis
               dataKey="trialIndex"
-              tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
               tickLine={false}
               axisLine={false}
             />
             <YAxis
               domain={['auto', 'auto']}
-              width={44}
-              tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+              width={52}
+              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+              tickFormatter={(v: number) => formatMetricValue(v)}
               tickLine={false}
               axisLine={false}
             />
@@ -190,24 +197,29 @@ export function SweepVisualAnalytics({
 
       {/* 2. Parallel Coordinates Multi-Axis Plot */}
       {axisBounds.length >= 2 && (
-        <div className="rounded-md border border-border bg-background p-2.5 space-y-1">
-          <div className="flex items-center justify-between text-11 text-muted-foreground">
+        <div className="min-w-0 rounded-md border border-border bg-card p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-12">
             <span className="font-medium text-foreground">Parallel Coordinates</span>
-            <div className="flex items-center gap-2">
-              <button
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
                 type="button"
+                variant="outline"
+                size="xs"
                 aria-pressed={topOnly}
                 onClick={() => setTopOnly((v) => !v)}
-                className="h-4 rounded-xs border border-border bg-muted/40 px-1.5 text-10 font-medium text-foreground hover:bg-muted cursor-pointer"
+                className="text-11 cursor-pointer"
               >
                 {topOnly ? 'Top / Pareto only' : 'All trials'}
-              </button>
-              <span className="font-mono">{displayedParallelTrials.length}/{validTrials.length}</span>
+              </Button>
+              <span className="font-mono text-11 text-muted-foreground tabular-nums">
+                {displayedParallelTrials.length}/{validTrials.length}
+              </span>
             </div>
           </div>
+
           <svg
-            viewBox="0 0 380 118"
-            className="w-full h-32 select-none"
+            viewBox="0 0 560 208"
+            className="w-full h-56 select-none"
             role="img"
             aria-label="Sweep parallel coordinates plot"
           >
@@ -220,8 +232,8 @@ export function SweepVisualAnalytics({
                   typeof raw === 'number' && ax.max > ax.min
                     ? (raw - ax.min) / (ax.max - ax.min)
                     : 0.5;
-                const x = 28 + (idx / Math.max(1, axisBounds.length - 1)) * 324;
-                const y = 98 - norm * 72;
+                const x = 42 + (idx / Math.max(1, axisBounds.length - 1)) * 476;
+                const y = 176 - norm * 136;
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
               });
               const active = hoveredRunId === trial.id;
@@ -230,7 +242,7 @@ export function SweepVisualAnalytics({
                   key={trial.id}
                   fill="none"
                   points={pts.join(' ')}
-                  strokeWidth={active ? '2.2' : '1.2'}
+                  strokeWidth={active ? '2.4' : '1.35'}
                   onMouseEnter={() => setHoveredRunId(trial.id)}
                   onMouseLeave={() => setHoveredRunId(null)}
                   onClick={() => onSelectRun?.(trial.id)}
@@ -238,7 +250,7 @@ export function SweepVisualAnalytics({
                     active
                       ? 'stroke-primary cursor-pointer'
                       : paretoSet.has(trial.id)
-                        ? 'stroke-success/75 cursor-pointer'
+                        ? 'stroke-success/80 cursor-pointer'
                         : 'stroke-muted-foreground/45 hover:stroke-primary cursor-pointer'
                   }
                 >
@@ -248,28 +260,48 @@ export function SweepVisualAnalytics({
             })}
 
             {axisBounds.map((ax, idx) => {
-              const x = 28 + (idx / Math.max(1, axisBounds.length - 1)) * 324;
+              const x = 42 + (idx / Math.max(1, axisBounds.length - 1)) * 476;
+              const isFirst = idx === 0;
+              const isLast = idx === axisBounds.length - 1;
+              const labelX = isFirst ? Math.max(8, x - 20) : isLast ? Math.min(552, x + 20) : x;
+              const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
               return (
                 <g key={ax.key}>
                   <line
                     x1={x}
-                    y1={22}
+                    y1={36}
                     x2={x}
-                    y2={102}
+                    y2={180}
                     className="stroke-border"
                     strokeWidth="1"
                   />
                   <text
-                    x={x}
-                    y={13}
-                    textAnchor="middle"
+                    x={labelX}
+                    y={18}
+                    textAnchor={anchor}
                     className={
                       ax.isObj
-                        ? 'fill-primary font-mono text-[9px] font-semibold'
-                        : 'fill-muted-foreground font-mono text-[9px]'
+                        ? 'fill-primary font-mono text-[11px] font-semibold'
+                        : 'fill-foreground font-mono text-[11px] font-medium'
                     }
                   >
-                    {ax.key.length > 10 ? `${ax.key.slice(0, 9)}…` : ax.key}
+                    {ax.key.length > 16 ? `${ax.key.slice(0, 15)}…` : ax.key}
+                  </text>
+                  <text
+                    x={x}
+                    y={31}
+                    textAnchor="middle"
+                    className="fill-muted-foreground font-mono text-[10px]"
+                  >
+                    {formatMetricValue(ax.max)}
+                  </text>
+                  <text
+                    x={x}
+                    y={196}
+                    textAnchor="middle"
+                    className="fill-muted-foreground font-mono text-[10px]"
+                  >
+                    {formatMetricValue(ax.min)}
                   </text>
                 </g>
               );

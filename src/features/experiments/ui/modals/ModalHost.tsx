@@ -29,11 +29,14 @@ interface ModalHostProps {
 export function ModalHost({ spaceId, isProject = false, groups, runs }: ModalHostProps) {
   const activeModal = useExperimentsUIStore((s) => s.activeModal);
   const closeModal = useExperimentsUIStore((s) => s.closeModal);
+  const activeView = useExperimentsUIStore((s) => s.activeView);
   const selectedRunIds = useExperimentsUIStore((s) => s.selectedRunIds);
+  const compareRunIds = useExperimentsUIStore((s) => s.compareRunIds);
   const { allSweeps } = useSweepsCoordinator(spaceId, null);
   const { allProtocols } = useProtocolsCoordinator(spaceId);
 
   const checkedIds = useMemo(() => Array.from(selectedRunIds), [selectedRunIds]);
+  const fallbackRunIds = activeView === 'compare-runs' ? compareRunIds : checkedIds;
 
   if (!activeModal) return null;
 
@@ -102,7 +105,7 @@ export function ModalHost({ spaceId, isProject = false, groups, runs }: ModalHos
       const targetIds =
         activeModal.payload?.runIds && activeModal.payload.runIds.length > 0
           ? activeModal.payload.runIds
-          : checkedIds;
+          : fallbackRunIds;
       return (
         <ExportLatexModal
           open
@@ -119,7 +122,7 @@ export function ModalHost({ spaceId, isProject = false, groups, runs }: ModalHos
       const targetIds =
         activeModal.payload?.runIds && activeModal.payload.runIds.length > 0
           ? activeModal.payload.runIds
-          : checkedIds;
+          : fallbackRunIds;
       return (
         <ExportFigureModal
           open

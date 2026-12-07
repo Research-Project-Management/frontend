@@ -41,6 +41,10 @@ import {
   saveOnboardingSetup,
   skipOnboardingSetup,
 } from '../services/onboarding.service';
+import {
+  USER_SETTINGS_QUERY_KEY,
+  useOnboardingPreferences,
+} from '../hooks/use-onboarding-preferences';
 import { markProductTourPending } from '../tour/use-product-tour';
 import type {
   AcademicRoleId,
@@ -83,15 +87,32 @@ interface OnboardingDraft {
   hasPickedSubsystem: boolean;
 }
 
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
 function loadOnboardingDraft(): Partial<OnboardingDraft> {
   if (typeof window === 'undefined') return {};
   try {
     const raw = sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object'
-      ? (parsed as Partial<OnboardingDraft>)
-      : {};
+    if (!isPlainRecord(parsed)) return {};
+    const step = parsed.step === 1 || parsed.step === 2 || parsed.step === 3 ? parsed.step : undefined;
+    const role = ACADEMIC_ROLES.find((r) => r.id === parsed.role)?.id;
+    const citationStyle = CITATION_STYLES.find((c) => c.id === parsed.citationStyle)?.id;
+    const selectedSubsystem = CORE_SUBSYSTEMS.find((s) => s.id === parsed.selectedSubsystem)?.id;
+    const researchFields = Array.isArray(parsed.researchFields)
+      ? parsed.researchFields.filter((f): f is ArxivCsFieldCode => ARXIV_CS_FIELDS.some((opt) => opt.code === f))
+      : undefined;
+    return {
+      ...(step ? { step } : {}), ...(role ? { role } : {}),
+      ...(typeof parsed.customRole === 'string' ? { customRole: parsed.customRole } : {}),
+      ...(typeof parsed.institution === 'string' ? { institution: parsed.institution } : {}),
+      ...(researchFields ? { researchFields } : {}), ...(citationStyle ? { citationStyle } : {}),
+      ...(selectedSubsystem ? { selectedSubsystem } : {}),
+      ...(typeof parsed.hasPickedSubsystem === 'boolean' ? { hasPickedSubsystem: parsed.hasPickedSubsystem } : {}),
+    };
   } catch (_err) {
     // Ignore malformed or unavailable sessionStorage draft
     return {};
@@ -111,30 +132,18 @@ export default function OnboardingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, isLoading: isAuthLoading } = useAuth();
+  const { isLoading: isSettingsLoading, isOnboardingCompleted } =
+    useOnboardingPreferences(Boolean(user));
 
-  const [initialDraft] = useState<Partial<OnboardingDraft>>(() =>
-    loadOnboardingDraft(),
-  );
-
+  const [initialDraft] = useState<Partial<OnboardingDraft>>(() => loadOnboardingDraft());
   const [step, setStep] = useState<StepNumber>(initialDraft.step ?? 1);
-  const [role, setRole] = useState<AcademicRoleId | undefined>(
-    initialDraft.role,
-  );
+  const [role, setRole] = useState<AcademicRoleId | undefined>(initialDraft.role);
   const [customRole, setCustomRole] = useState(initialDraft.customRole ?? '');
-  const [institution, setInstitution] = useState(
-    initialDraft.institution ?? '',
-  );
-  const [researchFields, setResearchFields] = useState<ArxivCsFieldCode[]>(
-    initialDraft.researchFields ?? [],
-  );
-  const [citationStyle, setCitationStyle] = useState<CitationStyleId>(
-    initialDraft.citationStyle ?? 'ieee',
-  );
-  const [selectedSubsystem, setSelectedSubsystem] =
-    useState<StartingSubsystemId>(initialDraft.selectedSubsystem ?? 'projects');
-  const [hasPickedSubsystem, setHasPickedSubsystem] = useState(
-    initialDraft.hasPickedSubsystem ?? false,
-  );
+  const [institution, setInstitution] = useState(initialDraft.institution ?? '');
+  const [researchFields, setResearchFields] = useState<ArxivCsFieldCode[]>(initialDraft.researchFields ?? []);
+  const [citationStyle, setCitationStyle] = useState<CitationStyleId>(initialDraft.citationStyle ?? 'ieee');
+  const [selectedSubsystem, setSelectedSubsystem] = useState<StartingSubsystemId>(initialDraft.selectedSubsystem ?? 'projects');
+  const [hasPickedSubsystem, setHasPickedSubsystem] = useState(initialDraft.hasPickedSubsystem ?? false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -153,22 +162,7 @@ export default function OnboardingPage() {
     } catch (_err) {
       // Ignore storage quota / private mode errors
     }
-  }, [
-    step,
-    role,
-    customRole,
-    institution,
-    researchFields,
-    citationStyle,
-    selectedSubsystem,
-    hasPickedSubsystem,
-  ]);
-
-  useEffect(() => {
-    if (!isAuthLoading && !user) {
-      router.replace('/login');
-    }
-  }, [isAuthLoading, user, router]);
+  }, [step, role, customRole, institution, researchFields, citationStyle, selectedSubsystem, hasPickedSubsystem]);
 
   const handleSelectRole = (nextRole: AcademicRoleId) => {
     setRole(nextRole);
@@ -179,23 +173,21 @@ export default function OnboardingPage() {
 
   const toggleResearchField = (code: ArxivCsFieldCode) => {
     setResearchFields((prev) => {
-      if (prev.includes(code)) {
-        return prev.filter((item) => item !== code);
-      }
-      if (prev.length >= MAX_RESEARCH_FIELDS) {
-        return prev;
-      }
-      return [...prev, code];
+      if (prev.includes(code)) return prev.filter((item) => item !== code);
+      return prev.length >= MAX_RESEARCH_FIELDS ? prev : [...prev, code];
     });
   };
 
   const completeMutation = useMutation({
     mutationFn: saveOnboardingSetup,
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables) => {
       clearOnboardingDraft();
       markProductTourPending(user?.id);
+      if (data?.settings) {
+        queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, { settings: data.settings });
+      }
       void queryClient.invalidateQueries({ queryKey: authKeys.session() });
-      void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
+      void queryClient.invalidateQueries({ queryKey: USER_SETTINGS_QUERY_KEY });
       router.replace(getSubsystemHref(variables.startingSubsystem));
     },
     onError: (err: unknown) => {
@@ -205,10 +197,13 @@ export default function OnboardingPage() {
 
   const skipMutation = useMutation({
     mutationFn: skipOnboardingSetup,
-    onSuccess: () => {
+    onSuccess: (data) => {
       clearOnboardingDraft();
       markProductTourPending(user?.id);
-      void queryClient.invalidateQueries({ queryKey: ['user-settings'] });
+      if (data?.settings) {
+        queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, { settings: data.settings });
+      }
+      void queryClient.invalidateQueries({ queryKey: USER_SETTINGS_QUERY_KEY });
       router.replace('/home');
     },
     onError: () => {
@@ -220,6 +215,21 @@ export default function OnboardingPage() {
 
   const isSubmitting = completeMutation.isPending || skipMutation.isPending;
 
+  useEffect(() => {
+    if (!isAuthLoading && !user) {
+      router.replace('/login');
+      return;
+    }
+    if (!isAuthLoading && user && !isSettingsLoading && isOnboardingCompleted && !isSubmitting) {
+      const isRetake =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('retake') === '1';
+      if (!isRetake) {
+        router.replace('/home');
+      }
+    }
+  }, [isAuthLoading, user, isSettingsLoading, isOnboardingCompleted, isSubmitting, router]);
+
   const handleFinish = (target: StartingSubsystemId | 'home') => {
     completeMutation.mutate({
       role,
@@ -228,6 +238,7 @@ export default function OnboardingPage() {
       researchFields,
       citationStyle,
       startingSubsystem: target,
+      triggerTour: true,
     });
   };
 
@@ -506,7 +517,7 @@ export default function OnboardingPage() {
                   variant="ghost"
                   size="sm"
                   disabled={isSubmitting}
-                  onClick={() => setStep((prev) => (prev - 1) as StepNumber)}
+                  onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
                   className="h-9 px-3 text-13 cursor-pointer"
                 >
                   <ArrowLeft className="size-4" />
@@ -531,7 +542,7 @@ export default function OnboardingPage() {
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => setStep((prev) => (prev + 1) as StepNumber)}
+                    onClick={() => setStep((prev) => (prev === 1 ? 2 : 3))}
                     className="h-9 px-4 text-13 cursor-pointer"
                   >
                     Continue

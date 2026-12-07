@@ -144,24 +144,6 @@ export function ChatPage() {
 
   const turnCtx = useTurnContext({ spaceId: effectiveSpaceId });
 
-  const handleRestoreAttachments = useCallback(
-    (attachments: readonly { id: string; name: string; size?: number; sourceType?: string }[]) => {
-      turnCtx.addSources(
-        attachments.map((a) => ({
-          id: a.id,
-          name: a.name,
-          size: a.size,
-          enabled: true,
-          sourceType:
-            a.sourceType === 'library' || a.sourceType === 'paper'
-              ? a.sourceType
-              : 'upload',
-        })),
-      );
-    },
-    [turnCtx],
-  );
-
   const handleUndoMessage = useUndoToMessage({
     messages: thread.messages,
     chatId: effectiveChatId,
@@ -170,7 +152,7 @@ export function ChatPage() {
     resetThread: thread.reset,
     onSessionReset: handleSessionReset,
     onRestorePrompt: handleRestorePrompt,
-    onRestoreAttachments: handleRestoreAttachments,
+    onRestoreAttachments: turnCtx.restoreAttachments,
   });
 
   // Preload collection papers when ?collectionId= is passed
@@ -500,17 +482,8 @@ export function ChatPage() {
           placeholder="Ask about your project, library papers, or drafts…"
           initialValue={promptToFill}
           draftRevision={draftRevision}
-          sources={turnCtx.sources}
-          uploadingFiles={turnCtx.uploadingFiles}
-          isUploading={turnCtx.isUploading}
-          onUploadFiles={turnCtx.uploadFiles}
-          onRemoveSource={turnCtx.removeSource}
-          onToggleSource={turnCtx.toggleSource}
+          {...turnCtx.composerContextProps}
           onOpenPicker={setPickerTab}
-          webSearchEnabled={turnCtx.webSearchEnabled}
-          webSearchSites={turnCtx.webSearchSites}
-          onWebSearchChange={turnCtx.setWebSearchEnabled}
-          onWebSearchSitesChange={turnCtx.setWebSearchSites}
           isStreaming={thread.isStreaming}
           onSend={sendMessage}
           onStop={() => void thread.stop()}

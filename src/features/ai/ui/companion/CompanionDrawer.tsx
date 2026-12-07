@@ -204,24 +204,6 @@ function CompanionDrawerInner() {
 
   const { resume: resumeThread, retry: retryThread } = thread;
 
-  const handleRestoreAttachments = useCallback(
-    (attachments: readonly { id: string; name: string; size?: number; sourceType?: string }[]) => {
-      turnCtx.addSources(
-        attachments.map((a) => ({
-          id: a.id,
-          name: a.name,
-          size: a.size,
-          enabled: true,
-          sourceType:
-            a.sourceType === 'library' || a.sourceType === 'paper'
-              ? a.sourceType
-              : 'upload',
-        })),
-      );
-    },
-    [turnCtx],
-  );
-
   const handleUndoMessage = useUndoToMessage({
     messages: thread.messages,
     chatId: activeChatId,
@@ -230,7 +212,7 @@ function CompanionDrawerInner() {
     resetThread: thread.reset,
     onSessionReset: () => setActiveChatId(null),
     onRestorePrompt: handleSelectPrompt,
-    onRestoreAttachments: handleRestoreAttachments,
+    onRestoreAttachments: turnCtx.restoreAttachments,
   });
 
   const handleResumeHitl = useCallback(
@@ -458,17 +440,8 @@ function CompanionDrawerInner() {
                 }
                 initialValue={promptToFill}
                 draftRevision={draftRevision}
-                sources={turnCtx.sources}
-                uploadingFiles={turnCtx.uploadingFiles}
-                isUploading={turnCtx.isUploading}
-                onUploadFiles={turnCtx.uploadFiles}
-                onRemoveSource={turnCtx.removeSource}
-                onToggleSource={turnCtx.toggleSource}
+                {...turnCtx.composerContextProps}
                 onOpenPicker={setPickerTab}
-                webSearchEnabled={turnCtx.webSearchEnabled}
-                webSearchSites={turnCtx.webSearchSites}
-                onWebSearchChange={turnCtx.setWebSearchEnabled}
-                onWebSearchSitesChange={turnCtx.setWebSearchSites}
                 isReaderContext={isPaperReader}
                 readerPaper={isPaperReader ? readerPaper : null}
                 openReaderPapers={isPaperReader ? openReaderPapers : []}

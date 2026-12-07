@@ -166,6 +166,57 @@ export function useTurnContext({
     }
   }, []);
 
+  const restoreAttachments = useCallback(
+    (
+      items: readonly {
+        id: string;
+        name: string;
+        size?: number;
+        sourceType?: string;
+      }[],
+    ) => {
+      addSources(
+        items.map((a) => ({
+          id: a.id,
+          name: a.name,
+          size: a.size,
+          enabled: true,
+          sourceType:
+            a.sourceType === 'library' || a.sourceType === 'paper'
+              ? a.sourceType
+              : 'upload',
+        })),
+      );
+    },
+    [addSources],
+  );
+
+  const composerContextProps = useMemo(
+    () => ({
+      sources,
+      uploadingFiles,
+      isUploading,
+      onUploadFiles: handleUploadFiles,
+      onRemoveSource: removeSource,
+      onToggleSource: toggleSource,
+      webSearchEnabled,
+      webSearchSites,
+      onWebSearchChange: setWebSearchEnabled,
+      onWebSearchSitesChange: setWebSearchSites,
+    }),
+    [
+      sources,
+      uploadingFiles,
+      isUploading,
+      handleUploadFiles,
+      removeSource,
+      toggleSource,
+      webSearchEnabled,
+      webSearchSites,
+      setWebSearchSites,
+    ],
+  );
+
   return {
     sources,
     enabledDocumentIds,
@@ -178,6 +229,8 @@ export function useTurnContext({
     webSearchSites,
     setWebSearchSites,
     addSources,
+    restoreAttachments,
+    composerContextProps,
     removeSource,
     toggleSource,
     clearSources,

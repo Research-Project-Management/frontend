@@ -24,6 +24,7 @@ import { isInputOrModalFocused } from './shortcuts.coordinator';
 export {
   copyToClipboard,
   buildReaderPaperUrl,
+  normalizeCitationStyleId,
   useBatchRenameAttachmentsMutation,
   useCitationStyles,
   useCslCitation,

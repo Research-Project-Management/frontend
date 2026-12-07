@@ -19,6 +19,7 @@ import {
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { cn } from '@/shared/lib/utils';
+import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentItem } from '../../../types/group.types';
 import {
   useSweepDetailCoordinator,
@@ -30,15 +31,29 @@ import {
   SWEEP_METHOD_LABELS,
 } from '../core/sweep.vm';
 import type { SweepMethod } from '../types/sweep.types';
+import { SweepVisualAnalytics } from './SweepVisualAnalytics';
 
 function SweepExpandedAnalysis({
   spaceId,
   sweepId,
+  canEdit,
 }: {
   spaceId: string | null;
   sweepId: string;
+  canEdit: boolean;
 }) {
-  const { analysis, isLoading } = useSweepDetailCoordinator(spaceId, sweepId);
+  const {
+    analysis,
+    isLoading,
+    askNextTrial,
+    isAskingTrial,
+    updateSweep,
+    isUpdatingSweep,
+  } = useSweepDetailCoordinator(spaceId, sweepId);
+  const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
+  const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
+  const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
+  const selectAllRuns = useExperimentsUIStore((s) => s.selectAllRuns);
 
   if (isLoading) {
     return (
@@ -56,32 +71,130 @@ function SweepExpandedAnalysis({
     );
   }
 
+  const trialIds = (analysis.sweep?.runs ?? []).map((r) => r.id).filter(Boolean);
+  const sweepStatus = analysis.sweep?.status ?? 'active';
+  const maxTrials = analysis.sweep?.maxTrials ?? null;
+  const budgetReached =
+    typeof maxTrials === 'number' && maxTrials > 0 && analysis.trialCount >= maxTrials;
+
   return (
     <div className="px-8 py-3 bg-muted/20 space-y-2 text-12">
-      {analysis.bestRun && (
-        <div>
-          Best trial:{' '}
-          <strong className="font-medium text-foreground">{analysis.bestRun.name}</strong> (
-          <span className="font-mono text-success">
-            {formatMetricValue(analysis.bestRun.objectiveValue)}
-          </span>
-          )
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {analysis.bestRun ? (
+            <div>
+              Best trial:{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveRunId(analysis.bestRun?.id ?? null);
+                  setInspectorOpen(true);
+                  setActiveView('all-runs');
+                }}
+                className="font-medium text-foreground hover:underline underline-offset-2 cursor-pointer"
+              >
+                {analysis.bestRun.name}
+              </button>{' '}
+              (
+              <span className="font-mono tabular-nums text-foreground">
+                {formatMetricValue(analysis.bestRun.objectiveValue)}
+              </span>
+              )
+            </div>
+          ) : (
+            <span className="text-muted-foreground">No completed trials yet.</span>
+          )}
+          {maxTrials && (
+            <span className="inline-flex h-5 items-center rounded-sm border border-border bg-background px-1.5 font-mono tabular-nums text-10 text-muted-foreground">
+              Budget: {analysis.trialCount}/{maxTrials}
+            </span>
+          )}
         </div>
-      )}
+
+        <div className="flex items-center gap-1.5">
+          {typeof analysis.prunedCount === 'number' && analysis.prunedCount > 0 && (
+            <span className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 font-mono tabular-nums text-11 text-muted-foreground">
+              Pruned: {analysis.prunedCount}
+            </span>
+          )}
+          {canEdit && sweepStatus !== 'completed' && (
+            <button
+              type="button"
+              disabled={isUpdatingSweep}
+              onClick={() =>
+                void updateSweep({
+                  status: sweepStatus === 'paused' ? 'active' : 'paused',
+                })
+              }
+              className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer"
+            >
+              {sweepStatus === 'paused' ? 'Resume' : 'Pause'}
+            </button>
+          )}
+          {canEdit &&
+            sweepStatus === 'active' &&
+            !budgetReached &&
+            analysis.searchSpace &&
+            Object.keys(analysis.searchSpace).length > 0 && (
+              <button
+                type="button"
+                disabled={isAskingTrial}
+                onClick={() => {
+                  void askNextTrial().then((res) => {
+                    if (res?.runId) {
+                      setActiveRunId(res.runId);
+                      setInspectorOpen(true);
+                    }
+                  });
+                }}
+                className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
+              >
+                {isAskingTrial ? 'Suggesting...' : 'Suggest trial'}
+              </button>
+            )}
+            {trialIds.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  selectAllRuns(trialIds);
+                  setActiveView('compare-runs');
+                }}
+                className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer"
+              >
+                Compare trials
+              </button>
+            )}
+        </div>
+      </div>
 
       {analysis.parameterImportance && analysis.parameterImportance.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <span className="text-11 text-muted-foreground mr-0.5">Importance</span>
           {analysis.parameterImportance.map((item) => (
             <span
               key={item.key}
-              className="inline-flex items-center gap-1.5 rounded-sm bg-background px-2 py-0.5 font-mono text-11"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-0.5 font-mono tabular-nums text-11"
             >
               <span className="text-muted-foreground">{item.key}</span>
-              <span className="text-foreground">{item.correlation.toFixed(2)}</span>
+              <span className="text-foreground">
+                {item.correlation > 0 ? `+${item.correlation.toFixed(2)}` : item.correlation.toFixed(2)}
+              </span>
             </span>
           ))}
         </div>
       )}
+
+      <SweepVisualAnalytics
+        runs={analysis.sweep?.runs ?? []}
+        objectiveKey={analysis.sweep?.objectiveKey ?? 'objective'}
+        objectiveDirection={analysis.sweep?.objectiveDirection ?? 'maximize'}
+        paretoIds={analysis.paretoOptimalRunIds}
+        onSelectRun={(rid) => {
+          setActiveRunId(rid);
+          setInspectorOpen(true);
+          setActiveView('all-runs');
+        }}
+      />
     </div>
   );
 }
@@ -126,7 +239,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
   }
 
   return (
-    <div className="h-full overflow-auto scrollbar-none">
+    <div className="h-full overflow-auto">
       <table className="w-full min-w-[680px] border-collapse text-left text-13">
         <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
           <tr className="h-8">
@@ -136,7 +249,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
             <th scope="col" className="px-3 font-medium">Method</th>
             <th scope="col" className="px-3 font-medium">Objective</th>
             <th scope="col" className="px-3 text-right font-medium">Trials</th>
-            <th scope="col" className="px-4 text-right font-medium">Created</th>
+            <th scope="col" className="px-3 text-right font-medium">Created</th>
             {canEdit && <th scope="col" className="w-11 px-1" aria-label="Actions" />}
           </tr>
         </thead>
@@ -206,7 +319,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                   <td className="px-3 text-right font-mono tabular-nums text-12 text-foreground">
                     {sw._count?.runs ?? 0}
                   </td>
-                  <td className="px-4 text-right font-mono tabular-nums text-12 text-muted-foreground">
+                  <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                     {formatShortDate(sw.createdAt)}
                   </td>
                   {canEdit && (
@@ -246,7 +359,11 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                 {isExpanded && (
                   <tr>
                     <td colSpan={canEdit ? 8 : 7} className="p-0">
-                      <SweepExpandedAnalysis spaceId={spaceId} sweepId={sw.id} />
+                      <SweepExpandedAnalysis
+                        spaceId={spaceId}
+                        sweepId={sw.id}
+                        canEdit={canEdit}
+                      />
                     </td>
                   </tr>
                 )}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Star } from 'lucide-react';
+import { Award, Flag, Star } from 'lucide-react';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -44,6 +44,7 @@ export const RunTableRow = React.memo(function RunTableRow({
   onRowClick,
   onToggleCheckbox,
   onInspect,
+  onCloneRun,
   onToggleStar,
   onToggleBaseline,
   onToggleSota,
@@ -57,6 +58,7 @@ export const RunTableRow = React.memo(function RunTableRow({
   const isActive = useIsActiveRun(run.id);
 
   const vm = useMemo(() => toRunRowPresentation(run), [run]);
+  const tags = Array.isArray(run.tags) ? run.tags : [];
 
   return (
     <RunContextMenu
@@ -64,6 +66,7 @@ export const RunTableRow = React.memo(function RunTableRow({
       isTrash={isTrash}
       canEdit={canEdit}
       onInspect={onInspect}
+      onCloneRun={onCloneRun}
       onToggleStar={onToggleStar}
       onToggleBaseline={onToggleBaseline}
       onToggleSota={onToggleSota}
@@ -87,9 +90,9 @@ export const RunTableRow = React.memo(function RunTableRow({
               : 'hover:bg-muted',
         )}
       >
-        {/* Run Name + Hover Checkbox + Trailing Markers */}
+        {/* Run Name + Hover Checkbox + Trailing Indicators */}
         <td className="pl-2 pr-3 h-8 py-0 align-middle min-w-0">
-          <div className="flex items-center gap-2 min-w-0 h-full">
+          <div className="flex items-center gap-1.5 min-w-0 h-full">
             <div
               role="checkbox"
               aria-checked={isSelected}
@@ -131,7 +134,7 @@ export const RunTableRow = React.memo(function RunTableRow({
             </span>
 
             {(run.isStarred || run.isBaseline || run.isSota) && (
-              <div className="flex items-center gap-1 shrink-0 ml-0.5">
+              <div className="flex items-center gap-1 shrink-0 ml-1">
                 {run.isStarred && (
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -147,19 +150,63 @@ export const RunTableRow = React.memo(function RunTableRow({
                         <Star className="size-3.5 fill-warning text-warning shrink-0" strokeWidth={1.5} />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent>Starred run</TooltipContent>
+                    <TooltipContent>Starred (click to unstar)</TooltipContent>
                   </Tooltip>
                 )}
 
                 {run.isBaseline && (
-                  <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-muted/60 text-11 font-medium text-foreground">
-                    Baseline
-                  </span>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (canEdit && !isTrash) onToggleBaseline?.(run);
+                        }}
+                        aria-label="Unmark Baseline"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none"
+                      >
+                        <Flag className="size-3.5 shrink-0" strokeWidth={1.5} />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>Baseline reference</TooltipContent>
+                  </Tooltip>
                 )}
 
                 {run.isSota && (
-                  <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-primary/25 bg-primary/10 text-11 font-medium text-primary">
-                    SOTA
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (canEdit && !isTrash) onToggleSota?.(run);
+                        }}
+                        aria-label="Unmark SOTA"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none"
+                      >
+                        <Award className="size-3.5 shrink-0" strokeWidth={1.5} />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>SOTA benchmark</TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
+            )}
+
+            {tags.length > 0 && (
+              <div className="hidden xl:flex items-center gap-1 shrink-0">
+                {tags.slice(0, 2).map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center h-4 px-1 rounded-sm border border-border bg-muted/40 font-mono text-10 text-muted-foreground"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+                {tags.length > 2 && (
+                  <span className="font-mono text-10 text-muted-foreground">
+                    +{tags.length - 2}
                   </span>
                 )}
               </div>
@@ -170,7 +217,14 @@ export const RunTableRow = React.memo(function RunTableRow({
         {/* Status */}
         {columns.status && (
           <td className="px-3 h-8 py-0 align-middle whitespace-nowrap">
-            <RunStatusGlyph status={run.status} />
+            <div className="inline-flex items-center gap-1.5">
+              <RunStatusGlyph status={run.status} />
+              {run.isStalled && (
+                <span className="inline-flex h-4 items-center rounded-sm border border-warning/40 bg-warning/10 px-1 text-10 font-medium text-warning">
+                  Stalled
+                </span>
+              )}
+            </div>
           </td>
         )}
 
@@ -197,7 +251,10 @@ export const RunTableRow = React.memo(function RunTableRow({
 
         {/* Device */}
         {columns.device && (
-          <td className="px-3 h-8 py-0 align-middle truncate font-mono text-12 text-foreground">
+          <td
+            title={vm.device}
+            className="px-3 h-8 py-0 align-middle truncate text-12 text-foreground"
+          >
             {vm.device}
           </td>
         )}
@@ -227,7 +284,7 @@ export const RunTableRow = React.memo(function RunTableRow({
 
         {/* Started Date */}
         {columns.startedAt && (
-          <td className="px-3 h-8 py-0 align-middle font-mono tabular-nums text-12 text-muted-foreground">
+          <td className="px-3 h-8 py-0 align-middle tabular-nums text-12 text-muted-foreground">
             {vm.startedDateLabel}
           </td>
         )}
@@ -242,6 +299,7 @@ export const RunTableRow = React.memo(function RunTableRow({
             isTrash={isTrash}
             canEdit={canEdit}
             onInspect={onInspect}
+            onCloneRun={onCloneRun}
             onToggleStar={onToggleStar}
             onToggleBaseline={onToggleBaseline}
             onToggleSota={onToggleSota}

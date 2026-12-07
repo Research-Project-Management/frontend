@@ -3,7 +3,10 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
-import { useGroupMutationsCoordinator } from '../../core/coordinator/group.coordinator';
+import {
+  useGroupDeletionImpactCoordinator,
+  useGroupMutationsCoordinator,
+} from '../../core/coordinator/group.coordinator';
 
 interface DeleteGroupModalProps {
   open: boolean;
@@ -19,15 +22,35 @@ export function DeleteGroupModal({
   payload,
 }: DeleteGroupModalProps) {
   const { deleteGroup, isDeleting } = useGroupMutationsCoordinator(spaceId);
+  const { impact } = useGroupDeletionImpactCoordinator(
+    spaceId,
+    payload?.groupId ?? null,
+    Boolean(open && payload?.groupId),
+  );
 
   if (!payload) return null;
+
+  const warningParts: string[] = [];
+  if (impact && impact.manuscriptSyncCount > 0) {
+    warningParts.push(
+      `${impact.manuscriptSyncCount} synced manuscript item(s) (${impact.affectedPaths.slice(0, 2).join(', ')})`,
+    );
+  }
+  if (impact && impact.capsuleCount > 0) {
+    warningParts.push(`${impact.capsuleCount} reproducibility capsule(s)`);
+  }
+
+  const description =
+    warningParts.length > 0
+      ? `Runs inside this group will move to trash. Warning: this affects ${warningParts.join(' and ')}.`
+      : 'Runs recorded inside this group will be moved out of active views into trash.';
 
   return (
     <ConfirmDeleteDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Delete group"
-      description="Runs recorded inside this group will be moved out of active views."
+      description={description}
       itemName={payload.name}
       confirmLabel="Delete group"
       loadingLabel="Processing..."

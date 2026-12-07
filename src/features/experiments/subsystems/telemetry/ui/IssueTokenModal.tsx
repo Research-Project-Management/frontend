@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -28,7 +27,7 @@ export function IssueTokenModal({
   onOpenChange,
   spaceId,
 }: IssueTokenModalProps) {
-  const { issueToken, isIssuing, copyWithToast } = useTokensCoordinator(spaceId);
+  const { issueToken, isIssuing, copyWithToast, downloadSdkBundle } = useTokensCoordinator(spaceId);
 
   const [name, setName] = useState('');
   const [secret, setSecret] = useState<string | null>(null);
@@ -143,15 +142,9 @@ export function IssueTokenModal({
                 <button
                   type="button"
                   onClick={() => void handleCopySecret()}
-                  aria-label="Copy token"
-                  className="inline-flex items-center gap-1 text-11 font-sans font-medium text-foreground hover:text-primary cursor-pointer shrink-0"
+                  className="text-11 font-sans font-medium text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                 >
-                  {copied ? (
-                    <Check className="size-3.5 shrink-0 text-primary" strokeWidth={1.5} />
-                  ) : (
-                    <Copy className="size-3.5 shrink-0" strokeWidth={1.5} />
-                  )}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
+                  {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
             </div>
@@ -172,7 +165,27 @@ export function IssueTokenModal({
               </pre>
             </div>
 
-            <DialogFooter className="flex justify-end pt-1">
+            <DialogFooter className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => downloadSdkBundle('flux_exp.py')}
+                  className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
+                >
+                  flux_exp.py
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => downloadSdkBundle('flux_exp.ts')}
+                  className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
+                >
+                  flux_exp.ts
+                </Button>
+              </div>
               <Button
                 type="button"
                 onClick={() => onOpenChange(false)}

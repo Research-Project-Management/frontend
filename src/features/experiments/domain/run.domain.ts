@@ -53,14 +53,18 @@ export const ACM_DOMAIN_PRESETS: readonly AcmDomainPreset[] = [
 ] as const;
 
 export function collectMetricKeys(runs: readonly ExperimentRunItem[]): string[] {
-  const keys = new Set<string>();
+  const counts = new Map<string, number>();
   for (const run of runs) {
     if (!run.summaryMetrics) continue;
-    for (const key of Object.keys(run.summaryMetrics)) {
-      keys.add(key);
+    for (const [key, value] of Object.entries(run.summaryMetrics)) {
+      if (value !== null && value !== undefined) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
     }
   }
-  return Array.from(keys).sort();
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([key]) => key);
 }
 
 export function collectParamKeys(runs: readonly ExperimentRunItem[]): string[] {
@@ -149,8 +153,10 @@ export function filterRuns(
     if (criteria.experimentId && run.experimentId !== criteria.experimentId) return false;
     if (criteria.status && run.status !== criteria.status) return false;
     if (criteria.device && run.device !== criteria.device) return false;
+    if (criteria.tag && !(run.tags ?? []).includes(criteria.tag)) return false;
     if (criteria.onlyStarred && !run.isStarred) return false;
     if (criteria.onlyBaselinesOrSota && !run.isBaseline && !run.isSota) return false;
+    if (criteria.onlyStalled && !run.isStalled) return false;
 
     if (!q) return true;
 

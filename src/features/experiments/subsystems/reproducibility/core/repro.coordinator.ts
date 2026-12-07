@@ -14,11 +14,13 @@ import {
 } from '../domain/repro.domain';
 import {
   useCapsuleBundleMutation,
+  useCapsuleBundleQuery,
   useCapsulesQuery,
   useCreateCapsuleMutation,
   useCreateProtocolMutation,
   useDeleteCapsuleMutation,
   useDeleteProtocolMutation,
+  useDownloadCapsuleArchiveMutation,
   useProtocolsQuery,
   useUpdateProtocolStepsMutation,
 } from '../sdk/repro.queries';
@@ -52,11 +54,24 @@ export function useProtocolsCoordinator(spaceId: string | null) {
   };
 }
 
+export function useCapsuleBundlePreviewCoordinator(
+  spaceId: string | null,
+  capsuleId: string | null,
+  enabled = true,
+) {
+  const query = useCapsuleBundleQuery(spaceId, capsuleId, enabled);
+  return {
+    bundle: query.data ?? null,
+    isLoading: query.isLoading,
+  };
+}
+
 export function useCapsulesCoordinator(spaceId: string | null) {
   const query = useCapsulesQuery(spaceId);
   const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
   const createMutation = useCreateCapsuleMutation(spaceId);
   const bundleMutation = useCapsuleBundleMutation(spaceId);
+  const archiveMutation = useDownloadCapsuleArchiveMutation(spaceId);
   const deleteMutation = useDeleteCapsuleMutation(spaceId);
 
   const visibleCapsules = useMemo(
@@ -65,7 +80,19 @@ export function useCapsulesCoordinator(spaceId: string | null) {
   );
 
   const downloadCapsuleFile = useCallback(
-    async (capsule: CapsuleItem, target: 'manifest' | 'readme', runName?: string) => {
+    async (
+      capsule: CapsuleItem,
+      target: 'manifest' | 'readme' | 'archive',
+      runName?: string,
+    ) => {
+      if (target === 'archive') {
+        const slug = slugifyCapsuleFilename(capsule.name);
+        await archiveMutation.mutateAsync({
+          capsuleId: capsule.id,
+          filename: `${slug}-capsule.zip`,
+        });
+        return;
+      }
       try {
         const bundle = await bundleMutation.mutateAsync(capsule.id);
         if (target === 'manifest') {
@@ -101,7 +128,7 @@ export function useCapsulesCoordinator(spaceId: string | null) {
         }
       }
     },
-    [bundleMutation],
+    [archiveMutation, bundleMutation],
   );
 
   return {
@@ -112,7 +139,7 @@ export function useCapsulesCoordinator(spaceId: string | null) {
     createCapsule: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
     downloadCapsuleFile,
-    isDownloadingBundle: bundleMutation.isPending,
+    isDownloadingBundle: bundleMutation.isPending || archiveMutation.isPending,
     deleteCapsule: deleteMutation.mutate,
   };
 }

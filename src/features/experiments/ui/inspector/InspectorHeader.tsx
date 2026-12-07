@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { MoreVertical, RotateCcw, Star, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../types/run.types';
@@ -10,6 +16,8 @@ interface InspectorHeaderProps {
   run: ExperimentRunItem;
   canEdit: boolean;
   onRename: (name: string) => void;
+  onToggleStar?: () => void;
+  onClone?: () => void;
   onRestore?: () => void;
   onClose?: () => void;
 }
@@ -18,6 +26,8 @@ export function InspectorHeader({
   run,
   canEdit,
   onRename,
+  onToggleStar,
+  onClone,
   onRestore,
   onClose,
 }: InspectorHeaderProps) {
@@ -37,7 +47,7 @@ export function InspectorHeader({
   };
 
   return (
-    <div className="sticky top-0 z-10 h-11 px-1.5 flex items-center gap-1 w-full min-w-0 border-b border-border bg-background shrink-0 select-none">
+    <div className="sticky top-0 z-10 h-11 px-1.5 flex items-center gap-0.5 w-full min-w-0 border-b border-border bg-background shrink-0 select-none">
       <Tooltip>
         <TooltipTrigger asChild>
           <input
@@ -70,6 +80,56 @@ export function InspectorHeader({
           {draft}
         </TooltipContent>
       </Tooltip>
+
+      {editable && onToggleStar && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={onToggleStar}
+              aria-label={run.isStarred ? 'Remove star' : 'Star run'}
+              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+            >
+              <Star
+                className={cn(
+                  'size-3.5 shrink-0',
+                  run.isStarred ? 'fill-warning text-warning' : 'text-muted-foreground',
+                )}
+                strokeWidth={1.5}
+              />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            {run.isStarred ? 'Starred (click to unstar)' : 'Star run'}
+          </TooltipContent>
+        </Tooltip>
+      )}
+
+      {editable && onClone && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="More run actions"
+              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+            >
+              <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={4}
+            className="min-w-[10rem] p-1 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none"
+          >
+            <DropdownMenuItem
+              onClick={onClone}
+              className="h-7.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
+            >
+              Clone run
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       {isTrash && canEdit && onRestore && (
         <Tooltip>

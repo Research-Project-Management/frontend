@@ -3,7 +3,10 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
-import { useRunMutationsCoordinator } from '../../core/coordinator/run.coordinator';
+import {
+  useRunDeletionImpactCoordinator,
+  useRunMutationsCoordinator,
+} from '../../core/coordinator/run.coordinator';
 
 interface DeleteRunModalProps {
   open: boolean;
@@ -20,10 +23,28 @@ export function DeleteRunModal({
 }: DeleteRunModalProps) {
   const { deleteRuns, isDeleting, hardDeleteRuns, isHardDeleting } =
     useRunMutationsCoordinator(spaceId);
+  const { impact } = useRunDeletionImpactCoordinator(
+    spaceId,
+    payload?.runIds ?? [],
+    Boolean(open && payload?.runIds.length),
+  );
 
   if (!payload) return null;
 
   const isPermanent = Boolean(payload.permanent);
+  const warningParts: string[] = [];
+  if (impact && impact.manuscriptSyncCount > 0) {
+    warningParts.push(
+      `${impact.manuscriptSyncCount} manuscript artifact(s) (${impact.affectedPaths.slice(0, 2).join(', ')})`,
+    );
+  }
+  if (impact && impact.capsuleCount > 0) {
+    warningParts.push(`${impact.capsuleCount} reproducibility capsule(s)`);
+  }
+  const impactNote =
+    warningParts.length > 0
+      ? ` Warning: referenced by ${warningParts.join(' and ')}.`
+      : '';
 
   return (
     <ConfirmDeleteDialog
@@ -32,8 +53,8 @@ export function DeleteRunModal({
       title={isPermanent ? 'Delete permanently' : 'Move to trash'}
       description={
         isPermanent
-          ? 'This will permanently erase the selected run and all associated step metrics and logs. This action cannot be undone.'
-          : 'Are you sure you want to move the selected run to trash? Trashed runs can be restored at any time.'
+          ? `This will permanently erase the selected run and all associated step metrics and logs.${impactNote}`
+          : `Move the selected run to trash? Trashed runs can be restored at any time.${impactNote}`
       }
       itemName={payload.label}
       confirmLabel={isPermanent ? 'Delete permanently' : 'Move to trash'}

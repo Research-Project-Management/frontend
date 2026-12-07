@@ -55,3 +55,37 @@ export interface LinkArtifactPayload {
   runId: string;
   role: ArtifactRole;
 }
+
+export interface PresignArtifactPayload {
+  filename: string;
+  mimeType?: string;
+  sizeBytes: number;
+  sha256?: string;
+  kind: ArtifactKind;
+  name?: string;
+  version?: string;
+  format?: string;
+  stage?: ArtifactStage;
+  description?: string;
+  runId?: string;
+  role?: ArtifactRole;
+}
+
+export interface PresignArtifactResponse {
+  deduplicated: boolean;
+  mode: 'instant_cas' | 'single' | 'multipart';
+  artifact?: ArtifactItem;
+  storageKey?: string;
+  uploadUrl?: string | null;
+  sessionId?: string;
+  partSize?: number;
+  totalParts?: number;
+  parts?: Array<{ partNumber: number; uploadUrl: string }>;
+}
+
+export interface CompleteArtifactPayload extends PresignArtifactPayload {
+  mode: 'single' | 'multipart';
+  storageKey?: string;
+  sessionId?: string;
+  parts?: Array<{ partNumber: number; etag: string }>;
+}

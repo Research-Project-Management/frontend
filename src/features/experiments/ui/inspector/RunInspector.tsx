@@ -18,7 +18,9 @@ import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { useProtocolsCoordinator } from '../../subsystems/reproducibility/core/repro.coordinator';
 import { useSweepsCoordinator } from '../../subsystems/sweeps/core/sweep.coordinator';
 import type { InspectorSectionId } from '../../types/common.types';
-import type { ExperimentRunItem } from '../../types/run.types';
+import type { ExperimentItem } from '../../types/group.types';
+import type { ExperimentRunItem, ListLogsParams } from '../../types/run.types';
+import { GroupInspectorPanel } from './GroupInspectorPanel';
 import { InspectorHeader } from './InspectorHeader';
 import { InspectorRail } from './InspectorRail';
 import { InspectorSection } from './InspectorSection';
@@ -27,10 +29,13 @@ import { MetricsSection } from './MetricsSection';
 import { NotesSection } from './NotesSection';
 import { OverviewSection } from './OverviewSection';
 import { ParamsSection } from './ParamsSection';
+import { RunArtifactsSection } from './RunArtifactsSection';
 
 interface RunInspectorProps {
   spaceId: string | null;
+  isProject?: boolean;
   run: ExperimentRunItem | null;
+  activeGroup?: ExperimentItem | null;
   canEdit: boolean;
 }
 
@@ -55,7 +60,13 @@ export function RunInspector(props: RunInspectorProps) {
   return isInspectorOpen ? <RunInspectorContent {...props} /> : null;
 }
 
-function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
+function RunInspectorContent({
+  spaceId,
+  isProject = false,
+  run,
+  activeGroup = null,
+  canEdit,
+}: RunInspectorProps) {
   const isInspectorOpen = useExperimentsUIStore((s) => s.isInspectorOpen);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const toggleInspector = useExperimentsUIStore((s) => s.toggleInspector);
@@ -72,9 +83,14 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
     overview: true,
     metrics: true,
     params: true,
+    artifacts: true,
     logs: false,
     notes: true,
   });
+  const [loggingStepRunId, setLoggingStepRunId] = useState<string | null>(null);
+  const [editingParamsRunId, setEditingParamsRunId] = useState<string | null>(null);
+  const [addingArtifactRunId, setAddingArtifactRunId] = useState<string | null>(null);
+  const [logFilter, setLogFilter] = useState<ListLogsParams>({});
 
   useEffect(() => {
     setIsMounted(true);
@@ -88,15 +104,22 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
     maxWidth: 640,
   });
 
-  const { updateRun, restoreRuns } = useRunMutationsCoordinator(spaceId);
+  const { updateRun, restoreRuns, cloneRun } = useRunMutationsCoordinator(spaceId);
   const { allSweeps } = useSweepsCoordinator(spaceId, null);
   const { allProtocols } = useProtocolsCoordinator(spaceId);
-  const { metricPoints, isLoadingMetrics, logs, isLoadingLogs } =
-    useRunInspectorCoordinator(spaceId, run?.id ?? null, {
-      fetchMetrics: Boolean(isInspectorOpen && run && expanded.metrics),
-      fetchLogs: Boolean(isInspectorOpen && run && expanded.logs),
-      isLive: run?.status === 'running',
-    });
+  const {
+    metricPoints,
+    isLoadingMetrics,
+    appendMetricPoint,
+    isAppendingMetric,
+    logs,
+    isLoadingLogs,
+  } = useRunInspectorCoordinator(spaceId, run?.id ?? null, {
+    fetchMetrics: Boolean(isInspectorOpen && run && expanded.metrics),
+    fetchLogs: Boolean(isInspectorOpen && run && expanded.logs),
+    isLive: run?.status === 'running',
+    logParams: logFilter,
+  });
 
   const toggleSection = (section: InspectorSectionId) => {
     setExpanded((prev) => ({ ...prev, [section]: !prev[section] }));
@@ -122,6 +145,8 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
     [setActiveSection],
   );
 
+  const editableRun = Boolean(run && canEdit && !run.deletedAt);
+
   const inspectorBody = run ? (
     <>
       <InspectorHeader
@@ -129,13 +154,19 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
         run={run}
         canEdit={canEdit}
         onRename={(name) => updateRun({ runId: run.id, body: { name } })}
+        onToggleStar={
+          editableRun
+            ? () => updateRun({ runId: run.id, body: { isStarred: !run.isStarred } })
+            : undefined
+        }
+        onClone={editableRun ? () => void cloneRun(run.id) : undefined}
         onRestore={run.deletedAt ? () => void restoreRuns([run.id]) : undefined}
         onClose={() => setInspectorOpen(false)}
       />
 
       <div
         ref={scrollRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-6 bg-background scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-16 bg-background scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         <InspectorSection
           id="overview"
@@ -145,6 +176,8 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
         >
           <OverviewSection
             key={`${run.id}:${run.device ?? ''}:${run.gitBranch ?? ''}:${run.gitCommit ?? ''}`}
+            spaceId={spaceId}
+            isProject={isProject}
             run={run}
             sweeps={allSweeps}
             protocols={allProtocols}
@@ -158,16 +191,29 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
           title="Metrics"
           isExpanded={expanded.metrics}
           onToggle={() => toggleSection('metrics')}
+          onAdd={
+            editableRun
+              ? () => {
+                  setExpanded((prev) => ({ ...prev, metrics: true }));
+                  setLoggingStepRunId((prev) => (prev === run.id ? null : run.id));
+                }
+              : undefined
+          }
+          addLabel="Log step metric"
         >
           <MetricsSection
             key={`${run.id}:metrics`}
             summaryMetrics={run.summaryMetrics}
             metricPoints={metricPoints}
             isLoadingSeries={isLoadingMetrics}
-            editable={canEdit && !run.deletedAt}
+            editable={editableRun}
+            isLoggingStep={loggingStepRunId === run.id}
+            onLoggingStepChange={(open) => setLoggingStepRunId(open ? run.id : null)}
             onSaveSummaryMetrics={(summaryMetrics) =>
               updateRun({ runId: run.id, body: { summaryMetrics } })
             }
+            onAppendMetricPoint={(pt) => appendMetricPoint([pt])}
+            isAppendingPoint={isAppendingMetric}
           />
         </InspectorSection>
 
@@ -176,14 +222,49 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
           title="Hyperparameters"
           isExpanded={expanded.params}
           onToggle={() => toggleSection('params')}
+          onAdd={
+            editableRun
+              ? () => {
+                  setExpanded((prev) => ({ ...prev, params: true }));
+                  setEditingParamsRunId((prev) => (prev === run.id ? null : run.id));
+                }
+              : undefined
+          }
+          addLabel="Edit hyperparameters"
         >
           <ParamsSection
             key={`${run.id}:params`}
             hyperparameters={run.hyperparameters}
-            editable={canEdit && !run.deletedAt}
+            editable={editableRun}
+            isEditing={editingParamsRunId === run.id}
+            onEditingChange={(open) => setEditingParamsRunId(open ? run.id : null)}
             onSaveHyperparameters={(hyperparameters) =>
               updateRun({ runId: run.id, body: { hyperparameters } })
             }
+          />
+        </InspectorSection>
+
+        <InspectorSection
+          id="artifacts"
+          title="Artifacts"
+          isExpanded={expanded.artifacts}
+          onToggle={() => toggleSection('artifacts')}
+          onAdd={
+            editableRun
+              ? () => {
+                  setExpanded((prev) => ({ ...prev, artifacts: true }));
+                  setAddingArtifactRunId((prev) => (prev === run.id ? null : run.id));
+                }
+              : undefined
+          }
+          addLabel="Link artifact"
+        >
+          <RunArtifactsSection
+            spaceId={spaceId}
+            run={run}
+            editable={editableRun}
+            isAdding={addingArtifactRunId === run.id}
+            onAddingChange={(open) => setAddingArtifactRunId(open ? run.id : null)}
           />
         </InspectorSection>
 
@@ -193,7 +274,13 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
           isExpanded={expanded.logs}
           onToggle={() => toggleSection('logs')}
         >
-          <LogsSection logs={logs} isLoading={isLoadingLogs} />
+          <LogsSection
+            logs={logs}
+            isLoading={isLoadingLogs}
+            isLive={run.status === 'running'}
+            logFilter={logFilter}
+            onLogFilterChange={setLogFilter}
+          />
         </InspectorSection>
 
         <InspectorSection
@@ -211,6 +298,18 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
         </InspectorSection>
       </div>
     </>
+  ) : activeGroup ? (
+    <GroupInspectorPanel
+      key={`${activeGroup.id}:${activeGroup.name}`}
+      spaceId={spaceId}
+      isProject={isProject}
+      group={activeGroup}
+      protocols={allProtocols}
+      canEdit={canEdit}
+      isTablet={isTablet}
+      scrollRef={scrollRef}
+      onClose={() => setInspectorOpen(false)}
+    />
   ) : (
     <>
       <div className="sticky top-0 z-10 h-11 px-2.5 flex items-center justify-between border-b border-border bg-background shrink-0 select-none">
@@ -235,6 +334,8 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
     </>
   );
 
+  const railMode = run ? 'run' : activeGroup ? 'group' : 'empty';
+
   const mobileDrawer =
     isTablet && isInspectorOpen && isMounted && typeof document !== 'undefined'
       ? createPortal(
@@ -256,6 +357,7 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
                 onSelectSection={handleSelectRailSection}
                 isInspectorOpen={isInspectorOpen}
                 onToggleInspector={() => setInspectorOpen(false)}
+                mode={railMode}
                 hideToggle
               />
             </aside>
@@ -315,6 +417,7 @@ function RunInspectorContent({ spaceId, run, canEdit }: RunInspectorProps) {
             onSelectSection={handleSelectRailSection}
             isInspectorOpen={isInspectorOpen}
             onToggleInspector={toggleInspector}
+            mode={railMode}
           />
         </div>
       )}

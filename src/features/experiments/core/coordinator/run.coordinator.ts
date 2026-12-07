@@ -5,21 +5,31 @@ import {
   collectDevices,
   collectMetricKeys,
   exportRunsToCsv,
-  filterRuns,
   sortRuns,
 } from '../../domain/run.domain';
 import { sdkNotify } from '../../sdk/ports';
 import {
+  useAppendRunLogsMutation,
+  useAppendRunMetricsMutation,
+  useCloneRunMutation,
   useCreateRunMutation,
   useDeleteRunsMutation,
+  useEmptyTrashMutation,
   useHardDeleteRunsMutation,
   useRestoreRunsMutation,
+  useRunByIdQuery,
+  useRunFacetsQuery,
   useRunLogsQuery,
   useRunMetricsQuery,
+  useRunsImpactQuery,
   useRunsQuery,
   useUpdateRunMutation,
 } from '../../sdk/queries/run.queries';
-import type { ExperimentRunItem } from '../../types/run.types';
+import type {
+  ExperimentRunItem,
+  ListLogsParams,
+  ListRunsParams,
+} from '../../types/run.types';
 import { triggerTextFileDownload } from '../adapters/download.adapter';
 import { useExperimentsUIStore } from '../store/ui.store';
 import { ensureExperimentsPortsRegistered } from './ports.bootstrap';
@@ -41,115 +51,179 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const activeRunId = useExperimentsUIStore((s) => s.activeRunId);
   const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
-  const searchMode = useExperimentsUIStore((s) => s.searchMode);
   const statusFilter = useExperimentsUIStore((s) => s.statusFilter);
   const deviceFilter = useExperimentsUIStore((s) => s.deviceFilter);
+  const tagFilter = useExperimentsUIStore((s) => s.tagFilter);
+  const stalledFilter = useExperimentsUIStore((s) => s.stalledFilter);
   const markerFilters = useExperimentsUIStore((s) => s.markerFilters);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
-  const runPageLimit = useExperimentsUIStore((s) => s.runPageLimit);
-  const loadMoreRuns = useExperimentsUIStore((s) => s.loadMoreRuns);
+  const runPageIndex = useExperimentsUIStore((s) => s.runPageIndex);
+  const setRunPageIndex = useExperimentsUIStore((s) => s.setRunPageIndex);
+  const runPageSize = useExperimentsUIStore((s) => s.runPageSize);
+  const setRunPageSize = useExperimentsUIStore((s) => s.setRunPageSize);
 
   const isTrashView = activeView === 'trash';
-  const activeRunsQuery = useRunsQuery(spaceId, false, runPageLimit);
-  const trashRunsQuery = useRunsQuery(spaceId, true, runPageLimit);
+  const serverSortBy: ListRunsParams['sortBy'] =
+    displayOptions.orderBy === 'durationMs' || displayOptions.orderBy === 'name'
+      ? displayOptions.orderBy
+      : 'createdAt';
 
-  const sourceQuery = isTrashView ? trashRunsQuery : activeRunsQuery;
-  const allActiveRuns = useMemo(() => activeRunsQuery.data?.items ?? [], [activeRunsQuery.data]);
-  const allTrashRuns = useMemo(() => trashRunsQuery.data?.items ?? [], [trashRunsQuery.data]);
-  const baseRuns = isTrashView ? allTrashRuns : allActiveRuns;
-  const totalInSource = sourceQuery.data?.total ?? baseRuns.length;
-  const hasMoreRuns = baseRuns.length < totalInSource && runPageLimit < 500;
+  const queryParams = useMemo<ListRunsParams>(() => {
+    const cleanSearch = searchQuery.trim() || undefined;
+    return {
+      experimentId: !isTrashView && selectedGroupId ? selectedGroupId : undefined,
+      status: !isTrashView && statusFilter ? statusFilter : undefined,
+      device: !isTrashView && deviceFilter ? deviceFilter : undefined,
+      tag: !isTrashView && tagFilter ? tagFilter : undefined,
+      stalled: !isTrashView && stalledFilter ? true : undefined,
+      starred:
+        !isTrashView && (activeView === 'starred' || markerFilters.includes('starred'))
+          ? true
+          : undefined,
+      benchmarks: !isTrashView && activeView === 'benchmarks' ? true : undefined,
+      trashed: isTrashView ? true : undefined,
+      search: cleanSearch,
+      sortBy: serverSortBy,
+      sortDir: displayOptions.orderDirection,
+      limit: runPageSize,
+      offset: runPageIndex * runPageSize,
+    };
+  }, [
+    isTrashView,
+    selectedGroupId,
+    statusFilter,
+    deviceFilter,
+    tagFilter,
+    stalledFilter,
+    activeView,
+    markerFilters,
+    searchQuery,
+    serverSortBy,
+    displayOptions.orderDirection,
+    runPageSize,
+    runPageIndex,
+  ]);
 
-  const availableDevices = useMemo(() => collectDevices(allActiveRuns), [allActiveRuns]);
+  const pageRunsQuery = useRunsQuery(spaceId, queryParams, true);
+  const allActiveCatalogQuery = useRunsQuery(
+    spaceId,
+    { trashed: false, limit: 200, sortBy: 'createdAt', sortDir: 'desc' },
+    true,
+  );
+  const facetsQuery = useRunFacetsQuery(
+    spaceId,
+    !isTrashView ? selectedGroupId : null,
+  );
 
-  const filteredRuns = useMemo(() => {
-    const preFiltered = filterRuns(baseRuns, {
-      search: searchQuery,
-      searchMode,
-      status: statusFilter,
-      device: deviceFilter,
-      experimentId: !isTrashView ? selectedGroupId : null,
-      onlyStarred: activeView === 'starred' || markerFilters.includes('starred'),
-      onlyBaselinesOrSota: activeView === 'benchmarks',
-    });
+  const pageItems = useMemo(() => pageRunsQuery.data?.items ?? [], [pageRunsQuery.data]);
+  const allActiveRuns = useMemo(
+    () => allActiveCatalogQuery.data?.items ?? pageItems,
+    [allActiveCatalogQuery.data, pageItems],
+  );
+  const totalInSource = pageRunsQuery.data?.total ?? pageItems.length;
 
-    const afterMarkers = preFiltered.filter((run) => {
+  const visibleRuns = useMemo(() => {
+    const afterMarkers = pageItems.filter((run) => {
       if (markerFilters.includes('baseline') && !run.isBaseline) return false;
       if (markerFilters.includes('sota') && !run.isSota) return false;
       return true;
     });
-
-    return sortRuns(afterMarkers, {
-      orderBy: displayOptions.orderBy,
-      orderDirection: displayOptions.orderDirection,
-    });
-  }, [
-    baseRuns,
-    searchQuery,
-    searchMode,
-    statusFilter,
-    deviceFilter,
-    isTrashView,
-    selectedGroupId,
-    activeView,
-    markerFilters,
-    displayOptions.orderBy,
-    displayOptions.orderDirection,
-  ]);
+    if (displayOptions.orderBy === 'status') {
+      return sortRuns(afterMarkers, {
+        orderBy: displayOptions.orderBy,
+        orderDirection: displayOptions.orderDirection,
+      });
+    }
+    return afterMarkers;
+  }, [pageItems, markerFilters, displayOptions.orderBy, displayOptions.orderDirection]);
 
   const metricColumns = useMemo(
-    () => collectMetricKeys(filteredRuns).slice(0, 4),
-    [filteredRuns],
+    () => collectMetricKeys(visibleRuns).slice(0, 4),
+    [visibleRuns],
   );
 
-  const activeRun = useMemo(() => {
+  const availableDevices = useMemo(
+    () => facetsQuery.data?.devices ?? collectDevices(allActiveRuns),
+    [facetsQuery.data, allActiveRuns],
+  );
+  const availableTags = useMemo(() => facetsQuery.data?.tags ?? [], [facetsQuery.data]);
+
+  const cachedRun = useMemo(() => {
     if (!activeRunId) return null;
     return (
+      pageItems.find((r) => r.id === activeRunId) ??
       allActiveRuns.find((r) => r.id === activeRunId) ??
-      allTrashRuns.find((r) => r.id === activeRunId) ??
       null
     );
-  }, [activeRunId, allActiveRuns, allTrashRuns]);
+  }, [activeRunId, pageItems, allActiveRuns]);
+
+  const fallbackRunQuery = useRunByIdQuery(
+    spaceId,
+    activeRunId,
+    Boolean(activeRunId && !cachedRun && !pageRunsQuery.isLoading),
+  );
+  const activeRun = cachedRun ?? fallbackRunQuery.data ?? null;
 
   const counts = useMemo(
-    () => ({
-      all: allActiveRuns.length,
-      starred: allActiveRuns.filter((r) => r.isStarred).length,
-      benchmarks: allActiveRuns.filter((r) => r.isBaseline || r.isSota).length,
-      trash: allTrashRuns.length,
-    }),
-    [allActiveRuns, allTrashRuns],
+    () =>
+      facetsQuery.data?.counts ?? {
+        all: allActiveRuns.length,
+        starred: allActiveRuns.filter((r) => r.isStarred).length,
+        benchmarks: allActiveRuns.filter((r) => r.isBaseline || r.isSota).length,
+        trash: isTrashView ? totalInSource : 0,
+        stalled: allActiveRuns.filter((r) => Boolean(r.isStalled)).length,
+      },
+    [facetsQuery.data, allActiveRuns, isTrashView, totalInSource],
   );
 
   const activeFilterCount =
     (statusFilter ? 1 : 0) +
     (deviceFilter ? 1 : 0) +
+    (tagFilter ? 1 : 0) +
+    (stalledFilter ? 1 : 0) +
     markerFilters.length;
 
   return {
     allActiveRuns,
-    visibleRuns: filteredRuns,
+    visibleRuns,
     totalRuns: totalInSource,
-    hasMoreRuns,
-    loadMoreRuns,
+    pageIndex: runPageIndex,
+    pageSize: runPageSize,
+    setPageIndex: setRunPageIndex,
+    setPageSize: setRunPageSize,
     metricColumns,
     availableDevices,
+    availableTags,
     activeRun,
     counts,
     activeFilterCount,
     isTrashView,
-    isLoading: sourceQuery.isLoading,
-    isError: sourceQuery.isError,
-    error: sourceQuery.error,
+    isLoading: pageRunsQuery.isLoading,
+    isError: pageRunsQuery.isError,
+    error: pageRunsQuery.error,
+  };
+}
+
+export function useRunDeletionImpactCoordinator(
+  spaceId: string | null,
+  runIds: readonly string[],
+  enabled = true,
+) {
+  const query = useRunsImpactQuery(spaceId, runIds, enabled);
+  return {
+    impact: query.data ?? null,
+    isLoading: query.isLoading,
   };
 }
 
 export function useRunMutationsCoordinator(spaceId: string | null) {
   const createRun = useCreateRunMutation(spaceId);
+  const cloneRun = useCloneRunMutation(spaceId);
   const updateRun = useUpdateRunMutation(spaceId);
   const deleteRuns = useDeleteRunsMutation(spaceId);
   const hardDeleteRuns = useHardDeleteRunsMutation(spaceId);
   const restoreRuns = useRestoreRunsMutation(spaceId);
+  const emptyTrashMutation = useEmptyTrashMutation(spaceId);
   const clearSelectedRuns = useExperimentsUIStore((s) => s.clearSelectedRuns);
   const activeRunId = useExperimentsUIStore((s) => s.activeRunId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
@@ -157,6 +231,12 @@ export function useRunMutationsCoordinator(spaceId: string | null) {
   return {
     createRun: createRun.mutateAsync,
     isCreating: createRun.isPending,
+    cloneRun: async (runId: string) => {
+      const cloned = await cloneRun.mutateAsync(runId);
+      setActiveRunId(cloned.id);
+      return cloned;
+    },
+    isCloning: cloneRun.isPending,
     updateRun: updateRun.mutate,
     updateRunAsync: updateRun.mutateAsync,
     isUpdating: updateRun.isPending,
@@ -181,13 +261,25 @@ export function useRunMutationsCoordinator(spaceId: string | null) {
       clearSelectedRuns();
     },
     isRestoring: restoreRuns.isPending,
+    emptyTrash: async () => {
+      const res = await emptyTrashMutation.mutateAsync();
+      clearSelectedRuns();
+      setActiveRunId(null);
+      return res;
+    },
+    isEmptyingTrash: emptyTrashMutation.isPending,
   };
 }
 
 export function useRunInspectorCoordinator(
   spaceId: string | null,
   runId: string | null,
-  options: { fetchMetrics: boolean; fetchLogs: boolean; isLive?: boolean },
+  options: {
+    fetchMetrics: boolean;
+    fetchLogs: boolean;
+    isLive?: boolean;
+    logParams?: ListLogsParams;
+  },
 ) {
   const metricsQuery = useRunMetricsQuery(
     spaceId,
@@ -200,12 +292,19 @@ export function useRunInspectorCoordinator(
     runId,
     options.fetchLogs,
     Boolean(options.isLive),
+    options.logParams,
   );
+  const appendMetricsMutation = useAppendRunMetricsMutation(spaceId, runId);
+  const appendLogsMutation = useAppendRunLogsMutation(spaceId, runId);
 
   return {
     metricPoints: metricsQuery.data ?? [],
     isLoadingMetrics: metricsQuery.isLoading,
+    appendMetricPoint: appendMetricsMutation.mutateAsync,
+    isAppendingMetric: appendMetricsMutation.isPending,
     logs: logsQuery.data ?? [],
     isLoadingLogs: logsQuery.isLoading,
+    appendLogEntry: appendLogsMutation.mutateAsync,
+    isAppendingLog: appendLogsMutation.isPending,
   };
 }

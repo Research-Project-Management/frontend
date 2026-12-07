@@ -34,10 +34,9 @@ import {
   KeyValueRowsField,
   parseScalarParamValue,
 } from './KeyValueRowsField';
+import { LogRunEnvFields, NONE_OPTION } from './LogRunEnvFields';
 
 export { parseScalarParamValue };
-
-const NONE_OPTION = '__none__';
 
 interface LogRunModalProps {
   open: boolean;
@@ -207,7 +206,8 @@ export function LogRunModal({
               <Select value={status} onValueChange={(v) => setStatus(v as RunStatus)}>
                 <SelectTrigger
                   id="log-run-status"
-                  className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                  size="sm"
+                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -243,14 +243,13 @@ export function LogRunModal({
                   setExperimentId(nextId);
                   setSweepId(NONE_OPTION);
                   const grp = groups.find((g) => g.id === nextId);
-                  if (grp?.protocolId && protocolId === NONE_OPTION) {
-                    setProtocolId(grp.protocolId);
-                  }
+                  setProtocolId(grp?.protocolId ?? NONE_OPTION);
                 }}
               >
                 <SelectTrigger
                   id="log-run-group"
-                  className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                  size="sm"
+                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                 >
                   <SelectValue placeholder="Select group" />
                 </SelectTrigger>
@@ -289,112 +288,20 @@ export function LogRunModal({
             </div>
           )}
 
-          {(groupSweeps.length > 0 || protocols.length > 0) && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="log-run-sweep" className="text-11 font-medium text-foreground">
-                  Sweep
-                </Label>
-                <Select
-                  value={sweepId}
-                  onValueChange={setSweepId}
-                  disabled={groupSweeps.length === 0}
-                >
-                  <SelectTrigger
-                    id="log-run-sweep"
-                    className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
-                  >
-                    <SelectValue placeholder="None" />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                  >
-                    <SelectItem value={NONE_OPTION} className="text-13 rounded-md py-1.5 px-2">
-                      None
-                    </SelectItem>
-                    {groupSweeps.map((sw) => (
-                      <SelectItem key={sw.id} value={sw.id} className="text-13 rounded-md py-1.5 px-2">
-                        {sw.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="log-run-protocol" className="text-11 font-medium text-foreground">
-                  Protocol
-                </Label>
-                <Select
-                  value={protocolId}
-                  onValueChange={setProtocolId}
-                  disabled={protocols.length === 0}
-                >
-                  <SelectTrigger
-                    id="log-run-protocol"
-                    className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
-                  >
-                    <SelectValue placeholder="None" />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                  >
-                    <SelectItem value={NONE_OPTION} className="text-13 rounded-md py-1.5 px-2">
-                      None
-                    </SelectItem>
-                    {protocols.map((p) => (
-                      <SelectItem key={p.id} value={p.id} className="text-13 rounded-md py-1.5 px-2">
-                        {p.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="log-run-device" className="text-11 font-medium text-foreground">
-                Device <span className="font-normal text-muted-foreground">(opt)</span>
-              </Label>
-              <Input
-                id="log-run-device"
-                value={device}
-                onChange={(e) => setDevice(e.target.value)}
-                placeholder="RTX 4090"
-                className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="log-run-branch" className="text-11 font-medium text-foreground">
-                Git Branch <span className="font-normal text-muted-foreground">(opt)</span>
-              </Label>
-              <Input
-                id="log-run-branch"
-                value={gitBranch}
-                onChange={(e) => setGitBranch(e.target.value)}
-                placeholder="main"
-                className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="log-run-commit" className="text-11 font-medium text-foreground">
-                Git Commit <span className="font-normal text-muted-foreground">(opt)</span>
-              </Label>
-              <Input
-                id="log-run-commit"
-                value={gitCommit}
-                onChange={(e) => setGitCommit(e.target.value)}
-                placeholder="a1b2c3d"
-                className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-              />
-            </div>
-          </div>
+          <LogRunEnvFields
+            groupSweeps={groupSweeps}
+            protocols={protocols}
+            sweepId={sweepId}
+            onSweepChange={setSweepId}
+            protocolId={protocolId}
+            onProtocolChange={setProtocolId}
+            device={device}
+            onDeviceChange={setDevice}
+            gitBranch={gitBranch}
+            onGitBranchChange={setGitBranch}
+            gitCommit={gitCommit}
+            onGitCommitChange={setGitCommit}
+          />
 
           <KeyValueRowsField
             label="Summary Metrics"

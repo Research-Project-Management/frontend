@@ -4,10 +4,9 @@ import React from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { cn } from '@/shared/lib/utils';
 
 interface ItemTableHeaderProps {
-  columns: Record<string, boolean>;
+  columns: Partial<Record<string, boolean>>;
   isTrash?: boolean;
   isAllSelected: boolean;
   onSelectAll: () => void;

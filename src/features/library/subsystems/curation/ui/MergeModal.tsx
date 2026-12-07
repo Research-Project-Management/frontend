@@ -50,7 +50,7 @@ interface MergeModalProps {
 export function MergeModal({
   open,
   onOpenChange,
-  duplicates = [],
+  duplicates,
   recommendedMasterId,
   onMerge,
   onDismissDuplicate,

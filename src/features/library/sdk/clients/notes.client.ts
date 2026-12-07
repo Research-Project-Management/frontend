@@ -4,6 +4,7 @@ import type {
   UpdateNoteDTO,
   ExtractNotesOptions,
 } from '@/features/library/types/core.types';
+import { getNumberField, getStringField } from '@/features/library/domain/type-guards';
 import { libraryClient, resolveLibraryUrl, getBasePath, isProjectSpace } from './http.client';
 
 export type { ExtractNotesOptions, CreateNoteDTO, UpdateNoteDTO };
@@ -12,15 +13,20 @@ function getNotesUrl(spaceId?: string, suffix = ''): string {
   return resolveLibraryUrl('catalog', '/notes', spaceId, suffix);
 }
 
-function unwrapNoteResponse(
-  raw: Note | { success?: boolean; data?: Note; note?: Note; literatureNote?: Note },
-): Note {
+type NoteEnvelope =
+  | Note
+  | { success?: boolean; data: Note; totalExtracted?: number; message?: string }
+  | { success?: boolean; note: Note; totalExtracted?: number; message?: string }
+  | { success?: boolean; literatureNote: Note; totalExtracted?: number; message?: string };
+
+function unwrapNoteResponse(raw: NoteEnvelope): Note {
   if (raw && typeof raw === 'object') {
     if ('data' in raw && raw.data) return raw.data;
     if ('note' in raw && raw.note) return raw.note;
     if ('literatureNote' in raw && raw.literatureNote) return raw.literatureNote;
+    if ('id' in raw && typeof raw.id === 'string') return raw;
   }
-  return raw as Note;
+  return { id: '' };
 }
 
 
@@ -28,7 +34,7 @@ export const NotesService = {
   list: async (spaceId?: string, itemId?: string): Promise<Note[]> => {
     const params = new URLSearchParams();
     if (itemId) params.set('itemId', itemId);
-    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId!);
+    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId);
     const queryString = params.toString() ? `?${params.toString()}` : '';
     const raw = await libraryClient.get<Note[] | { success?: boolean; data?: Note[]; notes?: Note[] }>(
       `${getNotesUrl(spaceId)}${queryString}`,
@@ -41,14 +47,14 @@ export const NotesService = {
   },
 
   get: async (spaceId: string | undefined, id: string): Promise<Note> => {
-    const raw = await libraryClient.get<Note | { success?: boolean; data?: Note; note?: Note }>(
+    const raw = await libraryClient.get<NoteEnvelope>(
       getNotesUrl(spaceId, encodeURIComponent(id)),
     );
     return unwrapNoteResponse(raw);
   },
 
   create: async (spaceId: string | undefined, dto: CreateNoteDTO): Promise<Note> => {
-    const raw = await libraryClient.post<Note | { success?: boolean; data?: Note; note?: Note }>(
+    const raw = await libraryClient.post<NoteEnvelope>(
       getNotesUrl(spaceId),
       {
         ...dto,
@@ -64,7 +70,7 @@ export const NotesService = {
     expectedVersion: number | undefined,
     dto: UpdateNoteDTO,
   ): Promise<Note> => {
-    const raw = await libraryClient.patch<Note | { success?: boolean; data?: Note; note?: Note }>(
+    const raw = await libraryClient.patch<NoteEnvelope>(
       getNotesUrl(spaceId, encodeURIComponent(id)),
       {
         ...dto,
@@ -98,30 +104,15 @@ export const NotesService = {
     options?: ExtractNotesOptions,
   ): Promise<Partial<Note> & { totalExtracted: number; note?: Note; message?: string }> => {
     const endpoint = `${getBasePath(spaceId)}/notes/items/${encodeURIComponent(itemId)}/from-annotations`;
-    const raw = await libraryClient.post<
-      | Note
-      | {
-          success?: boolean;
-          data?: Note;
-          note?: Note;
-          literatureNote?: Note;
-          totalExtracted?: number;
-          message?: string;
-        }
-    >(endpoint, options || {});
+    const raw = await libraryClient.post<NoteEnvelope>(endpoint, options || {});
     const note = unwrapNoteResponse(raw);
-    const rawObj = raw && typeof raw === 'object' ? (raw as { totalExtracted?: number; message?: string }) : undefined;
-    const totalExtracted =
-      typeof rawObj?.totalExtracted === 'number'
-        ? rawObj.totalExtracted
-        : note && (note as { id?: string }).id
-          ? 1
-          : 0;
+    const totalExtracted = getNumberField(raw, 'totalExtracted') ?? (note.id ? 1 : 0);
+    const message = getStringField(raw, 'message');
     return {
-      ...(note || {}),
+      ...note,
       totalExtracted,
-      note: note && (note as { id?: string }).id ? note : undefined,
-      message: rawObj?.message,
+      note: note.id ? note : undefined,
+      message,
     };
   },
 };

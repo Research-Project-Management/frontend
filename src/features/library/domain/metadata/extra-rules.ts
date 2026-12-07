@@ -16,6 +16,7 @@ import {
   isValidValue,
   stripLatexMarkup,
 } from './sanitizers';
+import { isRecord, asRecord, getStringField, toSafeString } from '../type-guards';
 import type { Item } from '@/features/library/types/core.types';
 
 /**
@@ -346,8 +347,8 @@ export function collectUnmappedFieldsSet(
 ): Set<string> {
   const unmapped = new Set<string>();
   const sources = [
-    associatedPaperItem?.metadata as Record<string, unknown> | undefined,
-    associatedPaperItem?.extraFields as Record<string, unknown> | undefined,
+    asRecord(associatedPaperItem?.metadata),
+    asRecord(associatedPaperItem?.extraFields),
     additionalExtraFields ?? undefined,
   ];
   for (const src of sources) {
@@ -497,8 +498,9 @@ export function buildDerivedFieldMappings(): {
 
   for (const [concreteField, baseField] of concreteToBaseField.entries()) {
     const lower = concreteField.toLowerCase();
-    if (WRITE_SYNC_OVERRIDES[lower]) {
-      syncSetters[lower] = WRITE_SYNC_OVERRIDES[lower]!;
+    const override = WRITE_SYNC_OVERRIDES[lower];
+    if (override) {
+      syncSetters[lower] = override;
       continue;
     }
     const expansions = BASE_FIELD_SYNC_EXPANSIONS[baseField] || [baseField];
@@ -570,8 +572,8 @@ export function buildDerivedFieldMappings(): {
 
 export function parseValidYear(val: string): number | undefined {
   const yearMatch = val.match(/(?:^|[^\d])(1\d{3}|20\d{2})(?:[^\d]|$)/);
-  const parsedYear = yearMatch
-    ? parseInt(yearMatch[1]!, 10)
+  const parsedYear = yearMatch?.[1]
+    ? parseInt(yearMatch[1], 10)
     : parseInt(val, 10);
   return !isNaN(parsedYear) && parsedYear >= 1000 && parsedYear <= 2999
     ? parsedYear
@@ -585,13 +587,14 @@ export function parseValidYear(val: string): number | undefined {
 export function getItemDisplayTitle(
   item?: Partial<Item> | Record<string, unknown> | null,
 ): string {
-  if (!item || typeof item !== 'object') return '';
-  const rec = item as Record<string, unknown>;
-  const ef = (rec.extraFields as Record<string, unknown> | undefined) || {};
+  const rawItem: unknown = item;
+  if (!isRecord(rawItem)) return '';
+  const rec = rawItem;
+  const ef = asRecord(rec.extraFields) ?? {};
 
   const clean = (val: unknown): string => {
     if (!isValidValue(val)) return '';
-    return stripLatexMarkup(String(val).trim());
+    return stripLatexMarkup(toSafeString(val).trim());
   };
 
   const itemType = typeof rec.itemType === 'string' ? rec.itemType : undefined;
@@ -617,14 +620,15 @@ export function getItemDisplayTitle(
 export function getPublicationVenue(
   item?: Partial<Item> | Record<string, unknown> | null,
 ): string {
-  if (!item || typeof item !== 'object') return '';
-  const rec = item as Record<string, unknown>;
-  const extra = (rec.extraFields as Record<string, unknown> | undefined) || {};
-  const meta = (rec.metadata as Record<string, unknown> | undefined) || {};
+  const rawItem: unknown = item;
+  if (!isRecord(rawItem)) return '';
+  const rec = rawItem;
+  const extra = asRecord(rec.extraFields) ?? {};
+  const meta = asRecord(rec.metadata) ?? {};
 
   const clean = (val: unknown): string => {
     if (!isValidValue(val)) return '';
-    return stripLatexMarkup(String(val).trim());
+    return stripLatexMarkup(toSafeString(val).trim());
   };
 
   const resolveField = (field: string): string => {
@@ -639,7 +643,7 @@ export function getPublicationVenue(
     return clean(meta[field]);
   };
 
-  const itemType = (item as Item).itemType;
+  const itemType = getStringField(rec, 'itemType');
   const preferredField = getVenueFieldForType(itemType);
   if (preferredField) {
     const val = resolveField(preferredField);
@@ -669,7 +673,7 @@ export function getPublicationVenue(
  */
 export function formatItemTypeLabel(rawType?: string | null): string {
   if (!rawType) return '—';
-  const str = String(rawType).trim();
+  const str = rawType.trim();
   const withSpaces = str
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ');
@@ -682,9 +686,10 @@ export function formatItemTypeLabel(rawType?: string | null): string {
 export function getItemDisplayDate(
   item?: Partial<Item> | Record<string, unknown> | null,
 ): number | string | null {
-  if (!item || typeof item !== 'object') return null;
-  const rec = item as Record<string, unknown>;
-  const ef = (rec.extraFields as Record<string, unknown> | undefined) || {};
+  const rawItem: unknown = item;
+  if (!isRecord(rawItem)) return null;
+  const rec = rawItem;
+  const ef = asRecord(rec.extraFields) ?? {};
   if (isValidValue(rec.year)) {
     const num = Number(rec.year);
     if (!isNaN(num) && num >= 1000 && num <= 2999) return num;
@@ -713,9 +718,10 @@ export function getItemDisplayDate(
     ef.filingDate;
 
   if (isValidValue(dateSource)) {
-    const match = String(dateSource).match(/\b(1\d{3}|20\d{2})\b/);
-    if (match) return parseInt(match[1], 10);
-    return String(dateSource).trim();
+    const strDate = toSafeString(dateSource);
+    const match = strDate.match(/\b(1\d{3}|20\d{2})\b/);
+    if (match?.[1]) return parseInt(match[1], 10);
+    return strDate.trim();
   }
   return null;
 }

@@ -2,10 +2,12 @@ import {
   type UnifiedIngestionPayload,
   type UnifiedIngestionResponse,
   type IngestionRunSnapshotResponse,
+  type IngestionProgressResponse,
   UnifiedIngestionPayloadSchema,
   UnifiedIngestionResponseSchema,
   IngestionRunSnapshotResponseSchema,
 } from '@/features/library/types/core.types';
+import { asRecord, isRecord } from '@/features/library/domain/type-guards';
 import {
   resolveFeedVirtualizationPlan,
   mapOpenAlexWorksToFeedEntries,
@@ -31,25 +33,27 @@ interface CachedBrowserFeedSnapshot {
   fetchedAt: number;
 }
 
+function isCachedBrowserFeedSnapshot(val: unknown): val is CachedBrowserFeedSnapshot {
+  return (
+    isRecord(val) &&
+    typeof val.feedTitle === 'string' &&
+    typeof val.fetchedAt === 'number' &&
+    Array.isArray(val.entries) &&
+    val.entries.length > 0
+  );
+}
+
 function readBrowserFeedSnapshot(feedUrl: string): CachedBrowserFeedSnapshot | null {
   const key = `${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`;
-  let parsed: CachedBrowserFeedSnapshot | null = null;
+  let parsed: unknown = null;
   try {
     const raw = getClientStoragePort().getItem(key);
-    parsed = raw ? (JSON.parse(raw) as CachedBrowserFeedSnapshot) : null;
+    parsed = raw ? JSON.parse(raw) : null;
   } catch (_err) {
     // Ignore storage read or JSON parse errors
     return null;
   }
-  if (
-    parsed &&
-    typeof parsed.fetchedAt === 'number' &&
-    Array.isArray(parsed.entries) &&
-    parsed.entries.length > 0
-  ) {
-    return parsed;
-  }
-  return null;
+  return isCachedBrowserFeedSnapshot(parsed) ? parsed : null;
 }
 
 function writeBrowserFeedSnapshot(
@@ -87,7 +91,8 @@ export const IngestionService = {
       submission,
       { timeout: 30000, signal: options?.signal },
     );
-    const accepted = (res && typeof res === 'object' && 'data' in res && res.data ? res.data : res) as Record<string, unknown>;
+    const accepted =
+      asRecord(isRecord(res) && 'data' in res && isRecord(res.data) ? res.data : res) ?? {};
     const rawItemId = accepted.existingItemId ?? accepted.itemId;
     return UnifiedIngestionResponseSchema.parse({
       success: true,
@@ -108,11 +113,31 @@ export const IngestionService = {
     return IngestionRunSnapshotResponseSchema.parse(enveloped);
   },
 
-  getRunProgress: async (spaceId: string | undefined, runId: string) => {
-    const res = await libraryClient.get<{ data?: unknown } | unknown>(
-      getIngestionUrl(spaceId, `runs/${encodeURIComponent(runId)}/progress`),
-    );
-    return (res && typeof res === 'object' && 'data' in res && res.data ? res.data : res) as import('@/features/library/types/ingestion.types').IngestionProgressResponse;
+  getRunProgress: async (
+    spaceId: string | undefined,
+    runId: string,
+  ): Promise<IngestionProgressResponse> => {
+    const res = await libraryClient.get<
+      IngestionProgressResponse | { data: IngestionProgressResponse }
+    >(getIngestionUrl(spaceId, `runs/${encodeURIComponent(runId)}/progress`));
+    if (res && typeof res === 'object' && 'data' in res && res.data) {
+      return res.data;
+    }
+    if (res && typeof res === 'object' && !('data' in res)) {
+      return res;
+    }
+    return {
+      runId,
+      status: 'PROCESSING',
+      total: 0,
+      processed: 0,
+      percentage: 0,
+      succeeded: 0,
+      duplicates: 0,
+      failed: 0,
+      items: [],
+      startedAt: new Date().toISOString(),
+    };
   },
 
   fetchFeed: async (

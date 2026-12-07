@@ -12,6 +12,9 @@ import type {
   ProcessModalStoreApi,
 } from '@/features/library/types/ingestion.types';
 import { cleanFilenameToTitle } from '@/features/library/domain/metadata/mapper';
+import { getStringField } from '@/features/library/domain/type-guards';
+
+const OWNER_NAMESPACE_KEY = '_ownerNamespace';
 
 type BatchUploadExecutor = (
   files: File[],
@@ -110,7 +113,7 @@ export function classifyProcessItemStage(
   batchPhase: ProcessModalPhase,
   isFirstNonTerminal = false,
 ): ProcessItemStage {
-  const status = String(item.status || '').toUpperCase();
+  const status = (item.status || '').toUpperCase();
   if (TERMINAL_FAILED_ITEM_STATUSES.has(status)) {
     return 'FAILED';
   }
@@ -138,8 +141,8 @@ function recalculateBatchProgressData(
   fallbackTotal?: number,
 ): IngestionProgressResponse {
   const total = items.length || fallbackTotal || baseData.total || 0;
-  const succeeded = items.filter((i) => TERMINAL_SUCCESS_ITEM_STATUSES.has(String(i.status || '').toUpperCase())).length;
-  const failed = items.filter((i) => TERMINAL_FAILED_ITEM_STATUSES.has(String(i.status || '').toUpperCase())).length;
+  const succeeded = items.filter((i) => TERMINAL_SUCCESS_ITEM_STATUSES.has((i.status || '').toUpperCase())).length;
+  const failed = items.filter((i) => TERMINAL_FAILED_ITEM_STATUSES.has((i.status || '').toUpperCase())).length;
   const processed = succeeded + failed;
   const percentage = total > 0 ? Math.round((processed / total) * 100) : 100;
   return {
@@ -304,7 +307,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
   applyServerRunSnapshot: (run, fallbackTotal = 0) => {
     set((s) => {
       const currentData = s.state.data;
-      const rawStatus = String(run.status || currentData?.status || '').toUpperCase();
+      const rawStatus = (run.status || currentData?.status || '').toUpperCase();
       const isTerminal =
         TERMINAL_SUCCESS_ITEM_STATUSES.has(rawStatus) || TERMINAL_FAILED_ITEM_STATUSES.has(rawStatus);
 
@@ -336,7 +339,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
             (title ? byTitle.get(title) : undefined) ??
             (title ? incomingItems.find((pi) => pi.title?.trim().includes(title)) : undefined);
           return match
-            ? { ...it, ...match, status: (match.status || it.status) as IngestionProgressItem['status'], title: match.title || it.title }
+            ? { ...it, ...match, status: match.status || it.status, title: match.title || it.title }
             : it;
         });
       }
@@ -517,23 +520,18 @@ export const useProcessModalStore = create<ProcessModalStore>()(
       partialize: (state) => ({
         state: state.state,
         processingItems: state.processingItems,
-        _ownerNamespace: extractStableUserNamespace(
+        [OWNER_NAMESPACE_KEY]: extractStableUserNamespace(
           typeof window !== 'undefined' ? getAuthToken() : null,
         ),
       }),
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<ProcessModalStore> & {
-          _ownerNamespace?: string;
-        };
+        const persisted = (persistedState ?? {}) as Partial<ProcessModalStore>;
+        const savedNamespace = getStringField(persistedState, OWNER_NAMESPACE_KEY);
         const currentNamespace = extractStableUserNamespace(
           typeof window !== 'undefined' ? getAuthToken() : null,
         );
         // Isolate persisted upload modal state across user accounts on shared devices
-        if (
-          persisted._ownerNamespace &&
-          currentNamespace !== 'anon' &&
-          persisted._ownerNamespace !== currentNamespace
-        ) {
+        if (savedNamespace && currentNamespace !== 'anon' && savedNamespace !== currentNamespace) {
           return currentState;
         }
 
@@ -546,7 +544,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
           const currentData = nextModalState.data;
           const nextDataStatus =
             currentData &&
-            ACTIVE_ITEM_STATUSES.has(String(currentData.status || '').toUpperCase())
+            ACTIVE_ITEM_STATUSES.has((currentData.status || '').toUpperCase())
               ? 'FAILED'
               : (currentData?.status ?? 'FAILED');
           nextModalState = {
@@ -563,7 +561,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
               : {}),
           };
           nextProcessingItems = nextProcessingItems.map((item) => {
-            const upperStatus = String(item.status || '').toUpperCase();
+            const upperStatus = (item.status || '').toUpperCase();
             if (upperStatus === 'UPLOADING' || upperStatus === 'PENDING') {
               return {
                 ...item,

@@ -15,6 +15,12 @@ export type { CollectionHierarchyNode, CollectionNode, TreeNode };
  * Checks whether `candidateDescendantId` is inside the subtree of `targetAncestorId`
  * (or equal to `targetAncestorId`), preventing circular drag-and-drop moves.
  */
+function isTreeNode(
+  node: CollectionHierarchyNode | Pick<Collection, 'id' | 'parentId'>,
+): node is CollectionHierarchyNode {
+  return 'children' in node && Array.isArray(node.children);
+}
+
 function isDescendantOf(
   rootsOrCollections: ReadonlyArray<CollectionHierarchyNode | Pick<Collection, 'id' | 'parentId'>>,
   candidateDescendantId: string | null | undefined,
@@ -24,9 +30,9 @@ function isDescendantOf(
   if (candidateDescendantId === targetAncestorId) return true;
   if (rootsOrCollections.length === 0) return false;
 
-  const first = rootsOrCollections[0]!;
-  if ('children' in first && Array.isArray((first as CollectionHierarchyNode).children)) {
-    const stack: CollectionHierarchyNode[] = [...(rootsOrCollections as ReadonlyArray<CollectionHierarchyNode>)];
+  const first = rootsOrCollections[0];
+  if (first && isTreeNode(first)) {
+    const stack: CollectionHierarchyNode[] = rootsOrCollections.filter(isTreeNode);
     const visited = new Set<string>();
     let ancestorNode: CollectionHierarchyNode | null = null;
     while (stack.length > 0) {
@@ -165,8 +171,8 @@ export function getDescendantCollectionIds(
   let head = 0;
 
   while (head < queue.length) {
-    const curr = queue[head++]!;
-    if (visited.has(curr)) continue;
+    const curr = queue[head++];
+    if (!curr || visited.has(curr)) continue;
     visited.add(curr);
     result.push(curr);
 
@@ -187,21 +193,26 @@ export function getDescendantCollectionIds(
  * Returns the ordered ancestor path `[Root, Child, ..., Target]` for Inspector/Topbar breadcrumbs.
  * Safely terminates if a corrupted parent cycle is encountered.
  */
+function isReadonlyMap<K, V>(
+  val: ReadonlyArray<V> | ReadonlyMap<K, V>,
+): val is ReadonlyMap<K, V> {
+  return val instanceof Map;
+}
+
 export function getCollectionBreadcrumbPath<T extends Pick<Collection, 'id' | 'name' | 'parentId'>>(
   collections: ReadonlyArray<T> | ReadonlyMap<string, T>,
   targetId: string,
 ): T[] {
   if (!targetId) return [];
-  const byId =
-    collections instanceof Map
-      ? collections
-      : (() => {
-          const map = new Map<string, T>();
-          for (const c of collections as ReadonlyArray<T>) {
-            if (c.id) map.set(c.id, c);
-          }
-          return map;
-        })();
+  const byId = isReadonlyMap(collections)
+    ? collections
+    : (() => {
+        const map = new Map<string, T>();
+        for (const c of collections) {
+          if (c.id) map.set(c.id, c);
+        }
+        return map;
+      })();
 
   const path: T[] = [];
   const visited = new Set<string>();

@@ -1,4 +1,5 @@
 import type { CslStyle } from "@/features/library/types/core.types";
+import { isRecord } from "@/features/library/domain/type-guards";
 
 /**
  * Centralized TanStack Query Keys for features/library
@@ -10,6 +11,10 @@ export function normalizeSpaceId(spaceId?: string | null): string {
   return !spaceId || spaceId === "me" || spaceId === "personal" ? DEFAULT_SCOPE : spaceId;
 }
 
+function normalizeKeyParams(params?: unknown): Record<string, unknown> {
+  return isRecord(params) ? params : {};
+}
+
 export const libraryKeys = {
   all: ["library"] as const,
 
@@ -19,7 +24,7 @@ export const libraryKeys = {
       ...libraryKeys.all,
       "bootstrap",
       normalizeSpaceId(spaceId),
-      (params ?? {}) as Record<string, unknown>,
+      normalizeKeyParams(params),
     ] as const,
   readerBootstrap: (spaceId?: string, itemId?: string, attachmentId?: string) =>
     [
@@ -36,7 +41,7 @@ export const libraryKeys = {
       ...libraryKeys.all,
       "items",
       normalizeSpaceId(spaceId),
-      (params ?? {}) as Record<string, unknown>,
+      normalizeKeyParams(params),
     ] as const,
   counts: (spaceId?: string) =>
     [...libraryKeys.all, "counts", normalizeSpaceId(spaceId)] as const,
@@ -175,7 +180,7 @@ export const libraryKeys = {
       ...libraryKeys.all,
       "search-facets",
       normalizeSpaceId(spaceId),
-      (params ?? {}) as Record<string, unknown>,
+      normalizeKeyParams(params),
     ] as const,
   searchAnchors: (
     spaceId?: string,
@@ -518,7 +523,7 @@ function getActiveBootstrapPromise(
 
 export async function waitForBootstrapCache<T>(
   queryClient: {
-    getQueryData: <D>(key: readonly unknown[]) => D | undefined;
+    getQueryData: (key: readonly unknown[]) => T | undefined;
     getQueryState?: (key: readonly unknown[]) => { dataUpdatedAt?: number } | undefined;
   },
   spaceId: string | undefined,
@@ -545,7 +550,7 @@ export async function waitForBootstrapCache<T>(
     if (updatedBefore > 0 && updatedAfter <= updatedBefore) {
       return undefined;
     }
-    return queryClient.getQueryData<T>(cacheKey);
+    return queryClient.getQueryData(cacheKey);
   }
   return undefined;
 }

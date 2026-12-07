@@ -10,6 +10,11 @@ import type {
   PdfTextMatch,
 } from '@/features/library/subsystems/reader/types/reader.types';
 import { foldDiacritics } from '@/features/library/domain/citations';
+import {
+  getStringField,
+  isRecord,
+  toSafeString,
+} from '@/features/library/domain/type-guards';
 
 const FOLDED_PAGE_TEXT_CACHE = new WeakMap<
   { pageNumber: number; text: string },
@@ -174,24 +179,46 @@ export interface ReaderPreferenceStoragePort {
   setItem(key: string, value: string): void;
 }
 
-export function readReaderPreference<T>(
+export function readReaderPreference(
   key: string,
-  fallback: T,
+  fallback: boolean,
   storage?: ReaderPreferenceStoragePort | null,
-): T {
+): boolean;
+export function readReaderPreference(
+  key: string,
+  fallback: number,
+  storage?: ReaderPreferenceStoragePort | null,
+): number;
+export function readReaderPreference(
+  key: string,
+  fallback: string,
+  storage?: ReaderPreferenceStoragePort | null,
+): string;
+export function readReaderPreference(
+  key: string,
+  fallback: boolean | number | string,
+  storage?: ReaderPreferenceStoragePort | null,
+): boolean | number | string {
   if (!storage) return fallback;
   try {
     const raw = storage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || parsed === undefined) return fallback;
+    if (typeof fallback === 'boolean') return typeof parsed === 'boolean' ? parsed : fallback;
+    if (typeof fallback === 'number') {
+      return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : fallback;
+    }
+    if (typeof fallback === 'string') return typeof parsed === 'string' ? parsed : fallback;
+    return fallback;
   } catch {
     return fallback;
   }
 }
 
-export function writeReaderPreference<T>(
+export function writeReaderPreference(
   key: string,
-  value: T,
+  value: unknown,
   storage?: ReaderPreferenceStoragePort | null,
 ): void {
   if (!storage) return;
@@ -254,8 +281,8 @@ export async function resolvePdfOutlineFromDoc(
         const typeName =
           typeof destType === 'string'
             ? destType
-            : typeof destType === 'object' && destType !== null && 'name' in destType
-              ? String((destType as { name?: unknown }).name ?? '')
+            : isRecord(destType)
+              ? toSafeString(destType.name)
               : '';
 
         let x = 0;
@@ -291,7 +318,7 @@ export async function resolvePdfOutlineFromDoc(
             }
             if (typeof vp.convertToViewportPoint === 'function') {
               const [, vy] = vp.convertToViewportPoint(x, y);
-              if (Number.isFinite(vy)) {
+              if (typeof vy === 'number' && Number.isFinite(vy)) {
                 const yRatio = Math.max(0, Math.min(1, vy / vp.height));
                 return { pageNumber, yRatio };
               }
@@ -316,28 +343,39 @@ export async function resolvePdfOutlineFromDoc(
       }
     };
 
-    const mapNodes = async (
-      nodes: Array<{
-        title?: string;
-        dest?: string | Array<unknown> | null;
-        items?: Array<unknown>;
-      }>,
-    ): Promise<PdfOutlineItem[]> => {
+    type RawOutlineNode = {
+      title?: string;
+      dest?: string | Array<unknown> | null;
+      items?: Array<unknown>;
+    };
+
+    const toRawOutlineNode = (val: unknown): RawOutlineNode | null => {
+      if (!isRecord(val)) return null;
+      const rawDest = val.dest;
+      const dest =
+        typeof rawDest === 'string' || Array.isArray(rawDest) || rawDest === null
+          ? rawDest
+          : undefined;
+      return {
+        title: getStringField(val, 'title'),
+        dest,
+        items: Array.isArray(val.items) ? val.items : undefined,
+      };
+    };
+
+    const mapNodes = async (nodes: RawOutlineNode[]): Promise<PdfOutlineItem[]> => {
       const results = await Promise.all(
         nodes.map(async (node): Promise<PdfOutlineItem | null> => {
           const title = (node.title || '').trim();
           if (!title) return null;
+          const childRawNodes = Array.isArray(node.items)
+            ? node.items
+                .map(toRawOutlineNode)
+                .filter((item): item is RawOutlineNode => item !== null)
+            : [];
           const [resolved, children] = await Promise.all([
             resolveDestination(node.dest),
-            Array.isArray(node.items) && node.items.length > 0
-              ? mapNodes(
-                  node.items as Array<{
-                    title?: string;
-                    dest?: string | Array<unknown> | null;
-                    items?: Array<unknown>;
-                  }>,
-                )
-              : Promise.resolve(undefined),
+            childRawNodes.length > 0 ? mapNodes(childRawNodes) : Promise.resolve(undefined),
           ]);
           return {
             title,

@@ -2,6 +2,8 @@
  * Empirical Benchmarks & W3C Browser Quota Survey Constants for Reader Binary Cache.
  */
 
+import { isRecord } from '@/features/library/domain/type-guards';
+
 export const ARXIV_MEAN_PAPER_BYTES = 3 * 1024 * 1024; // 3 MB empirical mean
 export const MIN_READER_DISK_FLOOR_BYTES = 64 * 1024 * 1024; // 64 MB (~21 papers)
 export const MAX_READER_DISK_CEILING_BYTES = 300 * 1024 * 1024; // 300 MB (~100 papers, Zotero tier)
@@ -69,8 +71,13 @@ export function extractStableUserNamespace(token?: string | null): string {
             ? Buffer.from(padded, 'base64').toString('utf-8')
             : '';
       if (!jsonStr) return null;
-      const payload = JSON.parse(jsonStr) as Record<string, unknown>;
-      const rawUserId = payload.sub ?? payload.userId ?? payload.user_id ?? payload.id;
+      const parsedPayload: unknown = JSON.parse(jsonStr);
+      if (!isRecord(parsedPayload)) return null;
+      const rawUserId =
+        parsedPayload.sub ??
+        parsedPayload.userId ??
+        parsedPayload.user_id ??
+        parsedPayload.id;
       if (
         (typeof rawUserId === 'string' || typeof rawUserId === 'number') &&
         String(rawUserId).trim().length > 0

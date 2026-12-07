@@ -508,6 +508,34 @@ export function getDefaultSortDirection(field?: string | null): 'asc' | 'desc' {
   return ASCENDING_DEFAULT_SORT_FIELDS.has(field) ? 'asc' : 'desc';
 }
 
+export function toLibraryOrderBy(field?: string | null): LibraryOrderBy | undefined {
+  switch (field) {
+    case 'relevance':
+    case 'createdAt':
+    case 'updatedAt':
+    case 'year':
+    case 'title':
+    case 'citationKey':
+    case 'authors':
+    case 'publicationTitle':
+    case 'deletedAt':
+      return field;
+    case 'dateAdded':
+      return 'createdAt';
+    case 'dateModified':
+      return 'updatedAt';
+    case 'creator':
+    case 'firstAuthor':
+      return 'authors';
+    case 'publication':
+      return 'publicationTitle';
+    case 'dateDeleted':
+      return 'deletedAt';
+    default:
+      return undefined;
+  }
+}
+
 export interface LibraryDisplayOptions {
   columns: Record<LibraryColumnKey, boolean>;
   orderBy: LibraryOrderBy;

@@ -20,8 +20,21 @@ export { savedSearchKeys };
 // SAVED SEARCHES QUERY HOOKS
 
 const invalidateSavedSearches = (qc: QueryClient, spaceId?: string) => {
-  qc.invalidateQueries({ queryKey: savedSearchKeys.all(normalizeSpaceId(spaceId)) });
+  void qc.invalidateQueries({ queryKey: savedSearchKeys.all(normalizeSpaceId(spaceId)) });
 };
+
+type WrappedSavedSearchPreviewArgs = {
+  conditions: SavedSearchConditionGroup;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  scopeOptions?: SavedSearchScopeOptions;
+};
+
+function isWrappedSavedSearchPreviewArgs(
+  args: SavedSearchConditionGroup | WrappedSavedSearchPreviewArgs,
+): args is WrappedSavedSearchPreviewArgs {
+  return !Array.isArray(args.conditions);
+}
 
 export function useSavedSearches(
   spaceId?: string,
@@ -77,19 +90,19 @@ export function useSavedSearches(
     },
     onSuccess: ({ targetScope }, variables) => {
       invalidateSavedSearches(queryClient, effectiveSpaceId);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: savedSearchKeys.byId(effectiveSpaceId, variables.id),
       });
       if (targetScope && targetScope !== effectiveSpaceId) {
         invalidateSavedSearches(queryClient, targetScope);
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: savedSearchKeys.byId(targetScope, variables.id),
         });
       }
       const varTargetScope = variables.data.targetScope || variables.data.scope;
       if (varTargetScope && varTargetScope !== effectiveSpaceId && varTargetScope !== targetScope) {
         invalidateSavedSearches(queryClient, varTargetScope);
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: savedSearchKeys.byId(varTargetScope, variables.id),
         });
       }
@@ -118,17 +131,15 @@ export function useSavedSearches(
   });
 
   const previewMutation = useMutation({
-    mutationFn: (args: SavedSearchConditionGroup | { conditions: SavedSearchConditionGroup; sortBy?: string; sortOrder?: 'asc' | 'desc'; scopeOptions?: SavedSearchScopeOptions }) => {
-      const isWrapped = 'conditions' in args && !Array.isArray(args.conditions);
-      if (isWrapped) {
-        const wrapped = args as { conditions: SavedSearchConditionGroup; sortBy?: string; sortOrder?: 'asc' | 'desc'; scopeOptions?: SavedSearchScopeOptions };
-        return SavedSearchesService.preview(effectiveSpaceId, wrapped.conditions, {
-          sortBy: wrapped.sortBy,
-          sortOrder: wrapped.sortOrder,
-          scopeOptions: wrapped.scopeOptions,
+    mutationFn: (args: SavedSearchConditionGroup | WrappedSavedSearchPreviewArgs) => {
+      if (isWrappedSavedSearchPreviewArgs(args)) {
+        return SavedSearchesService.preview(effectiveSpaceId, args.conditions, {
+          sortBy: args.sortBy,
+          sortOrder: args.sortOrder,
+          scopeOptions: args.scopeOptions,
         });
       }
-      return SavedSearchesService.preview(effectiveSpaceId, args as SavedSearchConditionGroup);
+      return SavedSearchesService.preview(effectiveSpaceId, args);
     },
   });
 

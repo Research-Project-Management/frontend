@@ -31,13 +31,11 @@ import {
   useCitationStyles,
   triggerBrowserTextDownload,
 } from "@/features/library/core/coordinator/citation.coordinator";
-import type {
-  Item,
-  CslStyle,
-} from "@/features/library/types/core.types";
+import type { Item } from "@/features/library/types/core.types";
 import {
   generateCitationKey,
   getCleanStyleLabel,
+  getStringField,
   normalizeCitationStyleId,
 } from "@/features/library/core/view-models/library.view-model";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
@@ -143,7 +141,7 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
     normalizedActiveFormat === "bibtex" || normalizedActiveFormat === "ris";
 
   // 2. Backend CSL engine is the single source of truth for formatted output
-  const currentCslStyle = normalizedActiveFormat as CslStyle;
+  const currentCslStyle = normalizedActiveFormat;
 
   const { data: cslData, isLoading } = useCslCitation(
     activeSpaceId,
@@ -289,6 +287,12 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
     toast.success(`Exported ${filename}`, { id: "library-export" });
   }, [citeKey, activeFormat, getContentToCopy]);
 
+  const retractionNoticeHref = safeHttpUrl(
+    getStringField(item?.retractionDetails, "noticeUrl") ||
+      item?.noticeUrl ||
+      (item?.doi ? `https://doi.org/${item.doi}` : undefined),
+  );
+
   return (
     <>
       <div className="flex flex-col gap-2 min-w-0 font-sans select-none">
@@ -307,18 +311,9 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
                 This publication has been flagged as retracted in academic
                 databases. Citing this paper may compromise academic rigor.
               </p>
-              {safeHttpUrl(
-                (item?.retractionDetails?.noticeUrl as string | undefined) ||
-                  item?.noticeUrl ||
-                  (item?.doi ? `https://doi.org/${item.doi}` : undefined),
-              ) && (
+              {retractionNoticeHref && (
                 <a
-                  href={safeHttpUrl(
-                    (item?.retractionDetails?.noticeUrl as
-                      string | undefined) ||
-                      item?.noticeUrl ||
-                      (item?.doi ? `https://doi.org/${item?.doi}` : undefined),
-                  )}
+                  href={retractionNoticeHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-11 font-medium text-destructive hover:underline mt-0.5"
@@ -333,19 +328,19 @@ export default function CiteSection({ item, spaceId }: CiteSectionProps) {
 
         {/* 4 Standard/Active Slots + 1 Fixed "More ▾" Button */}
         <div className="flex items-center gap-1 text-xs w-full overflow-hidden shrink-0 select-none">
-          {barItems.map((item) => (
+          {barItems.map((barItem) => (
             <button
-              key={item.id}
+              key={barItem.id}
               type="button"
-              onClick={() => setActiveFormat(item.id)}
+              onClick={() => setActiveFormat(barItem.id)}
               className={cn(
                 "h-6 px-2 text-xs rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary font-medium shrink-0 transition-colors relative before:absolute before:-inset-2 md:before:hidden",
-                item.isSelected
+                barItem.isSelected
                   ? "bg-muted text-foreground font-semibold"
                   : "text-foreground hover:bg-muted",
               )}
             >
-              {item.label}
+              {barItem.label}
             </button>
           ))}
 

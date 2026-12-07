@@ -1,5 +1,6 @@
 import type { Item } from '@/features/library/types/core.types';
-import { isValidValue, stripLatexMarkup, foldDiacritics } from '@/features/library/domain/metadata/sanitizers';
+import { isValidValue, stripLatexMarkup } from '@/features/library/domain/metadata/sanitizers';
+import { isRecord, toSafeString, isItemProcessing } from '@/features/library/domain/type-guards';
 import {
   getPublicationVenue,
   getItemDisplayTitle,
@@ -67,14 +68,13 @@ function extractSortableAuthor(item: Item): string | null {
       const firstPart = parsed.firstName ? ` ${parsed.firstName}` : '';
       return `${parsed.lastName || parsed.fullName}${firstPart}`.trim();
     }
-    if (typeof first === 'object' && first !== null) {
-      const obj = first as Record<string, unknown>;
-      const last = String(obj.lastName || obj.family || '');
-      const given = String(obj.firstName || obj.given || '');
+    if (isRecord(first)) {
+      const last = toSafeString(first.lastName || first.family || '');
+      const given = toSafeString(first.firstName || first.given || '');
       if (isValidValue(last)) {
         return stripLatexMarkup(isValidValue(given) ? `${last} ${given}`.trim() : last);
       }
-      const rawFull = String(obj.name || obj.fullName || '');
+      const rawFull = toSafeString(first.name || first.fullName || '');
       if (isValidValue(rawFull)) {
         const parsed = parseCreatorName(rawFull);
         if (parsed.isInstitution) return stripLatexMarkup(parsed.fullName || parsed.lastName);
@@ -201,7 +201,7 @@ export function sortLibraryItems(
   if (serverSorted || !column || column === 'relevance') {
     let hasProcessing = false;
     for (let i = 0; i < items.length; i++) {
-      if (items[i]._isProcessing) {
+      if (isItemProcessing(items[i])) {
         hasProcessing = true;
         break;
       }
@@ -213,7 +213,7 @@ export function sortLibraryItems(
   const regular: Item[] = [];
 
   for (const item of items) {
-    if (item._isProcessing) {
+    if (isItemProcessing(item)) {
       processing.push(item);
     } else {
       regular.push(item);

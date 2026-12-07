@@ -2,14 +2,35 @@ import { z } from 'zod';
 import { userSchema, itemSchema, type Provenance } from './items.types';
 import { feedRetentionDaysSchema } from './ingestion.types';
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getPlainRecordField(value: unknown, key: string): Record<string, unknown> | undefined {
+  if (!isPlainRecord(value)) return undefined;
+  const field = value[key];
+  return isPlainRecord(field) ? field : undefined;
+}
+
+function getPlainStringField(value: unknown, key: string): string | undefined {
+  if (!isPlainRecord(value)) return undefined;
+  const field = value[key];
+  return typeof field === 'string' ? field : undefined;
+}
+
+function toPrimitiveString(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  return '';
+}
+
 // Branded ID types
-declare const __brand: unique symbol;
-export type Brand<T, B> = T & { readonly [__brand]: B };
+declare const brandTag: unique symbol;
+export type Brand<T, B> = T & { readonly [brandTag]: B };
 
 export type ItemId = Brand<string, 'ItemId'>;
-type CollectionId = Brand<string, 'CollectionId'>;
-type NoteId = Brand<string, 'NoteId'>;
-type SpaceId = Brand<string, 'SpaceId'>;
 export type UserId = Brand<string, 'UserId'>;
 export type ProjectId = Brand<string, 'ProjectId'>;
 
@@ -375,11 +396,6 @@ export const myPublicationFormSchema = z.object({
 
 export type MyPublicationFormValues = z.infer<typeof myPublicationFormSchema>;
 
-const zoteroApiKeyConnectSchema = z.object({
-  zoteroUserId: z.string().trim().min(1, 'Zotero User ID is required'),
-  apiKey: z.string().trim().min(1, 'Personal API Key is required'),
-});
-
 export const addFeedSchema = z.object({
   url: z
     .string()
@@ -453,36 +469,30 @@ export function applyServerErrorToForm<TFieldName extends string>(
   },
 ): string {
   const { allowedFields, fallbackField, fallbackMessage } = options;
-  const allowedSet = new Set<string>(allowedFields);
+  const findAllowedField = (name: string): TFieldName | undefined =>
+    allowedFields.find((f) => f === name);
   let focused = false;
 
-  if (err && typeof err === 'object') {
-    const payload = (
-      (err as { response?: { data?: Record<string, unknown> }; data?: Record<string, unknown> })
-        .response?.data ??
-      (err as { data?: Record<string, unknown> }).data ??
-      err
-    ) as Record<string, unknown>;
+  if (isPlainRecord(err)) {
+    const responseObj = getPlainRecordField(err, 'response');
+    const responseData = getPlainRecordField(responseObj, 'data');
+    const directData = getPlainRecordField(err, 'data');
+    const payload = responseData ?? directData ?? err;
 
     const fieldErrors = payload.errors ?? payload.fieldErrors;
     if (Array.isArray(fieldErrors)) {
       for (const item of fieldErrors) {
-        if (item && typeof item === 'object') {
-          const prop = String(
-            (item as { field?: unknown; property?: unknown }).field ??
-              (item as { property?: unknown }).property ??
-              '',
-          );
-          const msg = String(
-            (item as { message?: unknown }).message ??
-              Object.values(
-                ((item as { constraints?: Record<string, string> }).constraints || {}),
-              )[0] ??
-              '',
-          ).trim();
-          if (allowedSet.has(prop) && msg) {
+        if (isPlainRecord(item)) {
+          const prop = toPrimitiveString(item.field ?? item.property ?? '');
+          const constraintsRec = getPlainRecordField(item, 'constraints');
+          const firstConstraint = constraintsRec
+            ? Object.values(constraintsRec).find((v): v is string => typeof v === 'string')
+            : undefined;
+          const msg = (getPlainStringField(item, 'message') ?? firstConstraint ?? '').trim();
+          const matchedField = findAllowedField(prop);
+          if (matchedField && msg) {
             setError(
-              prop as TFieldName,
+              matchedField,
               { type: 'server', message: msg },
               { shouldFocus: !focused },
             );
@@ -493,17 +503,18 @@ export function applyServerErrorToForm<TFieldName extends string>(
       if (focused) {
         return extractServerErrorMessage(err, fallbackMessage);
       }
-    } else if (fieldErrors && typeof fieldErrors === 'object') {
-      for (const [key, val] of Object.entries(fieldErrors as Record<string, unknown>)) {
-        if (!allowedSet.has(key)) continue;
+    } else if (isPlainRecord(fieldErrors)) {
+      for (const [key, val] of Object.entries(fieldErrors)) {
+        const matchedField = findAllowedField(key);
+        if (!matchedField) continue;
         const msg = Array.isArray(val)
-          ? String(val[0] ?? '').trim()
+          ? toPrimitiveString(val[0] ?? '').trim()
           : typeof val === 'string'
             ? val.trim()
             : '';
         if (msg) {
           setError(
-            key as TFieldName,
+            matchedField,
             { type: 'server', message: msg },
             { shouldFocus: !focused },
           );

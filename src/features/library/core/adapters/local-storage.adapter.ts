@@ -12,6 +12,7 @@
 
 import { getAuthToken } from '@/shared/lib/api';
 import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
+import { isRecord, getStringField, getNumberField } from '@/features/library/domain/type-guards';
 import {
   type LibrarySchemaRegistrySnapshot,
   updateLibrarySchemaRegistry,
@@ -112,7 +113,7 @@ const SCHEMA_CACHE_KEY = 'flux:library:schema-v42:cache';
 export const SCHEMA_VERSION = 42;
 const SCHEMA_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-let memorySchemaSnapshot: unknown | null | undefined = undefined;
+let memorySchemaSnapshot: unknown = undefined;
 
 /**
  * Synchronizes dynamic item-type schemas into the in-memory domain registry,
@@ -141,7 +142,7 @@ function saveSchemaCache(data: unknown, storage = getActiveStorage()): void {
   );
 }
 
-function loadSchemaCache(storage = getActiveStorage()): unknown | null {
+function loadSchemaCache(storage = getActiveStorage()): unknown {
   if (memorySchemaSnapshot !== undefined && memorySchemaSnapshot !== null) {
     return memorySchemaSnapshot;
   }
@@ -152,21 +153,17 @@ function loadSchemaCache(storage = getActiveStorage()): unknown | null {
       memorySchemaSnapshot = null;
       return null;
     }
-    const parsed = JSON.parse(raw) as {
-      version?: number;
-      timestamp?: number;
-      data?: unknown;
-    } | null;
+    const parsed: unknown = JSON.parse(raw);
+    const timestamp = getNumberField(parsed, 'timestamp');
 
     const isValid =
-      parsed !== null &&
-      typeof parsed === 'object' &&
+      isRecord(parsed) &&
       parsed.version === SCHEMA_VERSION &&
       Boolean(parsed.data) &&
-      typeof parsed.timestamp === 'number' &&
-      Date.now() - parsed.timestamp <= SCHEMA_MAX_AGE_MS;
+      timestamp !== undefined &&
+      Date.now() - timestamp <= SCHEMA_MAX_AGE_MS;
 
-    if (!isValid) {
+    if (!isValid || !isRecord(parsed)) {
       storage.removeItem(SCHEMA_CACHE_KEY);
       memorySchemaSnapshot = null;
       return null;
@@ -261,6 +258,12 @@ export { FEED_READ_IDS_STORAGE_KEY };
  * read two different papers side-by-side without clobbering each other's active tab,
  * falling back to `localStorage` when opening a fresh tab.
  */
+function isStoredReaderTabCandidate(t: unknown): t is ReaderTab {
+  if (!isRecord(t)) return false;
+  const id = getStringField(t, 'id');
+  return Boolean(id && id !== 'library');
+}
+
 export function loadReaderStorageState(
   storage = getActiveStorage(),
   sessionStorage = getActiveSessionStorage(),
@@ -283,19 +286,10 @@ export function loadReaderStorageState(
       sessionActive = null;
     }
     const rawActive = sessionActive || storage.getItem(activeTabKey);
-    const parsed = raw ? JSON.parse(raw) : null;
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (Array.isArray(parsed) && parsed.length > 0) {
       const filtered = parsed
-        .filter(
-          (t: unknown): t is ReaderTab =>
-            Boolean(
-              t &&
-                typeof t === 'object' &&
-                'id' in t &&
-                (t as { id: unknown }).id &&
-                (t as { id: unknown }).id !== 'library',
-            ),
-        )
+        .filter(isStoredReaderTabCandidate)
         .map(normalizeReaderTab);
       const rawTabs: ReaderTab[] = [DEFAULT_READER_TABS[0], ...filtered];
       const activeTabId =
@@ -333,23 +327,13 @@ function mergeReaderTabsWithStorage(
   const removedSet = new Set(options?.removedIds ?? []);
   try {
     const raw = storage.getItem(resolveUserScopedStorageKey(READER_TABS_STORAGE_KEY));
-    const parsed = raw ? JSON.parse(raw) : null;
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return localTabs;
     }
 
     const persistedTabs = parsed
-      .filter(
-        (t: unknown): t is ReaderTab =>
-          Boolean(
-            t &&
-              typeof t === 'object' &&
-              'id' in t &&
-              typeof (t as { id: unknown }).id === 'string' &&
-              (t as { id: string }).id !== 'library' &&
-              !removedSet.has((t as { id: string }).id),
-          ),
-      )
+      .filter((t: unknown): t is ReaderTab => isStoredReaderTabCandidate(t) && !removedSet.has(t.id))
       .map(normalizeReaderTab);
 
     const localById = new Map<string, ReaderTab>();

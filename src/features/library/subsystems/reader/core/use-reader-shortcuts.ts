@@ -54,15 +54,15 @@ export function useReaderTabPresentation({
 
   useEffect(() => {
     if (activeTabId && typeof activeTabZoom === 'number') setZoom(activeTabZoom);
-  }, [effectiveTabId, activeTabId, activeTabZoom, setZoom]);
+  }, [activeTabId, activeTabZoom, setZoom]);
 
   const prevTabIdRef = useRef(effectiveTabId);
 
   useEffect(() => {
-    if (!effectiveTabId || effectiveTabId === 'library' || visiblePage < 1) return;
+    if (!effectiveTabId || effectiveTabId === 'library' || visiblePage < 1) return undefined;
     if (prevTabIdRef.current !== effectiveTabId) {
       prevTabIdRef.current = effectiveTabId;
-      return;
+      return undefined;
     }
     const timeout = setTimeout(() => {
       updateTabState(effectiveTabId, { currentPage: visiblePage });
@@ -173,7 +173,7 @@ export function useReaderKeyboardShortcuts({
 }: UseReaderKeyboardShortcutsOptions): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof HTMLElement ? e.target : null;
       const isEditable =
         target &&
         (target.tagName === 'INPUT' ||

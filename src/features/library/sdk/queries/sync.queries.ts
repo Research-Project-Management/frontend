@@ -24,6 +24,16 @@ import {
   removeItemsFromScopeCaches,
   resolveCachedItemFromScope,
 } from './cache-patcher.queries';
+import {
+  asRecord,
+  getErrorCode,
+  getErrorMessage,
+  getErrorStatus,
+  getNumberField,
+  getStringField,
+  isRecord,
+  toSafeString,
+} from '@/features/library/domain/type-guards';
 
 function hasSyncVersionAdvanced(currentSeq: string, nextVersion: string): boolean {
   if (!nextVersion || nextVersion === currentSeq || nextVersion === '0') {
@@ -84,12 +94,12 @@ const handleSavedSearchChange = (_change: DeltaChangeRecord, ctx: DeltaSyncBatch
 };
 
 const handleAnnotationChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext) => {
-  const attachmentId = String(
-    (change.raw.data as Record<string, unknown> | null)?.attachmentId ??
-      change.rawData.attachmentId ??
-      change.raw.attachmentId ??
-      '',
-  );
+  const nestedData = asRecord(change.raw.data);
+  const attachmentId =
+    getStringField(nestedData, 'attachmentId') ??
+    getStringField(change.rawData, 'attachmentId') ??
+    getStringField(change.raw, 'attachmentId') ??
+    '';
   if (attachmentId) {
     ctx.annotationAttachmentIdsToInvalidate.add(attachmentId);
   } else {
@@ -98,7 +108,7 @@ const handleAnnotationChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchCo
 };
 
 const handleAttachmentChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext) => {
-  const parentItemId = String(change.rawData.itemId ?? change.raw.itemId ?? '');
+  const parentItemId = toSafeString(change.rawData.itemId ?? change.raw.itemId, '');
   if (parentItemId) {
     ctx.attachmentItemIdsToInvalidate.add(parentItemId);
   } else {
@@ -107,7 +117,7 @@ const handleAttachmentChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchCo
 };
 
 const handleRelationChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext) => {
-  const parentItemId = String(change.rawData.itemId ?? change.raw.itemId ?? '');
+  const parentItemId = toSafeString(change.rawData.itemId ?? change.raw.itemId, '');
   if (parentItemId) {
     ctx.relationItemIdsToInvalidate.add(parentItemId);
   } else {
@@ -116,7 +126,7 @@ const handleRelationChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchCont
 };
 
 const handleNoteChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext) => {
-  const parentItemId = String(change.rawData.itemId ?? change.raw.itemId ?? '');
+  const parentItemId = toSafeString(change.rawData.itemId ?? change.raw.itemId, '');
   if (parentItemId) {
     ctx.noteItemIdsToInvalidate.add(parentItemId);
   } else {
@@ -124,14 +134,24 @@ const handleNoteChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext)
   }
 };
 
+function normalizeSyncReadStatus(raw?: string): Item['readStatus'] | undefined {
+  if (!raw) return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (lower === 'unread' || lower === 'reading' || lower === 'completed' || lower === 'read') {
+    return lower;
+  }
+  return undefined;
+}
+
 const handleStateChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext) => {
-  const rawEntityId = String(change.itemId || '');
-  const stateItemId = String(
-    change.rawData.itemId ??
-      change.raw.itemId ??
-      (rawEntityId.includes(':') ? rawEntityId.split(':').pop() : rawEntityId) ??
-      '',
-  );
+  const rawEntityId = change.itemId || '';
+  const fallbackStateId = rawEntityId.includes(':')
+    ? rawEntityId.split(':').pop()
+    : rawEntityId;
+  const stateItemId =
+    toSafeString(change.rawData.itemId ?? change.raw.itemId, '') ||
+    fallbackStateId ||
+    '';
   if (!stateItemId) return;
 
   if (ctx.queryClient.isMutating() > 0) {
@@ -164,10 +184,7 @@ const handleStateChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext
       ? change.rawData.lastOpenedAt
       : undefined;
 
-  const normalizedStatus =
-    typeof readStatusRaw === 'string'
-      ? (readStatusRaw.trim().toLowerCase() as Item['readStatus'])
-      : undefined;
+  const normalizedStatus = normalizeSyncReadStatus(readStatusRaw);
 
   const patch: Partial<Item> = {
     id: stateItemId,
@@ -257,7 +274,7 @@ const handleItemChange = (change: DeltaChangeRecord, ctx: DeltaSyncBatchContext)
     ...(existingCached && !hasExplicitNotes ? { notes: existingCached.notes } : {}),
   };
   if (shouldPreserveExistingUserState && existingCached) {
-    preserveCachedUserReadingState(patch as Record<string, unknown>, existingCached, mapped);
+    preserveCachedUserReadingState(patch, existingCached, mapped);
   }
   preserveMappedItemFlags(mapped, patch);
   if (shouldPreserveExistingUserState || !rawHasExplicitState) {
@@ -306,6 +323,10 @@ interface DeltaSyncCursorRefs {
   lastSyncSeqRef: MutableRefObject<string | null>;
 }
 
+function isDeltaSyncCursorRefs(val: unknown): val is DeltaSyncCursorRefs {
+  return isRecord(val) && isRecord(val.lastScopeRef) && isRecord(val.lastSyncSeqRef);
+}
+
 async function executeLibraryDeltaSync(
   queryClient: QueryClient,
   effectiveSpaceId: string,
@@ -322,7 +343,7 @@ async function executeLibraryDeltaSync(
           spaceId?: string;
         }>(libraryKeys.syncVersion(effectiveSpaceId));
         return cachedSync?.version && cachedSync.version !== '0'
-          ? String(cachedSync.version)
+          ? cachedSync.version
           : null;
       };
 
@@ -353,7 +374,7 @@ async function executeLibraryDeltaSync(
       }
 
       const versionRes = await SyncService.getVersion(effectiveSpaceId);
-      const remoteVersion = String(versionRes?.version ?? '0');
+      const remoteVersion = versionRes?.version ?? '0';
 
       if (lastSyncSeqRef.current === null) {
         const postBootstrapVersion = readCachedSyncVersion();
@@ -433,26 +454,19 @@ async function executeLibraryDeltaSync(
           changes?: Array<Record<string, unknown>>;
         };
         try {
-          changesRes = (await SyncService.getChanges(effectiveSpaceId, {
+          changesRes = await SyncService.getChanges(effectiveSpaceId, {
             since: currentSince,
             limit: 100,
-          })) as {
-            since?: string;
-            nextCursor?: string | null;
-            nextSince?: string | null;
-            count?: number;
-            compacted?: boolean;
-            hasMore?: boolean;
-            fullSyncRequired?: boolean;
-            changes?: Array<Record<string, unknown>>;
-          };
+          });
         } catch (err: unknown) {
-          const errObj = err as { status?: number; response?: { status?: number }; code?: string; message?: string } | null;
+          const nestedResp = isRecord(err) ? asRecord(err.response) : null;
+          const errStatus = getErrorStatus(err) ?? getNumberField(nestedResp, 'status');
+          const errCode = getErrorCode(err);
+          const errMessage = getErrorMessage(err);
           const is410 =
-            errObj?.status === 410 ||
-            errObj?.response?.status === 410 ||
-            errObj?.code === 'SYNC_RESET_REQUIRED' ||
-            String(errObj?.message || '').includes('SYNC_RESET_REQUIRED');
+            errStatus === 410 ||
+            errCode === 'SYNC_RESET_REQUIRED' ||
+            errMessage.includes('SYNC_RESET_REQUIRED');
           if (is410) {
             lastSyncSeqRef.current = remoteVersion;
             await invalidateFullSyncScopeCaches();
@@ -499,20 +513,18 @@ async function executeLibraryDeltaSync(
 
         for (const change of changes) {
           if (!change || typeof change !== 'object') continue;
-          const entityType = String(
-            change.entityType ?? change.type ?? 'Item',
+          const entityType = toSafeString(
+            change.entityType ?? change.type,
+            'Item',
           ).toLowerCase();
-          const action = String(
-            change.action ?? change.operation ?? 'UPDATE',
+          const action = toSafeString(
+            change.action ?? change.operation,
+            'UPDATE',
           ).toUpperCase();
-          const rawData =
-            change.data && typeof change.data === 'object'
-              ? (change.data as Record<string, unknown>)
-              : change.item && typeof change.item === 'object'
-                ? (change.item as Record<string, unknown>)
-                : change;
-          const itemId = String(
-            change.entityId ?? change.itemId ?? rawData.id ?? change.id ?? '',
+          const rawData = asRecord(change.data) ?? asRecord(change.item) ?? change;
+          const itemId = toSafeString(
+            change.entityId ?? change.itemId ?? rawData.id ?? change.id,
+            '',
           );
 
           const handler = DELTA_ENTITY_HANDLERS[entityType];
@@ -541,10 +553,11 @@ async function executeLibraryDeltaSync(
         }
 
         const lastChangeSeq = changes[changes.length - 1]?.seq;
+        const seqStr = toSafeString(lastChangeSeq, '');
         const nextCursor =
           changesRes?.nextCursor ||
           changesRes?.nextSince ||
-          (lastChangeSeq !== undefined ? String(lastChangeSeq) : null);
+          (seqStr ? seqStr : null);
 
         hasMore = Boolean(changesRes?.hasMore && nextCursor && nextCursor !== currentSince);
         if (hasMore && nextCursor) {
@@ -737,11 +750,11 @@ export function useLibraryDeltaSync(
     refetchInterval: resolvedRefetchInterval,
     staleTime: 10_000,
     meta: { syncRefs: { lastScopeRef, lastSyncSeqRef } satisfies DeltaSyncCursorRefs },
-    queryFn: ({ client, meta }) =>
-      executeLibraryDeltaSync(
-        client,
-        effectiveSpaceId,
-        meta!.syncRefs as DeltaSyncCursorRefs,
-      ),
+    queryFn: ({ client, meta }) => {
+      const syncRefs: DeltaSyncCursorRefs = isDeltaSyncCursorRefs(meta?.syncRefs)
+        ? meta.syncRefs
+        : { lastScopeRef: { current: effectiveSpaceId }, lastSyncSeqRef: { current: null } };
+      return executeLibraryDeltaSync(client, effectiveSpaceId, syncRefs);
+    },
   });
 }

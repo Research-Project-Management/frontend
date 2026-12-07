@@ -242,7 +242,7 @@ export function useLibraryBatchCoordinator({
 
   // Keyboard Shortcuts (Escape to clear)
   useEffect(() => {
-    if (!enableKeydownListener || selectedCount === 0) return;
+    if (!enableKeydownListener || selectedCount === 0) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (isInputOrModalFocused(e.target)) return;
@@ -250,7 +250,9 @@ export function useLibraryBatchCoordinator({
       clearSelection();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [enableKeydownListener, selectedCount, clearSelection]);
 
   // Range Select (Shift + Click support)
@@ -510,7 +512,7 @@ export function useLibraryBatchCoordinator({
 
   // Action: Copy Multi Citation
   const copyMultiCite = useCallback(
-    (style: CslStyle | 'latex' = 'apa') =>
+    (style: CslStyle = 'apa') =>
       executeCopyMultiCite(selectedItems, effectiveSpaceId, style, retractedSelected.length),
     [selectedItems, effectiveSpaceId, retractedSelected.length],
   );

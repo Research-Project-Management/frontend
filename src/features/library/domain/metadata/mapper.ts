@@ -2,6 +2,7 @@ import type { Item } from '@/features/library/types/core.types';
 import { ALL_SCHEMA_FIELD_KEYS } from '@/features/library/domain/metadata/item-type-mappings';
 import { normalizeCanonicalItemType, registerSchemaRegistryUpdateListener } from '@/features/library/domain/metadata/item-type-registry';
 import { normalizeAuthors } from '../creators';
+import { isRecord, asRecord, getStringField, getBooleanField, toSafeString, toStringArray } from '../type-guards';
 import { isValidValue, stripLatexMarkup, cleanFilenameToTitle } from './sanitizers';
 import { getItemDisplayTitle, getItemDisplayDate } from './extra';
 
@@ -81,12 +82,11 @@ const IDENTIFIER_UPPER_ALIAS_MAP: Readonly<Record<string, readonly string[]>> = 
 function hydrateIdentifiersFromRelationalArray(rec: Record<string, unknown>, ef: Record<string, unknown>): void {
   const identifiers = Array.isArray(rec.identifiers) ? rec.identifiers : [];
   for (const rawIdent of identifiers) {
-    if (!rawIdent || typeof rawIdent !== 'object') continue;
-    const ident = rawIdent as { type?: unknown; identifierType?: unknown; value?: unknown };
-    const rawType = typeof ident.type === 'string' ? ident.type : typeof ident.identifierType === 'string' ? ident.identifierType : '';
+    if (!isRecord(rawIdent)) continue;
+    const rawType = typeof rawIdent.type === 'string' ? rawIdent.type : typeof rawIdent.identifierType === 'string' ? rawIdent.identifierType : '';
     const targetKey = RELATIONAL_IDENTIFIER_KEY_MAP[rawType.trim().toLowerCase().replace(/[\s_-]+/g, '')];
     if (!targetKey) continue;
-    const rawValue = typeof ident.value === 'string' ? ident.value.trim() : '';
+    const rawValue = typeof rawIdent.value === 'string' ? rawIdent.value.trim() : '';
     if (!isValidValue(rawValue)) continue;
 
     const aliases = IDENTIFIER_UPPER_ALIAS_MAP[targetKey] ?? [];
@@ -108,14 +108,8 @@ function mergeRawItemPartials(rec: Record<string, unknown>): {
   mapped: Record<string, unknown>;
   ef: Record<string, unknown>;
 } {
-  const rawMetadata =
-    rec.metadata && typeof rec.metadata === 'object' && !Array.isArray(rec.metadata)
-      ? (rec.metadata as Record<string, unknown>)
-      : {};
-  const rawExtraFields =
-    rec.extraFields && typeof rec.extraFields === 'object' && !Array.isArray(rec.extraFields)
-      ? (rec.extraFields as Record<string, unknown>)
-      : {};
+  const rawMetadata = asRecord(rec.metadata) ?? {};
+  const rawExtraFields = asRecord(rec.extraFields) ?? {};
 
   const clearedOrTombstonedKeys = new Set<string>();
   for (const k of Object.keys(rec)) {
@@ -164,22 +158,23 @@ function mergeRawItemPartials(rec: Record<string, unknown>): {
 export function hasExplicitUserStateInPayload(
   raw?: Partial<Item> | Record<string, unknown> | null,
 ): boolean {
-  if (!raw || typeof raw !== 'object') return false;
-  const rec = raw as Record<string, unknown>;
-  if ('_hasExplicitUserState' in rec && typeof rec._hasExplicitUserState === 'boolean') {
-    return rec._hasExplicitUserState;
+  const rawVal: unknown = raw;
+  if (!isRecord(rawVal)) return false;
+  const explicitFlag = getBooleanField(rawVal, '_hasExplicitUserState');
+  if (explicitFlag !== undefined) {
+    return explicitFlag;
   }
   return (
-    Array.isArray(rec.states) ||
-    Array.isArray(rec.userStates) ||
-    rec.isStarred !== undefined ||
-    rec.isRead !== undefined ||
-    rec.readStatus !== undefined ||
-    rec.rating !== undefined ||
-    rec.currentPage !== undefined ||
-    rec.lastReadPage !== undefined ||
-    rec.scrollPosition !== undefined ||
-    rec.lastOpenedAt !== undefined
+    Array.isArray(rawVal.states) ||
+    Array.isArray(rawVal.userStates) ||
+    rawVal.isStarred !== undefined ||
+    rawVal.isRead !== undefined ||
+    rawVal.readStatus !== undefined ||
+    rawVal.rating !== undefined ||
+    rawVal.currentPage !== undefined ||
+    rawVal.lastReadPage !== undefined ||
+    rawVal.scrollPosition !== undefined ||
+    rawVal.lastOpenedAt !== undefined
   );
 }
 
@@ -193,9 +188,9 @@ export function getAssignedCollectionIds(item: Partial<Item> | null | undefined)
   }
   if (Array.isArray(item.collections)) {
     for (const c of item.collections) {
-      if (c && typeof c === 'object') {
-        const cid = (c as { collectionId?: string; id?: string }).collectionId || (c as { id?: string }).id;
-        if (typeof cid === 'string' && cid.trim()) ids.add(cid.trim());
+      if (isRecord(c)) {
+        const cid = getStringField(c, 'collectionId') || getStringField(c, 'id');
+        if (cid && cid.trim()) ids.add(cid.trim());
       }
     }
   }
@@ -291,13 +286,10 @@ function projectContainerAndVenueTitles(
       ]);
       const effectiveVal = isValidValue(pubTitle) ? pubTitle : mapped.publicationTitle;
       if (isValidValue(effectiveVal)) {
-        const cleanVal = stripLatexMarkup(String(effectiveVal).trim());
+        const cleanVal = stripLatexMarkup(toSafeString(effectiveVal).trim());
         mapped[venueField] = cleanVal;
         ef[venueField] = cleanVal;
-        const currentEfObj =
-          mapped.extraFields && typeof mapped.extraFields === 'object'
-            ? (mapped.extraFields as Record<string, unknown>)
-            : {};
+        const currentEfObj = asRecord(mapped.extraFields) ?? {};
         mapped.extraFields = { ...currentEfObj, [venueField]: cleanVal };
       }
     }
@@ -318,26 +310,19 @@ function projectCanonicalBaseFields(
       (!Array.isArray(rec.contributors) || rec.contributors.length === 0 || ef.creators === null)) ||
     ef.creators === null;
 
+  const toCreatorLikes = (val: unknown): Array<Record<string, unknown>> | undefined => {
+    if (!Array.isArray(val)) return undefined;
+    return val.filter(isRecord);
+  };
+
   const normalizedAuthors = hasExplicitEmptyCreators
     ? []
     : normalizeAuthors(
-        rec.authors as unknown[],
-        (Array.isArray(rec.creators) && rec.creators.length > 0 ? rec.creators : ef.creators) as Array<{
-          firstName?: string;
-          lastName?: string;
-          name?: string;
-          fullName?: string;
-          creatorType?: string;
-        }>,
-        (Array.isArray(rec.creators) && rec.creators.length === 0 && Array.isArray(rec.authors) && rec.authors.length === 0
+        rec.authors,
+        toCreatorLikes(Array.isArray(rec.creators) && rec.creators.length > 0 ? rec.creators : ef.creators),
+        Array.isArray(rec.creators) && rec.creators.length === 0 && Array.isArray(rec.authors) && rec.authors.length === 0
           ? undefined
-          : rec.contributors) as Array<{
-          firstName?: string;
-          lastName?: string;
-          name?: string;
-          fullName?: string;
-          creatorType?: string;
-        }>,
+          : toCreatorLikes(rec.contributors),
       );
   if (hasExplicitEmptyCreators) {
     mapped.authors = [];
@@ -347,14 +332,16 @@ function projectCanonicalBaseFields(
     mapped.authors = normalizedAuthors;
   }
 
-  const rawCreators = hasExplicitEmptyCreators
+  const rawCreators: unknown = hasExplicitEmptyCreators
     ? []
-    : ((Array.isArray(rec.creators) && rec.creators.length > 0 ? rec.creators : ef.creators || rec.contributors) as unknown);
+    : Array.isArray(rec.creators) && rec.creators.length > 0
+      ? rec.creators
+      : ef.creators || rec.contributors;
   if (Array.isArray(rawCreators)) {
-    mapped.creators = rawCreators.map((c, idx) => {
-      if (!c || typeof c !== 'object') return c;
-      const cr = c as Record<string, unknown>;
-      const nested = cr.contributor && typeof cr.contributor === 'object' ? (cr.contributor as Record<string, unknown>) : undefined;
+    mapped.creators = rawCreators.map((c: unknown, idx) => {
+      if (!isRecord(c)) return c;
+      const cr = c;
+      const nested = asRecord(cr.contributor);
       const firstName =
         typeof cr.firstName === 'string' ? cr.firstName :
         typeof nested?.firstName === 'string' ? nested.firstName :
@@ -387,7 +374,7 @@ function projectCanonicalBaseFields(
   for (const [targetKey, sourceKeys] of CANONICAL_SCALAR_PROJECTIONS) {
     if (!isValidValue(mapped[targetKey])) {
       const val = pickFirstValidField(rec, ef, sourceKeys);
-      if (isValidValue(val)) mapped[targetKey] = String(val).trim();
+      if (isValidValue(val)) mapped[targetKey] = toSafeString(val).trim();
     }
   }
 
@@ -411,8 +398,9 @@ function projectCanonicalBaseFields(
   }
   if (resolvedSubtype) {
     mapped.type = resolvedSubtype;
-    if (mapped.extraFields && typeof mapped.extraFields === 'object') {
-      (mapped.extraFields as Record<string, unknown>).type = resolvedSubtype;
+    const efRecord = asRecord(mapped.extraFields);
+    if (efRecord) {
+      efRecord.type = resolvedSubtype;
     }
   } else if (
     typeof mapped.type === 'string' &&
@@ -434,14 +422,14 @@ function projectCanonicalBaseFields(
   }
 
   const hasAuthoritativeTags = Array.isArray(rec.tags) || Array.isArray(rec.itemTags);
-  const rawTagCandidates = hasAuthoritativeTags
+  const rawTagCandidates: unknown[] = hasAuthoritativeTags
     ? [
         ...(Array.isArray(rec.itemTags) ? rec.itemTags : []),
         ...(Array.isArray(rec.tags) ? rec.tags : []),
       ]
     : [
-        ...(Array.isArray(ef.tags) ? (ef.tags as unknown[]) : []),
-        ...(Array.isArray(ef.keywords) ? (ef.keywords as unknown[]) : []),
+        ...(Array.isArray(ef.tags) ? ef.tags : []),
+        ...(Array.isArray(ef.keywords) ? ef.keywords : []),
       ];
 
   if (hasAuthoritativeTags || rawTagCandidates.length > 0) {
@@ -473,30 +461,21 @@ function projectCanonicalBaseFields(
 
       if (typeof entry === 'string') {
         tagName = entry.trim();
-      } else if (entry && typeof entry === 'object') {
-        const obj = entry as {
-          id?: unknown;
-          tagId?: unknown;
-          name?: unknown;
-          type?: unknown;
-          color?: unknown;
-          shortcut?: unknown;
-          tag?: unknown;
-        };
-        if (typeof obj.id === 'string') itemTagId = obj.id;
-        if (typeof obj.tagId === 'string') tagId = obj.tagId;
-        const innerTag = obj.tag && typeof obj.tag === 'object' ? (obj.tag as Record<string, unknown>) : null;
-        if (typeof obj.name === 'string') tagName = obj.name.trim();
-        else if (typeof obj.tag === 'string') tagName = obj.tag.trim();
+      } else if (isRecord(entry)) {
+        if (typeof entry.id === 'string') itemTagId = entry.id;
+        if (typeof entry.tagId === 'string') tagId = entry.tagId;
+        const innerTag = asRecord(entry.tag);
+        if (typeof entry.name === 'string') tagName = entry.name.trim();
+        else if (typeof entry.tag === 'string') tagName = entry.tag.trim();
         else if (innerTag && typeof innerTag.name === 'string') tagName = innerTag.name.trim();
 
-        const rawType = obj.type ?? innerTag?.type;
+        const rawType = entry.type ?? innerTag?.type;
         if (rawType === 'automatic' || rawType === 1 || rawType === '1') {
           tagType = 'automatic';
         }
-        const rawColor = obj.color ?? innerTag?.color;
+        const rawColor = entry.color ?? innerTag?.color;
         if (typeof rawColor === 'string' && rawColor.trim()) tagColor = rawColor.trim();
-        const rawShortcut = obj.shortcut ?? innerTag?.shortcut;
+        const rawShortcut = entry.shortcut ?? innerTag?.shortcut;
         if (typeof rawShortcut === 'number') tagShortcut = rawShortcut;
         if (!tagId && innerTag && typeof innerTag.id === 'string') tagId = innerTag.id;
       }
@@ -529,8 +508,8 @@ function projectCanonicalBaseFields(
     mapped.labels = cleanTags;
     mapped.keywords = cleanTags;
     mapped.itemTags = structuredItemTags;
-    if (mapped.extraFields && typeof mapped.extraFields === 'object') {
-      const nextEf = mapped.extraFields as Record<string, unknown>;
+    const nextEf = asRecord(mapped.extraFields);
+    if (nextEf) {
       nextEf.tags = cleanTags;
       nextEf.labels = cleanTags;
       nextEf.keywords = cleanTags;
@@ -540,19 +519,18 @@ function projectCanonicalBaseFields(
   if (!Array.isArray(mapped.collectionIds) || mapped.collectionIds.length === 0) {
     const derivedCollectionIds = new Set<string>();
     if (typeof rec.collectionId === 'string' && rec.collectionId.trim()) derivedCollectionIds.add(rec.collectionId.trim());
-    const rawCols = Array.isArray(mapped.collections) ? mapped.collections : Array.isArray(rec.collections) ? rec.collections : [];
+    const rawCols: unknown[] = Array.isArray(mapped.collections) ? mapped.collections : Array.isArray(rec.collections) ? rec.collections : [];
     for (const c of rawCols) {
-      if (c && typeof c === 'object') {
-        const obj = c as { id?: unknown; collectionId?: unknown };
-        const cid = obj.collectionId ?? obj.id;
+      if (isRecord(c)) {
+        const cid = c.collectionId ?? c.id;
         if (typeof cid === 'string' && cid.trim()) derivedCollectionIds.add(cid.trim());
       }
     }
     if (Array.isArray(rec.collectionItems)) {
       for (const ci of rec.collectionItems) {
-        if (ci && typeof ci === 'object') {
-          const obj = ci as { collectionId?: unknown; collection?: { id?: unknown } };
-          const cid = obj.collectionId ?? obj.collection?.id;
+        if (isRecord(ci)) {
+          const innerCol = asRecord(ci.collection);
+          const cid = ci.collectionId ?? innerCol?.id;
           if (typeof cid === 'string' && cid.trim()) derivedCollectionIds.add(cid.trim());
         }
       }
@@ -560,24 +538,18 @@ function projectCanonicalBaseFields(
     if (derivedCollectionIds.size > 0) mapped.collectionIds = Array.from(derivedCollectionIds);
   }
 
-  const retractionDetails =
-    rec.retractionDetails && typeof rec.retractionDetails === 'object' && !Array.isArray(rec.retractionDetails)
-      ? (rec.retractionDetails as Record<string, unknown>)
-      : ef.retractionDetails && typeof ef.retractionDetails === 'object' && !Array.isArray(ef.retractionDetails)
-        ? (ef.retractionDetails as Record<string, unknown>)
-        : undefined;
+  const retractionDetails = asRecord(rec.retractionDetails) ?? asRecord(ef.retractionDetails) ?? undefined;
   const resolvedNoticeUrl =
-    (retractionDetails?.noticeUrl as string | undefined) ||
-    (rec.noticeUrl as string | undefined) ||
-    (ef.noticeUrl as string | undefined);
-  if (typeof resolvedNoticeUrl === 'string' && resolvedNoticeUrl.trim()) mapped.noticeUrl = resolvedNoticeUrl.trim();
+    getStringField(retractionDetails, 'noticeUrl') ||
+    getStringField(rec, 'noticeUrl') ||
+    getStringField(ef, 'noticeUrl');
+  if (resolvedNoticeUrl && resolvedNoticeUrl.trim()) mapped.noticeUrl = resolvedNoticeUrl.trim();
   if (mapped.notesCount === undefined && typeof rec.noteCount === 'number') mapped.notesCount = rec.noteCount;
 
-  const resolvedIsMyPublication = Boolean(
+  const resolvedIsMyPublication =
     rec.isMyPublication === true || rec.isInMyPublications === true || rec.inPublications === true ||
     ef.isMyPublication === true || ef.isInMyPublications === true || ef.inPublications === true ||
-    mapped.isMyPublication === true || mapped.isInMyPublications === true || mapped.inPublications === true,
-  );
+    mapped.isMyPublication === true || mapped.isInMyPublications === true || mapped.inPublications === true;
   mapped.isMyPublication = resolvedIsMyPublication;
   mapped.isInMyPublications = resolvedIsMyPublication;
 
@@ -585,7 +557,7 @@ function projectCanonicalBaseFields(
 
   if (!isValidValue(rec.publisher)) {
     const rawPublisher = pickFirstValidField(rec, ef, PUBLISHER_CANDIDATE_KEYS);
-    if (isValidValue(rawPublisher)) mapped.publisher = stripLatexMarkup(String(rawPublisher).trim());
+    if (isValidValue(rawPublisher)) mapped.publisher = stripLatexMarkup(toSafeString(rawPublisher).trim());
   }
 
   if (!isValidValue(rec.year)) {
@@ -597,7 +569,7 @@ function projectCanonicalBaseFields(
   if (!isValidValue(rec.publicationDate) || !isValidValue(rec.date)) {
     const rawDateStr = pickFirstValidField(rec, ef, DATE_CANDIDATE_KEYS);
     if (isValidValue(rawDateStr)) {
-      const cleanDate = String(rawDateStr).trim();
+      const cleanDate = toSafeString(rawDateStr).trim();
       if (!isValidValue(rec.publicationDate)) mapped.publicationDate = cleanDate;
       if (!isValidValue(rec.date)) mapped.date = cleanDate;
     }
@@ -605,37 +577,29 @@ function projectCanonicalBaseFields(
 
   if (!isValidValue(rec.place) && !isValidValue(ef.place)) {
     const fallbackPlace = pickFirstValidField(rec, ef, PLACE_CANDIDATE_KEYS);
-    if (isValidValue(fallbackPlace)) mapped.place = String(fallbackPlace).trim();
+    if (isValidValue(fallbackPlace)) mapped.place = toSafeString(fallbackPlace).trim();
   }
 }
 
 export function mapBackendItem(
   raw?: Partial<Item> | Record<string, unknown> | null,
 ): Item {
-  if (!raw || typeof raw !== 'object') return { ...EMPTY_BACKEND_ITEM_DEFAULTS };
+  if (!isRecord(raw)) return { ...EMPTY_BACKEND_ITEM_DEFAULTS };
 
-  const rec = { ...(raw as Record<string, unknown>) };
+  const rec: Record<string, unknown> = { ...raw };
   const hasExplicitUserState = hasExplicitUserStateInPayload(rec);
   const rawStates = Array.isArray(rec.states) ? rec.states : Array.isArray(rec.userStates) ? rec.userStates : undefined;
-  const firstState =
-    rawStates && rawStates.length > 0 && rawStates[0] && typeof rawStates[0] === 'object'
-      ? (rawStates[0] as Record<string, unknown>)
-      : undefined;
+  const firstState = rawStates && rawStates.length > 0 ? asRecord(rawStates[0]) ?? undefined : undefined;
 
   const { mapped, ef } = mergeRawItemPartials(rec);
   hydrateIdentifiersFromRelationalArray(rec, ef);
   if (Object.keys(ef).length > 0) {
     mapped.extraFields = {
-      ...(mapped.extraFields && typeof mapped.extraFields === 'object' ? (mapped.extraFields as Record<string, unknown>) : {}),
+      ...(asRecord(mapped.extraFields) ?? {}),
       ...ef,
     };
   }
-  const rawReadingState =
-    rec.readingState && typeof rec.readingState === 'object'
-      ? (rec.readingState as Record<string, unknown>)
-      : rec.state && typeof rec.state === 'object'
-        ? (rec.state as Record<string, unknown>)
-        : undefined;
+  const rawReadingState = asRecord(rec.readingState) ?? asRecord(rec.state) ?? undefined;
   const stateSource = firstState ?? rawReadingState;
   if (stateSource) {
     if (mapped.isStarred === undefined && typeof stateSource.isStarred === 'boolean') mapped.isStarred = stateSource.isStarred;
@@ -672,30 +636,32 @@ export function mapBackendItem(
 
   projectCanonicalBaseFields(mapped, rec, ef);
 
-  const normalizedCollections = Array.isArray(mapped.collections)
-    ? (mapped.collections as Array<{ id?: string; collectionId?: string }>)
-    : [];
   const normalizedCollectionIds =
     Array.isArray(mapped.collectionIds) && mapped.collectionIds.length > 0
-      ? (mapped.collectionIds as string[])
-      : normalizedCollections.map((c) => c?.collectionId || c?.id).filter((id): id is string => Boolean(id));
+      ? toStringArray(mapped.collectionIds)
+      : Array.isArray(mapped.collections)
+        ? mapped.collections
+            .map((c: unknown) => getStringField(c, 'collectionId') || getStringField(c, 'id'))
+            .filter((id): id is string => Boolean(id))
+        : [];
 
-  const retractionDetails =
-    (mapped.retractionDetails as Record<string, unknown> | undefined) ??
-    (rec.retractionDetails as Record<string, unknown> | undefined);
+  const retractionDetails = asRecord(mapped.retractionDetails) ?? asRecord(rec.retractionDetails) ?? undefined;
   const noticeUrl =
-    (retractionDetails?.noticeUrl as string | undefined) ||
-    (rec.noticeUrl as string | undefined) ||
-    (mapped.noticeUrl as string | undefined);
+    getStringField(retractionDetails, 'noticeUrl') ||
+    getStringField(rec, 'noticeUrl') ||
+    getStringField(mapped, 'noticeUrl');
 
-  const result: Item = {
-    ...EMPTY_BACKEND_ITEM_DEFAULTS,
-    ...(mapped as Partial<Item>),
-    collectionIds: normalizedCollectionIds,
-    ...(noticeUrl ? { noticeUrl } : {}),
-    createdAt: typeof mapped.createdAt === 'string' && mapped.createdAt.trim() ? mapped.createdAt : EMPTY_BACKEND_ITEM_DEFAULTS.createdAt,
-    updatedAt: typeof mapped.updatedAt === 'string' && mapped.updatedAt.trim() ? mapped.updatedAt : EMPTY_BACKEND_ITEM_DEFAULTS.updatedAt,
-  };
+  const result: Item = Object.assign(
+    {},
+    EMPTY_BACKEND_ITEM_DEFAULTS,
+    mapped,
+    {
+      collectionIds: normalizedCollectionIds,
+      ...(noticeUrl ? { noticeUrl } : {}),
+      createdAt: typeof mapped.createdAt === 'string' && mapped.createdAt.trim() ? mapped.createdAt : EMPTY_BACKEND_ITEM_DEFAULTS.createdAt,
+      updatedAt: typeof mapped.updatedAt === 'string' && mapped.updatedAt.trim() ? mapped.updatedAt : EMPTY_BACKEND_ITEM_DEFAULTS.updatedAt,
+    },
+  );
 
   setMappedItemMeta(result, { isFullBackendItem: true, hasExplicitUserState });
   return result;
@@ -708,8 +674,10 @@ interface MappedItemMeta {
 
 const MAPPED_ITEM_META = new WeakMap<object, MappedItemMeta>();
 
-export function setMappedItemMeta<T extends object>(target: T | null | undefined, meta: MappedItemMeta): T {
-  if (!target || typeof target !== 'object') return target as unknown as T;
+export function setMappedItemMeta<T extends object>(target: T, meta: MappedItemMeta): T;
+export function setMappedItemMeta<T extends object>(target: T | null | undefined, meta: MappedItemMeta): T | null | undefined;
+export function setMappedItemMeta<T extends object>(target: T | null | undefined, meta: MappedItemMeta): T | null | undefined {
+  if (!target || typeof target !== 'object') return target;
   const current = MAPPED_ITEM_META.get(target) || {};
   MAPPED_ITEM_META.set(target, {
     ...current,
@@ -717,24 +685,23 @@ export function setMappedItemMeta<T extends object>(target: T | null | undefined
     ...(meta.hasExplicitUserState !== undefined ? { hasExplicitUserState: meta.hasExplicitUserState } : {}),
   });
   if (meta.isFullBackendItem !== undefined) {
-    Object.defineProperty(target, '_isFullBackendItem', { value: Boolean(meta.isFullBackendItem), enumerable: false, configurable: true, writable: true });
+    Object.defineProperty(target, '_isFullBackendItem', { value: meta.isFullBackendItem, enumerable: false, configurable: true, writable: true });
   }
   if (meta.hasExplicitUserState !== undefined) {
-    Object.defineProperty(target, '_hasExplicitUserState', { value: Boolean(meta.hasExplicitUserState), enumerable: false, configurable: true, writable: true });
+    Object.defineProperty(target, '_hasExplicitUserState', { value: meta.hasExplicitUserState, enumerable: false, configurable: true, writable: true });
   }
   return target;
 }
 
 export function getMappedItemMeta(source: unknown): MappedItemMeta | undefined {
-  if (!source || typeof source !== 'object') return undefined;
+  if (!isRecord(source)) return undefined;
   const fromMap = MAPPED_ITEM_META.get(source);
-  const srcRec = source as Record<string, unknown>;
-  const hasFullProp = '_isFullBackendItem' in srcRec;
-  const hasExplicitProp = '_hasExplicitUserState' in srcRec;
-  if (!fromMap && !hasFullProp && !hasExplicitProp) return undefined;
+  const fullProp = getBooleanField(source, '_isFullBackendItem');
+  const explicitProp = getBooleanField(source, '_hasExplicitUserState');
+  if (!fromMap && fullProp === undefined && explicitProp === undefined) return undefined;
   return {
-    isFullBackendItem: hasFullProp ? Boolean(srcRec._isFullBackendItem) : fromMap?.isFullBackendItem,
-    hasExplicitUserState: hasExplicitProp ? Boolean(srcRec._hasExplicitUserState) : fromMap?.hasExplicitUserState,
+    isFullBackendItem: fullProp ?? fromMap?.isFullBackendItem,
+    hasExplicitUserState: explicitProp ?? fromMap?.hasExplicitUserState,
   };
 }
 

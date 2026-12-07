@@ -208,11 +208,22 @@ export function EpubAndSnapshotViewer({
   }, [url, mode, spaceId, loadDocumentBlob]);
 
   // Sync external targetPage navigation (from ReaderToolbar or ReaderSidebar)
+  const targetNavKey =
+    targetPage && targetPage.pageNumber >= 1
+      ? `${targetPage.pageNumber}:${targetPage.timestamp}:${chapters.length}:${mode}`
+      : null;
+  const [prevTargetNavKey, setPrevTargetNavKey] = useState<string | null>(targetNavKey);
+  if (prevTargetNavKey !== targetNavKey) {
+    setPrevTargetNavKey(targetNavKey);
+    if (targetPage && targetPage.pageNumber >= 1 && mode === 'epub' && chapters.length > 0) {
+      const nextIdx = Math.max(0, Math.min(chapters.length - 1, targetPage.pageNumber - 1));
+      setCurrentChapterIndex(nextIdx);
+    }
+  }
   useEffect(() => {
     if (!targetPage || targetPage.pageNumber < 1) return;
     if (mode === 'epub' && chapters.length > 0) {
       const nextIdx = Math.max(0, Math.min(chapters.length - 1, targetPage.pageNumber - 1));
-      setCurrentChapterIndex(nextIdx);
       onPageChangeRef.current?.(nextIdx + 1, chapters.length);
       onVisiblePageChangeRef.current?.(nextIdx + 1);
     } else if (mode === 'snapshot') {
@@ -241,7 +252,7 @@ export function EpubAndSnapshotViewer({
   }, [syncSelectionFromDom]);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return undefined;
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const handleSelectionChange = () => {
       if (debounceTimer) clearTimeout(debounceTimer);
@@ -258,9 +269,9 @@ export function EpubAndSnapshotViewer({
 
   const handleViewportClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
-      const anchorEl = target.closest('a') as HTMLAnchorElement | null;
+      const anchorEl = target.closest('a');
       if (anchorEl) {
         const epubHref = anchorEl.getAttribute('data-epub-href');
         const rawHref = anchorEl.getAttribute('href') || '';
@@ -284,7 +295,7 @@ export function EpubAndSnapshotViewer({
           return;
         }
       }
-      const markEl = target.closest('mark[data-annotation-id]') as HTMLElement | null;
+      const markEl = target.closest<HTMLElement>('mark[data-annotation-id]');
       if (!markEl) {
         setActiveHighlightTooltip(null);
         return;

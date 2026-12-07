@@ -8,7 +8,6 @@ import { Button } from '@/shared/components/ui/button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/select';
 import { useCollectionsQuery } from '@/features/library/core/coordinator/collection.coordinator';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
-import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import type { Collection } from '@/features/library/types/core.types';
@@ -57,7 +56,7 @@ export function UploadFilesModal({
   onSuccess,
 }: UploadFilesModalProps) {
   const { queryClient } = useLibraryCacheSynchronizer(spaceId);
-  const routeParams = useParams() as { collectionId?: string };
+  const routeParams = useParams<{ collectionId?: string }>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const startBatchUpload = useProcessModalStore((s) => s.startBatchUpload);
@@ -68,21 +67,22 @@ export function UploadFilesModal({
   const { name: activeSpaceName } = useActiveLibrarySpace();
   const rootLibraryName = activeSpaceName;
 
-  const [selectedCollectionId, setSelectedCollectionId] = useState<string>(() => {
-    return defaultCollectionId || routeParams?.collectionId || '';
-  });
+  const defaultActiveId = defaultCollectionId || routeParams?.collectionId || '';
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [userCollectionOverride, setUserCollectionOverride] = useState<string | null>(null);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    setUserCollectionOverride(null);
+  }
+  const selectedCollectionId =
+    userCollectionOverride !== null
+      ? userCollectionOverride === '' || collections.some((c: Collection) => c.id === userCollectionOverride)
+        ? userCollectionOverride
+        : ''
+      : defaultActiveId && collections.some((c: Collection) => c.id === defaultActiveId)
+        ? defaultActiveId
+        : '';
   const [isDragging, setIsDragging] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      const activeId = defaultCollectionId || routeParams?.collectionId;
-      if (activeId && collections.some((c: Collection) => c.id === activeId)) {
-        setSelectedCollectionId(activeId);
-      } else {
-        setSelectedCollectionId('');
-      }
-    }
-  }, [open, defaultCollectionId, routeParams?.collectionId, collections]);
 
   const handleUploadFiles = useCallback(
     (files: FileList | File[]) => {
@@ -124,7 +124,7 @@ export function UploadFilesModal({
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+    if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
       setIsDragging(false);
     }
   };
@@ -177,7 +177,7 @@ export function UploadFilesModal({
             </span>
             <Select
               value={selectedCollectionId || 'root'}
-              onValueChange={(val) => setSelectedCollectionId(val === 'root' ? '' : val)}
+              onValueChange={(val) => setUserCollectionOverride(val === 'root' ? '' : val)}
             >
               <SelectTrigger
                 aria-label="Collection"

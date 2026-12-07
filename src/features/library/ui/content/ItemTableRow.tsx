@@ -30,7 +30,12 @@ import {
   ItemRowActions,
 } from './ItemRowActions';
 import type { Item, Collection } from '@/features/library/types/core.types';
-import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
+import {
+  cleanText,
+  formatAuthors,
+  getItemProcessingError,
+  getItemProcessingStatus,
+} from '@/features/library/core/view-models/library.view-model';
 import {
   getItemDisplayTitle,
   getItemDisplayDate,
@@ -42,7 +47,7 @@ interface ItemTableRowProps {
   item: Item;
   index: number;
   spaceId?: string;
-  columns: Record<string, boolean>;
+  columns: Partial<Record<string, boolean>>;
   isTrash?: boolean;
   collections?: Collection[];
   canEdit?: boolean;
@@ -142,11 +147,11 @@ export const ItemTableRow = React.memo(function ItemTableRow({
     return def?.label || item.itemType;
   }, [item.itemType]);
 
-  const isStarred = Boolean(item.isStarred);
+  const isStarred = item.isStarred;
 
   const isProcessing = !isPersistedLibraryItem(item);
-  const processingStatus = item._processingStatus;
-  const processingError = item._processingError;
+  const processingStatus = getItemProcessingStatus(item);
+  const processingError = getItemProcessingError(item);
 
   const isRetracted = isItemRetracted(item);
   const hasAttachment = Boolean(
@@ -158,10 +163,9 @@ export const ItemTableRow = React.memo(function ItemTableRow({
   const attachmentCount =
     item.attachmentCount ||
     (Array.isArray(item.attachments) ? item.attachments.length : 1);
-  const hasNotes = Boolean(
+  const hasNotes =
     (item.noteCount ?? 0) > 0 ||
-    (Array.isArray(item.notes) && item.notes.length > 0)
-  );
+    (Array.isArray(item.notes) && item.notes.length > 0);
   const noteCount =
     item.noteCount ||
     (Array.isArray(item.notes) ? item.notes.length : 1);
@@ -234,7 +238,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
             if (onOpenItem) {
               onOpenItem(item.id);
             } else {
-              openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId ? String(item.projectId) : spaceId }));
+              openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId || spaceId }));
             }
           } else {
             toast.info('Restore this reference to open in reader', {
@@ -357,7 +361,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                           if (onOpenItem) {
                             onOpenItem(item.id);
                           } else {
-                            openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId ? String(item.projectId) : spaceId }));
+                            openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId || spaceId }));
                           }
                         }}
                         className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer shrink-0 outline-none"

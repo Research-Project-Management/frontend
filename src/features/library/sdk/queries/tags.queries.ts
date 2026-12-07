@@ -9,7 +9,6 @@ import {
   normalizeSpaceId,
   waitForBootstrapCache,
 } from '@/features/library/sdk/query-keys';
-import { invalidateLibraryCatalogDependencies } from './cache-patcher.queries';
 
 export { tagKeys };
 
@@ -46,7 +45,7 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
       shortcut?: number | null;
     }) => TagsService.create(effectiveSpaceId, name, color, type, shortcut),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
       toast.success('Tag created', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {
@@ -66,8 +65,8 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
       data: { name?: string; color?: string; type?: string; shortcut?: number | null };
     }) => TagsService.update(effectiveSpaceId, tagId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success('Tag updated', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {
@@ -81,8 +80,8 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
   const deleteMutation = useMutation({
     mutationFn: (tagId: string) => TagsService.delete(effectiveSpaceId, tagId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success('Tag deleted', { id: 'tag-mutation' });
     },
     onError: (err: Error) => {
@@ -96,8 +95,8 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
   const deleteAutomaticMutation = useMutation({
     mutationFn: () => TagsService.deleteAutomatic(effectiveSpaceId),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success(`Removed ${data?.count ?? 0} automatic tag(s)`, {
         id: 'tag-mutation',
       });
@@ -114,8 +113,8 @@ export function useTags(spaceId?: string, options?: { enabled?: boolean }) {
     mutationFn: ({ tagId, parts }: { tagId: string; parts: string[] }) =>
       TagsService.split(effectiveSpaceId, tagId, parts),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: tagKeys.list(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       toast.success(`Split into ${data?.count ?? 2} tags`, {
         id: 'tag-mutation',
       });

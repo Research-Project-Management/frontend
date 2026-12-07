@@ -1,8 +1,8 @@
 'use client';
 
-import { useId, useState, useMemo, useEffect, useCallback } from 'react';
+import { useId, useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { Library, ChevronRight, FolderPlus, SlidersHorizontal, Download } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -44,12 +44,15 @@ import {
   createTrashCommand,
 } from '@/features/library/core/manager/command.manager';
 import { useLibraryPermissions } from '@/features/library/core/coordinator/navigation.coordinator';
-import { useLibraryProjectContext } from '@/features/library/core/adapters/project-context.adapter';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
-
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
 
-import { buildCollectionTree, filterCollections } from '@/features/library/core/view-models/library.view-model';
+import {
+  buildCollectionTree,
+  filterCollections,
+  isRecord,
+  toStringArray,
+} from '@/features/library/core/view-models/library.view-model';
 import { usePanelResize } from '@/shared/hooks/use-panel-resize';
 import {
   MEDIA_QUERY_TABLET,
@@ -59,19 +62,19 @@ import {
 import { CollectionTree } from '@/features/library/ui/primitives/CollectionTree';
 import { SidebarHeader, SidebarSystemNav, SidebarResizer } from './SidebarSystemNav';
 import { FeedsListSection } from '@/features/library/subsystems/feeds/ui/FeedsListSection';
-import { ProjectLibrariesSection, resolveProjectRole, type ProjectLike } from './ProjectLibrariesSection';
+
+const emptySubscribe = () => () => {};
 
 /**
  * LibrarySidebar Zone
  * Manages the collapsible, resizable left navigation pane (collections, tags, scopes).
  */
 export function LibrarySidebar() {
-  const { collectionId: activeId } = useParams() as {
+  const { collectionId: activeId } = useParams<{
     collectionId?: string;
-  };
+  }>();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const id = useId();
 
   const activeSpace = useSpaceStore((s) => s.activeSpace);
@@ -81,9 +84,10 @@ export function LibrarySidebar() {
   const setSidebarWidth = useLibraryUIStore((s) => s.setSidebarWidth);
   const toggleSidebar = useLibraryUIStore((s) => s.toggleSidebar);
   const openModal = useLibraryUIStore((s) => s.openModal);
-  const isInProjectContext = activeSpace.type === 'project' && Boolean(activeSpace.spaceId);
-  const projectId = isInProjectContext ? activeSpace.spaceId! : '';
-  const effectiveSpaceId = isInProjectContext ? activeSpace.spaceId! : 'user';
+  const rawSpaceId = activeSpace.spaceId;
+  const isInProjectContext = activeSpace.type === 'project' && Boolean(rawSpaceId);
+  const projectId = isInProjectContext && rawSpaceId ? rawSpaceId : '';
+  const effectiveSpaceId = isInProjectContext && rawSpaceId ? rawSpaceId : 'user';
   const moveMutation = useMoveCollectionItemsMutation(effectiveSpaceId);
   const assignMutation = useAssignCollectionItemsMutation(effectiveSpaceId);
   const detachMutation = useBatchDetachItemsMutation(effectiveSpaceId);
@@ -106,7 +110,7 @@ export function LibrarySidebar() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
+      return undefined;
     }
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       setSidebarOpen(false);
@@ -131,7 +135,6 @@ export function LibrarySidebar() {
   const currentSavedSearchId = searchParams.get('savedSearchId');
   const currentFeedId = searchParams.get('feedId');
 
-  const isUserScope = !isInProjectContext;
   const isLibraryActive = pathname === basePath && !currentFilter && !activeId;
 
   const { canManageCollections } = useLibraryPermissions();
@@ -224,33 +227,33 @@ export function LibrarySidebar() {
     });
   };
 
-  const handleDeleteSavedSearch = async (id: string) => {
-    const inUser = userSavedSearches.some((s) => s.id === id);
+  const handleDeleteSavedSearch = async (savedSearchId: string) => {
+    const inUser = userSavedSearches.some((s) => s.id === savedSearchId);
     if (inUser) {
-      await deleteUserSavedSearch(id);
+      await deleteUserSavedSearch(savedSearchId);
     } else {
-      await deleteProjectSavedSearch(id);
+      await deleteProjectSavedSearch(savedSearchId);
     }
   };
 
-  const handleStartRenameSavedSearch = (id: string, name: string) => {
-    setRenamingSavedSearchId(id);
+  const handleStartRenameSavedSearch = (savedSearchId: string, name: string) => {
+    setRenamingSavedSearchId(savedSearchId);
     setRenameSavedSearchValue(name);
   };
 
-  const handleSubmitRenameSavedSearch = async (id: string) => {
-    if (id !== '__cancel__') {
+  const handleSubmitRenameSavedSearch = async (savedSearchId: string) => {
+    if (savedSearchId !== '__cancel__') {
       const trimmed = renameSavedSearchValue.trim();
       if (trimmed) {
-        const inUser = userSavedSearches.some((s) => s.id === id);
+        const inUser = userSavedSearches.some((s) => s.id === savedSearchId);
         if (inUser) {
           await updateUserSavedSearch({
-            id,
+            id: savedSearchId,
             data: { name: trimmed },
           });
         } else {
           await updateProjectSavedSearch({
-            id,
+            id: savedSearchId,
             data: { name: trimmed },
           });
         }
@@ -408,7 +411,11 @@ export function LibrarySidebar() {
     activeCollectionId: activeId,
   });
 
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const isTablet = useIsTablet();
   const [isRootDragOver, setIsRootDragOver] = useState(false);
 
@@ -434,8 +441,12 @@ export function LibrarySidebar() {
     try {
       const raw = e.dataTransfer.getData('application/json') || e.dataTransfer.getData('text/plain');
       if (raw) {
-        const parsed = JSON.parse(raw) as string[] | { ids?: string[] };
-        const ids = Array.isArray(parsed) ? parsed : (parsed?.ids || []);
+        const parsed: unknown = JSON.parse(raw);
+        const ids = Array.isArray(parsed)
+          ? toStringArray(parsed)
+          : isRecord(parsed) && Array.isArray(parsed.ids)
+            ? toStringArray(parsed.ids)
+            : [];
         if (ids.length > 0) {
           void handleBatchMoveItems(ids, null);
         }
@@ -444,10 +455,6 @@ export function LibrarySidebar() {
       // Ignore parse error
     }
   }, [handleBatchMoveItems]);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const handleMobileLinkClick = () => {
     if (

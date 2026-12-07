@@ -1,30 +1,23 @@
 import { create } from 'zustand';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import {
-  loadFeedReadEntryIdsFromStorage,
-  saveFeedReadEntryIdsToStorage,
-  FEED_READ_IDS_STORAGE_KEY,
+  loadFeedReadEntryIdsFromStorage, saveFeedReadEntryIdsToStorage, FEED_READ_IDS_STORAGE_KEY,
 } from '@/features/library/core/adapters/local-storage.adapter';
-import type {
-  SavedFeedSubscription,
-  FeedReadFilterType,
-  FeedRetentionDays,
-} from '@/features/library/types/ingestion.types';
+import type { SavedFeedSubscription, FeedReadFilterType, FeedRetentionDays } from '@/features/library/types/ingestion.types';
+import { mapServerFeedSubscriptions, type ParsedFeedEntry } from '@/features/library/subsystems/feeds/domain/feed-parser';
+import { asRecord, getStringField, isRecord } from '@/features/library/domain/type-guards';
 import {
-  mapServerFeedSubscriptions,
-  type ParsedFeedEntry,
-} from '@/features/library/subsystems/feeds/domain/feed-parser';
-import {
-  getActiveFeedsGateway,
-  invokeGatewaySafely,
-  isFeedEntryInLibrary,
-  normalizeStoreSpaceId,
-  notifySubscribeFailure,
-  registerFeedsGateway,
-  shouldRollbackOptimisticReadUpdate,
+  getActiveFeedsGateway, invokeGatewaySafely, isFeedEntryInLibrary, normalizeStoreSpaceId,
+  notifySubscribeFailure, registerFeedsGateway, shouldRollbackOptimisticReadUpdate,
 } from './feeds-gateway.port';
 
 export { isFeedEntryInLibrary, mapServerFeedSubscriptions, registerFeedsGateway };
+
+type FeedSubscribeOptions = {
+  cleanupReadAfter?: FeedRetentionDays;
+  cleanupUnreadAfter?: FeedRetentionDays;
+  spaceId?: string;
+};
 
 interface FeedsStore {
   activeSpaceId: string;
@@ -50,26 +43,8 @@ interface FeedsStore {
   setCurrentFeedEntries: (entries: ParsedFeedEntry[]) => void;
   setReadFilter: (filter: FeedReadFilterType) => void;
   triggerRefresh: () => void;
-  addFeed: (
-    name: string,
-    url: string,
-    retentionDays?: FeedRetentionDays,
-    options?: {
-      cleanupReadAfter?: FeedRetentionDays;
-      cleanupUnreadAfter?: FeedRetentionDays;
-      spaceId?: string;
-    },
-  ) => SavedFeedSubscription;
-  subscribeFeedAsync: (
-    name: string,
-    url: string,
-    retentionDays?: FeedRetentionDays,
-    options?: {
-      cleanupReadAfter?: FeedRetentionDays;
-      cleanupUnreadAfter?: FeedRetentionDays;
-      spaceId?: string;
-    },
-  ) => Promise<SavedFeedSubscription>;
+  addFeed: (name: string, url: string, retentionDays?: FeedRetentionDays, options?: FeedSubscribeOptions) => SavedFeedSubscription;
+  subscribeFeedAsync: (name: string, url: string, retentionDays?: FeedRetentionDays, options?: FeedSubscribeOptions) => Promise<SavedFeedSubscription>;
   updateFeed: (
     id: string,
     updates: Partial<Omit<SavedFeedSubscription, 'id'>>,
@@ -172,7 +147,28 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     }
     if (res?.data && Array.isArray(res.data)) {
       const mapped = mapServerFeedSubscriptions(
-        res.data as Parameters<typeof mapServerFeedSubscriptions>[0],
+        res.data
+          .filter(isRecord)
+          .map((item) => {
+            const feedRec = asRecord(item.feed);
+            return {
+              id: getStringField(item, 'id') ?? '',
+              feedId: getStringField(item, 'feedId'),
+              customTitle: getStringField(item, 'customTitle') ?? null,
+              cleanupReadAfter:
+                typeof item.cleanupReadAfter === 'number' ? item.cleanupReadAfter : null,
+              cleanupUnreadAfter:
+                typeof item.cleanupUnreadAfter === 'number' ? item.cleanupUnreadAfter : null,
+              feed: feedRec
+                ? {
+                    title: getStringField(feedRec, 'title') ?? null,
+                    url: getStringField(feedRec, 'url') ?? null,
+                    lastFetchedAt: getStringField(feedRec, 'lastFetchedAt') ?? null,
+                  }
+                : null,
+            };
+          })
+          .filter((item) => Boolean(item.id || item.feedId)),
       );
       set((state) => ({
         feeds: mapped,
@@ -232,8 +228,8 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     const trimmedUrl = url.trim();
     const trimmedName =
       name.trim() || trimmedUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42);
-    const unreadDays = (options?.cleanupUnreadAfter ?? retentionDays ?? 30) as FeedRetentionDays;
-    const readDays = (options?.cleanupReadAfter ?? 7) as FeedRetentionDays;
+    const unreadDays: FeedRetentionDays = options?.cleanupUnreadAfter ?? retentionDays ?? 30;
+    const readDays: FeedRetentionDays = options?.cleanupReadAfter ?? 7;
 
     const res = await getActiveFeedsGateway().subscribe(
       {
@@ -246,23 +242,22 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
       scope,
     );
 
-    const subscription =
-      (res?.data as {
-        feedId?: string;
-        id?: string;
-        feed?: { id?: string; url?: string; title?: string };
-        customTitle?: string;
-      }) || {};
+    const subscription = asRecord(res?.data);
+    const subscriptionFeed = asRecord(subscription?.feed);
     const serverId =
-      subscription.id ||
-      subscription.feedId ||
-      subscription.feed?.id ||
+      getStringField(subscription, 'id') ||
+      getStringField(subscription, 'feedId') ||
+      getStringField(subscriptionFeed, 'id') ||
       `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     const createdFeed: SavedFeedSubscription = {
       id: serverId,
-      name: subscription.customTitle || trimmedName || subscription.feed?.title || 'Academic Feed',
-      url: subscription.feed?.url || trimmedUrl,
+      name:
+        getStringField(subscription, 'customTitle') ||
+        trimmedName ||
+        getStringField(subscriptionFeed, 'title') ||
+        'Academic Feed',
+      url: getStringField(subscriptionFeed, 'url') || trimmedUrl,
       retentionDays: unreadDays,
       cleanupReadAfter: readDays,
       cleanupUnreadAfter: unreadDays,
@@ -286,8 +281,8 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     const trimmedUrl = url.trim();
     const trimmedName =
       name.trim() || trimmedUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42);
-    const unreadDays = (options?.cleanupUnreadAfter ?? retentionDays ?? 30) as FeedRetentionDays;
-    const readDays = (options?.cleanupReadAfter ?? 7) as FeedRetentionDays;
+    const unreadDays: FeedRetentionDays = options?.cleanupUnreadAfter ?? retentionDays ?? 30;
+    const readDays: FeedRetentionDays = options?.cleanupReadAfter ?? 7;
     const localId = `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const createdFeed: SavedFeedSubscription = {
       id: localId,
@@ -323,18 +318,18 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     if (req) {
       req
         .then((res) => {
-          const subscription =
-            (res?.data as {
-              feedId?: string;
-              id?: string;
-              feed?: { id?: string; url?: string };
-            }) || {};
-          const serverId = subscription.id || subscription.feedId || subscription.feed?.id;
+          const subscription = asRecord(res?.data);
+          const subscriptionFeed = asRecord(subscription?.feed);
+          const serverId =
+            getStringField(subscription, 'id') ||
+            getStringField(subscription, 'feedId') ||
+            getStringField(subscriptionFeed, 'id');
+          const feedUrl = getStringField(subscriptionFeed, 'url');
           if (serverId && serverId !== localId) {
             set((state) => {
               const nextFeeds = state.feeds.map((f) =>
                 f.id === localId
-                  ? { ...f, id: serverId, url: subscription.feed?.url || f.url }
+                  ? { ...f, id: serverId, url: feedUrl || f.url }
                   : f,
               );
               return {
@@ -529,8 +524,10 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
       return;
     }
     const res = await invokeGatewaySafely(() => getActiveFeedsGateway().getItems(feedId, undefined, scope));
-    const items = (res?.data as Array<{ id?: string; guid?: string; url?: string }>) || [];
-    const itemIds = items.map((it) => it.id || it.guid || it.url).filter(Boolean) as string[];
+    const rawItems = Array.isArray(res?.data) ? res.data : [];
+    const itemIds = rawItems
+      .map((it) => getStringField(it, 'id') || getStringField(it, 'guid') || getStringField(it, 'url'))
+      .filter((id): id is string => Boolean(id));
     if (itemIds.length > 0) {
       const next = new Set(get().readEntryIds);
       for (const id of itemIds) next.add(id);

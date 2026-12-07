@@ -14,7 +14,7 @@ import { normalizeCitationStyleId } from '@/features/library/domain/citations';
 export const CitationService = {
   formatCitation: (spaceId: string | undefined, itemId: string, style: CslStyle = 'apa-7th', index = 1) => {
     const resolvedStyle = normalizeCitationStyleId(style);
-    const pQuery = isProjectSpace(spaceId) ? `&spaceId=${encodeURIComponent(spaceId!)}` : '';
+    const pQuery = isProjectSpace(spaceId) ? `&spaceId=${encodeURIComponent(spaceId)}` : '';
     return libraryClient.get<FormattedCitation>(
       `${getCitationUrl(spaceId, 'items')}/${encodeURIComponent(itemId)}/citation?style=${encodeURIComponent(resolvedStyle)}&index=${index}${pQuery}`,
     );
@@ -38,7 +38,7 @@ export const CitationService = {
   },
 
   getStyles: (spaceId?: string) => {
-    const pQuery = isProjectSpace(spaceId) ? `?spaceId=${encodeURIComponent(spaceId!)}` : '';
+    const pQuery = isProjectSpace(spaceId) ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
     return libraryClient.get<import('@/features/library/types/core.types').StyleSummary[]>(
       `${getCitationUrl(spaceId, 'styles')}${pQuery}`,
     );
@@ -77,7 +77,7 @@ export const ExportsService = {
     attachmentId?: string,
   ): Promise<{ filename: string; mimeType: string }> => {
     const params = new URLSearchParams();
-    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId!);
+    if (isProjectSpace(spaceId)) params.set('spaceId', spaceId);
     if (attachmentId) params.set('attachmentId', attachmentId);
     const qs = params.toString() ? `?${params.toString()}` : '';
     const endpoint = `${getExportsUrl(spaceId)}/items/${encodeURIComponent(itemId)}/annotated-pdf${qs}`;

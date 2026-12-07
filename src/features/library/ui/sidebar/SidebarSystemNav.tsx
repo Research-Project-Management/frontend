@@ -327,7 +327,7 @@ interface SidebarSystemNavProps {
   currentFilter: string | null;
   isUserScope?: boolean;
   navId: string;
-  savedSearches?: SavedSearch[] | Array<{ id: string; name: string }>;
+  savedSearches?: SavedSearch[];
   currentSavedSearchId?: string | null;
   currentFeedId?: string | null;
   stats?: SystemNavStats;
@@ -384,7 +384,7 @@ export function SidebarSystemNav({
   };
 
   const trashContextMenu =
-    onEmptyTrash && canEmptyTrash !== false ? (
+    onEmptyTrash && canEmptyTrash ? (
       <ContextMenuContent
         collisionPadding={12}
         className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
@@ -414,7 +414,7 @@ export function SidebarSystemNav({
       {children}
 
       <SavedSearchListSection
-        savedSearches={savedSearches as SavedSearch[] | undefined}
+        savedSearches={savedSearches}
         basePath={basePath}
         navId={navId}
         currentFilter={currentFilter}

@@ -14,12 +14,14 @@ import {
   sniffPdfEdgeIdentifier,
 } from '@/features/library/domain/identifiers';
 import type { ProcessModalStoreApi } from '@/features/library/types/ingestion.types';
+import { asRecord, getStringField, isRecord } from '@/features/library/domain/type-guards';
 import {
   BatchFlowManager,
   computeAdaptiveUploadConcurrency,
+  type BatchTask,
 } from './batch-flow.manager';
 
-export { BatchFlowManager, computeAdaptiveUploadConcurrency };
+export { BatchFlowManager, computeAdaptiveUploadConcurrency, type BatchTask };
 
 export type BibliographyTextFormat = 'bibtex' | 'ris' | 'csl_json' | 'endnote_xml' | 'mods' | 'zotero_rdf' | 'medline' | 'csv';
 
@@ -102,22 +104,15 @@ async function ingestTextContent(
     collectionId: ctx.effectiveCollection,
   });
 
-  const resRecord = res as {
-    data?: {
-      runId?: string;
-      itemId?: string;
-      item?: { title?: string; id?: string };
-    };
-    runId?: string;
-    itemId?: string;
-    item?: { title?: string; id?: string };
-  } | null;
-
-  const bibRunId = resRecord?.data?.runId || resRecord?.runId;
-  const itemPayload = resRecord?.data?.item || resRecord?.item;
-  let extractedTitle = itemPayload?.title || file.name;
+  const resRec = asRecord(res);
+  const dataRec = asRecord(resRec?.data);
+  const itemRec = asRecord(dataRec?.item) ?? asRecord(resRec?.item);
+  const bibRunId = getStringField(dataRec, 'runId') || getStringField(resRec, 'runId');
+  let extractedTitle = getStringField(itemRec, 'title') || file.name;
   let resolvedItemId =
-    itemPayload?.id || resRecord?.data?.itemId || resRecord?.itemId;
+    getStringField(itemRec, 'id') ||
+    getStringField(dataRec, 'itemId') ||
+    getStringField(resRec, 'itemId');
 
   if (bibRunId) {
     const pollOutcome = await pollIngestionRunCompletion(ctx.spaceId, bibRunId, {
@@ -200,7 +195,7 @@ export async function bundleLightweightTextFiles(
     if (!bucket || bucket.entries.length === 0) return;
     activeBuckets.delete(key);
     if (bucket.entries.length === 1) {
-      passthroughEntries.push(bucket.entries[0]!);
+      passthroughEntries.push(bucket.entries[0]);
       return;
     }
     const mergedContent =
@@ -258,18 +253,16 @@ export async function bundleLightweightTextFiles(
     let csvHeader: string | undefined;
 
     if (format === 'csl_json') {
-      let parsed: Record<string, unknown> | Array<Record<string, unknown>> | null = null;
+      let parsed: unknown = null;
       try {
-        parsed = JSON.parse(rawText) as Record<string, unknown> | Array<Record<string, unknown>>;
+        parsed = JSON.parse(rawText);
       } catch (_err) {
         // Invalid CSL-JSON syntax; pass entry through unmerged
         passthroughEntries.push(entry);
         continue;
       }
       const arr = Array.isArray(parsed) ? parsed : [parsed];
-      const validObjs = arr.filter(
-        (item) => item && typeof item === 'object' && !Array.isArray(item),
-      );
+      const validObjs = arr.filter(isRecord);
       if (validObjs.length === 0) {
         passthroughEntries.push(entry);
         continue;
@@ -281,7 +274,7 @@ export async function bundleLightweightTextFiles(
         passthroughEntries.push(entry);
         continue;
       }
-      csvHeader = lines[0]!.trim();
+      csvHeader = lines[0].trim();
       payloadChunk = lines.slice(1).join('\n');
       bucketKey = `csv:${csvHeader.toLowerCase()}`;
     }
@@ -453,14 +446,11 @@ export const BinaryAttachmentFileStrategy: FileIngestionStrategy = {
       { signal: ctx.signal },
     );
 
-    const ingestPayload = ingestRes as {
-      data?: { runId?: string; itemId?: string; status?: string };
-      runId?: string;
-      itemId?: string;
-      status?: string;
-    } | null;
-    const runId = ingestPayload?.data?.runId || ingestPayload?.runId;
-    const completedItemId = ingestPayload?.data?.itemId || ingestPayload?.itemId;
+    const ingestRec = asRecord(ingestRes);
+    const ingestData = asRecord(ingestRec?.data);
+    const runId = getStringField(ingestData, 'runId') || getStringField(ingestRec, 'runId');
+    const completedItemId =
+      getStringField(ingestData, 'itemId') || getStringField(ingestRec, 'itemId');
 
     if (runId) {
       ctx.store.patchBatchItemAndRecalculate(
@@ -528,7 +518,7 @@ export async function executeBundledTextBatch(
   },
 ): Promise<void> {
   if (ctx.signal?.aborted) throw new Error('Processing cancelled');
-  const firstEntry = bundle.entries[0]!;
+  const firstEntry = bundle.entries[0];
   for (const entry of bundle.entries) {
     ctx.store.patchBatchItemAndRecalculate(
       entry.provisionalId,
@@ -555,9 +545,7 @@ export async function executeBundledTextBatch(
     );
     let progressItems: Array<{ title?: string; status?: string; itemId?: string; error?: string }> = [];
     if (runId) {
-      const pr = (await fetchIngestionRunProgress(ctx.spaceId, runId).catch(() => null)) as {
-        items?: Array<{ title?: string; status?: string; itemId?: string; error?: string }>;
-      } | null;
+      const pr = await fetchIngestionRunProgress(ctx.spaceId, runId).catch(() => null);
       if (Array.isArray(pr?.items)) progressItems = pr.items;
     }
     bundle.entries.forEach((entry, idx) => {

@@ -80,17 +80,17 @@ export function useSavedSearchBuilder({
   const { data: collections = [] } = useCollectionsQuery(targetScope, {
     enabled: open,
   });
-  const { tags = [] } = useTags(targetScope, { enabled: open });
+  const { tags } = useTags(targetScope, { enabled: open });
   const { previewConditions } = useSavedSearches(targetScope, { enabled: false });
   const tagList = useMemo(
     () =>
       Array.from(
-        new Set(
+        new Set<string>(
           tags.map((t: { name?: string } | string) =>
             typeof t === 'string' ? t : t?.name || '',
           ),
         ),
-      ).filter(Boolean) as string[],
+      ).filter(Boolean),
     [tags],
   );
 
@@ -111,6 +111,9 @@ export function useSavedSearchBuilder({
   const [conditions, setConditions] = useState<ConditionRow[]>(
     () => SavedSearchAstEngine.hydrate(null).rows,
   );
+  const [preservedNestedGroups, setPreservedNestedGroups] = useState<SavedSearchConditionGroup[]>(
+    [],
+  );
   const [error, setError] = useState<string | null>(null);
 
   const [previewCount, setPreviewCount] = useState<number | null>(null);
@@ -118,7 +121,74 @@ export function useSavedSearchBuilder({
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const previewRequestSeqRef = useRef(0);
-  const preservedNestedGroupsRef = useRef<SavedSearchConditionGroup[]>([]);
+
+  const hydrationKey = `${String(open)}::${savedSearch?.id ?? ''}::${savedSearch?.updatedAt ?? ''}::${spaceId}`;
+  const [prevHydrationKey, setPrevHydrationKey] = useState(hydrationKey);
+
+  if (prevHydrationKey !== hydrationKey) {
+    setPrevHydrationKey(hydrationKey);
+    if (!open) {
+      setIsPreviewLoading(false);
+    } else {
+      setTargetScope(
+        savedSearch?.scope ||
+          savedSearch?.spaceId ||
+          (spaceId && !['all', 'trash', 'duplicates', 'unfiled'].includes(spaceId)
+            ? spaceId
+            : 'user'),
+      );
+
+      if (savedSearch) {
+        setName(savedSearch.name || '');
+        const rawGroup =
+          typeof savedSearch.conditions === 'object' && savedSearch.conditions !== null
+            ? savedSearch.conditions
+            : null;
+        const hydrated = SavedSearchAstEngine.hydrate(rawGroup);
+        const conj = savedSearch.conjunction || hydrated.conjunction;
+        setConjunction(conj === 'OR' ? 'OR' : 'AND');
+
+        const rawSort = savedSearch.sortBy;
+        const normalizedSort: SavedSearchBuilderSortBy =
+          rawSort === 'year' ||
+          rawSort === 'title' ||
+          rawSort === 'creator' ||
+          rawSort === 'updatedAt' ||
+          rawSort === 'publicationTitle' ||
+          rawSort === 'citationKey'
+            ? rawSort
+            : rawSort === 'authors'
+              ? 'creator'
+              : rawSort === 'publication'
+                ? 'publicationTitle'
+                : 'dateAdded';
+        setSortByState(normalizedSort);
+        setSortOrder(savedSearch.sortOrder || getDefaultSortDirection(normalizedSort));
+
+        const scopeOpts = savedSearch.scopeOptions || hydrated.scopeOptions;
+        setSearchSubcollections(scopeOpts.searchSubcollections);
+        setShowOnlyTopLevel(scopeOpts.showOnlyTopLevel);
+        setIncludeParentAndChild(scopeOpts.includeParentsAndChildren);
+
+        setPreservedNestedGroups(hydrated.preservedGroups);
+        setConditions(hydrated.rows);
+      } else {
+        const hydrated = SavedSearchAstEngine.hydrate(null);
+        setPreservedNestedGroups([]);
+        setName('');
+        setConjunction(hydrated.conjunction);
+        setSortByState('dateAdded');
+        setSortOrder('desc');
+        setSearchSubcollections(hydrated.scopeOptions.searchSubcollections);
+        setShowOnlyTopLevel(hydrated.scopeOptions.showOnlyTopLevel);
+        setIncludeParentAndChild(hydrated.scopeOptions.includeParentsAndChildren);
+        setConditions(hydrated.rows);
+      }
+      setError(null);
+      setPreviewCount(null);
+      setPreviewSamples([]);
+    }
+  }
 
   useEffect(() => {
     if (!open) {
@@ -126,119 +196,69 @@ export function useSavedSearchBuilder({
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
-      setIsPreviewLoading(false);
-      return;
     }
+  }, [open]);
 
-    setTargetScope(
-      savedSearch?.scope ||
-        savedSearch?.spaceId ||
-        (spaceId && !['all', 'trash', 'duplicates', 'unfiled'].includes(spaceId)
-          ? spaceId
-          : 'user'),
-    );
-
-    if (savedSearch) {
-      setName(savedSearch.name || '');
-      const rawGroup =
-        typeof savedSearch.conditions === 'object' && savedSearch.conditions !== null
-          ? (savedSearch.conditions as SavedSearchConditionGroup)
-          : null;
-      const hydrated = SavedSearchAstEngine.hydrate(rawGroup);
-      const conj = savedSearch.conjunction || hydrated.conjunction;
-      setConjunction(conj === 'OR' ? 'OR' : 'AND');
-
-      const rawSort = savedSearch.sortBy;
-      const normalizedSort: SavedSearchBuilderSortBy =
-        rawSort === 'year' ||
-        rawSort === 'title' ||
-        rawSort === 'creator' ||
-        rawSort === 'updatedAt' ||
-        rawSort === 'publicationTitle' ||
-        rawSort === 'citationKey'
-          ? rawSort
-          : rawSort === 'authors'
-            ? 'creator'
-            : rawSort === 'publication'
-              ? 'publicationTitle'
-              : 'dateAdded';
-      setSortByState(normalizedSort);
-      setSortOrder(savedSearch.sortOrder || getDefaultSortDirection(normalizedSort));
-
-      const scopeOpts = savedSearch.scopeOptions || hydrated.scopeOptions;
-      setSearchSubcollections(scopeOpts.searchSubcollections !== false);
-      setShowOnlyTopLevel(Boolean(scopeOpts.showOnlyTopLevel));
-      setIncludeParentAndChild(scopeOpts.includeParentsAndChildren !== false);
-
-      preservedNestedGroupsRef.current = hydrated.preservedGroups;
-      setConditions(hydrated.rows);
-    } else {
-      const hydrated = SavedSearchAstEngine.hydrate(null);
-      preservedNestedGroupsRef.current = [];
-      setName('');
-      setConjunction(hydrated.conjunction);
-      setSortByState('dateAdded');
-      setSortOrder('desc');
-      setSearchSubcollections(hydrated.scopeOptions.searchSubcollections);
-      setShowOnlyTopLevel(hydrated.scopeOptions.showOnlyTopLevel);
-      setIncludeParentAndChild(hydrated.scopeOptions.includeParentsAndChildren);
-      setConditions(hydrated.rows);
-    }
-    setError(null);
-    setPreviewCount(null);
-    setPreviewSamples([]);
-  }, [open, savedSearch, spaceId]);
+  const activePreviewValidation = useMemo(
+    () =>
+      SavedSearchAstEngine.validate(
+        conditions,
+        conjunction,
+        preservedNestedGroups,
+        'preview',
+        {
+          searchSubcollections,
+          showOnlyTopLevel,
+          includeParentsAndChildren: includeParentAndChild,
+        },
+      ),
+    [
+      conditions,
+      conjunction,
+      preservedNestedGroups,
+      searchSubcollections,
+      showOnlyTopLevel,
+      includeParentAndChild,
+    ],
+  );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
 
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
 
-    const previewResult = SavedSearchAstEngine.validate(
-      conditions,
-      conjunction,
-      preservedNestedGroupsRef.current,
-      'preview',
-      {
-        searchSubcollections,
-        showOnlyTopLevel,
-        includeParentsAndChildren: includeParentAndChild,
-      },
-    );
-
-    if (!previewResult.hasActiveConditions) {
+    if (!activePreviewValidation.hasActiveConditions) {
       previewRequestSeqRef.current += 1;
-      setPreviewCount(null);
-      setPreviewSamples([]);
-      setIsPreviewLoading(false);
-      return;
+      return undefined;
     }
 
     let cancelled = false;
-    setIsPreviewLoading(true);
 
-    debounceRef.current = setTimeout(async () => {
+    debounceRef.current = setTimeout(() => {
+      setIsPreviewLoading(true);
       const seq = ++previewRequestSeqRef.current;
-      try {
-        const res = await previewConditions({
-          conditions: previewResult.payload,
-          sortBy,
-          sortOrder: sortOrder as 'asc' | 'desc',
-          scopeOptions: previewResult.payload.scopeOptions,
+      void previewConditions({
+        conditions: activePreviewValidation.payload,
+        sortBy,
+        sortOrder,
+        scopeOptions: activePreviewValidation.payload.scopeOptions,
+      })
+        .then((res) => {
+          if (!cancelled && seq === previewRequestSeqRef.current) {
+            setPreviewCount(res.count ?? 0);
+            setPreviewSamples(res.sampleItems || []);
+          }
+        })
+        .catch(() => {
+          // Silently ignore preview errors during active typing
+        })
+        .finally(() => {
+          if (!cancelled && seq === previewRequestSeqRef.current) {
+            setIsPreviewLoading(false);
+          }
         });
-        if (!cancelled && seq === previewRequestSeqRef.current) {
-          setPreviewCount(res.count ?? 0);
-          setPreviewSamples(res.sampleItems || []);
-        }
-      } catch {
-        // Silently ignore preview errors during active typing
-      } finally {
-        if (!cancelled && seq === previewRequestSeqRef.current) {
-          setIsPreviewLoading(false);
-        }
-      }
     }, 350);
 
     return () => {
@@ -246,13 +266,8 @@ export function useSavedSearchBuilder({
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [
-    conditions,
-    conjunction,
+    activePreviewValidation,
     open,
-    targetScope,
-    searchSubcollections,
-    showOnlyTopLevel,
-    includeParentAndChild,
     sortBy,
     sortOrder,
     previewConditions,
@@ -320,7 +335,7 @@ export function useSavedSearchBuilder({
     const validation = SavedSearchAstEngine.validate(
       conditions,
       conjunction,
-      preservedNestedGroupsRef.current,
+      preservedNestedGroups,
       'submit',
       {
         searchSubcollections,
@@ -399,9 +414,9 @@ export function useSavedSearchBuilder({
     error,
     setError,
     isDirty,
-    previewCount,
-    previewSamples,
-    isPreviewLoading,
+    previewCount: activePreviewValidation.hasActiveConditions ? previewCount : null,
+    previewSamples: activePreviewValidation.hasActiveConditions ? previewSamples : [],
+    isPreviewLoading: activePreviewValidation.hasActiveConditions ? isPreviewLoading : false,
     handleAddCondition,
     handleRemoveCondition,
     handleFieldChange,

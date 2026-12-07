@@ -34,7 +34,7 @@ interface UseLibraryProjectContextReturn {
  * Decouples library internals from external project and authentication module implementations.
  */
 export function useLibraryProjectContext(): UseLibraryProjectContextReturn {
-  const { projects = [], isLoading } = useProjectsQuery();
+  const { projects, isLoading } = useProjectsQuery();
   const { user, isAuthenticated } = useAuth();
 
   const mappedProjects = useMemo(

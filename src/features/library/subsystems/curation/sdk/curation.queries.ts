@@ -64,7 +64,7 @@ export function useMergeDuplicates(spaceId?: string) {
           queryClient,
           effectiveSpaceId,
           variables.primaryItemId,
-          data.primaryItem as Record<string, unknown>,
+          data.primaryItem,
         );
       }
       const deletedIds =
@@ -118,7 +118,7 @@ export function useBatchMergeDuplicates(spaceId?: string) {
             queryClient,
             effectiveSpaceId,
             res.primaryItem.id,
-            res.primaryItem as Record<string, unknown>,
+            res.primaryItem,
           );
         }
         (res.softDeletedItemIds ?? []).forEach((id) => allDeletedIds.add(id));
@@ -174,17 +174,17 @@ export function useDismissDuplicatesMutation(spaceId?: string) {
       } else {
         notifyDraftCacheCleared();
       }
-      queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: curationKeys.duplicates(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
     },
   });
 }
 
 const invalidateRetraction = (qc: QueryClient, spaceId?: string) => {
   const effectiveSpaceId = normalizeSpaceId(spaceId);
-  qc.invalidateQueries({ queryKey: retractionKeys.all(effectiveSpaceId) });
-  qc.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
-  qc.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
+  void qc.invalidateQueries({ queryKey: retractionKeys.all(effectiveSpaceId) });
+  void qc.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+  void qc.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
 };
 
 export function useRetractedItems(spaceId?: string, enabled = true) {

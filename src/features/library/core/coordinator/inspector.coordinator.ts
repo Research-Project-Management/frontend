@@ -102,13 +102,29 @@ export function useInspectorItemResolver({
     { enabled: shouldFetchFullDetail },
   );
 
-  const lastItemRef = useRef<Item | null>(null);
+  const [lastKnownActiveItem, setLastKnownActiveItem] = useState<Item | null>(null);
   const fresherQueriedOrCached =
     queriedItem && (!targetItemId || queriedItem.id === targetItemId)
       ? queriedItem
       : cachedListItem && (!targetItemId || cachedListItem.id === targetItemId)
         ? cachedListItem
         : null;
+
+  const candidateActiveItem = !activeItemId
+    ? null
+    : queriedItem && queriedItem.id === activeItemId
+      ? queriedItem
+      : cachedListItem && cachedListItem.id === activeItemId
+        ? cachedListItem
+        : !isLoading && !queriedItem && !cachedListItem
+          ? null
+          : lastKnownActiveItem && lastKnownActiveItem.id === activeItemId
+            ? lastKnownActiveItem
+            : null;
+
+  if (candidateActiveItem !== lastKnownActiveItem) {
+    setLastKnownActiveItem(candidateActiveItem);
+  }
 
   const effectiveItem =
     incomingItem &&
@@ -118,20 +134,7 @@ export function useInspectorItemResolver({
       ? fresherQueriedOrCached
       : incomingItem ||
         fresherQueriedOrCached ||
-        (activeItemId && lastItemRef.current?.id === activeItemId ? lastItemRef.current : null);
-
-  useEffect(() => {
-    if (!activeItemId || (lastItemRef.current && lastItemRef.current.id !== activeItemId)) {
-      lastItemRef.current = null;
-    }
-    if (queriedItem && (!activeItemId || queriedItem.id === activeItemId)) {
-      lastItemRef.current = queriedItem;
-    } else if (cachedListItem && (!activeItemId || cachedListItem.id === activeItemId)) {
-      lastItemRef.current = cachedListItem;
-    } else if (!isLoading && !queriedItem && !cachedListItem) {
-      lastItemRef.current = null;
-    }
-  }, [activeItemId, queriedItem, cachedListItem, isLoading]);
+        (activeItemId && lastKnownActiveItem?.id === activeItemId ? lastKnownActiveItem : null);
 
   const isItemInTrash = Boolean(effectiveItem?.deletedAt);
   const effectiveCanEdit = canEdit && !isItemInTrash;
@@ -141,7 +144,7 @@ export function useInspectorItemResolver({
   // (to ignore rapid keyboard arrow scrolling) then prefetch Reader Bootstrap metadata
   // and warm Tier-1 RAM from Tier-4 OPFS if the PDF was previously cached on disk.
   useEffect(() => {
-    if (incomingItem || !effectiveItem?.id || isItemInTrash) return;
+    if (incomingItem || !effectiveItem?.id || isItemInTrash) return undefined;
     const itemId = effectiveItem.id;
     const timer = setTimeout(() => {
       void prefetchReaderBootstrap(queryClient, targetScope, itemId);
@@ -155,7 +158,9 @@ export function useInspectorItemResolver({
         });
       }
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [incomingItem, effectiveItem, isItemInTrash, queryClient, targetScope]);
 
   const attachmentCount =
@@ -206,26 +211,26 @@ export function useInspectorItemResolver({
 
   const enqueueItemPatch = useCallback(
     (
-      targetItemId: string,
+      itemIdToPatch: string,
       patch: Partial<Item>,
       fallbackVersion?: number,
       isSilent = false,
       onPatchPrepared?: (prePatchSnapshot: Item | undefined) => void,
     ): Promise<unknown> => {
-      const prevPromise = pendingMutationPromiseRef.current.get(targetItemId) ?? Promise.resolve();
+      const prevPromise = pendingMutationPromiseRef.current.get(itemIdToPatch) ?? Promise.resolve();
       const nextPromise = prevPromise
         .catch(() => undefined)
         .then(async () => {
-          const prePatchSnapshot = latestItemSnapshotRef.current.get(targetItemId);
+          const prePatchSnapshot = latestItemSnapshotRef.current.get(itemIdToPatch);
           onPatchPrepared?.(prePatchSnapshot);
           if (prePatchSnapshot) {
             latestItemSnapshotRef.current.set(
-              targetItemId,
+              itemIdToPatch,
               mergeCachedItemWithPatch(prePatchSnapshot, patch),
             );
           }
 
-          const trackedVersion = latestVersionRef.current.get(targetItemId);
+          const trackedVersion = latestVersionRef.current.get(itemIdToPatch);
           const expectedVersion =
             typeof trackedVersion === 'number' && typeof fallbackVersion === 'number'
               ? Math.max(trackedVersion, fallbackVersion)
@@ -237,7 +242,7 @@ export function useInspectorItemResolver({
 
           try {
             const res = await updateMutation.mutateAsync({
-              itemId: targetItemId,
+              itemId: itemIdToPatch,
               data: patch,
               expectedVersion,
               silent: isSilent,
@@ -249,15 +254,15 @@ export function useInspectorItemResolver({
                 : (res as Partial<Item> | undefined);
 
             if (typeof returnedItem?.version === 'number') {
-              latestVersionRef.current.set(targetItemId, returnedItem.version);
+              latestVersionRef.current.set(itemIdToPatch, returnedItem.version);
             } else if (typeof expectedVersion === 'number') {
-              latestVersionRef.current.set(targetItemId, expectedVersion + 1);
+              latestVersionRef.current.set(itemIdToPatch, expectedVersion + 1);
             }
             if (returnedItem && typeof returnedItem === 'object') {
-              const snap = latestItemSnapshotRef.current.get(targetItemId);
+              const snap = latestItemSnapshotRef.current.get(itemIdToPatch);
               if (snap) {
                 latestItemSnapshotRef.current.set(
-                  targetItemId,
+                  itemIdToPatch,
                   mergeCachedItemWithPatch(snap, returnedItem),
                 );
               }
@@ -265,21 +270,21 @@ export function useInspectorItemResolver({
             return res;
           } catch (err) {
             if (prePatchSnapshot) {
-              latestItemSnapshotRef.current.set(targetItemId, prePatchSnapshot);
+              latestItemSnapshotRef.current.set(itemIdToPatch, prePatchSnapshot);
             } else {
-              latestItemSnapshotRef.current.delete(targetItemId);
+              latestItemSnapshotRef.current.delete(itemIdToPatch);
             }
-            latestVersionRef.current.delete(targetItemId);
+            latestVersionRef.current.delete(itemIdToPatch);
             throw err;
           }
         })
         .finally(() => {
-          if (pendingMutationPromiseRef.current.get(targetItemId) === nextPromise) {
-            pendingMutationPromiseRef.current.delete(targetItemId);
+          if (pendingMutationPromiseRef.current.get(itemIdToPatch) === nextPromise) {
+            pendingMutationPromiseRef.current.delete(itemIdToPatch);
           }
         });
 
-      pendingMutationPromiseRef.current.set(targetItemId, nextPromise);
+      pendingMutationPromiseRef.current.set(itemIdToPatch, nextPromise);
       return nextPromise;
     },
     [updateMutation],
@@ -295,9 +300,9 @@ export function useInspectorItemResolver({
       const fallbackVersion = payload.version ?? effectiveItem.version;
       const isSilent =
         options?.silent !== undefined
-          ? Boolean(options.silent)
+          ? options.silent
           : payload.silent !== undefined
-            ? Boolean(payload.silent)
+            ? payload.silent
             : true;
       const skipHistory = Boolean(options?.skipHistory);
 
@@ -395,7 +400,7 @@ export function useItemCollectionsManager(
       data: Partial<Item>,
       options?: { expectedVersion?: number; silent?: boolean },
     ) => {
-      if (onUpdateItem && itemId === item?.id) {
+      if (onUpdateItem && itemId === item.id) {
         return Promise.resolve(
           onUpdateItem(data, {
             silent: options?.silent ?? true,
@@ -410,10 +415,10 @@ export function useItemCollectionsManager(
         silent: options?.silent ?? true,
       });
     },
-    [onUpdateItem, item?.id, updateItemMutation],
+    [onUpdateItem, item.id, updateItemMutation],
   );
   const {
-    collections: queriedCollections = [],
+    collections: queriedCollections,
     createCollection: queriedCreateCollection,
   } = useCollections({
     spaceId: effectiveSpaceId,
@@ -428,13 +433,19 @@ export function useItemCollectionsManager(
   const colMap = useMemo(() => {
     const map = new Map<string, Collection>();
     collections.forEach((c: Collection) => map.set(c.id, c));
-    (item?.collections || []).forEach((c) => {
+    (item.collections || []).forEach((c) => {
       if (c?.id && !map.has(c.id)) {
-        map.set(c.id, c as Collection);
+        map.set(c.id, {
+          id: c.id,
+          name: c.name || 'Collection',
+          color: c.color,
+          icon: c.icon,
+          parentId: 'parentId' in c && typeof c.parentId === 'string' ? c.parentId : null,
+        });
       }
     });
     return map;
-  }, [collections, item?.collections]);
+  }, [collections, item.collections]);
 
   const collectionSearchIndex = useMemo(() => {
     const pathMemo = new Map<string, string>();
@@ -460,7 +471,7 @@ export function useItemCollectionsManager(
 
   const handleToggleCollection = useCallback(
     async (targetColId: string) => {
-      if (!item?.id || !canEdit) return;
+      if (!item.id || !canEdit) return;
       const isAssigned = assignedCollectionIdsSet.has(targetColId);
       const prevIds = Array.from(assignedCollectionIdsSet);
       const remainingIds = isAssigned
@@ -527,8 +538,8 @@ export function useItemCollectionsManager(
       }
     },
     [
-      item?.id,
-      item?.version,
+      item.id,
+      item.version,
       assignedCollectionIdsSet,
       canEdit,
       updateItem,

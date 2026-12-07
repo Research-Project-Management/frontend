@@ -4,16 +4,23 @@ import {
   type CursorPaginationMeta,
   type ItemQueryParams,
   type RelatedItem,
-  type SchemaItemTypeDefinition,
   type ItemTypesResponse,
   type ReaderBootstrapResponse,
+  type TypeConversionPreview,
   normalizeRelationType,
 } from '@/features/library/types/core.types';
 import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 import {
+  asRecord,
+  getArrayField,
+  getBooleanField,
+  getNumberField,
+  getStringField,
+  isRecord,
+} from '@/features/library/domain/type-guards';
+import {
   libraryClient,
   resolveLibraryUrl,
-  resolveLibraryRawPath,
   getCatalogUrl,
   sanitizeItemPayload,
   unwrapItemResponse,
@@ -96,6 +103,64 @@ interface LibraryBootstrapResponse {
   pagination?: CursorPaginationMeta;
 }
 
+function joinQueryList(value: unknown): string | undefined {
+  if (Array.isArray(value)) {
+    return value.filter((v): v is string => typeof v === 'string').join(',');
+  }
+  return typeof value === 'string' ? value : undefined;
+}
+
+function formatCatalogQueryParams(
+  params: unknown,
+): Record<string, string | number | boolean | null | undefined> | undefined {
+  if (!isRecord(params)) return undefined;
+  const out: Record<string, string | number | boolean | null | undefined> = {};
+  for (const [key, val] of Object.entries(params)) {
+    if (
+      val === undefined ||
+      val === null ||
+      typeof val === 'string' ||
+      typeof val === 'number' ||
+      typeof val === 'boolean'
+    ) {
+      out[key] = val;
+    }
+  }
+  const collectionIds = joinQueryList(params.collectionIds);
+  if (collectionIds !== undefined) out.collectionIds = collectionIds;
+  const fields = joinQueryList(params.fields);
+  if (fields !== undefined) out.fields = fields;
+  const tag = joinQueryList(params.tag) || joinQueryList(params.tags);
+  if (tag !== undefined) out.tag = tag;
+  return out;
+}
+
+function extractCursorMeta(raw: unknown): CursorPaginationMeta | undefined {
+  if (!isRecord(raw)) return undefined;
+  const totalCount = getNumberField(raw, 'totalCount');
+  const pageSize = getNumberField(raw, 'pageSize');
+  const hasMore = getBooleanField(raw, 'hasMore');
+  const hasNextPage = getBooleanField(raw, 'hasNextPage');
+  const nextCursor = raw.nextCursor === null ? null : getStringField(raw, 'nextCursor');
+  const prevCursor = raw.prevCursor === null ? null : getStringField(raw, 'prevCursor');
+  const cursor = raw.cursor === null ? null : getStringField(raw, 'cursor');
+  return {
+    ...(totalCount !== undefined ? { totalCount } : {}),
+    ...(pageSize !== undefined ? { pageSize } : {}),
+    ...(hasMore !== undefined ? { hasMore } : {}),
+    ...(hasNextPage !== undefined ? { hasNextPage } : {}),
+    ...(nextCursor !== undefined ? { nextCursor } : {}),
+    ...(prevCursor !== undefined ? { prevCursor } : {}),
+    ...(cursor !== undefined ? { cursor } : {}),
+  };
+}
+
+function isWrappedFulltext(
+  val: DocumentFulltext | { data: DocumentFulltext },
+): val is { data: DocumentFulltext } {
+  return 'data' in val && isRecord(val.data);
+}
+
 // 1. ItemsService
 export const ItemsService = {
   getReaderBootstrap: (
@@ -137,24 +202,7 @@ export const ItemsService = {
     params?: ItemQueryParams & { includeItems?: boolean },
     options?: { signal?: AbortSignal },
   ) => {
-    const rawParams = params as Record<string, unknown> | undefined;
-    const rawTag = rawParams?.tag;
-    const rawCollectionIds = rawParams?.collectionIds;
-    const formattedParams: Record<string, string | number | boolean | null | undefined> | undefined = params
-      ? {
-          ...(params as Record<string, string | number | boolean | null | undefined>),
-          collectionIds: Array.isArray(rawCollectionIds)
-            ? rawCollectionIds.join(',')
-            : (rawCollectionIds as string | undefined),
-          fields: Array.isArray(params.fields)
-            ? params.fields.join(',')
-            : (params.fields as string | undefined),
-          tag: Array.isArray(rawTag)
-            ? rawTag.join(',')
-            : (rawTag as string | undefined) ||
-              (Array.isArray(rawParams?.tags) ? (rawParams.tags as string[]).join(',') : (rawParams?.tags as string | undefined)),
-        }
-      : undefined;
+    const formattedParams = formatCatalogQueryParams(params);
     return libraryClient
       .get<LibraryBootstrapResponse>(
         resolveLibraryUrl('catalog', '/bootstrap', spaceId),
@@ -202,7 +250,7 @@ export const ItemsService = {
   getAll: (
     spaceId?: string,
     params?: (ItemQueryParams & { cursor?: string; fields?: readonly string[] | string[] | string }) | {
-      view?: 'all' | 'recent' | 'unfiled' | 'trash' | 'my-publications' | 'publications' | string;
+      view?: string;
       search?: string;
       collectionId?: string;
       tagId?: string;
@@ -213,24 +261,7 @@ export const ItemsService = {
     },
     options?: { signal?: AbortSignal },
   ) => {
-    const rawParams = params as Record<string, unknown> | undefined;
-    const rawTag = rawParams?.tag;
-    const rawCollectionIds = rawParams?.collectionIds;
-    const formattedParams: Record<string, string | number | boolean | null | undefined> | undefined = params
-      ? {
-          ...(params as Record<string, string | number | boolean | null | undefined>),
-          collectionIds: Array.isArray(rawCollectionIds)
-            ? rawCollectionIds.join(',')
-            : (rawCollectionIds as string | undefined),
-          fields: Array.isArray(params.fields)
-            ? params.fields.join(',')
-            : (params.fields as string | undefined),
-          tag: Array.isArray(rawTag)
-            ? rawTag.join(',')
-            : (rawTag as string | undefined) ||
-              (Array.isArray(rawParams?.tags) ? (rawParams.tags as string[]).join(',') : (rawParams?.tags as string | undefined)),
-        }
-      : undefined;
+    const formattedParams = formatCatalogQueryParams(params);
     return libraryClient.get<PaginatedItemsResponse & { pagination?: CursorPaginationMeta }>(
       getCatalogUrl(spaceId),
       {
@@ -242,14 +273,12 @@ export const ItemsService = {
         ? res
         : res?.items || [];
       const items = rawItems.map((it) => mapBackendItem(it));
-      const meta = (res?.meta || res?.pagination) as CursorPaginationMeta | undefined;
+      const meta = extractCursorMeta(res?.meta) ?? res?.pagination;
       const total =
         meta?.totalCount ??
         res?.total ??
         items.length;
-      const hasNextPage = Boolean(
-        meta?.hasNextPage ?? (meta as { hasMore?: boolean } | undefined)?.hasMore,
-      );
+      const hasNextPage = Boolean(meta?.hasNextPage ?? meta?.hasMore);
       const nextCursor = meta?.nextCursor ?? meta?.cursor ?? null;
       return {
         items,
@@ -272,12 +301,12 @@ export const ItemsService = {
       getCatalogUrl(spaceId || 'user'),
       { params: { collectionId, ...(search ? { search } : {}) } },
     ).then((res) => {
-      const rawItems: Item[] = Array.isArray(res)
+      const rawList = Array.isArray(res)
         ? res
-        : (((res as Record<string, unknown>)?.items || (res as Record<string, unknown>)?.data || []) as Item[]);
-      const items = rawItems.map((it) => mapBackendItem(it));
+        : getArrayField(res, 'items') ?? getArrayField(res, 'data') ?? [];
+      const items = rawList.map((it) => mapBackendItem(asRecord(it)));
       return {
-        collection: res && !Array.isArray(res) ? (res as Record<string, unknown>).collection : undefined,
+        collection: isRecord(res) ? res.collection : undefined,
         items,
       };
     }),
@@ -287,7 +316,7 @@ export const ItemsService = {
     collectionId: string,
     data: Partial<Item> | Record<string, unknown>,
   ): Promise<Item> => {
-    const payload = sanitizeItemPayload(data as Record<string, unknown>);
+    const payload = sanitizeItemPayload(data);
     if (collectionId) {
       payload.collectionId = collectionId;
     }
@@ -303,12 +332,12 @@ export const ItemsService = {
     data: Partial<Item> | Record<string, unknown>,
     expectedVersion?: number,
   ): Promise<Item> => {
-    const payload = sanitizeItemPayload(data as Record<string, unknown>);
+    const payload = sanitizeItemPayload(data);
     const resolvedVersion =
       expectedVersion ??
-      (data as { expectedVersion?: number })?.expectedVersion ??
-      (data as Partial<Item>)?.version;
-    if (resolvedVersion !== undefined && typeof resolvedVersion === 'number') {
+      getNumberField(data, 'expectedVersion') ??
+      getNumberField(data, 'version');
+    if (resolvedVersion !== undefined) {
       payload.expectedVersion = resolvedVersion;
     }
     const url = getCatalogUrl(spaceId || 'user', encodeURIComponent(itemId));
@@ -434,7 +463,7 @@ export const ItemsService = {
   ) =>
     libraryClient
       .post<{
-        success: boolean;
+        success?: boolean;
         message?: string;
         updatedFields?: string[];
         oaPdfAttached?: boolean;
@@ -454,7 +483,7 @@ export const ItemsService = {
       })),
 
   getItemTypes: (spaceId?: string) =>
-    libraryClient.get<Record<string, unknown>>(
+    libraryClient.get<ItemTypesResponse>(
       resolveLibraryUrl('catalog', '/types', spaceId),
       { rawEnvelope: true },
       spaceId,
@@ -466,7 +495,10 @@ export const ItemsService = {
     targetType: string,
     retainUnmappedInExtra: boolean = true,
   ) =>
-    libraryClient.post<{ success: boolean; preview: unknown; data: unknown }>(
+    libraryClient.post<
+      | { success?: boolean; preview?: TypeConversionPreview; data?: TypeConversionPreview }
+      | TypeConversionPreview
+    >(
       getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/convert-type/preview`),
       { targetType, retainUnmappedInExtra },
     ),
@@ -482,15 +514,22 @@ export const ItemsService = {
       getCatalogUrl(spaceId || 'user', `${encodeURIComponent(itemId)}/convert-type`),
       { targetType, expectedVersion, retainUnmappedInExtra },
     ).then((res) => ({
-      success: Boolean(res?.success ?? true),
+      success: res?.success ?? true,
       item: unwrapItemResponse(res?.item || res),
       conversionReport: res?.conversionReport,
     })),
 
   getFulltext: (spaceId: string | undefined, itemId: string): Promise<DocumentFulltext | null> =>
-    libraryClient.get<Record<string, unknown>>(
-      resolveLibraryUrl('reader', '/items', spaceId, `${encodeURIComponent(itemId)}/fulltext`),
-    ).then((res) => ((res as { data?: unknown })?.data || res || null) as DocumentFulltext | null).catch(() => null),
+    libraryClient
+      .get<DocumentFulltext | { data: DocumentFulltext } | null>(
+        resolveLibraryUrl('reader', '/items', spaceId, `${encodeURIComponent(itemId)}/fulltext`),
+      )
+      .then((res) => {
+        if (!res) return null;
+        if (isWrappedFulltext(res)) return res.data;
+        return res;
+      })
+      .catch(() => null),
 
   getItemFileUrl,
 

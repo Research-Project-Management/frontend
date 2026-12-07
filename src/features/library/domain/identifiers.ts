@@ -1,4 +1,5 @@
 import { stripLatexMarkup } from './metadata/sanitizers';
+import { asRecord, replacePdfControlCharsWithSpace } from './type-guards';
 
 const BRACKET_PAIRS: ReadonlyArray<readonly [string, number, number]> = [
   [')', 41, 40],
@@ -391,10 +392,7 @@ export function getItemFileUrl(
     if (url) return url;
   }
 
-  const metaObj =
-    typeof item.metadata === 'object' && item.metadata !== null
-      ? (item.metadata as Record<string, unknown>)
-      : undefined;
+  const metaObj = asRecord(item.metadata);
   const resolvedDirectFileId =
     item.fileId ||
     (typeof metaObj?.fileId === 'string' ? metaObj.fileId : undefined) ||
@@ -534,7 +532,7 @@ async function decompressFirstFlateStreams(rawBytes: Uint8Array, maxStreams = 3)
         void writer.close().catch(() => {});
         const text = await new Response(ds.readable).text();
         if (text && text.length > 0) {
-          chunks.push(text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ' '));
+          chunks.push(replacePdfControlCharsWithSpace(text));
           break;
         }
       } catch {

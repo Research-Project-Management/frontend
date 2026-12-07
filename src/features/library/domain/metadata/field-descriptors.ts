@@ -5,6 +5,7 @@ import type {
 } from '@/features/library/types/core.types';
 import { normalizeCanonicalItemType, getTitleFieldForType } from '@/features/library/domain/metadata/item-type-registry';
 import { cleanDoi, extractArxivId } from '../identifiers';
+import { isRecord, asRecord, getStringField, toSafeString } from '../type-guards';
 import { isValidValue, cleanValue } from './mapper';
 import { parseValidYear } from './extra-rules';
 
@@ -39,9 +40,9 @@ const buildCountPatch =
 
 const stripIsoDateSuffix = (rawDate: unknown): string => {
   if (!rawDate || !isValidValue(rawDate)) return "";
-  const str = String(rawDate).trim();
+  const str = toSafeString(rawDate).trim();
   const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})T/);
-  return isoMatch ? isoMatch[1]! : cleanValue(str);
+  return isoMatch?.[1] ?? cleanValue(str);
 };
 
 const getDateValue = ({ p, ef }: FieldLookupSource): string => {
@@ -50,7 +51,7 @@ const getDateValue = ({ p, ef }: FieldLookupSource): string => {
     p.date ||
     ef.date ||
     ef.publicationDate ||
-    (p.year && Number(p.year) > 0 ? String(p.year) : "");
+    (p.year && Number(p.year) > 0 ? toSafeString(p.year) : "");
   return stripIsoDateSuffix(rawDate);
 };
 
@@ -68,7 +69,7 @@ const buildMappedDateGetter =
           p.date ||
           ef.date ||
           ef.publicationDate ||
-          (p.year && Number(p.year) > 0 ? String(p.year) : "")
+          (p.year && Number(p.year) > 0 ? toSafeString(p.year) : "")
         : p.date || ef.date);
     return stripIsoDateSuffix(raw);
   };
@@ -95,9 +96,9 @@ const getPublicationTitleValue = ({ p, ef }: FieldLookupSource): string =>
 const getAccessDateValue = ({ p, ef }: FieldLookupSource): string => {
   const raw = p.accessDate || p.accessedAt || ef.accessDate || ef.accessedAt;
   if (!raw || !isValidValue(raw)) return "";
-  const str = String(raw).trim();
+  const str = toSafeString(raw).trim();
   const isoDateMatch = str.match(/^(\d{4}-\d{2}-\d{2})(?:T.*)?$/);
-  return isoDateMatch ? isoDateMatch[1]! : cleanValue(str);
+  return isoDateMatch?.[1] ?? cleanValue(str);
 };
 
 const getArchiveIdValue = ({ p, ef }: FieldLookupSource): string => {
@@ -108,15 +109,15 @@ const getArchiveIdValue = ({ p, ef }: FieldLookupSource): string => {
       ef.archiveId ||
       ef.archiveID ||
       ef.arxivId ||
-      extractArxivId(p.url as string) ||
-      extractArxivId(p.callNumber as string),
+      extractArxivId(getStringField(p, "url")) ||
+      extractArxivId(getStringField(p, "callNumber")),
   );
   if (!raw) return "";
   const clean = raw
     .replace(/^arxiv:\s*/i, "")
     .replace(/\s*\[.*?\]\s*$/, "")
     .trim();
-  const isPreprint = normalizeCanonicalItemType(p.itemType as string) === "preprint";
+  const isPreprint = normalizeCanonicalItemType(getStringField(p, "itemType")) === "preprint";
   return isPreprint && clean ? `arXiv:${clean}` : clean;
 };
 
@@ -139,18 +140,12 @@ const buildArchiveIdPatch = (
 };
 
 const getCitationKeyValue = ({ p, ef }: FieldLookupSource): string => {
-  const rawEf =
-    p.extraFields && typeof p.extraFields === "object"
-      ? (p.extraFields as Record<string, unknown>)
-      : {};
+  const rawEf = asRecord(p.extraFields) ?? {};
   const isCleared =
     p.citationKey === "" &&
     (rawEf.citationKey === null || rawEf.citekey === null || rawEf.citeKey === null);
   if (isCleared) return "";
-  const meta =
-    p.metadata && typeof p.metadata === "object" && !Array.isArray(p.metadata)
-      ? (p.metadata as Record<string, unknown>)
-      : undefined;
+  const meta = asRecord(p.metadata) ?? undefined;
   return cleanValue(
     p.citationKey ||
       ef.citationKey ||
@@ -193,7 +188,7 @@ const buildMappedDatePatch =
     const shouldClearYearOnFilingDate =
       !syncPubDate &&
       trimmed === "" &&
-      !isValidValue((item as Record<string, unknown>)?.issueDate) &&
+      !isValidValue(isRecord(item) ? item.issueDate : undefined) &&
       !isValidValue(item?.publicationDate);
     return {
       [dateKey]: val || "",
@@ -225,16 +220,16 @@ export const INSPECTOR_FIELD_DESCRIPTORS: Record<
   year: {
     get: ({ p, ef }) => {
       const y = p.year ?? ef.year;
-      if (y !== undefined && y !== null && Number(y) > 0) return String(y);
+      if (y !== undefined && y !== null && Number(y) > 0) return toSafeString(y);
       const rawDate = p.publicationDate || p.date || ef.date || ef.publicationDate;
-      const parsed = rawDate ? parseValidYear(String(rawDate)) : undefined;
+      const parsed = rawDate ? parseValidYear(toSafeString(rawDate)) : undefined;
       return parsed !== undefined ? String(parsed) : "";
     },
     patch: (val, item, currentExtraFields) => {
       const trimmed = val.trim();
       const parsedYear = trimmed ? parseValidYear(trimmed) : undefined;
       const validYear = parsedYear !== undefined ? parsedYear : null;
-      const existingDate = String(
+      const existingDate = toSafeString(
         item?.publicationDate || item?.date || currentExtraFields.date || "",
       ).trim();
       const existingDateYear = existingDate ? parseValidYear(existingDate) : undefined;
@@ -281,7 +276,7 @@ export const INSPECTOR_FIELD_DESCRIPTORS: Record<
   },
   pages: {
     get: ({ p, ef }) => {
-      const raw = ((p.pages || ef.pages || "") as string).trim();
+      const raw = toSafeString(p.pages || ef.pages || "").trim();
       return raw
         ? raw.replace(/\s*(?:--+|[\u2010-\u2015\u2212])\s*/g, "-").replace(/\s*-\s*/g, "-")
         : "";
@@ -327,7 +322,7 @@ export const INSPECTOR_FIELD_DESCRIPTORS: Record<
       cleanValue(
         p.repository ||
           ef.repository ||
-          (normalizeCanonicalItemType(p.itemType as string) === "preprint"
+          (normalizeCanonicalItemType(getStringField(p, "itemType")) === "preprint"
             ? p.publisher || p.publicationTitle
             : ""),
       ),
@@ -352,7 +347,7 @@ export const INSPECTOR_FIELD_DESCRIPTORS: Record<
   citationcount: {
     get: ({ p, ef }) => {
       const count = p.citationCount ?? ef.citationCount;
-      return count != null && Number(count) > 0 ? String(count) : "";
+      return count != null && Number(count) > 0 ? toSafeString(count) : "";
     },
     patch: buildCountPatch("citationCount"),
     formatDisplay: formatCountDisplay,
@@ -360,7 +355,7 @@ export const INSPECTOR_FIELD_DESCRIPTORS: Record<
   referencecount: {
     get: ({ p, ef }) => {
       const count = p.referenceCount ?? ef.referenceCount;
-      return count != null && Number(count) > 0 ? String(count) : "";
+      return count != null && Number(count) > 0 ? toSafeString(count) : "";
     },
     patch: buildCountPatch("referenceCount"),
     formatDisplay: formatCountDisplay,
@@ -638,7 +633,7 @@ export function applyCoupledFieldSynchronization(
   rawVal: string,
   patch: Partial<Item> & Record<string, unknown>,
 ): Partial<Item> & Record<string, unknown> {
-  const rec = (item || {}) as Record<string, unknown>;
+  const rec: Record<string, unknown> = isRecord(item) ? item : {};
   const rawItemType =
     typeof rec.itemType === "string" && rec.itemType.trim()
       ? rec.itemType.trim()
@@ -647,15 +642,10 @@ export function applyCoupledFieldSynchronization(
   const cleanVal = rawVal.trim();
   const isClearing = cleanVal === "";
 
-  const currentEf =
-    rec.extraFields && typeof rec.extraFields === "object" && !Array.isArray(rec.extraFields)
-      ? (rec.extraFields as Record<string, unknown>)
-      : {};
+  const currentEf = asRecord(rec.extraFields) ?? {};
   const nextEf: Record<string, unknown> = {
     ...currentEf,
-    ...(patch.extraFields && typeof patch.extraFields === "object" && !Array.isArray(patch.extraFields)
-      ? (patch.extraFields as Record<string, unknown>)
-      : {}),
+    ...(asRecord(patch.extraFields) ?? {}),
   };
 
   const setCoupled = (targetKey: string) => {
@@ -669,7 +659,7 @@ export function applyCoupledFieldSynchronization(
     if (!isValidValue(rawTarget)) return false;
     const rawSource = rec[sourceKey] ?? currentEf[sourceKey];
     if (!isValidValue(rawSource)) return false;
-    return String(rawTarget).trim() !== String(rawSource).trim();
+    return toSafeString(rawTarget).trim() !== toSafeString(rawSource).trim();
   };
 
   const setCoupledIfSynced = (targetKey: string) => {

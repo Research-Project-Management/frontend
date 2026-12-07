@@ -116,10 +116,7 @@ interface PdfSelectionOverlayProps {
 
 function isInsidePdfTextLayer(node: Node | null): boolean {
   if (!node) return false;
-  const el =
-    node.nodeType === Node.ELEMENT_NODE
-      ? (node as HTMLElement)
-      : node.parentElement;
+  const el = node instanceof Element ? node : node.parentElement;
   return Boolean(el?.closest('.react-pdf__Page__textLayer, .textLayer'));
 }
 

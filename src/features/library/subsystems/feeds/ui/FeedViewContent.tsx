@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useLibraryVirtualizer } from '@/features/library/core/useLibraryVirtualizer';
 import {
   useFeedArticlesQuery,
   useFetchFeed,
@@ -59,7 +59,7 @@ export function FeedViewContent({
   const { mutateAsync: ingestItem } = useIngestMutation(spaceId);
   const { collections } = useCollections(spaceId);
   const collectionList = useMemo<Collection[]>(
-    () => (collections as Collection[]) ?? [],
+    () => collections ?? [],
     [collections],
   );
 
@@ -236,7 +236,7 @@ export function FeedViewContent({
 
   const parentRef = useRef<HTMLDivElement>(null);
 
-  const rowVirtualizer = useVirtualizer({
+  const rowVirtualizer = useLibraryVirtualizer({
     count: filteredEntries.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => 110,

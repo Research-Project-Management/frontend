@@ -23,11 +23,17 @@ export const AttachmentsService = {
   },
 
   create: async (spaceId: string, itemId: string, data: Record<string, unknown>): Promise<ItemAttachment> => {
-    const res = await libraryClient.post<{ attachment?: ItemAttachment } | ItemAttachment>(
+    const res = await libraryClient.post<{ attachment: ItemAttachment } | ItemAttachment>(
       getItemAttachmentUrl(spaceId, itemId),
       data,
     );
-    return (res as { attachment?: ItemAttachment }).attachment ?? (res as ItemAttachment);
+    if ('attachment' in res && res.attachment) {
+      return res.attachment;
+    }
+    if ('id' in res) {
+      return res;
+    }
+    return { id: '' };
   },
 
   rename: async (spaceId: string, attachmentId: string, dto: { filename?: string; pattern?: string }) =>

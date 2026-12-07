@@ -49,13 +49,30 @@ export type {
   ParsedFeedEntry,
 };
 
+const VALID_RETENTION_DAYS: readonly FeedRetentionDays[] = [0, 1, 3, 7, 14, 30, 90];
+
+export function toFeedRetentionDays(
+  value: unknown,
+  fallback: FeedRetentionDays = 30,
+): FeedRetentionDays {
+  const num = typeof value === 'string' ? Number(value) : value;
+  if (typeof num === 'number') {
+    const match = VALID_RETENTION_DAYS.find((d) => d === num);
+    if (match !== undefined) return match;
+  }
+  return fallback;
+}
+
 export function mapServerFeedSubscriptions(
   subs: ServerFeedSubscriptionItem[] | undefined | null,
 ): SavedFeedSubscription[] {
   if (!Array.isArray(subs) || subs.length === 0) return [];
   return subs.map((sub) => {
-    const unreadDays = (sub.cleanupUnreadAfter ?? sub.cleanupReadAfter ?? 30) as FeedRetentionDays;
-    const readDays = (sub.cleanupReadAfter ?? 7) as FeedRetentionDays;
+    const unreadDays = toFeedRetentionDays(
+      sub.cleanupUnreadAfter ?? sub.cleanupReadAfter,
+      30,
+    );
+    const readDays = toFeedRetentionDays(sub.cleanupReadAfter, 7);
     return {
       id: sub.feedId || sub.id,
       name: sub.customTitle || sub.feed?.title || 'Academic Feed',
@@ -97,10 +114,9 @@ export function mapFeedEntryToCreateItemPayload(
   const collectionId = options?.collectionId || undefined;
   const venueLower = (entry.publicationTitle || '').toLowerCase();
   const isPreprintVenue = /\b(biorxiv|medrxiv|chemrxiv|ssrn|preprint|arxiv)\b/i.test(venueLower);
-  const isPreprint = Boolean(
-    (entry.arxivId && (!entry.doi || entry.doi.toLowerCase().includes('arxiv'))) ||
-      isPreprintVenue,
-  );
+  const isPreprint =
+    Boolean(entry.arxivId && (!entry.doi || entry.doi.toLowerCase().includes('arxiv'))) ||
+    isPreprintVenue;
 
   const creators: CreatorCredit[] = (entry.creators && entry.creators.length > 0)
     ? entry.creators.map((c, idx) => ({
@@ -160,17 +176,17 @@ function normalizeFeedDate(rawDate?: string | null): {
   const trimmed = rawDate.trim();
   if (!trimmed) return {};
   const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
+  if (isoMatch && isoMatch[1]) {
     return {
       publishedAt: `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`,
-      year: Number.parseInt(isoMatch[1]!, 10),
+      year: Number.parseInt(isoMatch[1], 10),
     };
   }
   const yearOnlyMatch = trimmed.match(/^(\d{4})$/);
-  if (yearOnlyMatch) {
+  if (yearOnlyMatch && yearOnlyMatch[1]) {
     return {
       publishedAt: yearOnlyMatch[1],
-      year: Number.parseInt(yearOnlyMatch[1]!, 10),
+      year: Number.parseInt(yearOnlyMatch[1], 10),
     };
   }
   const parsed = new Date(trimmed);
@@ -186,7 +202,7 @@ function normalizeFeedDate(rawDate?: string | null): {
   const fallbackYear = trimmed.match(/\b(19\d{2}|20\d{2})\b/);
   return {
     publishedAt: trimmed,
-    year: fallbackYear ? Number.parseInt(fallbackYear[1]!, 10) : undefined,
+    year: fallbackYear?.[1] ? Number.parseInt(fallbackYear[1], 10) : undefined,
   };
 }
 
@@ -223,7 +239,7 @@ export function normalizeFetchedFeedEntries(entries: FeedEntryApiItem[]): Parsed
       categories: (e.keywords || []).map((k) => decodeXmlEntities(k)),
       comment: e.comment ? decodeXmlEntities(e.comment) : undefined,
       rights: e.rights ? decodeXmlEntities(e.rights) : undefined,
-      ...(e.isRead !== undefined ? { isRead: Boolean(e.isRead) } : {}),
+      ...(e.isRead !== undefined ? { isRead: e.isRead } : {}),
       ...(e.isSaved !== undefined ? { isSaved: e.isSaved } : {}),
       ...(e.savedItemId !== undefined ? { savedItemId: e.savedItemId } : {}),
       feedFormat: 'rss2',

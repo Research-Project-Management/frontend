@@ -3,8 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { FileText, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { Document, Page } from 'react-pdf';
-import { cn } from '@/shared/lib/utils';
+import { Document, Page, type PageProps } from 'react-pdf';
 import {
   setupPdfWorker,
   getSharedPdfDocumentOptions,
@@ -39,6 +38,16 @@ export function PdfPageCanvas({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [numPages, setNumPages] = useState<number>(0);
   const [loadedBlobUrl, setLoadedBlobUrl] = useState<string | null>(null);
+  const [loadedPdfDoc, setLoadedPdfDoc] = useState<PageProps['pdf'] | null>(null);
+  const sourceKey = `${paperUrl}::${pdfBlobUrl ?? ''}`;
+  const [prevSourceKey, setPrevSourceKey] = useState(sourceKey);
+  if (prevSourceKey !== sourceKey) {
+    setPrevSourceKey(sourceKey);
+    setLoadedBlobUrl(null);
+    setLoadedPdfDoc(null);
+    setNumPages(0);
+    setCurrentPage(1);
+  }
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const pageCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pdfDocRef = useRef<{
@@ -48,9 +57,6 @@ export function PdfPageCanvas({
   const [ containerWidth, setContainerWidth ] = useState<number>(280);
 
   useEffect(() => {
-    setLoadedBlobUrl(null);
-    setNumPages(0);
-    setCurrentPage(1);
     return () => {
       if (pageCanvasRef.current) {
         pageCanvasRef.current.width = 0;
@@ -62,11 +68,11 @@ export function PdfPageCanvas({
       void doc?.cleanup?.();
       void doc?.destroy?.();
     };
-  }, [paperUrl, pdfBlobUrl]);
+  }, []);
 
   useEffect(() => {
     const el = canvasContainerRef.current;
-    if (!el) return;
+    if (!el) return undefined;
     let rafId: number | null = null;
     const updateWidth = () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
@@ -111,13 +117,19 @@ export function PdfPageCanvas({
           file={pdfBlobUrl}
           options={SHARED_PDF_OPTIONS}
           onLoadSuccess={(doc) => {
+            if (pdfDocRef.current && pdfDocRef.current !== doc) {
+              void pdfDocRef.current.cleanup?.();
+              void pdfDocRef.current.destroy?.();
+            }
             pdfDocRef.current = doc;
+            setLoadedPdfDoc(doc);
             setNumPages(doc.numPages);
             setCurrentPage(1);
             setLoadedBlobUrl(pdfBlobUrl);
           }}
           onLoadError={() => {
             setLoadedBlobUrl(null);
+            setLoadedPdfDoc(null);
             setNumPages(0);
           }}
           loading={
@@ -135,9 +147,9 @@ export function PdfPageCanvas({
             </div>
           }
         >
-          {loadedBlobUrl === pdfBlobUrl && numPages > 0 && pdfDocRef.current ? (
+          {loadedBlobUrl === pdfBlobUrl && numPages > 0 && loadedPdfDoc ? (
             <Page
-              pdf={pdfDocRef.current as never}
+              pdf={loadedPdfDoc}
               pageNumber={Math.min(Math.max(1, currentPage), numPages)}
               width={Math.max(200, containerWidth)}
               devicePixelRatio={getCappedDevicePixelRatio(1.5)}
@@ -222,10 +234,12 @@ export function PdfPagePreview({
   onOpenReader,
 }: PdfPagePreviewProps) {
   const [previewRequested, setPreviewRequested] = useState(false);
-
-  useEffect(() => {
+  const resetKey = `${paper.id}::${paperUrl}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
     setPreviewRequested(false);
-  }, [paperUrl, paper.id]);
+  }
 
   return (
     <div

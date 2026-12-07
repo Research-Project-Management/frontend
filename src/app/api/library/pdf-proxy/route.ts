@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
-import { Readable } from 'node:stream';
 import { NextRequest, NextResponse } from 'next/server';
 import { API_BASE_URL } from '@/config/env';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
@@ -14,13 +13,18 @@ const VERIFIED_TOKEN_CACHE_MAX = 500;
 const VERIFIED_TOKEN_TTL_MS = 60_000;
 const verifiedTokenCache = new Map<string, number>();
 
+function isJsonRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
 function extractTokenExpSeconds(token: string): number | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
     const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
-    const payload = JSON.parse(payloadJson) as { exp?: unknown } | null;
-    return typeof payload?.exp === 'number' && Number.isFinite(payload.exp) ? payload.exp : null;
+    const payload: unknown = JSON.parse(payloadJson);
+    const exp = isJsonRecord(payload) ? payload.exp : undefined;
+    return typeof exp === 'number' && Number.isFinite(exp) ? exp : null;
   } catch {
     return null;
   }
@@ -30,15 +34,14 @@ function verifyHmacJwtLocally(token: string, secret: string): boolean {
   const parts = token.split('.');
   if (parts.length !== 3) return false;
   try {
-    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) as {
-      alg?: string;
-    };
+    const header: unknown = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    const alg = isJsonRecord(header) && typeof header.alg === 'string' ? header.alg : undefined;
     const algMap: Record<string, string> = {
       HS256: 'sha256',
       HS384: 'sha384',
       HS512: 'sha512',
     };
-    const hashAlg = header?.alg ? algMap[header.alg] : undefined;
+    const hashAlg = alg ? algMap[alg] : undefined;
     if (!hashAlg) return false;
     const expectedSig = crypto
       .createHmac(hashAlg, secret)
@@ -96,14 +99,8 @@ async function verifyAccessToken(token: string | null | undefined): Promise<bool
 }
 
 const DISALLOWED_HOSTNAMES = new Set([
-  'localhost',
-  '127.0.0.1',
-  '0.0.0.0',
-  '::1',
-  '::',
-  'metadata.google.internal',
-  'metadata.goog',
-  '169.254.169.254',
+  'localhost', '127.0.0.1', '0.0.0.0', '::1', '::',
+  'metadata.google.internal', 'metadata.goog', '169.254.169.254',
 ]);
 
 const MAX_PAYLOAD_BYTES = 52_428_800; // 50 MB
@@ -113,22 +110,15 @@ function normalizeHostname(raw: string): string {
   return raw.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
 }
 
+const IPV4_DISALLOWED_PREFIXES = [
+  '127.', '0.', '10.', '192.168.', '169.254.', '192.0.0.', '192.0.2.', '198.51.100.', '203.0.113.',
+];
+
 function isDisallowedIp(ip: string): boolean {
   const cleanIp = ip.toLowerCase().trim();
   if (
-    cleanIp === '127.0.0.1' ||
-    cleanIp === '0.0.0.0' ||
-    cleanIp === '::1' ||
-    cleanIp === '::' ||
-    cleanIp.startsWith('127.') ||
-    cleanIp.startsWith('0.') ||
-    cleanIp.startsWith('10.') ||
-    cleanIp.startsWith('192.168.') ||
-    cleanIp.startsWith('169.254.') ||
-    cleanIp.startsWith('192.0.0.') ||
-    cleanIp.startsWith('192.0.2.') ||
-    cleanIp.startsWith('198.51.100.') ||
-    cleanIp.startsWith('203.0.113.') ||
+    cleanIp === '127.0.0.1' || cleanIp === '0.0.0.0' || cleanIp === '::1' || cleanIp === '::' ||
+    IPV4_DISALLOWED_PREFIXES.some((p) => cleanIp.startsWith(p)) ||
     /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(cleanIp) ||
     /^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(cleanIp) ||
     /^198\.1[89]\./.test(cleanIp) ||
@@ -137,21 +127,15 @@ function isDisallowedIp(ip: string): boolean {
     return true;
   }
   if (cleanIp.includes(':')) {
-    if (
-      cleanIp === '::1' ||
-      cleanIp === '::' ||
+    return (
+      cleanIp === '::1' || cleanIp === '::' ||
       /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(cleanIp) ||
-      cleanIp.startsWith('fc') ||
-      cleanIp.startsWith('fd') ||
+      cleanIp.startsWith('fc') || cleanIp.startsWith('fd') ||
       /^fe[89ab][0-9a-f]:/i.test(cleanIp) ||
-      cleanIp.startsWith('ff') ||
-      cleanIp.startsWith('::ffff:') ||
+      cleanIp.startsWith('ff') || cleanIp.startsWith('::ffff:') ||
       /^0*:0*:0*:0*:0*:ffff:/i.test(cleanIp) ||
-      cleanIp.startsWith('64:ff9b:') ||
-      cleanIp.startsWith('2002:')
-    ) {
-      return true;
-    }
+      cleanIp.startsWith('64:ff9b:') || cleanIp.startsWith('2002:')
+    );
   }
   return false;
 }
@@ -264,15 +248,31 @@ function fetchWithPinnedIp(
             resHeaders.set(k, v);
           }
         }
-        const webBody = Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>;
+        const webBody = new ReadableStream<Uint8Array>({
+          start(streamController) {
+            res.on('data', (chunk: Buffer | Uint8Array) => {
+              streamController.enqueue(
+                chunk instanceof Uint8Array
+                  ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength)
+                  : new Uint8Array(chunk),
+              );
+            });
+            res.on('end', () => {
+              try {
+                streamController.close();
+              } catch (_err) {
+                // Stream already closed or cancelled downstream
+              }
+            });
+            res.on('error', (err) => streamController.error(err));
+          },
+          cancel() { res.destroy(); },
+        });
         resolve({
           status: res.statusCode ?? 502,
           headers: resHeaders,
           body: webBody,
-          destroy: () => {
-            res.destroy();
-            req.destroy();
-          },
+          destroy: () => { res.destroy(); req.destroy(); },
         });
       },
     );
@@ -327,16 +327,12 @@ export async function GET(request: NextRequest) {
       const hostResolution = await resolveSafeHost(currentParsed.hostname, currentParsed.port);
       if (!hostResolution.ok) {
         clearTimeout(timeoutId);
-        if (hostResolution.reason === 'dns_failed') {
-          return NextResponse.json(
-            { error: 'Unable to resolve upstream host' },
-            { status: 502 },
-          );
-        }
-        return NextResponse.json(
-          { error: 'Requests to internal or disallowed networks are prohibited' },
-          { status: 403 },
-        );
+        return hostResolution.reason === 'dns_failed'
+          ? NextResponse.json({ error: 'Unable to resolve upstream host' }, { status: 502 })
+          : NextResponse.json(
+              { error: 'Requests to internal or disallowed networks are prohibited' },
+              { status: 403 },
+            );
       }
       const pinnedTarget = hostResolution.target;
 
@@ -345,20 +341,11 @@ export async function GET(request: NextRequest) {
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
         Accept: 'application/pdf,application/octet-stream;q=0.9',
         'Accept-Language': 'en-US,en;q=0.9',
+        ...(incomingRange ? { Range: incomingRange } : {}),
+        ...(incomingIfRange ? { 'If-Range': incomingIfRange } : {}),
       };
-      if (incomingRange) {
-        upstreamHeaders['Range'] = incomingRange;
-      }
-      if (incomingIfRange) {
-        upstreamHeaders['If-Range'] = incomingIfRange;
-      }
 
-      upstreamResponse = await fetchWithPinnedIp(
-        currentParsed,
-        pinnedTarget,
-        upstreamHeaders,
-        controller.signal,
-      );
+      upstreamResponse = await fetchWithPinnedIp(currentParsed, pinnedTarget, upstreamHeaders, controller.signal);
 
       if (upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
         const locationHeader = upstreamResponse.headers.get('location');
@@ -366,27 +353,18 @@ export async function GET(request: NextRequest) {
         if (!locationHeader) break;
         if (hop === MAX_REDIRECTS) {
           clearTimeout(timeoutId);
-          return NextResponse.json(
-            { error: 'Too many redirects from upstream server' },
-            { status: 502 },
-          );
+          return NextResponse.json({ error: 'Too many redirects from upstream server' }, { status: 502 });
         }
         let nextUrl: URL;
         try {
           nextUrl = new URL(locationHeader, currentUrl);
         } catch {
           clearTimeout(timeoutId);
-          return NextResponse.json(
-            { error: 'Invalid redirect URL from upstream server' },
-            { status: 502 },
-          );
+          return NextResponse.json({ error: 'Invalid redirect URL from upstream server' }, { status: 502 });
         }
         if (nextUrl.protocol !== 'http:' && nextUrl.protocol !== 'https:') {
           clearTimeout(timeoutId);
-          return NextResponse.json(
-            { error: 'Redirect to unsupported protocol is prohibited' },
-            { status: 403 },
-          );
+          return NextResponse.json({ error: 'Redirect to unsupported protocol is prohibited' }, { status: 403 });
         }
         currentUrl = nextUrl.toString();
         continue;
@@ -396,10 +374,7 @@ export async function GET(request: NextRequest) {
 
     if (!upstreamResponse) {
       clearTimeout(timeoutId);
-      return NextResponse.json(
-        { error: 'Failed to receive response from upstream server' },
-        { status: 502 },
-      );
+      return NextResponse.json({ error: 'Failed to receive response from upstream server' }, { status: 502 });
     }
 
     if (upstreamResponse.status < 200 || upstreamResponse.status >= 300) {
@@ -412,15 +387,10 @@ export async function GET(request: NextRequest) {
             error:
               'The publisher has restricted direct programmatic PDF downloads (Access Forbidden). Please attach a local PDF file or view via original publisher.',
           },
-          { status: 403 }
+          { status: 403 },
         );
       }
-      return NextResponse.json(
-        {
-          error: `External publisher returned HTTP ${status}`,
-        },
-        { status }
-      );
+      return NextResponse.json({ error: `External publisher returned HTTP ${status}` }, { status });
     }
 
     const rawContentType = (upstreamResponse.headers.get('content-type') || '').toLowerCase();

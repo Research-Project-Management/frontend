@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Library, Users, Loader2, ArrowUpDown, FileText } from "lucide-react";
+import { Loader2, ArrowUpDown, FileText } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -22,7 +22,6 @@ import {
   SelectItem,
 } from "@/shared/components/ui/select";
 import { cn } from "@/shared/lib/utils";
-import { useLibraryProjectContext } from "@/features/library/core/adapters/project-context.adapter";
 import type { Item } from "@/features/library/types/core.types";
 import type {
   CreateSavedSearchInput,
@@ -270,7 +269,6 @@ export function CreateSavedSearchModal({
   spaceId = "user",
   isPending = false,
 }: CreateSavedSearchModalProps) {
-  const { projects = [] } = useLibraryProjectContext();
   const builder = useSavedSearchBuilder({
     open,
     savedSearch,

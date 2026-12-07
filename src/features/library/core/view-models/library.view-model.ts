@@ -15,3 +15,4 @@ export * from '@/features/library/domain/metadata/mapper';
 export * from '@/features/library/domain/permissions.policy';
 export * from '@/features/library/domain/saved-search-ast';
 export * from '@/features/library/domain/system-views.policy';
+export * from '@/features/library/domain/type-guards';

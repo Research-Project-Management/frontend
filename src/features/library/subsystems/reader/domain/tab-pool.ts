@@ -156,14 +156,14 @@ export function calculateAdaptiveTabPoolCapacity(deviceMemoryGb?: number): numbe
 }
 
 export class LruTabPool<T = TabPoolEntry> {
-  private _capacity: number;
+  private maxCapacity: number;
   private map = new Map<string, LruNode<T>>();
   private head: LruNode<T> | null = null;
   private tail: LruNode<T> | null = null;
 
   constructor(capacity = DEFAULT_ZOTERO_WARM_TAB_CAPACITY) {
     if (capacity < 1) throw new Error('Capacity must be at least 1');
-    this._capacity = capacity;
+    this.maxCapacity = capacity;
   }
 
   get size(): number {
@@ -171,7 +171,7 @@ export class LruTabPool<T = TabPoolEntry> {
   }
 
   get capacity(): number {
-    return this._capacity;
+    return this.maxCapacity;
   }
 
   /**
@@ -235,7 +235,7 @@ export class LruTabPool<T = TabPoolEntry> {
     this.map.set(key, newNode);
     this.addToHead(newNode);
 
-    if (this.map.size > this._capacity) {
+    if (this.map.size > this.maxCapacity) {
       return this.evictTail(protectedKeys);
     }
     return null;

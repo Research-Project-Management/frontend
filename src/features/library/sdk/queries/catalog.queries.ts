@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { getNumberField, getStringField, isRecord } from '@/features/library/domain/type-guards';
 import { ItemsService, type ItemTypesResponse } from '../clients/items.client';
 import { SearchService } from '../clients/search-state.client';
 import type {
@@ -55,7 +56,7 @@ function derivePlaceholderItems(
   });
   for (const [key, listData] of listQueries) {
     if (!Array.isArray(listData?.items)) continue;
-    const keyParams = Array.isArray(key) ? (key[3] as ItemQueryParams | undefined) : undefined;
+    const keyParams = Array.isArray(key) && isRecord(key[3]) ? key[3] : undefined;
     if (keyParams?.collectionId || keyParams?.view || keyParams?.search) continue;
 
     let filtered: Item[] | undefined;
@@ -72,14 +73,14 @@ function derivePlaceholderItems(
       );
       filtered = listData.items.filter((it) => it.collectionIds?.some((cid) => targetColIds.has(cid)));
     } else if (params?.view === 'starred') {
-      filtered = listData.items.filter((it) => Boolean(it.isStarred));
+      filtered = listData.items.filter((it) => it.isStarred);
     } else if (params?.view === 'unfiled') {
       filtered = listData.items.filter((it) => !it.collectionIds || it.collectionIds.length === 0);
     } else if (!params?.collectionId && !params?.view) {
       filtered = listData.items;
     }
 
-    if (filtered && listData.hasNextPage === false) {
+    if (filtered && !listData.hasNextPage) {
       return {
         items: filtered,
         total: filtered.length,
@@ -90,6 +91,38 @@ function derivePlaceholderItems(
     }
   }
   return undefined;
+}
+
+interface BootstrapSeedEntry {
+  params?: ItemQueryParams;
+  includeItems: boolean;
+}
+
+const bootstrapSeedsByClient = new WeakMap<object, Map<string, BootstrapSeedEntry>>();
+
+function resolveBootstrapSeed(
+  queryClient: QueryClient,
+  targetScope: string,
+  itemParams: ItemQueryParams | undefined,
+  includeItems: boolean,
+): BootstrapSeedEntry {
+  let scopeMap = bootstrapSeedsByClient.get(queryClient);
+  if (!scopeMap) {
+    scopeMap = new Map<string, BootstrapSeedEntry>();
+    bootstrapSeedsByClient.set(queryClient, scopeMap);
+  }
+  const existing = scopeMap.get(targetScope);
+  const candidateIncludeItems = existing ? existing.includeItems : includeItems;
+  const bootstrapKey = libraryKeys.bootstrap(targetScope, {
+    includeItems: candidateIncludeItems,
+  });
+  const hasCachedBootstrap = queryClient.getQueryData(bootstrapKey) !== undefined;
+  if (!existing || !hasCachedBootstrap) {
+    const next: BootstrapSeedEntry = { params: itemParams, includeItems };
+    scopeMap.set(targetScope, next);
+    return next;
+  }
+  return existing;
 }
 
 // ITEMS QUERY HOOKS
@@ -104,34 +137,12 @@ export function useLibraryBootstrapQuery(
   const includeItems = options?.includeItems ?? true;
   const isEnabled = options?.enabled ?? true;
 
-  const initialSeedRef = useRef<{
-    scope: string;
-    params?: ItemQueryParams;
-    includeItems: boolean;
-  }>({
-    scope: targetScope,
-    params: itemParams,
+  const { includeItems: seedIncludeItems } = resolveBootstrapSeed(
+    queryClient,
+    targetScope,
+    itemParams,
     includeItems,
-  });
-
-  const bootstrapKey = libraryKeys.bootstrap(targetScope, {
-    includeItems:
-      initialSeedRef.current.scope === targetScope
-        ? initialSeedRef.current.includeItems
-        : includeItems,
-  });
-  const hasCachedBootstrap =
-    queryClient.getQueryData(bootstrapKey) !== undefined;
-
-  if (initialSeedRef.current.scope !== targetScope || !hasCachedBootstrap) {
-    initialSeedRef.current = {
-      scope: targetScope,
-      params: itemParams,
-      includeItems,
-    };
-  }
-  const seedParams = initialSeedRef.current.params;
-  const seedIncludeItems = initialSeedRef.current.includeItems;
+  );
   const effectiveBootstrapKey = libraryKeys.bootstrap(targetScope, {
     includeItems: seedIncludeItems,
   });
@@ -148,9 +159,8 @@ export function useLibraryBootstrapQuery(
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    meta: { seedParams },
-    queryFn: ({ client, signal, meta }) => {
-      const initialSeedParams = meta?.seedParams as ItemQueryParams | undefined;
+    queryFn: ({ client, signal }) => {
+      const initialSeedParams = bootstrapSeedsByClient.get(client)?.get(targetScope)?.params;
       return registerBootstrapPromise(
         client,
         targetScope,
@@ -185,11 +195,11 @@ export function useLibraryBootstrapQuery(
             }
           }
           if (res.syncVersion && typeof res.syncVersion === 'object') {
-            const incomingVersion = String(res.syncVersion.version ?? '0');
+            const incomingVersion = res.syncVersion.version ?? '0';
             const existingSync = client.getQueryData<{ version?: string }>(
               libraryKeys.syncVersion(targetScope),
             );
-            const existingVersion = String(existingSync?.version ?? '0');
+            const existingVersion = existingSync?.version ?? '0';
             const shouldAdvance =
               !existingSync?.version ||
               existingVersion === '0' ||
@@ -211,7 +221,7 @@ export function useLibraryBootstrapQuery(
           }
           if (seedIncludeItems && Array.isArray(res.items)) {
             const items: Item[] = res.items;
-            const metaPayload = (res.meta || res.pagination || null) as CursorPaginationMeta | null;
+            const metaPayload: CursorPaginationMeta | null = res.meta ?? res.pagination ?? null;
             const total = metaPayload?.totalCount ?? items.length;
             const hasNextPage = Boolean(metaPayload?.hasNextPage);
             const nextCursor = metaPayload?.nextCursor || metaPayload?.cursor || null;
@@ -272,7 +282,7 @@ const EMPTY_VIEW_ITEMS: Item[] = [];
 
 function selectViewItemsPayload(data: { items?: Item[]; meta?: CursorPaginationMeta | null; total?: number } | null | undefined) {
   const items: Item[] = data?.items && data.items.length > 0 ? data.items : EMPTY_VIEW_ITEMS;
-  const meta = (data?.meta || null) as CursorPaginationMeta | null;
+  const meta = data?.meta || null;
   const total: number =
     meta?.totalCount ??
     data?.total ??
@@ -399,9 +409,9 @@ export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     select: (data) => {
-      if (!data) return { items: [] as Item[], meta: null, hasNextPage: false };
+      if (!data) return { items: EMPTY_VIEW_ITEMS, meta: null, hasNextPage: false };
       const items: Item[] = data.items || [];
-      const meta = (data.meta || null) as CursorPaginationMeta | null;
+      const meta = data.meta || null;
       return { items, meta, hasNextPage: Boolean(meta?.hasNextPage) };
     },
   });
@@ -420,14 +430,14 @@ export function useItems(optionsOrScope: string | UseItemsOptions = {}) {
     enabled: (options.enabled ?? true) && Boolean(collectionId),
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
-    select: (data) => (data?.items || []) as Item[],
+    select: (data) => data?.items || [],
   });
 
   return {
-    items: (allItemsQuery.data?.items || []) as Item[],
+    items: allItemsQuery.data?.items || [],
     meta: allItemsQuery.data?.meta || null,
-    item: (itemByIdQuery.data || null) as Item | null,
-    collectionItems: (collectionItemsQuery.data || []) as Item[],
+    item: itemByIdQuery.data || null,
+    collectionItems: collectionItemsQuery.data || [],
     isLoading:
       allItemsQuery.isLoading ||
       itemByIdQuery.isLoading ||
@@ -474,14 +484,12 @@ export function useItemTypes(
 
   const rawTypes = Array.isArray(data)
     ? data
-    : ((data as ItemTypesResponse | undefined)?.itemTypes ||
-        (data as ItemTypesResponse | undefined)?.data ||
-        []);
+    : (data?.itemTypes || data?.data || []);
 
   // Architectural Separation:
   // - Backend is the Single Source of Truth for item types.
   // - Frontend only activates static ALL_ITEM_TYPES_FLAT fallback when Backend query fails (isError).
-  const isFallback = Boolean(isError && rawTypes.length === 0);
+  const isFallback = isError && rawTypes.length === 0;
   const types = rawTypes.length > 0
     ? rawTypes
     : isFallback
@@ -573,14 +581,12 @@ export function useLibraryItemsQuery(
 
       if (shouldUseFtsSearch) {
         try {
-          const rawParams = params as Record<string, unknown> | undefined;
-          const effectiveItemType =
-            params?.itemType ?? (rawParams?.type as string | undefined);
-          const effectiveSortBy =
-            params?.sortBy ?? (rawParams?.orderBy as string | undefined);
+          const effectiveItemType = params?.itemType ?? getStringField(params, 'type');
+          const effectiveSortBy = params?.sortBy ?? getStringField(params, 'orderBy');
+          const rawOrderDir = getStringField(params, 'orderDirection');
           const effectiveSortOrder =
             params?.sortOrder ??
-            (rawParams?.orderDirection as 'asc' | 'desc' | undefined);
+            (rawOrderDir === 'asc' || rawOrderDir === 'desc' ? rawOrderDir : undefined);
 
           const searchRes = await SearchService.search(
             {
@@ -633,7 +639,7 @@ export function useLibraryItemsQuery(
 
       const res = await ItemsService.getAll(targetScope, params, { signal });
       const items: Item[] = res?.items || [];
-      const meta = (res?.meta || null) as CursorPaginationMeta | null;
+      const meta = res?.meta || null;
       const hasNextPage = Boolean(meta?.hasNextPage);
       const nextCursor = meta?.nextCursor || meta?.cursor || null;
 
@@ -679,7 +685,7 @@ export function usePrefetchNextLibraryItemsPage(options: {
       queryKey: libraryKeys.items(targetScope, nextParams),
       meta: { baseTotalCount },
       queryFn: async ({ signal, meta: queryMeta }) => {
-        const fallbackTotalCount = queryMeta?.baseTotalCount as number | undefined;
+        const fallbackTotalCount = getNumberField(queryMeta, 'baseTotalCount');
         const trimmedSearch = nextParams?.search?.trim();
         const shouldUseFtsSearch =
           Boolean(trimmedSearch) &&
@@ -689,14 +695,12 @@ export function usePrefetchNextLibraryItemsPage(options: {
           !nextParams?.smartFilter;
 
         if (shouldUseFtsSearch && trimmedSearch) {
-          const rawParams = nextParams as Record<string, unknown>;
-          const effectiveItemType =
-            nextParams?.itemType ?? (rawParams?.type as string | undefined);
-          const effectiveSortBy =
-            nextParams?.sortBy ?? (rawParams?.orderBy as string | undefined);
+          const effectiveItemType = nextParams?.itemType ?? getStringField(nextParams, 'type');
+          const effectiveSortBy = nextParams?.sortBy ?? getStringField(nextParams, 'orderBy');
+          const rawOrderDir = getStringField(nextParams, 'orderDirection');
           const effectiveSortOrder =
             nextParams?.sortOrder ??
-            (rawParams?.orderDirection as 'asc' | 'desc' | undefined);
+            (rawOrderDir === 'asc' || rawOrderDir === 'desc' ? rawOrderDir : undefined);
           const searchRes = await SearchService.search(
             {
               query: trimmedSearch,
@@ -737,7 +741,7 @@ export function usePrefetchNextLibraryItemsPage(options: {
 
         const res = await ItemsService.getAll(targetScope, nextParams, { signal });
         const nextItems: Item[] = res?.items || [];
-        const meta = (res?.meta || null) as CursorPaginationMeta | null;
+        const meta = res?.meta || null;
         const hasNextPage = Boolean(meta?.hasNextPage);
         const currentPage = nextParams.page ?? 1;
         const currentLimit = nextParams.limit ?? 200;

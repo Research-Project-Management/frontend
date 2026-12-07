@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { usePathname } from 'next/navigation';
 import { cn } from '@/shared/lib/utils';
 import {
   StarredStackIllustration,
@@ -255,7 +254,6 @@ function DefaultLibraryEmptyState({
 }
 
 export function LibraryEmptyState(props: LibraryEmptyStateProps) {
-  const pathname = usePathname();
   const search = props.search || '';
   const activeFilter = props.activeFilter || null;
 

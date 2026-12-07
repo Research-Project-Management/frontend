@@ -8,9 +8,13 @@ import {
   libraryClient,
   resolveLibraryUrl,
   unwrapList,
-  isProjectSpace,
 } from '@/features/library/sdk/clients/http.client';
+import { isRecord } from '@/features/library/domain/type-guards';
 import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
+
+function isFourNumberTuple(val: unknown): val is [number, number, number, number] {
+  return Array.isArray(val) && val.length === 4 && val.every((n) => typeof n === 'number');
+}
 
 export function normalizeAnnotationEntity(raw: ReaderAnnotation & { rectCoords?: unknown; quoteText?: string }): ReaderAnnotation {
   const rawRects = Array.isArray(raw.rects) && raw.rects.length > 0 ? raw.rects : raw.rectCoords;
@@ -25,16 +29,16 @@ export function normalizeAnnotationEntity(raw: ReaderAnnotation & { rectCoords?:
     imageDataUrl?: string;
   }> = [];
   if (Array.isArray(rawRects)) {
-    if (rawRects.length === 4 && rawRects.every((n) => typeof n === 'number')) {
-      const [x1, y1, x2, y2] = rawRects as [number, number, number, number];
+    if (isFourNumberTuple(rawRects)) {
+      const [x1, y1, x2, y2] = rawRects;
       rects.push({ x1, y1, x2, y2, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) });
     } else {
       for (const entry of rawRects) {
-        if (Array.isArray(entry) && entry.length === 4 && entry.every((n) => typeof n === 'number')) {
-          const [x1, y1, x2, y2] = entry as [number, number, number, number];
+        if (isFourNumberTuple(entry)) {
+          const [x1, y1, x2, y2] = entry;
           rects.push({ x1, y1, x2, y2, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) });
-        } else if (entry && typeof entry === 'object') {
-          const r = entry as Record<string, unknown>;
+        } else if (isRecord(entry)) {
+          const r = entry;
           const x1 = typeof r.x1 === 'number' ? r.x1 : typeof r.x === 'number' ? r.x : 0;
           const y1 = typeof r.y1 === 'number' ? r.y1 : typeof r.y === 'number' ? r.y : 0;
           const w = typeof r.width === 'number' ? r.width : undefined;

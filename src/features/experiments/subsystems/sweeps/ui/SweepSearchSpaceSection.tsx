@@ -2,9 +2,11 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
+import { Label } from '@/shared/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -12,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
+import { Switch } from '@/shared/components/ui/switch';
 import type {
   MetricDirection,
   SearchParameterSpec,
@@ -54,79 +57,84 @@ export function SweepSearchSpaceSection({
   return (
     <div className="rounded-md border border-border bg-muted/20 p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-11 font-medium text-foreground">Search Space</span>
-        <label className="inline-flex items-center gap-1.5 text-11 text-foreground cursor-pointer">
-          <Checkbox
+        <Label className="text-12 font-medium text-foreground">Search Space</Label>
+        <label className="inline-flex items-center gap-2 text-11 text-foreground cursor-pointer select-none">
+          <span>ASHA early stopping</span>
+          <Switch
+            size="sm"
             checked={enableAsha}
             onCheckedChange={(v) => onEnableAshaChange(Boolean(v))}
-            className="size-3.5 border-border"
           />
-          <span>ASHA early stopping</span>
         </label>
       </div>
 
-      <div className="grid grid-cols-[1fr_76px_76px_auto_auto] items-center gap-1.5">
+      <div className="space-y-1.5">
         <Input
           value={paramKeyDraft}
           onChange={(e) => setParamKeyDraft(e.target.value)}
-          placeholder="param (lr)"
+          placeholder="Parameter name (e.g. learning_rate)"
           aria-label="Parameter name"
-          className="h-7 text-11 font-mono bg-background border-border rounded-md"
+          className="h-7 w-full min-w-0 text-11 font-mono bg-background border-border rounded-md"
         />
-        <Input
-          value={paramMinDraft}
-          onChange={(e) => setParamMinDraft(e.target.value)}
-          placeholder="min"
-          aria-label="Min value"
-          className="h-7 text-11 font-mono bg-background border-border rounded-md"
-        />
-        <Input
-          value={paramMaxDraft}
-          onChange={(e) => setParamMaxDraft(e.target.value)}
-          placeholder="max"
-          aria-label="Max value"
-          className="h-7 text-11 font-mono bg-background border-border rounded-md"
-        />
-        <label className="inline-flex items-center gap-1 text-11 font-mono text-muted-foreground cursor-pointer px-1">
-          <Checkbox
-            checked={paramLogScale}
-            onCheckedChange={(v) => setParamLogScale(Boolean(v))}
-            className="size-3 border-border"
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-1.5">
+          <Input
+            value={paramMinDraft}
+            onChange={(e) => setParamMinDraft(e.target.value)}
+            placeholder="min"
+            inputMode="decimal"
+            aria-label="Min value"
+            className="h-7 min-w-0 text-11 font-mono bg-background border-border rounded-md"
           />
-          <span>log</span>
-        </label>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            const k = paramKeyDraft.trim();
-            const mn = Number(paramMinDraft);
-            const mx = Number(paramMaxDraft);
-            if (!k || !Number.isFinite(mn) || !Number.isFinite(mx) || mx < mn) return;
-            onSearchSpaceChange((prev) => ({
-              ...prev,
-              [k]: {
-                type: 'float',
-                min: mn,
-                max: mx,
-                log: paramLogScale && mn > 0 && mx > 0,
-              },
-            }));
-            setParamKeyDraft('');
-          }}
-          className="h-7 px-2.5 text-11 font-medium rounded-md shadow-none cursor-pointer"
-        >
-          Add
-        </Button>
+          <Input
+            value={paramMaxDraft}
+            onChange={(e) => setParamMaxDraft(e.target.value)}
+            placeholder="max"
+            inputMode="decimal"
+            aria-label="Max value"
+            className="h-7 min-w-0 text-11 font-mono bg-background border-border rounded-md"
+          />
+          <label className="inline-flex items-center gap-1 text-11 font-mono text-muted-foreground cursor-pointer px-1 select-none">
+            <Checkbox
+              checked={paramLogScale}
+              onCheckedChange={(v) => setParamLogScale(Boolean(v))}
+              className="size-3 border-border"
+            />
+            <span>log</span>
+          </label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const k = paramKeyDraft.trim();
+              const mn = Number(paramMinDraft);
+              const mx = Number(paramMaxDraft);
+              if (!k || !Number.isFinite(mn) || !Number.isFinite(mx) || mx < mn) return;
+              onSearchSpaceChange((prev) => ({
+                ...prev,
+                [k]: {
+                  type: 'float',
+                  min: mn,
+                  max: mx,
+                  log: paramLogScale && mn > 0 && mx > 0,
+                },
+              }));
+              setParamKeyDraft('');
+            }}
+            className="h-7 px-2.5 text-11 font-medium rounded-md shadow-none cursor-pointer"
+          >
+            Add
+          </Button>
+        </div>
       </div>
 
       {Object.keys(searchSpace).length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {Object.entries(searchSpace).map(([k, spec]) => (
-            <span
+            <Badge
               key={k}
-              className="inline-flex items-center gap-1 rounded-sm border border-border bg-background pl-2 pr-1 py-0.5 font-mono text-10 text-foreground"
+              variant="outline"
+              className="gap-1 bg-background pl-2 pr-1 py-0.5 font-mono text-10 text-foreground"
             >
               <span>
                 {k}:{' '}
@@ -148,23 +156,23 @@ export function SweepSearchSpaceSection({
               >
                 <X className="size-2.5" strokeWidth={1.5} />
               </button>
-            </span>
+            </Badge>
           ))}
         </div>
       )}
 
       {/* Multi-objective MOTPE Secondary Objectives */}
       <div className="border-t border-border/60 pt-2 space-y-1.5">
-        <span className="text-11 font-medium text-foreground">
+        <Label className="text-12 font-medium text-foreground">
           Secondary Objectives
-        </span>
-        <div className="grid grid-cols-[1fr_104px_auto] items-center gap-1.5">
+        </Label>
+        <div className="grid grid-cols-[minmax(0,1fr)_108px_auto] items-center gap-1.5">
           <Input
             value={secKeyDraft}
             onChange={(e) => setSecKeyDraft(e.target.value)}
             placeholder="latency_ms"
             aria-label="Secondary objective key"
-            className="h-7 text-11 font-mono bg-background border-border rounded-md"
+            className="h-7 min-w-0 text-11 font-mono bg-background border-border rounded-md"
           />
           <Select
             value={secDirDraft}
@@ -172,7 +180,7 @@ export function SweepSearchSpaceSection({
           >
             <SelectTrigger
               size="sm"
-              className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-md cursor-pointer"
+              className="w-full min-w-0 data-[size=sm]:h-7 text-11 bg-background border-border rounded-md cursor-pointer"
             >
               <SelectValue />
             </SelectTrigger>
@@ -210,9 +218,10 @@ export function SweepSearchSpaceSection({
         {secondaryObjectives.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {secondaryObjectives.map((obj) => (
-              <span
+              <Badge
                 key={obj.key}
-                className="inline-flex items-center gap-1 rounded-sm border border-border bg-background pl-2 pr-1 py-0.5 font-mono text-10 text-foreground"
+                variant="outline"
+                className="gap-1 bg-background pl-2 pr-1 py-0.5 font-mono text-10 text-foreground"
               >
                 <span>
                   {obj.key} ({obj.direction === 'minimize' ? '↓' : '↑'})
@@ -228,7 +237,7 @@ export function SweepSearchSpaceSection({
                 >
                   <X className="size-2.5" strokeWidth={1.5} />
                 </button>
-              </span>
+              </Badge>
             ))}
           </div>
         )}

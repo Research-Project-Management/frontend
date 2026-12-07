@@ -98,9 +98,8 @@ export function ExperimentsSidebar({
             searchQuery={groupSearch}
             canEdit={canEdit}
             onItemSelected={handleMobileItemClick}
-          >
-            <SystemNavSection onItemSelected={handleMobileItemClick} />
-          </GroupNavSection>
+          />
+          <SystemNavSection onItemSelected={handleMobileItemClick} />
         </nav>
       </div>
 

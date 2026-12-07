@@ -52,6 +52,7 @@ const logRunSchema = z.object({
   name: z.string().trim().min(1, 'Run name is required.').max(255),
   status: z.enum(['running', 'completed', 'failed', 'cancelled']),
   device: z.string(),
+  benchmarkName: z.string(),
   gitBranch: z.string(),
   gitCommit: z.string(),
   metrics: z.array(keyValueEntrySchema),
@@ -102,6 +103,7 @@ export function LogRunModal({
       name: '',
       status: 'completed',
       device: '',
+      benchmarkName: '',
       gitBranch: '',
       gitCommit: '',
       metrics: [],
@@ -121,6 +123,7 @@ export function LogRunModal({
       name: '',
       status: 'completed',
       device: '',
+      benchmarkName: '',
       gitBranch: '',
       gitCommit: '',
       metrics: [],
@@ -132,6 +135,7 @@ export function LogRunModal({
   const watchedSweepId = useWatch({ control, name: 'sweepId' });
   const watchedProtocolId = useWatch({ control, name: 'protocolId' });
   const watchedDevice = useWatch({ control, name: 'device' });
+  const watchedBenchmark = useWatch({ control, name: 'benchmarkName' });
   const watchedGitBranch = useWatch({ control, name: 'gitBranch' });
   const watchedGitCommit = useWatch({ control, name: 'gitCommit' });
   const watchedMetrics = useWatch({ control, name: 'metrics' });
@@ -173,6 +177,7 @@ export function LogRunModal({
         name: values.name.trim(),
         status: values.status,
         device: values.device.trim() || undefined,
+        benchmarkName: values.benchmarkName.trim() || undefined,
         gitBranch: values.gitBranch.trim() || undefined,
         gitCommit: values.gitCommit.trim() || undefined,
         hyperparameters: parsedMaps.hyperparameters,
@@ -206,9 +211,9 @@ export function LogRunModal({
         onPointerDownOutside={(e) => {
           if (isDirty || isPending) e.preventDefault();
         }}
-        className="sm:max-w-[520px] max-h-[85dvh] overflow-y-auto p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[520px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             Log Run
           </DialogTitle>
@@ -217,10 +222,71 @@ export function LogRunModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+          {groups.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="log-run-group" className="text-12 font-medium text-foreground">
+                Group
+              </Label>
+              <Controller
+                control={control}
+                name="experimentId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(nextId) => {
+                      field.onChange(nextId);
+                      setValue('sweepId', NONE_OPTION);
+                      const grp = groups.find((g) => g.id === nextId);
+                      setValue('protocolId', grp?.protocolId ?? NONE_OPTION);
+                    }}
+                  >
+                    <SelectTrigger
+                      id="log-run-group"
+                      size="sm"
+                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                    >
+                      <SelectValue placeholder="Select group" />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      {groups.map((g) => (
+                        <SelectItem
+                          key={g.id}
+                          value={g.id}
+                          className="rounded-md text-13 py-1.5 px-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                            <span className="truncate text-foreground">{g.name}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="log-run-new-group" className="text-12 font-medium text-foreground">
+                Group
+              </Label>
+              <Input
+                id="log-run-new-group"
+                placeholder="Enter group name"
+                className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
+                {...register('newGroupName')}
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2 space-y-1.5">
-              <Label htmlFor="log-run-name" className="text-11 font-medium text-foreground">
+            <div className="col-span-2 space-y-1.5 min-w-0">
+              <Label htmlFor="log-run-name" className="text-12 font-medium text-foreground">
                 Name
               </Label>
               <Input
@@ -232,8 +298,8 @@ export function LogRunModal({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="log-run-status" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="log-run-status" className="text-12 font-medium text-foreground">
                 Status
               </Label>
               <Controller
@@ -271,66 +337,6 @@ export function LogRunModal({
             </div>
           </div>
 
-          {groups.length > 0 ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="log-run-group" className="text-11 font-medium text-foreground">
-                Group
-              </Label>
-              <Controller
-                control={control}
-                name="experimentId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(nextId) => {
-                      field.onChange(nextId);
-                      setValue('sweepId', NONE_OPTION);
-                      const grp = groups.find((g) => g.id === nextId);
-                      setValue('protocolId', grp?.protocolId ?? NONE_OPTION);
-                    }}
-                  >
-                    <SelectTrigger
-                      id="log-run-group"
-                      size="sm"
-                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                    >
-                      <SelectValue placeholder="Select group" />
-                    </SelectTrigger>
-                    <SelectContent
-                      position="popper"
-                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                    >
-                      {groups.map((g) => (
-                        <SelectItem
-                          key={g.id}
-                          value={g.id}
-                          className="rounded-md text-13 py-1.5 px-2"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                            <span className="truncate text-foreground">{g.name}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <Label htmlFor="log-run-new-group" className="text-11 font-medium text-foreground">
-                Group
-              </Label>
-              <Input
-                id="log-run-new-group"
-                placeholder="Enter group name"
-                className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                {...register('newGroupName')}
-              />
-            </div>
-          )}
-
           <LogRunEnvFields
             groupSweeps={groupSweeps}
             protocols={protocols}
@@ -340,6 +346,8 @@ export function LogRunModal({
             onProtocolChange={(v) => setValue('protocolId', v, { shouldDirty: true })}
             device={watchedDevice}
             onDeviceChange={(v) => setValue('device', v, { shouldDirty: true })}
+            benchmarkName={watchedBenchmark}
+            onBenchmarkNameChange={(v) => setValue('benchmarkName', v, { shouldDirty: true })}
             gitBranch={watchedGitBranch}
             onGitBranchChange={(v) => setValue('gitBranch', v, { shouldDirty: true })}
             gitCommit={watchedGitCommit}
@@ -370,14 +378,15 @@ export function LogRunModal({
               {errorMessage}
             </p>
           )}
+          </div>
 
-          <DialogFooter className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={isPending}
               onClick={() => onOpenChange(false)}
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
             >
               Cancel
             </Button>

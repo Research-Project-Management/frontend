@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Search, X } from 'lucide-react';
+import { Maximize2, Minimize2, Search, X } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 import { formatClockTime } from '../../core/view-models/run.vm';
 import type { ListLogsParams, RunLogItem } from '../../types/run.types';
@@ -24,6 +27,10 @@ interface LogsSectionProps {
   isLive?: boolean;
   logFilter?: ListLogsParams;
   onLogFilterChange?: (next: ListLogsParams) => void;
+  isAddingLog?: boolean;
+  onAddingLogChange?: (open: boolean) => void;
+  onAppendLogEntry?: (entry: { level: 'info' | 'warn' | 'error'; message: string }) => Promise<unknown>;
+  isAppendingLog?: boolean;
 }
 
 export function LogsSection({
@@ -32,9 +39,24 @@ export function LogsSection({
   isLive = false,
   logFilter,
   onLogFilterChange,
+  isAddingLog = false,
+  onAddingLogChange,
+  onAppendLogEntry,
+  isAppendingLog = false,
 }: LogsSectionProps) {
   const scrollBoxRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const [isTall, setIsTall] = useState(false);
+  const [newLevel, setNewLevel] = useState<'info' | 'warn' | 'error'>('info');
+  const [newMessage, setNewMessage] = useState('');
+
+  const submitManualLog = async () => {
+    const clean = newMessage.trim();
+    if (!clean || !onAppendLogEntry) return;
+    await onAppendLogEntry({ level: newLevel, message: clean });
+    setNewMessage('');
+    onAddingLogChange?.(false);
+  };
 
   const activeLevel = logFilter?.level ?? 'all';
   const searchVal = logFilter?.search ?? '';
@@ -90,36 +112,103 @@ export function LogsSection({
 
   return (
     <div className="space-y-2">
-      <div
-        role="tablist"
-        aria-label="Console log level filter"
-        className="inline-flex items-center rounded-md bg-muted p-0.5 text-11 font-sans select-none"
-      >
-        {LEVEL_OPTIONS.map((opt) => {
-          const active = activeLevel === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() =>
-                onLogFilterChange?.({
-                  ...logFilter,
-                  level: opt.value === 'all' ? undefined : opt.value,
-                })
+      {isAddingLog && onAppendLogEntry && (
+        <div className="rounded-md border border-border bg-muted/20 p-2 space-y-2">
+          <div className="flex items-center gap-1.5">
+            {(['info', 'warn', 'error'] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setNewLevel(lvl)}
+                className={cn(
+                  'h-6 px-2 rounded text-11 font-mono uppercase cursor-pointer border',
+                  newLevel === lvl
+                    ? 'border-primary bg-primary/10 text-foreground font-medium'
+                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {lvl}
+              </button>
+            ))}
+          </div>
+          <Input
+            type="text"
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void submitManualLog();
               }
-              className={cn(
-                'h-6 rounded-sm px-2.5 transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                active
-                  ? 'bg-background text-foreground font-medium'
-                  : 'text-muted-foreground hover:text-foreground font-normal',
-              )}
+            }}
+            placeholder="Enter console log note..."
+            aria-label="Manual console log message"
+            className="h-7 text-12 font-mono bg-background border-border rounded-md"
+          />
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => onAddingLogChange?.(false)}
+              className="text-11 cursor-pointer"
             >
-              {opt.label}
-            </button>
-          );
-        })}
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              disabled={!newMessage.trim() || isAppendingLog}
+              onClick={() => void submitManualLog()}
+              className="text-11 cursor-pointer"
+            >
+              {isAppendingLog ? 'Saving...' : 'Append log'}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2">
+        <Tabs
+          value={activeLevel}
+          onValueChange={(val) =>
+            onLogFilterChange?.({
+              ...logFilter,
+              level: val === 'all' ? undefined : (val as ListLogsParams['level']),
+            })
+          }
+        >
+          <TabsList aria-label="Console log level filter" className="h-7 p-0.5 rounded-md">
+            {LEVEL_OPTIONS.map((opt) => (
+              <TabsTrigger
+                key={opt.value}
+                value={opt.value}
+                className="h-6 px-2.5 text-11 rounded-sm shadow-none cursor-pointer"
+              >
+                {opt.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        {logCount > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-pressed={isTall}
+            aria-label={isTall ? 'Compact console logs' : 'Expand console logs'}
+            title={isTall ? 'Compact height' : 'Expand height'}
+            onClick={() => setIsTall((v) => !v)}
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            {isTall ? (
+              <Minimize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
+            ) : (
+              <Maximize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
+            )}
+          </Button>
+        )}
       </div>
 
       {onLogFilterChange && (
@@ -128,7 +217,7 @@ export function LogsSection({
             className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
             strokeWidth={1.5}
           />
-          <input
+          <Input
             type="text"
             value={searchVal}
             onChange={(e) =>
@@ -139,17 +228,19 @@ export function LogsSection({
             }
             placeholder="Filter logs..."
             aria-label="Filter console logs"
-            className="h-7 w-full rounded-md border border-border bg-background pl-7 pr-6 font-sans text-12 text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-ring transition-colors"
+            className="h-7 w-full pl-7 pr-6 font-sans text-12 bg-background border-border rounded-md"
           />
           {searchVal && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => onLogFilterChange({ ...logFilter, search: undefined })}
               aria-label="Clear log filter"
-              className="absolute right-2 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-1 size-5 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="size-3.5" strokeWidth={1.5} />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -171,7 +262,10 @@ export function LogsSection({
             stickToBottomRef.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 28;
           }}
-          className="max-h-64 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-2.5 font-mono text-11 leading-relaxed select-text"
+          className={cn(
+            'overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-2.5 font-mono text-11 leading-relaxed select-text',
+            isTall ? 'max-h-[60vh]' : 'max-h-96',
+          )}
         >
           {!isVirtualized || virtualItems.length === 0 ? (
             <div className="space-y-1">

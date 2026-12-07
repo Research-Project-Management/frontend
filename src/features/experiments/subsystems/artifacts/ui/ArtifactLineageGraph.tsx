@@ -31,10 +31,10 @@ export function ArtifactLineageGraph({
     const g = new Graph();
     g.setGraph({
       rankdir: 'LR',
-      nodesep: 14,
-      ranksep: 52,
-      marginx: 16,
-      marginy: 14,
+      nodesep: 20,
+      ranksep: 68,
+      marginx: 24,
+      marginy: 24,
     });
     g.setDefaultEdgeLabel(() => ({}));
 
@@ -44,9 +44,9 @@ export function ArtifactLineageGraph({
       id: centerId,
       kind: 'artifact',
       title: artifact.name,
-      subtitle: `${artifact.kind} · ${artifact.sha256 ? artifact.sha256.slice(0, 8) : 'meta'}`,
-      width: 152,
-      height: 34,
+      subtitle: `${artifact.kind} · v${artifact.version.replace(/^v/, '')}${artifact.sha256 ? ` · ${artifact.sha256.slice(0, 8)}` : ''}`,
+      width: 216,
+      height: 46,
     };
     nodes.set(centerId, centerMeta);
     g.setNode(centerId, { width: centerMeta.width, height: centerMeta.height });
@@ -57,8 +57,8 @@ export function ArtifactLineageGraph({
         id: srcId,
         kind: 'placeholder',
         title: 'Uploaded source',
-        width: 144,
-        height: 26,
+        width: 184,
+        height: 34,
       };
       nodes.set(srcId, meta);
       g.setNode(srcId, { width: meta.width, height: meta.height });
@@ -70,9 +70,10 @@ export function ArtifactLineageGraph({
           id: nid,
           kind: 'producer',
           title: p.run?.name ?? p.runId.slice(0, 8),
+          subtitle: 'Producer (output)',
           runId: p.runId,
-          width: 148,
-          height: 28,
+          width: 196,
+          height: 40,
         };
         nodes.set(nid, meta);
         g.setNode(nid, { width: meta.width, height: meta.height });
@@ -86,8 +87,8 @@ export function ArtifactLineageGraph({
         id: dstId,
         kind: 'placeholder',
         title: 'No downstream runs',
-        width: 144,
-        height: 26,
+        width: 184,
+        height: 34,
       };
       nodes.set(dstId, meta);
       g.setNode(dstId, { width: meta.width, height: meta.height });
@@ -99,9 +100,10 @@ export function ArtifactLineageGraph({
           id: nid,
           kind: 'consumer',
           title: c.run?.name ?? c.runId.slice(0, 8),
+          subtitle: 'Consumer (input)',
           runId: c.runId,
-          width: 148,
-          height: 28,
+          width: 196,
+          height: 40,
         };
         nodes.set(nid, meta);
         g.setNode(nid, { width: meta.width, height: meta.height });
@@ -112,8 +114,8 @@ export function ArtifactLineageGraph({
     layout(g);
 
     const graphLabel = g.graph();
-    const width = Math.max(540, Math.ceil(graphLabel.width ?? 540));
-    const height = Math.max(88, Math.ceil(graphLabel.height ?? 88));
+    const width = Math.max(660, Math.ceil(graphLabel.width ?? 660));
+    const height = Math.max(148, Math.ceil(graphLabel.height ?? 148));
 
     const positionedNodes = Array.from(nodes.values()).map((meta) => {
       const pos = g.node(meta.id);
@@ -149,11 +151,11 @@ export function ArtifactLineageGraph({
   }, [artifact]);
 
   return (
-    <div className="rounded-md border border-border bg-muted/20 p-3">
+    <div className="rounded-md border border-border bg-background p-3">
       <div className="w-full overflow-x-auto">
         <svg
           viewBox={`0 0 ${dagModel.width} ${dagModel.height}`}
-          className="w-full min-w-[460px] h-auto select-none"
+          className="w-full min-w-[560px] h-auto max-h-[320px] select-none"
           role="img"
           aria-label={`Lineage graph for ${artifact.name}`}
         >
@@ -164,8 +166,8 @@ export function ArtifactLineageGraph({
                 d={edge.pathD}
                 fill="none"
                 className="stroke-border"
-                strokeWidth={edge.isDashed ? '1' : '1.5'}
-                strokeDasharray={edge.isDashed ? '3 3' : undefined}
+                strokeWidth={edge.isDashed ? '1.2' : '1.5'}
+                strokeDasharray={edge.isDashed ? '4 4' : undefined}
               />
             ) : null,
           )}
@@ -184,37 +186,42 @@ export function ArtifactLineageGraph({
                 }}
                 className={clickable ? 'cursor-pointer' : undefined}
               >
+                <title>{node.title}</title>
                 <rect
                   width={node.width}
                   height={node.height}
-                  rx="4"
+                  rx="6"
                   className={
                     isCenter
-                      ? 'fill-background stroke-foreground/45'
+                      ? 'fill-card stroke-primary/60'
                       : isPlaceholder
-                        ? 'fill-background stroke-border'
-                        : 'fill-background stroke-border hover:stroke-foreground/40'
+                        ? 'fill-muted/30 stroke-border'
+                        : 'fill-card stroke-border hover:stroke-primary/60'
                   }
-                  strokeWidth={isCenter ? '1.25' : '1'}
-                  strokeDasharray={isPlaceholder ? '3 3' : undefined}
+                  strokeWidth={isCenter ? '1.5' : '1'}
+                  strokeDasharray={isPlaceholder ? '4 3' : undefined}
                 />
-                {isCenter ? (
+                {node.subtitle ? (
                   <>
                     <text
                       x={node.width / 2}
-                      y="14"
+                      y="18"
                       textAnchor="middle"
-                      className="fill-foreground text-[10px] font-semibold"
+                      className={
+                        isCenter
+                          ? 'fill-foreground text-[11px] font-semibold'
+                          : 'fill-foreground text-[11px] font-medium'
+                      }
                     >
-                      {node.title.length > 18
-                        ? `${node.title.slice(0, 17)}…`
+                      {node.title.length > 26
+                        ? `${node.title.slice(0, 25)}…`
                         : node.title}
                     </text>
                     <text
                       x={node.width / 2}
-                      y="26"
+                      y="33"
                       textAnchor="middle"
-                      className="fill-muted-foreground font-mono text-[9px]"
+                      className="fill-muted-foreground font-mono text-[10px]"
                     >
                       {node.subtitle}
                     </text>
@@ -222,17 +229,11 @@ export function ArtifactLineageGraph({
                 ) : (
                   <text
                     x={node.width / 2}
-                    y={node.height / 2 + 3.5}
+                    y={node.height / 2 + 4}
                     textAnchor="middle"
-                    className={
-                      isPlaceholder
-                        ? 'fill-muted-foreground text-[10px]'
-                        : 'fill-foreground text-[10px] font-medium'
-                    }
+                    className="fill-muted-foreground text-[11px]"
                   >
-                    {node.title.length > 20
-                      ? `${node.title.slice(0, 19)}…`
-                      : node.title}
+                    {node.title}
                   </text>
                 )}
               </g>

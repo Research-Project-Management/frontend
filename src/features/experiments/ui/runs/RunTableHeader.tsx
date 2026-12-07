@@ -3,7 +3,12 @@
 import React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import type { RunColumnKey, RunOrderBy, SortDirection } from '../../types/common.types';
 
@@ -12,6 +17,7 @@ interface RunTableHeaderProps {
   metricColumns: string[];
   hasSelection?: boolean;
   isAllSelected: boolean;
+  isSomeSelected?: boolean;
   onSelectAll: () => void;
   sortColumn: RunOrderBy;
   sortDirection: SortDirection;
@@ -23,6 +29,7 @@ export function RunTableHeader({
   metricColumns,
   hasSelection = false,
   isAllSelected,
+  isSomeSelected = false,
   onSelectAll,
   sortColumn,
   sortDirection,
@@ -51,42 +58,50 @@ export function RunTableHeader({
           className="pl-2 pr-3 h-8 py-0 align-middle font-medium text-left bg-background border-b border-border"
         >
           <div className="flex items-center gap-1.5 w-full">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAll();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === ' ' || e.key === 'Enter') {
-                      e.preventDefault();
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div
+                    role="checkbox"
+                    aria-checked={
+                      isAllSelected ? true : isSomeSelected ? 'mixed' : false
+                    }
+                    tabIndex={0}
+                    onClick={(e) => {
                       e.stopPropagation();
                       onSelectAll();
-                    }
-                  }}
-                  aria-label={isAllSelected ? 'Deselect all runs' : 'Select all runs'}
-                  className="flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                >
-                  <Checkbox
-                    checked={isAllSelected}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className={cn(
-                      'size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none',
-                      !hasSelection &&
-                        !isAllSelected &&
-                        'opacity-0 group-hover/thead:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
-                    )}
-                  />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                {isAllSelected ? 'Deselect all' : 'Select all'}
-              </TooltipContent>
-            </Tooltip>
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === ' ' || e.key === 'Enter') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onSelectAll();
+                      }
+                    }}
+                    aria-label={isAllSelected ? 'Deselect all runs' : 'Select all runs'}
+                    className="group/selectall flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                  >
+                    <Checkbox
+                      checked={
+                        isAllSelected ? true : isSomeSelected ? 'indeterminate' : false
+                      }
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className={cn(
+                        'size-3.5 border-border data-[state=checked]:border-primary data-[state=indeterminate]:border-primary transition-opacity duration-150 pointer-events-none',
+                        !hasSelection &&
+                          !isAllSelected &&
+                          !isSomeSelected &&
+                          'opacity-0 group-hover/thead:opacity-100 group-focus-visible/selectall:opacity-100 [@media(hover:none)]:opacity-100',
+                      )}
+                    />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {isAllSelected ? 'Deselect all' : 'Select all'}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
 
             <button
               type="button"
@@ -130,16 +145,31 @@ export function RunTableHeader({
         )}
 
         {columns.metrics &&
-          metricColumns.map((metricKey) => (
-            <th
-              key={metricKey}
-              scope="col"
-              title={metricKey}
-              className="px-3 h-8 py-0 align-middle font-mono font-medium text-right bg-background border-b border-border max-w-[124px] truncate"
-            >
-              {metricKey}
-            </th>
-          ))}
+          metricColumns.map((metricKey) => {
+            const metricCol: RunOrderBy = `metric:${metricKey}`;
+            return (
+              <th
+                key={metricKey}
+                scope="col"
+                title={`Sort by ${metricKey}`}
+                aria-sort={getAriaSort(metricCol)}
+                onClick={() => onSort(metricCol)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    onSort(metricCol);
+                  }
+                }}
+                className="px-3 h-8 py-0 align-middle font-mono font-medium text-right bg-background border-b border-border max-w-[136px] cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                <div className="inline-flex items-center justify-end gap-0.5 max-w-full">
+                  <span className="truncate">{metricKey}</span>
+                  {renderSortIcon(metricCol)}
+                </div>
+              </th>
+            );
+          })}
 
         {columns.device && (
           <th

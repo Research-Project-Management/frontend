@@ -39,7 +39,9 @@ export function useTokensCoordinator(spaceId: string | null) {
 
   const apiBaseUrl = resolveApiBaseUrl();
 
-  const downloadSdkBundle = (filename: 'flux_exp.py' | 'flux_exp.ts') => {
+  const downloadSdkBundle = (
+    filename: 'flux_exp.py' | 'flux_exp.ts' | 'flux-exp-pkg.zip',
+  ) => {
     if (typeof window === 'undefined') return;
     const base = apiBaseUrl.replace(/\/$/, '');
     const url = `${base}/api/v1/experiments/ingest/sdk/${filename}`;

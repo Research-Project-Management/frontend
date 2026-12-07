@@ -16,6 +16,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { Progress } from '@/shared/components/ui/progress';
 import {
   Select,
   SelectContent,
@@ -147,9 +148,9 @@ export function CreateArtifactModal({
         onPointerDownOutside={(e) => {
           if (isDirty || Boolean(file) || isCreating) e.preventDefault();
         }}
-        className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[480px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             Register Artifact
           </DialogTitle>
@@ -158,9 +159,60 @@ export function CreateArtifactModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="art-name" className="text-11 font-medium text-foreground">
+            <Label htmlFor="art-file" className="text-12 font-medium text-foreground">
+              File
+            </Label>
+            {!file ? (
+              <label
+                htmlFor="art-file"
+                className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 text-12 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+              >
+                <Upload className="size-4 shrink-0" strokeWidth={1.5} />
+                <span>Choose file to upload (auto-fills name & format)</span>
+                <input
+                  id="art-file"
+                  type="file"
+                  onChange={handleFileChange}
+                  className="sr-only"
+                />
+              </label>
+            ) : (
+              <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-12">
+                <div className="min-w-0 truncate">
+                  <span className="font-medium text-foreground">{file.name}</span>
+                  <span className="ml-2 font-mono text-11 text-muted-foreground">
+                    {formatBytes(file.size)}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  disabled={isCreating}
+                  onClick={() => setFile(null)}
+                  aria-label="Remove selected file"
+                  className="ml-2 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="size-3.5" strokeWidth={1.5} />
+                </Button>
+              </div>
+            )}
+            {uploadPct !== null && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-11">
+                  <span className="text-muted-foreground">Uploading binary</span>
+                  <span className="font-mono tabular-nums text-foreground">{uploadPct}%</span>
+                </div>
+                <Progress value={uploadPct} className="h-1.5 w-full" />
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="art-name" className="text-12 font-medium text-foreground">
               Name
             </Label>
             <Input
@@ -173,8 +225,8 @@ export function CreateArtifactModal({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="art-kind" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="art-kind" className="text-12 font-medium text-foreground">
                 Kind
               </Label>
               <Controller
@@ -211,8 +263,8 @@ export function CreateArtifactModal({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="art-version" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="art-version" className="text-12 font-medium text-foreground">
                 Version
               </Label>
               <Input
@@ -224,54 +276,10 @@ export function CreateArtifactModal({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="art-file" className="text-11 font-medium text-foreground">
-              File
-            </Label>
-            {!file ? (
-              <label
-                htmlFor="art-file"
-                className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 text-12 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
-              >
-                <Upload className="size-4 shrink-0" strokeWidth={1.5} />
-                <span>Choose file to upload</span>
-                <input
-                  id="art-file"
-                  type="file"
-                  onChange={handleFileChange}
-                  className="sr-only"
-                />
-              </label>
-            ) : (
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-12">
-                <div className="min-w-0 truncate">
-                  <span className="font-medium text-foreground">{file.name}</span>
-                  <span className="ml-2 font-mono text-11 text-muted-foreground">
-                    {formatBytes(file.size)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={isCreating}
-                  onClick={() => setFile(null)}
-                  aria-label="Remove selected file"
-                  className="ml-2 text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <X className="size-3.5" strokeWidth={1.5} />
-                </button>
-              </div>
-            )}
-            {uploadPct !== null && (
-              <p className="font-mono text-11 text-primary">
-                Uploading binary: {uploadPct}%
-              </p>
-            )}
-          </div>
-
           {!file && (
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="art-format" className="text-11 font-medium text-foreground">
+                <Label htmlFor="art-format" className="text-12 font-medium text-foreground">
                   Format
                 </Label>
                 <Input
@@ -283,7 +291,7 @@ export function CreateArtifactModal({
               </div>
 
               <div className="col-span-2 space-y-1.5">
-                <Label htmlFor="art-sha" className="text-11 font-medium text-foreground">
+                <Label htmlFor="art-sha" className="text-12 font-medium text-foreground">
                   SHA-256
                 </Label>
                 <Input
@@ -297,7 +305,7 @@ export function CreateArtifactModal({
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="art-desc" className="text-11 font-medium text-foreground">
+            <Label htmlFor="art-desc" className="text-12 font-medium text-foreground">
               Description
             </Label>
             <Textarea
@@ -314,14 +322,15 @@ export function CreateArtifactModal({
               {errorMessage}
             </p>
           )}
+          </div>
 
-          <DialogFooter className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={isCreating}
               onClick={() => onOpenChange(false)}
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
             >
               Cancel
             </Button>

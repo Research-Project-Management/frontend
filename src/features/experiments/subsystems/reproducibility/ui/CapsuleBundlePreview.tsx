@@ -1,11 +1,22 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { parsePatch } from 'diff';
-import JSZip from 'jszip';
-import { Download } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import {
+  Copy,
+  Download,
+  FileCode2,
+  FileText,
+  GitCompare,
+  ShieldCheck,
+  Terminal,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  renderDiffContent,
+  renderMarkdown,
+} from '@/shared/components/markdown/render-markdown';
+import { Button } from '@/shared/components/ui/button';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { useCapsuleBundlePreviewCoordinator } from '../core/repro.coordinator';
 
@@ -14,17 +25,24 @@ interface CapsuleBundlePreviewProps {
   capsuleId: string;
 }
 
+function getBundleFileIcon(filename: string): LucideIcon {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.sh') || lower.endsWith('.py')) return Terminal;
+  if (lower.endsWith('.patch') || lower.endsWith('.diff')) return GitCompare;
+  if (lower.includes('sha256') || lower.endsWith('.lock.txt')) return ShieldCheck;
+  if (lower.endsWith('.md') || lower.endsWith('.cff') || lower.endsWith('.bib')) {
+    return FileText;
+  }
+  return FileCode2;
+}
+
 export function CapsuleBundlePreview({
   spaceId,
   capsuleId,
 }: CapsuleBundlePreviewProps) {
-  const { bundle, isLoading } = useCapsuleBundlePreviewCoordinator(
-    spaceId,
-    capsuleId,
-    true,
-  );
+  const { bundle, isLoading, copyBundleFile, downloadBundleFile } =
+    useCapsuleBundlePreviewCoordinator(spaceId, capsuleId, true);
   const [activeFile, setActiveFile] = useState<string>('reproduce.sh');
-  const [isZipping, setIsZipping] = useState(false);
 
   const fileMap = useMemo(
     () =>
@@ -40,145 +58,133 @@ export function CapsuleBundlePreview({
     fileMap[activeFile] !== undefined ? activeFile : (fileNames[0] ?? '');
   const content = fileMap[selectedKey] ?? '';
 
-  const parsedDiffHunks = useMemo(() => {
-    if (!selectedKey.endsWith('.patch') && !selectedKey.endsWith('.diff')) {
-      return null;
-    }
-    const patches = parsePatch(content);
-    if (patches.length === 0) return null;
-    return patches;
-  }, [selectedKey, content]);
-
   if (isLoading) {
     return (
-      <div className="rounded-md border border-border bg-background p-2.5 text-11 text-muted-foreground">
-        Loading archive file tree...
+      <div className="flex h-full min-h-0 flex-col sm:flex-row overflow-hidden bg-background">
+        <div className="w-full sm:w-52 shrink-0 border-b sm:border-b-0 sm:border-r border-border bg-panel/40 p-2 space-y-1.5">
+          <Skeleton className="h-7 w-full rounded-md" />
+          <Skeleton className="h-7 w-5/6 rounded-md" />
+          <Skeleton className="h-7 w-4/5 rounded-md" />
+          <Skeleton className="h-7 w-3/4 rounded-md" />
+        </div>
+        <div className="flex-1 min-w-0 p-4 space-y-2 bg-canvas">
+          <Skeleton className="h-4 w-48 rounded-sm" />
+          <Skeleton className="h-4 w-full rounded-sm" />
+          <Skeleton className="h-4 w-11/12 rounded-sm" />
+          <Skeleton className="h-4 w-4/5 rounded-sm" />
+        </div>
       </div>
     );
   }
 
-  if (fileNames.length === 0) return null;
-
-  const handleClientZipDownload = async () => {
-    if (isZipping || !bundle) return;
-    setIsZipping(true);
-    try {
-      const zip = new JSZip();
-      const folder = zip.folder(bundle.filenameSlug || 'capsule');
-      for (const [fname, text] of Object.entries(fileMap)) {
-        folder?.file(fname, text);
-      }
-      const blob = await zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        compressionOptions: { level: 6 },
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${bundle.filenameSlug || 'capsule'}.zip`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } finally {
-      setIsZipping(false);
-    }
-  };
+  if (fileNames.length === 0) {
+    return (
+      <div className="flex h-full min-h-0 items-center justify-center p-6 text-12 text-muted-foreground">
+        No archived files found in this capsule bundle.
+      </div>
+    );
+  }
 
   const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const lowerKey = selectedKey.toLowerCase();
+  const isDiff = lowerKey.endsWith('.patch') || lowerKey.endsWith('.diff');
+  const isMarkdown = lowerKey.endsWith('.md');
 
   return (
-    <div className="rounded-md border border-border bg-background overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border bg-muted/30 px-2 py-1">
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="text-11 font-medium text-muted-foreground mr-1">
-            Files
-          </span>
-          {fileNames.map((fname) => {
-            const active = fname === selectedKey;
-            return (
-              <button
-                key={fname}
-                type="button"
-                onClick={() => setActiveFile(fname)}
-                className={cn(
-                  'h-5 rounded-xs px-1.5 font-mono text-10 transition-colors cursor-pointer',
-                  active
-                    ? 'bg-background text-foreground font-medium border border-border'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {fname}
-              </button>
-            );
-          })}
+    <div className="flex h-full min-h-0 flex-col sm:flex-row overflow-hidden bg-background">
+      {/* File Explorer Navigation */}
+      <nav
+        aria-label="Capsule bundle files"
+        className="w-full sm:w-56 shrink-0 border-b sm:border-b-0 sm:border-r border-border bg-panel/40 overflow-x-auto sm:overflow-y-auto p-1.5 flex sm:flex-col gap-0.5 select-none"
+      >
+        <div className="hidden sm:block px-2 py-1 text-11 font-medium text-muted-foreground">
+          Bundle Files ({fileNames.length})
+        </div>
+        {fileNames.map((fname) => {
+          const active = fname === selectedKey;
+          const Icon = getBundleFileIcon(fname);
+          return (
+            <button
+              key={fname}
+              type="button"
+              onClick={() => setActiveFile(fname)}
+              className={cn(
+                'flex items-center gap-2 h-7 px-2 rounded-md text-left font-mono text-12 shrink-0 sm:w-full cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                active
+                  ? 'bg-muted text-foreground font-medium'
+                  : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
+              )}
+            >
+              <Icon className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
+              <span className="truncate">{fname}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Primary File Reader Surface */}
+      <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-canvas">
+        <div className="h-8 shrink-0 px-3 border-b border-border bg-background flex items-center justify-between gap-2 select-none">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono text-12 font-medium text-foreground truncate">
+              {selectedKey}
+            </span>
+            <span className="font-mono text-11 text-muted-foreground tabular-nums shrink-0">
+              {lines.length} {lines.length === 1 ? 'line' : 'lines'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => void copyBundleFile(selectedKey, content)}
+              aria-label={`Copy ${selectedKey}`}
+              className="text-11 cursor-pointer"
+            >
+              <Copy className="size-3 shrink-0 text-foreground" strokeWidth={1.5} />
+              <span>Copy</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                downloadBundleFile(selectedKey, content, bundle?.filenameSlug)
+              }
+              aria-label={`Download ${selectedKey}`}
+              className="text-11 cursor-pointer"
+            >
+              <Download className="size-3 shrink-0 text-foreground" strokeWidth={1.5} />
+              <span>Download</span>
+            </Button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          disabled={isZipping}
-          onClick={() => void handleClientZipDownload()}
-          title="Build .zip archive locally in browser via JSZip (zero server load)"
-          className="inline-flex items-center gap-1 h-5 rounded-xs border border-border bg-background px-1.5 text-10 font-medium text-foreground hover:bg-muted cursor-pointer"
-        >
-          <Download className="size-2.5" strokeWidth={1.75} />
-          <span>{isZipping ? 'Packing...' : 'Pack .zip'}</span>
-        </button>
-      </div>
-
-      {parsedDiffHunks ? (
-        <div className="max-h-48 overflow-auto p-2 font-mono text-11 space-y-1.5">
-          {parsedDiffHunks.map((patch, pIdx) => (
-            <div key={patch.newFileName ?? pIdx} className="space-y-0.5">
-              <div className="text-10 font-semibold text-muted-foreground">
-                {patch.oldFileName} → {patch.newFileName}
-              </div>
-              {patch.hunks.map((hunk, hIdx) => (
-                <div key={`${hunk.oldStart}-${hIdx}`}>
-                  <div className="bg-primary/10 text-primary px-1.5 py-0.5 rounded-xs text-10">
-                    {`@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`}
-                  </div>
-                  {hunk.lines.map((line, lIdx) => {
-                    const isAdd = line.startsWith('+');
-                    const isDel = line.startsWith('-');
-                    return (
-                      <div
-                        key={lIdx}
-                        className={cn(
-                          'px-1.5 whitespace-pre-wrap',
-                          isAdd
-                            ? 'bg-success/10 text-success'
-                            : isDel
-                              ? 'bg-destructive/10 text-destructive'
-                              : 'text-foreground',
-                        )}
-                      >
-                        {line}
-                      </div>
-                    );
-                  })}
+        <div className="flex-1 min-h-0 overflow-auto bg-canvas">
+          {isDiff ? (
+            <div className="min-h-full">{renderDiffContent(content)}</div>
+          ) : isMarkdown ? (
+            <div className="min-h-full px-6 py-4 text-13 text-foreground leading-relaxed max-w-[82ch] space-y-2.5 select-text">
+              {renderMarkdown(content)}
+            </div>
+          ) : (
+            <div className="min-h-full py-2.5 px-3 font-mono text-12 leading-relaxed select-text">
+              {lines.map((line, idx) => (
+                <div key={idx} className="grid grid-cols-[36px_1fr] gap-3">
+                  <span className="text-right text-muted-foreground/65 select-none tabular-nums">
+                    {idx + 1}
+                  </span>
+                  <span className="text-foreground whitespace-pre-wrap break-words min-w-0">
+                    {line || ' '}
+                  </span>
                 </div>
               ))}
             </div>
-          ))}
+          )}
         </div>
-      ) : selectedKey.toLowerCase().endsWith('.md') ? (
-        <div className="max-h-52 overflow-auto p-3 text-12 text-foreground space-y-2 [&_h1]:text-13 [&_h1]:font-semibold [&_h2]:text-12 [&_h2]:font-semibold [&_pre]:rounded-sm [&_pre]:bg-muted [&_pre]:p-2 [&_pre]:font-mono [&_pre]:text-11 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-        </div>
-      ) : (
-        <div className="max-h-48 overflow-auto p-2 font-mono text-11 leading-relaxed">
-          {lines.map((line, idx) => (
-            <div key={idx} className="grid grid-cols-[28px_1fr] gap-2">
-              <span className="text-right text-muted-foreground/60 select-none tabular-nums">
-                {idx + 1}
-              </span>
-              <span className="text-foreground whitespace-pre-wrap break-all">
-                {line || ' '}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      </div>
     </div>
   );
 }

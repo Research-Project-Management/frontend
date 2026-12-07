@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
 
 interface RunTagsFieldProps {
   tags: string[];
@@ -24,7 +25,7 @@ export function RunTagsField({ tags, editable, onChangeTags }: RunTagsFieldProps
 
   if (tags.length === 0 && !editable) {
     return (
-      <div className="grid grid-cols-[76px_1fr] items-center gap-2 py-0.5">
+      <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
         <dt className="text-11 font-medium text-muted-foreground text-right pr-1 select-none">
           Tags
         </dt>
@@ -34,28 +35,30 @@ export function RunTagsField({ tags, editable, onChangeTags }: RunTagsFieldProps
   }
 
   return (
-    <div className="grid grid-cols-[76px_1fr] items-start gap-2 py-0.5">
+    <div className="grid grid-cols-[76px_minmax(0,1fr)] items-start gap-2 py-0.5">
       <dt className="text-11 font-medium text-muted-foreground text-right pr-1 pt-1 select-none">
         Tags
       </dt>
-      <dd className="flex flex-wrap items-center gap-1 px-1.5 min-h-[26px] py-0.5">
+      <dd className="flex flex-wrap items-center gap-1 px-1.5 min-h-[26px] py-0.5 min-w-0">
         {tags.map((tag) => (
-          <span
+          <Badge
             key={tag}
-            className="inline-flex h-5 items-center gap-1 rounded-sm border border-border bg-muted/40 px-1.5 text-11 text-foreground"
+            variant="secondary"
+            title={tag}
+            className="h-5 max-w-full gap-1 px-1.5 text-11 font-normal"
           >
-            <span>{tag}</span>
+            <span className="truncate max-w-[144px]">{tag}</span>
             {editable && (
               <button
                 type="button"
                 aria-label={`Remove tag ${tag}`}
                 onClick={() => onChangeTags(tags.filter((t) => t !== tag))}
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
               >
                 <X className="size-2.5" strokeWidth={1.5} />
               </button>
             )}
-          </span>
+          </Badge>
         ))}
         {editable &&
           (isAdding ? (
@@ -82,9 +85,10 @@ export function RunTagsField({ tags, editable, onChangeTags }: RunTagsFieldProps
             <button
               type="button"
               onClick={() => setIsAdding(true)}
-              className="h-5 rounded-md px-1.5 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="inline-flex h-5 items-center gap-1 rounded-sm border border-dashed border-border bg-muted/20 px-1.5 text-11 text-muted-foreground hover:bg-muted/60 hover:text-foreground cursor-pointer transition-colors"
             >
-              Add tag
+              <Plus className="size-2.5 shrink-0" strokeWidth={1.75} />
+              <span>Add tag</span>
             </button>
           ))}
       </dd>

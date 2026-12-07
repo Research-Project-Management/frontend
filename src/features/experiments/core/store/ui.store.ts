@@ -47,6 +47,12 @@ interface ExperimentsUIState {
   selectAllRuns: (ids: string[]) => void;
   clearSelectedRuns: () => void;
 
+  compareRunIds: string[];
+  setCompareRunIds: (ids: string[]) => void;
+  toggleCompareRun: (id: string) => void;
+  removeCompareRun: (id: string) => void;
+  clearCompareRuns: () => void;
+
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   searchMode: RunSearchMode;
@@ -60,6 +66,10 @@ interface ExperimentsUIState {
   setTagFilter: (tag: string | null) => void;
   stalledFilter: boolean;
   setStalledFilter: (stalled: boolean) => void;
+  filterExpr: string;
+  setFilterExpr: (expr: string) => void;
+  collapseDdp: boolean;
+  setCollapseDdp: (collapse: boolean) => void;
   markerFilters: MarkerFilter[];
   toggleMarkerFilter: (marker: MarkerFilter) => void;
   clearAllFilters: () => void;
@@ -107,7 +117,21 @@ const isNarrowViewport = (): boolean =>
 
 export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
   activeView: 'all-runs',
-  setActiveView: (activeView) => set({ activeView, runPageIndex: 0 }),
+  setActiveView: (activeView) =>
+    set((state) => {
+      if (
+        activeView === 'compare-runs' &&
+        state.compareRunIds.length === 0 &&
+        state.selectedRunIds.size > 0
+      ) {
+        return {
+          activeView,
+          runPageIndex: 0,
+          compareRunIds: Array.from(state.selectedRunIds),
+        };
+      }
+      return { activeView, runPageIndex: 0 };
+    }),
 
   selectedGroupId: null,
   setSelectedGroupId: (selectedGroupId) => set({ selectedGroupId, runPageIndex: 0 }),
@@ -145,6 +169,20 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
   selectAllRuns: (ids) => set({ selectedRunIds: new Set(ids) }),
   clearSelectedRuns: () => set({ selectedRunIds: new Set<string>() }),
 
+  compareRunIds: [],
+  setCompareRunIds: (ids) => set({ compareRunIds: Array.from(new Set(ids)) }),
+  toggleCompareRun: (id) =>
+    set((state) => ({
+      compareRunIds: state.compareRunIds.includes(id)
+        ? state.compareRunIds.filter((item) => item !== id)
+        : [...state.compareRunIds, id],
+    })),
+  removeCompareRun: (id) =>
+    set((state) => ({
+      compareRunIds: state.compareRunIds.filter((item) => item !== id),
+    })),
+  clearCompareRuns: () => set({ compareRunIds: [] }),
+
   searchQuery: '',
   setSearchQuery: (searchQuery) => set({ searchQuery, runPageIndex: 0 }),
   searchMode: 'all',
@@ -158,6 +196,10 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
   setTagFilter: (tagFilter) => set({ tagFilter, runPageIndex: 0 }),
   stalledFilter: false,
   setStalledFilter: (stalledFilter) => set({ stalledFilter, runPageIndex: 0 }),
+  filterExpr: '',
+  setFilterExpr: (filterExpr) => set({ filterExpr, runPageIndex: 0 }),
+  collapseDdp: false,
+  setCollapseDdp: (collapseDdp) => set({ collapseDdp, runPageIndex: 0 }),
   markerFilters: [],
   toggleMarkerFilter: (marker) =>
     set((state) => ({
@@ -173,6 +215,7 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
       deviceFilter: null,
       tagFilter: null,
       stalledFilter: false,
+      filterExpr: '',
       markerFilters: [],
       runPageIndex: 0,
     }),
@@ -244,6 +287,7 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
       selectedGroupId: null,
       activeRunId: null,
       selectedRunIds: new Set<string>(),
+      compareRunIds: [],
       activeModal: null,
       runPageIndex: 0,
     }),

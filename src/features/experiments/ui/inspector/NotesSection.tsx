@@ -21,6 +21,7 @@ export function NotesSection({
   emptyText = 'No research notes recorded.',
 }: NotesSectionProps) {
   const [draft, setDraft] = useState(notes ?? '');
+  const [isFocused, setIsFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const prevWidthRef = useRef<number>(0);
 
@@ -28,8 +29,9 @@ export function NotesSection({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.max(56, el.scrollHeight)}px`;
-  }, []);
+    const maxPx = isFocused ? 220 : 88;
+    el.style.height = `${Math.min(maxPx, Math.max(54, el.scrollHeight))}px`;
+  }, [isFocused]);
 
   useEffect(() => {
     adjustHeight();
@@ -53,13 +55,14 @@ export function NotesSection({
 
   if (!canEdit) {
     return (
-      <p className="text-12 text-foreground whitespace-pre-wrap leading-relaxed">
+      <p className="text-12 text-foreground whitespace-pre-wrap leading-relaxed max-h-24 overflow-y-auto">
         {notes?.trim() || emptyText}
       </p>
     );
   }
 
   const commit = () => {
+    setIsFocused(false);
     const trimmed = draft.trim();
     if (trimmed === (notes ?? '').trim()) return;
     onSaveNotes(trimmed ? trimmed : null);
@@ -78,6 +81,7 @@ export function NotesSection({
         value={draft}
         aria-label={ariaLabel}
         placeholder={placeholder}
+        onFocus={() => setIsFocused(true)}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
@@ -91,7 +95,7 @@ export function NotesSection({
             textareaRef.current?.blur();
           }
         }}
-        className="w-full p-2 rounded-md border-0 bg-transparent font-sans text-12 leading-relaxed text-foreground placeholder:text-12 placeholder:text-muted-foreground resize-none overflow-hidden outline-none focus:outline-none focus:ring-0 break-words select-text"
+        className="w-full p-2 rounded-md border-0 bg-transparent font-sans text-12 leading-relaxed text-foreground placeholder:text-12 placeholder:text-muted-foreground resize-none overflow-y-auto outline-none focus:outline-none focus:ring-0 break-words select-text"
       />
     </div>
   );

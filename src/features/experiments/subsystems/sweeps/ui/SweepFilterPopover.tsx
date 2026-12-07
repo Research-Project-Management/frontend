@@ -51,7 +51,7 @@ export function SweepFilterPopover({
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-56 p-2.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 space-y-2 select-none text-12"
+        className="w-56 p-3 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay space-y-2 select-none text-12"
       >
         <div className="flex items-center justify-between px-1">
           <span className="text-12 font-medium text-foreground">Search Method</span>
@@ -74,7 +74,7 @@ export function SweepFilterPopover({
                 key={item}
                 className={cn(
                   'flex items-center gap-2 px-1.5 py-1 rounded-md cursor-pointer hover:bg-muted text-12 text-foreground',
-                  checked && 'font-medium',
+                  checked && 'bg-muted font-medium',
                 )}
               >
                 <Checkbox

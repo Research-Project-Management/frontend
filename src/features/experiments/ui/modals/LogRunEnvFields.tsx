@@ -24,6 +24,8 @@ interface LogRunEnvFieldsProps {
   onProtocolChange: (val: string) => void;
   device: string;
   onDeviceChange: (val: string) => void;
+  benchmarkName?: string;
+  onBenchmarkNameChange?: (val: string) => void;
   gitBranch: string;
   onGitBranchChange: (val: string) => void;
   gitCommit: string;
@@ -39,6 +41,8 @@ export function LogRunEnvFields({
   onProtocolChange,
   device,
   onDeviceChange,
+  benchmarkName = '',
+  onBenchmarkNameChange,
   gitBranch,
   onGitBranchChange,
   gitCommit,
@@ -48,8 +52,8 @@ export function LogRunEnvFields({
     <>
       {(groupSweeps.length > 0 || protocols.length > 0) && (
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="log-run-sweep" className="text-11 font-medium text-foreground">
+          <div className="space-y-1.5 min-w-0">
+            <Label htmlFor="log-run-sweep" className="text-12 font-medium text-foreground">
               Sweep
             </Label>
             <Select
@@ -60,13 +64,13 @@ export function LogRunEnvFields({
               <SelectTrigger
                 id="log-run-sweep"
                 size="sm"
-                className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                className="w-full min-w-0 text-13 bg-background border-border rounded-md cursor-pointer"
               >
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent
                 position="popper"
-                className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                className="w-[var(--radix-select-trigger-width)] max-w-[min(22rem,calc(100vw-2rem))] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
               >
                 <SelectItem value={NONE_OPTION} className="text-13 rounded-md py-1.5 px-2">
                   None
@@ -80,8 +84,8 @@ export function LogRunEnvFields({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="log-run-protocol" className="text-11 font-medium text-foreground">
+          <div className="space-y-1.5 min-w-0">
+            <Label htmlFor="log-run-protocol" className="text-12 font-medium text-foreground">
               Protocol
             </Label>
             <Select
@@ -92,13 +96,13 @@ export function LogRunEnvFields({
               <SelectTrigger
                 id="log-run-protocol"
                 size="sm"
-                className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                className="w-full min-w-0 text-13 bg-background border-border rounded-md cursor-pointer"
               >
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent
                 position="popper"
-                className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                className="w-[var(--radix-select-trigger-width)] max-w-[min(22rem,calc(100vw-2rem))] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
               >
                 <SelectItem value={NONE_OPTION} className="text-13 rounded-md py-1.5 px-2">
                   None
@@ -114,9 +118,9 @@ export function LogRunEnvFields({
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="log-run-device" className="text-11 font-medium text-foreground">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="log-run-device" className="text-12 font-medium text-foreground">
             Device
           </Label>
           <Input
@@ -128,8 +132,21 @@ export function LogRunEnvFields({
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="log-run-branch" className="text-11 font-medium text-foreground">
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="log-run-benchmark" className="text-12 font-medium text-foreground">
+            Benchmark
+          </Label>
+          <Input
+            id="log-run-benchmark"
+            value={benchmarkName}
+            onChange={(e) => onBenchmarkNameChange?.(e.target.value)}
+            placeholder="imagenet1k"
+            className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+          />
+        </div>
+
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="log-run-branch" className="text-12 font-medium text-foreground">
             Git Branch
           </Label>
           <Input
@@ -141,8 +158,8 @@ export function LogRunEnvFields({
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="log-run-commit" className="text-11 font-medium text-foreground">
+        <div className="space-y-1.5 min-w-0">
+          <Label htmlFor="log-run-commit" className="text-12 font-medium text-foreground">
             Git Commit
           </Label>
           <Input

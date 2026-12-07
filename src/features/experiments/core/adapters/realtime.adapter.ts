@@ -90,3 +90,10 @@ export function readDeepLinkedRunIdFromLocation(): string | null {
   const runId = params.get('runId')?.trim();
   return runId || null;
 }
+
+export function readDeepLinkedGroupIdFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const groupId = params.get('groupId')?.trim();
+  return groupId || null;
+}

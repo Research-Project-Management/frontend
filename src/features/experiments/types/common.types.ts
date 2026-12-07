@@ -27,6 +27,7 @@ export type ExperimentsViewId =
 export type InspectorSectionId =
   | 'overview'
   | 'metrics'
+  | 'diagnostics'
   | 'params'
   | 'artifacts'
   | 'logs'
@@ -36,7 +37,13 @@ export type InspectorTab = InspectorSectionId;
 
 export type RunSearchMode = 'all' | 'name_group' | 'branch_device';
 
-export type RunOrderBy = 'startedAt' | 'durationMs' | 'name' | 'status';
+export type RunOrderBy =
+  | 'startedAt'
+  | 'durationMs'
+  | 'name'
+  | 'status'
+  | `metric:${string}`
+  | `param:${string}`;
 
 export type SortDirection = 'asc' | 'desc';
 

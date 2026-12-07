@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   Activity,
+  BarChart3,
   Database,
   Info,
   PanelRight,
@@ -42,11 +43,12 @@ export function InspectorRail({
     mode === 'run'
       ? [
           { id: 'overview', label: 'Overview', icon: Info },
-          { id: 'metrics', label: 'Metrics', icon: Activity },
+          { id: 'notes', label: 'Notes', icon: StickyNote },
           { id: 'params', label: 'Hyperparameters', icon: Sliders },
+          { id: 'metrics', label: 'Metrics', icon: Activity },
+          { id: 'diagnostics', label: 'Diagnostics & Media', icon: BarChart3 },
           { id: 'artifacts', label: 'Artifacts', icon: Database },
           { id: 'logs', label: 'Console Logs', icon: Terminal },
-          { id: 'notes', label: 'Notes', icon: StickyNote },
         ]
       : mode === 'group'
         ? [

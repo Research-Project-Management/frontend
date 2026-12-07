@@ -4,8 +4,22 @@ export const experimentKeys = {
     ['experiments', spaceId, 'groups', { includeDeleted }] as const,
   groupImpact: (spaceId: string, groupId: string) =>
     ['experiments', spaceId, 'group-impact', groupId] as const,
-  runs: (spaceId: string, filterKey: string) =>
-    ['experiments', spaceId, 'runs', filterKey] as const,
+  runs: (spaceId: string, filterKey: string | Record<string, unknown>) =>
+    [
+      'experiments',
+      spaceId,
+      'runs',
+      typeof filterKey === 'string'
+        ? filterKey
+        : JSON.stringify(
+            Object.keys(filterKey)
+              .sort()
+              .reduce<Record<string, unknown>>((acc, k) => {
+                acc[k] = filterKey[k];
+                return acc;
+              }, {}),
+          ),
+    ] as const,
   runFacets: (spaceId: string, experimentId = 'all') =>
     ['experiments', spaceId, 'run-facets', experimentId] as const,
   runsImpact: (spaceId: string, runIdsKey: string) =>
@@ -16,6 +30,26 @@ export const experimentKeys = {
     ['experiments', spaceId, 'runs', runId, 'metrics', { maxPoints }] as const,
   runLogs: (spaceId: string, runId: string, filterKey = 'all') =>
     ['experiments', spaceId, 'runs', runId, 'logs', filterKey] as const,
+  runEvaluations: (spaceId: string, runId: string, kind = 'all') =>
+    ['experiments', spaceId, 'runs', runId, 'evaluations', kind] as const,
+  sampleDiff: (
+    spaceId: string,
+    baselineRunId: string,
+    candidateRunId: string,
+    slice = 'all',
+  ) =>
+    [
+      'experiments',
+      spaceId,
+      'sample-diff',
+      baselineRunId,
+      candidateRunId,
+      slice,
+    ] as const,
+  powerTost: (spaceId: string, runIdsKey: string, metricKey: string, marginKey: string) =>
+    ['experiments', spaceId, 'power-tost', runIdsKey, metricKey, marginKey] as const,
+  rliable: (spaceId: string, runIdsKey: string, metricKey: string, direction: string) =>
+    ['experiments', spaceId, 'rliable', runIdsKey, metricKey, direction] as const,
   compare: (
     spaceId: string,
     runIds: readonly string[],

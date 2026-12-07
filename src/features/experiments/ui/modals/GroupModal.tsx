@@ -187,9 +187,9 @@ export function GroupModal({
         onPointerDownOutside={(e) => {
           if (isDirty || isPending) e.preventDefault();
         }}
-        className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[480px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             {isEdit ? 'Edit Group' : 'New Group'}
           </DialogTitle>
@@ -200,9 +200,10 @@ export function GroupModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="exp-group-name" className="text-11 font-medium text-foreground">
+            <Label htmlFor="exp-group-name" className="text-12 font-medium text-foreground">
               Name
             </Label>
             <Input
@@ -218,8 +219,8 @@ export function GroupModal({
           </div>
 
           <div className={isEdit ? 'grid grid-cols-2 gap-3' : undefined}>
-            <div className="space-y-1.5">
-              <Label htmlFor="exp-group-domain" className="text-11 font-medium text-foreground">
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="exp-group-domain" className="text-12 font-medium text-foreground">
                 Domain
               </Label>
               <Controller
@@ -236,7 +237,7 @@ export function GroupModal({
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
-                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
                       {ACM_DOMAIN_PRESETS.map((preset) => (
                         <SelectItem
@@ -254,8 +255,8 @@ export function GroupModal({
             </div>
 
             {isEdit && (
-              <div className="space-y-1.5">
-                <Label htmlFor="exp-group-conclusion" className="text-11 font-medium text-foreground">
+              <div className="space-y-1.5 min-w-0">
+                <Label htmlFor="exp-group-conclusion" className="text-12 font-medium text-foreground">
                   Conclusion
                 </Label>
                 <Controller
@@ -295,7 +296,7 @@ export function GroupModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="exp-group-hypothesis" className="text-11 font-medium text-foreground">
+            <Label htmlFor="exp-group-hypothesis" className="text-12 font-medium text-foreground">
               Hypothesis
             </Label>
             <Textarea
@@ -311,7 +312,7 @@ export function GroupModal({
             <div className="space-y-1.5">
               <Label
                 htmlFor="exp-group-conclusion-summary"
-                className="text-11 font-medium text-foreground"
+                className="text-12 font-medium text-foreground"
               >
                 Conclusion Summary
               </Label>
@@ -327,7 +328,7 @@ export function GroupModal({
 
           {protocols.length > 0 && (
             <div className="space-y-1.5">
-              <Label htmlFor="exp-group-protocol" className="text-11 font-medium text-foreground">
+              <Label htmlFor="exp-group-protocol" className="text-12 font-medium text-foreground">
                 Protocol
               </Label>
               <Controller
@@ -344,7 +345,7 @@ export function GroupModal({
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
-                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
                       <SelectItem value={NO_PROTOCOL_VALUE} className="text-13 rounded-md py-1.5 px-2">
                         None
@@ -363,7 +364,7 @@ export function GroupModal({
 
           {papers.length > 0 && (
             <div className="space-y-1.5">
-              <Label htmlFor="exp-group-paper" className="text-11 font-medium text-foreground">
+              <Label htmlFor="exp-group-paper" className="text-12 font-medium text-foreground">
                 Reference Paper
               </Label>
               <Controller
@@ -380,7 +381,7 @@ export function GroupModal({
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
-                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      className="w-[var(--radix-select-trigger-width)] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                     >
                       <SelectItem value={NO_PAPER_VALUE} className="text-13 rounded-md py-1.5 px-2">
                         None
@@ -407,14 +408,15 @@ export function GroupModal({
               {errorMessage}
             </p>
           )}
+          </div>
 
-          <DialogFooter className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={isPending}
               onClick={() => onOpenChange(false)}
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
             >
               Cancel
             </Button>

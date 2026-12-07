@@ -24,6 +24,10 @@ export const runClient = {
     if (params?.device) qs.set('device', params.device);
     if (params?.tag) qs.set('tag', params.tag);
     if (params?.search) qs.set('search', params.search);
+    if (params?.filterExpr) qs.set('filterExpr', params.filterExpr);
+    if (params?.distributedGroup) qs.set('distributedGroup', params.distributedGroup);
+    if (params?.collapseDdp) qs.set('collapseDdp', 'true');
+    if (params?.benchmarkName) qs.set('benchmarkName', params.benchmarkName);
     if (params?.stalled) qs.set('stalled', 'true');
     if (params?.starred) qs.set('starred', 'true');
     if (params?.benchmarks) qs.set('benchmarks', 'true');

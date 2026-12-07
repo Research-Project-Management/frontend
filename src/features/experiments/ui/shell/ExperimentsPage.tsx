@@ -19,6 +19,7 @@ import type {
 } from '../../subsystems/artifacts/types/artifact.types';
 import { ArtifactFilterPopover } from '../../subsystems/artifacts/ui/ArtifactFilterPopover';
 import { CompareToolbarControls } from '../../subsystems/comparison/ui/CompareToolbarControls';
+import { SpaceAuditLogPopover } from '../../subsystems/reproducibility/ui/SpaceAuditLogPopover';
 import type { SweepMethod } from '../../subsystems/sweeps/types/sweep.types';
 import { SweepFilterPopover } from '../../subsystems/sweeps/ui/SweepFilterPopover';
 import { TokenQuickstartPopover } from '../../subsystems/telemetry/ui/TokenQuickstartPopover';
@@ -100,6 +101,8 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
         onKindChange={setArtifactKind}
         onStageChange={setArtifactStage}
       />
+    ) : activeView === 'capsules' ? (
+      <SpaceAuditLogPopover spaceId={space.spaceId} />
     ) : activeView === 'tokens' ? (
       <TokenQuickstartPopover spaceId={space.spaceId} groups={groups} />
     ) : undefined;
@@ -119,6 +122,8 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
           activeGroup={activeGroup}
           availableDevices={catalog.availableDevices}
           availableTags={catalog.availableTags}
+          availableMetricKeys={catalog.availableMetricKeys}
+          availableParamKeys={catalog.availableParamKeys}
           hasActiveFilters={catalog.activeFilterCount > 0}
           canEdit={space.canEdit}
           onExportCsv={
@@ -151,6 +156,11 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
                 isTrashView={catalog.isTrashView}
                 canEdit={space.canEdit}
                 hasActiveFilters={hasActiveRunFilters}
+                emptyAction={
+                  activeView === 'all-runs' ? (
+                    <TokenQuickstartPopover spaceId={space.spaceId} groups={groups} />
+                  ) : undefined
+                }
               />
             )}
 

@@ -25,6 +25,13 @@ export interface ExperimentRunItem {
   isStarred: boolean;
   isBaseline: boolean;
   isSota: boolean;
+  distributedGroup?: string | null;
+  worldSize?: number | null;
+  nodeRank?: number | null;
+  benchmarkName?: string | null;
+  isFrozen?: boolean;
+  frozenAt?: string | null;
+  frozenReason?: string | null;
   createdById: string;
   startedAt: string;
   finishedAt: string | null;
@@ -63,11 +70,21 @@ export interface ListRunsParams {
   device?: string;
   tag?: string;
   search?: string;
+  filterExpr?: string;
+  distributedGroup?: string;
+  collapseDdp?: boolean;
+  benchmarkName?: string;
   stalled?: boolean;
   starred?: boolean;
   benchmarks?: boolean;
   trashed?: boolean;
-  sortBy?: 'createdAt' | 'updatedAt' | 'durationMs' | 'name';
+  sortBy?:
+    | 'createdAt'
+    | 'updatedAt'
+    | 'durationMs'
+    | 'name'
+    | `metric:${string}`
+    | `param:${string}`;
   sortDir?: SortDirection;
   limit?: number;
   offset?: number;
@@ -106,6 +123,10 @@ export interface CreateRunPayload {
   name: string;
   status?: RunStatus;
   device?: string;
+  benchmarkName?: string;
+  distributedGroup?: string;
+  worldSize?: number;
+  nodeRank?: number;
   gitBranch?: string;
   gitCommit?: string;
   hyperparameters?: Record<string, unknown>;
@@ -120,6 +141,10 @@ export interface UpdateRunPayload {
   protocolId?: string | null;
   status?: RunStatus;
   device?: string | null;
+  benchmarkName?: string | null;
+  distributedGroup?: string | null;
+  worldSize?: number | null;
+  nodeRank?: number | null;
   gitBranch?: string | null;
   gitCommit?: string | null;
   tags?: string[];
@@ -129,6 +154,7 @@ export interface UpdateRunPayload {
   isSota?: boolean;
   hyperparameters?: Record<string, unknown>;
   summaryMetrics?: Record<string, unknown>;
+  systemMetadata?: Record<string, unknown>;
 }
 
 export interface RunFilterCriteria {

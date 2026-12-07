@@ -15,6 +15,7 @@ import {
 } from '@/shared/components/ui/select';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
+import { extractManualEditProvenance } from '../../../core/view-models/run.vm';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { RunStatusGlyph } from '../../../ui/runs/RunStatusGlyph';
 import { useCompareRunsCoordinator } from '../core/compare.coordinator';
@@ -23,7 +24,10 @@ import {
   filterCompareView,
 } from '../core/compare.vm';
 import type { CompareMetricDirection } from '../types/compare.types';
+import { CompareAdvancedStatsPanel } from './CompareAdvancedStatsPanel';
 import { CompareMetricMatrixTable } from './CompareMetricMatrixTable';
+import { CompareRunTray } from './CompareRunTray';
+import { CompareSampleDiffPanel } from './CompareSampleDiffPanel';
 import {
   CompareManuscriptProvenanceBanner,
   CompareParamMatrixTable,
@@ -57,6 +61,17 @@ export function CompareView({
     return Array.from(keys);
   }, [availableRuns]);
 
+  const editedMetricsByRunId = useMemo(() => {
+    const map: Record<string, Record<string, string>> = {};
+    for (const r of availableRuns) {
+      const { editedMetricKeys } = extractManualEditProvenance(r.systemMetadata);
+      if (Object.keys(editedMetricKeys).length > 0) {
+        map[r.id] = editedMetricKeys;
+      }
+    }
+    return map;
+  }, [availableRuns]);
+
   const activeObjectives = useMemo(() => {
     if (excludedObjectives.length === 0) return undefined;
     const kept = knownMetricKeys.filter((k) => !excludedObjectives.includes(k));
@@ -79,7 +94,18 @@ export function CompareView({
       objectiveKeys: activeObjectives,
       maxPoints,
     });
-  const toggleSelectRun = useExperimentsUIStore((s) => s.toggleSelectRun);
+  const toggleCompareRun = useExperimentsUIStore((s) => s.toggleCompareRun);
+
+  const visibleCandidateRuns = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return availableRuns;
+    return availableRuns.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.experiment?.name ?? '').toLowerCase().includes(q) ||
+        (r.device ?? '').toLowerCase().includes(q),
+    );
+  }, [availableRuns, searchQuery]);
 
   const filtered = useMemo(
     () => (data ? filterCompareView(data, { query: searchQuery, diffsOnly }) : null),
@@ -106,60 +132,94 @@ export function CompareView({
       );
     }
 
+    const focusCandidateRow = (nextIndex: number) => {
+      if (typeof document === 'undefined') return;
+      const el = document.querySelector<HTMLElement>(
+        `tr[data-compare-picker-row="${nextIndex}"]`,
+      );
+      el?.focus();
+    };
+
     return (
-      <div className="h-full overflow-auto">
-        <table className="w-full text-left border-collapse text-13">
-          <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
-            <tr className="h-8">
-              <th className="w-9 px-2.5" aria-label="Select run to compare" />
-              <th className="px-3 font-medium">Select runs to compare</th>
-              <th className="px-3 font-medium">Status</th>
-              <th className="px-3 font-medium">Group</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {availableRuns.map((run) => {
-              const checked = selectedRunIds.includes(run.id);
-              return (
-                <tr
-                  key={run.id}
-                  onClick={() => toggleSelectRun(run.id)}
-                  className={cn(
-                    'h-8 cursor-pointer',
-                    checked
-                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
-                      : 'hover:bg-muted',
-                  )}
-                >
-                  <td className="px-2.5">
-                    <Checkbox
-                      checked={checked}
-                      tabIndex={-1}
-                      className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none"
-                    />
-                  </td>
-                  <td className="px-3 text-foreground truncate">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="truncate">{run.name}</span>
-                      {run.isBaseline && (
-                        <Flag className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                      )}
-                      {run.isSota && (
-                        <Award className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3">
-                    <RunStatusGlyph status={run.status} />
-                  </td>
-                  <td className="px-3 text-13 text-muted-foreground truncate">
-                    {run.experiment?.name ?? '—'}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="flex h-full flex-col overflow-hidden">
+        <CompareRunTray availableRuns={availableRuns} comparedIds={selectedRunIds} />
+        <div className="flex-1 min-h-0 overflow-auto">
+          <table
+            role="grid"
+            aria-label="Select runs to compare"
+            className="w-full text-left border-collapse text-13"
+          >
+            <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
+              <tr className="h-8">
+                <th className="w-9 px-2.5" aria-label="Select run to compare" />
+                <th className="px-3 font-medium">Select 2 or more runs to compare</th>
+                <th className="px-3 font-medium">Status</th>
+                <th className="px-3 font-medium">Group</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {visibleCandidateRuns.map((run, idx) => {
+                const checked = selectedRunIds.includes(run.id);
+                return (
+                  <tr
+                    key={run.id}
+                    data-compare-picker-row={idx}
+                    tabIndex={idx === 0 ? 0 : -1}
+                    aria-selected={checked}
+                    onClick={() => toggleCompareRun(run.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === ' ' || e.key === 'Enter') {
+                        e.preventDefault();
+                        toggleCompareRun(run.id);
+                      } else if (e.key === 'ArrowDown' || e.key === 'j') {
+                        e.preventDefault();
+                        focusCandidateRow(Math.min(visibleCandidateRuns.length - 1, idx + 1));
+                      } else if (e.key === 'ArrowUp' || e.key === 'k') {
+                        e.preventDefault();
+                        focusCandidateRow(Math.max(0, idx - 1));
+                      }
+                    }}
+                    className={cn(
+                      'h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
+                      checked
+                        ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                        : 'hover:bg-muted',
+                    )}
+                  >
+                    <td className="px-2.5">
+                      <Checkbox
+                        checked={checked}
+                        tabIndex={-1}
+                        aria-label={`Include ${run.name} in comparison`}
+                        className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none"
+                      />
+                    </td>
+                    <td title={run.name} className="px-3 text-foreground truncate max-w-[300px]">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="truncate">{run.name}</span>
+                        {run.isBaseline && (
+                          <Flag className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                        )}
+                        {run.isSota && (
+                          <Award className="size-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 whitespace-nowrap">
+                      <RunStatusGlyph status={run.status} />
+                    </td>
+                    <td
+                      title={run.experiment?.name ?? undefined}
+                      className="px-3 text-13 text-muted-foreground truncate max-w-[220px]"
+                    >
+                      {run.experiment?.name ?? '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
@@ -195,94 +255,112 @@ export function CompareView({
   };
 
   return (
-    <div className="flex h-full flex-col overflow-auto p-4 space-y-6">
-      <section className="space-y-2">
-        <div className="flex items-center justify-between flex-wrap gap-2 select-none">
-          <div className="flex items-center gap-2">
-            <h2 className="text-13 font-semibold text-foreground tracking-tight">
-              Summary Metrics
-            </h2>
-            {data.baselineRunId && (
-              <span className="text-12 text-muted-foreground">· vs. Baseline</span>
-            )}
+    <div className="flex h-full flex-col overflow-hidden">
+      <CompareRunTray availableRuns={availableRuns} comparedIds={selectedRunIds} />
+
+      <div className="flex-1 min-h-0 overflow-auto p-4 space-y-6">
+        <section className="space-y-2">
+          <div className="flex items-center justify-between flex-wrap gap-2 select-none">
+            <div className="flex items-center gap-2">
+              <h2 className="text-13 font-semibold text-foreground tracking-tight">
+                Summary Metrics
+              </h2>
+              {data.baselineRunId && (
+                <span className="text-12 text-muted-foreground">· vs. Baseline</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-12">
+              <span className="text-muted-foreground">Baseline</span>
+              <Select
+                value={baselineOverrideId || data.baselineRunId || data.rows[0]?.runId || ''}
+                onValueChange={setBaselineOverrideId}
+              >
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Reference baseline run"
+                  className="data-[size=sm]:h-7 w-44 text-12 bg-background border-border rounded-md cursor-pointer"
+                >
+                  <SelectValue placeholder="Auto baseline" />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  align="end"
+                  className="max-w-[min(22rem,calc(100vw-2rem))] bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                >
+                  {data.rows.map((r) => (
+                    <SelectItem key={r.runId} value={r.runId} className="text-12 py-1 px-2">
+                      {r.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 text-12">
-            <span className="text-muted-foreground">Baseline</span>
-            <Select
-              value={baselineOverrideId || data.baselineRunId || data.rows[0]?.runId || ''}
-              onValueChange={setBaselineOverrideId}
-            >
-              <SelectTrigger
-                size="sm"
-                aria-label="Reference baseline run"
-                className="data-[size=sm]:h-7 w-44 text-12 bg-background border-border rounded-md cursor-pointer"
-              >
-                <SelectValue placeholder="Auto baseline" />
-              </SelectTrigger>
-              <SelectContent
-                position="popper"
-                align="end"
-                className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-              >
-                {data.rows.map((r) => (
-                  <SelectItem key={r.runId} value={r.runId} className="text-12 py-1 px-2">
-                    {r.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+          {filtered.metricKeys.length === 0 ? (
+            <p className="text-12 text-muted-foreground">
+              No summary metrics recorded on the selected runs.
+            </p>
+          ) : (
+            <CompareMetricMatrixTable
+              rows={data.rows}
+              metricKeys={filtered.metricKeys}
+              directions={filtered.directions}
+              bestByMetric={filtered.bestByMetric}
+              excludedObjectives={excludedObjectives}
+              multiObjective={multiObjective}
+              editedMetricsByRunId={editedMetricsByRunId}
+              onFlipDirection={flipDirection}
+              onToggleParetoObjective={toggleParetoObjective}
+            />
+          )}
+        </section>
 
-        {filtered.metricKeys.length === 0 ? (
-          <p className="text-12 text-muted-foreground">
-            No summary metrics recorded on the selected runs.
-          </p>
-        ) : (
-          <CompareMetricMatrixTable
-            rows={data.rows}
-            metricKeys={filtered.metricKeys}
-            directions={filtered.directions}
-            bestByMetric={filtered.bestByMetric}
-            excludedObjectives={excludedObjectives}
-            multiObjective={multiObjective}
-            onFlipDirection={flipDirection}
-            onToggleParetoObjective={toggleParetoObjective}
-          />
-        )}
-      </section>
+        <CompareManuscriptProvenanceBanner
+          syncs={manuscriptSyncs}
+          onOpenExportModal={() => openModal('export-latex', { runIds: selectedRunIds })}
+          onOpenExportFigureModal={() =>
+            openModal('export-figure', {
+              runIds: selectedRunIds,
+              metricKeys: filtered.metricKeys,
+            })
+          }
+        />
 
-      <CompareManuscriptProvenanceBanner
-        syncs={manuscriptSyncs}
-        onOpenExportModal={() => openModal('export-latex', { runIds: selectedRunIds })}
-        onOpenExportFigureModal={() =>
-          openModal('export-figure', {
-            runIds: selectedRunIds,
-            metricKeys: filtered.metricKeys,
-          })
-        }
-      />
+        <CompareSeedGroupsTable seedGroups={seedGroups} metricKeys={filtered.metricKeys} />
 
-      <CompareSeedGroupsTable seedGroups={seedGroups} metricKeys={filtered.metricKeys} />
+        <CompareAdvancedStatsPanel
+          spaceId={spaceId}
+          runIds={selectedRunIds}
+          metricKeys={filtered.metricKeys}
+          directions={filtered.directions}
+        />
 
-      <MultiRunCurveOverlay
-        charts={overlayCharts}
-        maxPoints={maxPoints}
-        onMaxPointsChange={setMaxPoints}
-        onExportFigure={(metricKey) =>
-          openModal('export-figure', {
-            runIds: selectedRunIds,
-            metricKeys: [metricKey],
-          })
-        }
-      />
+        <CompareSampleDiffPanel
+          spaceId={spaceId}
+          rows={data.rows}
+          baselineRunId={baselineOverrideId || data.baselineRunId || null}
+        />
 
-      <CompareParamMatrixTable
-        rows={data.rows}
-        paramDiffs={filtered.paramDiffs}
-        diffsOnly={diffsOnly}
-      />
+        <MultiRunCurveOverlay
+          charts={overlayCharts}
+          maxPoints={maxPoints}
+          onMaxPointsChange={setMaxPoints}
+          onExportFigure={(metricKey) =>
+            openModal('export-figure', {
+              runIds: selectedRunIds,
+              metricKeys: [metricKey],
+            })
+          }
+        />
+
+        <CompareParamMatrixTable
+          rows={data.rows}
+          paramDiffs={filtered.paramDiffs}
+          diffsOnly={diffsOnly}
+        />
+      </div>
     </div>
   );
 }

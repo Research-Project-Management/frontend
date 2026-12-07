@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import {
   downloadRunsAsCsv,
@@ -16,9 +15,11 @@ import type { ExperimentItem } from '../../types/group.types';
 import type { ExperimentRunItem } from '../../types/run.types';
 import { RunBatchBar } from './RunBatchBar';
 import { RunPaginationBar } from './RunPaginationBar';
+import { RunTableEmptyState } from './RunTableEmptyState';
 import { RunTableHeader } from './RunTableHeader';
 import { RunTableRow } from './RunTableRow';
 import { TrashedGroupsBanner } from './TrashedGroupsBanner';
+import { useRunGridNavigation } from './useRunGridNavigation';
 
 interface RunTableProps {
   spaceId: string | null;
@@ -36,6 +37,7 @@ interface RunTableProps {
   isTrashView: boolean;
   canEdit: boolean;
   hasActiveFilters: boolean;
+  emptyAction?: React.ReactNode;
 }
 
 export function RunTable({
@@ -54,6 +56,7 @@ export function RunTable({
   isTrashView,
   canEdit,
   hasActiveFilters,
+  emptyAction,
 }: RunTableProps) {
   const activeView = useExperimentsUIStore((s) => s.activeView);
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
@@ -74,9 +77,16 @@ export function RunTable({
       [runs],
     ),
   );
+  const isSomeSelected = useExperimentsUIStore(
+    useCallback(
+      (s) => !isAllSelected && runs.some((r) => s.selectedRunIds.has(r.id)),
+      [runs, isAllSelected],
+    ),
+  );
 
   const { updateRun, restoreRuns, cloneRun } =
     useRunMutationsCoordinator(spaceId);
+  const [focusedRowIndex, setFocusedRowIndex] = useState(0);
   const lastClickedIndexRef = useRef<number | null>(null);
   const scrollParentRef = useRef<HTMLDivElement | null>(null);
   const isVirtualized = runs.length >= 60;
@@ -84,7 +94,7 @@ export function RunTable({
   const rowVirtualizer = useVirtualizer({
     count: isVirtualized ? runs.length : 0,
     getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => 40,
+    estimateSize: () => 32,
     overscan: 12,
     enabled: isVirtualized,
   });
@@ -113,8 +123,23 @@ export function RunTable({
     }
   }, [isAllSelected, clearSelectedRuns, selectAllRuns, runs]);
 
+  const { effectiveFocusedIndex, handleRowKeyDown } = useRunGridNavigation({
+    runs,
+    focusedRowIndex,
+    setFocusedRowIndex,
+    isVirtualized,
+    scrollToIndex: (idx) => rowVirtualizer.scrollToIndex(idx, { align: 'auto' }),
+    scrollParentRef,
+    lastClickedIndexRef,
+    selectRangeRuns,
+    setActiveRunId,
+    toggleSelectRun,
+    clearSelectedRuns,
+  });
+
   const handleRowClick = useCallback(
     (run: ExperimentRunItem, index: number) => {
+      setFocusedRowIndex(index);
       const nowActive = toggleActiveRun(run.id);
       lastClickedIndexRef.current = nowActive ? index : null;
     },
@@ -191,7 +216,7 @@ export function RunTable({
   const minWidth = useMemo(() => {
     const c = effectiveColumns;
     let w = 280;
-    if (c.status) w += 116;
+    if (c.status) w += 144;
     if (c.group) w += 140;
     if (c.metrics) w += metricColumns.length * 124;
     if (c.device) w += 140;
@@ -217,62 +242,15 @@ export function RunTable({
   }
 
   if (runs.length === 0) {
-    if (hasActiveFilters) {
-      return (
-        <PlaneEmptyState
-          variant="search"
-          title="No matching experiment runs"
-          description="No runs match your current search or filter criteria."
-        />
-      );
-    }
-
-    if (isTrashView) {
-      if (deletedGroups.length > 0) {
-        return (
-          <div className="flex flex-col h-full w-full overflow-auto">
-            <TrashedGroupsBanner
-              spaceId={spaceId}
-              deletedGroups={deletedGroups}
-              canEdit={canEdit}
-            />
-          </div>
-        );
-      }
-      return (
-        <PlaneEmptyState
-          variant="archive"
-          title="Trash is empty"
-          description="Deleted experiment groups and runs appear here before permanent removal."
-        />
-      );
-    }
-
-    if (activeView === 'starred') {
-      return (
-        <PlaneEmptyState
-          variant="experiments"
-          title="No starred runs"
-          description="Star key runs to keep important milestones within quick reach."
-        />
-      );
-    }
-
-    if (activeView === 'benchmarks') {
-      return (
-        <PlaneEmptyState
-          variant="experiments"
-          title="No benchmark runs"
-          description="Mark reference runs as Baseline or SOTA to anchor metric comparisons."
-        />
-      );
-    }
-
     return (
-      <PlaneEmptyState
-        variant="experiments"
-        title="No experiment runs recorded"
-        description="Use New in the top toolbar to log a run manually or stream metrics from Python."
+      <RunTableEmptyState
+        spaceId={spaceId}
+        activeView={activeView}
+        isTrashView={isTrashView}
+        deletedGroups={deletedGroups}
+        canEdit={canEdit}
+        hasActiveFilters={hasActiveFilters}
+        emptyAction={emptyAction}
       />
     );
   }
@@ -300,8 +278,13 @@ export function RunTable({
     (effectiveColumns.duration ? 1 : 0) +
     (effectiveColumns.startedAt ? 1 : 0);
 
+  const totalCount = totalRuns ?? runs.length;
+
   return (
     <div className="flex flex-col h-full w-full overflow-hidden relative">
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {`${totalCount} ${totalCount === 1 ? 'experiment run' : 'experiment runs'} matching current view`}
+      </div>
       {isTrashView && deletedGroups.length > 0 && (
         <div className="shrink-0">
           <TrashedGroupsBanner
@@ -332,12 +315,15 @@ export function RunTable({
         className="flex-1 w-full overflow-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden text-13 focus:outline-none pb-12"
       >
         <table
+          role="grid"
+          aria-label="Experiment runs"
+          aria-rowcount={totalCount}
           style={{ minWidth: `${minWidth}px` }}
           className="w-full table-fixed text-left border-collapse"
         >
           <colgroup>
             <col style={{ minWidth: '260px' }} />
-            {effectiveColumns.status && <col style={{ width: '116px' }} />}
+            {effectiveColumns.status && <col style={{ width: '144px' }} />}
             {effectiveColumns.group && <col style={{ width: '140px' }} />}
             {effectiveColumns.metrics &&
               metricColumns.map((k) => <col key={k} style={{ width: '124px' }} />)}
@@ -353,6 +339,7 @@ export function RunTable({
             metricColumns={metricColumns}
             hasSelection={hasSelection}
             isAllSelected={isAllSelected}
+            isSomeSelected={isSomeSelected}
             onSelectAll={handleSelectAll}
             sortColumn={displayOptions.orderBy}
             sortDirection={displayOptions.orderDirection}
@@ -371,11 +358,14 @@ export function RunTable({
                 run={run}
                 index={idx}
                 isLast={idx === runs.length - 1}
+                isFocused={idx === effectiveFocusedIndex}
                 columns={effectiveColumns}
                 metricColumns={metricColumns}
                 isTrash={isTrashView}
                 canEdit={canEdit}
                 onRowClick={handleRowClick}
+                onRowFocus={setFocusedRowIndex}
+                onRowKeyDown={handleRowKeyDown}
                 onToggleCheckbox={handleToggleCheckbox}
                 onInspect={handleInspect}
                 onCloneRun={canEdit && !isTrashView ? (rid) => void cloneRun(rid) : undefined}

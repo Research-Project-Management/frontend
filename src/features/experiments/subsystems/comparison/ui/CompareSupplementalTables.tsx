@@ -1,6 +1,14 @@
 'use client';
 
 import React from 'react';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { formatMetricValue } from '../core/compare.vm';
 import type {
@@ -37,22 +45,26 @@ export function CompareManuscriptProvenanceBanner({
         </span>
         <div className="flex items-center gap-1.5">
           {onOpenExportFigureModal && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={onOpenExportFigureModal}
-              className="h-6 rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               Export Figure
-            </button>
+            </Button>
           )}
           {onOpenExportModal && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={onOpenExportModal}
-              className="h-6 rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="text-11 cursor-pointer"
             >
               Sync LaTeX
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -67,9 +79,9 @@ export function CompareManuscriptProvenanceBanner({
               className="flex items-center justify-between flex-wrap gap-2 rounded-sm border border-border bg-background px-2.5 py-1.5 text-11"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-10 text-muted-foreground">
+                <Badge variant="outline" className="bg-muted/40 font-mono text-10 font-normal text-muted-foreground">
                   {kind}
-                </span>
+                </Badge>
                 <span className="font-mono font-medium text-foreground truncate">
                   {item.targetPath}
                 </span>
@@ -79,16 +91,12 @@ export function CompareManuscriptProvenanceBanner({
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">{item.driftSummary}</span>
-                <span
-                  className={cn(
-                    'rounded-sm border px-1.5 py-0.5 font-mono text-10',
-                    isUpToDate
-                      ? 'border-success/35 bg-success/10 text-success'
-                      : 'border-warning/40 bg-warning/10 text-warning',
-                  )}
+                <Badge
+                  variant={isUpToDate ? 'completed' : 'started'}
+                  className="font-mono text-10"
                 >
                   {isUpToDate ? 'synced' : item.driftStatus.replaceAll('_', ' ')}
-                </span>
+                </Badge>
               </div>
             </div>
           );
@@ -114,91 +122,108 @@ export function CompareSeedGroupsTable({
           Seed Aggregation
         </h2>
       </div>
-      <div className="overflow-x-auto rounded-md border border-border bg-background">
-        <table className="w-full border-collapse text-left text-12">
-          <thead className="border-b border-border bg-muted/40 text-foreground select-none">
-            <tr className="h-8">
-              <th className="px-3 font-medium">Configuration</th>
-              <th className="px-3 text-right font-mono font-medium">Seeds</th>
-              {metricKeys.map((key) => (
-                <th key={key} className="px-3 text-right font-mono font-medium">
-                  {key}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {seedGroups.map((grp) => {
-              const cfgSummary =
-                Object.entries(grp.hyperparameters)
-                  .map(([k, v]) => `${k}=${String(v)}`)
-                  .join(', ') || 'default';
-              return (
-                <tr key={grp.groupKey} className="h-9 hover:bg-muted">
-                  <td className="px-3 font-mono text-foreground truncate max-w-[260px]">
-                    {cfgSummary}
-                  </td>
-                  <td className="px-3 text-right font-mono tabular-nums text-muted-foreground">
-                    n={grp.n}
-                  </td>
-                  {metricKeys.map((key) => {
-                    const st = grp.metrics[key];
-                    const sig = grp.significance?.[key];
-                    return (
-                      <td
-                        key={key}
-                        className="px-3 text-right font-mono tabular-nums text-foreground whitespace-nowrap"
-                      >
-                        {st ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <span>
-                              {formatMetricValue(st.mean)} ± {formatMetricValue(st.std)}
-                            </span>
-                            {sig && sig.significanceTier === 'insufficient_seeds' && (
-                              <span
-                                title="Require n >= 3 seeds in both baseline and candidate to claim statistical significance"
-                                className="rounded-sm border border-border bg-muted px-1 py-0.5 text-10 text-muted-foreground"
-                              >
-                                n&lt;3
+      <TooltipProvider>
+        <div className="overflow-x-auto rounded-md border border-border bg-background">
+          <table className="w-full border-collapse text-left text-12">
+            <thead className="border-b border-border bg-muted/40 text-foreground select-none">
+              <tr className="h-8">
+                <th className="px-3 font-medium">Configuration</th>
+                <th className="px-3 text-right font-mono font-medium">Seeds</th>
+                {metricKeys.map((key) => (
+                  <th key={key} className="px-3 text-right font-mono font-medium">
+                    {key}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {seedGroups.map((grp) => {
+                const cfgSummary =
+                  Object.entries(grp.hyperparameters)
+                    .map(([k, v]) => `${k}=${String(v)}`)
+                    .join(', ') || 'default';
+                return (
+                  <tr key={grp.groupKey} className="h-8 hover:bg-muted">
+                    <td
+                      title={cfgSummary}
+                      className="px-3 font-mono text-foreground truncate max-w-[260px]"
+                    >
+                      {cfgSummary}
+                    </td>
+                    <td className="px-3 text-right font-mono tabular-nums text-muted-foreground">
+                      n={grp.n}
+                    </td>
+                    {metricKeys.map((key) => {
+                      const st = grp.metrics[key];
+                      const sig = grp.significance?.[key];
+                      const badgeLabel = !sig
+                        ? null
+                        : sig.significanceTier === 'insufficient_seeds'
+                          ? 'n<3'
+                          : sig.isSignificant
+                            ? (sig.adjustedSignificanceTier ?? sig.significanceTier)
+                            : sig.significanceTier === 'ns'
+                              ? 'ns'
+                              : null;
+                      const tooltipDetail = !sig
+                        ? null
+                        : sig.significanceTier === 'insufficient_seeds'
+                          ? 'Requires n ≥ 3 seeds in both baseline and candidate'
+                          : [
+                              sig.pValue !== undefined && sig.pValue !== null
+                                ? `p=${sig.pValue.toFixed(4)}`
+                                : null,
+                              sig.adjustedPValue !== undefined && sig.adjustedPValue !== null
+                                ? `Holm p=${sig.adjustedPValue.toFixed(4)}`
+                                : null,
+                              typeof sig.hedgesG === 'number'
+                                ? `Hedges' g=${sig.hedgesG.toFixed(2)}`
+                                : null,
+                              sig.ci95Low !== undefined && sig.ci95High !== undefined
+                                ? `95% CI [${sig.ci95Low}, ${sig.ci95High}]`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ');
+
+                      return (
+                        <td
+                          key={key}
+                          className="px-3 text-right font-mono tabular-nums text-foreground whitespace-nowrap"
+                        >
+                          {st ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <span>
+                                {formatMetricValue(st.mean)} ± {formatMetricValue(st.std)}
                               </span>
-                            )}
-                            {sig && sig.isSignificant && (
-                              <span
-                                title={`p=${sig.pValue?.toFixed(4) ?? '--'} · p_adj(Holm)=${sig.adjustedPValue?.toFixed(4) ?? '--'} · Hedges g=${sig.hedgesG ?? '--'} · 95% CI [${sig.ci95Low ?? '--'}, ${sig.ci95High ?? '--'}]`}
-                                className="rounded-sm border border-success/40 bg-success/10 px-1 py-0.5 text-10 text-success"
-                              >
-                                {sig.adjustedSignificanceTier ?? sig.significanceTier}
-                              </span>
-                            )}
-                            {sig && typeof sig.hedgesG === 'number' && (
-                              <span
-                                title="Hedges' g standardized small-sample effect size"
-                                className="rounded-sm border border-border bg-muted/40 px-1 py-0.5 text-10 text-muted-foreground"
-                              >
-                                g={sig.hedgesG.toFixed(2)}
-                              </span>
-                            )}
-                            {sig && sig.significanceTier === 'ns' && (
-                              <span
-                                title={`Not significant (p=${sig.pValue?.toFixed(4) ?? '--'})`}
-                                className="rounded-sm border border-border bg-muted/50 px-1 py-0.5 text-10 text-muted-foreground"
-                              >
-                                ns
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                              {badgeLabel && tooltipDetail && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge
+                                      tabIndex={0}
+                                      variant={sig?.isSignificant ? 'completed' : 'outline'}
+                                      className="px-1 py-0 text-10 cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                    >
+                                      {badgeLabel}
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent>{tooltipDetail}</TooltipContent>
+                                </Tooltip>
+                              )}
+                            </div>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </TooltipProvider>
     </section>
   );
 }
@@ -227,7 +252,11 @@ export function CompareParamMatrixTable({
               <tr className="h-8">
                 <th className="px-3 font-medium w-48">Parameter</th>
                 {rows.map((row) => (
-                  <th key={row.runId} className="px-3 font-mono font-medium">
+                  <th
+                    key={row.runId}
+                    title={row.name}
+                    className="px-3 font-mono font-medium max-w-[220px] truncate"
+                  >
                     {row.name}
                   </th>
                 ))}
@@ -242,19 +271,27 @@ export function CompareParamMatrixTable({
                     diff.differs ? 'bg-warning/5 hover:bg-warning/10' : 'hover:bg-muted',
                   )}
                 >
-                  <td className="px-3 font-mono font-medium text-foreground">
+                  <td title={diff.key} className="px-3 font-mono font-medium text-foreground max-w-[220px] truncate">
                     <span>{diff.key}</span>
                     {diff.differs && (
                       <span className="ml-2 text-10 font-mono text-warning">diff</span>
                     )}
                   </td>
-                  {rows.map((row) => (
-                    <td key={row.runId} className="px-3 font-mono text-foreground">
-                      {diff.values[row.runId] !== undefined && diff.values[row.runId] !== null
+                  {rows.map((row) => {
+                    const cellText =
+                      diff.values[row.runId] !== undefined && diff.values[row.runId] !== null
                         ? String(diff.values[row.runId])
-                        : '—'}
-                    </td>
-                  ))}
+                        : '—';
+                    return (
+                      <td
+                        key={row.runId}
+                        title={cellText}
+                        className="px-3 font-mono text-foreground max-w-[220px] truncate"
+                      >
+                        {cellText}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>

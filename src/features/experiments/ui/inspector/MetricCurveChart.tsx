@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { Button } from '@/shared/components/ui/button';
 import {
   type ChartConfig,
   ChartContainer,
@@ -57,29 +58,29 @@ export const MetricCurveChart = React.memo(function MetricCurveChart({
         <span className="font-medium text-foreground truncate">{series.key}</span>
         <div className="flex items-center gap-2 shrink-0">
           {canUseLog && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => setLogScale((v) => !v)}
               aria-pressed={effectiveLog}
               className={cn(
-                'h-4 rounded-xs border px-1 font-sans text-10 cursor-pointer transition-colors',
-                effectiveLog
-                  ? 'border-primary/40 bg-primary/10 text-primary font-medium'
-                  : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                'h-5 px-1.5 font-sans text-10 cursor-pointer',
+                effectiveLog && 'border-primary/40 bg-primary/10 text-primary font-medium',
               )}
             >
               Log
-            </button>
+            </Button>
           )}
           <span className="text-foreground">{formatMetricValue(series.latest)}</span>
         </div>
       </div>
 
-      <ChartContainer config={chartConfig} className="h-24 w-full">
+      <ChartContainer config={chartConfig} className="h-32 w-full">
         <LineChart
           syncId="exp-inspector-step"
           data={chartData}
-          margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
+          margin={{ top: 4, right: 6, left: 0, bottom: 0 }}
         >
           <CartesianGrid
             strokeDasharray="2 4"
@@ -97,7 +98,7 @@ export const MetricCurveChart = React.memo(function MetricCurveChart({
           <YAxis
             scale={effectiveLog ? 'log' : 'auto'}
             domain={['auto', 'auto']}
-            width={44}
+            width={48}
             tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
             tickFormatter={(v: number) => formatMetricValue(v)}
             tickLine={false}

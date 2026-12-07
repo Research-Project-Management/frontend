@@ -90,3 +90,139 @@ export function toRunRowPresentation(run: ExperimentRunItem): RunRowPresentation
     statusMeta: getRunStatusPresentation(run.status),
   };
 }
+
+export type ConditionOperator = '<' | '<=' | '>' | '>=' | '=' | '!=';
+export type ConditionScope = 'metric' | 'param';
+
+export interface VisualConditionRule {
+  id: string;
+  scope: ConditionScope;
+  key: string;
+  op: ConditionOperator;
+  value: string;
+}
+
+export const CONDITION_OPERATORS: ReadonlyArray<{
+  value: ConditionOperator;
+  label: string;
+}> = [
+  { value: '<', label: '<' },
+  { value: '<=', label: '≤' },
+  { value: '>', label: '>' },
+  { value: '>=', label: '≥' },
+  { value: '=', label: '=' },
+  { value: '!=', label: '≠' },
+];
+
+export function formatConditionOperator(op: ConditionOperator): string {
+  if (op === '<=') return '≤';
+  if (op === '>=') return '≥';
+  if (op === '!=') return '≠';
+  return op;
+}
+
+const CONDITION_CLAUSE_RE =
+  /^\s*(metrics\.|metric:|params\.|config\.|param:)([a-zA-Z0-9_./-]+)\s*(<=|>=|!=|=|<|>)\s*(.+?)\s*$/;
+
+export function parseVisualConditionRules(expr: string): VisualConditionRule[] {
+  const raw = expr.trim();
+  if (!raw) return [];
+  const clauses = raw.split(/\s+AND\s+/i);
+  const rules: VisualConditionRule[] = [];
+  clauses.forEach((clause, idx) => {
+    const match = CONDITION_CLAUSE_RE.exec(clause);
+    if (!match) return;
+    const prefix = match[1].toLowerCase();
+    const scope: ConditionScope = prefix.startsWith('metric') ? 'metric' : 'param';
+    const key = match[2].trim();
+    const op = match[3] as ConditionOperator;
+    const cleanVal = match[4].trim().replace(/^["']|["']$/g, '');
+    if (key && cleanVal) {
+      rules.push({
+        id: `${scope}:${key}:${op}:${cleanVal}:${idx}`,
+        scope,
+        key,
+        op,
+        value: cleanVal,
+      });
+    }
+  });
+  return rules;
+}
+
+export function serializeVisualConditionRules(
+  rules: readonly Pick<VisualConditionRule, 'scope' | 'key' | 'op' | 'value'>[],
+): string {
+  return rules
+    .map((r) => {
+      const prefix = r.scope === 'metric' ? 'metrics.' : 'params.';
+      const cleanVal = r.value.trim();
+      const needsQuotes =
+        /\s/.test(cleanVal) && !/^["'].*["']$/.test(cleanVal);
+      const rhs = needsQuotes ? `"${cleanVal}"` : cleanVal;
+      return `${prefix}${r.key.trim()} ${r.op} ${rhs}`;
+    })
+    .join(' AND ');
+}
+
+export interface ManualEditProvenance {
+  editedMetricKeys: Record<string, string>;
+  editedParamKeys: Record<string, string>;
+}
+
+export function extractManualEditProvenance(
+  systemMetadata?: Record<string, unknown>,
+): ManualEditProvenance {
+  const raw = systemMetadata?.manualEdits;
+  const record =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const toStringMap = (candidate: unknown): Record<string, string> => {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      return {};
+    }
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(candidate as Record<string, unknown>)) {
+      if (typeof v === 'string' && v) out[k] = v;
+    }
+    return out;
+  };
+  return {
+    editedMetricKeys: toStringMap(record.metrics),
+    editedParamKeys: toStringMap(record.params),
+  };
+}
+
+export function buildUpdatedManualEditMetadata(
+  prevMetadata: Record<string, unknown> | undefined,
+  scope: 'metrics' | 'params',
+  previousMap: Record<string, unknown> | undefined,
+  nextMap: Record<string, unknown>,
+  timestampIso = new Date().toISOString(),
+): Record<string, unknown> {
+  const existing = extractManualEditProvenance(prevMetadata);
+  const prevValues = previousMap ?? {};
+  const updatedScopeMap: Record<string, string> = {
+    ...(scope === 'metrics' ? existing.editedMetricKeys : existing.editedParamKeys),
+  };
+
+  for (const [key, nextVal] of Object.entries(nextMap)) {
+    if (!Object.prototype.hasOwnProperty.call(prevValues, key) || prevValues[key] !== nextVal) {
+      updatedScopeMap[key] = timestampIso;
+    }
+  }
+  for (const existingKey of Object.keys(updatedScopeMap)) {
+    if (!Object.prototype.hasOwnProperty.call(nextMap, existingKey)) {
+      delete updatedScopeMap[existingKey];
+    }
+  }
+
+  return {
+    ...(prevMetadata ?? {}),
+    manualEdits: {
+      metrics: scope === 'metrics' ? updatedScopeMap : existing.editedMetricKeys,
+      params: scope === 'params' ? updatedScopeMap : existing.editedParamKeys,
+    },
+  };
+}

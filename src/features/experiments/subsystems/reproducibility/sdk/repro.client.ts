@@ -1,6 +1,9 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
 import { downloadFileAuthorized } from '@/shared/lib/file-client';
 import type {
+  AuditChainResponse,
+  CapsuleAttestationPayload,
+  CapsuleAttestationResponse,
   CapsuleBundleResponse,
   CapsuleItem,
   CreateCapsulePayload,
@@ -52,5 +55,15 @@ export const reproClient = {
     return apiDelete<{ deleted: boolean }>(
       `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}`,
     );
+  },
+  attestCapsule(spaceId: string, id: string, body: CapsuleAttestationPayload) {
+    return apiPost<CapsuleAttestationResponse>(
+      `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}/attest`,
+      body,
+    );
+  },
+  listAuditLogs(spaceId: string, entityId?: string) {
+    const qs = entityId ? `?entityId=${encodeURIComponent(entityId)}` : '';
+    return apiGet<AuditChainResponse>(`${basePath(spaceId)}/audit-logs${qs}`);
   },
 };

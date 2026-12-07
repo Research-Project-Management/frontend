@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import { Brush, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { Button } from '@/shared/components/ui/button';
 import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from '@/shared/components/ui/chart';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 import { formatMetricValue } from '../core/compare.vm';
 import type { OverlayChartModel } from '../types/compare.types';
@@ -95,43 +97,37 @@ export function MultiRunCurveOverlay({
         </h2>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="xs"
             aria-pressed={zoomEnabled}
             onClick={() => setZoomEnabled((v) => !v)}
             className={cn(
-              'h-6 rounded-md border px-2 text-11 font-medium cursor-pointer transition-colors',
-              zoomEnabled
-                ? 'border-primary/40 bg-primary/10 text-primary'
-                : 'border-border bg-background text-muted-foreground hover:text-foreground',
+              'text-11 cursor-pointer',
+              zoomEnabled && 'border-primary/40 bg-primary/10 text-primary',
             )}
           >
             Brush Zoom
-          </button>
+          </Button>
 
           {onMaxPointsChange && (
-            <div
-              role="group"
-              aria-label="Curve resolution"
-              className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted p-0.5"
+            <Tabs
+              value={String(maxPoints)}
+              onValueChange={(val) => onMaxPointsChange(Number(val))}
             >
-              {POINT_BUCKETS.map((bucket) => (
-                <button
-                  key={bucket}
-                  type="button"
-                  aria-pressed={maxPoints === bucket}
-                  onClick={() => onMaxPointsChange(bucket)}
-                  className={cn(
-                    'h-5 rounded-sm px-2 font-mono tabular-nums text-11 cursor-pointer transition-colors',
-                    maxPoints === bucket
-                      ? 'bg-background font-medium text-foreground border border-border-subtle'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {bucket}
-                </button>
-              ))}
-            </div>
+              <TabsList aria-label="Curve resolution" className="h-6 p-0.5 rounded-md">
+                {POINT_BUCKETS.map((bucket) => (
+                  <TabsTrigger
+                    key={bucket}
+                    value={String(bucket)}
+                    className="h-5 px-2 font-mono tabular-nums text-11 rounded-sm shadow-none cursor-pointer"
+                  >
+                    {bucket}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           )}
         </div>
       </div>
@@ -143,7 +139,7 @@ export function MultiRunCurveOverlay({
           return (
             <div
               key={chart.metricKey}
-              className="rounded-md border border-border bg-background p-3 space-y-2"
+              className="min-w-0 rounded-md border border-border bg-background p-3 space-y-2"
             >
               <div className="flex items-center justify-between gap-2 text-12 font-mono">
                 <span className="font-medium text-foreground truncate">
@@ -154,8 +150,10 @@ export function MultiRunCurveOverlay({
                     steps {chart.minStep}–{chart.maxStep}
                   </span>
                   {positiveOnly && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs"
                       aria-pressed={isLog}
                       onClick={() =>
                         setLogKeys((prev) => ({
@@ -164,35 +162,35 @@ export function MultiRunCurveOverlay({
                         }))
                       }
                       className={cn(
-                        'h-5 rounded-xs border px-1.5 font-sans text-10 font-medium cursor-pointer transition-colors',
-                        isLog
-                          ? 'border-primary/40 bg-primary/10 text-primary'
-                          : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                        'h-5 px-1.5 font-sans text-10 cursor-pointer',
+                        isLog && 'border-primary/40 bg-primary/10 text-primary',
                       )}
                     >
                       Log
-                    </button>
+                    </Button>
                   )}
                   {onExportFigure && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs"
                       onClick={() => onExportFigure(chart.metricKey)}
-                      className="h-5 rounded-xs border border-border bg-muted/40 px-1.5 font-sans text-10 font-medium text-foreground hover:bg-muted cursor-pointer"
+                      className="h-5 px-1.5 font-sans text-10 cursor-pointer"
                     >
                       Export PGF/SVG
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
 
               <ChartContainer
                 config={config}
-                className={zoomEnabled && rows.length > 16 ? 'h-40 w-full' : 'h-32 w-full'}
+                className={zoomEnabled && rows.length > 16 ? 'h-60 w-full' : 'h-52 w-full'}
               >
                 <LineChart
                   syncId="exp-compare-step"
                   data={rows}
-                  margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
+                  margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid
                     strokeDasharray="2 4"
@@ -210,7 +208,7 @@ export function MultiRunCurveOverlay({
                   <YAxis
                     scale={isLog ? 'log' : 'auto'}
                     domain={['auto', 'auto']}
-                    width={46}
+                    width={50}
                     tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                     tickFormatter={(v: number) => formatMetricValue(v)}
                     tickLine={false}

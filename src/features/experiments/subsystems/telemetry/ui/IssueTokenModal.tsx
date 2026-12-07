@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { AlertTriangle, Check, Copy } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -96,12 +97,15 @@ export function IssueTokenModal({
     >
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => {
+          if ((Boolean(secret) && !copied) || isIssuing) e.preventDefault();
+        }}
         onPointerDownOutside={(e) => {
           if (isDirty || Boolean(secret) || isIssuing) e.preventDefault();
         }}
-        className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[480px] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             {secret ? 'SDK Token Issued' : 'Issue SDK Token'}
           </DialogTitle>
@@ -111,33 +115,35 @@ export function IssueTokenModal({
         </DialogHeader>
 
         {!secret ? (
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="token-label" className="text-11 font-medium text-foreground">
-                Label
-              </Label>
-              <Input
-                id="token-label"
-                autoFocus
-                placeholder="Enter token label"
-                className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                {...register('name')}
-              />
+          <form onSubmit={onSubmit} className="flex flex-col">
+            <div className="px-5 py-4 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="token-label" className="text-12 font-medium text-foreground">
+                  Label
+                </Label>
+                <Input
+                  id="token-label"
+                  autoFocus
+                  placeholder="Enter token label"
+                  className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
+                  {...register('name')}
+                />
+              </div>
+
+              {errorMessage && (
+                <p role="alert" className="text-12 text-destructive">
+                  {errorMessage}
+                </p>
+              )}
             </div>
 
-            {errorMessage && (
-              <p role="alert" className="text-12 text-destructive">
-                {errorMessage}
-              </p>
-            )}
-
-            <DialogFooter className="flex justify-end gap-2 pt-2">
+            <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 disabled={isIssuing}
                 onClick={() => onOpenChange(false)}
-                className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+                className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
               >
                 Cancel
               </Button>
@@ -151,44 +157,65 @@ export function IssueTokenModal({
             </DialogFooter>
           </form>
         ) : (
-          <div className="space-y-4">
-            <p className="text-12 text-warning">
-              Copy this secret token now. For security, it will not be shown again.
-            </p>
-
-            <div className="space-y-1.5">
-              <span className="text-11 font-medium text-foreground">Secret Token</span>
-              <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-12 text-foreground">
-                <span className="truncate select-all">{secret}</span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopySecret()}
-                  className="text-11 font-sans font-medium text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-                >
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-11 font-medium text-muted-foreground">
-                  Shell Environment
+          <div className="flex flex-col">
+            <div className="px-5 py-4 space-y-4">
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-12 text-foreground"
+              >
+                <AlertTriangle
+                  className="size-3.5 mt-0.5 text-warning shrink-0"
+                  strokeWidth={1.75}
+                />
+                <span>
+                  Copy this secret token now. For security, it will not be shown again.
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void copyWithToast(envExportLine, 'Copied export command')}
-                  className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  Copy export
-                </button>
               </div>
-              <pre className="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2 font-mono text-11 text-foreground select-all">
-                {envExportLine}
-              </pre>
+
+              <div className="space-y-1.5">
+                <Label className="text-12 font-medium text-foreground">Secret Token</Label>
+                <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 font-mono text-12 text-foreground">
+                  <span className="truncate select-all">{secret}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => void handleCopySecret()}
+                    className="font-sans text-11 shrink-0 cursor-pointer"
+                  >
+                    {copied ? (
+                      <Check className="size-3" strokeWidth={1.75} />
+                    ) : (
+                      <Copy className="size-3" strokeWidth={1.5} />
+                    )}
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-12 font-medium text-foreground">
+                    Shell Environment
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => void copyWithToast(envExportLine, 'Copied export command')}
+                    className="text-11 cursor-pointer"
+                  >
+                    <Copy className="size-3" strokeWidth={1.5} />
+                    Copy export
+                  </Button>
+                </div>
+                <pre className="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2 font-mono text-11 text-foreground select-all">
+                  {envExportLine}
+                </pre>
+              </div>
             </div>
 
-            <DialogFooter className="flex items-center justify-between gap-2 pt-1">
+            <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"

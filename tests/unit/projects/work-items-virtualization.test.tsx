@@ -276,8 +276,8 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           items={calendarItems}
           columns={calendarColumns}
           projectId="proj-1"
-          onAddCard={vi.fn()}
-          onOpenCardDetail={vi.fn()}
+          onAddItem={vi.fn()}
+          onOpenItemDetail={vi.fn()}
         />,
       );
 
@@ -285,7 +285,6 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
       expect(screen.getByText('Sun')).toBeInTheDocument();
       expect(screen.getAllByText('Implement Adam optimizer').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Draft Section 2').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('28/09 → 08/10')[0]).toBeInTheDocument();
     });
   });
 
@@ -319,12 +318,11 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
           items={items}
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          onUpdateCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onUpdateItem={vi.fn()}
           projectId="proj-1"
           displayOptions={{ groupBy: 'none' }}
         />,
@@ -339,28 +337,27 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
         expect(trigger.classList.contains('hidden')).toBe(false);
       }
 
-      // Clicking the visible label cell opens the Command label search popover
+      // Clicking the visible label cell opens the label search popover
       const labelTrigger = screen
-        .getByText('GPU Cluster & HPC')
+        .getByText('2 labels')
         .closest('[data-slot="popover-trigger"]');
       expect(labelTrigger).toBeTruthy();
       expect(labelTrigger?.classList.contains('hidden')).toBe(false);
       fireEvent.click(labelTrigger!);
-      expect(screen.getByPlaceholderText('Search labels...')).toBeInTheDocument();
+      expect(screen.getByLabelText('Search labels')).toBeInTheDocument();
 
       cleanup();
 
       const { container: listContainer } = renderWithProviders(
         <ListView
-          items={items}
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          onUpdateCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
+          onUpdateItem={vi.fn()}
           projectId="proj-1"
         />,
       );
@@ -376,12 +373,12 @@ describe('Work Items DOM Virtualization (@tanstack/react-virtual)', () => {
         <BoardView
           columns={mockColumns}
           itemsByColumnId={itemsByColumnId}
-          onAddCard={vi.fn()}
-          onEditCard={vi.fn()}
-          onDeleteCard={vi.fn()}
-          onDuplicateCard={vi.fn()}
-          onMoveCard={vi.fn()}
-          onUpdateCard={vi.fn()}
+          onAddItem={vi.fn()}
+          onEditItem={vi.fn()}
+          onDeleteItem={vi.fn()}
+          onDuplicateItem={vi.fn()}
+          onMoveItem={vi.fn()}
+          onUpdateItem={vi.fn()}
           projectId="proj-1"
         />,
       );

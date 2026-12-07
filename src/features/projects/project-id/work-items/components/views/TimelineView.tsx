@@ -300,10 +300,15 @@ export const TimelineView = memo(function TimelineView({
     const el = scrollRef.current;
     if (!el) return;
     const viewportW = Math.max(200, el.clientWidth - SIDEBAR_W);
-    el.scrollTo({
-      left: Math.max(0, x - viewportW * 0.3),
-      behavior,
-    });
+    const targetLeft = Math.max(0, x - viewportW * 0.3);
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({
+        left: targetLeft,
+        behavior,
+      });
+    } else {
+      el.scrollLeft = targetLeft;
+    }
   }, []);
 
   useEffect(() => {

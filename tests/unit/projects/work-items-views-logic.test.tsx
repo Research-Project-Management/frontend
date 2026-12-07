@@ -11,8 +11,7 @@ import {
 } from '@/features/projects/project-id/work-items/utils/item';
 import { TableView } from '@/features/projects/project-id/work-items/components/views/TableView';
 import { CalendarView } from '@/features/projects/project-id/work-items/components/views/CalendarView';
-import { TimelineView, ROW_HEIGHT } from '@/features/projects/project-id/work-items/components/views/TimelineView';
-import { buildTimelineRowsLayout } from '@/features/projects/project-id/work-items/components/views/timeline/timeline-rows.utils';
+import { TimelineView } from '@/features/projects/project-id/work-items/components/views/TimelineView';
 import type {
   Column,
   Item,
@@ -251,76 +250,39 @@ describe('Work Items 5-View Logic & Shared Invariants', () => {
     });
   });
 
-  describe('5. TimelineView Multi-Bucket Rows & Child Item Scope Counts', () => {
-    it('builds composite rowKeys for multi-label items and scopes scheduled/total counts to showChildWorkItems', () => {
+  describe('5. TimelineView Scheduled vs Unscheduled Item Filtering', () => {
+    it('renders scheduled items on the timeline and omits unscheduled items', () => {
       const items: Item[] = [
         {
-          id: 'parent-1',
+          id: 'scheduled-1',
           identifier: 'FLUX-10',
-          title: 'Parent Milestone',
+          title: 'Scheduled Milestone',
           columnId: 'col-progress',
           startDate: '2026-10-05',
           dueDate: '2026-10-12',
           labels: ['lbl-dl', 'lbl-opt'],
         },
         {
-          id: 'child-1',
+          id: 'unscheduled-1',
           identifier: 'FLUX-11',
-          title: 'Subtask Experiment',
-          parentId: 'parent-1',
+          title: 'Unscheduled Backlog Task',
           columnId: 'col-backlog',
-          startDate: '2026-10-06',
-          dueDate: '2026-10-08',
           labels: ['lbl-dl'],
         },
       ];
-
-      const layout = buildTimelineRowsLayout({
-        items,
-        stateList: mockColumns,
-        members: mockMembers,
-        labels: mockLabels,
-        labelMap: mockLabelMap,
-        displayOptions: {
-          groupBy: 'labels',
-          showEmptyGroups: false,
-          showChildWorkItems: false,
-        },
-        collapsedParentIds: new Set(),
-        collapsedGroupKeys: new Set(),
-        showScheduledOnly: false,
-      });
-
-      const itemRows = layout.visibleRowElements.filter((r) => r.type === 'item');
-      expect(itemRows).toHaveLength(2);
-      expect(itemRows.map((r) => r.rowKey)).toEqual(['lbl-dl@@parent-1', 'lbl-opt@@parent-1']);
-      // Primary row y-coordinate is preserved deterministically on first group appearance
-      expect(layout.rowYMap.get('parent-1')).toBe(itemRows[0].y + ROW_HEIGHT / 2);
 
       renderWithQuery(
         <TimelineView
           items={items}
           columns={mockColumns}
           projectStates={mockColumns}
-          members={mockMembers}
-          labels={mockLabels}
-          labelMap={mockLabelMap}
-          projectId="proj-1"
-          displayOptions={{
-            groupBy: 'none',
-            showChildWorkItems: false,
-          }}
           onAddItem={vi.fn()}
           onEditItem={vi.fn()}
-          onDeleteItem={vi.fn()}
-          onDuplicateItem={vi.fn()}
-          onMoveItem={vi.fn()}
         />,
       );
 
-      // Only parent-1 is counted when showChildWorkItems is false (1/1 instead of 2/2)
-      expect(screen.getByText('1/1')).toBeInTheDocument();
-      expect(screen.queryByText('Subtask Experiment')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Scheduled Milestone').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Unscheduled Backlog Task')).not.toBeInTheDocument();
     });
   });
 

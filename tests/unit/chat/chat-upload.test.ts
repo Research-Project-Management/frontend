@@ -90,7 +90,7 @@ describe('Chat Attachment & File Upload Unit Tests', () => {
       );
 
       expect(mockedApiPost).toHaveBeenCalledWith(
-        '/api/chat/conversations/conv-1/attachments/presign',
+        '/api/v1/chat/conversations/conv-1/attachments/presign',
         expect.objectContaining({
           filename: 'research.pdf',
           sizeBytes: 1024 * 100,
@@ -106,7 +106,7 @@ describe('Chat Attachment & File Upload Unit Tests', () => {
       );
 
       expect(mockedApiPost).toHaveBeenCalledWith(
-        '/api/chat/conversations/conv-1/attachments/complete',
+        '/api/v1/chat/conversations/conv-1/attachments/complete',
         expect.objectContaining({
           storageKey: 'chat/conv-1/2026/11/abc-research.pdf',
           filename: 'research.pdf',
@@ -144,7 +144,7 @@ describe('Chat Attachment & File Upload Unit Tests', () => {
       const result = await chatService.uploadChatFile('conv-1', validImage);
 
       expect(mockedApiPost).toHaveBeenCalledWith(
-        '/api/chat/conversations/conv-1/attachments/upload',
+        '/api/v1/chat/conversations/conv-1/attachments/upload',
         expect.any(FormData),
       );
       expect(result.id).toBe('att-fallback');

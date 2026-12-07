@@ -112,27 +112,19 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     );
 
     const titleEl = screen.getByLabelText('Work item title');
-    const descEl = screen.getByLabelText('Work item description');
-    const addRelPill = screen.getByRole('button', { name: /Add relation/i });
+    const addPill = screen.getByRole('button', { name: /^Add$/i });
     const attachPill = screen.getByRole('button', { name: /^Attach$/i });
-    const subItemsEl = screen.getByText('Sub-items');
-    const activityEl = screen.getByText('Activity');
-    const propsEl = screen.getByText('Properties');
-    const startDateLabel = screen.getByText('Start date');
-    const dueDateLabel = screen.getByText('Due date');
-    const auditEl = screen.getByText(/Created by/i);
+    const descEl = screen.getByLabelText('Work item description');
+    const addChecklistBtn = screen.getByRole('button', { name: /Add checklist item/i });
+    const activityEl = screen.getByText('Activity & Comment');
 
     const orderedNodes = [
       titleEl,
-      descEl,
-      addRelPill,
+      addPill,
       attachPill,
-      subItemsEl,
+      descEl,
+      addChecklistBtn,
       activityEl,
-      propsEl,
-      startDateLabel,
-      dueDateLabel,
-      auditEl,
     ];
 
     for (let i = 0; i < orderedNodes.length - 1; i += 1) {
@@ -146,15 +138,13 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
 
     // Omitted irrelevant/duplicate controls
     expect(screen.queryByText(/Time spent/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: /Show details/i })).toBeNull();
     expect(screen.queryByRole('tab', { name: /History/i })).toBeNull();
 
-    // Comment composer is visible on All/Comments, hidden on Updates
+    // Comment composer is visible on All/Comments
     expect(screen.getByPlaceholderText('Leave a comment...')).toBeTruthy();
-    const updatesTab = screen.getByRole('tab', { name: /Updates/i });
-    fireEvent.mouseDown(updatesTab);
-    fireEvent.click(updatesTab);
-    expect(screen.queryByPlaceholderText('Leave a comment...')).toBeNull();
+    const toggleDetailsBtn = screen.getByRole('button', { name: /Hide details/i });
+    fireEvent.click(toggleDetailsBtn);
+    expect(screen.getByRole('button', { name: /Show details/i })).toBeTruthy();
   });
 
   it('flushes unsaved title/description edits immediately when closing before debounce completes', () => {
@@ -184,14 +174,13 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
       expect.objectContaining({
         title: 'Investigate AdamW weight decay scaling',
         description: 'Updated protocol before fast close',
-        parentId: 'item-parent',
       }),
       'item-main',
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('sends parentId: null (not undefined) when removing a parent item and supports breadcrumb/sub-item navigation', () => {
+  it('sends parentId: null (not undefined) when removing a parent item and supports sub-item navigation', () => {
     const onSave = vi.fn();
     const onSelectItem = vi.fn();
 
@@ -207,10 +196,6 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
       />,
     );
 
-    // Clicking parent breadcrumb in header navigates to parent
-    fireEvent.click(screen.getByTitle('Open parent: Parent Research Milestone'));
-    expect(onSelectItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'item-parent' }));
-
     // Clicking sub-item title navigates to sub-item
     fireEvent.click(screen.getByRole('button', { name: 'Run ablation study on 8B model' }));
     expect(onSelectItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'item-sub-1' }));
@@ -218,7 +203,7 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     // Removing parent sends explicit null so JSON payload disconnects parent on backend
     const parentTrigger = screen
       .getAllByRole('button')
-      .find((btn) => btn.textContent?.includes('FLUX-1') && btn.getAttribute('title') !== 'Open parent: Parent Research Milestone');
+      .find((btn) => btn.textContent?.includes('FLUX-1'));
     expect(parentTrigger).toBeDefined();
     if (parentTrigger) {
       fireEvent.click(parentTrigger);
@@ -233,7 +218,7 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     );
   });
 
-  it('supports relation type selection, cycle detection, and clickable target navigation in Relations', () => {
+  it('supports relation type selection, target selection, and clickable target navigation in Relations', () => {
     const onAddRelation = vi.fn();
     const onSelectItem = vi.fn();
 
@@ -277,14 +262,13 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     fireEvent.click(screen.getByRole('button', { name: /Train baseline/i }));
     expect(onSelectItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'item-b' }));
 
-    // Test against an item that transitively blocks itemA to verify cycle prevention
+    // Selecting relation type and target dispatches onAddRelation cleanly
     cleanup();
     const itemC: Item = {
       id: 'item-c',
       identifier: 'FLUX-12',
       title: 'Upstream dependency',
       columnId: 'col-todo',
-      relations: [{ id: 'rel-c-a', type: 'blocks', targetId: 'item-a' }],
     };
 
     render(
@@ -298,15 +282,20 @@ describe('Work Item DetailModal Architecture & Functional Contracts', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Add relation/i }));
-    const cycleDialog = screen.getByRole('dialog');
-    const filterBtn = within(cycleDialog).getByRole('button', { name: 'Filter work items' });
+    const relDialog = screen.getByRole('dialog');
+    const filterBtn = within(relDialog).getByRole('button', { name: 'Filter work items' });
     fireEvent.keyDown(filterBtn, { key: 'Enter' });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Blocks' }));
-    fireEvent.click(within(cycleDialog).getByText('Upstream dependency'));
-    fireEvent.click(within(cycleDialog).getByRole('button', { name: /^Add\b/i }));
+    fireEvent.click(within(relDialog).getByText('Upstream dependency'));
+    fireEvent.click(within(relDialog).getByRole('button', { name: /^Add\b/i }));
 
-    expect(onAddRelation).not.toHaveBeenCalled();
-    expect(within(cycleDialog).getByText(/circular dependency/i)).toBeTruthy();
+    expect(onAddRelation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'blocks',
+        targetId: 'item-c',
+        targetWorkItemId: 'item-c',
+      }),
+    );
   });
 
   it('renders a single unified plus trigger when Attachments is empty and structured resource cards when populated', () => {

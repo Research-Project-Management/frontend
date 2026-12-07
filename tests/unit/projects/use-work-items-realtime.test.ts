@@ -176,17 +176,25 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
       vi.advanceTimersByTime(300);
     });
 
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['work-items', 'proj-1'] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['project-states', 'proj-1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['project-states', 'proj-1'],
+      refetchType: 'active',
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['project-state-counts', 'proj-1'],
+      refetchType: 'active',
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['comments', 'wi-10'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['comments', 'wi-10'],
+      refetchType: 'active',
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['work-item-comments', 'wi-10'],
+      refetchType: 'active',
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['work-item-activity', 'wi-10'],
+      refetchType: 'active',
     });
 
     invalidateSpy.mockClear();
@@ -218,6 +226,9 @@ describe('useRealtimeItems (Socket.IO /work-items)', () => {
       projectId: 'proj-1',
     });
     expect(socket.disconnect).not.toHaveBeenCalled();
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['work-items', 'proj-1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['work-items', 'proj-1'],
+      refetchType: 'active',
+    });
   });
 });

@@ -76,12 +76,22 @@ export function HealthKpiStrip({
           : 'Items',
       alert: null,
     },
+    {
+      label: 'Experiments',
+      href: `/projects/${projectId}/experiments`,
+      value: String(assets?.experimentRunsCount ?? 0),
+      meta:
+        (assets?.verifiedCapsulesCount ?? 0) > 0
+          ? `${assets.verifiedCapsulesCount} verified capsules`
+          : 'Total runs',
+      alert: null,
+    },
   ];
 
   return (
     <section
       aria-label="Research assets summary"
-      className="rounded-md border border-border bg-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border overflow-hidden"
+      className="rounded-md border border-border bg-card grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-border overflow-hidden"
     >
       {cells.map((cell) => (
         <Link

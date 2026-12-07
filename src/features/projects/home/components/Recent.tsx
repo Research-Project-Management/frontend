@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Section } from './layouts/section';
-import { Loader2, Folder, FileText, File, ChevronDown, Layers } from 'lucide-react';
+import { Folder, FileText, File, FlaskConical, ChevronDown, Layers } from 'lucide-react';
 import { useRecentItems } from '../hooks/use-home';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
@@ -20,7 +20,7 @@ import type { RecentItem, RecentItemUser } from '../types/home.types';
 export default function Recent() {
   const { data: realItems = [], isLoading } = useRecentItems();
   const { user: currentUser } = useAuth();
-  const [filter, setFilter] = useState<'all' | 'work-items' | 'pages' | 'projects'>('all');
+  const [filter, setFilter] = useState<'all' | 'work-items' | 'pages' | 'experiments' | 'projects'>('all');
 
   const currentUserObj: RecentItemUser = useMemo(() => ({
     id: currentUser?.id || 'me',
@@ -55,6 +55,9 @@ export default function Recent() {
     if (filter === 'pages') {
       return combined.filter((i) => i.type === 'page');
     }
+    if (filter === 'experiments') {
+      return combined.filter((i) => i.type === 'experiment');
+    }
     if (filter === 'work-items') {
       return combined.filter((i) => i.type === 'work-item' || i.type === 'paper' || i.type === 'file');
     }
@@ -65,6 +68,7 @@ export default function Recent() {
     all: 'All',
     'work-items': 'Work Items',
     pages: 'Pages',
+    experiments: 'Experiments',
     projects: 'Projects',
   };
 
@@ -92,6 +96,9 @@ export default function Recent() {
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setFilter('pages')} className="text-12 cursor-pointer">
           Pages
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setFilter('experiments')} className="text-12 cursor-pointer">
+          Experiments
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setFilter('projects')} className="text-12 cursor-pointer">
           Projects
@@ -134,7 +141,7 @@ export default function Recent() {
                   ? `/projects/${item.project.id}/pages/${item.id}`
                   : `/pages/${item.id}`;
               }
-              if (item.type === 'file') {
+              if (item.type === 'file' || item.type === 'experiment') {
                 return item.project?.id
                   ? `/projects/${item.project.id}/experiments`
                   : '/experiments';
@@ -147,9 +154,11 @@ export default function Recent() {
                 ? Folder
                 : item.type === 'page'
                   ? FileText
-                  : item.type === 'work-item'
-                    ? Layers
-                    : File;
+                  : item.type === 'experiment'
+                    ? FlaskConical
+                    : item.type === 'work-item'
+                      ? Layers
+                      : File;
 
             const projectIdentifier =
               item.project?.identifier ||

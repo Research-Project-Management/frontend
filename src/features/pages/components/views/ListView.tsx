@@ -34,6 +34,7 @@ import {
 } from '@/shared/components/ui/alert-dialog';
 import { usePageActions } from '@/features/pages/hooks/use-page';
 import type { Page } from '@/features/pages/types/page.types';
+import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
 
@@ -208,6 +209,10 @@ export const ListView = React.memo(function ListView({
                     <span className="truncate text-13 font-medium text-foreground">
                       {page.title}
                     </span>
+                    <ExperimentSyncBadge
+                      pageId={page.id}
+                      spaceId={params?.projectId || page.spaceId || 'personal'}
+                    />
                   </div>
                 </td>
 

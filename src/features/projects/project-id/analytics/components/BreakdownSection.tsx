@@ -109,6 +109,9 @@ export function BreakdownSection({
                 </th>
                 <th className="py-2.5 px-3 font-medium text-right">Overdue</th>
                 <th className="py-2.5 px-3 font-medium text-right">Pages</th>
+                <th className="py-2.5 px-3 font-medium text-right">
+                  Experiments
+                </th>
                 <th className="py-2.5 px-4 font-medium text-right">
                   Library notes
                 </th>
@@ -155,6 +158,9 @@ export function BreakdownSection({
                     </td>
                     <td className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">
                       {member.pagesCount}
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">
+                      {member.experimentRunsCount ?? 0}
                     </td>
                     <td className="py-2.5 px-4 text-right tabular-nums text-muted-foreground">
                       {member.libraryNotesCount}

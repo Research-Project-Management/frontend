@@ -18,6 +18,8 @@ import {
 } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import { addFeedSchema, applyServerErrorToForm, type AddFeedFormValues, editFeedSchema, type EditFeedFormValues } from '@/features/library/types/core.types';
 import { READ_RETENTION_OPTIONS, UNREAD_RETENTION_OPTIONS, type SavedFeedSubscription } from '@/features/library/types/ingestion.types';
+import { buildArxivFeedSuggestions } from '@/features/onboarding/constants/onboarding.constants';
+import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 
 interface AddFeedModalProps {
   open: boolean;
@@ -31,6 +33,8 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
   const router = useRouter();
   const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation(spaceId);
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
+  const { onboarding } = useOnboardingPreferences(open);
+  const arxivSuggestions = buildArxivFeedSuggestions(onboarding?.researchFields);
 
   const [internalSubmitting, setInternalSubmitting] = useState(false);
   const [isAutoFetchingTitle, setIsAutoFetchingTitle] = useState(false);
@@ -175,13 +179,28 @@ export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: external
                 )}
               />
               {errors.url && (
-                <p
-                  id="feed-url-error"
-                  role="alert"
-                  className="text-11 text-destructive font-medium mt-1"
-                >
+                <p id="feed-url-error" role="alert" className="text-11 text-destructive font-medium mt-1">
                   {errors.url.message}
                 </p>
+              )}
+              {arxivSuggestions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Suggested arXiv feeds">
+                  <span className="text-11 text-muted-foreground">Suggested:</span>
+                  {arxivSuggestions.map((s) => (
+                    <button
+                      key={s.code}
+                      type="button"
+                      onClick={() => {
+                        setValue('url', s.url, { shouldValidate: true, shouldDirty: true });
+                        setValue('name', s.title, { shouldValidate: true, shouldDirty: true });
+                      }}
+                      title={s.title}
+                      className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-2 py-0.5 font-mono text-11 text-foreground transition-colors hover:bg-muted cursor-pointer"
+                    >
+                      arXiv {s.code}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
 
@@ -355,15 +374,7 @@ export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedMod
     reValidateMode: 'onChange',
   });
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    control,
-    setValue,
-    setError,
-    formState: { errors, isDirty },
-  } = form;
+  const { register, handleSubmit, reset, control, setValue, setError, formState: { errors, isDirty } } = form;
 
   useEffect(() => {
     if (feed && open) {

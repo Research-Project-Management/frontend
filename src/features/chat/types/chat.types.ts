@@ -3,15 +3,27 @@ export type MessageType = 'text' | 'image' | 'file' | 'system' | 'call';
 export type FilterTab = 'all' | 'direct' | 'group' | 'project';
 export type FriendshipStatus = 'pending' | 'accepted' | 'declined' | 'blocked';
 
+export interface ExperimentRunAttachmentMeta {
+  runId: string;
+  experimentId?: string;
+  groupCode?: string;
+  status?: string;
+  isBaseline?: boolean;
+  isSota?: boolean;
+  isFrozen?: boolean;
+  metrics?: Record<string, number>;
+}
+
 export interface ChatAttachment {
   id?: string;
   name: string;
   url: string;
   size?: number;
-  type?: 'image' | 'file' | string;
+  type?: 'image' | 'file' | 'experiment_run' | string;
   mimeType?: string;
   storageKey?: string;
   thumbnailUrl?: string;
+  experimentRun?: ExperimentRunAttachmentMeta;
 }
 
 export interface ChatUser {

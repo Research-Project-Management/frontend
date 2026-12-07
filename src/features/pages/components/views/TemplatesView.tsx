@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   pagesService,
@@ -12,6 +12,7 @@ import {
 } from '@/features/editor/sdk/pages.service';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { PagesEmptyState } from '@/features/pages/components/layout/PagesEmptyState';
+import { EditTemplateModal } from '@/features/pages/components/modals/EditTemplateModal';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { cn } from '@/shared/lib/utils';
@@ -146,6 +147,7 @@ export function TemplatesView({
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TemplateScopeTab>('custom');
   const [instantiatingId, setInstantiatingId] = useState<string | null>(null);
+  const [editingTemplate, setEditingTemplate] = useState<TemplateSummary | null>(null);
 
   const effectiveSearch = searchQuery.trim();
 
@@ -351,20 +353,33 @@ export function TemplatesView({
                     </div>
                   )}
 
-                  {/* Delete button for custom templates */}
+                  {/* Edit & Delete buttons for custom templates */}
                   {tpl.isCustom && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteMutation.mutate(tpl.id);
-                      }}
-                      disabled={deleteMutation.isPending}
-                      aria-label={`Delete ${tpl.name}`}
-                      className="absolute top-2 right-2 z-10 p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:text-destructive transition-colors cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring"
-                    >
-                      <Trash2 className="size-3.5" strokeWidth={1.5} />
-                    </button>
+                    <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingTemplate(tpl);
+                        }}
+                        aria-label={`Edit ${tpl.name}`}
+                        className="p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <Pencil className="size-3.5" strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteMutation.mutate(tpl.id);
+                        }}
+                        disabled={deleteMutation.isPending}
+                        aria-label={`Delete ${tpl.name}`}
+                        className="p-1.5 rounded-md bg-background/90 border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <Trash2 className="size-3.5" strokeWidth={1.5} />
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -393,6 +408,13 @@ export function TemplatesView({
         </div>
       )}
       </div>
+
+      <EditTemplateModal
+        template={editingTemplate}
+        onOpenChange={(open) => {
+          if (!open) setEditingTemplate(null);
+        }}
+      />
     </div>
   );
 }

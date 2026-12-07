@@ -4,6 +4,10 @@ import React, { memo } from 'react';
 import { Reply, Smile, FileText, Download } from 'lucide-react';
 import { cn, formatBytes } from '@/shared/lib/utils';
 import { ChatMessage, ChatAttachment } from '../types/chat.types';
+import {
+  ExperimentRunAttachmentCard,
+  isExperimentRunAttachment,
+} from './ExperimentRunAttachmentCard';
 import { CallMessageCard } from '@/features/call';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import {
@@ -168,6 +172,15 @@ export const MessageItem = memo(function MessageItem({
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-1">
             {attachments.map((att, idx) => {
+              if (isExperimentRunAttachment(att)) {
+                return (
+                  <ExperimentRunAttachmentCard
+                    key={att.id || idx}
+                    attachment={att}
+                  />
+                );
+              }
+
               const isImg =
                 att.type === 'image' ||
                 att.type?.startsWith('image/') ||

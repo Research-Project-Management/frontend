@@ -11,6 +11,13 @@ import { formatRelativeTime } from '@/shared/lib/utils';
 import type { ProjectActivityEvent } from '../types/overview.types';
 
 function describeEvent(ev: ProjectActivityEvent): string {
+  if (ev.entityType === 'experiment') {
+    const label = ev.newValue ? ` "${ev.newValue}"` : '';
+    if (ev.verb === 'logged_run') return `logged experiment run${label}`;
+    if (ev.verb === 'froze_run') return `froze camera-ready run${label}`;
+    if (ev.verb === 'verified_capsule') return `verified reproducibility capsule${label}`;
+    if (ev.verb === 'created') return `created experiment${label}`;
+  }
   const entity = ev.entityType.replace(/_/g, ' ');
   if (ev.verb === 'created') return `created a ${entity}`;
   if (ev.verb === 'deleted') return `deleted a ${entity}`;

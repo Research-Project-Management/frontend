@@ -144,13 +144,14 @@ export default function Quicklinks() {
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => {
+                        let parsed: URL | null = null;
                         try {
-                          const parsed = new URL(link.url);
-                          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-                            window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
-                          }
+                          parsed = new URL(link.url);
                         } catch (_err) {
                           // Ignore invalid quicklink URL
+                        }
+                        if (parsed && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
+                          window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
                         }
                       }}
                       className="cursor-pointer text-12"

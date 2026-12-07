@@ -84,6 +84,7 @@ import { useArchiveItem, useRestoreItem } from '@/features/projects/project-id/w
 import { Activities } from './Activities';
 import { Attachments, type AttachCenterData } from './Attachments';
 import { DetailModalHeader } from './DetailModalHeader';
+import { LinkedExperimentsSection } from './LinkedExperimentsSection';
 import { StatePicker } from '@/features/projects/project-id/work-items/components/pickers/StatePicker';
 import { MemberPicker, AvatarStack } from '@/features/projects/project-id/work-items/components/pickers/MemberPicker';
 import { LabelPicker, LabelChip } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
@@ -1540,6 +1541,13 @@ export function DetailModal({
               onAttachLink={handleAttachLink}
               onDetachLink={handleDetachLink}
               isReadOnly={isContentReadOnly}
+            />
+
+            <LinkedExperimentsSection
+              projectId={currentProjectId}
+              itemId={workItemId}
+              isReadOnly={isContentReadOnly}
+              onNavigate={handleClose}
             />
           </div>
 

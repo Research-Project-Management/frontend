@@ -130,6 +130,46 @@ export function getRecommendedSubsystemForRole(
   return 'library';
 }
 
+export interface ArxivFeedSuggestion {
+  readonly code: ArxivCsFieldCode;
+  readonly label: string;
+  readonly title: string;
+  readonly url: string;
+}
+
+const DEFAULT_SUGGESTED_ARXIV_CODES: readonly ArxivCsFieldCode[] = [
+  'cs.AI',
+  'cs.LG',
+  'cs.CL',
+];
+
+export function buildArxivFeedSuggestions(
+  selectedFields?: readonly string[],
+): ArxivFeedSuggestion[] {
+  const validMap = new Map<string, ArxivCsFieldOption>(
+    ARXIV_CS_FIELDS.map((f) => [f.code, f]),
+  );
+  const picked: ArxivCsFieldOption[] = [];
+  for (const code of selectedFields ?? []) {
+    const found = validMap.get(code);
+    if (found && !picked.some((p) => p.code === found.code)) {
+      picked.push(found);
+    }
+  }
+  if (picked.length === 0) {
+    for (const fallbackCode of DEFAULT_SUGGESTED_ARXIV_CODES) {
+      const found = validMap.get(fallbackCode);
+      if (found) picked.push(found);
+    }
+  }
+  return picked.map((f) => ({
+    code: f.code,
+    label: f.label,
+    title: `arXiv ${f.code} — ${f.label}`,
+    url: `https://rss.arxiv.org/rss/${f.code}`,
+  }));
+}
+
 export function getSubsystemHref(id: StartingSubsystemId | 'home'): string {
   if (id === 'home') return '/home';
   return CORE_SUBSYSTEMS.find((item) => item.id === id)?.href ?? '/home';

@@ -1,8 +1,18 @@
-import { apiPut } from '@/shared/lib/api';
+import { apiGet, apiPut } from '@/shared/lib/api';
 import type {
   OnboardingPreferences,
   SaveOnboardingPayload,
 } from '../types/onboarding.types';
+
+export interface UserOnboardingSettingsEnvelope {
+  settings?: {
+    preferences?: {
+      onboarding?: OnboardingPreferences;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+}
 
 export interface SaveOnboardingResponse {
   success: boolean;
@@ -14,6 +24,10 @@ export interface SaveOnboardingResponse {
   };
 }
 
+export async function fetchUserOnboardingSettings(): Promise<UserOnboardingSettingsEnvelope> {
+  return apiGet<UserOnboardingSettingsEnvelope>('/api/users/settings');
+}
+
 export async function saveOnboardingSetup(
   payload: SaveOnboardingPayload,
 ): Promise<SaveOnboardingResponse> {
@@ -21,6 +35,7 @@ export async function saveOnboardingSetup(
     completed: true,
     completedAt: new Date().toISOString(),
     skipped: false,
+    ...(payload.triggerTour ? { tourPending: true } : {}),
     ...(payload.role ? { role: payload.role } : {}),
     ...(payload.role === 'other' && payload.customRole?.trim()
       ? { customRole: payload.customRole.trim() }
@@ -31,26 +46,25 @@ export async function saveOnboardingSetup(
   };
 
   const trimmedInstitution = payload.institution?.trim();
-  const requests: Promise<unknown>[] = [
-    apiPut<SaveOnboardingResponse>('/api/users/settings', {
-      settings: {
-        preferences: {
-          onboarding,
-        },
+  const settingsRequest = apiPut<SaveOnboardingResponse>('/api/users/settings', {
+    settings: {
+      preferences: {
+        onboarding,
       },
-    }),
-  ];
+    },
+  });
 
   if (trimmedInstitution) {
-    requests.push(
+    const [settingsResult] = await Promise.all([
+      settingsRequest,
       apiPut('/api/users/profile', {
         institution: trimmedInstitution,
       }),
-    );
+    ]);
+    return settingsResult;
   }
 
-  const [settingsResult] = await Promise.all(requests);
-  return settingsResult as SaveOnboardingResponse;
+  return settingsRequest;
 }
 
 export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
@@ -58,12 +72,28 @@ export async function skipOnboardingSetup(): Promise<SaveOnboardingResponse> {
     completed: true,
     completedAt: new Date().toISOString(),
     skipped: true,
+    tourPending: true,
   };
 
   return apiPut<SaveOnboardingResponse>('/api/users/settings', {
     settings: {
       preferences: {
         onboarding,
+      },
+    },
+  });
+}
+
+export async function completeProductTourSetup(): Promise<SaveOnboardingResponse> {
+  return apiPut<SaveOnboardingResponse>('/api/users/settings', {
+    settings: {
+      preferences: {
+        onboarding: {
+          completed: true,
+          tourPending: false,
+          tourCompleted: true,
+          tourCompletedAt: new Date().toISOString(),
+        },
       },
     },
   });

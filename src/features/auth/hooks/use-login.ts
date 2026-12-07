@@ -15,6 +15,12 @@ import { env } from '@/config/env';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { getSafeRedirectUrl, isTokenValid } from '@/shared/utils/auth-token.util';
 import { getAuthToken, tokenStorage } from '@/shared/lib/api';
+import { getErrorMessage } from '@/shared/lib/utils';
+import {
+  fetchUserOnboardingSettings,
+  type UserOnboardingSettingsEnvelope,
+} from '@/features/onboarding/services/onboarding.service';
+import { USER_SETTINGS_QUERY_KEY } from '@/features/onboarding/hooks/use-onboarding-preferences';
 
 /**
  * Dedicated Hook for LoginPage.
@@ -35,19 +41,35 @@ export const useLogin = () => {
 
   const loginMutation = useMutation({
     mutationFn: loginUser,
-    onSuccess: (authenticatedUser) => {
+    onSuccess: async (authenticatedUser) => {
       queryClient.setQueryData(authKeys.session(), authenticatedUser);
 
       const params =
         typeof window !== 'undefined'
           ? new URLSearchParams(window.location.search)
           : null;
-      const targetUrl = getSafeRedirectUrl(params?.get('redirect'), '/home');
+      const explicitRedirect = params?.get('redirect');
+      let targetUrl = getSafeRedirectUrl(explicitRedirect, '/home');
+
+      if (!explicitRedirect) {
+        let settingsRes: UserOnboardingSettingsEnvelope | undefined;
+        try {
+          settingsRes = await fetchUserOnboardingSettings();
+        } catch (_err) {
+          // Non-blocking: fall back to /home when settings lookup fails
+        }
+        if (settingsRes) {
+          queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, settingsRes);
+          if (settingsRes.settings?.preferences?.onboarding?.completed !== true) {
+            targetUrl = '/onboarding';
+          }
+        }
+      }
+
       router.push(targetUrl);
     },
     onError: (err: unknown) => {
-      const message =
-        (err as { message?: string })?.message ?? 'Login failed. Please try again.';
+      const message = getErrorMessage(err) || 'Login failed. Please try again.';
       toast.error(message, { id: 'auth-error' });
     },
   });

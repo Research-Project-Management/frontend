@@ -40,6 +40,10 @@ export interface CapsuleItem {
   pythonVersion: string | null;
   cudaVersion: string | null;
   reproCommand?: string | null;
+  verificationStatus?: 'unverified' | 'verified' | 'failed';
+  verifiedAt?: string | null;
+  attestationHash?: string | null;
+  attestationReport?: Record<string, unknown>;
   manifest: {
     schemaVersion?: string;
     generatedAt?: string;
@@ -84,4 +88,37 @@ export interface CreateCapsulePayload {
   pythonVersion?: string;
   cudaVersion?: string;
   reproCommand?: string;
+  freezeSourceRun?: boolean;
+}
+
+export interface CapsuleAttestationPayload {
+  observedMetrics: Record<string, number>;
+  checksumsPassed?: boolean;
+  tolerance?: number;
+  verifierHost?: string;
+}
+
+export interface CapsuleAttestationResponse {
+  capsuleId: string;
+  status: 'verified' | 'failed';
+  attestationHash: string;
+  maxRelativeDrift: number;
+  checksumsPassed: boolean;
+  metricsPassed: boolean;
+  verifiedAt: string;
+}
+
+export interface AuditChainResponse {
+  items: Array<{
+    id: string;
+    entityType: string;
+    entityId: string;
+    action: string;
+    prevHash: string;
+    entryHash: string;
+    createdAt: string;
+  }>;
+  chainValid: boolean;
+  brokenAtIndex: number | null;
+  totalEntries: number;
 }

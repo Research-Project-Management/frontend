@@ -4,9 +4,11 @@ import { useMemo } from 'react';
 import {
   collectDevices,
   collectMetricKeys,
+  collectParamKeys,
   exportRunsToCsv,
   sortRuns,
 } from '../../domain/run.domain';
+import { parseVisualConditionRules } from '../view-models/run.vm';
 import { sdkNotify } from '../../sdk/ports';
 import {
   useAppendRunLogsMutation,
@@ -58,6 +60,8 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   const deviceFilter = useExperimentsUIStore((s) => s.deviceFilter);
   const tagFilter = useExperimentsUIStore((s) => s.tagFilter);
   const stalledFilter = useExperimentsUIStore((s) => s.stalledFilter);
+  const filterExpr = useExperimentsUIStore((s) => s.filterExpr);
+  const collapseDdp = useExperimentsUIStore((s) => s.collapseDdp);
   const markerFilters = useExperimentsUIStore((s) => s.markerFilters);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
   const runPageIndex = useExperimentsUIStore((s) => s.runPageIndex);
@@ -66,18 +70,26 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   const setRunPageSize = useExperimentsUIStore((s) => s.setRunPageSize);
 
   const isTrashView = activeView === 'trash';
+  const orderBy = displayOptions.orderBy;
   const serverSortBy: ListRunsParams['sortBy'] =
-    displayOptions.orderBy === 'durationMs' || displayOptions.orderBy === 'name'
-      ? displayOptions.orderBy
-      : 'createdAt';
+    orderBy === 'durationMs' || orderBy === 'name'
+      ? orderBy
+      : orderBy.startsWith('metric:')
+        ? (`metric:${orderBy.slice('metric:'.length)}` as const)
+        : orderBy.startsWith('param:')
+          ? (`param:${orderBy.slice('param:'.length)}` as const)
+          : 'createdAt';
 
   const queryParams = useMemo<ListRunsParams>(() => {
     const cleanSearch = searchQuery.trim() || undefined;
+    const cleanExpr = filterExpr.trim() || undefined;
     return {
       experimentId: !isTrashView && selectedGroupId ? selectedGroupId : undefined,
       status: !isTrashView && statusFilter ? statusFilter : undefined,
       device: !isTrashView && deviceFilter ? deviceFilter : undefined,
       tag: !isTrashView && tagFilter ? tagFilter : undefined,
+      filterExpr: !isTrashView ? cleanExpr : undefined,
+      collapseDdp: !isTrashView && collapseDdp ? true : undefined,
       stalled: !isTrashView && stalledFilter ? true : undefined,
       starred:
         !isTrashView && (activeView === 'starred' || markerFilters.includes('starred'))
@@ -97,6 +109,8 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
     statusFilter,
     deviceFilter,
     tagFilter,
+    filterExpr,
+    collapseDdp,
     stalledFilter,
     activeView,
     markerFilters,
@@ -144,6 +158,14 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
     () => collectMetricKeys(visibleRuns).slice(0, 4),
     [visibleRuns],
   );
+  const availableMetricKeys = useMemo(
+    () => collectMetricKeys(allActiveRuns),
+    [allActiveRuns],
+  );
+  const availableParamKeys = useMemo(
+    () => collectParamKeys(allActiveRuns),
+    [allActiveRuns],
+  );
 
   const availableDevices = useMemo(
     () => facetsQuery.data?.devices ?? collectDevices(allActiveRuns),
@@ -179,11 +201,13 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
     [facetsQuery.data, allActiveRuns, isTrashView, totalInSource],
   );
 
+  const conditionCount = parseVisualConditionRules(filterExpr).length;
   const activeFilterCount =
     (statusFilter ? 1 : 0) +
     (deviceFilter ? 1 : 0) +
     (tagFilter ? 1 : 0) +
     (stalledFilter ? 1 : 0) +
+    (conditionCount > 0 ? conditionCount : filterExpr.trim() ? 1 : 0) +
     markerFilters.length;
 
   return {
@@ -195,6 +219,8 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
     setPageIndex: setRunPageIndex,
     setPageSize: setRunPageSize,
     metricColumns,
+    availableMetricKeys,
+    availableParamKeys,
     availableDevices,
     availableTags,
     activeRun,

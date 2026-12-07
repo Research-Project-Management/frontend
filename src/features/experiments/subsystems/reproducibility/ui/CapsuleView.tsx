@@ -1,17 +1,19 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
-  ChevronDown,
-  ChevronRight,
   FileCode2,
   FileText,
   MoreVertical,
+  ShieldCheck,
   Trash2,
+  X,
 } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
@@ -22,12 +24,14 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { Progress } from '@/shared/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useCapsulesCoordinator } from '../core/repro.coordinator';
 import { formatShortDate } from '../core/repro.vm';
+import { CapsuleAttestationBar } from './CapsuleAttestationBar';
 import { CapsuleBundlePreview } from './CapsuleBundlePreview';
 
 interface CapsuleViewProps {
@@ -37,7 +41,8 @@ interface CapsuleViewProps {
 }
 
 export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [attestFormOpen, setAttestFormOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
     null,
   );
@@ -47,13 +52,31 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
     isError,
     error,
     downloadCapsuleFile,
+    isDownloadingBundle,
     deleteCapsule,
     isDeleting,
   } = useCapsulesCoordinator(spaceId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
+  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
   const runMap = useMemo(() => new Map(runs.map((r) => [r.id, r])), [runs]);
+
+  const selectedCapsule = useMemo(
+    () => visibleCapsules.find((c) => c.id === selectedId) ?? null,
+    [visibleCapsules, selectedId],
+  );
+
+  useEffect(() => {
+    if (!selectedCapsule) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedCapsule]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -70,6 +93,15 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
   }
 
   if (visibleCapsules.length === 0) {
+    if (searchQuery.trim()) {
+      return (
+        <PlaneEmptyState
+          variant="search"
+          title="No matching capsules"
+          description="No reproducibility capsules match your current search query."
+        />
+      );
+    }
     return (
       <PlaneEmptyState
         variant="experiments"
@@ -79,41 +111,50 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
     );
   }
 
-  return (
-    <div className="h-full overflow-auto">
-      <table className="w-full min-w-[720px] border-collapse text-left text-13">
-        <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
-          <tr className="h-8">
-            <th scope="col" className="w-8 pl-2" aria-label="Expand capsule" />
-            <th scope="col" className="px-3 font-medium">Capsule</th>
-            <th scope="col" className="px-3 font-medium">Source Run</th>
-            <th scope="col" className="px-3 font-medium">Environment</th>
-            <th scope="col" className="px-3 font-medium">Git Commit</th>
-            <th scope="col" className="px-3 font-medium">Completeness</th>
-            <th scope="col" className="px-3 text-right font-medium">Created</th>
-            <th scope="col" className="w-11 px-1" aria-label="Actions" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/60">
-          {visibleCapsules.map((cap) => {
-            const isExpanded = expandedId === cap.id;
-            const score = cap.manifest?.completeness?.score ?? 0;
-            const boundedScore = Math.min(100, Math.max(0, score));
-            const missing = cap.manifest?.completeness?.missing ?? [];
-            const linkedRun = runMap.get(cap.runId);
-            const params = cap.manifest?.run?.hyperparameters ?? {};
-            const metrics = cap.manifest?.run?.summaryMetrics ?? {};
-            const artifacts = Array.isArray(cap.manifest?.artifacts)
-              ? cap.manifest.artifacts
-              : [];
-            const toggleRow = () =>
-              setExpandedId((prev) => (prev === cap.id ? null : cap.id));
+  const selectedLinkedRun = selectedCapsule ? runMap.get(selectedCapsule.runId) : undefined;
+  const selectedRunLabel =
+    selectedLinkedRun?.name ?? selectedCapsule?.manifest?.run?.name ?? null;
 
-            return (
-              <React.Fragment key={cap.id}>
+  return (
+    <div className="flex h-full min-h-0 flex-col lg:flex-row overflow-hidden">
+      {/* Master Table */}
+      <div
+        className={cn(
+          'overflow-auto',
+          selectedCapsule
+            ? 'shrink-0 max-h-[38%] lg:max-h-none lg:flex-1 lg:min-w-0 border-b lg:border-b-0 border-border'
+            : 'flex-1 min-h-0',
+        )}
+      >
+        <table className="w-full min-w-[600px] border-collapse text-left text-13">
+          <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
+            <tr className="h-8">
+              <th scope="col" className="px-3 font-medium">Capsule</th>
+              <th scope="col" className="px-3 font-medium">Source Run</th>
+              <th scope="col" className="px-3 font-medium">Environment</th>
+              <th scope="col" className="px-3 font-medium">Git Commit</th>
+              <th scope="col" className="px-3 font-medium">Completeness</th>
+              <th scope="col" className="px-3 text-right font-medium">Created</th>
+              <th scope="col" className="w-11 px-1" aria-label="Actions" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {visibleCapsules.map((cap) => {
+              const isSelected = selectedCapsule?.id === cap.id;
+              const score = cap.manifest?.completeness?.score ?? 0;
+              const boundedScore = Math.min(100, Math.max(0, score));
+              const missing = cap.manifest?.completeness?.missing ?? [];
+              const linkedRun = runMap.get(cap.runId);
+              const toggleRow = () => {
+                setAttestFormOpen(false);
+                setSelectedId((prev) => (prev === cap.id ? null : cap.id));
+              };
+
+              return (
                 <tr
+                  key={cap.id}
                   tabIndex={0}
-                  aria-expanded={isExpanded}
+                  aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -123,31 +164,37 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                   }}
                   className={cn(
                     'group h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
-                    isExpanded ? 'bg-muted/60 font-medium' : 'hover:bg-muted',
+                    isSelected
+                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                      : 'hover:bg-muted',
                   )}
                 >
-                  <td className="pl-2.5 text-muted-foreground">
-                    {isExpanded ? (
-                      <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    ) : (
-                      <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    )}
-                  </td>
-                  <td className="px-3 font-medium text-foreground truncate max-w-[220px]">
-                    {cap.name}
+                  <td
+                    title={cap.name}
+                    className="px-3 font-medium text-foreground truncate max-w-[240px]"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{cap.name}</span>
+                      {cap.verificationStatus === 'verified' && (
+                        <Badge variant="completed" className="h-4 px-1 text-10 shrink-0">
+                          Verified
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td
-                    className="px-3 text-12 text-foreground truncate max-w-[180px]"
+                    className="px-3 text-12 text-foreground truncate max-w-[190px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
+                      title={linkedRun?.name ?? cap.manifest?.run?.name ?? undefined}
                       onClick={() => {
                         setActiveRunId(cap.runId);
                         setInspectorOpen(true);
                         setActiveView('all-runs');
                       }}
-                      className="truncate text-left text-foreground hover:underline underline-offset-2 cursor-pointer"
+                      className="block max-w-full truncate text-left text-foreground hover:underline underline-offset-2 cursor-pointer"
                     >
                       {linkedRun?.name ?? cap.manifest?.run?.name ?? '—'}
                     </button>
@@ -161,52 +208,44 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                       .filter(Boolean)
                       .join(' · ') || '—'}
                   </td>
-                  <td className="px-3">
+                  <td className="px-3" onClick={(e) => e.stopPropagation()}>
                     {cap.gitCommit ? (
-                      <ArchivalTag value={cap.gitCommit.slice(0, 8)} borderless={false} />
+                      <ArchivalTag value={cap.gitCommit} borderless={false}>{cap.gitCommit.slice(0, 8)}</ArchivalTag>
                     ) : (
                       <span className="text-muted-foreground text-12">—</span>
                     )}
                   </td>
                   <td className="px-3">
-                    <div className="inline-flex items-center gap-1.5">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div
-                            tabIndex={0}
-                            role="progressbar"
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div
+                          tabIndex={0}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-2 py-1 rounded-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-default"
+                        >
+                          <Progress
+                            value={boundedScore}
                             aria-label={`Manifest completeness for ${cap.name}`}
-                            aria-valuenow={boundedScore}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-2 py-1 rounded-xs outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-default"
-                          >
-                            <div className="h-1.5 w-16 rounded-full bg-muted overflow-hidden">
-                              <div
-                                style={{ width: `${boundedScore}%` }}
-                                className={cn(
-                                  'h-full transition-[width] duration-200 ease-out',
-                                  boundedScore >= 80
-                                    ? 'bg-success'
-                                    : boundedScore >= 50
-                                      ? 'bg-warning'
-                                      : 'bg-muted-foreground',
-                                )}
-                              />
-                            </div>
-                            <span className="tabular-nums text-11 text-muted-foreground">
-                              {boundedScore}%
-                            </span>
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {missing.length > 0
-                            ? `Missing: ${missing.join(', ')}`
-                            : 'Complete environment manifest'}
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
+                            className={cn(
+                              'h-1.5 w-16',
+                              boundedScore >= 80
+                                ? '[&>[data-slot=progress-indicator]]:bg-success'
+                                : boundedScore >= 50
+                                  ? '[&>[data-slot=progress-indicator]]:bg-warning'
+                                  : '[&>[data-slot=progress-indicator]]:bg-muted-foreground',
+                            )}
+                          />
+                          <span className="tabular-nums text-11 text-muted-foreground">
+                            {boundedScore}%
+                          </span>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {missing.length > 0
+                          ? `Missing: ${missing.join(', ')}`
+                          : 'Complete environment manifest'}
+                      </TooltipContent>
+                    </Tooltip>
                   </td>
                   <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                     {formatShortDate(cap.createdAt)}
@@ -266,82 +305,119 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                     </DropdownMenu>
                   </td>
                 </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-                {isExpanded && (
-                  <tr>
-                    <td colSpan={8} className="p-0">
-                      <div className="px-8 py-3 bg-muted/20 grid grid-cols-1 md:grid-cols-3 gap-4 text-12">
-                        <div className="space-y-1">
-                          <p className="text-11 font-medium text-muted-foreground">
-                            Runtime Environment
-                          </p>
-                          <div className="rounded-md bg-background p-2.5 font-mono text-11 space-y-1">
-                            <div>Image: {cap.baseImage ?? 'unspecified'}</div>
-                            <div>Digest: {cap.dockerDigest ?? 'unspecified'}</div>
-                            <div>
-                              Branch/SHA: {cap.manifest?.code?.gitBranch ?? '—'} /{' '}
-                              {cap.gitCommit ?? 'unspecified'}
-                            </div>
-                          </div>
-                        </div>
+      {/* Full-Height Side-by-Side Detail Workspace */}
+      {selectedCapsule && (
+        <aside
+          aria-label={`Capsule inspector for ${selectedCapsule.name}`}
+          className="w-full lg:w-[54%] xl:w-[56%] lg:min-w-[460px] shrink-0 lg:border-l border-border flex flex-1 lg:flex-initial lg:h-full min-h-0 flex-col overflow-hidden bg-background"
+        >
+          <div className="h-10 shrink-0 px-3 border-b border-border bg-background flex items-center justify-between gap-2 select-none">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-13 font-semibold text-foreground truncate">
+                {selectedCapsule.name}
+              </span>
+              {selectedRunLabel && (
+                <Badge
+                  asChild
+                  variant="outline"
+                  className="hidden md:inline-flex h-5 bg-muted/40 text-11 font-normal text-muted-foreground hover:text-foreground hover:bg-muted max-w-[180px] cursor-pointer"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRunId(selectedCapsule.runId);
+                      setInspectorOpen(true);
+                      setActiveView('all-runs');
+                    }}
+                  >
+                    <span className="truncate">Run: {selectedRunLabel}</span>
+                  </button>
+                </Badge>
+              )}
+              {selectedCapsule.gitCommit && (
+                <span className="hidden xl:inline-flex shrink-0">
+                  <ArchivalTag
+                    value={
+                      selectedCapsule.manifest?.code?.gitBranch
+                        ? `${selectedCapsule.manifest.code.gitBranch}@${selectedCapsule.gitCommit.slice(0, 8)}`
+                        : selectedCapsule.gitCommit.slice(0, 8)
+                    }
+                    borderless={false}
+                  />
+                </span>
+              )}
+            </div>
 
-                        <div className="space-y-1">
-                          <p className="text-11 font-medium text-muted-foreground">
-                            Frozen Config
-                          </p>
-                          <div className="rounded-md bg-background p-2.5 font-mono text-11 space-y-1 max-h-28 overflow-y-auto">
-                            {Object.entries(metrics).map(([k, v]) => (
-                              <div key={`m-${k}`} className="flex justify-between gap-2">
-                                <span className="text-muted-foreground">metric.{k}</span>
-                                <span className="text-foreground">{String(v)}</span>
-                              </div>
-                            ))}
-                            {Object.entries(params).map(([k, v]) => (
-                              <div key={`p-${k}`} className="flex justify-between gap-2">
-                                <span className="text-muted-foreground">param.{k}</span>
-                                <span className="text-foreground">{String(v)}</span>
-                              </div>
-                            ))}
-                            {Object.keys(metrics).length === 0 &&
-                              Object.keys(params).length === 0 && (
-                                <span className="text-muted-foreground">No frozen metrics/params</span>
-                              )}
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <p className="text-11 font-medium text-muted-foreground">
-                            Audited Artifacts
-                          </p>
-                          <div className="rounded-md bg-background p-2.5 font-mono text-11 space-y-1 max-h-28 overflow-y-auto">
-                            {artifacts.length === 0 ? (
-                              <span className="text-muted-foreground">No linked artifacts</span>
-                            ) : (
-                              artifacts.map((art, i) => (
-                                <div key={i} className="truncate">
-                                  {String(art.name ?? 'artifact')} ({String(art.role ?? 'ref')}) ·{' '}
-                                  <span className="text-muted-foreground">
-                                    {typeof art.sha256 === 'string'
-                                      ? art.sha256.slice(0, 10)
-                                      : 'no-sha'}
-                                  </span>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                        </div>
-                        <div className="md:col-span-3">
-                          <CapsuleBundlePreview spaceId={spaceId} capsuleId={cap.id} />
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {canEdit &&
+                (selectedCapsule.verificationStatus ?? 'unverified') === 'unverified' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAttestFormOpen((v) => !v)}
+                    className="text-12 cursor-pointer"
+                  >
+                    <ShieldCheck className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
+                    <span>{attestFormOpen ? 'Cancel' : 'Verify'}</span>
+                  </Button>
                 )}
-              </React.Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isDownloadingBundle}
+                onClick={() =>
+                  void downloadCapsuleFile(
+                    selectedCapsule,
+                    'archive',
+                    selectedLinkedRun?.name,
+                  )
+                }
+                className="text-12 cursor-pointer"
+              >
+                <Archive className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
+                <span>{isDownloadingBundle ? 'Downloading...' : 'Download .zip'}</span>
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setSelectedId(null)}
+                aria-label="Close capsule details"
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="size-4 shrink-0" strokeWidth={1.5} />
+              </Button>
+            </div>
+          </div>
+
+          <CapsuleAttestationBar
+            key={`attest:${selectedCapsule.id}`}
+            spaceId={spaceId}
+            capsule={selectedCapsule}
+            canEdit={canEdit}
+            open={attestFormOpen}
+            onOpenChange={setAttestFormOpen}
+          />
+
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <CapsuleBundlePreview
+              key={selectedCapsule.id}
+              spaceId={spaceId}
+              capsuleId={selectedCapsule.id}
+            />
+          </div>
+        </aside>
+      )}
 
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
@@ -349,16 +425,16 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
           if (!open) setPendingDelete(null);
         }}
         title="Delete capsule"
-        description="This permanently removes the packaged reproducibility manifest. The source run remains intact."
+        description="This packaged reproducibility capsule and its manifest snapshot will be permanently deleted."
         itemName={pendingDelete?.name}
-        confirmLabel="Delete capsule"
-        loadingLabel="Deleting..."
         isLoading={isDeleting}
-        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
-        onConfirm={async () => {
+        onConfirm={() => {
           if (!pendingDelete) return;
-          await deleteCapsule(pendingDelete.id);
-          setPendingDelete(null);
+          const targetId = pendingDelete.id;
+          void deleteCapsule(targetId).then(() => {
+            if (selectedId === targetId) setSelectedId(null);
+            setPendingDelete(null);
+          });
         }}
       />
     </div>

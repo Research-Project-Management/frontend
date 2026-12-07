@@ -14,9 +14,12 @@ const basePath = (spaceId: string) =>
   `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiments`;
 
 export const groupClient = {
-  list(spaceId: string, includeDeleted = false) {
-    const qs = includeDeleted ? '?includeDeleted=true' : '';
-    return apiGet<ExperimentItem[]>(`${basePath(spaceId)}${qs}`);
+  list(spaceId: string, includeDeleted = false, paperRefId?: string) {
+    const qs = new URLSearchParams();
+    if (includeDeleted) qs.set('includeDeleted', 'true');
+    if (paperRefId) qs.set('paperRefId', paperRefId);
+    const suffix = qs.toString();
+    return apiGet<ExperimentItem[]>(`${basePath(spaceId)}${suffix ? `?${suffix}` : ''}`);
   },
   getById(spaceId: string, id: string) {
     return apiGet<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);

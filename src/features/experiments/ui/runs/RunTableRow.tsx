@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Award, Flag, Star } from 'lucide-react';
+import { Award, Flag, Lock, Star } from 'lucide-react';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -21,11 +21,18 @@ interface RunTableRowProps extends RunActionHandlers {
   run: ExperimentRunItem;
   index: number;
   isLast: boolean;
+  isFocused?: boolean;
   columns: Record<RunColumnKey, boolean>;
   metricColumns: string[];
   isTrash: boolean;
   canEdit: boolean;
   onRowClick: (run: ExperimentRunItem, index: number) => void;
+  onRowFocus?: (index: number) => void;
+  onRowKeyDown?: (
+    e: React.KeyboardEvent<HTMLTableRowElement>,
+    run: ExperimentRunItem,
+    index: number,
+  ) => void;
   onToggleCheckbox: (
     runId: string,
     e: React.MouseEvent | React.KeyboardEvent,
@@ -37,11 +44,14 @@ export const RunTableRow = React.memo(function RunTableRow({
   run,
   index,
   isLast,
+  isFocused = false,
   columns,
   metricColumns,
   isTrash,
   canEdit,
   onRowClick,
+  onRowFocus,
+  onRowKeyDown,
   onToggleCheckbox,
   onInspect,
   onCloneRun,
@@ -77,11 +87,15 @@ export const RunTableRow = React.memo(function RunTableRow({
       onRestore={onRestore}
     >
       <tr
+        data-exp-row-index={index}
+        tabIndex={isFocused ? 0 : -1}
         aria-rowindex={index + 1}
         aria-selected={isSelected}
+        onFocus={() => onRowFocus?.(index)}
+        onKeyDown={(e) => onRowKeyDown?.(e, run, index)}
         onClick={() => onRowClick(run, index)}
         className={cn(
-          'cursor-pointer group text-13 h-8',
+          'cursor-pointer group text-13 h-8 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
           !isLast && 'border-b border-border/60',
           isSelected
             ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
@@ -97,17 +111,10 @@ export const RunTableRow = React.memo(function RunTableRow({
               role="checkbox"
               aria-checked={isSelected}
               aria-label={`Select ${vm.name}`}
-              tabIndex={0}
+              tabIndex={-1}
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleCheckbox(run.id, e, index);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onToggleCheckbox(run.id, e, index);
-                }
               }}
               className="flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
             >
@@ -118,7 +125,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                 className={cn(
                   'size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none',
                   !isSelected &&
-                    'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                    'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
                 )}
               />
             </div>
@@ -145,7 +152,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash) onToggleStar?.(run);
                         }}
                         aria-label="Remove star"
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer shrink-0 outline-none"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Star className="size-3.5 fill-warning text-warning shrink-0" strokeWidth={1.5} />
                       </button>
@@ -164,7 +171,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash) onToggleBaseline?.(run);
                         }}
                         aria-label="Unmark Baseline"
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Flag className="size-3.5 shrink-0" strokeWidth={1.5} />
                       </button>
@@ -183,7 +190,7 @@ export const RunTableRow = React.memo(function RunTableRow({
                           if (canEdit && !isTrash) onToggleSota?.(run);
                         }}
                         aria-label="Unmark SOTA"
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none"
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Award className="size-3.5 shrink-0" strokeWidth={1.5} />
                       </button>
@@ -194,12 +201,42 @@ export const RunTableRow = React.memo(function RunTableRow({
               </div>
             )}
 
+            {run.isFrozen && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    aria-label="Camera-ready frozen run"
+                    className="inline-flex items-center justify-center size-4 text-muted-foreground shrink-0"
+                  >
+                    <Lock className="size-3 shrink-0" strokeWidth={1.5} />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Camera-ready frozen (immutable metrics & provenance)
+                </TooltipContent>
+              </Tooltip>
+            )}
+
+            {(run.worldSize && run.worldSize > 1) || run.distributedGroup ? (
+              <span
+                title={
+                  run.distributedGroup
+                    ? `DDP Group: ${run.distributedGroup} (Rank ${run.nodeRank ?? 0}/${run.worldSize ?? '?'})`
+                    : `World size: ${run.worldSize}`
+                }
+                className="hidden lg:inline-flex items-center h-4 px-1.5 rounded-sm border border-border bg-muted/40 font-mono text-10 text-muted-foreground shrink-0"
+              >
+                {`DDP R${run.nodeRank ?? 0}/${run.worldSize ?? '?'}`}
+              </span>
+            ) : null}
+
             {tags.length > 0 && (
               <div className="hidden xl:flex items-center gap-1 shrink-0">
                 {tags.slice(0, 2).map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center h-4 px-1.5 rounded-sm border border-border bg-muted/40 text-10 text-muted-foreground"
+                    title={tag}
+                    className="inline-flex items-center h-4 max-w-[96px] truncate px-1.5 rounded-sm border border-border bg-muted/40 text-10 text-muted-foreground"
                   >
                     {tag}
                   </span>
@@ -216,7 +253,7 @@ export const RunTableRow = React.memo(function RunTableRow({
 
         {/* Status */}
         {columns.status && (
-          <td className="px-3 h-8 py-0 align-middle whitespace-nowrap">
+          <td className="px-3 h-8 py-0 align-middle whitespace-nowrap overflow-hidden">
             <div className="inline-flex items-center gap-1.5">
               <RunStatusGlyph status={run.status} />
               {run.isStalled && (

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -66,9 +67,9 @@ export function LinkArtifactModal({
     >
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[480px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             Run Lineage
           </DialogTitle>
@@ -77,28 +78,28 @@ export function LinkArtifactModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           {runs.length === 0 ? (
             <p className="text-12 text-muted-foreground">
               No active runs available in this space yet. Log a run first to attach lineage.
             </p>
           ) : (
-            <form onSubmit={handleLink} className="grid grid-cols-[1fr_112px_auto] items-end gap-2">
+            <form onSubmit={handleLink} className="grid grid-cols-[minmax(0,1fr)_104px_auto] items-end gap-2">
               <div className="space-y-1.5 min-w-0">
-                <Label htmlFor="lineage-run" className="text-11 font-medium text-foreground">
+                <Label htmlFor="lineage-run" className="text-12 font-medium text-foreground">
                   Run
                 </Label>
                 <Select value={targetRunId} onValueChange={setSelectedRunId}>
                   <SelectTrigger
                     id="lineage-run"
                     size="sm"
-                    className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                    className="w-full min-w-0 text-13 bg-background border-border rounded-md cursor-pointer"
                   >
                     <SelectValue placeholder="Select run" />
                   </SelectTrigger>
                   <SelectContent
                     position="popper"
-                    className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    className="w-[var(--radix-select-trigger-width)] max-w-[min(22rem,calc(100vw-2rem))] max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                   >
                     {runs.map((r) => (
                       <SelectItem
@@ -114,7 +115,7 @@ export function LinkArtifactModal({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="lineage-role" className="text-11 font-medium text-foreground">
+                <Label htmlFor="lineage-role" className="text-12 font-medium text-foreground">
                   Role
                 </Label>
                 <Select value={role} onValueChange={(v) => setRole(v as ArtifactRole)}>
@@ -150,13 +151,13 @@ export function LinkArtifactModal({
           )}
 
           <div className="space-y-1.5">
-            <span className="text-11 font-medium text-muted-foreground">Linked Runs</span>
+            <Label className="text-12 font-medium text-foreground">Linked Runs</Label>
             {links.length === 0 ? (
               <p className="text-12 text-muted-foreground">
                 Not attached to any run yet.
               </p>
             ) : (
-              <div className="space-y-1 max-h-48 overflow-y-auto">
+              <div className="space-y-1.5">
                 {links.map((lk) => {
                   const matchedRun = runs.find((r) => r.id === lk.runId);
                   const runLabel = lk.run?.name ?? matchedRun?.name ?? 'Untitled run';
@@ -167,12 +168,14 @@ export function LinkArtifactModal({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="truncate text-foreground">{runLabel}</span>
-                        <span className="text-11 capitalize text-muted-foreground shrink-0">
+                        <Badge variant="outline" className="text-10 capitalize shrink-0">
                           {lk.role}
-                        </span>
+                        </Badge>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         disabled={isUnlinking}
                         onClick={() =>
                           void unlinkFromRun({
@@ -182,28 +185,28 @@ export function LinkArtifactModal({
                           })
                         }
                         aria-label="Detach run link"
-                        className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer"
+                        className="text-muted-foreground hover:text-destructive cursor-pointer"
                       >
                         <X className="size-3.5" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     </div>
                   );
                 })}
               </div>
             )}
           </div>
-
-          <DialogFooter className="flex justify-end pt-1">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
-            >
-              Done
-            </Button>
-          </DialogFooter>
         </div>
+
+        <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
+          >
+            Done
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

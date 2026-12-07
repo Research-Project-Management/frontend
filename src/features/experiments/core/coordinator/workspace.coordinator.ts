@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from '@/shared/hooks/use-media-query';
 import {
+  readDeepLinkedGroupIdFromLocation,
   readDeepLinkedRunIdFromLocation,
   useExperimentsRealtimeAdapter,
 } from '../adapters/realtime.adapter';
@@ -20,15 +21,20 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
   const setSidebarOpen = useExperimentsUIStore((s) => s.setSidebarOpen);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
+  const setSelectedGroupId = useExperimentsUIStore((s) => s.setSelectedGroupId);
 
   const prevSpaceIdRef = useRef<string | null>(space.spaceId);
 
   useEffect(() => {
+    const deepLinkedGroupId = readDeepLinkedGroupIdFromLocation();
+    if (deepLinkedGroupId) {
+      setSelectedGroupId(deepLinkedGroupId);
+    }
     const deepLinkedRunId = readDeepLinkedRunIdFromLocation();
     if (deepLinkedRunId) {
       setActiveRunId(deepLinkedRunId);
     }
-  }, [setActiveRunId]);
+  }, [setActiveRunId, setSelectedGroupId]);
 
   useEffect(() => {
     if (prevSpaceIdRef.current && space.spaceId && prevSpaceIdRef.current !== space.spaceId) {

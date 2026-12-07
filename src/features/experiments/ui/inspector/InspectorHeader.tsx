@@ -1,18 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MoreVertical, RotateCcw, Star, X } from 'lucide-react';
+import { Copy, Lock, MoreVertical, RotateCcw, Star, X } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { useFreezeRunCoordinator } from '../../core/coordinator/evaluation.coordinator';
 import type { ExperimentRunItem } from '../../types/run.types';
+import { FreezeRunModal } from './FreezeRunModal';
 
 interface InspectorHeaderProps {
+  spaceId?: string | null;
   run: ExperimentRunItem;
   canEdit: boolean;
   onRename: (name: string) => void;
@@ -23,6 +28,7 @@ interface InspectorHeaderProps {
 }
 
 export function InspectorHeader({
+  spaceId = null,
   run,
   canEdit,
   onRename,
@@ -32,8 +38,12 @@ export function InspectorHeader({
   onClose,
 }: InspectorHeaderProps) {
   const isTrash = Boolean(run.deletedAt);
-  const editable = canEdit && !isTrash;
+  const isFrozen = Boolean(run.isFrozen);
+  const editable = canEdit && !isTrash && !isFrozen;
+  const canManageRun = canEdit && !isTrash;
   const [draft, setDraft] = useState(run.name);
+  const [confirmFreezeOpen, setConfirmFreezeOpen] = useState(false);
+  const { freezeRun, isFreezing } = useFreezeRunCoordinator(spaceId);
 
   const commit = () => {
     if (!editable) return;
@@ -81,7 +91,27 @@ export function InspectorHeader({
         </TooltipContent>
       </Tooltip>
 
-      {editable && onToggleStar && (
+      {isFrozen && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge
+              variant="secondary"
+              aria-label="Frozen publication record"
+              className="h-5 gap-1 px-1.5 text-10 font-medium shrink-0 cursor-default"
+            >
+              <Lock className="size-2.5 shrink-0" strokeWidth={1.75} />
+              <span>Frozen</span>
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            {run.frozenReason
+              ? `Frozen record: ${run.frozenReason}`
+              : 'Frozen record (immutable metrics & provenance)'}
+          </TooltipContent>
+        </Tooltip>
+      )}
+
+      {canManageRun && onToggleStar && (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -105,7 +135,7 @@ export function InspectorHeader({
         </Tooltip>
       )}
 
-      {editable && onClone && (
+      {canManageRun && (onClone || !isFrozen) && (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <button
@@ -119,14 +149,30 @@ export function InspectorHeader({
           <DropdownMenuContent
             align="end"
             sideOffset={4}
-            className="min-w-[10rem] p-1 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none"
+            onCloseAutoFocus={(e) => e.preventDefault()}
+            className="min-w-[11.5rem] p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5"
           >
-            <DropdownMenuItem
-              onClick={onClone}
-              className="h-7.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
-            >
-              Clone run
-            </DropdownMenuItem>
+            {onClone && (
+              <DropdownMenuItem
+                onClick={onClone}
+                className="h-8 gap-2.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
+              >
+                <Copy className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                <span>Clone run</span>
+              </DropdownMenuItem>
+            )}
+            {!isFrozen && spaceId && (
+              <>
+                {onClone && <DropdownMenuSeparator className="my-1" />}
+                <DropdownMenuItem
+                  onClick={() => setConfirmFreezeOpen(true)}
+                  className="h-8 gap-2.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
+                >
+                  <Lock className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                  <span>Freeze run...</span>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -166,6 +212,17 @@ export function InspectorHeader({
           </TooltipContent>
         </Tooltip>
       )}
+
+      <FreezeRunModal
+        open={confirmFreezeOpen}
+        onOpenChange={setConfirmFreezeOpen}
+        runName={run.name}
+        isLoading={isFreezing}
+        onConfirm={async (reason) => {
+          await freezeRun(run.id, reason);
+          setConfirmFreezeOpen(false);
+        }}
+      />
     </div>
   );
 }

@@ -4,13 +4,13 @@ import React, { useState } from 'react';
 import {
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
+  Check,
   ChevronDown,
-  ChevronUp,
   Download,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
+import { Switch } from '@/shared/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
@@ -43,6 +43,8 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
   const setDisplayOptions = useExperimentsUIStore((s) => s.setDisplayOptions);
+  const collapseDdp = useExperimentsUIStore((s) => s.collapseDdp);
+  const setCollapseDdp = useExperimentsUIStore((s) => s.setCollapseDdp);
 
   const [open, setOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(true);
@@ -83,24 +85,31 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          aria-label="Display options"
-          className={cn(
-            'h-8 px-3 text-13 font-medium shadow-none cursor-pointer',
-            open && 'bg-muted',
-          )}
-        >
-          <span>Display</span>
-        </Button>
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              aria-label="Display options"
+              className={cn(
+                'h-8 px-3 text-13 font-medium shadow-none cursor-pointer',
+                open && 'bg-muted',
+              )}
+            >
+              <span>Display</span>
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          Display options
+        </TooltipContent>
+      </Tooltip>
 
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-72 max-h-[85vh] overflow-y-auto p-2.5 rounded-md text-12 border border-border bg-popover text-popover-foreground shadow-raised-200 space-y-3 select-none"
+        className="w-72 max-h-[85vh] overflow-y-auto p-3 rounded-md text-12 border border-border bg-popover text-popover-foreground shadow-overlay space-y-3 select-none"
       >
         <div>
           <button
@@ -109,11 +118,12 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
             className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
           >
             <span>Columns</span>
-            {columnsOpen ? (
-              <ChevronUp className="size-3.5 shrink-0" />
-            ) : (
-              <ChevronDown className="size-3.5 shrink-0" />
-            )}
+            <ChevronDown
+              className={cn(
+                'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                !columnsOpen && '-rotate-90',
+              )}
+            />
           </button>
 
           {columnsOpen && (
@@ -185,53 +195,72 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
                 aria-label={orderByOpen ? 'Collapse order by' : 'Expand order by'}
                 className="p-0.5 text-foreground hover:bg-muted rounded cursor-pointer"
               >
-                {orderByOpen ? (
-                  <ChevronUp className="size-3.5 shrink-0" />
-                ) : (
-                  <ChevronDown className="size-3.5 shrink-0" />
-                )}
+                <ChevronDown
+                  className={cn(
+                    'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                    !orderByOpen && '-rotate-90',
+                  )}
+                />
               </button>
             </div>
           </div>
 
           {orderByOpen && (
-            <div className="space-y-0.5 pt-1">
+            <div role="radiogroup" aria-label="Order runs by" className="space-y-0.5 pt-1">
               {ORDER_BY_OPTIONS.map((opt) => {
                 const selected = orderBy === opt.value;
                 return (
-                  <label
+                  <button
                     key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => selectOrderBy(opt.value)}
                     className={cn(
-                      'flex w-full items-center gap-2 py-1 px-1.5 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted',
-                      selected ? 'font-medium' : 'font-normal',
+                      'flex w-full items-center justify-between gap-2 py-1 px-2 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                      selected ? 'bg-muted/70 font-medium' : 'font-normal',
                     )}
                   >
-                    <Checkbox
-                      checked={selected}
-                      onCheckedChange={() => selectOrderBy(opt.value)}
-                      className="size-3.5 border-border data-[state=checked]:border-primary shrink-0"
-                    />
                     <span>{opt.label}</span>
-                  </label>
+                    {selected && (
+                      <Check className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                    )}
+                  </button>
                 );
               })}
             </div>
           )}
         </div>
 
+        <div className="border-t border-border pt-2.5 space-y-1.5">
+          <span className="block px-1 text-12 font-medium text-foreground">
+            Grouping
+          </span>
+          <label className="flex items-center justify-between gap-2 py-1 px-1.5 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted">
+            <span>Collapse DDP workers (Rank 0)</span>
+            <Switch
+              size="sm"
+              checked={collapseDdp}
+              onCheckedChange={(v) => setCollapseDdp(Boolean(v))}
+            />
+          </label>
+        </div>
+
         {onExportCsv && (
           <div className="border-t border-border pt-2">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 onExportCsv();
                 setOpen(false);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-12 font-normal text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="w-full justify-start gap-2 h-8 px-2 text-12 font-normal text-foreground cursor-pointer"
             >
               <Download className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
               <span>Export visible runs (.csv)</span>
-            </button>
+            </Button>
           </div>
         )}
       </PopoverContent>

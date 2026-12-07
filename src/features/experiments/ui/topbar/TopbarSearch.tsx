@@ -98,7 +98,7 @@ export function TopbarSearch({
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => e.stopPropagation()}
               aria-label={`Search scope: ${activeModeLabel}`}
-              className="absolute left-1 top-1/2 -translate-y-1/2 z-10 flex items-center gap-0.5 h-6 px-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none"
+              className="absolute left-1 top-1/2 -translate-y-1/2 z-10 flex items-center gap-0.5 h-6 px-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <Search strokeWidth={1.5} className="size-3.5 shrink-0 text-foreground" />
               <ChevronDown strokeWidth={1.5} className="size-2.5 shrink-0 opacity-70" />
@@ -157,7 +157,8 @@ export function TopbarSearch({
           }
         }}
         className={cn(
-          'h-full text-13 font-normal tracking-tight py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground pl-8 pr-6 text-foreground',
+          'h-full text-13 font-normal tracking-tight py-0 leading-none border-none bg-transparent focus-visible:ring-0 shadow-none w-full placeholder:text-muted-foreground pr-6 text-foreground',
+          showModeSelector ? 'pl-11' : 'pl-8',
           active ? 'opacity-100' : 'opacity-0 pointer-events-none',
         )}
       />

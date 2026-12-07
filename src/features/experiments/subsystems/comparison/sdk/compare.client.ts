@@ -72,4 +72,38 @@ export const compareClient = {
       `${basePath(spaceId)}/manuscript-syncs${query ? `?${query}` : ''}`,
     );
   },
+  syncMacrosToPage(
+    spaceId: string,
+    body: {
+      pageId: string;
+      runIds: string[];
+      metricKeys?: string[];
+      targetFilePath?: string;
+    },
+  ) {
+    return apiPost<{
+      pageId: string;
+      fileId: string;
+      filePath: string;
+      contentHash: string;
+      latex: string;
+    }>(`${basePath(spaceId)}/sync-macros-to-page`, body);
+  },
+  exportMacros(
+    spaceId: string,
+    body: {
+      runIds: string[];
+      metricKeys?: string[];
+      precision?: number;
+    },
+  ) {
+    return apiPost<ExportLatexResponse>(`${basePath(spaceId)}/export-macros`, body);
+  },
+  syncAllPageArtifacts(spaceId: string, pageId: string) {
+    return apiPost<{
+      pageId: string;
+      syncedCount: number;
+      syncedPaths: string[];
+    }>(`${basePath(spaceId)}/sync-all-page-artifacts`, { pageId });
+  },
 };

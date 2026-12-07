@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
-  ChevronDown,
-  ChevronRight,
   MoreVertical,
   Trash2,
 } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
+import { Badge } from '@/shared/components/ui/badge';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
@@ -22,183 +21,13 @@ import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentItem } from '../../../types/group.types';
+import { useSweepsCoordinator } from '../core/sweep.coordinator';
 import {
-  useSweepDetailCoordinator,
-  useSweepsCoordinator,
-} from '../core/sweep.coordinator';
-import {
-  formatMetricValue,
   formatShortDate,
   SWEEP_METHOD_LABELS,
 } from '../core/sweep.vm';
 import type { SweepMethod } from '../types/sweep.types';
-import { SweepVisualAnalytics } from './SweepVisualAnalytics';
-
-function SweepExpandedAnalysis({
-  spaceId,
-  sweepId,
-  canEdit,
-}: {
-  spaceId: string | null;
-  sweepId: string;
-  canEdit: boolean;
-}) {
-  const {
-    analysis,
-    isLoading,
-    askNextTrial,
-    isAskingTrial,
-    updateSweep,
-    isUpdatingSweep,
-  } = useSweepDetailCoordinator(spaceId, sweepId);
-  const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
-  const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
-  const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
-  const selectAllRuns = useExperimentsUIStore((s) => s.selectAllRuns);
-
-  if (isLoading) {
-    return (
-      <div className="px-8 py-3 text-12 text-muted-foreground bg-muted/20">
-        Analyzing trial parameter correlations...
-      </div>
-    );
-  }
-
-  if (!analysis) {
-    return (
-      <div className="px-8 py-3 text-12 text-muted-foreground bg-muted/20">
-        No trial analysis available yet. Log runs linked to this sweep to compute parameter importance.
-      </div>
-    );
-  }
-
-  const trialIds = (analysis.sweep?.runs ?? []).map((r) => r.id).filter(Boolean);
-  const sweepStatus = analysis.sweep?.status ?? 'active';
-  const maxTrials = analysis.sweep?.maxTrials ?? null;
-  const budgetReached =
-    typeof maxTrials === 'number' && maxTrials > 0 && analysis.trialCount >= maxTrials;
-
-  return (
-    <div className="px-8 py-3 bg-muted/20 space-y-2 text-12">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          {analysis.bestRun ? (
-            <div>
-              Best trial:{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveRunId(analysis.bestRun?.id ?? null);
-                  setInspectorOpen(true);
-                  setActiveView('all-runs');
-                }}
-                className="font-medium text-foreground hover:underline underline-offset-2 cursor-pointer"
-              >
-                {analysis.bestRun.name}
-              </button>{' '}
-              (
-              <span className="font-mono tabular-nums text-foreground">
-                {formatMetricValue(analysis.bestRun.objectiveValue)}
-              </span>
-              )
-            </div>
-          ) : (
-            <span className="text-muted-foreground">No completed trials yet.</span>
-          )}
-          {maxTrials && (
-            <span className="inline-flex h-5 items-center rounded-sm border border-border bg-background px-1.5 font-mono tabular-nums text-10 text-muted-foreground">
-              Budget: {analysis.trialCount}/{maxTrials}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {typeof analysis.prunedCount === 'number' && analysis.prunedCount > 0 && (
-            <span className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 font-mono tabular-nums text-11 text-muted-foreground">
-              Pruned: {analysis.prunedCount}
-            </span>
-          )}
-          {canEdit && sweepStatus !== 'completed' && (
-            <button
-              type="button"
-              disabled={isUpdatingSweep}
-              onClick={() =>
-                void updateSweep({
-                  status: sweepStatus === 'paused' ? 'active' : 'paused',
-                })
-              }
-              className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
-            >
-              {sweepStatus === 'paused' ? 'Resume' : 'Pause'}
-            </button>
-          )}
-          {canEdit &&
-            sweepStatus === 'active' &&
-            !budgetReached &&
-            analysis.searchSpace &&
-            Object.keys(analysis.searchSpace).length > 0 && (
-              <button
-                type="button"
-                disabled={isAskingTrial}
-                onClick={() => {
-                  void askNextTrial().then((res) => {
-                    if (res?.runId) {
-                      setActiveRunId(res.runId);
-                      setInspectorOpen(true);
-                    }
-                  });
-                }}
-                className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors disabled:opacity-60"
-              >
-                {isAskingTrial ? 'Suggesting...' : 'Suggest trial'}
-              </button>
-            )}
-            {trialIds.length >= 2 && (
-              <button
-                type="button"
-                onClick={() => {
-                  selectAllRuns(trialIds);
-                  setActiveView('compare-runs');
-                }}
-                className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
-              >
-                Compare trials
-              </button>
-            )}
-        </div>
-      </div>
-
-      {analysis.parameterImportance && analysis.parameterImportance.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="text-11 text-muted-foreground mr-0.5">Importance</span>
-          {analysis.parameterImportance.map((item) => (
-            <span
-              key={item.key}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-0.5 font-mono tabular-nums text-11"
-            >
-              <span className="text-muted-foreground">{item.key}</span>
-              <span className="text-foreground">
-                {item.correlation > 0 ? `+${item.correlation.toFixed(2)}` : item.correlation.toFixed(2)}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <SweepVisualAnalytics
-        runs={analysis.sweep?.runs ?? []}
-        objectiveKey={analysis.sweep?.objectiveKey ?? 'objective'}
-        objectiveDirection={analysis.sweep?.objectiveDirection ?? 'maximize'}
-        paretoIds={analysis.paretoOptimalRunIds}
-        onSelectRun={(rid) => {
-          setActiveRunId(rid);
-          setInspectorOpen(true);
-          setActiveView('all-runs');
-        }}
-      />
-    </div>
-  );
-}
+import { SweepDetailPanel } from './SweepDetailPanel';
 
 interface SweepViewProps {
   spaceId: string | null;
@@ -208,13 +37,30 @@ interface SweepViewProps {
 }
 
 export function SweepView({ spaceId, groups, method, canEdit = false }: SweepViewProps) {
-  const [expandedSweepId, setExpandedSweepId] = useState<string | null>(null);
+  const [selectedSweepId, setSelectedSweepId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
     null,
   );
   const { visibleSweeps, isLoading, isError, error, deleteSweep, isDeleting } =
     useSweepsCoordinator(spaceId, method);
+  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
   const groupMap = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
+
+  const selectedSweep = useMemo(
+    () => visibleSweeps.find((sw) => sw.id === selectedSweepId) ?? null,
+    [visibleSweeps, selectedSweepId],
+  );
+
+  useEffect(() => {
+    if (!selectedSweep) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedSweepId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedSweep]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -231,6 +77,15 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
   }
 
   if (visibleSweeps.length === 0) {
+    if (Boolean(searchQuery.trim()) || method !== null) {
+      return (
+        <PlaneEmptyState
+          variant="search"
+          title="No matching sweeps"
+          description="No hyperparameter sweeps match your current search or method filter."
+        />
+      );
+    }
     return (
       <PlaneEmptyState
         variant="experiments"
@@ -241,32 +96,40 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
   }
 
   return (
-    <div className="h-full overflow-auto">
-      <table className="w-full min-w-[680px] border-collapse text-left text-13">
-        <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
-          <tr className="h-8">
-            <th scope="col" className="w-8 pl-2" aria-label="Expand sweep" />
-            <th scope="col" className="px-3 font-medium">Sweep</th>
-            <th scope="col" className="px-3 font-medium">Group</th>
-            <th scope="col" className="px-3 font-medium">Method</th>
-            <th scope="col" className="px-3 font-medium">Objective</th>
-            <th scope="col" className="px-3 text-right font-medium">Trials</th>
-            <th scope="col" className="px-3 text-right font-medium">Created</th>
-            {canEdit && <th scope="col" className="w-11 px-1" aria-label="Actions" />}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/60">
-          {visibleSweeps.map((sw) => {
-            const isExpanded = expandedSweepId === sw.id;
-            const grp = groupMap.get(sw.experimentId);
-            const toggleRow = () =>
-              setExpandedSweepId((prev) => (prev === sw.id ? null : sw.id));
+    <div className="flex h-full min-h-0 flex-col lg:flex-row overflow-hidden">
+      {/* Master Table */}
+      <div
+        className={cn(
+          'overflow-auto',
+          selectedSweep
+            ? 'shrink-0 max-h-[38%] lg:max-h-none lg:flex-1 lg:min-w-0 border-b lg:border-b-0 border-border'
+            : 'flex-1 min-h-0',
+        )}
+      >
+        <table className="w-full min-w-[560px] border-collapse text-left text-13">
+          <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
+            <tr className="h-8">
+              <th scope="col" className="px-3 font-medium">Sweep</th>
+              <th scope="col" className="px-3 font-medium">Group</th>
+              <th scope="col" className="px-3 font-medium">Method</th>
+              <th scope="col" className="px-3 font-medium">Objective</th>
+              <th scope="col" className="px-3 text-right font-medium">Trials</th>
+              <th scope="col" className="px-3 text-right font-medium">Created</th>
+              {canEdit && <th scope="col" className="w-11 px-1" aria-label="Actions" />}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {visibleSweeps.map((sw) => {
+              const isSelected = selectedSweep?.id === sw.id;
+              const grp = groupMap.get(sw.experimentId);
+              const toggleRow = () =>
+                setSelectedSweepId((prev) => (prev === sw.id ? null : sw.id));
 
-            return (
-              <React.Fragment key={sw.id}>
+              return (
                 <tr
+                  key={sw.id}
                   tabIndex={0}
-                  aria-expanded={isExpanded}
+                  aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -276,24 +139,27 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                   }}
                   className={cn(
                     'group h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
-                    isExpanded ? 'bg-muted/60 font-medium' : 'hover:bg-muted',
+                    isSelected
+                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                      : 'hover:bg-muted',
                   )}
                 >
-                  <td className="pl-2.5 text-muted-foreground">
-                    {isExpanded ? (
-                      <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    ) : (
-                      <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    )}
+                  <td
+                    title={sw.name}
+                    className="px-3 font-medium text-foreground truncate max-w-[240px]"
+                  >
+                    {sw.name}
                   </td>
-                  <td className="px-3 text-foreground truncate">{sw.name}</td>
-                  <td className="px-3 text-13 text-muted-foreground truncate">
+                  <td
+                    title={grp?.name}
+                    className="px-3 text-13 text-muted-foreground truncate max-w-[200px]"
+                  >
                     {grp?.name ?? '—'}
                   </td>
                   <td className="px-3">
-                    <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-muted/50 text-11 font-medium text-foreground">
+                    <Badge variant="secondary" className="h-5 text-11">
                       {SWEEP_METHOD_LABELS[sw.method]}
-                    </span>
+                    </Badge>
                   </td>
                   <td className="px-3 font-mono text-12 text-foreground">
                     <span
@@ -358,22 +224,22 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                     </td>
                   )}
                 </tr>
-                {isExpanded && (
-                  <tr>
-                    <td colSpan={canEdit ? 8 : 7} className="p-0">
-                      <SweepExpandedAnalysis
-                        spaceId={spaceId}
-                        sweepId={sw.id}
-                        canEdit={canEdit}
-                      />
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Full-Height Sweep Detail Workspace */}
+      {selectedSweep && (
+        <SweepDetailPanel
+          key={selectedSweep.id}
+          spaceId={spaceId}
+          sweep={selectedSweep}
+          canEdit={canEdit}
+          onClose={() => setSelectedSweepId(null)}
+        />
+      )}
 
       <ConfirmDeleteDialog
         open={Boolean(pendingDelete)}
@@ -383,14 +249,14 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
         title="Delete sweep"
         description="Trial runs remain intact, but this sweep configuration and optimization history will be permanently removed."
         itemName={pendingDelete?.name}
-        confirmLabel="Delete sweep"
-        loadingLabel="Deleting..."
         isLoading={isDeleting}
-        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
-        onConfirm={async () => {
+        onConfirm={() => {
           if (!pendingDelete) return;
-          await deleteSweep(pendingDelete.id);
-          setPendingDelete(null);
+          const targetId = pendingDelete.id;
+          void deleteSweep(targetId).then(() => {
+            if (selectedSweepId === targetId) setSelectedSweepId(null);
+            setPendingDelete(null);
+          });
         }}
       />
     </div>

@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm } from 'react-hook-form';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -118,9 +118,9 @@ export function CreateProtocolModal({
         onPointerDownOutside={(e) => {
           if (isDirty || isCreating) e.preventDefault();
         }}
-        className="sm:max-w-[500px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
+        className="sm:max-w-[500px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             New Protocol
           </DialogTitle>
@@ -129,10 +129,11 @@ export function CreateProtocolModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           <div className="grid grid-cols-4 gap-3">
             <div className="col-span-3 space-y-1.5">
-              <Label htmlFor="prot-title" className="text-11 font-medium text-foreground">
+              <Label htmlFor="prot-title" className="text-12 font-medium text-foreground">
                 Title
               </Label>
               <Input
@@ -145,7 +146,7 @@ export function CreateProtocolModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="prot-version" className="text-11 font-medium text-foreground">
+              <Label htmlFor="prot-version" className="text-12 font-medium text-foreground">
                 Version
               </Label>
               <Input
@@ -158,7 +159,7 @@ export function CreateProtocolModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="prot-abstract" className="text-11 font-medium text-foreground">
+            <Label htmlFor="prot-abstract" className="text-12 font-medium text-foreground">
               Abstract
             </Label>
             <Textarea
@@ -172,21 +173,24 @@ export function CreateProtocolModal({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-11 font-medium text-foreground">Steps</Label>
-              <button
+              <Label className="text-12 font-medium text-foreground">Steps</Label>
+              <Button
                 type="button"
+                variant="outline"
+                size="xs"
                 onClick={() => append({ title: '', commandOrAction: '' })}
-                className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                className="text-11 cursor-pointer"
               >
+                <Plus className="size-3" strokeWidth={1.75} />
                 Add step
-              </button>
+              </Button>
             </div>
 
-            <div className="max-h-48 overflow-y-auto space-y-2 pr-0.5">
+            <div className="space-y-2">
               {fields.map((fieldItem, idx) => (
                 <div
                   key={fieldItem.id}
-                  className="rounded-md bg-muted/40 p-2 space-y-1.5"
+                  className="rounded-md border border-border bg-muted/30 p-2.5 space-y-1.5"
                 >
                   <div className="flex items-center gap-1.5">
                     <Input
@@ -196,14 +200,16 @@ export function CreateProtocolModal({
                       {...register(`steps.${idx}.title`)}
                     />
                     {fields.length > 1 && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => remove(idx)}
                         aria-label="Remove step"
-                        className="size-7 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                        className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         <X className="size-3.5 shrink-0" strokeWidth={1.5} />
-                      </button>
+                      </Button>
                     )}
                   </div>
                   <Input
@@ -222,14 +228,15 @@ export function CreateProtocolModal({
               {errorMessage}
             </p>
           )}
+          </div>
 
-          <DialogFooter className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={isCreating}
               onClick={() => onOpenChange(false)}
-              className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
             >
               Cancel
             </Button>

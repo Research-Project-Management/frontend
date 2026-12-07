@@ -49,6 +49,8 @@ interface ExperimentsTopbarProps {
   activeGroup: ExperimentItem | null;
   availableDevices: string[];
   availableTags?: string[];
+  availableMetricKeys?: string[];
+  availableParamKeys?: string[];
   hasActiveFilters: boolean;
   canEdit: boolean;
   onExportCsv?: () => void;
@@ -64,6 +66,8 @@ export function ExperimentsTopbar({
   activeGroup,
   availableDevices,
   availableTags = [],
+  availableMetricKeys = [],
+  availableParamKeys = [],
   hasActiveFilters,
   canEdit,
   onExportCsv,
@@ -77,6 +81,7 @@ export function ExperimentsTopbar({
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const setSelectedGroupId = useExperimentsUIStore((s) => s.setSelectedGroupId);
   const selectedRunCount = useExperimentsUIStore((s) => s.selectedRunIds.size);
+  const compareRunCount = useExperimentsUIStore((s) => s.compareRunIds.length);
   const isSidebarOpen = useExperimentsUIStore((s) => s.isSidebarOpen);
   const toggleSidebar = useExperimentsUIStore((s) => s.toggleSidebar);
   const isInspectorOpen = useExperimentsUIStore((s) => s.isInspectorOpen);
@@ -90,13 +95,13 @@ export function ExperimentsTopbar({
 
   return (
     <header
-      className="flex items-center justify-between border-b border-border bg-transparent px-3 sm:px-4 h-11 sticky top-0 z-10 shrink-0 select-none overflow-x-auto scrollbar-none min-w-0"
+      className="flex items-center justify-between border-b border-border bg-transparent px-3 sm:px-4 h-11 sticky top-0 z-10 shrink-0 select-none overflow-hidden min-w-0"
       style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
     >
       {/* Left: Sidebar Toggle + Breadcrumbs / Title */}
-      <div className="flex items-center gap-2.5 min-w-0 shrink-0 mr-2">
+      <div className="flex flex-1 items-center gap-2.5 min-w-0 mr-2">
         {(isTablet || !isSidebarOpen) && (
-          <div className="flex items-center gap-1.5 -ml-1 mr-0.5">
+          <div className="flex items-center gap-1.5 -ml-1 mr-0.5 shrink-0">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -144,13 +149,13 @@ export function ExperimentsTopbar({
 
             <div className="flex items-center gap-2 h-7 px-1 min-w-0">
               <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span className="text-13 font-medium tracking-tight text-foreground truncate max-w-[180px] sm:max-w-[280px]">
+              <span className="text-13 font-medium tracking-tight text-foreground truncate">
                 {activeGroup.name}
               </span>
             </div>
           </nav>
         ) : (
-          <div className="flex items-center gap-2 h-7 px-1 min-w-0 shrink-0">
+          <div className="flex items-center gap-2 h-7 px-1 min-w-0">
             <ViewIcon className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
             <span className="text-13 font-medium tracking-tight text-foreground truncate">
               {activeView === 'all-runs' ? spaceName : meta.title}
@@ -170,6 +175,8 @@ export function ExperimentsTopbar({
           <RunFilterPopover
             availableDevices={availableDevices}
             availableTags={availableTags}
+            availableMetricKeys={availableMetricKeys}
+            availableParamKeys={availableParamKeys}
             hasActiveFilters={hasActiveFilters}
           />
         )}
@@ -185,7 +192,7 @@ export function ExperimentsTopbar({
         <TopbarActionMenu
           activeView={activeView}
           selectedGroupId={selectedGroupId}
-          selectedRunCount={selectedRunCount}
+          selectedRunCount={activeView === 'compare-runs' ? compareRunCount : selectedRunCount}
           canEdit={canEdit}
           hasTrashItems={hasTrashItems}
           isEmptyingTrash={isEmptyingTrash}

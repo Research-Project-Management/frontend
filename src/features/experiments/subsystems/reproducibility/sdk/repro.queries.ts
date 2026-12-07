@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
 import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
 import type {
+  CapsuleAttestationPayload,
   CreateCapsulePayload,
   CreateProtocolPayload,
   ProtocolStep,
@@ -151,5 +152,58 @@ export function useDeleteCapsuleMutation(spaceId: string | null) {
     onError: (err) => {
       sdkNotifyError('Failed to delete capsule', err, 'exp-capsule-mutation-err');
     },
+  });
+}
+
+export function useAttestCapsuleMutation(spaceId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      capsuleId,
+      body,
+    }: {
+      capsuleId: string;
+      body: CapsuleAttestationPayload;
+    }) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return reproClient.attestCapsule(spaceId, capsuleId, body);
+    },
+    onSuccess: (res) => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.capsules(spaceId) });
+        void qc.invalidateQueries({
+          queryKey: ['experiments', spaceId, 'audit-logs'],
+        });
+      }
+      if (res.status === 'verified') {
+        sdkNotify.success('Capsule attestation verified', {
+          id: 'exp-capsule-attest',
+        });
+      } else {
+        sdkNotify.error('Attestation drift exceeded tolerance', {
+          id: 'exp-capsule-attest',
+        });
+      }
+    },
+    onError: (err) => {
+      sdkNotifyError(
+        'Failed to verify capsule attestation',
+        err,
+        'exp-capsule-attest-err',
+      );
+    },
+  });
+}
+
+export function useAuditLogsQuery(
+  spaceId: string | null,
+  entityId?: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ['experiments', spaceId ?? '', 'audit-logs', entityId ?? 'all'] as const,
+    queryFn: () => reproClient.listAuditLogs(spaceId ?? '', entityId),
+    enabled: Boolean(spaceId && enabled),
+    staleTime: 10_000,
   });
 }

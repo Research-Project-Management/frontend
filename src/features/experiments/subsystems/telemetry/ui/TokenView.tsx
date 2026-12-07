@@ -23,6 +23,7 @@ interface TokenViewProps {
 
 export function TokenView({ spaceId, canEdit }: TokenViewProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
+  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
   const { visibleTokens, isLoading, isError, error } = useTokensCoordinator(spaceId);
 
   if (isLoading) {
@@ -40,6 +41,15 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
   }
 
   if (visibleTokens.length === 0) {
+    if (searchQuery.trim()) {
+      return (
+        <PlaneEmptyState
+          variant="search"
+          title="No matching SDK tokens"
+          description="No ingestion tokens match your current search query."
+        />
+      );
+    }
     return (
       <PlaneEmptyState
         variant="experiments"
@@ -64,7 +74,9 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
         <tbody className="divide-y divide-border/60">
           {visibleTokens.map((t) => (
             <tr key={t.id} className="group h-8 hover:bg-muted">
-              <td className="px-3 font-medium text-foreground truncate">{t.name}</td>
+              <td title={t.name} className="px-3 font-medium text-foreground truncate max-w-[240px]">
+                {t.name}
+              </td>
               <td className="px-3">
                 <ArchivalTag value={`${t.prefix}...`} borderless={false} copyable={false} />
               </td>

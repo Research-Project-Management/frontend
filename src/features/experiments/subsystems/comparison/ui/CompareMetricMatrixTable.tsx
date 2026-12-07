@@ -15,6 +15,13 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { ArrowDownRight, ArrowUpDown, ArrowUpRight, Award, Flag } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import {
   formatMetricDelta,
@@ -48,6 +55,7 @@ interface CompareMetricMatrixTableProps {
   bestByMetric: Record<string, number | undefined>;
   excludedObjectives: string[];
   multiObjective: boolean;
+  editedMetricsByRunId?: Record<string, Record<string, string>>;
   onFlipDirection: (key: string, current: CompareMetricDirection) => void;
   onToggleParetoObjective: (key: string) => void;
 }
@@ -61,6 +69,7 @@ function buildCompareColumns(
     bestByMetric,
     excludedObjectives,
     multiObjective,
+    editedMetricsByRunId = {},
     onFlipDirection,
     onToggleParetoObjective,
   } = params;
@@ -73,7 +82,7 @@ function buildCompareColumns(
       <button
         type="button"
         onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-        className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary cursor-pointer"
+        className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium text-foreground hover:bg-background cursor-pointer"
       >
         <span>Run</span>
         <ArrowUpDown className="size-3 text-muted-foreground" strokeWidth={1.5} />
@@ -89,27 +98,33 @@ function buildCompareColumns(
           ? r.ablationFactor
           : null;
       return (
-        <div className="flex items-center gap-1.5">
-          <span className="truncate font-medium text-foreground">{r.name}</span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span title={r.name} className="truncate font-medium text-foreground">
+            {r.name}
+          </span>
           {r.isBaseline && (
-            <span title="Baseline reference">
+            <span title="Baseline reference" className="shrink-0">
               <Flag className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
             </span>
           )}
           {r.isSota && (
-            <span title="SOTA benchmark">
+            <span title="SOTA benchmark" className="shrink-0">
               <Award className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
             </span>
           )}
           {multiObjective && r.isParetoOptimal && (
-            <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-muted/50 text-11 font-normal text-muted-foreground">
+            <Badge variant="secondary" className="h-5 text-11 font-normal shrink-0">
               Pareto
-            </span>
+            </Badge>
           )}
           {singleAblation && (
-            <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-background font-mono text-10 text-muted-foreground">
-              Δ {singleAblation}
-            </span>
+            <Badge
+              variant="outline"
+              title={`Δ ${singleAblation}`}
+              className="h-5 max-w-[112px] bg-background font-mono text-10 font-normal text-muted-foreground shrink-0"
+            >
+              <span className="truncate">Δ {singleAblation}</span>
+            </Badge>
           )}
         </div>
       );
@@ -165,7 +180,7 @@ function buildCompareColumns(
                   'inline-flex h-4 items-center rounded-xs px-1 text-10 font-mono cursor-pointer border',
                   inPareto
                     ? 'border-border bg-background text-foreground'
-                    : 'border-transparent text-muted-foreground/50 hover:text-muted-foreground',
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 P
@@ -186,9 +201,27 @@ function buildCompareColumns(
               bestByMetric[key] !== undefined &&
               Math.abs(val - bestByMetric[key]) < 1e-9);
           const isSecondBest = cell?.isSecondBest ?? false;
+          const manualEditedAt = editedMetricsByRunId[r.runId]?.[key];
 
           return (
-            <div className="text-right font-mono tabular-nums text-12 whitespace-nowrap">
+            <div className="inline-flex items-center justify-end gap-1 w-full text-right font-mono tabular-nums text-12 whitespace-nowrap">
+              {manualEditedAt && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge
+                        variant="outline"
+                        className="h-4 px-1 font-sans text-10 font-normal text-muted-foreground cursor-default shrink-0"
+                      >
+                        edited manually
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Metric value was edited manually
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
               <span
                 className={cn(
                   isBest
@@ -202,8 +235,15 @@ function buildCompareColumns(
               </span>
               {deltaLabel && !r.isBaseline && (
                 <span
+                  aria-label={
+                    improved === true
+                      ? `Improved by ${deltaLabel}`
+                      : improved === false
+                        ? `Regressed by ${deltaLabel}`
+                        : `Delta ${deltaLabel}`
+                  }
                   className={cn(
-                    'ml-1.5 text-11',
+                    'ml-0.5 text-11',
                     improved === true
                       ? 'text-success'
                       : improved === false
@@ -211,7 +251,7 @@ function buildCompareColumns(
                         : 'text-muted-foreground',
                   )}
                 >
-                  ({deltaLabel})
+                  ({improved === true ? '↑ ' : improved === false ? '↓ ' : ''}{deltaLabel})
                 </span>
               )}
             </div>
@@ -231,6 +271,7 @@ export function CompareMetricMatrixTable({
   bestByMetric,
   excludedObjectives,
   multiObjective,
+  editedMetricsByRunId,
   onFlipDirection,
   onToggleParetoObjective,
 }: CompareMetricMatrixTableProps) {
@@ -244,6 +285,7 @@ export function CompareMetricMatrixTable({
         bestByMetric,
         excludedObjectives,
         multiObjective,
+        editedMetricsByRunId,
         onFlipDirection,
         onToggleParetoObjective,
       }),
@@ -253,6 +295,7 @@ export function CompareMetricMatrixTable({
       excludedObjectives,
       multiObjective,
       bestByMetric,
+      editedMetricsByRunId,
       onFlipDirection,
       onToggleParetoObjective,
     ],
@@ -276,11 +319,15 @@ export function CompareMetricMatrixTable({
               {headerGroup.headers.map((header, idx) => (
                 <th
                   key={header.id}
-                  style={{ minWidth: header.getSize() }}
+                  style={{
+                    width: header.getSize(),
+                    minWidth: header.getSize(),
+                    maxWidth: idx === 0 ? Math.max(header.getSize(), 300) : undefined,
+                  }}
                   className={cn(
                     'relative px-3',
                     idx === 0
-                      ? 'sticky left-0 z-10 bg-muted/95 border-r border-border/60'
+                      ? 'sticky left-0 z-10 bg-muted/95 border-r border-border/60 overflow-hidden'
                       : 'text-right',
                   )}
                 >
@@ -303,11 +350,15 @@ export function CompareMetricMatrixTable({
               {row.getAllCells().map((cell, idx) => (
                 <td
                   key={cell.id}
-                  style={{ minWidth: cell.column.getSize() }}
+                  style={{
+                    width: cell.column.getSize(),
+                    minWidth: cell.column.getSize(),
+                    maxWidth: idx === 0 ? Math.max(cell.column.getSize(), 300) : undefined,
+                  }}
                   className={cn(
                     'px-3 whitespace-nowrap',
                     idx === 0 &&
-                      'sticky left-0 z-10 bg-background group-hover:bg-muted border-r border-border/60',
+                      'sticky left-0 z-10 bg-background group-hover:bg-muted border-r border-border/60 overflow-hidden',
                   )}
                 >
                   <table.FlexRender cell={cell} />

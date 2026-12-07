@@ -453,10 +453,11 @@ export const ItemsService = {
             : undefined,
       })),
 
-  getItemTypes: (_spaceId?: string) =>
+  getItemTypes: (spaceId?: string) =>
     libraryClient.get<Record<string, unknown>>(
-      resolveLibraryRawPath('/api/v1/library/item-types', 'catalog'),
+      resolveLibraryUrl('catalog', '/types', spaceId),
       { rawEnvelope: true },
+      spaceId,
     ),
 
   previewConvertType: (

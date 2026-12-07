@@ -94,31 +94,46 @@ export function useFetchFeed() {
 
 // ── Feed Subscriptions Queries & Mutations (TanStack Query + Store Sync) ─────
 
-export function useFeedSubscriptionsQuery(options?: { enabled?: boolean }) {
+export function useFeedSubscriptionsQuery(
+  spaceIdOrOptions?: string | { spaceId?: string; enabled?: boolean },
+  maybeOptions?: { enabled?: boolean },
+) {
+  const rawSpaceId =
+    typeof spaceIdOrOptions === 'string'
+      ? spaceIdOrOptions
+      : spaceIdOrOptions?.spaceId;
+  const options =
+    typeof spaceIdOrOptions === 'object' ? spaceIdOrOptions : maybeOptions;
+  const effectiveSpaceId = normalizeSpaceId(rawSpaceId);
+
   return useQuery({
-    queryKey: feedKeys.subscriptions(),
+    queryKey: feedKeys.subscriptions(effectiveSpaceId),
     queryFn: async ({ client, queryKey }) => {
       const seeded = await waitForBootstrapCache<SavedFeedSubscription[]>(
         client,
-        'user',
+        effectiveSpaceId,
         queryKey,
       );
-      if (seeded !== undefined) return seeded;
-      const res = await FeedsService.getSubscriptions();
+      if (seeded !== undefined) {
+        notifyServerFeedsHydrated(seeded, effectiveSpaceId);
+        return seeded;
+      }
+      const res = await FeedsService.getSubscriptions(effectiveSpaceId);
       if (res?.data && Array.isArray(res.data)) {
         const mappedFeeds = mapServerFeedSubscriptions(res.data);
-        notifyServerFeedsHydrated(mappedFeeds);
+        notifyServerFeedsHydrated(mappedFeeds, effectiveSpaceId);
         return mappedFeeds;
       }
-      return invokeLoadFeedsFallback({ force: true });
+      return invokeLoadFeedsFallback({ force: true, spaceId: effectiveSpaceId });
     },
     enabled: options?.enabled ?? true,
     staleTime: 2 * 60 * 1000,
   });
 }
 
-export function useSubscribeFeedMutation() {
+export function useSubscribeFeedMutation(spaceId?: string) {
   const queryClient = useQueryClient();
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: async ({
       name,
@@ -136,15 +151,19 @@ export function useSubscribeFeedMutation() {
       invokeAddFeed(name, url, retentionDays, {
         cleanupReadAfter,
         cleanupUnreadAfter,
+        spaceId: effectiveSpaceId,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: feedKeys.subscriptions() });
+      await queryClient.invalidateQueries({
+        queryKey: feedKeys.subscriptions(effectiveSpaceId),
+      });
     },
   });
 }
 
-export function useUpdateFeedSubscriptionMutation() {
+export function useUpdateFeedSubscriptionMutation(spaceId?: string) {
   const queryClient = useQueryClient();
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: async ({
       id,
@@ -159,49 +178,59 @@ export function useUpdateFeedSubscriptionMutation() {
         cleanupUnreadAfter?: SavedFeedSubscription['cleanupUnreadAfter'];
       };
     }): Promise<void> => {
-      await invokeUpdateFeed(id, updates);
+      await invokeUpdateFeed(id, updates, effectiveSpaceId);
     },
     onSuccess: () => {
-      queryClient.setQueryData(feedKeys.subscriptions(), getRegisteredFeedsSnapshot());
+      queryClient.setQueryData(
+        feedKeys.subscriptions(effectiveSpaceId),
+        getRegisteredFeedsSnapshot(effectiveSpaceId),
+      );
     },
   });
 }
 
-export function useUnsubscribeFeedMutation() {
+export function useUnsubscribeFeedMutation(spaceId?: string) {
   const queryClient = useQueryClient();
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: async (id: string): Promise<void> => {
-      await invokeRemoveFeed(id);
+      await invokeRemoveFeed(id, effectiveSpaceId);
     },
     onSuccess: () => {
-      queryClient.setQueryData(feedKeys.subscriptions(), getRegisteredFeedsSnapshot());
+      queryClient.setQueryData(
+        feedKeys.subscriptions(effectiveSpaceId),
+        getRegisteredFeedsSnapshot(effectiveSpaceId),
+      );
     },
   });
 }
 
-export function useImportOpmlFeedsMutation() {
+export function useImportOpmlFeedsMutation(spaceId?: string) {
   const queryClient = useQueryClient();
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: async (opmlXml: string) => {
-      const res = await FeedsService.importOpml(opmlXml);
+      const res = await FeedsService.importOpml(opmlXml, effectiveSpaceId);
       if (res?.data?.subscriptions && Array.isArray(res.data.subscriptions)) {
         const mappedFeeds = mapServerFeedSubscriptions(res.data.subscriptions);
-        notifyServerFeedsHydrated(mappedFeeds);
+        notifyServerFeedsHydrated(mappedFeeds, effectiveSpaceId);
       }
       return res?.data;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: feedKeys.subscriptions() });
+      await queryClient.invalidateQueries({
+        queryKey: feedKeys.subscriptions(effectiveSpaceId),
+      });
     },
   });
 }
 
-export function useExportOpmlFeedsMutation() {
+export function useExportOpmlFeedsMutation(spaceId?: string) {
+  const effectiveSpaceId = normalizeSpaceId(spaceId);
   return useMutation({
     mutationFn: async () => {
-      const res = await FeedsService.exportOpml();
+      const res = await FeedsService.exportOpml(effectiveSpaceId);
       return res?.data;
     },
   });
 }
-

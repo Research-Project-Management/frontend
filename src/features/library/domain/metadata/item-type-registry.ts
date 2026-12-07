@@ -5,7 +5,7 @@ import type {
 /**
  * Library Item-Type Registry — Dynamic Backend Schema Consumer & Lightweight Definitions
  * Standardized 100% against Official Zotero Schema v42 (https://api.zotero.org/schema).
- * Single Source of Truth is owned by backend (/api/v1/library/item-types).
+ * Single Source of Truth is owned by backend (/api/v1/spaces/:spaceId/library/types).
  */
 import {
   ITEM_TYPE_FIELDS_MAP,
@@ -215,7 +215,7 @@ for (const f of DEFAULT_BIBLIOGRAPHIC_FIELDS) {
 
 /**
  * Dynamically updates the in-memory schema registry with live data received
- * from backend GET /api/v1/library/item-types.
+ * from backend GET /api/v1/spaces/:spaceId/library/types.
  */
 interface SchemaRegistryPayload {
   baseFieldMappings?: Record<string, Record<string, string>>;
@@ -461,7 +461,7 @@ export function getPublisherFieldForType(itemType?: string | null): string {
 }
 
 /**
- * Converts the server-owned registry payload from GET /api/v1/library/item-types
+ * Converts the server-owned registry payload from GET /api/v1/spaces/:spaceId/library/types
  * into strongly-typed SchemaItemTypeDefinition[].
  */
 export function mapRegistryItemTypes(value: unknown): SchemaItemTypeDefinition[] {

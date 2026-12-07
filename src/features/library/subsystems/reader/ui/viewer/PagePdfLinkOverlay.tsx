@@ -147,7 +147,7 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
       if (!dest || !pdfDocument || !isPdfDocumentValid(pdfDocument) || !onNavigatePage) return;
 
       const doc = pdfDocument as PdfJsDocument;
-      try {
+      const resolveAndNavigate = async (): Promise<void> => {
         const explicitDest =
           typeof dest === 'string' && typeof doc.getDestination === 'function'
             ? await doc.getDestination(dest)
@@ -167,7 +167,10 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
         if (typeof pageIndex === 'number' && pageIndex >= 0) {
           onNavigatePage(pageIndex + 1);
         }
-      } catch {
+      };
+      try {
+        await resolveAndNavigate();
+      } catch (_err) {
         // Ignore unresolvable PDF destinations
       }
     },

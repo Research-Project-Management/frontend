@@ -408,24 +408,23 @@ export function useResumeBatchPolling(
           return;
         }
 
-        try {
-          const progressRes = await fetchIngestionRunProgress(effectiveSpaceId, activeRunId!);
-          if (!cancelled && progressRes && typeof progressRes === 'object') {
-            const pr = progressRes as {
-              items?: Array<{ id: string; status: string; title?: string }>;
-            };
-            if (Array.isArray(pr.items) && pr.items.length > 0) {
-              applyServerRunSnapshot({
-                items: pr.items.map((pi) => ({
-                  id: pi.id,
-                  title: pi.title || '',
-                  status: (pi.status || 'PROCESSING') as IngestionProgressItem['status'],
-                })),
-              });
-            }
+        const progressRes = await fetchIngestionRunProgress(
+          effectiveSpaceId,
+          activeRunId!,
+        ).catch(() => null);
+        if (!cancelled && progressRes && typeof progressRes === 'object') {
+          const pr = progressRes as {
+            items?: Array<{ id: string; status: string; title?: string }>;
+          };
+          if (Array.isArray(pr.items) && pr.items.length > 0) {
+            applyServerRunSnapshot({
+              items: pr.items.map((pi) => ({
+                id: pi.id,
+                title: pi.title || '',
+                status: (pi.status || 'PROCESSING') as IngestionProgressItem['status'],
+              })),
+            });
           }
-        } catch {
-          // Progress endpoint optional
         }
 
         if (!cancelled) {

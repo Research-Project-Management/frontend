@@ -489,7 +489,7 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
       const target = getScopeTarget(userScope);
       expect(target.isProject).toBe(false);
       expect(target.projectId).toBeUndefined();
-      expect(target.itemsApiUrl).toBe("/api/v1/library/items");
+      expect(target.itemsApiUrl).toBe("/api/v1/spaces/user/library/items");
     });
 
     it("should grant full management permissions for Project Owner and Coordinator", () => {
@@ -713,10 +713,10 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
     it("should resolve personal file URL when scope is user or undefined", () => {
       const itemWithFileId = { fileId: "file-1111" };
       expect(getItemFileUrl(itemWithFileId)).toBe(
-        "/api/v1/library/files/file-1111/content",
+        "/api/v1/spaces/user/library/files/file-1111/content",
       );
       expect(getItemFileUrl(itemWithFileId, "user")).toBe(
-        "/api/v1/library/files/file-1111/content",
+        "/api/v1/spaces/user/library/files/file-1111/content",
       );
     });
 
@@ -743,7 +743,7 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
         ],
       };
       expect(getItemFileUrl(item)).toBe(
-        "/api/v1/library/files/main-pdf/content",
+        "/api/v1/spaces/user/library/files/main-pdf/content",
       );
     });
 

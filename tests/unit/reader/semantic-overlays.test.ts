@@ -11,8 +11,8 @@ import type { DocumentFulltext } from '@/features/library/subsystems/reader/type
 function createAdamAndBracketFulltext(): DocumentFulltext {
   return {
     sections: [
-      { id: 'sec-1', num: '1', title: 'Introduction', paragraphs: ['Intro paragraph'], page: 1 },
-      { id: 'sec-refs', num: '', title: 'References', paragraphs: [], page: 9 },
+      { id: 'sec-1', num: '1', title: 'Introduction', paragraphs: ['Intro paragraph'], page: 1, imradCategory: 'introduction' },
+      { id: 'sec-refs', num: '', title: 'References', paragraphs: [], page: 9, imradCategory: 'other' },
     ],
     figures: [{ id: 'fig-1', label: 'Figure 1', caption: 'Training loss curves.', page: 4 }],
     tables: [],
@@ -225,7 +225,7 @@ describe('semantic-overlays domain', () => {
 
     const fulltextEmptyRefs: DocumentFulltext = {
       sections: [
-        { id: 'sec-6-4', num: '6.4', title: 'Bias-correction term', paragraphs: ['Empirical analysis'], page: 6 },
+        { id: 'sec-6-4', num: '6.4', title: 'Bias-correction term', paragraphs: ['Empirical analysis'], page: 6, imradCategory: 'methods' },
       ],
       figures: [],
       tables: [],
@@ -384,9 +384,9 @@ describe('semantic-overlays domain', () => {
     const fulltextWithRefsAndAppendix: DocumentFulltext = {
       ...baseFulltext,
       sections: [
-        { id: 'sec-1', num: '1', title: 'Introduction', paragraphs: [], page: 1 },
-        { id: 'sec-refs', num: '', title: 'References', paragraphs: [], page: 8 },
-        { id: 'sec-app', num: 'A', title: 'Appendix', paragraphs: [], page: 10 },
+        { id: 'sec-1', num: '1', title: 'Introduction', paragraphs: [], page: 1, imradCategory: 'introduction' },
+        { id: 'sec-refs', num: '', title: 'References', paragraphs: [], page: 8, imradCategory: 'other' },
+        { id: 'sec-app', num: 'A', title: 'Appendix', paragraphs: [], page: 10, imradCategory: 'other' },
       ],
     };
 

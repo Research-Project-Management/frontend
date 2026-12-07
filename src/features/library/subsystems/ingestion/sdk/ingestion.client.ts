@@ -32,20 +32,22 @@ interface CachedBrowserFeedSnapshot {
 }
 
 function readBrowserFeedSnapshot(feedUrl: string): CachedBrowserFeedSnapshot | null {
+  const key = `${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`;
+  let parsed: CachedBrowserFeedSnapshot | null = null;
   try {
-    const raw = getClientStoragePort().getItem(`${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedBrowserFeedSnapshot;
-    if (
-      parsed &&
-      typeof parsed.fetchedAt === 'number' &&
-      Array.isArray(parsed.entries) &&
-      parsed.entries.length > 0
-    ) {
-      return parsed;
-    }
-  } catch {
-    // Ignore storage read errors
+    const raw = getClientStoragePort().getItem(key);
+    parsed = raw ? (JSON.parse(raw) as CachedBrowserFeedSnapshot) : null;
+  } catch (_err) {
+    // Ignore storage read or JSON parse errors
+    return null;
+  }
+  if (
+    parsed &&
+    typeof parsed.fetchedAt === 'number' &&
+    Array.isArray(parsed.entries) &&
+    parsed.entries.length > 0
+  ) {
+    return parsed;
   }
   return null;
 }
@@ -56,17 +58,15 @@ function writeBrowserFeedSnapshot(
   entries: FeedEntryApiItem[],
 ): void {
   if (entries.length === 0) return;
+  const key = `${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`;
+  const serialized = JSON.stringify({
+    feedTitle,
+    entries: entries.slice(0, 60),
+    fetchedAt: Date.now(),
+  } satisfies CachedBrowserFeedSnapshot);
   try {
-    const payload: CachedBrowserFeedSnapshot = {
-      feedTitle,
-      entries: entries.slice(0, 60),
-      fetchedAt: Date.now(),
-    };
-    getClientStoragePort().setItem(
-      `${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`,
-      JSON.stringify(payload),
-    );
-  } catch {
+    getClientStoragePort().setItem(key, serialized);
+  } catch (_err) {
     // Quota exceeded or private browsing — non-fatal
   }
 }
@@ -110,7 +110,7 @@ export const IngestionService = {
 
   getRunProgress: async (spaceId: string | undefined, runId: string) => {
     const res = await libraryClient.get<{ data?: unknown } | unknown>(
-      getIngestionUrl(spaceId, `status/${encodeURIComponent(runId)}/progress`),
+      getIngestionUrl(spaceId, `runs/${encodeURIComponent(runId)}/progress`),
     );
     return (res && typeof res === 'object' && 'data' in res && res.data ? res.data : res) as import('@/features/library/types/ingestion.types').IngestionProgressResponse;
   },
@@ -144,7 +144,7 @@ export const IngestionService = {
     if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
       const plan = resolveFeedVirtualizationPlan(trimmedUrl, 30);
       if (plan.kind !== 'server-fallback') {
-        try {
+        const tryDirectCorsFetch = async (): Promise<FeedEntryApiItem[] | null> => {
           const response = await window.fetch(plan.endpointUrl, {
             method: 'GET',
             headers: { Accept: 'application/json' },
@@ -153,37 +153,31 @@ export const IngestionService = {
                 ? AbortSignal.timeout(8_000)
                 : undefined,
           });
-          if (response.ok) {
-            const json: unknown = await response.json();
-            let virtualizedEntries: FeedEntryApiItem[] = [];
-            if (plan.kind === 'openalex') {
-              virtualizedEntries = mapOpenAlexWorksToFeedEntries(
-                json,
-                plan.primaryCategory,
-              );
-            } else if (plan.kind === 'crossref') {
-              virtualizedEntries = mapCrossRefWorksToFeedEntries(
-                json,
-                plan.feedTitle,
-                plan.primaryCategory,
-              );
-            } else if (plan.kind === 'europepmc') {
-              virtualizedEntries = mapEuropePmcWorksToFeedEntries(json);
-            }
-            if (virtualizedEntries.length > 0) {
-              writeBrowserFeedSnapshot(
-                trimmedUrl,
-                plan.feedTitle,
-                virtualizedEntries,
-              );
-              return {
-                feedTitle: plan.feedTitle,
-                entries: virtualizedEntries,
-              };
-            }
+          if (!response.ok) return null;
+          const json: unknown = await response.json();
+          if (plan.kind === 'openalex') {
+            return mapOpenAlexWorksToFeedEntries(json, plan.primaryCategory);
           }
-        } catch {
+          if (plan.kind === 'crossref') {
+            return mapCrossRefWorksToFeedEntries(json, plan.feedTitle, plan.primaryCategory);
+          }
+          if (plan.kind === 'europepmc') {
+            return mapEuropePmcWorksToFeedEntries(json);
+          }
+          return null;
+        };
+        let virtualizedEntries: FeedEntryApiItem[] | null = null;
+        try {
+          virtualizedEntries = await tryDirectCorsFetch();
+        } catch (_err) {
           // If client-side CORS fetch fails (e.g. strict corporate firewall), gracefully fall through
+        }
+        if (virtualizedEntries && virtualizedEntries.length > 0) {
+          writeBrowserFeedSnapshot(trimmedUrl, plan.feedTitle, virtualizedEntries);
+          return {
+            feedTitle: plan.feedTitle,
+            entries: virtualizedEntries,
+          };
         }
       }
     }

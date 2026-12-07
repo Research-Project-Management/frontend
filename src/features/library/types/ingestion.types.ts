@@ -5,7 +5,15 @@ import { itemSchema } from './items.types';
 export interface IngestionProgressItem {
   id: string;
   title: string;
-  status: 'SUCCEEDED' | 'DUPLICATE' | 'FAILED' | 'PROCESSING' | 'UPLOADING' | 'PENDING';
+  status:
+    | 'SUCCEEDED'
+    | 'DUPLICATE'
+    | 'FAILED'
+    | 'STALLED'
+    | 'CANCELLED'
+    | 'PROCESSING'
+    | 'UPLOADING'
+    | 'PENDING';
   itemId?: string;
   error?: string;
   itemName?: string;

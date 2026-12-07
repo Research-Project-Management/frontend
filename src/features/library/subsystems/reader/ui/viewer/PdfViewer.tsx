@@ -22,6 +22,7 @@ import { AnnotationQuickEditCard } from "@/features/library/subsystems/reader/ui
 import { PdfSelectionOverlay } from "@/features/library/subsystems/reader/ui/viewer/PdfSelectionOverlay";
 import { ViewerPageCanvas, DocumentPageSkeleton } from "@/features/library/subsystems/reader/ui/viewer/ViewerPageCanvas";
 import { usePdfViewerInteraction } from "@/features/library/subsystems/reader/core/use-pdf-interaction";
+import { usePdfViewerViewport } from "./use-pdf-viewer-viewport";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import { cn } from "@/shared/lib/utils";
@@ -81,13 +82,45 @@ export default function Viewer({
   onScrollPositionChange,
 }: ViewerProps) {
   const [numPages, setNumPages] = useState<number>(0);
-  const [visiblePage, setVisiblePage] = useState<number>(1);
   const [docError, setDocError] = useState<string | null>(null);
-  const [pulsingAnnotationId, setPulsingAnnotationId] = useState<string | null>(null);
   const [pdfDocument, setPdfDocument] = useState<PdfSearchDocumentProxy | null>(null);
   const pageLabelsRef = useRef<Array<string | null>>([]);
   const pdfDocRef = useRef<{ cleanup?: () => Promise<void> | void; destroy?: () => Promise<void> | void } | null>(null);
+  const currentZoom = Math.min(5.0, Math.max(0.25, zoomProp ?? 1.0));
 
+  const {
+    visiblePage,
+    pulsingAnnotationId,
+    scrollContainerRef,
+    containerWidth,
+    containerHeight,
+    pageRefs,
+    resetScrollState,
+    clearProgrammaticScrollTarget,
+    handleScroll,
+    scrollToPage,
+    handleRegisterPageRef,
+  } = usePdfViewerViewport({
+    numPages,
+    isSuspended,
+    viewMode,
+    initialScrollTop,
+    onScrollPositionChange,
+    onVisiblePageChange,
+    targetPage,
+    blobUrl,
+    attachmentId,
+    currentZoom,
+    onZoomChange,
+    onSelectFitMode,
+  });
+
+function toPdfOutlineDoc(
+  doc: PdfSearchDocumentProxy,
+): PdfOutlineProxyDoc & { getPageLabels?: () => Promise<Array<string | null> | null> } {
+  return doc as PdfSearchDocumentProxy &
+    PdfOutlineProxyDoc & { getPageLabels?: () => Promise<Array<string | null> | null> };
+}
   const sharedPdfDocProxy = sharedPdfDocument as
     | (PdfSearchDocumentProxy & { cleanup?: () => Promise<void> | void; destroy?: () => Promise<void> | void })
     | null
@@ -102,9 +135,7 @@ export default function Viewer({
       setNumPages(sharedPdfDocProxy.numPages);
       onTotalPagesChange?.(sharedPdfDocProxy.numPages);
     }
-    const outlineDoc = sharedPdfDocProxy as unknown as PdfOutlineProxyDoc & {
-      getPageLabels?: () => Promise<Array<string | null> | null>;
-    };
+    const outlineDoc = toPdfOutlineDoc(sharedPdfDocProxy);
     if (typeof outlineDoc.getPageLabels === "function") {
       void outlineDoc
         .getPageLabels()
@@ -124,8 +155,7 @@ export default function Viewer({
 
   useEffect(() => {
     setDocError(null);
-    hasRestoredInitialScrollRef.current = false;
-    programmaticScrollTargetRef.current = null;
+    resetScrollState();
     if (!sharedPdfDocProxy) {
       setNumPages(0);
     }
@@ -135,7 +165,7 @@ export default function Viewer({
       if (!isSharedDocumentConsumer) {
         try {
           void pdfDocRef.current?.cleanup?.();
-        } catch {
+        } catch (_err) {
           // Ignore cleanup errors on unmount/blob transition
         }
         pdfDocRef.current = null;
@@ -144,123 +174,20 @@ export default function Viewer({
         onDocumentLoadedRef.current?.(null as never);
       }
     };
-  }, [blobUrl, attachmentId, isSharedDocumentConsumer, sharedPdfDocProxy]);
+  }, [blobUrl, attachmentId, isSharedDocumentConsumer, sharedPdfDocProxy, resetScrollState]);
 
   const annotationsByPage = useMemo(() => {
     const map = new Map<number, ReaderAnnotation[]>();
     for (const ann of annotations || []) {
-      const p =
-        ann.pageIndex !== undefined && ann.pageIndex !== null
-          ? ann.pageIndex + 1
-          : ann.pageNumber || 1;
+      const p = ann.pageIndex !== undefined && ann.pageIndex !== null ? ann.pageIndex + 1 : ann.pageNumber || 1;
       const list = map.get(p);
-      if (list) {
-        list.push(ann);
-      } else {
-        map.set(p, [ann]);
-      }
+      if (list) list.push(ann);
+      else map.set(p, [ann]);
     }
     return map;
   }, [annotations]);
 
-  const [pageDimensions, setPageDimensions] = useState<
-    Record<number, { width: number; height: number }>
-  >({});
-
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(() => {
-    if (typeof window !== "undefined") {
-      return Math.max(600, window.innerWidth - 360);
-    }
-    return 1000;
-  });
-  const [containerHeight, setContainerHeight] = useState<number>(() => {
-    if (typeof window !== "undefined") {
-      return Math.max(600, window.innerHeight - 100);
-    }
-    return 800;
-  });
-  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
-  const observerRef = useRef<IntersectionObserver | null>(null);
-  const visiblePageRef = useRef<number>(1);
-  const programmaticScrollTargetRef = useRef<{
-    page: number;
-    expiresAt: number;
-  } | null>(null);
-
-  const scrollDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const hasRestoredInitialScrollRef = useRef(false);
-
-  const handleScroll = useCallback(() => {
-    if (onScrollPositionChange) {
-      if (scrollDebounceTimerRef.current) {
-        clearTimeout(scrollDebounceTimerRef.current);
-      }
-      scrollDebounceTimerRef.current = setTimeout(() => {
-        const top = scrollContainerRef.current?.scrollTop;
-        if (typeof top === "number" && !isNaN(top)) {
-          onScrollPositionChange(top);
-        }
-      }, 300);
-    }
-  }, [onScrollPositionChange]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollDebounceTimerRef.current) {
-        clearTimeout(scrollDebounceTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Restore pixel-accurate scrollTop on document load
-  useEffect(() => {
-    if (
-      !initialScrollTop ||
-      initialScrollTop <= 0 ||
-      hasRestoredInitialScrollRef.current ||
-      numPages === 0
-    ) {
-      return;
-    }
-    const container = scrollContainerRef.current;
-    if (container) {
-      container.scrollTop = initialScrollTop;
-      hasRestoredInitialScrollRef.current = true;
-    }
-  }, [initialScrollTop, numPages]);
-
-  const scrollToPage = useCallback(
-    (page: number, yRatio?: number) => {
-      programmaticScrollTargetRef.current = {
-        page,
-        expiresAt: Date.now() + 700,
-      };
-      if (page !== visiblePageRef.current) {
-        visiblePageRef.current = page;
-        setVisiblePage(page);
-        onVisiblePageChange?.(page);
-      }
-      const doScroll = () => {
-        const container = scrollContainerRef.current;
-        const el = pageRefs.current.get(page);
-        if (container && el) {
-          const containerRect = container.getBoundingClientRect();
-          const elRect = el.getBoundingClientRect();
-          const offsetPx =
-            typeof yRatio === "number" && yRatio > 0
-              ? Math.max(0, elRect.height * yRatio)
-              : 0;
-          const targetTop = container.scrollTop + (elRect.top - containerRect.top) + offsetPx;
-          container.scrollTo({ top: Math.max(0, targetTop), behavior: "auto" });
-        }
-      };
-
-      doScroll();
-      requestAnimationFrame(doScroll);
-    },
-    [onVisiblePageChange],
-  );
+  const [pageDimensions, setPageDimensions] = useState<Record<number, { width: number; height: number }>>({});
 
   const {
     searchQuery, setSearchQuery, matchCase, setMatchCase, wholeWords, setWholeWords,
@@ -281,13 +208,7 @@ export default function Viewer({
   );
 
   const interaction = usePdfViewerInteraction({
-    scrollContainerRef,
-    visiblePage,
-    activeTool,
-    activeColor,
-    interactionMode,
-    rotation,
-    isSuspended,
+    scrollContainerRef, visiblePage, activeTool, activeColor, interactionMode, rotation, isSuspended,
     onAnnotate: handleAnnotateWithPageLabel,
   });
 
@@ -300,82 +221,9 @@ export default function Viewer({
   );
 
   const smartHover = useViewerSmartHover({
-    scrollContainerRef,
-    fulltext,
-    numPages,
-    pdfDocument: (sharedPdfDocProxy || pdfDocument) as never,
-    rotation,
-    visiblePage,
-    onNavigatePage: handleNavigateOrScrollToPage,
+    scrollContainerRef, fulltext, numPages, pdfDocument: (sharedPdfDocProxy || pdfDocument) as never,
+    rotation, visiblePage, onNavigatePage: handleNavigateOrScrollToPage,
   });
-
-  useEffect(() => {
-    if (!scrollContainerRef.current) return;
-    const el = scrollContainerRef.current;
-    let rafId: number | null = null;
-
-    const commitDimensions = () => {
-      if (!scrollContainerRef.current) return;
-      const target = scrollContainerRef.current;
-      const width = Math.round(target.clientWidth);
-      const height = Math.round(target.clientHeight);
-      if (width > 0) setContainerWidth((prev) => (Math.abs(prev - width) >= 2 ? width : prev));
-      if (height > 0) setContainerHeight((prev) => (Math.abs(prev - height) >= 2 ? height : prev));
-    };
-
-    commitDimensions();
-    const obs = new ResizeObserver(() => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => { rafId = null; commitDimensions(); });
-    });
-    obs.observe(el);
-    return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      obs.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (numPages === 0 || isSuspended) return;
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const obs = new IntersectionObserver(
-      (entries) => {
-        let best: { page: number; ratio: number } | null = null;
-        for (const entry of entries) {
-          const page = Number((entry.target as HTMLElement).dataset.pageNum);
-          if (isNaN(page)) continue;
-          if (!best || entry.intersectionRatio > best.ratio) {
-            best = { page, ratio: entry.intersectionRatio };
-          }
-        }
-        if (best && best.ratio > 0) {
-          const pendingScroll = programmaticScrollTargetRef.current;
-          if (pendingScroll) {
-            if (best.page === pendingScroll.page || Date.now() >= pendingScroll.expiresAt) {
-              programmaticScrollTargetRef.current = null;
-            } else {
-              return;
-            }
-          }
-          if (best.page !== visiblePageRef.current) {
-            visiblePageRef.current = best.page;
-            setVisiblePage(best.page);
-            onVisiblePageChange?.(best.page);
-          }
-        }
-      },
-      { root: container, threshold: [0, 0.25, 0.5, 0.75, 1] },
-    );
-
-    observerRef.current = obs;
-    pageRefs.current.forEach((el) => obs.observe(el));
-    return () => {
-      obs.disconnect();
-      observerRef.current = null;
-    };
-  }, [numPages, onVisiblePageChange, viewMode, isSuspended]);
 
   const onDocumentLoadSuccess = (
     doc: PdfSearchDocumentProxy & {
@@ -391,9 +239,7 @@ export default function Viewer({
     onTotalPagesChange?.(doc.numPages);
     setDocError(null);
 
-    const outlineDoc = doc as unknown as PdfOutlineProxyDoc & {
-      getPageLabels?: () => Promise<Array<string | null> | null>;
-    };
+    const outlineDoc = toPdfOutlineDoc(doc);
 
     if (typeof outlineDoc.getPageLabels === "function") {
       void outlineDoc
@@ -454,83 +300,6 @@ export default function Viewer({
     setDocError("Failed to render PDF. The file may be corrupted.");
   };
 
-  const handledTargetKeyRef = useRef<string>("");
-  useEffect(() => {
-    if (!targetPage || targetPage.pageNumber < 1 || numPages === 0) return;
-    const targetKey = `${blobUrl || ""}:${attachmentId || ""}:${targetPage.pageNumber}:${targetPage.annotationId || ""}:${targetPage.timestamp || 0}`;
-    if (handledTargetKeyRef.current === targetKey) return;
-    handledTargetKeyRef.current = targetKey;
-
-    scrollToPage(targetPage.pageNumber, targetPage.yRatio);
-
-    if (targetPage.annotationId) {
-      const annId = targetPage.annotationId;
-      setPulsingAnnotationId(annId);
-
-      let cancelled = false;
-      let observer: MutationObserver | null = null;
-      const safeAnnId =
-        typeof CSS !== "undefined" && typeof CSS.escape === "function"
-          ? CSS.escape(annId)
-          : annId.replace(/(["\\])/g, "\\$1");
-      const selector = `[data-annotation-id="${safeAnnId}"]`;
-
-      const tryFocusAnnotation = (): boolean => {
-        if (cancelled) return false;
-        const container = scrollContainerRef.current;
-        if (!container) return false;
-        const el = container.querySelector(selector) as HTMLElement | null;
-        if (el) {
-          const containerRect = container.getBoundingClientRect();
-          const elRect = el.getBoundingClientRect();
-          const targetTop =
-            container.scrollTop +
-            (elRect.top - containerRect.top) -
-            (container.clientHeight / 2 - elRect.height / 2);
-          container.scrollTo({
-            top: Math.max(0, targetTop),
-            behavior: "smooth",
-          });
-          observer?.disconnect();
-          observer = null;
-          return true;
-        }
-        return false;
-      };
-
-      if (!tryFocusAnnotation() && typeof MutationObserver !== "undefined") {
-        const observeTarget = scrollContainerRef.current;
-        if (observeTarget) {
-          observer = new MutationObserver(() => {
-            tryFocusAnnotation();
-          });
-          observer.observe(observeTarget, {
-            childList: true,
-            subtree: true,
-          });
-        }
-      }
-
-      const safetyTimeoutId = setTimeout(() => {
-        observer?.disconnect();
-        observer = null;
-        if (!cancelled) {
-          setPulsingAnnotationId(null);
-        }
-      }, 3000);
-
-      return () => {
-        cancelled = true;
-        observer?.disconnect();
-        observer = null;
-        clearTimeout(safetyTimeoutId);
-      };
-    }
-  }, [targetPage, numPages, blobUrl, attachmentId, scrollToPage]);
-
-  const currentZoom = Math.min(5.0, Math.max(0.25, zoomProp ?? 1.0));
-  const currentZoomRef = useRef<number>(currentZoom);
-  currentZoomRef.current = currentZoom;
   const normalizedFitMode =
     fitMode === "fit-page" || fitMode === "auto" || fitMode === "custom"
       ? fitMode
@@ -549,45 +318,7 @@ export default function Viewer({
   const needsHorizontalScroll =
     currentZoom > 1.0 || renderedRowWidth > containerWidth;
 
-  useEffect(() => {
-    if (isSuspended) return;
-    const container = scrollContainerRef.current;
-    const target: EventTarget = container || window;
-    const handleCtrlWheel = (e: Event) => {
-      const wheelEvent = e as WheelEvent;
-      if (!wheelEvent.ctrlKey && !wheelEvent.metaKey) return;
-      wheelEvent.preventDefault();
-      if (!onZoomChange) return;
-      const delta = wheelEvent.deltaY < 0 ? 0.15 : -0.15;
-      const nextZoom = Math.min(
-        5.0,
-        Math.max(0.25, +(currentZoomRef.current + delta).toFixed(2)),
-      );
-      onSelectFitMode?.("custom");
-      onZoomChange(nextZoom);
-    };
-
-    target.addEventListener("wheel", handleCtrlWheel, { passive: false });
-    return () => target.removeEventListener("wheel", handleCtrlWheel);
-  }, [onZoomChange, onSelectFitMode, isSuspended]);
-
   const spreadPairs = useMemo(() => computeSpreadPairs(numPages), [numPages]);
-
-  const handleRegisterPageRef = useCallback(
-    (pageNum: number, el: HTMLDivElement | null) => {
-      const prevEl = pageRefs.current.get(pageNum);
-      if (prevEl && prevEl !== el) {
-        observerRef.current?.unobserve(prevEl);
-      }
-      if (el) {
-        pageRefs.current.set(pageNum, el);
-        observerRef.current?.observe(el);
-      } else {
-        pageRefs.current.delete(pageNum);
-      }
-    },
-    [],
-  );
 
   const handlePageDimensionsLoad = useCallback(
     (pageNum: number, origW: number, origH: number) => {
@@ -723,12 +454,12 @@ export default function Viewer({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        onWheel={() => { programmaticScrollTargetRef.current = null; }}
-        onTouchMove={() => { programmaticScrollTargetRef.current = null; }}
+        onWheel={clearProgrammaticScrollTarget}
+        onTouchMove={clearProgrammaticScrollTarget}
         onTouchEnd={interaction.handleMouseUpCombined}
         onMouseUp={interaction.handleMouseUpCombined}
         onMouseDown={(e) => {
-          programmaticScrollTargetRef.current = null;
+          clearProgrammaticScrollTarget();
           smartHover.cancelHoverOpen();
           smartHover.setSmartHoverCard(null);
           interaction.handleMouseDown(e);

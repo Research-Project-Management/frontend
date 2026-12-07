@@ -90,12 +90,19 @@ export function AnnotationQuickEditCard({
     };
   }, [onClose]);
 
+  const tagsKey = (tooltip.ann.tags || []).join('\u0000');
   useEffect(() => {
     setTooltipComment(tooltip.comment || '');
     setTagsList(tooltip.ann.tags || []);
     setIsEditingComment(Boolean(tooltip.comment));
     setIsTagsExpanded(Boolean(tooltip.ann.tags && tooltip.ann.tags.length > 0));
-  }, [tooltip.id, tooltip.comment, tooltip.ann.tags]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync only when annotation id, comment, or serialized tags change
+  }, [tooltip.id, tooltip.comment, tagsKey]);
+
+  const latestVersionRef = useRef<number | undefined>(tooltip.ann.version);
+  useEffect(() => {
+    latestVersionRef.current = tooltip.ann.version;
+  }, [tooltip.id, tooltip.ann.version]);
 
   const persistChanges = async (commentVal: string, tagsVal: string[]) => {
     const targetAnn = tooltip.ann;
@@ -109,18 +116,20 @@ export function AnnotationQuickEditCard({
     if (commentUnchanged && tagsUnchanged) return;
 
     setIsSaving(true);
-    try {
-      let nextVersion =
-        typeof targetAnn.version === 'number'
-          ? targetAnn.version + 1
-          : undefined;
+    const expectedVersion = latestVersionRef.current ?? targetAnn.version;
+    let nextVersion =
+      typeof expectedVersion === 'number' ? expectedVersion + 1 : undefined;
+    const runPersistUpdate = async (): Promise<void> => {
       if (onUpdateAnnotation) {
         const updated = (await onUpdateAnnotation(
           targetAnn.id,
-          targetAnn.version,
+          expectedVersion,
           { comment: trimmed, tags: tagsVal },
         )) as Partial<ReaderAnnotation> | undefined;
         if (typeof updated?.version === 'number') nextVersion = updated.version;
+      }
+      if (nextVersion !== undefined) {
+        latestVersionRef.current = nextVersion;
       }
       onUpdateTooltip((prev) =>
         prev
@@ -136,6 +145,9 @@ export function AnnotationQuickEditCard({
             }
           : null,
       );
+    };
+    try {
+      await runPersistUpdate();
     } catch (_err) {
       // Keep draft intact on transient error
     } finally {
@@ -181,18 +193,22 @@ export function AnnotationQuickEditCard({
     const prevColor = tooltip.color;
     onUpdateTooltip((prev) => (prev ? { ...prev, color: colorHex } : null));
     if (onUpdateAnnotation) {
+      const expectedVersion = latestVersionRef.current ?? targetAnn.version;
       try {
         const updated = (await onUpdateAnnotation(
           targetAnn.id,
-          targetAnn.version,
+          expectedVersion,
           { color: colorHex },
         )) as Partial<ReaderAnnotation> | undefined;
         const nextVersion =
           typeof updated?.version === 'number'
             ? updated.version
-            : typeof targetAnn.version === 'number'
-              ? targetAnn.version + 1
+            : typeof expectedVersion === 'number'
+              ? expectedVersion + 1
               : undefined;
+        if (nextVersion !== undefined) {
+          latestVersionRef.current = nextVersion;
+        }
         onUpdateTooltip((prev) =>
           prev
             ? {
@@ -221,27 +237,38 @@ export function AnnotationQuickEditCard({
     const nextType: 'highlight' | 'underline' =
       currentType === 'underline' ? 'highlight' : 'underline';
     if (onUpdateAnnotation) {
-      const updated = (await onUpdateAnnotation(targetAnn.id, targetAnn.version, {
-        type: nextType,
-      })) as Partial<ReaderAnnotation> | undefined;
-      const nextVersion =
-        typeof updated?.version === 'number'
-          ? updated.version
-          : typeof targetAnn.version === 'number'
-            ? targetAnn.version + 1
-            : undefined;
-      onUpdateTooltip((prev) =>
-        prev
-          ? {
-              ...prev,
-              ann: {
-                ...prev.ann,
-                type: nextType,
-                ...(nextVersion !== undefined ? { version: nextVersion } : {}),
-              },
-            }
-          : null,
-      );
+      const expectedVersion = latestVersionRef.current ?? targetAnn.version;
+      const runToggleType = async (): Promise<void> => {
+        const updated = (await onUpdateAnnotation(targetAnn.id, expectedVersion, {
+          type: nextType,
+        })) as Partial<ReaderAnnotation> | undefined;
+        const nextVersion =
+          typeof updated?.version === 'number'
+            ? updated.version
+            : typeof expectedVersion === 'number'
+              ? expectedVersion + 1
+              : undefined;
+        if (nextVersion !== undefined) {
+          latestVersionRef.current = nextVersion;
+        }
+        onUpdateTooltip((prev) =>
+          prev
+            ? {
+                ...prev,
+                ann: {
+                  ...prev.ann,
+                  type: nextType,
+                  ...(nextVersion !== undefined ? { version: nextVersion } : {}),
+                },
+              }
+            : null,
+        );
+      };
+      try {
+        await runToggleType();
+      } catch (_err) {
+        // Update mutation displays centralized toast on failure
+      }
     }
   };
 

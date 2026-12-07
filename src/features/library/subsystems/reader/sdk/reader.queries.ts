@@ -1,12 +1,11 @@
 'use client';
 
 import { useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { getErrorMessage } from '@/shared/lib/utils';
-import { ItemsService } from '@/features/library/sdk/clients/items.client';
-import { AnnotationsService, normalizeAnnotationEntity } from '@/features/library/subsystems/reader/sdk/annotations.client';
+import { AnnotationsService } from '@/features/library/subsystems/reader/sdk/annotations.client';
 import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
 import {
   StateService,
@@ -37,13 +36,18 @@ import {
   readerQueryKeys,
   annotationKeys,
   noteKeys,
-  relationKeys,
   normalizeSpaceId,
-  prepareBootstrapScope,
-  registerBootstrapPromise,
   waitForBootstrapCache,
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
+import {
+  prefetchReaderBootstrap,
+  useReaderBootstrap,
+  useReaderFulltext,
+  useReaderItem,
+} from './reader-bootstrap.queries';
+
+export { prefetchReaderBootstrap, useReaderBootstrap, useReaderFulltext, useReaderItem };
 import { useDownloadAnnotatedPdfMutation } from '@/features/library/sdk/queries/attachments.queries';
 import {
   invalidateLibraryCatalogDependencies,
@@ -68,7 +72,6 @@ import type {
   CreateAnnotationDto,
   UpdateAnnotationDto,
   ReaderAnnotation,
-  ReaderDocument,
 } from '@/features/library/subsystems/reader/types/reader.types';
 
 type UpdateAnnotationPayload = UpdateAnnotationDto & {
@@ -76,223 +79,7 @@ type UpdateAnnotationPayload = UpdateAnnotationDto & {
   boundingRect?: AnnotationRect;
 };
 
-// ── 1. Document & Fulltext Queries ───────────────────────────────────────────
-
-function hydrateReaderBootstrapPayload(
-  queryClient: QueryClient,
-  targetScope: string,
-  itemId: string,
-  res: Awaited<ReturnType<typeof ItemsService.getReaderBootstrap>>,
-) {
-  if (!res || typeof res !== 'object') return null;
-
-  const degradedBranches = Array.isArray(res.degradedBranches)
-    ? res.degradedBranches
-    : [];
-
-  if (res.item) {
-    queryClient.setQueryData(
-      readerQueryKeys.item(targetScope, itemId),
-      res.item as ReaderDocument,
-    );
-    const rawAttachments = Array.isArray(res.item.attachments)
-      ? res.item.attachments
-      : [];
-    for (const attachment of rawAttachments) {
-      const attachmentRecord = attachment as unknown as Record<string, unknown>;
-      const attachmentId =
-        typeof attachment.id === 'string'
-          ? attachment.id
-          : typeof attachmentRecord.attachmentId === 'string'
-            ? attachmentRecord.attachmentId
-            : undefined;
-      if (attachmentId && Array.isArray(attachmentRecord.annotations)) {
-        const normalizedAttachmentAnns = (
-          attachmentRecord.annotations as Array<
-            ReaderAnnotation & { rectCoords?: unknown; quoteText?: string }
-          >
-        ).map(normalizeAnnotationEntity);
-        queryClient.setQueryData<ReaderAnnotation[]>(
-          annotationKeys.byAttachment(targetScope, attachmentId),
-          normalizedAttachmentAnns,
-        );
-      }
-    }
-  }
-
-  if (res.activeAttachmentId && Array.isArray(res.annotations)) {
-    const normalizedActiveAnns = res.annotations.map(normalizeAnnotationEntity);
-    queryClient.setQueryData<ReaderAnnotation[]>(
-      annotationKeys.byAttachment(targetScope, res.activeAttachmentId),
-      normalizedActiveAnns,
-    );
-  }
-
-  if (res.fulltext !== undefined && !degradedBranches.includes('fulltext')) {
-    queryClient.setQueryData(
-      readerQueryKeys.fulltext(targetScope, itemId),
-      res.fulltext,
-    );
-  }
-
-  if (res.readingState) {
-    queryClient.setQueryData(
-      itemKeys.state(targetScope, itemId),
-      res.readingState,
-    );
-  }
-
-  if (Array.isArray(res.notes)) {
-    queryClient.setQueryData(
-      noteKeys.list(targetScope, itemId),
-      res.notes,
-    );
-  }
-
-  if (Array.isArray(res.relations)) {
-    queryClient.setQueryData(
-      relationKeys.all(targetScope, itemId),
-      {
-        relatedItems: res.relations,
-        total: res.relations.length,
-      },
-    );
-  }
-
-  if (res.permissions && !degradedBranches.includes('permissions')) {
-    const existingCounts = queryClient.getQueryData<Record<string, unknown>>(
-      itemKeys.counts(targetScope),
-    );
-    // Only enrich an already-hydrated counts entry; never write fake zero counts
-    // into itemKeys.counts (which poisons Library view counts for staleTime=60s).
-    if (existingCounts) {
-      queryClient.setQueryData(itemKeys.counts(targetScope), {
-        ...existingCounts,
-        role: res.role ?? existingCounts.role,
-        permissions: res.permissions,
-      });
-    }
-  }
-
-  return res;
-}
-
-export async function prefetchReaderBootstrap(
-  queryClient: QueryClient,
-  spaceId: string | undefined,
-  itemId: string,
-  attachmentId?: string,
-): Promise<void> {
-  if (!itemId || itemId === 'library') return;
-  const targetScope = normalizeSpaceId(spaceId);
-  const bootstrapKey = readerQueryKeys.bootstrap(targetScope, itemId, attachmentId);
-  if (queryClient.getQueryData(bootstrapKey) !== undefined) return;
-
-  await queryClient.prefetchQuery({
-    queryKey: bootstrapKey,
-    staleTime: 1000 * 60 * 5,
-    queryFn: async ({ client, signal }) => {
-      if (typeof ItemsService.getReaderBootstrap !== 'function') return null;
-      try {
-        const res = await ItemsService.getReaderBootstrap(
-          targetScope,
-          itemId,
-          attachmentId,
-          { signal },
-        );
-        return hydrateReaderBootstrapPayload(client, targetScope, itemId, res);
-      } catch {
-        return null;
-      }
-    },
-  });
-}
-
-export function useReaderBootstrap(
-  spaceId?: string,
-  itemId?: string,
-  attachmentId?: string,
-  options?: { enabled?: boolean },
-) {
-  const queryClient = useQueryClient();
-  const targetScope = normalizeSpaceId(spaceId);
-  const bootstrapKey = readerQueryKeys.bootstrap(targetScope, itemId, attachmentId);
-  const isEnabled = Boolean(itemId) && (options?.enabled ?? true);
-
-  if (isEnabled && queryClient.getQueryData(bootstrapKey) === undefined) {
-    prepareBootstrapScope(queryClient, getReaderBootstrapScope(targetScope));
-  }
-
-  return useQuery({
-    queryKey: bootstrapKey,
-    enabled: isEnabled,
-    refetchOnWindowFocus: false,
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 10,
-    queryFn: ({ client, signal }) =>
-      registerBootstrapPromise(
-        client,
-        getReaderBootstrapScope(targetScope),
-        (async () => {
-          if (!itemId || typeof ItemsService.getReaderBootstrap !== 'function') {
-            return null;
-          }
-          try {
-            const res = await ItemsService.getReaderBootstrap(
-              targetScope,
-              itemId,
-              attachmentId,
-              { signal },
-            );
-            return hydrateReaderBootstrapPayload(client, targetScope, itemId, res);
-          } catch {
-            // Graceful fallback: individual hooks (useReaderItem, useAnnotations, etc.) will fetch independently
-            return null;
-          }
-        })(),
-      ),
-  });
-}
-
-export function useReaderItem(spaceId?: string, itemId?: string) {
-  const targetScope = normalizeSpaceId(spaceId);
-  return useQuery({
-    queryKey: readerQueryKeys.item(targetScope, itemId),
-    queryFn: async ({ client, queryKey }) => {
-      if (!itemId) return null;
-      const seeded = await waitForBootstrapCache<ReaderDocument | null>(
-        client,
-        getReaderBootstrapScope(targetScope),
-        queryKey,
-      );
-      if (seeded !== undefined) return seeded;
-      return (await ItemsService.getById(targetScope, itemId)) as ReaderDocument;
-    },
-    enabled: Boolean(itemId),
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 10,
-  });
-}
-
-export function useReaderFulltext(spaceId?: string, itemId?: string) {
-  const targetScope = normalizeSpaceId(spaceId);
-  return useQuery({
-    queryKey: readerQueryKeys.fulltext(targetScope, itemId),
-    queryFn: async ({ client, queryKey }) => {
-      if (!itemId) return null;
-      const seeded = await waitForBootstrapCache<
-        Awaited<ReturnType<typeof ItemsService.getFulltext>>
-      >(client, getReaderBootstrapScope(targetScope), queryKey);
-      if (seeded !== undefined) return seeded;
-      return ItemsService.getFulltext(targetScope, itemId);
-    },
-    enabled: Boolean(itemId),
-    staleTime: 1000 * 60 * 10,
-    gcTime: 1000 * 60 * 20,
-  });
-}
-
-// ── 2. Annotations Queries & Mutations ───────────────────────────────────────
+// ── Annotations Queries & Mutations ──────────────────────────────────────────
 
 export function useAnnotations(spaceId?: string, attachmentId?: string) {
   const queryClient = useQueryClient();
@@ -677,7 +464,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
     isError: query.isError,
     error: query.error,
     createAnnotation: (dto: CreateAnnotationDto) => {
-      const id = dto.id || crypto.randomUUID();
+      const id = dto.id || uuidv7();
       return createMutation.mutateAsync({ ...dto, id });
     },
     updateAnnotation: (

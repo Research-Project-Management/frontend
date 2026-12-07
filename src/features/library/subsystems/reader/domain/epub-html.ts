@@ -33,12 +33,29 @@ export function sanitizeReaderHtml(rawHtml: string): string {
   if (typeof DOMParser === 'undefined') return clean;
   const parser = new DOMParser();
   const doc = parser.parseFromString(clean, 'text/html');
+  doc.querySelectorAll('[style]').forEach((el) => {
+    const rawStyle = el.getAttribute('style') || '';
+    const sanitizedStyle = rawStyle
+      .replace(/position\s*:\s*(?:fixed|sticky)\b[^;]*/gi, '')
+      .replace(/z-index\s*:\s*[^;]*/gi, '')
+      .trim();
+    if (sanitizedStyle) {
+      el.setAttribute('style', sanitizedStyle);
+    } else {
+      el.removeAttribute('style');
+    }
+  });
   doc.querySelectorAll('a[href]').forEach((a) => {
     const href = (a.getAttribute('href') || '').trim();
     if (/^(https?:|mailto:|tel:|\/\/)/i.test(href)) {
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener noreferrer');
+    } else if (href.startsWith('#')) {
+      a.removeAttribute('target');
+      a.removeAttribute('rel');
     } else {
+      a.setAttribute('data-epub-href', href);
+      a.removeAttribute('href');
       a.removeAttribute('target');
       a.removeAttribute('rel');
     }
@@ -65,9 +82,23 @@ function resolveEpubPath(baseDir: string, relativeHref: string): string {
   return resolved.join('/');
 }
 
-/**
- * Unpacks an EPUB archive ArrayBuffer into ordered, sanitized HTML chapters.
- */
+function safeDecodePath(rawPath: string): string {
+  try {
+    return decodeURIComponent(rawPath);
+  } catch (_err) {
+    // Fallback to raw path when percent-encoding is malformed
+    return rawPath;
+  }
+}
+
+async function readZipEntryBase64(zipFile: JSZip.JSZipObject): Promise<string | null> {
+  try {
+    return await zipFile.async('base64');
+  } catch (_err) {
+    // Ignore unreadable image entries in EPUB archive
+    return null;
+  }
+}
 export async function unpackEpubArchiveChapters(
   buffer: ArrayBuffer,
   signal?: AbortSignal,
@@ -126,12 +157,7 @@ export async function unpackEpubArchiveChapters(
     if (!manifestEntry) continue;
 
     const resolvedPath = resolveEpubPath(opfDir, manifestEntry.href);
-    let decodedPath = resolvedPath;
-    try {
-      decodedPath = decodeURIComponent(resolvedPath);
-    } catch {
-      decodedPath = resolvedPath;
-    }
+    const decodedPath = safeDecodePath(resolvedPath);
     const chapterFile = zip.file(resolvedPath) || zip.file(decodedPath);
     if (!chapterFile) continue;
 
@@ -151,16 +177,11 @@ export async function unpackEpubArchiveChapters(
         imgEl.getAttribute('xlink:href');
       if (!rawSrc || /^(data:|blob:|https?:|\/\/)/i.test(rawSrc.trim())) continue;
       const resolvedImgPath = resolveEpubPath(chapterDir, rawSrc.trim());
-      let decodedImgPath = resolvedImgPath;
-      try {
-        decodedImgPath = decodeURIComponent(resolvedImgPath);
-      } catch {
-        decodedImgPath = resolvedImgPath;
-      }
+      const decodedImgPath = safeDecodePath(resolvedImgPath);
       const imgZipFile = zip.file(resolvedImgPath) || zip.file(decodedImgPath);
       if (!imgZipFile) continue;
-      try {
-        const b64 = await imgZipFile.async('base64');
+      const b64 = await readZipEntryBase64(imgZipFile);
+      if (b64) {
         const ext = resolvedImgPath.split('.').pop()?.toLowerCase() || '';
         const mime =
           ext === 'png'
@@ -178,8 +199,6 @@ export async function unpackEpubArchiveChapters(
         } else {
           imgEl.setAttribute('href', dataUri);
         }
-      } catch {
-        // Ignore unreadable image entries
       }
     }
 
@@ -231,47 +250,71 @@ export function highlightReaderHtml(
   const doc = parser.parseFromString(html, 'text/html');
 
   if (pageQuotes.length > 0) {
-    // Collect text nodes once (O(T)) instead of constructing a new TreeWalker per quote (O(Q * T))
-    const textNodes: Text[] = [];
-    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    let current = walker.nextNode() as Text | null;
-    while (current) {
-      textNodes.push(current);
-      current = walker.nextNode() as Text | null;
-    }
+    const injectQuoteAcrossTextNodes = (quote: string, id: string, color: string): void => {
+      const textNodes: Text[] = [];
+      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+      let current = walker.nextNode() as Text | null;
+      while (current) {
+        textNodes.push(current);
+        current = walker.nextNode() as Text | null;
+      }
+      if (textNodes.length === 0) return;
+
+      for (const node of textNodes) {
+        const text = node.nodeValue || '';
+        const idx = text.indexOf(quote);
+        if (idx !== -1) {
+          const frag = doc.createDocumentFragment();
+          if (idx > 0) frag.appendChild(doc.createTextNode(text.slice(0, idx)));
+          const mark = doc.createElement('mark');
+          mark.setAttribute('data-annotation-id', id);
+          mark.style.backgroundColor = `${color}55`;
+          mark.style.borderRadius = '2px';
+          mark.style.padding = '0 2px';
+          mark.textContent = quote;
+          frag.appendChild(mark);
+          const after = text.slice(idx + quote.length);
+          if (after) frag.appendChild(doc.createTextNode(after));
+          node.parentNode?.replaceChild(frag, node);
+          return;
+        }
+      }
+
+      // Multi-node span match (e.g. quote crosses <em>, <a>, or <strong>)
+      const offsets: Array<{ node: Text; start: number; end: number }> = [];
+      let fullText = '';
+      for (const node of textNodes) {
+        const val = node.nodeValue || '';
+        if (!val) continue;
+        const start = fullText.length;
+        fullText += val;
+        offsets.push({ node, start, end: fullText.length });
+      }
+      const matchStart = fullText.indexOf(quote);
+      if (matchStart === -1) return;
+      const matchEnd = matchStart + quote.length;
+      for (const entry of offsets) {
+        if (entry.end <= matchStart || entry.start >= matchEnd) continue;
+        const sliceStart = Math.max(0, matchStart - entry.start);
+        const sliceEnd = Math.min(entry.end - entry.start, matchEnd - entry.start);
+        const raw = entry.node.nodeValue || '';
+        const frag = doc.createDocumentFragment();
+        if (sliceStart > 0) frag.appendChild(doc.createTextNode(raw.slice(0, sliceStart)));
+        const mark = doc.createElement('mark');
+        mark.setAttribute('data-annotation-id', id);
+        mark.style.backgroundColor = `${color}55`;
+        mark.style.borderRadius = '2px';
+        mark.style.padding = '0 2px';
+        mark.textContent = raw.slice(sliceStart, sliceEnd);
+        frag.appendChild(mark);
+        if (sliceEnd < raw.length) frag.appendChild(doc.createTextNode(raw.slice(sliceEnd)));
+        entry.node.parentNode?.replaceChild(frag, entry.node);
+      }
+    };
 
     for (const item of pageQuotes) {
       if (item.quote.length < 2) continue;
-      for (let i = 0; i < textNodes.length; i++) {
-        const node = textNodes[i];
-        const text = node.nodeValue || '';
-        const idx = text.indexOf(item.quote);
-        if (idx !== -1) {
-          const frag = doc.createDocumentFragment();
-          const replacementNodes: Text[] = [];
-          if (idx > 0) {
-            const beforeNode = doc.createTextNode(text.slice(0, idx));
-            frag.appendChild(beforeNode);
-            replacementNodes.push(beforeNode);
-          }
-          const mark = doc.createElement('mark');
-          mark.setAttribute('data-annotation-id', item.id);
-          mark.style.backgroundColor = `${item.color}55`;
-          mark.style.borderRadius = '2px';
-          mark.style.padding = '0 2px';
-          mark.textContent = item.quote;
-          frag.appendChild(mark);
-          const after = text.slice(idx + item.quote.length);
-          if (after) {
-            const afterNode = doc.createTextNode(after);
-            frag.appendChild(afterNode);
-            replacementNodes.push(afterNode);
-          }
-          node.parentNode?.replaceChild(frag, node);
-          textNodes.splice(i, 1, ...replacementNodes);
-          break;
-        }
-      }
+      injectQuoteAcrossTextNodes(item.quote, item.id, item.color);
     }
   }
 

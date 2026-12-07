@@ -40,12 +40,6 @@ export function SweepFilterPopover({
               )}
             >
               <FilterFunnelIcon className="size-4 text-foreground shrink-0" />
-              {hasActive && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary"
-                />
-              )}
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
@@ -67,7 +61,7 @@ export function SweepFilterPopover({
               onClick={() => onMethodChange(null)}
               className="text-11 font-medium text-primary hover:underline cursor-pointer"
             >
-              Reset
+              Clear all
             </button>
           )}
         </div>

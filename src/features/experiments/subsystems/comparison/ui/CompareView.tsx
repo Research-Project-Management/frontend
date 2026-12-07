@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Award, Flag } from 'lucide-react';
+import { Award, Flag } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
@@ -21,11 +21,9 @@ import { useCompareRunsCoordinator } from '../core/compare.coordinator';
 import {
   extractOverlaySeries,
   filterCompareView,
-  formatMetricDelta,
-  formatMetricValue,
-  isDeltaImprovement,
 } from '../core/compare.vm';
 import type { CompareMetricDirection } from '../types/compare.types';
+import { CompareMetricMatrixTable } from './CompareMetricMatrixTable';
 import {
   CompareManuscriptProvenanceBanner,
   CompareParamMatrixTable,
@@ -242,156 +240,16 @@ export function CompareView({
             No summary metrics recorded on the selected runs.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border bg-background">
-            <table className="w-full border-collapse text-left text-13">
-              <thead className="border-b border-border bg-muted/40 text-12 text-foreground select-none">
-                <tr className="h-8">
-                  <th className="px-3 font-medium">Run</th>
-                  {filtered.metricKeys.map((key) => {
-                    const dir = filtered.directions[key] ?? 'maximize';
-                    const inPareto = !excludedObjectives.includes(key);
-                    return (
-                      <th key={key} className="px-3 text-right font-mono font-medium">
-                        <div className="inline-flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => flipDirection(key, dir)}
-                            title={
-                              dir === 'minimize'
-                                ? 'Lower is better (click to switch to maximize)'
-                                : 'Higher is better (click to switch to minimize)'
-                            }
-                            className="inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-background cursor-pointer"
-                          >
-                            <span>{key}</span>
-                            {dir === 'minimize' ? (
-                              <ArrowDownRight
-                                className="size-3 text-muted-foreground shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            ) : (
-                              <ArrowUpRight
-                                className="size-3 text-muted-foreground shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            )}
-                          </button>
-                          {multiObjective && (
-                            <button
-                              type="button"
-                              onClick={() => toggleParetoObjective(key)}
-                              title={
-                                inPareto
-                                  ? 'Included in Pareto frontier (click to exclude)'
-                                  : 'Excluded from Pareto frontier (click to include)'
-                              }
-                              className={cn(
-                                'inline-flex h-4 items-center rounded-xs px-1 text-10 font-mono cursor-pointer border',
-                                inPareto
-                                  ? 'border-border bg-background text-foreground'
-                                  : 'border-transparent text-muted-foreground/50 hover:text-muted-foreground',
-                              )}
-                            >
-                              P
-                            </button>
-                          )}
-                        </div>
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {data.rows.map((row) => {
-                  const singleAblation =
-                    row.ablationFactor &&
-                    row.ablationFactor !== 'baseline' &&
-                    row.ablationFactor !== 'multi_factor' &&
-                    row.ablationFactor !== 'identical'
-                      ? row.ablationFactor
-                      : null;
-
-                  return (
-                    <tr key={row.runId} className="h-8 hover:bg-muted">
-                      <td className="px-3 font-medium text-foreground whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span>{row.name}</span>
-                          {row.isBaseline && (
-                            <span title="Baseline reference">
-                              <Flag className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                            </span>
-                          )}
-                          {row.isSota && (
-                            <span title="SOTA benchmark">
-                              <Award className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                            </span>
-                          )}
-                          {multiObjective && row.isParetoOptimal && (
-                            <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-muted/50 text-11 font-normal text-muted-foreground">
-                              Pareto
-                            </span>
-                          )}
-                          {singleAblation && (
-                            <span className="inline-flex items-center h-5 px-1.5 rounded-sm border border-border bg-background font-mono text-10 text-muted-foreground">
-                              Δ {singleAblation}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {filtered.metricKeys.map((key) => {
-                        const val = row.metrics[key];
-                        const delta = row.deltas[key];
-                        const deltaLabel = formatMetricDelta(delta);
-                        const dir = filtered.directions[key] ?? 'maximize';
-                        const improved = isDeltaImprovement(delta, dir);
-                        const cell = row.cells?.[key];
-                        const isBest =
-                          cell?.isBest ??
-                          (typeof val === 'number' &&
-                            filtered.bestByMetric[key] !== undefined &&
-                            Math.abs(val - filtered.bestByMetric[key]) < 1e-9);
-                        const isSecondBest = cell?.isSecondBest ?? false;
-
-                        return (
-                          <td
-                            key={key}
-                            className="px-3 text-right font-mono tabular-nums text-12 whitespace-nowrap"
-                          >
-                            <span
-                              className={cn(
-                                isBest
-                                  ? 'font-semibold text-foreground'
-                                  : isSecondBest
-                                    ? 'underline decoration-muted-foreground underline-offset-2 text-foreground'
-                                    : 'text-foreground',
-                              )}
-                            >
-                              {formatMetricValue(val)}
-                            </span>
-                            {deltaLabel && !row.isBaseline && (
-                              <span
-                                className={cn(
-                                  'ml-1.5 text-11',
-                                  improved === true
-                                    ? 'text-success'
-                                    : improved === false
-                                      ? 'text-destructive'
-                                      : 'text-muted-foreground',
-                                )}
-                              >
-                                ({deltaLabel})
-                              </span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <CompareMetricMatrixTable
+            rows={data.rows}
+            metricKeys={filtered.metricKeys}
+            directions={filtered.directions}
+            bestByMetric={filtered.bestByMetric}
+            excludedObjectives={excludedObjectives}
+            multiObjective={multiObjective}
+            onFlipDirection={flipDirection}
+            onToggleParetoObjective={toggleParetoObjective}
+          />
         )}
       </section>
 

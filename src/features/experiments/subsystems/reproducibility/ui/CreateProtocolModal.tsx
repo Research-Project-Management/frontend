@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { X } from 'lucide-react';
+import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -17,10 +20,19 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { useProtocolsCoordinator } from '../core/repro.coordinator';
 import { deriveProtocolCode } from '../core/repro.vm';
 
-interface DraftStep {
-  title: string;
-  commandOrAction: string;
-}
+const createProtocolSchema = z.object({
+  title: z.string().trim().min(1, 'Protocol title is required.').max(255),
+  version: z.string(),
+  abstract: z.string(),
+  steps: z.array(
+    z.object({
+      title: z.string(),
+      commandOrAction: z.string(),
+    }),
+  ),
+});
+
+type CreateProtocolValues = z.infer<typeof createProtocolSchema>;
 
 interface CreateProtocolModalProps {
   open: boolean;
@@ -35,42 +47,47 @@ export function CreateProtocolModal({
 }: CreateProtocolModalProps) {
   const { allProtocols, createProtocol, isCreating } = useProtocolsCoordinator(spaceId);
 
-  const [title, setTitle] = useState('');
-  const [version, setVersion] = useState('1.0');
-  const [abstract, setAbstract] = useState('');
-  const [steps, setSteps] = useState<DraftStep[]>([{ title: '', commandOrAction: '' }]);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isDirty },
+  } = useForm<CreateProtocolValues>({
+    resolver: zodResolver(createProtocolSchema),
+    defaultValues: {
+      title: '',
+      version: '1.0',
+      abstract: '',
+      steps: [{ title: '', commandOrAction: '' }],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'steps',
+  });
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    setTitle('');
-    setVersion('1.0');
-    setAbstract('');
-    setSteps([{ title: '', commandOrAction: '' }]);
-  }, [open]);
+    reset({
+      title: '',
+      version: '1.0',
+      abstract: '',
+      steps: [{ title: '', commandOrAction: '' }],
+    });
+  }, [open, reset]);
 
-  const isDirty = Boolean(
-    title.trim() ||
-      abstract.trim() ||
-      steps.some((s) => s.title.trim() || s.commandOrAction.trim()),
-  );
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setError('Protocol title is required.');
-      return;
-    }
-
+  const onSubmit = handleSubmit(async (values) => {
+    const cleanTitle = values.title.trim();
     try {
       await createProtocol({
         code: deriveProtocolCode(cleanTitle, allProtocols),
         title: cleanTitle,
-        version: version.trim() || '1.0',
-        abstract: abstract.trim() || undefined,
-        steps: steps
+        version: values.version.trim() || '1.0',
+        abstract: values.abstract.trim() || undefined,
+        steps: values.steps
           .filter((s) => s.title.trim())
           .map((s, idx) => ({
             stepNumber: idx + 1,
@@ -81,9 +98,13 @@ export function CreateProtocolModal({
       });
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save protocol.');
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Failed to save protocol.',
+      });
     }
-  };
+  });
+
+  const errorMessage = errors.title?.message ?? errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -108,7 +129,7 @@ export function CreateProtocolModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="grid grid-cols-4 gap-3">
             <div className="col-span-3 space-y-1.5">
               <Label htmlFor="prot-title" className="text-11 font-medium text-foreground">
@@ -117,11 +138,9 @@ export function CreateProtocolModal({
               <Input
                 id="prot-title"
                 autoFocus
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
                 placeholder="Enter protocol title"
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                required
+                {...register('title')}
               />
             </div>
 
@@ -131,10 +150,9 @@ export function CreateProtocolModal({
               </Label>
               <Input
                 id="prot-version"
-                value={version}
-                onChange={(e) => setVersion(e.target.value)}
                 placeholder="1.0"
                 className="h-8 text-13 font-mono bg-background border-border rounded-md"
+                {...register('version')}
               />
             </div>
           </div>
@@ -146,10 +164,9 @@ export function CreateProtocolModal({
             <Textarea
               id="prot-abstract"
               rows={2}
-              value={abstract}
-              onChange={(e) => setAbstract(e.target.value)}
               placeholder="Add a brief abstract"
               className="text-13 bg-background border-border rounded-md resize-none placeholder:text-muted-foreground"
+              {...register('abstract')}
             />
           </div>
 
@@ -158,7 +175,7 @@ export function CreateProtocolModal({
               <Label className="text-11 font-medium text-foreground">Steps</Label>
               <button
                 type="button"
-                onClick={() => setSteps((prev) => [...prev, { title: '', commandOrAction: '' }])}
+                onClick={() => append({ title: '', commandOrAction: '' })}
                 className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               >
                 Add step
@@ -166,29 +183,22 @@ export function CreateProtocolModal({
             </div>
 
             <div className="max-h-48 overflow-y-auto space-y-2 pr-0.5">
-              {steps.map((step, idx) => (
+              {fields.map((fieldItem, idx) => (
                 <div
-                  key={`draft-step-${idx}`}
+                  key={fieldItem.id}
                   className="rounded-md bg-muted/40 p-2 space-y-1.5"
                 >
                   <div className="flex items-center gap-1.5">
                     <Input
-                      value={step.title}
-                      onChange={(e) =>
-                        setSteps((prev) =>
-                          prev.map((item, i) =>
-                            i === idx ? { ...item, title: e.target.value } : item,
-                          ),
-                        )
-                      }
                       placeholder="Step title"
                       aria-label="Step title"
                       className="h-8 text-12 bg-background border-border rounded-md placeholder:text-muted-foreground"
+                      {...register(`steps.${idx}.title`)}
                     />
-                    {steps.length > 1 && (
+                    {fields.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
+                        onClick={() => remove(idx)}
                         aria-label="Remove step"
                         className="size-7 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                       >
@@ -197,26 +207,19 @@ export function CreateProtocolModal({
                     )}
                   </div>
                   <Input
-                    value={step.commandOrAction}
-                    onChange={(e) =>
-                      setSteps((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, commandOrAction: e.target.value } : item,
-                        ),
-                      )
-                    }
                     placeholder="Command or instruction"
                     aria-label="Step command"
                     className="h-8 text-11 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+                    {...register(`steps.${idx}.commandOrAction`)}
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          {error && (
+          {errorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {error}
+              {errorMessage}
             </p>
           )}
 

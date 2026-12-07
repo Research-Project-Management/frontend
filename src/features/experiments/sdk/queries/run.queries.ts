@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { runClient } from '../clients/run.client';
 import { experimentKeys } from '../keys';
-import { sdkNotify } from '../ports';
+import { sdkNotify, sdkNotifyError } from '../ports';
 import type {
   CreateRunPayload,
   ListLogsParams,
@@ -10,6 +10,17 @@ import type {
 } from '../../types/run.types';
 
 const LIVE_POLL_INTERVAL_MS = 5000;
+
+function formatTrashPurgeSummary(deletedRuns: number, deletedGroups: number): string | undefined {
+  const parts: string[] = [];
+  if (deletedRuns > 0) {
+    parts.push(`${deletedRuns} ${deletedRuns === 1 ? 'run' : 'runs'}`);
+  }
+  if (deletedGroups > 0) {
+    parts.push(`${deletedGroups} ${deletedGroups === 1 ? 'group' : 'groups'}`);
+  }
+  return parts.length > 0 ? `Permanently deleted ${parts.join(' and ')}.` : undefined;
+}
 
 export function serializeRunParamsKey(params?: ListRunsParams): string {
   if (!params) return 'default';
@@ -61,15 +72,13 @@ export function useEmptyTrashMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success(
-        `Emptied trash (${res.deletedRuns} runs, ${res.deletedGroups} groups)`,
-        { id: 'exp-empty-trash' },
-      );
+      sdkNotify.success('Trash emptied', {
+        id: 'exp-trash-empty',
+        description: formatTrashPurgeSummary(res.deletedRuns, res.deletedGroups),
+      });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to empty trash', {
-        id: 'exp-empty-trash-err',
-      });
+      sdkNotifyError('Failed to empty trash', err, 'exp-trash-empty-err');
     },
   });
 }
@@ -108,12 +117,9 @@ export function useAppendRunMetricsMutation(spaceId: string | null, runId: strin
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Logged metric step', { id: 'exp-run-metric-add' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to log metric step', {
-        id: 'exp-run-metric-err',
-      });
+      sdkNotifyError('Failed to append metric step', err, 'exp-run-metric-err');
     },
   });
 }
@@ -129,12 +135,9 @@ export function useAppendRunLogsMutation(spaceId: string | null, runId: string |
       if (spaceId && runId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.runLogs(spaceId, runId) });
       }
-      sdkNotify.success('Appended console log', { id: 'exp-run-log-add' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to append console log', {
-        id: 'exp-run-log-err',
-      });
+      sdkNotifyError('Failed to append console log', err, 'exp-run-log-err');
     },
   });
 }
@@ -162,16 +165,11 @@ export function useCreateRunMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return runClient.create(spaceId, body);
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Experiment run logged', { id: 'exp-run-create' });
-    },
-    onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to log run', {
-        id: 'exp-run-create-err',
-      });
+      sdkNotify.success(`Run "${res.name}" logged`, { id: 'exp-run-mutation' });
     },
   });
 }
@@ -183,16 +181,17 @@ export function useCloneRunMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return runClient.clone(spaceId, runId);
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Cloned experiment run', { id: 'exp-run-clone' });
+      sdkNotify.success(
+        res?.name ? `Cloned as "${res.name}"` : 'Run cloned',
+        { id: 'exp-run-mutation' },
+      );
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to clone run', {
-        id: 'exp-run-clone-err',
-      });
+      sdkNotifyError('Failed to clone run', err, 'exp-run-clone-err');
     },
   });
 }
@@ -210,9 +209,7 @@ export function useUpdateRunMutation(spaceId: string | null) {
       }
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to update run', {
-        id: 'exp-run-update-err',
-      });
+      sdkNotifyError('Failed to update run', err, 'exp-run-update-err');
     },
   });
 }
@@ -230,14 +227,12 @@ export function useDeleteRunsMutation(spaceId: string | null) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
       sdkNotify.success(
-        count === 1 ? 'Run moved to trash' : `Moved ${count} runs to trash`,
-        { id: 'exp-run-delete' },
+        count === 1 ? 'Run moved to trash' : `${count} runs moved to trash`,
+        { id: 'exp-run-trash' },
       );
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to delete runs', {
-        id: 'exp-run-delete-err',
-      });
+      sdkNotifyError('Failed to move runs to trash', err, 'exp-run-trash-err');
     },
   });
 }
@@ -255,14 +250,12 @@ export function useRestoreRunsMutation(spaceId: string | null) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
       sdkNotify.success(
-        count === 1 ? 'Run restored' : `Restored ${count} runs`,
-        { id: 'exp-run-restore' },
+        count === 1 ? 'Run restored' : `${count} runs restored`,
+        { id: 'exp-run-trash' },
       );
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to restore runs', {
-        id: 'exp-run-restore-err',
-      });
+      sdkNotifyError('Failed to restore runs', err, 'exp-run-trash-err');
     },
   });
 }
@@ -280,14 +273,12 @@ export function useHardDeleteRunsMutation(spaceId: string | null) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
       sdkNotify.success(
-        count === 1 ? 'Run permanently deleted' : `Permanently deleted ${count} runs`,
-        { id: 'exp-run-hard-delete' },
+        count === 1 ? 'Run permanently deleted' : `${count} runs permanently deleted`,
+        { id: 'exp-run-trash' },
       );
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to delete runs permanently', {
-        id: 'exp-run-hard-delete-err',
-      });
+      sdkNotifyError('Failed to delete runs permanently', err, 'exp-run-trash-err');
     },
   });
 }

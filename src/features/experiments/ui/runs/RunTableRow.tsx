@@ -199,13 +199,13 @@ export const RunTableRow = React.memo(function RunTableRow({
                 {tags.slice(0, 2).map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center h-4 px-1 rounded-sm border border-border bg-muted/40 font-mono text-10 text-muted-foreground"
+                    className="inline-flex items-center h-4 px-1.5 rounded-sm border border-border bg-muted/40 text-10 text-muted-foreground"
                   >
-                    #{tag}
+                    {tag}
                   </span>
                 ))}
                 {tags.length > 2 && (
-                  <span className="font-mono text-10 text-muted-foreground">
+                  <span className="tabular-nums text-10 text-muted-foreground">
                     +{tags.length - 2}
                   </span>
                 )}

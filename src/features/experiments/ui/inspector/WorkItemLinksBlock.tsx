@@ -66,7 +66,7 @@ export function WorkItemLinksBlock({
             type="button"
             disabled={isMutatingLink}
             onClick={() => setIsAddingTask(true)}
-            className="h-6 rounded-sm px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+            className="h-6 rounded-md px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
           >
             Link task
           </button>
@@ -79,7 +79,7 @@ export function WorkItemLinksBlock({
             <SelectTrigger
               size="sm"
               aria-label="Select work item to link"
-              className="data-[size=sm]:h-7 flex-1 text-11 bg-background border-border rounded-sm cursor-pointer"
+              className="data-[size=sm]:h-7 flex-1 text-11 bg-background border-border rounded-md cursor-pointer"
             >
               <SelectValue placeholder="Choose project work item..." />
             </SelectTrigger>
@@ -103,7 +103,7 @@ export function WorkItemLinksBlock({
             type="button"
             onClick={() => setIsAddingTask(false)}
             aria-label="Cancel work item link"
-            className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0"
+            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0 transition-colors"
           >
             <X className="size-3.5" strokeWidth={1.5} />
           </button>

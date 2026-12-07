@@ -76,13 +76,13 @@ export function RunTagsField({ tags, editable, onChangeTags }: RunTagsFieldProps
               }}
               placeholder="Tag name"
               aria-label="New run tag"
-              className="h-5 w-24 rounded-sm border border-primary bg-background px-1.5 text-11 text-foreground placeholder:text-muted-foreground outline-none"
+              className="h-5 w-24 rounded-md border border-primary bg-background px-1.5 text-11 text-foreground placeholder:text-muted-foreground outline-none"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsAdding(true)}
-              className="h-5 rounded-sm px-1.5 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="h-5 rounded-md px-1.5 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
             >
               Add tag
             </button>

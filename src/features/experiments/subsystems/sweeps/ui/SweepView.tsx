@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -126,7 +127,7 @@ function SweepExpandedAnalysis({
                   status: sweepStatus === 'paused' ? 'active' : 'paused',
                 })
               }
-              className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer"
+              className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
             >
               {sweepStatus === 'paused' ? 'Resume' : 'Pause'}
             </button>
@@ -147,7 +148,7 @@ function SweepExpandedAnalysis({
                     }
                   });
                 }}
-                className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
+                className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors disabled:opacity-60"
               >
                 {isAskingTrial ? 'Suggesting...' : 'Suggest trial'}
               </button>
@@ -159,7 +160,7 @@ function SweepExpandedAnalysis({
                   selectAllRuns(trialIds);
                   setActiveView('compare-runs');
                 }}
-                className="inline-flex h-6 items-center rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer"
+                className="inline-flex h-6 items-center rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
               >
                 Compare trials
               </button>
@@ -208,10 +209,11 @@ interface SweepViewProps {
 
 export function SweepView({ spaceId, groups, method, canEdit = false }: SweepViewProps) {
   const [expandedSweepId, setExpandedSweepId] = useState<string | null>(null);
-  const { visibleSweeps, isLoading, isError, error, deleteSweep } = useSweepsCoordinator(
-    spaceId,
-    method,
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
+    null,
   );
+  const { visibleSweeps, isLoading, isError, error, deleteSweep, isDeleting } =
+    useSweepsCoordinator(spaceId, method);
   const groupMap = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
 
   if (isLoading) {
@@ -345,7 +347,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                           className="min-w-[11rem] w-max p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
                         >
                           <DropdownMenuItem
-                            onClick={() => deleteSweep(sw.id)}
+                            onClick={() => setPendingDelete({ id: sw.id, name: sw.name })}
                             className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
                           >
                             <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
@@ -372,6 +374,25 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
           })}
         </tbody>
       </table>
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete sweep"
+        description="Trial runs remain intact, but this sweep configuration and optimization history will be permanently removed."
+        itemName={pendingDelete?.name}
+        confirmLabel="Delete sweep"
+        loadingLabel="Deleting..."
+        isLoading={isDeleting}
+        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await deleteSweep(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

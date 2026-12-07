@@ -1,4 +1,5 @@
 import {
+  formatClockTime,
   formatDuration,
   formatMetricValue,
   formatShortDate,
@@ -22,6 +23,7 @@ import type {
 
 export {
   ACM_DOMAIN_PRESETS,
+  formatClockTime,
   formatDuration,
   formatMetricValue,
   formatShortDate,

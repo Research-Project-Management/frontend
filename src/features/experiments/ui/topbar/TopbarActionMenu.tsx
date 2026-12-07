@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
-import { FolderPlus, KeyRound, Play } from 'lucide-react';
+import React, { useState } from 'react';
+import { FolderPlus, KeyRound, Play, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +23,7 @@ interface TopbarActionMenuProps {
   canEdit: boolean;
   hasTrashItems?: boolean;
   isEmptyingTrash?: boolean;
-  onEmptyTrash?: () => void;
+  onEmptyTrash?: () => void | Promise<unknown>;
 }
 
 export function TopbarActionMenu({
@@ -35,20 +36,38 @@ export function TopbarActionMenu({
   onEmptyTrash,
 }: TopbarActionMenuProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
+  const [confirmEmptyOpen, setConfirmEmptyOpen] = useState(false);
 
   if (activeView === 'trash') {
     if (!canEdit || !onEmptyTrash) return null;
     return (
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={!hasTrashItems || isEmptyingTrash}
-        onClick={onEmptyTrash}
-        className="h-8 px-3 rounded-md font-medium text-13 shadow-none border-border text-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 cursor-pointer disabled:opacity-50"
-      >
-        {isEmptyingTrash ? 'Emptying...' : 'Empty Trash'}
-      </Button>
+      <>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={!hasTrashItems || isEmptyingTrash}
+          onClick={() => setConfirmEmptyOpen(true)}
+          className="h-8 px-3 rounded-md font-medium text-13 shadow-none border-border text-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 cursor-pointer disabled:opacity-50"
+        >
+          {isEmptyingTrash ? 'Emptying...' : 'Empty Trash'}
+        </Button>
+
+        <ConfirmDeleteDialog
+          open={confirmEmptyOpen}
+          onOpenChange={setConfirmEmptyOpen}
+          title="Empty trash"
+          description="All trashed experiment groups and runs will be permanently erased. This action cannot be undone."
+          confirmLabel="Empty trash"
+          loadingLabel="Emptying..."
+          isLoading={isEmptyingTrash}
+          icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
+          onConfirm={async () => {
+            await onEmptyTrash();
+            setConfirmEmptyOpen(false);
+          }}
+        />
+      </>
     );
   }
 

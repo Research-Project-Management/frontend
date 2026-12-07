@@ -31,3 +31,22 @@ export const sdkNotify: NotificationPort = {
   error: (message, options) => activeNotificationPort.error(message, options),
   info: (message, options) => activeNotificationPort.info(message, options),
 };
+
+export function extractToastErrorReason(err: unknown, title?: string): string | undefined {
+  if (!(err instanceof Error)) return undefined;
+  const msg = err.message?.trim();
+  if (!msg) return undefined;
+  if (/^request failed with status code \d+$/i.test(msg)) return undefined;
+  if (/^(network error|failed to fetch)$/i.test(msg)) {
+    return 'Check your network connection and try again.';
+  }
+  if (title && msg.toLowerCase() === title.toLowerCase()) return undefined;
+  return msg;
+}
+
+export function sdkNotifyError(title: string, err: unknown, id: string): void {
+  sdkNotify.error(title, {
+    id,
+    description: extractToastErrorReason(err, title),
+  });
+}

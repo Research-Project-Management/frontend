@@ -77,6 +77,7 @@ export function useArtifactMutationsCoordinator(spaceId: string | null) {
     unlinkFromRun: unlinkMutation.mutateAsync,
     isUnlinking: unlinkMutation.isPending,
     updateStage: stageMutation.mutate,
-    deleteArtifact: deleteMutation.mutate,
+    deleteArtifact: deleteMutation.mutateAsync,
+    isDeleting: deleteMutation.isPending,
   };
 }

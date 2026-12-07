@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
-import { sdkNotify } from '../../../sdk/ports';
+import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
 import type {
   ArtifactKind,
   ArtifactStage,
@@ -41,16 +41,11 @@ export function useCreateArtifactMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success(
-        res.deduplicated
-          ? 'Instant SHA-256 CAS match — 0 bytes re-uploaded'
-          : 'Artifact registered',
-        { id: 'exp-art-create' },
-      );
-    },
-    onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to register artifact', {
-        id: 'exp-art-create-err',
+      sdkNotify.success(`Artifact "${res.artifact.name}" registered`, {
+        id: 'exp-artifact-mutation',
+        description: res.deduplicated
+          ? 'Linked existing file via SHA-256 digest.'
+          : undefined,
       });
     },
   });
@@ -62,10 +57,11 @@ export function useDownloadArtifactMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return artifactClient.downloadBinary(spaceId, artifactId);
     },
+    onSuccess: (filename) => {
+      sdkNotify.success(`Downloaded ${filename}`, { id: 'exp-art-download' });
+    },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to download artifact', {
-        id: 'exp-art-download-err',
-      });
+      sdkNotifyError('Failed to download artifact', err, 'exp-art-download-err');
     },
   });
 }
@@ -81,12 +77,9 @@ export function useLinkArtifactMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Artifact linked to run', { id: 'exp-art-link' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to link artifact', {
-        id: 'exp-art-link-err',
-      });
+      sdkNotifyError('Failed to link artifact', err, 'exp-art-link-err');
     },
   });
 }
@@ -102,12 +95,9 @@ export function useUnlinkArtifactMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Artifact unlinked from run', { id: 'exp-art-unlink' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to unlink artifact', {
-        id: 'exp-art-unlink-err',
-      });
+      sdkNotifyError('Failed to unlink artifact', err, 'exp-art-unlink-err');
     },
   });
 }
@@ -123,12 +113,9 @@ export function useUpdateArtifactStageMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Artifact stage updated', { id: 'exp-art-stage' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to update stage', {
-        id: 'exp-art-stage-err',
-      });
+      sdkNotifyError('Failed to update artifact stage', err, 'exp-art-stage-err');
     },
   });
 }
@@ -144,12 +131,10 @@ export function useDeleteArtifactMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Artifact removed', { id: 'exp-art-delete' });
+      sdkNotify.success('Artifact deleted', { id: 'exp-artifact-mutation' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to remove artifact', {
-        id: 'exp-art-delete-err',
-      });
+      sdkNotifyError('Failed to delete artifact', err, 'exp-artifact-mutation-err');
     },
   });
 }

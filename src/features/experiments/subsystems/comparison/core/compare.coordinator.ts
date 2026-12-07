@@ -90,9 +90,9 @@ export function useLatexExportCoordinator(
   const copyLatex = async (latex: string) => {
     const ok = await copyTextWithFeedback(latex);
     if (ok) {
-      experimentsNotify.success('Copied LaTeX table to clipboard', {
-        id: 'exp-latex-copy',
-      });
+      experimentsNotify.success('Copied LaTeX table', { id: 'exp-clipboard' });
+    } else {
+      experimentsNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
     }
   };
 
@@ -107,6 +107,7 @@ export function useLatexExportCoordinator(
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    experimentsNotify.success(`Exported ${filename}`, { id: 'exp-export-tex' });
   };
 
   return {
@@ -149,6 +150,7 @@ export function useFigureExportCoordinator(
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    experimentsNotify.success(`Exported ${filename}`, { id: 'exp-export-figure' });
   };
 
   return {

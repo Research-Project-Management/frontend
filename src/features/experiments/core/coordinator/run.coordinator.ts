@@ -43,7 +43,10 @@ export function downloadRunsAsCsv(
   if (runs.length === 0) return;
   const csv = exportRunsToCsv(runs);
   triggerTextFileDownload(filename, csv, 'text/csv;charset=utf-8');
-  sdkNotify.success(`Exported ${runs.length} runs to CSV`, { id: 'exp-runs-csv' });
+  sdkNotify.success(
+    runs.length === 1 ? 'Exported 1 run to CSV' : `Exported ${runs.length} runs to CSV`,
+    { id: 'exp-export-csv' },
+  );
 }
 
 export function useRunsCatalogCoordinator(spaceId: string | null) {

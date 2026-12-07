@@ -57,7 +57,7 @@ export function TokenQuickstartPopover({
           <div
             role="tablist"
             aria-label="SDK language"
-            className="flex flex-wrap items-center gap-0.5 bg-muted p-0.5 rounded-md border border-border"
+            className="flex flex-wrap items-center gap-0.5 bg-muted p-0.5 rounded-md"
           >
             {SDK_SNIPPET_LANGUAGES.map((item) => (
               <button
@@ -67,9 +67,9 @@ export function TokenQuickstartPopover({
                 aria-selected={lang === item.id}
                 onClick={() => setLang(item.id)}
                 className={cn(
-                  'px-2 py-0.5 text-11 font-medium rounded-sm cursor-pointer transition-colors',
+                  'h-6 px-2.5 text-11 font-medium rounded-sm cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   lang === item.id
-                    ? 'bg-background text-foreground border border-border-subtle'
+                    ? 'bg-background text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -101,14 +101,14 @@ export function TokenQuickstartPopover({
             <button
               type="button"
               onClick={() => downloadSdkBundle('flux_exp.py')}
-              className="inline-flex items-center h-6 px-2 rounded-sm border border-border bg-background hover:bg-muted text-11 font-mono text-foreground cursor-pointer"
+              className="inline-flex items-center h-6 px-2 rounded-md border border-border bg-background hover:bg-muted text-11 font-mono text-foreground cursor-pointer transition-colors"
             >
               flux_exp.py
             </button>
             <button
               type="button"
               onClick={() => downloadSdkBundle('flux_exp.ts')}
-              className="inline-flex items-center h-6 px-2 rounded-sm border border-border bg-background hover:bg-muted text-11 font-mono text-foreground cursor-pointer"
+              className="inline-flex items-center h-6 px-2 rounded-md border border-border bg-background hover:bg-muted text-11 font-mono text-foreground cursor-pointer transition-colors"
             >
               flux_exp.ts
             </button>

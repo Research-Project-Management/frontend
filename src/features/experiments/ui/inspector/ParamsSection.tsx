@@ -80,14 +80,14 @@ export function ParamsSection({
           <button
             type="button"
             onClick={() => setEditing(false)}
-            className="h-6 rounded-sm px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            className="h-6 rounded-md px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="h-6 rounded-sm bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+            className="h-6 rounded-md bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
           >
             Save
           </button>
@@ -105,7 +105,7 @@ export function ParamsSection({
             <button
               type="button"
               onClick={startEditing}
-              className="h-6 rounded-sm px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="h-6 rounded-md px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
             >
               Add
             </button>

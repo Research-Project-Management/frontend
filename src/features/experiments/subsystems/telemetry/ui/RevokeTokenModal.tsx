@@ -30,7 +30,7 @@ export function RevokeTokenModal({
       description="Scripts using this token will immediately lose ingestion access."
       itemName={payload.tokenName}
       confirmLabel="Revoke token"
-      loadingLabel="Processing..."
+      loadingLabel="Revoking..."
       isLoading={isRevoking}
       icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
       onConfirm={async () => {

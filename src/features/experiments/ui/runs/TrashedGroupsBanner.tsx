@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
-import { Folder } from 'lucide-react';
+import React, { useState } from 'react';
+import { Folder, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import { useGroupMutationsCoordinator } from '../../core/coordinator/group.coordinator';
 import { formatShortDate } from '../../core/view-models/run.vm';
 import type { ExperimentItem } from '../../types/group.types';
@@ -20,6 +21,9 @@ export function TrashedGroupsBanner({
 }: TrashedGroupsBannerProps) {
   const { restoreGroup, isRestoring, hardDeleteGroup, isHardDeleting } =
     useGroupMutationsCoordinator(spaceId);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
+    null,
+  );
 
   if (deletedGroups.length === 0) return null;
 
@@ -58,7 +62,7 @@ export function TrashedGroupsBanner({
                   size="sm"
                   disabled={isRestoring || isHardDeleting}
                   onClick={() => void restoreGroup(group.id)}
-                  className="h-6 px-2 text-11 font-medium rounded-sm text-foreground hover:bg-muted cursor-pointer shadow-none"
+                  className="h-6 px-2 text-11 font-medium rounded-md text-foreground hover:bg-muted cursor-pointer shadow-none"
                 >
                   Restore
                 </Button>
@@ -67,8 +71,8 @@ export function TrashedGroupsBanner({
                   variant="ghost"
                   size="sm"
                   disabled={isRestoring || isHardDeleting}
-                  onClick={() => void hardDeleteGroup(group.id)}
-                  className="h-6 px-2 text-11 font-medium rounded-sm text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer shadow-none"
+                  onClick={() => setPendingDelete({ id: group.id, name: group.name })}
+                  className="h-6 px-2 text-11 font-medium rounded-md text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer shadow-none"
                 >
                   Delete permanently
                 </Button>
@@ -77,6 +81,25 @@ export function TrashedGroupsBanner({
           </div>
         ))}
       </div>
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete group permanently"
+        description="This permanently erases the experiment group and cannot be undone."
+        itemName={pendingDelete?.name}
+        confirmLabel="Delete permanently"
+        loadingLabel="Deleting..."
+        isLoading={isHardDeleting}
+        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await hardDeleteGroup(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

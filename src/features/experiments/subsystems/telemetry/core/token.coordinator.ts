@@ -31,7 +31,9 @@ export function useTokensCoordinator(spaceId: string | null) {
   const copyWithToast = async (text: string, label = 'Copied to clipboard') => {
     const ok = await copyTextWithFeedback(text);
     if (ok) {
-      experimentsNotify.success(label, { id: 'exp-token-copy' });
+      experimentsNotify.success(label, { id: 'exp-clipboard' });
+    } else {
+      experimentsNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
     }
   };
 
@@ -48,7 +50,7 @@ export function useTokensCoordinator(spaceId: string | null) {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    experimentsNotify.success(`Downloading ${filename}`, { id: 'exp-sdk-download' });
+    experimentsNotify.success(`Downloaded ${filename}`, { id: 'exp-sdk-download' });
   };
 
   return {

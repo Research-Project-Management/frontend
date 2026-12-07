@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -32,6 +35,25 @@ import type { AcmDomainId } from '../../types/run.types';
 
 const NO_PROTOCOL_VALUE = '__none__';
 const NO_PAPER_VALUE = '__none__';
+
+const groupFormSchema = z.object({
+  name: z.string().trim().min(1, 'Group name is required.').max(255),
+  domain: z.enum([
+    'ai-ml',
+    'systems',
+    'networks',
+    'databases',
+    'security',
+    'software-eng',
+  ]),
+  conclusionStatus: z.enum(['open', 'validated', 'refuted', 'inconclusive']),
+  conclusionSummary: z.string(),
+  protocolId: z.string(),
+  paperRefId: z.string(),
+  hypothesis: z.string(),
+});
+
+type GroupFormValues = z.infer<typeof groupFormSchema>;
 
 interface GroupModalProps {
   open: boolean;
@@ -66,73 +88,69 @@ export function GroupModal({
   const { papers } = useExperimentLibraryPapersCoordinator(spaceId, open);
   const isPending = isCreating || isUpdating;
 
-  const [name, setName] = useState('');
-  const [domain, setDomain] = useState<AcmDomainId>('ai-ml');
-  const [conclusionStatus, setConclusionStatus] = useState<ConclusionStatus>('open');
-  const [conclusionSummary, setConclusionSummary] = useState('');
-  const [protocolId, setProtocolId] = useState<string>(NO_PROTOCOL_VALUE);
-  const [paperRefId, setPaperRefId] = useState<string>(NO_PAPER_VALUE);
-  const [hypothesis, setHypothesis] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isDirty },
+  } = useForm<GroupFormValues>({
+    resolver: zodResolver(groupFormSchema),
+    defaultValues: {
+      name: '',
+      domain: 'ai-ml',
+      conclusionStatus: 'open',
+      conclusionSummary: '',
+      protocolId: NO_PROTOCOL_VALUE,
+      paperRefId: NO_PAPER_VALUE,
+      hypothesis: '',
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
     if (editPayload) {
-      setName(editPayload.name);
-      setDomain(editPayload.domain ?? 'ai-ml');
-      setConclusionStatus(editPayload.conclusionStatus ?? 'open');
-      setConclusionSummary(editPayload.conclusionSummary ?? '');
-      setProtocolId(editPayload.protocolId ?? NO_PROTOCOL_VALUE);
-      setPaperRefId(editPayload.paperRefId ?? NO_PAPER_VALUE);
-      setHypothesis(editPayload.hypothesis ?? '');
+      reset({
+        name: editPayload.name,
+        domain: editPayload.domain ?? 'ai-ml',
+        conclusionStatus: editPayload.conclusionStatus ?? 'open',
+        conclusionSummary: editPayload.conclusionSummary ?? '',
+        protocolId: editPayload.protocolId ?? NO_PROTOCOL_VALUE,
+        paperRefId: editPayload.paperRefId ?? NO_PAPER_VALUE,
+        hypothesis: editPayload.hypothesis ?? '',
+      });
     } else {
-      setName('');
-      setDomain('ai-ml');
-      setConclusionStatus('open');
-      setConclusionSummary('');
-      setProtocolId(NO_PROTOCOL_VALUE);
-      setPaperRefId(NO_PAPER_VALUE);
-      setHypothesis('');
+      reset({
+        name: '',
+        domain: 'ai-ml',
+        conclusionStatus: 'open',
+        conclusionSummary: '',
+        protocolId: NO_PROTOCOL_VALUE,
+        paperRefId: NO_PAPER_VALUE,
+        hypothesis: '',
+      });
     }
-  }, [open, editPayload]);
+  }, [open, editPayload, reset]);
 
-  const isDirty = isEdit
-    ? name !== (editPayload?.name ?? '') ||
-      domain !== (editPayload?.domain ?? 'ai-ml') ||
-      conclusionStatus !== (editPayload?.conclusionStatus ?? 'open') ||
-      conclusionSummary !== (editPayload?.conclusionSummary ?? '') ||
-      protocolId !== (editPayload?.protocolId ?? NO_PROTOCOL_VALUE) ||
-      paperRefId !== (editPayload?.paperRefId ?? NO_PAPER_VALUE) ||
-      hypothesis !== (editPayload?.hypothesis ?? '')
-    : Boolean(
-        name.trim() ||
-          hypothesis.trim() ||
-          protocolId !== NO_PROTOCOL_VALUE ||
-          paperRefId !== NO_PAPER_VALUE,
-      );
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = name.trim();
-    if (!cleanName) {
-      setError('Group name is required.');
-      return;
-    }
-
-    const chosenProtocol = protocolId === NO_PROTOCOL_VALUE ? null : protocolId;
-    const chosenPaper = paperRefId === NO_PAPER_VALUE ? null : paperRefId;
+  const onSubmit = handleSubmit(async (values) => {
+    const cleanName = values.name.trim();
+    const chosenProtocol =
+      values.protocolId === NO_PROTOCOL_VALUE ? null : values.protocolId;
+    const chosenPaper =
+      values.paperRefId === NO_PAPER_VALUE ? null : values.paperRefId;
 
     try {
       if (editPayload) {
         await updateGroup({
           id: editPayload.groupId,
+          silentError: true,
           body: {
             name: cleanName,
-            domain,
-            hypothesis: hypothesis.trim() || null,
-            conclusionStatus,
-            conclusionSummary: conclusionSummary.trim() || null,
+            domain: values.domain,
+            hypothesis: values.hypothesis.trim() || null,
+            conclusionStatus: values.conclusionStatus,
+            conclusionSummary: values.conclusionSummary.trim() || null,
             protocolId: chosenProtocol,
             paperRefId: chosenPaper,
           },
@@ -141,17 +159,21 @@ export function GroupModal({
         await createGroup({
           code: deriveGroupCode(cleanName, groups),
           name: cleanName,
-          domain,
-          hypothesis: hypothesis.trim() || undefined,
+          domain: values.domain,
+          hypothesis: values.hypothesis.trim() || undefined,
           protocolId: chosenProtocol ?? undefined,
           paperRefId: chosenPaper ?? undefined,
         });
       }
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save group.');
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Unable to save group.',
+      });
     }
-  };
+  });
+
+  const errorMessage = errors.name?.message ?? errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -178,7 +200,7 @@ export function GroupModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="exp-group-name" className="text-11 font-medium text-foreground">
               Name
@@ -189,11 +211,9 @@ export function GroupModal({
               onFocus={(e) => {
                 if (isEdit) e.target.select();
               }}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
               placeholder="Enter group name"
               className="h-8 text-13 text-foreground bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md border-border placeholder:text-muted-foreground"
-              required
+              {...register('name')}
             />
           </div>
 
@@ -202,29 +222,35 @@ export function GroupModal({
               <Label htmlFor="exp-group-domain" className="text-11 font-medium text-foreground">
                 Domain
               </Label>
-              <Select value={domain} onValueChange={(v) => setDomain(v as AcmDomainId)}>
-                <SelectTrigger
-                  id="exp-group-domain"
-                  size="sm"
-                  className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  {ACM_DOMAIN_PRESETS.map((preset) => (
-                    <SelectItem
-                      key={preset.id}
-                      value={preset.id}
-                      className="rounded-md text-13 py-1.5 px-2"
+              <Controller
+                control={control}
+                name="domain"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="exp-group-domain"
+                      size="sm"
+                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
                     >
-                      {preset.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      {ACM_DOMAIN_PRESETS.map((preset) => (
+                        <SelectItem
+                          key={preset.id}
+                          value={preset.id}
+                          className="rounded-md text-13 py-1.5 px-2"
+                        >
+                          {preset.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             {isEdit && (
@@ -232,35 +258,38 @@ export function GroupModal({
                 <Label htmlFor="exp-group-conclusion" className="text-11 font-medium text-foreground">
                   Conclusion
                 </Label>
-                <Select
-                  value={conclusionStatus}
-                  onValueChange={(v) => setConclusionStatus(v as ConclusionStatus)}
-                >
-                  <SelectTrigger
-                    id="exp-group-conclusion"
-                    size="sm"
-                    className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                  >
-                    <SelectItem value="open" className="text-13 rounded-md py-1.5 px-2">
-                      Open
-                    </SelectItem>
-                    <SelectItem value="validated" className="text-13 rounded-md py-1.5 px-2">
-                      Validated
-                    </SelectItem>
-                    <SelectItem value="refuted" className="text-13 rounded-md py-1.5 px-2">
-                      Refuted
-                    </SelectItem>
-                    <SelectItem value="inconclusive" className="text-13 rounded-md py-1.5 px-2">
-                      Inconclusive
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="conclusionStatus"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger
+                        id="exp-group-conclusion"
+                        size="sm"
+                        className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        position="popper"
+                        className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      >
+                        <SelectItem value="open" className="text-13 rounded-md py-1.5 px-2">
+                          Open
+                        </SelectItem>
+                        <SelectItem value="validated" className="text-13 rounded-md py-1.5 px-2">
+                          Validated
+                        </SelectItem>
+                        <SelectItem value="refuted" className="text-13 rounded-md py-1.5 px-2">
+                          Refuted
+                        </SelectItem>
+                        <SelectItem value="inconclusive" className="text-13 rounded-md py-1.5 px-2">
+                          Inconclusive
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
             )}
           </div>
@@ -272,10 +301,9 @@ export function GroupModal({
             <Textarea
               id="exp-group-hypothesis"
               rows={2}
-              value={hypothesis}
-              onChange={(e) => setHypothesis(e.target.value)}
               placeholder="Enter research hypothesis"
               className="text-13 bg-background border-border rounded-md resize-none placeholder:text-muted-foreground"
+              {...register('hypothesis')}
             />
           </div>
 
@@ -290,10 +318,9 @@ export function GroupModal({
               <Textarea
                 id="exp-group-conclusion-summary"
                 rows={2}
-                value={conclusionSummary}
-                onChange={(e) => setConclusionSummary(e.target.value)}
                 placeholder="Summarize empirical findings"
                 className="text-13 bg-background border-border rounded-md resize-none placeholder:text-muted-foreground"
+                {...register('conclusionSummary')}
               />
             </div>
           )}
@@ -303,28 +330,34 @@ export function GroupModal({
               <Label htmlFor="exp-group-protocol" className="text-11 font-medium text-foreground">
                 Protocol
               </Label>
-              <Select value={protocolId} onValueChange={setProtocolId}>
-                <SelectTrigger
-                  id="exp-group-protocol"
-                  size="sm"
-                  className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
-                >
-                  <SelectValue placeholder="No linked protocol" />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  <SelectItem value={NO_PROTOCOL_VALUE} className="text-13 rounded-md py-1.5 px-2">
-                    None
-                  </SelectItem>
-                  {protocols.map((p) => (
-                    <SelectItem key={p.id} value={p.id} className="text-13 rounded-md py-1.5 px-2">
-                      {p.title} (v{p.version.replace(/^v/, '')})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="protocolId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="exp-group-protocol"
+                      size="sm"
+                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
+                    >
+                      <SelectValue placeholder="No linked protocol" />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      <SelectItem value={NO_PROTOCOL_VALUE} className="text-13 rounded-md py-1.5 px-2">
+                        None
+                      </SelectItem>
+                      {protocols.map((p) => (
+                        <SelectItem key={p.id} value={p.id} className="text-13 rounded-md py-1.5 px-2">
+                          {p.title} (v{p.version.replace(/^v/, '')})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           )}
 
@@ -333,39 +366,45 @@ export function GroupModal({
               <Label htmlFor="exp-group-paper" className="text-11 font-medium text-foreground">
                 Reference Paper
               </Label>
-              <Select value={paperRefId} onValueChange={setPaperRefId}>
-                <SelectTrigger
-                  id="exp-group-paper"
-                  size="sm"
-                  className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
-                >
-                  <SelectValue placeholder="No linked paper" />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  <SelectItem value={NO_PAPER_VALUE} className="text-13 rounded-md py-1.5 px-2">
-                    None
-                  </SelectItem>
-                  {papers.map((paper) => (
-                    <SelectItem
-                      key={paper.id}
-                      value={paper.id}
-                      className="text-13 rounded-md py-1.5 px-2"
+              <Controller
+                control={control}
+                name="paperRefId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="exp-group-paper"
+                      size="sm"
+                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
                     >
-                      {paper.title}
-                      {paper.year ? ` (${paper.year})` : ''}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                      <SelectValue placeholder="No linked paper" />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      <SelectItem value={NO_PAPER_VALUE} className="text-13 rounded-md py-1.5 px-2">
+                        None
+                      </SelectItem>
+                      {papers.map((paper) => (
+                        <SelectItem
+                          key={paper.id}
+                          value={paper.id}
+                          className="text-13 rounded-md py-1.5 px-2"
+                        >
+                          {paper.title}
+                          {paper.year ? ` (${paper.year})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           )}
 
-          {error && (
+          {errorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {error}
+              {errorMessage}
             </p>
           )}
 

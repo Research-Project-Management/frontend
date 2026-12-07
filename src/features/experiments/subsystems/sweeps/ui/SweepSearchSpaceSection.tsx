@@ -71,21 +71,21 @@ export function SweepSearchSpaceSection({
           onChange={(e) => setParamKeyDraft(e.target.value)}
           placeholder="param (lr)"
           aria-label="Parameter name"
-          className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+          className="h-7 text-11 font-mono bg-background border-border rounded-md"
         />
         <Input
           value={paramMinDraft}
           onChange={(e) => setParamMinDraft(e.target.value)}
           placeholder="min"
           aria-label="Min value"
-          className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+          className="h-7 text-11 font-mono bg-background border-border rounded-md"
         />
         <Input
           value={paramMaxDraft}
           onChange={(e) => setParamMaxDraft(e.target.value)}
           placeholder="max"
           aria-label="Max value"
-          className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+          className="h-7 text-11 font-mono bg-background border-border rounded-md"
         />
         <label className="inline-flex items-center gap-1 text-11 font-mono text-muted-foreground cursor-pointer px-1">
           <Checkbox
@@ -115,7 +115,7 @@ export function SweepSearchSpaceSection({
             }));
             setParamKeyDraft('');
           }}
-          className="h-7 px-2.5 text-11 font-medium rounded-sm shadow-none cursor-pointer"
+          className="h-7 px-2.5 text-11 font-medium rounded-md shadow-none cursor-pointer"
         >
           Add
         </Button>
@@ -164,7 +164,7 @@ export function SweepSearchSpaceSection({
             onChange={(e) => setSecKeyDraft(e.target.value)}
             placeholder="latency_ms"
             aria-label="Secondary objective key"
-            className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+            className="h-7 text-11 font-mono bg-background border-border rounded-md"
           />
           <Select
             value={secDirDraft}
@@ -172,7 +172,7 @@ export function SweepSearchSpaceSection({
           >
             <SelectTrigger
               size="sm"
-              className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-sm cursor-pointer"
+              className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-md cursor-pointer"
             >
               <SelectValue />
             </SelectTrigger>
@@ -201,7 +201,7 @@ export function SweepSearchSpaceSection({
               ]);
               setSecKeyDraft('');
             }}
-            className="h-7 px-2.5 text-11 font-medium rounded-sm shadow-none cursor-pointer"
+            className="h-7 px-2.5 text-11 font-medium rounded-md shadow-none cursor-pointer"
           >
             Add
           </Button>
@@ -241,7 +241,7 @@ export function SweepSearchSpaceSection({
           onChange={(e) => onMaxTrialsChange(e.target.value)}
           placeholder="24"
           aria-label="Max trials"
-          className="h-7 w-20 text-11 font-mono text-right bg-background border-border rounded-sm"
+          className="h-7 w-20 text-11 font-mono text-right bg-background border-border rounded-md"
         />
       </div>
     </div>

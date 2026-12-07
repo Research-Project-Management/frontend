@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
@@ -77,6 +78,16 @@ export function RunTable({
   const { updateRun, restoreRuns, cloneRun } =
     useRunMutationsCoordinator(spaceId);
   const lastClickedIndexRef = useRef<number | null>(null);
+  const scrollParentRef = useRef<HTMLDivElement | null>(null);
+  const isVirtualized = runs.length >= 60;
+
+  const rowVirtualizer = useVirtualizer({
+    count: isVirtualized ? runs.length : 0,
+    getScrollElement: () => scrollParentRef.current,
+    estimateSize: () => 40,
+    overscan: 12,
+    enabled: isVirtualized,
+  });
 
   const handleSort = useCallback(
     (col: RunOrderBy) => {
@@ -266,6 +277,29 @@ export function RunTable({
     );
   }
 
+  const virtualItems = isVirtualized ? rowVirtualizer.getVirtualItems() : [];
+  const useVirtualRows = isVirtualized && virtualItems.length > 0;
+  const paddingTop = useVirtualRows ? (virtualItems[0]?.start ?? 0) : 0;
+  const paddingBottom = useVirtualRows
+    ? Math.max(
+        0,
+        rowVirtualizer.getTotalSize() -
+          (virtualItems[virtualItems.length - 1]?.end ?? 0),
+      )
+    : 0;
+  const visibleRowEntries = useVirtualRows
+    ? virtualItems.map((vi) => ({ run: runs[vi.index], idx: vi.index }))
+    : runs.map((run, idx) => ({ run, idx }));
+  const totalColSpan =
+    2 +
+    (effectiveColumns.status ? 1 : 0) +
+    (effectiveColumns.group ? 1 : 0) +
+    (effectiveColumns.metrics ? metricColumns.length : 0) +
+    (effectiveColumns.device ? 1 : 0) +
+    (effectiveColumns.git ? 1 : 0) +
+    (effectiveColumns.duration ? 1 : 0) +
+    (effectiveColumns.startedAt ? 1 : 0);
+
   return (
     <div className="flex flex-col h-full w-full overflow-hidden relative">
       {isTrashView && deletedGroups.length > 0 && (
@@ -278,6 +312,7 @@ export function RunTable({
         </div>
       )}
       <div
+        ref={scrollParentRef}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
@@ -325,7 +360,12 @@ export function RunTable({
           />
 
           <tbody>
-            {runs.map((run, idx) => (
+            {paddingTop > 0 && (
+              <tr aria-hidden="true">
+                <td colSpan={totalColSpan} style={{ height: `${paddingTop}px`, padding: 0, border: 0 }} />
+              </tr>
+            )}
+            {visibleRowEntries.map(({ run, idx }) => (
               <RunTableRow
                 key={run.id}
                 run={run}
@@ -361,6 +401,11 @@ export function RunTable({
                 }
               />
             ))}
+            {paddingBottom > 0 && (
+              <tr aria-hidden="true">
+                <td colSpan={totalColSpan} style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }} />
+              </tr>
+            )}
           </tbody>
         </table>
 

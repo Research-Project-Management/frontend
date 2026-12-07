@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
-import { sdkNotify } from '../../../sdk/ports';
+import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
 import { tokenClient } from './token.client';
 
 export function useTokensQuery(spaceId: string | null) {
@@ -22,12 +22,6 @@ export function useIssueTokenMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.tokens(spaceId) });
       }
-      sdkNotify.success('SDK token issued', { id: 'exp-token-issue' });
-    },
-    onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to issue SDK token', {
-        id: 'exp-token-issue-err',
-      });
     },
   });
 }
@@ -43,12 +37,10 @@ export function useRevokeTokenMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.tokens(spaceId) });
       }
-      sdkNotify.success('SDK token revoked', { id: 'exp-token-revoke' });
+      sdkNotify.success('SDK token revoked', { id: 'exp-token-mutation' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to revoke SDK token', {
-        id: 'exp-token-revoke-err',
-      });
+      sdkNotifyError('Failed to revoke SDK token', err, 'exp-token-mutation-err');
     },
   });
 }

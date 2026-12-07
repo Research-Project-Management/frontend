@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Folder } from 'lucide-react';
+import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -27,16 +30,35 @@ import { deriveGroupCode } from '../../core/view-models/group.vm';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { SweepItem } from '../../subsystems/sweeps/types/sweep.types';
 import type { ExperimentItem } from '../../types/group.types';
-import type { RunStatus } from '../../types/run.types';
 import {
   buildRunKeyValueMaps,
-  type KeyValueRowEntry,
   KeyValueRowsField,
   parseScalarParamValue,
 } from './KeyValueRowsField';
 import { LogRunEnvFields, NONE_OPTION } from './LogRunEnvFields';
 
 export { parseScalarParamValue };
+
+const keyValueEntrySchema = z.object({
+  key: z.string(),
+  value: z.string(),
+});
+
+const logRunSchema = z.object({
+  experimentId: z.string(),
+  newGroupName: z.string(),
+  sweepId: z.string(),
+  protocolId: z.string(),
+  name: z.string().trim().min(1, 'Run name is required.').max(255),
+  status: z.enum(['running', 'completed', 'failed', 'cancelled']),
+  device: z.string(),
+  gitBranch: z.string(),
+  gitCommit: z.string(),
+  metrics: z.array(keyValueEntrySchema),
+  params: z.array(keyValueEntrySchema),
+});
+
+type LogRunFormValues = z.infer<typeof logRunSchema>;
 
 interface LogRunModalProps {
   open: boolean;
@@ -62,92 +84,97 @@ export function LogRunModal({
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const isPending = isCreating || isCreatingGroup;
 
-  const [experimentId, setExperimentId] = useState('');
-  const [newGroupName, setNewGroupName] = useState('');
-  const [sweepId, setSweepId] = useState(NONE_OPTION);
-  const [protocolId, setProtocolId] = useState(NONE_OPTION);
-  const [name, setName] = useState('');
-  const [status, setStatus] = useState<RunStatus>('completed');
-  const [device, setDevice] = useState('');
-  const [gitBranch, setGitBranch] = useState('');
-  const [gitCommit, setGitCommit] = useState('');
-  const [metrics, setMetrics] = useState<KeyValueRowEntry[]>([]);
-  const [params, setParams] = useState<KeyValueRowEntry[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    setError,
+    formState: { errors, isDirty },
+  } = useForm<LogRunFormValues>({
+    resolver: zodResolver(logRunSchema),
+    defaultValues: {
+      experimentId: '',
+      newGroupName: '',
+      sweepId: NONE_OPTION,
+      protocolId: NONE_OPTION,
+      name: '',
+      status: 'completed',
+      device: '',
+      gitBranch: '',
+      gitCommit: '',
+      metrics: [],
+      params: [],
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
     const initialGroupId = defaultGroupId || groups[0]?.id || '';
     const initialGroup = groups.find((g) => g.id === initialGroupId);
-    setExperimentId(initialGroupId);
-    setNewGroupName('');
-    setSweepId(NONE_OPTION);
-    setProtocolId(initialGroup?.protocolId ?? NONE_OPTION);
-    setName('');
-    setStatus('completed');
-    setDevice('');
-    setGitBranch('');
-    setGitCommit('');
-    setMetrics([]);
-    setParams([]);
-  }, [open, defaultGroupId, groups]);
+    reset({
+      experimentId: initialGroupId,
+      newGroupName: '',
+      sweepId: NONE_OPTION,
+      protocolId: initialGroup?.protocolId ?? NONE_OPTION,
+      name: '',
+      status: 'completed',
+      device: '',
+      gitBranch: '',
+      gitCommit: '',
+      metrics: [],
+      params: [],
+    });
+  }, [open, defaultGroupId, groups, reset]);
+
+  const watchedExpId = useWatch({ control, name: 'experimentId' });
+  const watchedSweepId = useWatch({ control, name: 'sweepId' });
+  const watchedProtocolId = useWatch({ control, name: 'protocolId' });
+  const watchedDevice = useWatch({ control, name: 'device' });
+  const watchedGitBranch = useWatch({ control, name: 'gitBranch' });
+  const watchedGitCommit = useWatch({ control, name: 'gitCommit' });
+  const watchedMetrics = useWatch({ control, name: 'metrics' });
+  const watchedParams = useWatch({ control, name: 'params' });
 
   const groupSweeps = useMemo(
-    () => sweeps.filter((sw) => sw.experimentId === experimentId),
-    [sweeps, experimentId],
+    () => sweeps.filter((sw) => sw.experimentId === watchedExpId),
+    [sweeps, watchedExpId],
   );
 
-  const isDirty = Boolean(
-    name.trim() ||
-      newGroupName.trim() ||
-      device.trim() ||
-      gitBranch.trim() ||
-      gitCommit.trim() ||
-      metrics.length > 0 ||
-      params.length > 0,
-  );
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (!name.trim()) {
-      setError('Run name is required.');
+  const onSubmit = handleSubmit(async (values) => {
+    if (groups.length === 0 && !values.newGroupName.trim()) {
+      setError('newGroupName', { message: 'Group name is required.' });
       return;
     }
 
-    if (groups.length === 0 && !newGroupName.trim()) {
-      setError('Group name is required.');
-      return;
-    }
-
-    const parsedMaps = buildRunKeyValueMaps(metrics, params);
+    const parsedMaps = buildRunKeyValueMaps(values.metrics, values.params);
     if (parsedMaps.error !== null) {
-      setError(parsedMaps.error);
+      setError('root', { message: parsedMaps.error });
       return;
     }
 
     try {
-      let targetExpId = experimentId;
+      let targetExpId = values.experimentId;
       if (!targetExpId) {
-        const groupTitle = newGroupName.trim();
+        const groupTitle = values.newGroupName.trim();
         const createdGroup = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,
+          silent: true,
         });
         targetExpId = createdGroup.id;
       }
 
       const createdRun = await createRun({
         experimentId: targetExpId,
-        sweepId: sweepId !== NONE_OPTION ? sweepId : undefined,
-        protocolId: protocolId !== NONE_OPTION ? protocolId : undefined,
-        name: name.trim(),
-        status,
-        device: device.trim() || undefined,
-        gitBranch: gitBranch.trim() || undefined,
-        gitCommit: gitCommit.trim() || undefined,
+        sweepId: values.sweepId !== NONE_OPTION ? values.sweepId : undefined,
+        protocolId: values.protocolId !== NONE_OPTION ? values.protocolId : undefined,
+        name: values.name.trim(),
+        status: values.status,
+        device: values.device.trim() || undefined,
+        gitBranch: values.gitBranch.trim() || undefined,
+        gitCommit: values.gitCommit.trim() || undefined,
         hyperparameters: parsedMaps.hyperparameters,
         summaryMetrics: parsedMaps.summaryMetrics,
       });
@@ -155,9 +182,17 @@ export function LogRunModal({
       setActiveRunId(createdRun.id);
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to log run.');
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Unable to log run.',
+      });
     }
-  };
+  });
+
+  const errorMessage =
+    errors.name?.message ??
+    errors.newGroupName?.message ??
+    errors.root?.message ??
+    null;
 
   return (
     <Dialog
@@ -182,7 +217,7 @@ export function LogRunModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2 space-y-1.5">
               <Label htmlFor="log-run-name" className="text-11 font-medium text-foreground">
@@ -191,11 +226,9 @@ export function LogRunModal({
               <Input
                 id="log-run-name"
                 autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
                 placeholder="Enter run name"
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                required
+                {...register('name')}
               />
             </div>
 
@@ -203,32 +236,38 @@ export function LogRunModal({
               <Label htmlFor="log-run-status" className="text-11 font-medium text-foreground">
                 Status
               </Label>
-              <Select value={status} onValueChange={(v) => setStatus(v as RunStatus)}>
-                <SelectTrigger
-                  id="log-run-status"
-                  size="sm"
-                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  <SelectItem value="completed" className="text-13 rounded-md py-1.5 px-2">
-                    Completed
-                  </SelectItem>
-                  <SelectItem value="running" className="text-13 rounded-md py-1.5 px-2">
-                    Running
-                  </SelectItem>
-                  <SelectItem value="failed" className="text-13 rounded-md py-1.5 px-2">
-                    Failed
-                  </SelectItem>
-                  <SelectItem value="cancelled" className="text-13 rounded-md py-1.5 px-2">
-                    Cancelled
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="status"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="log-run-status"
+                      size="sm"
+                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      <SelectItem value="completed" className="text-13 rounded-md py-1.5 px-2">
+                        Completed
+                      </SelectItem>
+                      <SelectItem value="running" className="text-13 rounded-md py-1.5 px-2">
+                        Running
+                      </SelectItem>
+                      <SelectItem value="failed" className="text-13 rounded-md py-1.5 px-2">
+                        Failed
+                      </SelectItem>
+                      <SelectItem value="cancelled" className="text-13 rounded-md py-1.5 px-2">
+                        Cancelled
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           </div>
 
@@ -237,40 +276,46 @@ export function LogRunModal({
               <Label htmlFor="log-run-group" className="text-11 font-medium text-foreground">
                 Group
               </Label>
-              <Select
-                value={experimentId}
-                onValueChange={(nextId) => {
-                  setExperimentId(nextId);
-                  setSweepId(NONE_OPTION);
-                  const grp = groups.find((g) => g.id === nextId);
-                  setProtocolId(grp?.protocolId ?? NONE_OPTION);
-                }}
-              >
-                <SelectTrigger
-                  id="log-run-group"
-                  size="sm"
-                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                >
-                  <SelectValue placeholder="Select group" />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  {groups.map((g) => (
-                    <SelectItem
-                      key={g.id}
-                      value={g.id}
-                      className="rounded-md text-13 py-1.5 px-2"
+              <Controller
+                control={control}
+                name="experimentId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(nextId) => {
+                      field.onChange(nextId);
+                      setValue('sweepId', NONE_OPTION);
+                      const grp = groups.find((g) => g.id === nextId);
+                      setValue('protocolId', grp?.protocolId ?? NONE_OPTION);
+                    }}
+                  >
+                    <SelectTrigger
+                      id="log-run-group"
+                      size="sm"
+                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                     >
-                      <div className="flex items-center gap-2">
-                        <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                        <span className="truncate text-foreground">{g.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                      <SelectValue placeholder="Select group" />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      {groups.map((g) => (
+                        <SelectItem
+                          key={g.id}
+                          value={g.id}
+                          className="rounded-md text-13 py-1.5 px-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                            <span className="truncate text-foreground">{g.name}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -279,11 +324,9 @@ export function LogRunModal({
               </Label>
               <Input
                 id="log-run-new-group"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
                 placeholder="Enter group name"
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                required
+                {...register('newGroupName')}
               />
             </div>
           )}
@@ -291,16 +334,16 @@ export function LogRunModal({
           <LogRunEnvFields
             groupSweeps={groupSweeps}
             protocols={protocols}
-            sweepId={sweepId}
-            onSweepChange={setSweepId}
-            protocolId={protocolId}
-            onProtocolChange={setProtocolId}
-            device={device}
-            onDeviceChange={setDevice}
-            gitBranch={gitBranch}
-            onGitBranchChange={setGitBranch}
-            gitCommit={gitCommit}
-            onGitCommitChange={setGitCommit}
+            sweepId={watchedSweepId}
+            onSweepChange={(v) => setValue('sweepId', v, { shouldDirty: true })}
+            protocolId={watchedProtocolId}
+            onProtocolChange={(v) => setValue('protocolId', v, { shouldDirty: true })}
+            device={watchedDevice}
+            onDeviceChange={(v) => setValue('device', v, { shouldDirty: true })}
+            gitBranch={watchedGitBranch}
+            onGitBranchChange={(v) => setValue('gitBranch', v, { shouldDirty: true })}
+            gitCommit={watchedGitCommit}
+            onGitCommitChange={(v) => setValue('gitCommit', v, { shouldDirty: true })}
           />
 
           <KeyValueRowsField
@@ -309,8 +352,8 @@ export function LogRunModal({
             keyPlaceholder="Metric name"
             valuePlaceholder="0.0000"
             numericValues
-            rows={metrics}
-            onChange={setMetrics}
+            rows={watchedMetrics}
+            onChange={(next) => setValue('metrics', next, { shouldDirty: true })}
           />
 
           <KeyValueRowsField
@@ -318,13 +361,13 @@ export function LogRunModal({
             addLabel="Add parameter"
             keyPlaceholder="Parameter name"
             valuePlaceholder="Value"
-            rows={params}
-            onChange={setParams}
+            rows={watchedParams}
+            onChange={(next) => setValue('params', next, { shouldDirty: true })}
           />
 
-          {error && (
+          {errorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {error}
+              {errorMessage}
             </p>
           )}
 

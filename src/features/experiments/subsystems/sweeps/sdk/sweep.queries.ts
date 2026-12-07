@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
-import { sdkNotify } from '../../../sdk/ports';
+import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
 import type { CreateSweepPayload, UpdateSweepPayload } from '../types/sweep.types';
 import { sweepClient } from './sweep.client';
 
@@ -27,16 +27,11 @@ export function useCreateSweepMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return sweepClient.create(spaceId, body);
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
       }
-      sdkNotify.success('Hyperparameter sweep created', { id: 'exp-sweep-create' });
-    },
-    onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to create sweep', {
-        id: 'exp-sweep-create-err',
-      });
+      sdkNotify.success(`Sweep "${res.name}" created`, { id: 'exp-sweep-mutation' });
     },
   });
 }
@@ -52,12 +47,10 @@ export function useDeleteSweepMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Sweep deleted', { id: 'exp-sweep-del' });
+      sdkNotify.success('Sweep deleted', { id: 'exp-sweep-mutation' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to delete sweep', {
-        id: 'exp-sweep-del-err',
-      });
+      sdkNotifyError('Failed to delete sweep', err, 'exp-sweep-mutation-err');
     },
   });
 }
@@ -73,14 +66,13 @@ export function useAskSweepTrialMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success(`Suggested Trial #${res.trialNumber}: ${res.runName}`, {
-        id: 'exp-sweep-ask',
+      sdkNotify.success(`Trial #${res.trialNumber} suggested`, {
+        id: 'exp-sweep-trial',
+        description: res.runName,
       });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to suggest next trial', {
-        id: 'exp-sweep-ask-err',
-      });
+      sdkNotifyError('Failed to suggest next trial', err, 'exp-sweep-trial-err');
     },
   });
 }
@@ -98,9 +90,7 @@ export function useUpdateSweepMutation(spaceId: string | null) {
       }
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to update sweep', {
-        id: 'exp-sweep-update-err',
-      });
+      sdkNotifyError('Failed to update sweep', err, 'exp-sweep-update-err');
     },
   });
 }

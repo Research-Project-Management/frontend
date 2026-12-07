@@ -59,7 +59,7 @@ export function RunArtifactsSection({
             <Select value={effectiveArtId} onValueChange={setSelectedArtId}>
               <SelectTrigger
                 size="sm"
-                className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-sm cursor-pointer"
+                className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-md cursor-pointer"
               >
                 <SelectValue placeholder="Artifact" />
               </SelectTrigger>
@@ -78,7 +78,7 @@ export function RunArtifactsSection({
             <Select value={role} onValueChange={(v) => setRole(v as ArtifactRole)}>
               <SelectTrigger
                 size="sm"
-                className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-sm cursor-pointer"
+                className="data-[size=sm]:h-7 text-11 bg-background border-border rounded-md cursor-pointer"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -99,7 +99,7 @@ export function RunArtifactsSection({
             <button
               type="button"
               onClick={() => onAddingChange?.(false)}
-              className="h-6 rounded-sm px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              className="h-6 rounded-md px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
             >
               Cancel
             </button>
@@ -107,7 +107,7 @@ export function RunArtifactsSection({
               type="button"
               disabled={!effectiveArtId || isLinking}
               onClick={() => void handleLink()}
-              className="h-6 rounded-sm bg-primary px-2.5 text-11 font-medium text-primary-foreground cursor-pointer disabled:opacity-50"
+              className="h-6 rounded-md bg-primary px-2.5 text-11 font-medium text-primary-foreground cursor-pointer transition-colors disabled:opacity-50"
             >
               Link
             </button>

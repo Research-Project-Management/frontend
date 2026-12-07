@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Folder } from 'lucide-react';
+import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -25,12 +28,23 @@ import { deriveGroupCode } from '../../../core/view-models/group.vm';
 import type { ExperimentItem } from '../../../types/group.types';
 import { useSweepMutationsCoordinator } from '../core/sweep.coordinator';
 import type {
-  MetricDirection,
   SearchParameterSpec,
   SecondaryObjectiveSpec,
-  SweepMethod,
 } from '../types/sweep.types';
 import { SweepSearchSpaceSection } from './SweepSearchSpaceSection';
+
+const createSweepSchema = z.object({
+  experimentId: z.string(),
+  newGroupName: z.string(),
+  name: z.string().trim().min(1, 'Sweep name is required.').max(255),
+  method: z.enum(['bayesian', 'grid', 'random', 'manual']),
+  objectiveKey: z.string().trim().min(1, 'Objective metric is required.').max(128),
+  objectiveDirection: z.enum(['maximize', 'minimize']),
+  maxTrials: z.string(),
+  enableAsha: z.boolean(),
+});
+
+type CreateSweepFormValues = z.infer<typeof createSweepSchema>;
 
 interface CreateSweepModalProps {
   open: boolean;
@@ -51,80 +65,108 @@ export function CreateSweepModal({
   const { createGroup, isCreating: isCreatingGroup } = useGroupMutationsCoordinator(spaceId);
   const isPending = isCreating || isCreatingGroup;
 
-  const [experimentId, setExperimentId] = useState('');
-  const [newGroupName, setNewGroupName] = useState('');
-  const [name, setName] = useState('');
-  const [method, setMethod] = useState<SweepMethod>('bayesian');
-  const [objectiveKey, setObjectiveKey] = useState('');
-  const [objectiveDirection, setObjectiveDirection] = useState<MetricDirection>('maximize');
-  const [maxTrials, setMaxTrials] = useState('24');
-  const [enableAsha, setEnableAsha] = useState(true);
   const [searchSpace, setSearchSpace] = useState<Record<string, SearchParameterSpec>>({});
   const [secondaryObjectives, setSecondaryObjectives] = useState<SecondaryObjectiveSpec[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setSearchSpace({});
+      setSecondaryObjectives([]);
+    }
+  }
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    setError,
+    formState: { errors, isDirty },
+  } = useForm<CreateSweepFormValues>({
+    resolver: zodResolver(createSweepSchema),
+    defaultValues: {
+      experimentId: '',
+      newGroupName: '',
+      name: '',
+      method: 'bayesian',
+      objectiveKey: '',
+      objectiveDirection: 'maximize',
+      maxTrials: '24',
+      enableAsha: true,
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    setExperimentId(defaultGroupId || groups[0]?.id || '');
-    setNewGroupName('');
-    setName('');
-    setMethod('bayesian');
-    setObjectiveKey('');
-    setObjectiveDirection('maximize');
-    setMaxTrials('24');
-    setEnableAsha(true);
-    setSearchSpace({});
-    setSecondaryObjectives([]);
-  }, [open, defaultGroupId, groups]);
+    reset({
+      experimentId: defaultGroupId || groups[0]?.id || '',
+      newGroupName: '',
+      name: '',
+      method: 'bayesian',
+      objectiveKey: '',
+      objectiveDirection: 'maximize',
+      maxTrials: '24',
+      enableAsha: true,
+    });
+  }, [open, defaultGroupId, groups, reset]);
 
-  const isDirty = Boolean(name.trim() || objectiveKey.trim() || newGroupName.trim());
+  const watchedMethod = useWatch({ control, name: 'method' });
+  const watchedMaxTrials = useWatch({ control, name: 'maxTrials' });
+  const watchedEnableAsha = useWatch({ control, name: 'enableAsha' });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !objectiveKey.trim()) {
-      setError('Sweep name and objective metric are required.');
-      return;
-    }
-    if (groups.length === 0 && !newGroupName.trim()) {
-      setError('Group name is required.');
+  const onSubmit = handleSubmit(async (values) => {
+    if (groups.length === 0 && !values.newGroupName.trim()) {
+      setError('newGroupName', { message: 'Group name is required.' });
       return;
     }
 
     try {
-      let targetExpId = experimentId;
+      let targetExpId = values.experimentId;
       if (!targetExpId) {
-        const groupTitle = newGroupName.trim();
+        const groupTitle = values.newGroupName.trim();
         const grp = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,
+          silent: true,
         });
         targetExpId = grp.id;
       }
 
-      const parsedMax = Number(maxTrials);
+      const parsedMax = Number(values.maxTrials);
       await createSweep({
         experimentId: targetExpId,
-        name: name.trim(),
-        method,
-        objectiveKey: objectiveKey.trim(),
-        objectiveDirection,
+        name: values.name.trim(),
+        method: values.method,
+        objectiveKey: values.objectiveKey.trim(),
+        objectiveDirection: values.objectiveDirection,
         ...(Number.isFinite(parsedMax) && parsedMax >= 1
           ? { maxTrials: Math.round(parsedMax) }
           : {}),
         ...(Object.keys(searchSpace).length > 0 ? { searchSpace } : {}),
         ...(secondaryObjectives.length > 0 ? { secondaryObjectives } : {}),
         prunerConfig: {
-          enabled: enableAsha,
+          enabled: values.enableAsha,
           minResource: 5,
           reductionFactor: 3,
         },
       });
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create sweep.');
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Failed to create sweep.',
+      });
     }
-  };
+  });
+
+  const errorMessage =
+    errors.name?.message ??
+    errors.objectiveKey?.message ??
+    errors.newGroupName?.message ??
+    errors.root?.message ??
+    null;
 
   return (
     <Dialog
@@ -149,7 +191,7 @@ export function CreateSweepModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="sweep-name" className="text-11 font-medium text-foreground">
               Name
@@ -157,11 +199,9 @@ export function CreateSweepModal({
             <Input
               id="sweep-name"
               autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
               placeholder="Enter sweep name"
               className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-              required
+              {...register('name')}
             />
           </div>
 
@@ -170,32 +210,38 @@ export function CreateSweepModal({
               <Label htmlFor="sweep-group" className="text-11 font-medium text-foreground">
                 Group
               </Label>
-              <Select value={experimentId} onValueChange={setExperimentId}>
-                <SelectTrigger
-                  id="sweep-group"
-                  size="sm"
-                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                >
-                  <SelectValue placeholder="Select group" />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  {groups.map((g) => (
-                    <SelectItem
-                      key={g.id}
-                      value={g.id}
-                      className="rounded-md text-13 py-1.5 px-2"
+              <Controller
+                control={control}
+                name="experimentId"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="sweep-group"
+                      size="sm"
+                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                     >
-                      <div className="flex items-center gap-2">
-                        <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-                        <span className="truncate text-foreground">{g.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                      <SelectValue placeholder="Select group" />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="max-h-60 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      {groups.map((g) => (
+                        <SelectItem
+                          key={g.id}
+                          value={g.id}
+                          className="rounded-md text-13 py-1.5 px-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Folder className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                            <span className="truncate text-foreground">{g.name}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -204,11 +250,9 @@ export function CreateSweepModal({
               </Label>
               <Input
                 id="sweep-new-group"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
                 placeholder="Enter group name"
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                required
+                {...register('newGroupName')}
               />
             </div>
           )}
@@ -218,32 +262,38 @@ export function CreateSweepModal({
               <Label htmlFor="sweep-method" className="text-11 font-medium text-foreground">
                 Method
               </Label>
-              <Select value={method} onValueChange={(v) => setMethod(v as SweepMethod)}>
-                <SelectTrigger
-                  id="sweep-method"
-                  size="sm"
-                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  <SelectItem value="bayesian" className="text-13 rounded-md py-1.5 px-2">
-                    Bayesian (TPE)
-                  </SelectItem>
-                  <SelectItem value="grid" className="text-13 rounded-md py-1.5 px-2">
-                    Grid
-                  </SelectItem>
-                  <SelectItem value="random" className="text-13 rounded-md py-1.5 px-2">
-                    Random (Halton)
-                  </SelectItem>
-                  <SelectItem value="manual" className="text-13 rounded-md py-1.5 px-2">
-                    Manual
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="method"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="sweep-method"
+                      size="sm"
+                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      <SelectItem value="bayesian" className="text-13 rounded-md py-1.5 px-2">
+                        Bayesian (TPE)
+                      </SelectItem>
+                      <SelectItem value="grid" className="text-13 rounded-md py-1.5 px-2">
+                        Grid
+                      </SelectItem>
+                      <SelectItem value="random" className="text-13 rounded-md py-1.5 px-2">
+                        Random (Halton)
+                      </SelectItem>
+                      <SelectItem value="manual" className="text-13 rounded-md py-1.5 px-2">
+                        Manual
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -252,11 +302,9 @@ export function CreateSweepModal({
               </Label>
               <Input
                 id="sweep-obj-key"
-                value={objectiveKey}
-                onChange={(e) => setObjectiveKey(e.target.value)}
                 placeholder="f1"
                 className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-                required
+                {...register('objectiveKey')}
               />
             </div>
 
@@ -264,48 +312,51 @@ export function CreateSweepModal({
               <Label htmlFor="sweep-obj-dir" className="text-11 font-medium text-foreground">
                 Direction
               </Label>
-              <Select
-                value={objectiveDirection}
-                onValueChange={(v) => setObjectiveDirection(v as MetricDirection)}
-              >
-                <SelectTrigger
-                  id="sweep-obj-dir"
-                  size="sm"
-                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                >
-                  <SelectItem value="maximize" className="text-13 rounded-md py-1.5 px-2">
-                    Maximize
-                  </SelectItem>
-                  <SelectItem value="minimize" className="text-13 rounded-md py-1.5 px-2">
-                    Minimize
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="objectiveDirection"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="sweep-obj-dir"
+                      size="sm"
+                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                    >
+                      <SelectItem value="maximize" className="text-13 rounded-md py-1.5 px-2">
+                        Maximize
+                      </SelectItem>
+                      <SelectItem value="minimize" className="text-13 rounded-md py-1.5 px-2">
+                        Minimize
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
           </div>
 
-          {method !== 'manual' && (
+          {watchedMethod !== 'manual' && (
             <SweepSearchSpaceSection
               searchSpace={searchSpace}
               onSearchSpaceChange={setSearchSpace}
               secondaryObjectives={secondaryObjectives}
               onSecondaryObjectivesChange={setSecondaryObjectives}
-              enableAsha={enableAsha}
-              onEnableAshaChange={setEnableAsha}
-              maxTrials={maxTrials}
-              onMaxTrialsChange={setMaxTrials}
+              enableAsha={watchedEnableAsha}
+              onEnableAshaChange={(v) => setValue('enableAsha', v, { shouldDirty: true })}
+              maxTrials={watchedMaxTrials}
+              onMaxTrialsChange={(v) => setValue('maxTrials', v, { shouldDirty: true })}
             />
           )}
 
-          {error && (
+          {errorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {error}
+              {errorMessage}
             </p>
           )}
 

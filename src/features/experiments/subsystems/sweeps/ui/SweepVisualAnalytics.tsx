@@ -1,6 +1,20 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import {
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  Scatter,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/shared/components/ui/chart';
 import type { MetricDirection, SweepTrialRunItem } from '../types/sweep.types';
 
 interface SweepVisualAnalyticsProps {
@@ -11,6 +25,11 @@ interface SweepVisualAnalyticsProps {
   onSelectRun?: (runId: string) => void;
 }
 
+const CONVERGENCE_CONFIG: ChartConfig = {
+  bestEnvelope: { label: 'Running Best', color: 'var(--primary)' },
+  trialValue: { label: 'Trial Value', color: 'var(--success)' },
+};
+
 export function SweepVisualAnalytics({
   runs,
   objectiveKey,
@@ -19,6 +38,7 @@ export function SweepVisualAnalytics({
   onSelectRun,
 }: SweepVisualAnalyticsProps) {
   const [hoveredRunId, setHoveredRunId] = useState<string | null>(null);
+  const [topOnly, setTopOnly] = useState(false);
 
   const validTrials = useMemo(
     () =>
@@ -39,23 +59,35 @@ export function SweepVisualAnalytics({
     return Array.from(keys).slice(0, 5);
   }, [validTrials]);
 
+  const convergenceData = useMemo(() => {
+    if (validTrials.length === 0) return [];
+    const rows: Array<{
+      trialIndex: number;
+      runId: string;
+      runName: string;
+      trialValue: number;
+      bestEnvelope: number;
+    }> = [];
+    let curBest = validTrials[0].summaryMetrics![objectiveKey];
+    for (let idx = 0; idx < validTrials.length; idx += 1) {
+      const trial = validTrials[idx];
+      const val = trial.summaryMetrics![objectiveKey];
+      if (objectiveDirection === 'minimize' ? val < curBest : val > curBest) {
+        curBest = val;
+      }
+      rows.push({
+        trialIndex: idx + 1,
+        runId: trial.id,
+        runName: trial.name,
+        trialValue: Number(val.toFixed(6)),
+        bestEnvelope: Number(curBest.toFixed(6)),
+      });
+    }
+    return rows;
+  }, [validTrials, objectiveKey, objectiveDirection]);
+
   if (validTrials.length < 2) {
     return null;
-  }
-
-  const objVals = validTrials.map((r) => r.summaryMetrics![objectiveKey]);
-  const minObj = Math.min(...objVals);
-  const maxObj = Math.max(...objVals);
-  const spanObj = Math.max(1e-9, maxObj - minObj);
-
-  // Build running best envelope
-  const runningBest: number[] = [];
-  let curBest = objVals[0];
-  for (const v of objVals) {
-    if (objectiveDirection === 'minimize' ? v < curBest : v > curBest) {
-      curBest = v;
-    }
-    runningBest.push(curBest);
   }
 
   const axes = [...numericParamKeys, objectiveKey];
@@ -72,78 +104,114 @@ export function SweepVisualAnalytics({
     };
   });
 
-  const paretoSet = new Set(paretoIds);
+  const paretoSet = useMemo(() => new Set(paretoIds), [paretoIds]);
+  const latestBest = convergenceData[convergenceData.length - 1]?.bestEnvelope ?? 0;
+
+  const displayedParallelTrials = useMemo(() => {
+    if (!topOnly) return validTrials;
+    if (paretoSet.size > 0) {
+      return validTrials.filter((t) => paretoSet.has(t.id));
+    }
+    const sorted = [...validTrials].sort((a, b) => {
+      const va = a.summaryMetrics?.[objectiveKey] ?? 0;
+      const vb = b.summaryMetrics?.[objectiveKey] ?? 0;
+      return objectiveDirection === 'minimize' ? va - vb : vb - va;
+    });
+    return sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.25)));
+  }, [topOnly, validTrials, paretoSet, objectiveKey, objectiveDirection]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
-      {/* 1. Optimization Convergence History */}
+      {/* 1. Recharts Optimization Convergence History */}
       <div className="rounded-md border border-border bg-background p-2.5 space-y-1">
         <div className="flex items-center justify-between text-11 text-muted-foreground">
           <span className="font-medium text-foreground">Optimization Convergence</span>
           <span className="font-mono tabular-nums">
-            Best: {runningBest[runningBest.length - 1].toFixed(4)}
+            Best: {latestBest.toFixed(4)}
           </span>
         </div>
-        <svg
-          viewBox="0 0 360 110"
-          className="w-full h-28 select-none"
-          role="img"
-          aria-label="Sweep convergence history"
-        >
-          {/* Running best step curve */}
-          <polyline
-            fill="none"
-            className="stroke-primary"
-            strokeWidth="1.75"
-            points={runningBest
-              .map((val, i) => {
-                const x = 18 + (i / Math.max(1, validTrials.length - 1)) * 324;
-                const y = 94 - ((val - minObj) / spanObj) * 76;
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
-              })
-              .join(' ')}
-          />
-          {validTrials.map((trial, i) => {
-            const val = trial.summaryMetrics![objectiveKey];
-            const x = 18 + (i / Math.max(1, validTrials.length - 1)) * 324;
-            const y = 94 - ((val - minObj) / spanObj) * 76;
-            const isPareto = paretoSet.has(trial.id);
-            return (
-              <circle
-                key={trial.id}
-                cx={x}
-                cy={y}
-                r={hoveredRunId === trial.id ? 4.5 : isPareto ? 3.5 : 2.5}
-                onMouseEnter={() => setHoveredRunId(trial.id)}
-                onMouseLeave={() => setHoveredRunId(null)}
-                onClick={() => onSelectRun?.(trial.id)}
-                className={
-                  isPareto
-                    ? 'fill-success stroke-background cursor-pointer'
-                    : 'fill-primary/70 cursor-pointer'
-                }
-              >
-                <title>{`${trial.name}: ${objectiveKey}=${val}`}</title>
-              </circle>
-            );
-          })}
-        </svg>
+        <ChartContainer config={CONVERGENCE_CONFIG} className="h-32 w-full">
+          <ComposedChart
+            data={convergenceData}
+            margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+            onClick={(state) => {
+              const activeIdx =
+                typeof state?.activeTooltipIndex === 'number'
+                  ? state.activeTooltipIndex
+                  : -1;
+              const picked = convergenceData[activeIdx];
+              if (picked) onSelectRun?.(picked.runId);
+            }}
+          >
+            <CartesianGrid
+              strokeDasharray="2 4"
+              stroke="var(--border)"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="trialIndex"
+              tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <YAxis
+              domain={['auto', 'auto']}
+              width={44}
+              tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <ChartTooltip
+              cursor={{ stroke: 'var(--border)', strokeWidth: 1 }}
+              content={
+                <ChartTooltipContent
+                  labelFormatter={(lbl) => `Trial #${lbl}`}
+                />
+              }
+            />
+            <Line
+              type="stepAfter"
+              dataKey="bestEnvelope"
+              name="Running Best"
+              stroke="var(--color-bestEnvelope)"
+              strokeWidth={1.75}
+              dot={false}
+              isAnimationActive={false}
+            />
+            <Scatter
+              dataKey="trialValue"
+              name={objectiveKey}
+              fill="var(--color-trialValue)"
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ChartContainer>
       </div>
 
-      {/* 2. Parallel Coordinates Plot */}
+      {/* 2. Parallel Coordinates Multi-Axis Plot */}
       {axisBounds.length >= 2 && (
         <div className="rounded-md border border-border bg-background p-2.5 space-y-1">
           <div className="flex items-center justify-between text-11 text-muted-foreground">
             <span className="font-medium text-foreground">Parallel Coordinates</span>
-            <span className="font-mono">{validTrials.length} completed trials</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={topOnly}
+                onClick={() => setTopOnly((v) => !v)}
+                className="h-4 rounded-xs border border-border bg-muted/40 px-1.5 text-10 font-medium text-foreground hover:bg-muted cursor-pointer"
+              >
+                {topOnly ? 'Top / Pareto only' : 'All trials'}
+              </button>
+              <span className="font-mono">{displayedParallelTrials.length}/{validTrials.length}</span>
+            </div>
           </div>
           <svg
-            viewBox="0 0 380 110"
-            className="w-full h-28 select-none"
+            viewBox="0 0 380 118"
+            className="w-full h-32 select-none"
             role="img"
             aria-label="Sweep parallel coordinates plot"
           >
-            {validTrials.map((trial) => {
+            {displayedParallelTrials.map((trial) => {
               const pts = axisBounds.map((ax, idx) => {
                 const raw = ax.isObj
                   ? trial.summaryMetrics?.[ax.key]
@@ -153,7 +221,7 @@ export function SweepVisualAnalytics({
                     ? (raw - ax.min) / (ax.max - ax.min)
                     : 0.5;
                 const x = 28 + (idx / Math.max(1, axisBounds.length - 1)) * 324;
-                const y = 92 - norm * 68;
+                const y = 98 - norm * 72;
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
               });
               const active = hoveredRunId === trial.id;
@@ -173,7 +241,9 @@ export function SweepVisualAnalytics({
                         ? 'stroke-success/75 cursor-pointer'
                         : 'stroke-muted-foreground/45 hover:stroke-primary cursor-pointer'
                   }
-                />
+                >
+                  <title>{trial.name}</title>
+                </polyline>
               );
             })}
 
@@ -183,9 +253,9 @@ export function SweepVisualAnalytics({
                 <g key={ax.key}>
                   <line
                     x1={x}
-                    y1={20}
+                    y1={22}
                     x2={x}
-                    y2={94}
+                    y2={102}
                     className="stroke-border"
                     strokeWidth="1"
                   />

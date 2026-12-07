@@ -221,7 +221,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
   // 3b. Dual-Window Synchronized Dual Scrolling Controller
   const { handleViewerScroll } = useSynchronizedScroll({
-    enabled: Boolean(syncScroll && pdfViewer !== 'browser'),
+    enabled: syncScroll && pdfViewer !== 'browser',
     projectId,
     pageId: rootPageId,
     pdfSurfaceRef,
@@ -290,19 +290,17 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
       compilePhase === 'done'
     ) {
       lastHandledCompileReportRef.current = compileReport;
-      if (
+      const shouldOpen =
         compileOutcome === 'failure' ||
         compileOutcome === 'stopped-on-first-error' ||
         compileOutcome === 'timedout' ||
-        compileOutcome === 'validation-problems'
-      ) {
-        setShowLogsOverlay(true);
-      } else if (
+        compileOutcome === 'validation-problems';
+      const shouldClose =
         compileOutcome === 'success' &&
         filteredDiagnostics.errors.length === 0 &&
-        pdfUrl
-      ) {
-        setShowLogsOverlay(false);
+        Boolean(pdfUrl);
+      if (shouldOpen || shouldClose) {
+        queueMicrotask(() => setShowLogsOverlay(shouldOpen));
       }
       prevCompileStatusRef.current = compileStatus;
       return;
@@ -310,7 +308,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
     if (!compileReport) {
       if (compileStatus === 'error' && !pdfUrl) {
-        setShowLogsOverlay(true);
+        queueMicrotask(() => setShowLogsOverlay(true));
       } else if (
         (compileStatus === 'idle' || compileStatus === 'done') &&
         (prevCompileStatusRef.current === 'compiling' ||
@@ -319,7 +317,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
         pdfUrl &&
         filteredDiagnostics.errors.length === 0
       ) {
-        setShowLogsOverlay(false);
+        queueMicrotask(() => setShowLogsOverlay(false));
       }
     }
     prevCompileStatusRef.current = compileStatus;
@@ -334,7 +332,10 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
 
   const onDocumentLoadSuccess = useCallback((pdf: { numPages: number } & Partial<PdfDocumentProxyLike>) => {
-    pdfDocRef.current = pdf as PdfDocumentProxyLike;
+    pdfDocRef.current =
+      typeof pdf.getPage === 'function'
+        ? { numPages: pdf.numPages, getPage: pdf.getPage.bind(pdf) }
+        : null;
   }, []);
 
   const handleDownload = useCallback(() => {

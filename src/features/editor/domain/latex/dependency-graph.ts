@@ -279,7 +279,7 @@ export class LatexDependencyGraph {
 
     const newTargets = new Set<string>();
     for (const group of groups) {
-      if (group.length > 0) newTargets.add(group.find((c) => this.nodes.has(c)) ?? group[0]!);
+      if (group.length > 0) newTargets.add(group.find((c) => this.nodes.has(c)) ?? group[0]);
     }
     this.forwardEdges.set(sourcePath, newTargets);
     node.includes = Array.from(newTargets);
@@ -413,7 +413,7 @@ export class LatexDependencyGraph {
     let head = 0;
     const visited = new Set<string>([startNode]);
     while (head < queue.length) {
-      const current = queue[head++]!;
+      const current = queue[head++];
       for (const p of this.reverseEdges.get(current) || []) {
         if (!visited.has(p)) {
           visited.add(p);
@@ -434,7 +434,7 @@ export class LatexDependencyGraph {
     const queue = [startNode];
     let head = 0;
     while (head < queue.length) {
-      const current = queue[head++]!;
+      const current = queue[head++];
       for (const child of this.forwardEdges.get(current) || []) {
         if (!reachable.has(child)) {
           reachable.add(child);
@@ -473,7 +473,7 @@ export class LatexDependencyGraph {
         pathToIdMap: this.pathToIdMap, serverRootDocPath: this.serverRootDocPath, serverRootFileId: this.serverRootFileId,
         resolveNormalizedPath: (id) => this.resolveNormalizedPath(id),
         getAffectedAncestors: (id) => this.getAffectedAncestors(id),
-        resolveSubfileParent: (n) => this.resolveSubfileParent(n as LatexDependencyNode),
+        resolveSubfileParent: (n) => this.resolveSubfileParent(n),
       },
       activeFileIdOrPath, explicitMainFile, options, hasCycleWarning: this.detectCycles().length > 0,
     });

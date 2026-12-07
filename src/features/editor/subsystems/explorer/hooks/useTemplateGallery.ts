@@ -4,7 +4,7 @@
  * State and actions for browsing, previewing, and instantiating LaTeX templates.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -23,6 +23,15 @@ import {
 } from '@/features/editor/core/sdk';
 
 export type GalleryCategoryFilter = 'all' | TemplateCategory;
+
+const GALLERY_CATEGORIES = new Set<string>([
+  'all', 'journal', 'conference', 'book', 'letter', 'assignment',
+  'poster', 'presentation', 'report', 'cv', 'thesis', 'other',
+]);
+
+function isGalleryCategoryFilter(val: string | undefined): val is GalleryCategoryFilter {
+  return Boolean(val && GALLERY_CATEGORIES.has(val));
+}
 
 export interface UseTemplateGalleryOptions {
   open?: boolean;
@@ -68,18 +77,33 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
   const spaceId = opts.spaceId || storeSpaceId || PERSONAL_SPACE_PARAM;
   const validSpaceUuid = isUuid(spaceId) ? spaceId : undefined;
 
-  const [category, setCategory] = useState<GalleryCategoryFilter>(
-    (opts.initialCategory as GalleryCategoryFilter) || 'all',
+  const initialCategoryFilter: GalleryCategoryFilter = isGalleryCategoryFilter(opts.initialCategory)
+    ? opts.initialCategory
+    : 'all';
+  const [categoryState, setCategoryState] = useState<{
+    openEpoch: boolean;
+    initial?: string;
+    value: GalleryCategoryFilter;
+  }>({
+    openEpoch: open,
+    initial: opts.initialCategory,
+    value: initialCategoryFilter,
+  });
+  const category: GalleryCategoryFilter =
+    categoryState.openEpoch === open && categoryState.initial === opts.initialCategory
+      ? categoryState.value
+      : isGalleryCategoryFilter(opts.initialCategory)
+        ? opts.initialCategory
+        : categoryState.value;
+  const setCategory = useCallback(
+    (next: GalleryCategoryFilter) => {
+      setCategoryState({ openEpoch: open, initial: opts.initialCategory, value: next });
+    },
+    [open, opts.initialCategory],
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewPath, setPreviewPath] = useState<string>('');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (open && opts.initialCategory) {
-      setCategory(opts.initialCategory as GalleryCategoryFilter);
-    }
-  }, [open, opts.initialCategory]);
 
   const { data: items = [], isLoading: loadingList } = useQuery({
     queryKey: [QUERY_ROOT, 'list', category, validSpaceUuid],
@@ -113,26 +137,18 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
     [detail?.files],
   );
 
-  useEffect(() => {
-    if (!selected) {
-      setPreviewPath('');
-      return;
-    }
-    if (files.length === 0) {
-      setPreviewPath(selected.mainFile);
-      return;
-    }
-    if (!files.some((f) => f.path === previewPath)) {
-      const mainHit =
-        files.find((f) => f.path === selected.mainFile) ?? files[0];
-      setPreviewPath(mainHit.path);
-    }
+  const effectivePreviewPath = useMemo(() => {
+    if (!selected) return '';
+    if (files.length === 0) return selected.mainFile;
+    if (files.some((f) => f.path === previewPath)) return previewPath;
+    const mainHit = files.find((f) => f.path === selected.mainFile) ?? files[0];
+    return mainHit.path;
   }, [selected, files, previewPath]);
 
   const activeFile: TemplateFileItem | null = useMemo(() => {
     if (files.length === 0) return null;
-    return files.find((f) => f.path === previewPath) ?? files[0];
-  }, [files, previewPath]);
+    return files.find((f) => f.path === effectivePreviewPath) ?? files[0];
+  }, [files, effectivePreviewPath]);
 
   const runCmd = useCallback(async (cmd: GalleryCommand) => {
     setBusy(true);
@@ -141,7 +157,7 @@ export function useTemplateGallery(opts: UseTemplateGalleryOptions = {}) {
       await cmd.run();
       toast.success(cmd.successMsg, { id: toastId });
     } catch (err: unknown) {
-      toast.error((err as Error)?.message || cmd.errorMsg, { id: toastId });
+      toast.error(err instanceof Error && err.message ? err.message : cmd.errorMsg, { id: toastId });
     } finally {
       setBusy(false);
     }

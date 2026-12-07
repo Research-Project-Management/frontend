@@ -7,55 +7,9 @@
  * introducing reverse dependencies.
  */
 
-import { toast } from 'sonner';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
-import { resolveEditorScope } from './core/coordinator/editor-scope';
-import { sessionCoordinator } from './core/coordinator/session.coordinator';
 import { workspaceCoordinator } from './core/coordinator/workspace.coordinator';
-import { usePageStore } from './core/store/editor.store';
-import { registerArchiveExportPort } from './sdk/archive/zip-export';
-import { registerRealtimeWorkspaceAccessPort } from './sdk/realtime/inbound-events';
-
-registerArchiveExportPort({
-  resolveScope: (input) => resolveEditorScope(input),
-  syncBeforeServerRead: (spaceId) => sessionCoordinator.syncBeforeServerRead(spaceId),
-});
-
-registerRealtimeWorkspaceAccessPort({
-  getWorkspaceState: () => {
-    const s = usePageStore.getState();
-    return { spaceId: s.spaceId, permissions: s.permissions };
-  },
-  setWorkspacePermissions: (input) => {
-    usePageStore.getState().setWorkspaceContext(input);
-  },
-  notify: (level, message, options) => {
-    toast[level](message, options);
-  },
-});
-import { registerSdkPageScopeReader } from './sdk/pages/scope-port';
-registerSdkPageScopeReader(() => {
-  const s = usePageStore.getState();
-  const rawProjectId =
-    s.currentPage && 'projectId' in s.currentPage ? s.currentPage.projectId : undefined;
-  const normalizedProjectId =
-    typeof rawProjectId === 'string'
-      ? rawProjectId
-      : rawProjectId && typeof rawProjectId === 'object' && 'id' in rawProjectId
-        ? (rawProjectId.id ?? null)
-        : null;
-  return {
-    spaceId: s.spaceId,
-    rootPageId: s.rootPageId,
-    currentPage: s.currentPage
-      ? {
-          id: s.currentPage.id,
-          spaceId: 'spaceId' in s.currentPage ? s.currentPage.spaceId : undefined,
-          projectId: normalizedProjectId,
-        }
-      : null,
-  };
-});
+import './core/sdk/register-sdk-ports';
 import {
   clearVisualFigureBlobCache,
   getVisualFigureBlobCacheSize,

@@ -46,7 +46,7 @@ export function resolveForwardDetail(
     const page = map.lineToPage.get(line);
     return page ? { page: clampPage(page) } : null;
   }
-  const page = (map as Record<number, number>)[line];
+  const page = (map)[line];
   return page ? { page: clampPage(page) } : null;
 }
 

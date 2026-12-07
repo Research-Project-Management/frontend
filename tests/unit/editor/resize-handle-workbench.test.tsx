@@ -34,7 +34,7 @@ describe('WorkbenchShell ResizeHandle interactions & logic', () => {
   });
 
   it('tracks pointer 1:1 across multiple mousemove frames without exponential runaway', () => {
-    render(
+    const { container } = render(
       <WorkbenchShell
         leftSidebar={<div>Sidebar</div>}
         editor={<div>Editor</div>}
@@ -42,21 +42,23 @@ describe('WorkbenchShell ResizeHandle interactions & logic', () => {
       />,
     );
 
+    const aside = container.querySelector('aside') as HTMLElement;
     const handle = screen.getByRole('separator', {
       name: /resize or collapse left sidebar/i,
     });
 
     fireEvent.mouseDown(handle, { clientX: 260, button: 0 });
     fireEvent.mouseMove(window, { clientX: 280 });
-    expect(useWorkspaceStore.getState().sidebarLeftWidth).toBe(280);
+    expect(aside.style.width).toBe('280px');
 
     fireEvent.mouseMove(window, { clientX: 300 });
-    expect(useWorkspaceStore.getState().sidebarLeftWidth).toBe(300);
+    expect(aside.style.width).toBe('300px');
 
     fireEvent.mouseMove(window, { clientX: 250 });
-    expect(useWorkspaceStore.getState().sidebarLeftWidth).toBe(250);
+    expect(aside.style.width).toBe('250px');
 
     fireEvent.mouseUp(window);
+    expect(useWorkspaceStore.getState().sidebarLeftWidth).toBe(250);
     expect(document.body.style.cursor).toBe('');
     expect(document.body.style.userSelect).toBe('');
   });

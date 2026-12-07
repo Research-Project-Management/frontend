@@ -194,10 +194,10 @@ function overlapsTouchedRangeBinary(
   let hi = touchedRanges.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (touchedRanges[mid]!.fromB <= lineTo) lo = mid + 1;
+    if (touchedRanges[mid].fromB <= lineTo) lo = mid + 1;
     else hi = mid;
   }
-  return lo > 0 && touchedRanges[lo - 1]!.toB >= lineFrom;
+  return lo > 0 && touchedRanges[lo - 1].toB >= lineFrom;
 }
 
 export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsState>({
@@ -257,19 +257,19 @@ export const compilerDiagnosticsField = StateField.define<CompilerDiagnosticsSta
         if (touchedRanges.length > 0) {
           if (line.from >= prevLineFrom) {
             prevLineFrom = line.from;
-            while (touchCursor < touchedRanges.length && touchedRanges[touchCursor]!.toB < line.from) {
+            while (touchCursor < touchedRanges.length && touchedRanges[touchCursor].toB < line.from) {
               touchCursor++;
             }
             wasTouched =
               touchCursor < touchedRanges.length &&
-              touchedRanges[touchCursor]!.fromB <= line.to &&
-              touchedRanges[touchCursor]!.toB >= line.from;
+              touchedRanges[touchCursor].fromB <= line.to &&
+              touchedRanges[touchCursor].toB >= line.from;
           } else {
             wasTouched = overlapsTouchedRangeBinary(touchedRanges, line.from, line.to);
           }
         }
 
-        const nextStale = Boolean(item.stale || wasTouched);
+        const nextStale = Boolean(item.stale) || wasTouched;
         if (
           mappedFrom < prevMappedFrom ||
           (mappedFrom === prevMappedFrom && mappedTo < prevMappedTo)
@@ -414,8 +414,8 @@ const immediateCompilerSyncPlugin = ViewPlugin.fromClass(
 
 const gutterDiagnosticClickHandler = EditorView.domEventHandlers({
   click(event, view) {
-    const target = event.target as HTMLElement | null;
-    const markerEl = target?.closest?.('.cm-lint-marker');
+    const target = event.target instanceof Element ? event.target : null;
+    const markerEl = target?.closest('.cm-lint-marker');
     if (!markerEl) return false;
 
     const state = view.state.field(compilerDiagnosticsField, false);

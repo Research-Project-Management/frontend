@@ -33,7 +33,7 @@ export function formatReviewDate(iso: string | null | undefined): string {
   if (!iso) return '';
   try {
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return String(iso);
+    if (isNaN(d.getTime())) return iso;
 
     const day = d.getDate();
     const month = MONTH_NAMES[d.getMonth()] || '';
@@ -44,7 +44,7 @@ export function formatReviewDate(iso: string | null | undefined): string {
 
     return `${day} ${month}, ${hours}:${minutes} ${ampm}`;
   } catch {
-    return String(iso);
+    return iso;
   }
 }
 

@@ -115,7 +115,7 @@ function maskIfFalseAndMacroDefinitions(codeMasked: string): string {
       MACRO_DECL_STICKY_RE.lastIndex = slash;
       const macroDecl = MACRO_DECL_STICKY_RE.exec(codeMasked);
       if (macroDecl) {
-        const cmdKind = macroDecl[1]!;
+        const cmdKind = macroDecl[1];
         let cursor = slash + macroDecl[0].length;
         while (cursor < len && isWhitespaceCode(codeMasked.charCodeAt(cursor))) cursor++;
 
@@ -217,7 +217,7 @@ export function runLocalLatexSyntaxLinter(
   let cursorOffset = 0;
   for (let i = 0; i < lintLines.length; i++) {
     lineStarts[i] = cursorOffset;
-    cursorOffset += lintLines[i]!.length + 1;
+    cursorOffset += lintLines[i].length + 1;
   }
 
   const knownBibLowerSet: ReadonlySet<string> | null =
@@ -240,8 +240,8 @@ export function runLocalLatexSyntaxLinter(
 
   for (let lineIdx = 0; lineIdx < lintLines.length; lineIdx++) {
     const rawLine = rawLines[lineIdx] ?? '';
-    const codeLine = lintLines[lineIdx]!;
-    const lineStart = lineStarts[lineIdx]!;
+    const codeLine = lintLines[lineIdx];
+    const lineStart = lineStarts[lineIdx];
 
     if (!rawLine.trim()) {
       if (activeMath?.kind === '$') {
@@ -421,7 +421,7 @@ export function runLocalLatexSyntaxLinter(
             } else {
               let matchIdx = -1;
               for (let k = envStack.length - 1; k >= 0; k--) {
-                if (envStack[k]!.name === endName) {
+                if (envStack[k].name === endName) {
                   matchIdx = k;
                   break;
                 }

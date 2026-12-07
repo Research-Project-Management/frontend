@@ -55,7 +55,7 @@ async function blobToDataUrl(blob: File | Blob): Promise<{
   if (typeof FileReader !== 'undefined') {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
       reader.onerror = () => reject(reader.error || new Error('Failed to read image file'));
       reader.readAsDataURL(blob);
     });
@@ -201,7 +201,7 @@ export async function suggestLatexFix(
     isOfflineFallback: true,
   };
 
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (typeof navigator !== 'undefined' && ! navigator.onLine) {
     return fallback;
   }
 

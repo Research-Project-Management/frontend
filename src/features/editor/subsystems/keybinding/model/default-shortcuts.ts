@@ -4,7 +4,7 @@
  */
 
 import { gotoLine } from '@codemirror/search';
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import {
   editorCommandBus,
   getActiveEditorEngine,
@@ -199,8 +199,8 @@ export function createDefaultShortcuts(isEditorFocused: () => boolean): Shortcut
           e.preventDefault();
           const engine = getActiveEditorEngine();
           if (engine && typeof engine.focus === 'function') engine.focus();
-          const view = engine?.getView?.() as EditorView | undefined;
-          if (view) gotoLine(view);
+          const rawView = engine?.getView?.();
+          if (rawView instanceof EditorView) gotoLine(rawView);
         }
       },
     },

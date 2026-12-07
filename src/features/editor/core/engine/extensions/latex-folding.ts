@@ -163,7 +163,7 @@ function matchPreamble(ctx: FoldContext): FoldDecision {
 function matchBibtexEntry(ctx: FoldContext): FoldDecision {
   const match = BIBTEX_ENTRY_REGEX.exec(ctx.cleanTrimmed);
   if (!match) return null;
-  const openCh = match[1]!;
+  const openCh = match[1];
   const closeCh = openCh === '(' ? ')' : '}';
   return scanBalancedDelimiters(ctx, openCh, closeCh) ?? 'stop';
 }
@@ -210,7 +210,7 @@ function matchEnvironment(ctx: FoldContext): FoldDecision {
   const envMatch = BEGIN_ENV_REGEX.exec(ctx.cleanTrimmed);
   if (!envMatch) return null;
 
-  const envName = envMatch[1]!;
+  const envName = envMatch[1];
   const beginPattern = `\\begin{${envName}}`;
   const endPattern = `\\end{${envName}}`;
   const firstPass = advanceEnvDepthOnLine(ctx.cleanTrimmed, beginPattern, endPattern, 0);
@@ -238,7 +238,7 @@ function matchSectionHierarchy(ctx: FoldContext): FoldDecision {
   const secMatch = SECTION_REGEX.exec(ctx.cleanTrimmed);
   if (!secMatch) return null;
 
-  const curWeight = SECTION_WEIGHTS[secMatch[1]!] ?? 99;
+  const curWeight = SECTION_WEIGHTS[secMatch[1]] ?? 99;
   let foldEndLine = ctx.maxScanLine;
   let foldEndPos = -1;
   let lastVisitedLineTo = ctx.line.to;
@@ -253,7 +253,7 @@ function matchSectionHierarchy(ctx: FoldContext): FoldDecision {
       return 'stop';
     }
     const nextSec = SECTION_REGEX.exec(nextTrimmed);
-    if (nextSec && (SECTION_WEIGHTS[nextSec[1]!] ?? 99) <= curWeight) {
+    if (nextSec && (SECTION_WEIGHTS[nextSec[1]] ?? 99) <= curWeight) {
       foldEndLine = l - 1;
       foldEndPos = prevLineTo;
       return 'stop';

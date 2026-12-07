@@ -100,7 +100,7 @@ export function extractTextItemsFromTextContent(
 
   let pageHeight = 842;
   if (Array.isArray(pageView) && pageView.length >= 4) {
-    pageHeight = pageView[3]! - pageView[1]!;
+    pageHeight = pageView[3] - pageView[1];
   } else if (pageView && typeof pageView === 'object' && 'height' in pageView) {
     pageHeight = pageView.height;
   }
@@ -160,10 +160,10 @@ export function coalesceHorizontalFragments(
   });
 
   const coalesced: PdfTextItem[] = [];
-  let current = { ...sorted[0]! };
+  let current = { ...sorted[0] };
 
   for (let i = 1; i < sorted.length; i++) {
-    const next = sorted[i]!;
+    const next = sorted[i];
     const isSameLine = Math.abs(current.y - next.y) <= yTolerance;
     const isSingleLineFragment = current.h <= 28 && next.h <= 28;
     const lineHeight = current.fontSize ?? current.h;
@@ -231,10 +231,10 @@ function findProjectionValleys(
 
   intervals.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [];
-  let curr = intervals[0]!;
+  let curr = intervals[0];
 
   for (let i = 1; i < intervals.length; i++) {
-    const next = intervals[i]!;
+    const next = intervals[i];
     if (next[0] <= curr[1]) {
       curr[1] = Math.max(curr[1], next[1]);
     } else {
@@ -246,8 +246,8 @@ function findProjectionValleys(
 
   const valleys: Valley[] = [];
   for (let i = 0; i < merged.length - 1; i++) {
-    const gapStart = merged[i]![1];
-    const gapEnd = merged[i + 1]![0];
+    const gapStart = merged[i][1];
+    const gapEnd = merged[i + 1][0];
     const gapWidth = gapEnd - gapStart;
 
     if (gapWidth >= minGap) {
@@ -297,7 +297,7 @@ export function buildXyCutTree(
 
   if (verticalValleys.length > 0) {
     verticalValleys.sort((a, b) => b.width - a.width);
-    const cut = verticalValleys[0]!;
+    const cut = verticalValleys[0];
 
     const leftItems: PdfTextItem[] = [];
     const rightItems: PdfTextItem[] = [];
@@ -396,7 +396,7 @@ export function buildXyCutTree(
       horizontalValleys.sort((a, b) => b.width - a.width);
     }
 
-    const cut = horizontalValleys[0]!;
+    const cut = horizontalValleys[0];
     const topItems: PdfTextItem[] = [];
     const bottomItems: PdfTextItem[] = [];
 
@@ -491,8 +491,8 @@ export function performRecursiveXyCut(
   let currentBlockItems: PdfTextItem[] = [];
 
   for (let i = 0; i < orderedItems.length; i++) {
-    const item = orderedItems[i]!;
-    const prev = i > 0 ? orderedItems[i - 1]! : null;
+    const item = orderedItems[i];
+    const prev = i > 0 ? orderedItems[i - 1] : null;
 
     if (prev) {
       const isNewColumnOrJump = Math.abs(item.x - prev.x) > 100 || item.y < prev.y - 20;

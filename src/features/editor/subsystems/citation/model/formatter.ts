@@ -152,19 +152,7 @@ const CITATION_SNIPPET_FORMATTERS: Readonly<Record<string, (key: string) => stri
  */
 export function formatCitationSnippet(
   citationKey: string,
-  style:
-    | 'latex-cite'
-    | 'latex-citep'
-    | 'latex-citet'
-    | 'latex-autocite'
-    | 'markdown-bracket'
-    | 'markdown-inline'
-    | 'cite'
-    | 'citep'
-    | 'citet'
-    | 'autocite'
-    | 'markdown'
-    | string = 'latex-cite',
+  style: string = 'latex-cite',
 ): string {
   const formatter =
     CITATION_SNIPPET_FORMATTERS[style] ?? CITATION_SNIPPET_FORMATTERS['latex-cite'];
@@ -437,13 +425,13 @@ export function formatItemToBibtex(item: Item): string {
   const venueField =
     type === 'inproceedings' || type === 'incollection' ? 'booktitle' : 'journal';
   const fields: Record<string, string> = {};
-  if (item.title) fields.title = String(item.title);
+  if (item.title) fields.title = item.title;
   if (authorValue) fields.author = authorValue;
-  if (item.publicationTitle) fields[venueField] = String(item.publicationTitle);
+  if (item.publicationTitle) fields[venueField] = item.publicationTitle;
   if (item.year) fields.year = String(item.year);
-  if (item.doi) fields.doi = String(item.doi);
-  if (item.volume) fields.volume = String(item.volume);
-  if (item.pages) fields.pages = String(item.pages);
+  if (item.doi) fields.doi = item.doi;
+  if (item.volume) fields.volume = item.volume;
+  if (item.pages) fields.pages = item.pages;
 
   return serializeBibDocument({
     preambleBlocks: [],

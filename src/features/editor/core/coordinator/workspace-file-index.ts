@@ -99,11 +99,10 @@ export const defaultWorkspaceStorePort: WorkspaceStorePort = {
       null;
 
     const urlFileParam = getCurrentUrlFileParam();
-    const wasActiveInScope = Boolean(
-      (activeScope && wsBefore.activeByProject[activeScope] === fileId) ||
-        pageStore.activeFilePage?.id === fileId ||
-        urlFileParam === fileId,
-    );
+    const wasActiveInScope =
+      Boolean(activeScope && wsBefore.activeByProject[activeScope] === fileId) ||
+      pageStore.activeFilePage?.id === fileId ||
+      urlFileParam === fileId;
 
     if (wsBefore.secondaryFileId === fileId) {
       wsBefore.setSecondaryFileId(null);
@@ -208,6 +207,8 @@ export interface WorkspaceStructureSyncItem {
   filename?: string;
   path?: string;
   isFolder?: boolean;
+  isRootDoc?: boolean;
+  nodeType?: 'FOLDER' | 'DOC' | 'FILE';
 }
 
 function matchesProjectItem(f: WorkspaceProjectItem, itemId: string): boolean {
@@ -429,6 +430,8 @@ export function mergeWorkspaceStructureItems(state: {
       docId: item.docId ?? existing?.docId ?? null,
       fileId: item.fileId ?? existing?.fileId ?? null,
       isFolder: Boolean(item.isFolder),
+      isRootDoc: item.isRootDoc ?? existing?.isRootDoc,
+      nodeType: item.nodeType ?? existing?.nodeType,
       name: item.filename || existing?.name || cleanPath,
       title: cleanPath || existing?.title || item.filename,
       path: cleanPath || existing?.path || item.filename,

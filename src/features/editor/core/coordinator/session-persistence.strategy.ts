@@ -67,8 +67,15 @@ export function shouldUseRealtimePersistence(input: {
   );
 }
 
+import {
+  asRecord,
+  getErrorCode,
+  getErrorStatus,
+  isRecord,
+} from '@/features/editor/domain/utils/type-guards';
+
 function isTransientSaveError(err: unknown): boolean {
-  const status = (err as { status?: number })?.status;
+  const status = getErrorStatus(err);
   if (status === 408 || status === 429 || status === 502 || status === 503 || status === 504) {
     return true;
   }
@@ -128,7 +135,7 @@ export async function persistWithRetry(
       return res;
     } catch (err: unknown) {
       lastError = err;
-      const status = (err as { status?: number })?.status;
+      const status = getErrorStatus(err);
       if (status === 404 || status === 409 || attempt >= maxAttempts || !isTransientSaveError(err)) {
         throw err;
       }
@@ -208,8 +215,8 @@ export async function handleSaveConflictOrError(
   err: unknown,
   sentVersion?: number,
 ): Promise<boolean> {
-  const status = (err as { status?: number })?.status;
-  const code = (err as { code?: string })?.code;
+  const status = getErrorStatus(err);
+  const code = getErrorCode(err);
   if (status === 404 || code === 'NOT_FOUND' || code === 'DOC_NOT_FOUND') {
     host.markDocDeleted?.(fileId);
     return true;
@@ -223,8 +230,8 @@ export async function handleSaveConflictOrError(
     (err instanceof Error && CONFLICT_ERROR_MSG_REGEX.test(err.message));
 
   if (isConflict) {
-    const errObj = err && typeof err === 'object' ? (err as Record<string, unknown>) : undefined;
-    const d = (err as { details?: Record<string, unknown> })?.details;
+    const errObj = asRecord(err);
+    const d = isRecord(errObj?.details) ? errObj.details : undefined;
     let remoteRev = [d?.currentRev, d?.rev, d?.remoteRev, errObj?.currentRev, errObj?.rev, errObj?.remoteRev].find(
       (v): v is number => typeof v === 'number',
     );

@@ -11,7 +11,7 @@ import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { InlineInput } from './subcomponents/FileTreePrimitives';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useElementVirtualizer } from '@/features/editor/core';
 import type {
   FileTreeNode,
   FileTreeFolderNode,
@@ -122,7 +122,7 @@ export function FileTreeContainer({
   const lastRevealedIndexRef = React.useRef<number>(-1);
   const [focusedIndex, setFocusedIndex] = React.useState<number>(-1);
 
-  const rowVirtualizer = useVirtualizer({
+  const rowVirtualizer = useElementVirtualizer({
     count: flattenedTree?.length ?? 0,
     getScrollElement: () => parentRef.current,
     estimateSize: () => 30,
@@ -142,7 +142,7 @@ export function FileTreeContainer({
             const itemTop = activeFlatIndex * 30;
             const itemBottom = itemTop + 30;
             if (itemTop >= el.scrollTop && itemBottom <= el.scrollTop + el.clientHeight) {
-              return;
+              return undefined;
             }
           }
           queueMicrotask(() => {
@@ -162,7 +162,7 @@ export function FileTreeContainer({
 
   // Scroll inline-create row (subfolder or top-of-tree) into view when initiated
   React.useEffect(() => {
-    if (!isCreatingFile && !isCreatingFolder) return;
+    if (!isCreatingFile && !isCreatingFolder) return undefined;
     let cancelled = false;
     if (typeof inlineCreateFlatIndex === 'number' && inlineCreateFlatIndex >= 0) {
       if (isVirtualized) {
@@ -171,7 +171,7 @@ export function FileTreeContainer({
           const itemTop = inlineCreateFlatIndex * 30;
           const itemBottom = itemTop + 30;
           if (itemTop >= el.scrollTop && itemBottom <= el.scrollTop + el.clientHeight) {
-            return;
+            return undefined;
           }
         }
         queueMicrotask(() => {
@@ -220,7 +220,7 @@ export function FileTreeContainer({
   const handleTreeKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (!flattenedTree || flattenedTree.length === 0) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
+      const tag = e.target instanceof Element ? e.target.tagName : undefined;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
       const fallbackIdx =
@@ -316,7 +316,7 @@ export function FileTreeContainer({
           handleMoveItem(internalFileId, null);
           return;
         }
-        handleDrop(e);
+        void handleDrop(e);
       }}
     >
       {/* Drag-over overlay */}

@@ -149,8 +149,8 @@ export function sessionFsmTransition(
     }
 
     default: {
-      const _exhaustive: never = event;
-      return ctx;
+      const exhaustiveCheck: never = event;
+      return exhaustiveCheck ?? ctx;
     }
   }
 }

@@ -158,14 +158,13 @@ export function extractProjectId(doc?: unknown): string | undefined {
   if (typeof doc !== 'object') return undefined;
   if ('projectId' in doc && doc.projectId) {
     if (typeof doc.projectId === 'string') return doc.projectId;
-    return (doc.projectId as PageProjectContext).id;
+    if (typeof doc.projectId === 'object' && 'id' in doc.projectId && typeof doc.projectId.id === 'string') {
+      return doc.projectId.id;
+    }
+    return undefined;
   }
-  if (
-    'spaceId' in doc &&
-    typeof (doc as { spaceId?: unknown }).spaceId === 'string' &&
-    (doc as { spaceId: string }).spaceId
-  ) {
-    return (doc as { spaceId: string }).spaceId;
+  if ('spaceId' in doc && typeof doc.spaceId === 'string' && doc.spaceId) {
+    return doc.spaceId;
   }
   if (
     'id' in doc &&
@@ -205,7 +204,7 @@ export function extractSpaceId(
 /**
  * Safely extracts raw string LaTeX or text content from DocumentContent union or nested object.
  */
-export function extractDocumentContentString(content?: DocumentContent | unknown | null): string {
+export function extractDocumentContentString(content?: unknown): string {
   if (!content) return '';
   if (typeof content === 'string') return content;
   if (typeof content === 'object') {

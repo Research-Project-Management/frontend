@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useIntegrations } from '@/features/settings/hooks/use-integrations';
 import { useGithubSync } from '../hooks/useGithubSync';
@@ -105,9 +105,9 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
 
   const {
     register: registerLink,
+    control: linkControl,
     handleSubmit: handleSubmitLink,
     setValue: setLinkValue,
-    watch: watchLink,
     formState: { errors: linkErrors },
   } = useForm<LinkRepoFormValues>({
     resolver: zodResolver(linkRepoSchema),
@@ -119,8 +119,8 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
 
   const {
     register: registerCreate,
+    control: createControl,
     handleSubmit: handleSubmitCreate,
-    watch: watchCreate,
     setValue: setCreateValue,
     formState: { errors: createErrors },
   } = useForm<CreateRepoFormValues>({
@@ -134,8 +134,8 @@ export function GithubTab({ pageId, pageTitle }: GithubTabProps) {
     },
   });
 
-  const selectedRepo = watchLink('selectedRepo');
-  const newRepoPrivate = watchCreate('newRepoPrivate');
+  const selectedRepo = useWatch({ control: linkControl, name: 'selectedRepo' }) ?? '';
+  const newRepoPrivate = useWatch({ control: createControl, name: 'newRepoPrivate' }) ?? true;
 
   const onPushSubmit = (data: PushChangesFormValues) => {
     pushMutation.mutate({

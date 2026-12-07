@@ -11,6 +11,10 @@ const StickyDock = dynamic(() => import('@/features/shell/components/StickyDock'
   ssr: false,
 });
 
+const subscribeNoop = () => () => {};
+const getClientMounted = () => true;
+const getServerMounted = () => false;
+
 export default function EditorLayout({
   children,
 }: {
@@ -19,11 +23,7 @@ export default function EditorLayout({
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
-  const [mounted, setMounted] = React.useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = React.useSyncExternalStore(subscribeNoop, getClientMounted, getServerMounted);
 
   useEffect(() => {
     if (mounted && !isLoading && !user) {

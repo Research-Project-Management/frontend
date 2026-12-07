@@ -177,23 +177,20 @@ export class DocumentFacade {
 
     for (const f of rawFiles) {
       if (!f || !f.id) continue;
-      const rawRecord = f as {
-        id: string;
-        title?: string;
-        name?: string;
-        path?: string;
-        content?: unknown;
-        rev?: number;
-        updatedAt?: string;
-        spaceId?: string;
-        pageId?: string;
-      };
-      const title = rawRecord.title || rawRecord.name || rawRecord.path || 'untitled.tex';
-      const path = rawRecord.path || title;
-      const serverContent = extractDocumentContentString(rawRecord.content);
+      const rawName = 'name' in f && typeof f.name === 'string' ? f.name : undefined;
+      const rawTitle = 'title' in f && typeof f.title === 'string' ? f.title : undefined;
+      const rawPath = 'path' in f && typeof f.path === 'string' ? f.path : undefined;
+      const rawContent = 'content' in f ? f.content : undefined;
+      const rawRev = 'rev' in f && typeof f.rev === 'number' ? f.rev : undefined;
+      const rawUpdatedAt = 'updatedAt' in f && typeof f.updatedAt === 'string' ? f.updatedAt : undefined;
+      const rawSpaceId = 'spaceId' in f && typeof f.spaceId === 'string' ? f.spaceId : undefined;
+      const rawPageId = 'pageId' in f && typeof f.pageId === 'string' ? f.pageId : undefined;
+      const title = rawTitle || rawName || rawPath || 'untitled.tex';
+      const path = rawPath || title;
+      const serverContent = extractDocumentContentString(rawContent);
 
       const entry: ServerFileEntry = {
-        id: rawRecord.id,
+        id: f.id,
         title,
         path,
         content: serverContent,
@@ -204,27 +201,27 @@ export class DocumentFacade {
       if (entry.title && !lookupIndex.has(entry.title)) lookupIndex.set(entry.title, entry);
 
       // Only update LRU cache if the model is not currently dirty
-      const existing = lruDocumentCache.getModel(rawRecord.id);
+      const existing = lruDocumentCache.getModel(f.id);
       if (
         existing &&
         !existing.isDirty &&
         ((serverContent && existing.content !== serverContent) ||
-          (typeof rawRecord.rev === 'number' && existing.serverRev !== rawRecord.rev))
+          (rawRev !== undefined && existing.serverRev !== rawRev))
       ) {
-        lruDocumentCache.registerModel(rawRecord.id, {
+        lruDocumentCache.registerModel(f.id, {
           content: serverContent || existing.content,
           filePath: path,
           projectId: projectKey,
-          ...(rawRecord.spaceId ? { spaceId: rawRecord.spaceId } : {}),
-          ...(rawRecord.pageId ? { pageId: rawRecord.pageId } : {}),
-          ...(typeof rawRecord.rev === 'number' ? { serverRev: rawRecord.rev } : {}),
-          ...(rawRecord.updatedAt ? { serverUpdatedAt: rawRecord.updatedAt } : {}),
+          ...(rawSpaceId ? { spaceId: rawSpaceId } : {}),
+          ...(rawPageId ? { pageId: rawPageId } : {}),
+          ...(rawRev !== undefined ? { serverRev: rawRev } : {}),
+          ...(rawUpdatedAt ? { serverUpdatedAt: rawUpdatedAt } : {}),
         });
       }
 
       const effectiveContent = existing?.isDirty ? existing.content : serverContent;
       if (effectiveContent) {
-        indexPayload.push({ fileId: rawRecord.id, filePath: path, content: effectiveContent });
+        indexPayload.push({ fileId: f.id, filePath: path, content: effectiveContent });
       }
     }
 

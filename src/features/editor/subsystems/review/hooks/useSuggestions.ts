@@ -83,9 +83,9 @@ function createSingleResolutionHook(action: 'accept' | 'reject') {
           }
         },
         onSettled: (_data, _err, vars) => {
-          queryClient.invalidateQueries({ queryKey: ['page-suggestions', vars.pageId] });
-          queryClient.invalidateQueries({ queryKey: ['review-overview'] });
-          queryClient.invalidateQueries({ queryKey: ['pages', 'detail', vars.pageId] });
+          void queryClient.invalidateQueries({ queryKey: ['page-suggestions', vars.pageId] });
+          void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+          void queryClient.invalidateQueries({ queryKey: ['pages', 'detail', vars.pageId] });
         },
       },
       queryClient,
@@ -109,9 +109,9 @@ function createBulkResolutionHook(action: 'accept' | 'reject') {
           return ok;
         },
         onSettled: (_data, _err, variables) => {
-          queryClient.invalidateQueries({ queryKey: ['page-suggestions', variables.pageId] });
-          queryClient.invalidateQueries({ queryKey: ['review-overview'] });
-          queryClient.invalidateQueries({ queryKey: ['pages', 'detail', variables.pageId] });
+          void queryClient.invalidateQueries({ queryKey: ['page-suggestions', variables.pageId] });
+          void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
+          void queryClient.invalidateQueries({ queryKey: ['pages', 'detail', variables.pageId] });
         },
       },
       queryClient,

@@ -196,6 +196,16 @@ export interface ServerRebuildContext {
   readonly markSynced: () => void;
 }
 
+function isBinaryFrame(val: unknown): val is Uint8Array | ArrayLike<number> {
+  if (val instanceof Uint8Array || Array.isArray(val)) return true;
+  return (
+    typeof val === 'object' &&
+    val !== null &&
+    'length' in val &&
+    typeof val.length === 'number'
+  );
+}
+
 export function executeRebuildFromServer(
   ctx: ServerRebuildContext,
   options?: { preserveLocalText?: boolean; clearStaleIndexedDbAfterApply?: boolean },
@@ -211,7 +221,7 @@ export function executeRebuildFromServer(
   socket.emit(
     'doc:sync:step1',
     { spaceId: ctx.spaceId, docId: ctx.pageId, data: step1Data },
-    (res?: { success?: boolean; data?: Uint8Array | ArrayLike<number> | unknown; error?: string }) => {
+    (res?: { success?: boolean; data?: unknown; error?: string }) => {
       if (ctx.isDestroyed()) {
         freshDoc.destroy();
         return;
@@ -225,8 +235,8 @@ export function executeRebuildFromServer(
         return;
       }
       try {
-        if (res.data) {
-          ctx.applySyncFrame(res.data as Uint8Array | ArrayLike<number>, freshDoc, false);
+        if (isBinaryFrame(res.data)) {
+          ctx.applySyncFrame(res.data, freshDoc, false);
         }
       } catch (err) {
         ctx.onRebuildFailed();
@@ -269,12 +279,12 @@ export function executeInitiateYjsSync(
       docId: ctx.pageId,
       data: step1Payload,
     },
-    (res?: { success?: boolean; data?: Uint8Array | ArrayLike<number> | unknown; error?: string }) => {
+    (res?: { success?: boolean; data?: unknown; error?: string }) => {
       if (ctx.isDestroyed()) return;
       const currentDoc = ctx.getDoc();
       const currentYText = ctx.getYText();
-      if (res?.success && res.data) {
-        const frameData = res.data as Uint8Array | ArrayLike<number>;
+      if (res?.success && isBinaryFrame(res.data)) {
+        const frameData = res.data;
         const hasSessionEdits = ctx.hasUnsavedSessionEdits?.() ?? false;
         if (!hasSessionEdits && isStaleLocalLineageVsServer(currentDoc, frameData)) {
           logger.info(
@@ -331,7 +341,7 @@ export function swapDocAndAwarenessAfterRebuild(params: {
     role,
   } = params;
 
-  const localText = oldDoc.getText('latex').toString();
+  const localText = oldDoc.getText('latex').toJSON();
   if (localDocUpdateHandler) {
     oldDoc.off('update', localDocUpdateHandler);
   }
@@ -339,7 +349,7 @@ export function swapDocAndAwarenessAfterRebuild(params: {
   const newAwareness = new Awareness(freshDoc);
   rebindListenersAndUser(freshDoc, newAwareness);
 
-  if (preserveLocalText && localText.length > 0 && newYText.toString() !== localText) {
+  if (preserveLocalText && localText.length > 0 && newYText.toJSON() !== localText) {
     applyTextDiff(newYText, localText, 'local-resync');
   }
   flushPendingUpdates();

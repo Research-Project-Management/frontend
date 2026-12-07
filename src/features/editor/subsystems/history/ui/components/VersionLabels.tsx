@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Tag, Check, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import type { VersionLabelItem } from '@/features/editor/domain/types/history.types';

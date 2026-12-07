@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   DiagnosticsCoordinator,
   diagnosticsCoordinator,
-} from '@/features/editor/subsystems/diagnostics';
+} from '@/features/editor/core/diagnostics';
 import {
   shouldSuppressWarning,
   filterDiagnostics,

@@ -179,7 +179,7 @@ export function createCompilationSnapshot(
         const model = lruDocumentCache.getModel(fId);
         const wsFile = baseFileById.get(fId);
         const wsContentLen = wsFile?.content ? extractDocumentContentString(wsFile.content).length : 0;
-        const hasNonEmptyFallback = Boolean((model?.content && model.content.length > 0) || wsContentLen > 0);
+        const hasNonEmptyFallback = Boolean(model?.content && model.content.length > 0) || wsContentLen > 0;
         const isDirtyEngine = lruDocumentCache.isDirty(fId) || dirtyIdSet.has(fId);
 
         let liveContent: string | undefined;
@@ -297,7 +297,7 @@ export function updateDagNodesAndAliases(params: {
         const model = lruDocumentCache.getModel(fId);
         const wsFile = wsFileById.get(fId);
         const wsContentLen = wsFile?.content ? extractDocumentContentString(wsFile.content).length : 0;
-        const hasNonEmptyFallback = Boolean((model?.content && model.content.length > 0) || wsContentLen > 0);
+        const hasNonEmptyFallback = Boolean(model?.content && model.content.length > 0) || wsContentLen > 0;
         const isDirtyEngine = lruDocumentCache.isDirty(fId) || compileDirtyIds.has(fId);
 
         let liveText: string | undefined;

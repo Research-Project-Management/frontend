@@ -77,7 +77,9 @@ export function WorkbenchShell({
   const layout = useSettingsStore((s) => s.layout);
   const isTablet = useIsTablet();
   const isMobile = useIsMobile();
-  const [mobileActivePane, setMobileActivePane] = useState<'code' | 'pdf'>('code');
+  const [mobilePaneIntent, setMobileActivePane] = useState<'code' | 'pdf'>('code');
+  const mobileActivePane =
+    layout === 'viewer-only' ? 'pdf' : layout === 'editor-only' ? 'code' : mobilePaneIntent;
 
   useEffect(() => {
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
@@ -100,11 +102,6 @@ export function WorkbenchShell({
   useEffect(() => {
     if (layout === 'split' || layout === 'viewer-only') {
       setPreviewCollapsed(false);
-    }
-    if (layout === 'viewer-only') {
-      setMobileActivePane('pdf');
-    } else if (layout === 'editor-only') {
-      setMobileActivePane('code');
     }
   }, [layout, setPreviewCollapsed]);
 

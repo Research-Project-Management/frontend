@@ -6,6 +6,8 @@
  * into internal subsystem or SDK file paths.
  */
 
+import './core/sdk/register-sdk-ports';
+
 export {
   TemplateGalleryModal,
   type TemplateGalleryModalProps,

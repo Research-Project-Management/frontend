@@ -9,7 +9,7 @@
 
 import React, { useEffect, useRef, useMemo, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { type StateEffect } from '@codemirror/state';
+import { type Extension, type StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { forceLinting } from '@codemirror/lint';
 import type * as Y from 'yjs';
@@ -206,22 +206,21 @@ export function CodeMirrorView({
     }
   }, []);
 
-  const viewUpdateListener = useMemo(
-    () =>
-      createCodeMirrorUpdateListener({
-        adapterRef,
-        currentFileIdRef,
-        yTextRef,
-        isRealtimeConnectedRef,
-        onChangeRef,
-        onCursorChangeRef,
-        pendingContentSyncRef,
-      }),
-    [],
-  );
+  const viewUpdateListenerRef = useRef<Extension | null>(null);
 
   const createStateForDocument = useCallback(
     (docFileId: string, docFilePath: string, docValue: string) => {
+      if (!viewUpdateListenerRef.current) {
+        viewUpdateListenerRef.current = createCodeMirrorUpdateListener({
+          adapterRef,
+          currentFileIdRef,
+          yTextRef,
+          isRealtimeConnectedRef,
+          onChangeRef,
+          onCursorChangeRef,
+          pendingContentSyncRef,
+        });
+      }
       const initialText = resolveInitialEditorDocumentText(docFileId, docValue, yText);
       return buildEditorState({
         fileId: docFileId,
@@ -249,7 +248,7 @@ export function CodeMirrorView({
         collabAdapter,
         yText: yText ?? null,
         awareness,
-        viewUpdateListener,
+        viewUpdateListener: viewUpdateListenerRef.current,
         warmSnapshot: warmEditorStatePool.get(docFileId),
       });
     },
@@ -276,7 +275,6 @@ export function CodeMirrorView({
       linterEnabled,
       collabAdapter,
       awareness,
-      viewUpdateListener,
     ],
   );
 
@@ -331,29 +329,60 @@ export function CodeMirrorView({
   } | null>(null);
   const boundYTextRef = useRef<Y.Text | null>(yText ?? null);
 
+  const latestLifecycleRef = useRef({
+    fileId,
+    filePath,
+    value,
+    yText,
+    currentRuntimeConfig,
+    reviewMode,
+    trackChangesViewMode,
+    createStateForDocument,
+    syncErrorLens,
+    flushPendingContentSync,
+    cancelPendingContentSync,
+  });
+
+  React.useLayoutEffect(() => {
+    latestLifecycleRef.current = {
+      fileId,
+      filePath,
+      value,
+      yText,
+      currentRuntimeConfig,
+      reviewMode,
+      trackChangesViewMode,
+      createStateForDocument,
+      syncErrorLens,
+      flushPendingContentSync,
+      cancelPendingContentSync,
+    };
+  });
+
   // ── Persistent Editor View Mount Lifecycle (Runs ONCE per container) ───────
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) return undefined;
+    const init = latestLifecycleRef.current;
 
-    currentFileIdRef.current = fileId;
-    currentFilePathRef.current = filePath;
-    boundYTextRef.current = yText ?? null;
+    currentFileIdRef.current = init.fileId;
+    currentFilePathRef.current = init.filePath;
+    boundYTextRef.current = init.yText ?? null;
 
-    const state = createStateForDocument(fileId, filePath, value);
+    const state = init.createStateForDocument(init.fileId, init.filePath, init.value);
     const view = new EditorView({ state, parent: containerRef.current });
 
     viewRef.current = view;
     prevConfigRef.current = {
-      runtime: currentRuntimeConfig,
-      reviewMode: Boolean(reviewMode),
-      trackChangesViewMode,
+      runtime: init.currentRuntimeConfig,
+      reviewMode: init.reviewMode,
+      trackChangesViewMode: init.trackChangesViewMode,
     };
     setActiveEditorView(view);
-    reviewCoordinator.bindEditorView(view, fileId);
+    reviewCoordinator.bindEditorView(view, init.fileId);
 
     const engineAdapter = new CodeMirrorEngineAdapter(view);
     adapterRef.current = engineAdapter;
-    registerEditorEngine(fileId, engineAdapter);
+    registerEditorEngine(init.fileId, engineAdapter);
     if (isActiveRef.current) {
       setActiveEditorEngine(engineAdapter);
     }
@@ -364,9 +393,9 @@ export function CodeMirrorView({
     view.dom.addEventListener('focus', handleFocus, true);
     view.dom.addEventListener('mousedown', handleFocus, true);
 
-    restoreViewState(view, fileId, state.doc.length);
+    restoreViewState(view, init.fileId, state.doc.length);
     const initialPendingDiff = aiCoordinator.consumePendingDiffForFile(
-      fileId,
+      init.fileId,
       state.doc.toString(),
     );
     if (initialPendingDiff) {
@@ -375,9 +404,9 @@ export function CodeMirrorView({
       const to = Math.max(from, Math.min(initialPendingDiff.to, docLen));
       view.dispatch({ effects: [proposeDiffEffect.of({ ...initialPendingDiff, from, to })] });
     }
-    syncErrorLens(view, filePath);
+    init.syncErrorLens(view, init.filePath);
     if (isActiveRef.current) {
-      navigationCoordinator.registerEditorView(fileId, filePath);
+      navigationCoordinator.registerEditorView(init.fileId, init.filePath);
     }
 
     const teardownBus = attachCodeMirrorBusListeners({
@@ -389,15 +418,14 @@ export function CodeMirrorView({
       currentFilePathRef,
       isSecondaryRef,
       yTextRef,
-      syncErrorLens,
+      syncErrorLens: init.syncErrorLens,
       setActiveEditorView,
       handleFocus,
     });
     return () => {
-      cancelPendingContentSync();
+      latestLifecycleRef.current.cancelPendingContentSync();
       teardownBus();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Zero-Remount Document Swapping via view.setState ──────────────────────
@@ -421,14 +449,15 @@ export function CodeMirrorView({
       return;
     }
 
-    flushPendingContentSync();
+    const latest = latestLifecycleRef.current;
+    latest.flushPendingContentSync();
     flushViewState(view, prevFileId);
     reviewCoordinator.unbindEditorView(view, prevFileId);
     if (adapterRef.current) {
       unregisterEditorEngine(prevFileId, adapterRef.current);
     }
 
-    const nextState = createStateForDocument(fileId, filePath, value);
+    const nextState = latest.createStateForDocument(fileId, filePath, latest.value);
     view.setState(nextState);
 
     const nextPendingDiff = aiCoordinator.consumePendingDiffForFile(
@@ -443,11 +472,11 @@ export function CodeMirrorView({
     } else {
       view.dispatch({ effects: clearDiffEffect.of() });
     }
-    boundYTextRef.current = yText ?? null;
+    boundYTextRef.current = latest.yText ?? null;
     prevConfigRef.current = {
-      runtime: currentRuntimeConfig,
-      reviewMode: Boolean(reviewMode),
-      trackChangesViewMode,
+      runtime: latest.currentRuntimeConfig,
+      reviewMode: latest.reviewMode,
+      trackChangesViewMode: latest.trackChangesViewMode,
     };
 
     currentFileIdRef.current = fileId;
@@ -455,7 +484,7 @@ export function CodeMirrorView({
 
     restoreViewState(view, fileId, nextState.doc.length);
     reviewCoordinator.bindEditorView(view, fileId);
-    syncErrorLens(view, filePath);
+    latest.syncErrorLens(view, filePath);
     forceLinting(view);
 
     if (adapterRef.current) {
@@ -466,7 +495,6 @@ export function CodeMirrorView({
         navigationCoordinator.registerEditorView(fileId, filePath);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fileId, filePath]);
 
   useEffect(() => {
@@ -499,8 +527,8 @@ export function CodeMirrorView({
     if (prev.trackChangesViewMode !== trackChangesViewMode) {
       additionalEffects.push(setViewModeEffect.of(trackChangesViewMode));
     }
-    if (prev.reviewMode !== Boolean(reviewMode)) {
-      additionalEffects.push(setReviewModeEffect.of(Boolean(reviewMode)));
+    if (prev.reviewMode !== reviewMode) {
+      additionalEffects.push(setReviewModeEffect.of(reviewMode));
     }
     if (prev.runtime.visualMode !== currentRuntimeConfig.visualMode) {
       additionalEffects.push(
@@ -516,7 +544,7 @@ export function CodeMirrorView({
 
     prevConfigRef.current = {
       runtime: currentRuntimeConfig,
-      reviewMode: Boolean(reviewMode),
+      reviewMode,
       trackChangesViewMode,
     };
 
@@ -541,9 +569,12 @@ export function CodeMirrorView({
   }, [yText, awareness, collabAdapter, fileId, projectId]);
 
   useEffect(() => {
-    if (!activeEditorView || !fileId) return;
+    if (!activeEditorView || !fileId) return undefined;
     const provider = getActiveYjsProvider(fileId, projectId);
-    if (!provider) return;
+    if (!provider) return undefined;
+    if ((yText && provider.yText !== yText) || (awareness && provider.awareness !== awareness)) {
+      return undefined;
+    }
     const resolver = createEditorViewCoordinateResolver(activeEditorView);
     provider.setCoordinateResolver(resolver);
     return () => {

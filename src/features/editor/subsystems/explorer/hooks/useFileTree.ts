@@ -90,11 +90,11 @@ export function useFileTree({
 
   // Re-hydrate when project/page scope changes, and debounce-persist when expandedFolders changes
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
     if (prevStorageKeyRef.current !== storageKey) {
       prevStorageKeyRef.current = storageKey;
       setExpandedFolders(loadExpandedFolders(storageKey));
-      return;
+      return undefined;
     }
     const timer = window.setTimeout(() => {
       try {
@@ -109,21 +109,23 @@ export function useFileTree({
   // Keep expanded folder paths in sync when a folder is renamed or moved (locally or via remote Socket.IO)
   useEffect(() => {
     return editorCommandBus.subscribe('filetree:updated', (cmd) => {
-      const payload = cmd.payload as
-        | {
-            action?: string;
-            oldName?: string;
-            newName?: string;
-            node?: { id?: string; docId?: string | null; path?: string; name?: string };
-          }
-        | undefined;
-      if (payload?.action !== 'rename' && payload?.action !== 'move') return;
+      const payload = cmd.payload;
+      if (!payload || typeof payload !== 'object') return;
+      const action = 'action' in payload && typeof payload.action === 'string' ? payload.action : undefined;
+      if (action !== 'rename' && action !== 'move') return;
 
-      let rawOld = payload.oldName || '';
-      const rawNew = payload.newName || payload.node?.path || payload.node?.name || '';
-      if (!rawOld && payload.node?.id) {
+      const oldName = 'oldName' in payload && typeof payload.oldName === 'string' ? payload.oldName : '';
+      const newName = 'newName' in payload && typeof payload.newName === 'string' ? payload.newName : '';
+      const rawNode = 'node' in payload && payload.node && typeof payload.node === 'object' ? payload.node : null;
+      const nodePath = rawNode && 'path' in rawNode && typeof rawNode.path === 'string' ? rawNode.path : '';
+      const nodeName = rawNode && 'name' in rawNode && typeof rawNode.name === 'string' ? rawNode.name : '';
+      const nodeId = rawNode && 'id' in rawNode && typeof rawNode.id === 'string' ? rawNode.id : '';
+
+      let rawOld = oldName;
+      const rawNew = newName || nodePath || nodeName;
+      if (!rawOld && nodeId) {
         const matched = projectFiles?.find(
-          (pf) => pf.id === payload.node?.id || pf.docId === payload.node?.id,
+          (pf) => pf.id === nodeId || pf.docId === nodeId,
         );
         rawOld = matched?.path || matched?.filename || '';
       }

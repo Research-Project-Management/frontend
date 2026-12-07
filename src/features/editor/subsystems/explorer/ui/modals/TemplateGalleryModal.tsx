@@ -35,10 +35,7 @@ import { Button } from '@/shared/components/ui/button';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
-import {
-  useTemplateGallery,
-  type GalleryCategoryFilter,
-} from '../../hooks/useTemplateGallery';
+import { useTemplateGallery } from '../../hooks/useTemplateGallery';
 
 export interface TemplateGalleryModalProps {
   open?: boolean;
@@ -117,7 +114,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                 key={cat.id}
                 type="button"
                 onClick={() => {
-                  g.setCategory(cat.id as GalleryCategoryFilter);
+                  g.setCategory(cat.id);
                   g.setSelectedId(null);
                   setShowCodePreview(false);
                 }}
@@ -148,7 +145,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   key={cat.id}
                   type="button"
                   onClick={() => {
-                    g.setCategory(cat.id as GalleryCategoryFilter);
+                    g.setCategory(cat.id);
                     g.setSelectedId(null);
                     setShowCodePreview(false);
                   }}

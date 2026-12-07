@@ -101,7 +101,7 @@ export function BibEntryCardForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="shadow-overlay">
-            {!BIB_ENTRY_TYPES.includes(entry.type as (typeof BIB_ENTRY_TYPES)[number]) && (
+            {!BIB_ENTRY_TYPES.some((t) => t === entry.type) && (
               <SelectItem value={entry.type} className="text-12">
                 {entry.type}
               </SelectItem>

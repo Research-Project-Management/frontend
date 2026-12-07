@@ -59,14 +59,15 @@ export type DetachedPreviewInboundMessage =
     };
 
 function parseDetachedPreviewInboundMessage(raw: unknown): DetachedPreviewInboundMessage | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const rec = raw as Record<string, unknown>;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rec: Record<string, unknown> = { ...raw };
   const type = rec.type;
   if (typeof type !== 'string') return null;
   const targetId = typeof rec.targetId === 'string' ? rec.targetId : undefined;
-  const payload = rec.payload && typeof rec.payload === 'object'
-    ? (rec.payload as Record<string, unknown>)
-    : undefined;
+  const payload: Record<string, unknown> | undefined =
+    rec.payload && typeof rec.payload === 'object' && !Array.isArray(rec.payload)
+      ? { ...rec.payload }
+      : undefined;
 
   switch (type) {
     case 'synctex:jump-to-code':
@@ -165,8 +166,8 @@ export class DetachedPreviewBridge {
     if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return false;
     return (
       window.location.pathname.includes('/preview') ||
-      Boolean(useWorkspaceStore.getState().isPdfDetached) ||
-      Boolean(useCompileStore.getState().isViewerPoppedOut)
+      useWorkspaceStore.getState().isPdfDetached ||
+      useCompileStore.getState().isViewerPoppedOut
     );
   }
 
@@ -483,8 +484,12 @@ export function connectDetachedPreviewWindow(
   let channel: BroadcastChannel | null = null;
   try {
     channel = new BroadcastChannel(channelName);
-    channel.onmessage = (event) => {
-      const msgTarget = (event.data as { targetId?: unknown } | undefined)?.targetId;
+    channel.onmessage = (event: MessageEvent<unknown>) => {
+      const dataRec: Record<string, unknown> | null =
+        event.data && typeof event.data === 'object' && !Array.isArray(event.data)
+          ? { ...event.data }
+          : null;
+      const msgTarget = dataRec?.targetId;
       if (
         typeof msgTarget === 'string' &&
         msgTarget.length > 0 &&
@@ -493,33 +498,37 @@ export function connectDetachedPreviewWindow(
       ) {
         return;
       }
-      const { type, payload } = event.data || {};
+      const type = dataRec?.type;
+      const payload: Record<string, unknown> | null =
+        dataRec?.payload && typeof dataRec.payload === 'object' && !Array.isArray(dataRec.payload)
+          ? { ...dataRec.payload }
+          : null;
       if (type === 'preview:attached') {
         handlers.onAttachRequested?.();
-      } else if (type === 'synctex:forward' && payload?.line) {
+      } else if (type === 'synctex:forward' && typeof payload?.line === 'number') {
         editorCommandBus.dispatch({
           type: 'synctex:forward',
           line: payload.line,
-          column: payload.column,
-          filePath: payload.filePath,
-          fileId: payload.fileId,
+          column: typeof payload.column === 'number' ? payload.column : undefined,
+          filePath: typeof payload.filePath === 'string' ? payload.filePath : undefined,
+          fileId: typeof payload.fileId === 'string' ? payload.fileId : undefined,
         });
-      } else if (type === 'viewer:jump-to-line' && payload?.line) {
+      } else if (type === 'viewer:jump-to-line' && typeof payload?.line === 'number') {
         editorCommandBus.dispatch({
           type: 'viewer:jump-to-line',
           line: payload.line,
         });
-      } else if (type === 'viewer:goto-page' && payload?.page) {
+      } else if (type === 'viewer:goto-page' && typeof payload?.page === 'number') {
         editorCommandBus.dispatch({
           type: 'viewer:goto-page',
           page: payload.page,
         });
-      } else if (type === 'sync:editor-scrolled' && payload?.line) {
+      } else if (type === 'sync:editor-scrolled' && typeof payload?.line === 'number') {
         editorCommandBus.dispatch({
           type: 'sync:editor-scrolled',
           line: payload.line,
-          totalLines: payload.totalLines,
-          fraction: payload.fraction,
+          totalLines: typeof payload.totalLines === 'number' ? payload.totalLines : undefined,
+          fraction: typeof payload.fraction === 'number' ? payload.fraction : undefined,
         });
       } else if ((type === 'compiler:sync-state' || type === 'compiler:result') && payload) {
         handlers.onCompilerStateSync(payload);
@@ -542,7 +551,7 @@ export function connectDetachedPreviewWindow(
   const notifyClosed = () => {
     try {
       channel?.postMessage({ type: 'preview:window-closed', ...(targetId ? { targetId } : {}) });
-    } catch {
+    } catch (_err) {
       // Channel may already be closed
     }
   };
@@ -554,7 +563,7 @@ export function connectDetachedPreviewWindow(
     notifyClosed();
     try {
       channel?.close();
-    } catch {
+    } catch (_err) {
       // Ignore close errors
     }
   };

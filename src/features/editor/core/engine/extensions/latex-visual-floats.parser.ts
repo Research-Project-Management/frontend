@@ -178,7 +178,7 @@ export function findFloatBlocks(doc: Text): readonly FloatBlockMatch[] {
       const beginMatch = BEGIN_FLOAT_RE.exec(text);
       if (!beginMatch) continue;
 
-      const envName = beginMatch[1]!;
+      const envName = beginMatch[1];
       const restOfLine = stripLineComment(beginMatch[2] ?? '');
       const baseKind = envName.startsWith('figure')
         ? 'figure'

@@ -66,10 +66,7 @@ export function useSettingsModal() {
   useEffect(() => {
     const unsub = editorCommandBus.subscribe('dialog:open', (cmd) => {
       if (cmd.dialog === 'project-settings') {
-        const target =
-          (cmd.payload?.view as SettingsView | 'menu') ||
-          (cmd.payload?.initialTab as SettingsView | 'menu') ||
-          'compiler';
+        const target = cmd.payload?.view || cmd.payload?.initialTab || 'compiler';
         if (
           target === 'github' ||
           target === 'dictionary' ||

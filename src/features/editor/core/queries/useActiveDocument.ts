@@ -22,7 +22,9 @@ import {
 } from '@/features/editor/core';
 import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coordinator/workspace-file-index';
 import { editorBootstrapQuery, pageQuery, filesQuery } from './document.queries';
+import { resolveAnchoredBootstrapFileId } from './bootstrap.queries';
 import { extractProjectId, type Page, type PageFile } from '@/features/editor/domain/types/core.types';
+import { getErrorStatus } from '@/features/editor/domain/utils/type-guards';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
@@ -94,14 +96,7 @@ export function useActiveDocument() {
   const hasBootstrapClient =
     typeof pagesService.bootstrap?.getEditorBootstrap === 'function';
 
-  const initialBootstrapRef = useRef<{ targetId: string; fileId: string | null }>({
-    targetId: bootstrapTargetId,
-    fileId,
-  });
-  if (initialBootstrapRef.current.targetId !== bootstrapTargetId) {
-    initialBootstrapRef.current = { targetId: bootstrapTargetId, fileId };
-  }
-  const bootstrapFileId = initialBootstrapRef.current.fileId;
+  const bootstrapFileId = resolveAnchoredBootstrapFileId(bootstrapTargetId, fileId);
 
   const bootstrapQuery = useQuery({
     ...editorBootstrapQuery(queryClient, bootstrapTargetId, {
@@ -183,12 +178,17 @@ export function useActiveDocument() {
     if (!bootstrapData) return null;
     const ws = bootstrapData.workspace;
     const resolvedRootProjectId = ws.spaceType === 'project' ? ws.spaceId : '';
+    const rawStatus = bootstrapData.activeDoc.page.status;
+    const safeStatus: Page['status'] =
+      rawStatus === 'draft' || rawStatus === 'published' || rawStatus === 'archived'
+        ? rawStatus
+        : 'published';
     if (bootstrapData.activeDoc.id === ws.rootDocId) {
       return {
         ...bootstrapData.activeDoc.page,
         id: ws.rootDocId,
         title: ws.mainFilePath || bootstrapData.activeDoc.page.title,
-        status: (bootstrapData.activeDoc.page.status as Page['status']) || 'published',
+        status: safeStatus,
         projectId: resolvedRootProjectId,
         mainFile: { id: ws.rootDocId, title: ws.mainFilePath || 'main.tex' },
         mainFileId: ws.rootDocId,
@@ -225,8 +225,9 @@ export function useActiveDocument() {
   const mainId =
     typeof parentPage?.mainFile === 'string'
       ? parentPage.mainFile
-      : (parentPage?.mainFile as Page | undefined)?.id ||
-        (parentPage as { mainFileId?: string })?.mainFileId;
+      : (typeof parentPage?.mainFile === 'object' && parentPage.mainFile !== null
+          ? parentPage.mainFile.id
+          : undefined) || parentPage?.mainFileId;
 
   const isResolvedMain =
     isMainFile ||
@@ -247,7 +248,7 @@ export function useActiveDocument() {
     activeFileId &&
       parentPage &&
       activeFileQuery.isError &&
-      ((activeFileQuery.error as { status?: number } | null)?.status === 404 ||
+      (getErrorStatus(activeFileQuery.error) === 404 ||
         !lruDocumentCache.getModel(activeFileId)),
   );
 
@@ -260,7 +261,7 @@ export function useActiveDocument() {
     ) {
       const staleId = activeFileId || fileId;
       if (staleId && isChildNotFound) {
-        if ((activeFileQuery.error as { status?: number } | null)?.status === 404) {
+        if (getErrorStatus(activeFileQuery.error) === 404) {
           sessionCoordinator.markDocDeleted(staleId);
         }
         const ws = useWorkspaceStore.getState();
@@ -273,7 +274,6 @@ export function useActiveDocument() {
   }, [
     bootstrapData?.activeDoc.fallbackToRoot,
     fileId,
-    isRawFileTombstoned,
     isChildNotFound,
     activeFileId,
     activeFileQuery.error,
@@ -414,7 +414,6 @@ export function useActiveDocument() {
     parentPage,
     mainId,
     setHierarchy,
-    setRootPageId,
     setMainDocument,
   ]);
 
@@ -488,7 +487,6 @@ export function useActiveDocument() {
   }, [
     effectiveIsMain,
     isChildNotFound,
-    resolvedFileId,
     pageId,
     projectId,
     parentPage,

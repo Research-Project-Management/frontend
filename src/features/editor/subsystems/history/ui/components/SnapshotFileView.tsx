@@ -1,10 +1,11 @@
 import React, { useMemo, useRef } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { FileText, Loader2, RotateCcw } from 'lucide-react';
+import { useElementVirtualizer } from '@/features/editor/core';
+import { Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState, type PlaneErrorStateProps } from '@/shared/components/ui/PlaneErrorState';
+import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import type { ProjectSnapshotDetail } from '@/features/editor/domain/types/history.types';
 
 const HISTORY_VIRTUAL_LINE_THRESHOLD = 80;
@@ -73,7 +74,7 @@ export function SnapshotFileView({
     Boolean(activeFile && fileEntry) &&
     lines.length >= HISTORY_VIRTUAL_LINE_THRESHOLD;
 
-  const rowVirtualizer = useVirtualizer({
+  const rowVirtualizer = useElementVirtualizer({
     count: lines.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 24,
@@ -114,7 +115,7 @@ export function SnapshotFileView({
               ? `Could not load snapshot from ${versionLabel}.`
               : 'Could not load snapshot.'
           }
-          error={error as PlaneErrorStateProps['error']}
+          error={toErrorProp(error)}
           action={
             onRetry ? (
               <Button size="sm" variant="outline" onClick={onRetry} className="h-8 text-xs cursor-pointer">

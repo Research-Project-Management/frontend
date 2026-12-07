@@ -466,7 +466,7 @@ const parsedDiagnosticsCache = new WeakMap<readonly CompilerDiagnostic[], Parsed
 function getCachedParsedDiagnostics(diagnostics: readonly CompilerDiagnostic[]): ParsedLog {
   const cached = parsedDiagnosticsCache.get(diagnostics);
   if (cached) return cached;
-  const parsed = diagnosticsToParsedLog(diagnostics as CompilerDiagnostic[]);
+  const parsed = diagnosticsToParsedLog([...diagnostics]);
   parsedDiagnosticsCache.set(diagnostics, parsed);
   return parsed;
 }

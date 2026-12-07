@@ -24,6 +24,18 @@ import {
   type KeybindingMode,
   type EditorTheme,
 } from '@/features/editor/core';
+
+function isEditorTheme(val: string): val is EditorTheme {
+  return (
+    val === 'auto' || val === 'latex-light' || val === 'latex-dark' ||
+    val === 'monokai' || val === 'dracula' || val === 'solarized-light' ||
+    val === 'solarized-dark' || val === 'github-light' || val === 'github-dark'
+  );
+}
+
+function isKeybindingMode(val: string): val is KeybindingMode {
+  return val === 'standard' || val === 'vim' || val === 'emacs';
+}
 import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import {
@@ -67,11 +79,11 @@ export function CompilerEditorSection({
 
   const handleEngineChange = (val: string) => {
     if (isCompilerReadOnly) return;
+    if (val !== 'pdflatex' && val !== 'xelatex' && val !== 'lualatex') return;
     const prevEngine = engine;
-    const nextEngine = val as CompilerEngine;
-    setEngine(nextEngine);
-    setPageBuildConfig({ compiler: nextEngine });
-    persistMetadata({ compiler: nextEngine }, prevEngine);
+    setEngine(val);
+    setPageBuildConfig({ compiler: val });
+    persistMetadata({ compiler: val }, prevEngine);
   };
   const autoCloseBrackets = useSettingsStore((s) => s.autoCloseBrackets);
   const setAutoCloseBrackets = useSettingsStore((s) => s.setAutoCloseBrackets);
@@ -161,7 +173,9 @@ export function CompilerEditorSection({
           <SettingRow title="Editor theme">
             <Select
               value={editorTheme}
-              onValueChange={(val) => setEditorTheme(val as EditorTheme)}
+              onValueChange={(val) => {
+                if (isEditorTheme(val)) setEditorTheme(val);
+              }}
             >
               <SelectTrigger
                 aria-label="Editor theme"
@@ -271,7 +285,9 @@ export function CompilerEditorSection({
           <SettingRow title="Keybindings">
             <Select
               value={keybinding}
-              onValueChange={(val) => setKeybinding(val as KeybindingMode)}
+              onValueChange={(val) => {
+                if (isKeybindingMode(val)) setKeybinding(val);
+              }}
             >
               <SelectTrigger
                 aria-label="Editor keybinding"
@@ -320,7 +336,9 @@ export function CompilerEditorSection({
           <SettingRow title="PDF viewer">
             <Select
               value={pdfViewer}
-              onValueChange={(val) => setPdfViewer(val as 'overleaf' | 'browser')}
+              onValueChange={(val) => {
+                if (val === 'overleaf' || val === 'browser') setPdfViewer(val);
+              }}
             >
               <SelectTrigger
                 aria-label="PDF viewer"

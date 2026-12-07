@@ -7,7 +7,7 @@
  * and workspace `.bib` files into `latexSymbolsIndex`.
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import type { Item } from '@/features/library/types/core.types';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
@@ -64,8 +64,16 @@ export function useEditorCitations({
     }
   }, [libraryItems]);
 
+  const lastIndexedScopeRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      lastIndexedScopeRef.current = null;
+      return;
+    }
+    const scopeKey = `${targetSpaceId}:${activePageId}`;
+    if (lastIndexedScopeRef.current === scopeKey) return;
+    lastIndexedScopeRef.current = scopeKey;
     const seenIds = new Set<string>();
     const wsFiles = workspaceCoordinator.getProjectFiles() || [];
     for (const wf of wsFiles) {

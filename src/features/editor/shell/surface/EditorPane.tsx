@@ -42,6 +42,7 @@ const BibVisualEditor = dynamic(
 
 import { EditorToolbar } from './EditorToolbar';
 import { EditorContextMenu } from './EditorContextMenu';
+import { ManuscriptExperimentDriftBanner } from './ManuscriptExperimentDriftBanner';
 import {
   useSettingsStore,
   sessionCoordinator,
@@ -206,26 +207,38 @@ export function EditorPane({
   const editorMode = useSettingsStore((s) => s.editorMode);
   const isBibFile = Boolean(fileId && !isAsset && fileName.toLowerCase().endsWith('.bib'));
   const isBibVisualMode = isBibFile && editorMode === 'visual';
-  const [bibVisualValue, setBibVisualValue] = React.useState<string>(() => rawContent);
+  const [bibVisualEdit, setBibVisualEdit] = React.useState<{
+    fileId: string | undefined;
+    baseContent: string;
+    value: string;
+  } | null>(null);
 
-  React.useEffect(() => {
-    if (!isBibVisualMode || !fileId) return;
-    const live = getEditorEngineForFile(fileId)?.getContent();
-    setBibVisualValue(live !== undefined && live !== '' ? live : rawContent);
-  }, [isBibVisualMode, fileId, rawContent]);
+  const bibVisualValue =
+    bibVisualEdit &&
+    bibVisualEdit.fileId === fileId &&
+    bibVisualEdit.baseContent === rawContent
+      ? bibVisualEdit.value
+      : isBibVisualMode && fileId
+        ? (getEditorEngineForFile(fileId)?.getContent() || rawContent)
+        : rawContent;
 
-  const handleBibVisualChange = React.useCallback(
-    (nextBibtex: string) => {
-      if (effectiveReadOnly) return;
-      setBibVisualValue(nextBibtex);
-      if (fileId) {
-        getEditorEngineForFile(fileId)?.setContent(nextBibtex);
-      }
-    },
-    [effectiveReadOnly, fileId],
-  );
+  const handleBibVisualChange = (nextBibtex: string) => {
+    if (effectiveReadOnly) return;
+    setBibVisualEdit({ fileId, baseContent: rawContent, value: nextBibtex });
+    if (fileId) {
+      getEditorEngineForFile(fileId)?.setContent(nextBibtex);
+    }
+  };
 
   const { icon: ActiveFileIcon } = getFileIcon(fileName, { monochrome: true });
+  const tabAvailableFiles = React.useMemo(
+    () =>
+      availableFiles?.map((f) => ({
+        id: f.id,
+        title: f.title || f.filename || f.name || f.id,
+      })),
+    [availableFiles],
+  );
 
   return (
     <div
@@ -323,7 +336,7 @@ export function EditorPane({
         <Tabs
           rootPageId={rootPageId || projectId}
           activeFileId={fileId}
-          availableFiles={availableFiles as { id: string; title: string }[] | undefined}
+          availableFiles={tabAvailableFiles}
         />
       ) : !showEditorTabs && fileId ? (
         <div className="flex items-center h-8 bg-surface border-b border-border px-3 shrink-0 gap-2">
@@ -355,6 +368,13 @@ export function EditorPane({
         ) : fileId ? (
           <div onMouseDown={handleSyncFocus} className="flex-1 min-h-0 min-w-0 w-full flex flex-col bg-canvas overflow-hidden">
             <EditorToolbar readOnly={effectiveReadOnly} />
+            <ManuscriptExperimentDriftBanner
+              rootPageId={rootPageId}
+              projectId={projectId}
+              filePath={filePath}
+              rawContent={rawContent}
+              readOnly={effectiveReadOnly}
+            />
             {isBibVisualMode && (
               <BibVisualEditor
                 value={bibVisualValue}

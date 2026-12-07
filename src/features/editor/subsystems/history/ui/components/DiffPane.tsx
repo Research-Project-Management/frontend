@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react';
 import {
-  FileText,
   RotateCcw,
   Loader2,
 } from 'lucide-react';
@@ -10,7 +9,8 @@ import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState, type PlaneErrorStateProps } from '@/shared/components/ui/PlaneErrorState';
+import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import { cn } from '@/shared/lib/utils';
 import type { ProjectDiffResponse } from '@/features/editor/domain/types/history.types';
 import { UnifiedDiffView } from './UnifiedDiffView';
@@ -103,7 +103,7 @@ export function DiffPane({
         <PlaneErrorState
           title="Failed to load diff"
           description="Could not compute differences between the selected versions."
-          error={error as PlaneErrorStateProps['error']}
+          error={toErrorProp(error)}
           action={
             onRetry ? (
               <Button size="sm" variant="outline" onClick={onRetry} className="h-8 text-xs cursor-pointer">

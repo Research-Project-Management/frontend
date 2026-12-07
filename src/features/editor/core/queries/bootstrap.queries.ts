@@ -19,7 +19,6 @@ import { usePageStore } from '@/features/editor/core/store/editor.store';
 import {
   useSettingsStore,
   normalizeSpellCheckLanguage,
-  type CompilerEngine,
 } from '@/features/editor/core/store/settings.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { useCompileStore } from '../store/compile.store';
@@ -35,6 +34,20 @@ import {
 } from './query-keys';
 
 const inFlightEditorBootstraps = new Map<string, Promise<EditorBootstrapResponseDto | null>>();
+let anchoredBootstrapTarget: { targetId: string; fileId: string | null } = {
+  targetId: '',
+  fileId: null,
+};
+
+export function resolveAnchoredBootstrapFileId(
+  targetId: string,
+  currentFileId: string | null,
+): string | null {
+  if (anchoredBootstrapTarget.targetId !== targetId) {
+    anchoredBootstrapTarget = { targetId, fileId: currentFileId };
+  }
+  return anchoredBootstrapTarget.fileId;
+}
 
 export function registerEditorBootstrapPromise(
   keys: Array<string | null | undefined>,
@@ -74,7 +87,10 @@ export function normalizeBootstrapActivePage(data: EditorBootstrapResponseDto): 
     title: raw.title || data.workspace.mainFilePath || 'main.tex',
     path: raw.path,
     content: raw.content ?? (Array.isArray(data.activeDoc.lines) ? data.activeDoc.lines.join('\n') : ''),
-    status: (raw.status as Page['status']) || 'published',
+    status:
+      raw.status === 'draft' || raw.status === 'published' || raw.status === 'archived'
+        ? raw.status
+        : 'published',
     projectId: resolvedProjectId,
     mainFile: { id: data.workspace.rootDocId, title: data.workspace.mainFilePath },
     mainFileId: data.workspace.rootDocId,
@@ -110,13 +126,12 @@ export function hydrateEditorBootstrap(
       const ramModel = lruDocumentCache.getModel(docId);
       if (!ramModel || ramModel.isDirty) continue;
       const hashChanged = Boolean(node.hash && ramModel.hash && node.hash !== ramModel.hash);
-      const revNewer = Boolean(
+      const revNewer =
         typeof node.rev === 'number' &&
         typeof ramModel.serverRev === 'number' &&
-        node.rev > ramModel.serverRev,
-      );
+        node.rev > ramModel.serverRev;
       if (hashChanged || revNewer) {
-        queryClient.invalidateQueries({ queryKey: pageKeys.detail(docId) });
+        void queryClient.invalidateQueries({ queryKey: pageKeys.detail(docId) });
       }
     }
   }
@@ -218,7 +233,7 @@ export function hydrateEditorBootstrap(
     const settingsStore = useSettingsStore.getState();
     const validEngines = new Set(['pdflatex', 'xelatex', 'lualatex', 'latex']);
     if (pageCompiler && validEngines.has(pageCompiler)) {
-      settingsStore.setEngine(pageCompiler as CompilerEngine);
+      settingsStore.setEngine(pageCompiler);
     }
     if (typeof pageTexlive === 'string' && pageTexlive.trim()) {
       settingsStore.setTexLiveVersion(pageTexlive.trim());
@@ -314,8 +329,8 @@ export const editorBootstrapQuery = (
           return null;
         } catch (err: unknown) {
           const status =
-            err && typeof err === 'object' && 'status' in err
-              ? (err as { status?: number }).status
+            err && typeof err === 'object' && 'status' in err && typeof err.status === 'number'
+              ? err.status
               : undefined;
           // Only fall back to legacy multi-query hydration when bootstrap endpoint is
           // explicitly unavailable (404/501) or aborted; surface 401/403/500 errors.

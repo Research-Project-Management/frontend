@@ -117,11 +117,8 @@ export function WordCountModal({
   // Update scope when selection appears while dialog opens
   useEffect(() => {
     if (open) {
-      if (hasSelection) {
-        setScope('selection');
-      } else {
-        setScope('document');
-      }
+      const nextScope: WordCountScope = hasSelection ? 'selection' : 'document';
+      queueMicrotask(() => setScope(nextScope));
     }
   }, [open, hasSelection]);
 
@@ -169,7 +166,7 @@ export function WordCountModal({
   // Sync if %TC:incbib appears in document
   useEffect(() => {
     if (/%TC:incbib\b/i.test(content)) {
-      setIncludeBib(true);
+      queueMicrotask(() => setIncludeBib(true));
     }
   }, [content]);
 
@@ -187,15 +184,19 @@ export function WordCountModal({
   const executeWordCount = useCallback(
     (forceRefresh = false) => {
       if (!open) {
-        setServerStats(null);
-        setLoading(false);
-        return;
+        queueMicrotask(() => {
+          setServerStats(null);
+          setLoading(false);
+        });
+        return undefined;
       }
 
       if (scope !== 'project' && (!activeContent || !activeContent.trim())) {
-        setServerStats(null);
-        setLoading(false);
-        return;
+        queueMicrotask(() => {
+          setServerStats(null);
+          setLoading(false);
+        });
+        return undefined;
       }
 
       const sourceParam = scope === 'project' ? '' : activeContent;
@@ -220,14 +221,18 @@ export function WordCountModal({
       if (!forceRefresh) {
         const cached = wordCountResultCache.get(cacheKey);
         if (cached) {
-          setServerStats(cached);
-          setLoading(false);
-          return;
+          queueMicrotask(() => {
+            setServerStats(cached);
+            setLoading(false);
+          });
+          return undefined;
         }
       }
 
       let active = true;
-      setLoading(true);
+      queueMicrotask(() => {
+        if (active) setLoading(true);
+      });
 
       let reqPromise = !forceRefresh ? wordCountInFlightCache.get(cacheKey) : undefined;
       if (!reqPromise) {
@@ -411,7 +416,9 @@ export function WordCountModal({
         <div className="px-6 pt-2 pb-2 shrink-0 bg-background">
           <Tabs
             value={scope}
-            onValueChange={(val) => setScope(val as WordCountScope)}
+            onValueChange={(val) => {
+              if (val === 'document' || val === 'project' || val === 'selection') setScope(val);
+            }}
             className="w-full"
           >
             <TabsList className="grid grid-cols-3 h-8 p-0.5 bg-muted/60 border border-border/50 rounded-md">

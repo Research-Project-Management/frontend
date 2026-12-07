@@ -32,7 +32,7 @@ import { EditorArea } from '@/features/editor/shell/surface/EditorArea';
 
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import { usePageStore } from '../core/store/editor.store';
-import { useSettingsStore } from '../core/store/settings.store';
+import { useSettingsStore, type SettingsTab } from '../core/store/settings.store';
 import { useWorkspaceStore, type ActivityBarTab } from '../core/store/workspace.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useActiveDocument } from '@/features/editor/core/queries/useActiveDocument';
@@ -217,7 +217,11 @@ export function WorkbenchLayout() {
       } else if (cmd.dialog === 'github-sync') {
         useSettingsStore.getState().openSettingsModal('github');
       } else if (cmd.dialog === 'project-settings') {
-        const targetTab = (cmd.payload?.tab || cmd.payload?.view || cmd.payload?.initialTab || 'editor') as import('@/features/editor/core/store/settings.store').SettingsTab;
+        const rawTab = cmd.payload?.tab || cmd.payload?.view || cmd.payload?.initialTab;
+        const targetTab: SettingsTab =
+          rawTab === 'compiler' || rawTab === 'dictionary' || rawTab === 'github'
+            ? rawTab
+            : 'editor';
         useSettingsStore.getState().openSettingsModal(targetTab);
       }
     });
@@ -260,7 +264,7 @@ export function WorkbenchLayout() {
         return 'files';
       }
       if (lower === 'files' || lower === 'search' || lower === 'citations' || lower === 'review' || lower === 'ai') {
-        return lower as ActivityBarTab;
+        return lower;
       }
       return 'files';
     };

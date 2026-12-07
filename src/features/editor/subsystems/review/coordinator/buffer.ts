@@ -230,16 +230,18 @@ export function syncServerDoc(
     lruDocumentCache.setServerRev(docId, serverRev);
   }
   const rawContent = payload.page?.content ?? payload.content;
-  const serverText =
-    typeof rawContent === 'string'
-      ? rawContent
-      : rawContent && typeof rawContent === 'object'
-        ? String(
-            (rawContent as Record<string, unknown>).text ??
-              (rawContent as Record<string, unknown>).content ??
-              '',
-          )
-        : null;
+  let serverText: string | null = null;
+  if (typeof rawContent === 'string') {
+    serverText = rawContent;
+  } else if (rawContent && typeof rawContent === 'object') {
+    const candidate =
+      'text' in rawContent && typeof rawContent.text === 'string'
+        ? rawContent.text
+        : 'content' in rawContent && typeof rawContent.content === 'string'
+          ? rawContent.content
+          : undefined;
+    serverText = candidate ?? '';
+  }
   if (typeof serverText === 'string' && !sessionCoordinator.isRealtimeConnected(docId)) {
     for (const view of targetViews) {
       const diff = computeMinimalTextChange(view.state.doc.toString(), serverText);

@@ -395,12 +395,12 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       name: EDITOR_STORAGE_KEYS.SETTINGS,
       version: 6,
       migrate: (persistedState: unknown, version: number) => {
-        if (!persistedState || typeof persistedState !== 'object') {
+        if (!persistedState || typeof persistedState !== 'object' || Array.isArray(persistedState)) {
           return version < 3
             ? { wordWrap: true, errorLensEnabled: false, spellCheckLanguage: 'en-US' }
             : persistedState;
         }
-        const next = { ...(persistedState as Record<string, unknown>) };
+        const next: Record<string, unknown> = { ...persistedState };
         if (version < 3) next.wordWrap = true;
         if (version < 4) {
           delete next.mainFile;
@@ -416,9 +416,9 @@ export const useSettingsStore = create<DocumentSettingsState>()(
         return next;
       },
       merge: (persistedState: unknown, currentState: DocumentSettingsState) => {
-        const raw =
-          persistedState && typeof persistedState === 'object'
-            ? (persistedState as Record<string, unknown>)
+        const raw: Record<string, unknown> =
+          persistedState && typeof persistedState === 'object' && !Array.isArray(persistedState)
+            ? { ...persistedState }
             : {};
         const merged = { ...currentState, ...raw };
         merged.spellCheckLanguage = normalizeSpellCheckLanguage(merged.spellCheckLanguage);

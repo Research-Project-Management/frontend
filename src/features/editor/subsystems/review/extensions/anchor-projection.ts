@@ -400,8 +400,8 @@ export const resolvedReviewAnchorsField = StateField.define<ResolvedReviewAnchor
         const payload = effect.value;
         if (Array.isArray(payload)) {
           upsertedLocal.push(...payload);
-        } else {
-          upsertedLocal.push(payload as PageSuggestion);
+        } else if ('id' in payload) {
+          upsertedLocal.push(payload);
         }
       } else if (effect.is(setSuggestionsEffect)) {
         suggestionsChanged = true;

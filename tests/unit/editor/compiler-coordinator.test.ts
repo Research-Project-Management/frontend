@@ -18,12 +18,12 @@ import {
   type CompilerPort,
 } from '@/features/editor/subsystems/compiler';
 import {
+  diagnosticsCoordinator,
   editorCommandBus,
   sessionCoordinator,
   usePageStore,
   useSettingsStore,
 } from '@/features/editor/core';
-import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 import type { CompileReport } from '@/features/editor/domain/types/compiler.types';
@@ -255,7 +255,7 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
       // Mid-compile stop()
       let resolveLate!: (val: { success: boolean; pdfUrl: string; logs: string }) => void;
       compilerCoordinator.setCompilerEngine({
-        compile: vi.fn(() => new Promise((r) => (resolveLate = r))),
+        compile: vi.fn<CompilerPort['compile']>(() => new Promise((r) => (resolveLate = r))),
         cancelInFlightCompile: vi.fn(),
       });
       const pending = compilerCoordinator.compile({ reason: 'manual' });

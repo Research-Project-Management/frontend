@@ -14,6 +14,7 @@ import {
   rewritePathPrefix,
 } from '@/features/editor/domain/document/document-naming';
 import { extractDocumentContentString } from '@/features/editor/domain/types/core.types';
+import { asRecord, isRecord } from '@/features/editor/domain/utils/type-guards';
 import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { editorCommandBus } from '../bus/command-bus';
@@ -400,23 +401,29 @@ export function applyRestoredFileToWorkspace(
   effectiveProjectId: string | null | undefined,
   rawRes: unknown,
 ): void {
-  const res = rawRes as (RestoredWorkspacePagePayload & {
-    page?: RestoredWorkspacePagePayload;
-    data?: RestoredWorkspacePagePayload;
-  }) | null;
-  const page = res?.page || res?.data || res;
+  const outer = asRecord(rawRes);
+  const candidate =
+    (isRecord(outer?.page) ? outer.page : null) ??
+    (isRecord(outer?.data) ? outer.data : null) ??
+    outer;
   sessionCoordinator.unmarkDocDeleted(fileId);
-  if (page) {
-    if (page.id) sessionCoordinator.unmarkDocDeleted(page.id);
+  if (candidate) {
+    const pageId = typeof candidate.id === 'string' ? candidate.id : undefined;
+    const projId = typeof candidate.projectId === 'string' ? candidate.projectId : undefined;
+    const title =
+      (typeof candidate.title === 'string' && candidate.title) ||
+      (typeof candidate.name === 'string' && candidate.name) ||
+      'restored.tex';
+    if (pageId) sessionCoordinator.unmarkDocDeleted(pageId);
     indexDocumentInWorkspace(
-      page.projectId || effectiveProjectId || '',
-      page.id || fileId,
-      page.title || page.name || 'restored.tex',
-      typeof page.content === 'string' ? page.content : '',
+      projId || effectiveProjectId || '',
+      pageId || fileId,
+      title,
+      typeof candidate.content === 'string' ? candidate.content : '',
     );
   }
   editorCommandBus.dispatch({
     type: 'filetree:updated',
-    payload: { action: 'restore', fileId, page },
+    payload: { action: 'restore', fileId, page: candidate },
   });
 }

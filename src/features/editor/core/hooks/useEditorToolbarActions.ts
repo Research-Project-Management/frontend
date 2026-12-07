@@ -26,7 +26,7 @@ function detectStyleLabelFromLine(lineText: string): string {
 }
 
 export interface StyleOption {
-  id: string;
+  id: LatexFormatType;
   label: string;
   latexPrefix: string;
   latexSuffix: string;
@@ -110,7 +110,7 @@ export function useEditorToolbarActions(readOnly: boolean) {
 
     editorCommandBus.dispatch({
       type: 'editor:format',
-      format: option.id as LatexFormatType,
+      format: option.id,
     });
   };
 

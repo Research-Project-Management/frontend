@@ -65,10 +65,11 @@ describe('Khối 2 / Tầng 1 — OCC & UTF-8 LRU Cache', () => {
           type: 'DOC',
           name: 'main.tex',
           path: '/main.tex',
-          depth: 1,
           docId: 'doc-root',
           fileId: null,
           isRootDoc: true,
+          createdAt: '2026-07-01T00:00:00Z',
+          updatedAt: '2026-07-01T00:00:00Z',
         },
       ],
       activeDoc: {

@@ -23,11 +23,11 @@ import {
   getInitials,
 } from '@/features/editor/shell/topbar/CollaboratorAvatarStack';
 import {
+  navigationCoordinator,
+  editorCommandBus,
   useDocumentCollaborationStore,
   type CollaboratorPresenceInfo,
 } from '@/features/editor/core';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
-import { editorCommandBus } from '@/features/editor/core';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 
 // Mock next/navigation

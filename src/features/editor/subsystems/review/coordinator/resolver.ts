@@ -4,6 +4,11 @@ import { editorCommandBus } from '@/features/editor/core/bus/command-bus';
 import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
+import {
+  asRecord,
+  getErrorMessage,
+  getNumberField,
+} from '@/features/editor/domain/utils/type-guards';
 import { sessionCoordinator } from '@/features/editor/core/coordinator/session.coordinator';
 import { pagesService } from '@/features/editor/core/sdk';
 import { getActiveYjsProvider } from '@/features/editor/core/collaboration/realtime.facade';
@@ -267,7 +272,7 @@ export async function resolveOne(
         action === 'accept'
           ? await state.servicePort.acceptSuggestion(docId, effectiveId)
           : await state.servicePort.rejectSuggestion(docId, effectiveId);
-      const serverRev = (res as { page?: { rev?: number } } | undefined)?.page?.rev;
+      const serverRev = getNumberField(asRecord(res)?.page, 'rev');
       if (typeof serverRev === 'number' && docId) {
         lruDocumentCache.setServerRev(docId, serverRev);
       }
@@ -290,7 +295,7 @@ export async function resolveOne(
       } else {
         rollbackSuggestionInState(state, effectiveId);
       }
-      toast.error((err as Error)?.message || `Failed to ${action} change`, {
+      toast.error(getErrorMessage(err, `Failed to ${action} change`), {
         id: `sug-${suggestionId}`,
       });
       editorCommandBus.dispatch({
@@ -422,7 +427,7 @@ async function executeResolveAll(
       }
       syncAllTargetViews(state, targetViews, docId);
     }
-    toast.error((err as Error)?.message || `Failed to ${action} all changes`, {
+    toast.error(getErrorMessage(err, `Failed to ${action} all changes`), {
       id: 'sug-bulk',
     });
     return false;
@@ -542,7 +547,7 @@ export async function resolveSelected(
       }
       syncAllTargetViews(state, targetViews, docId);
     }
-    toast.error((err as Error)?.message || `Failed to ${action} selected changes`, {
+    toast.error(getErrorMessage(err, `Failed to ${action} selected changes`), {
       id: 'sug-bulk',
     });
     return false;

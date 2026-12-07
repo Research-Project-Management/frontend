@@ -37,7 +37,7 @@ export interface SnapshotProjectFile {
   title?: string;
   name?: string;
   path?: string;
-  content?: SnapshotContentValue | unknown;
+  content?: unknown;
 }
 
 interface SnapshotLRUModel {
@@ -86,13 +86,13 @@ const hasOwn = (obj: object, key: PropertyKey): boolean =>
  */
 function createCanonicalFilesProxy(
   canonicalFilesByPath: Record<string, string>,
-  idToPath: Record<string, string>,
+  idToPath: ReadonlyMap<string, string>,
 ): Record<string, string> {
   return new Proxy(canonicalFilesByPath, {
     get(target, prop, receiver) {
       if (typeof prop === 'string') {
         if (hasOwn(target, prop)) return target[prop];
-        const mappedPath = idToPath[prop];
+        const mappedPath = idToPath.get(prop);
         if (mappedPath !== undefined && hasOwn(target, mappedPath)) {
           return target[mappedPath];
         }
@@ -102,14 +102,14 @@ function createCanonicalFilesProxy(
     has(target, prop) {
       if (typeof prop === 'string') {
         if (hasOwn(target, prop)) return true;
-        const mappedPath = idToPath[prop];
+        const mappedPath = idToPath.get(prop);
         if (mappedPath !== undefined && hasOwn(target, mappedPath)) return true;
       }
       return Reflect.has(target, prop);
     },
     set(target, prop, value: string) {
       if (typeof prop === 'string') {
-        const mappedPath = idToPath[prop];
+        const mappedPath = idToPath.get(prop);
         if (mappedPath !== undefined && !hasOwn(target, prop)) {
           target[mappedPath] = value;
           return true;
@@ -164,14 +164,14 @@ function resolveSnapshotFilePath(
 export function assembleCompilationSnapshot(params: AssembleSnapshotParams): ProjectCompilationSnapshot {
   const timestamp = Date.now();
   const canonicalFilesByPath: Record<string, string> = {};
-  const idToPath: Record<string, string> = Object.create(null) as Record<string, string>;
+  const idToPath = new Map<string, string>();
   const dirtyFileIdsSet = new Set<string>();
   const pathIndex = buildFilePathIndex(params);
 
   const putCanonical = (canonicalPath: string, content: string, fileId?: string | null) => {
     canonicalFilesByPath[canonicalPath] = content;
     if (fileId && fileId !== canonicalPath) {
-      idToPath[fileId] = canonicalPath;
+      idToPath.set(fileId, canonicalPath);
     }
   };
 
@@ -213,7 +213,7 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
       dirtyFileIdsSet.add(dirty.fileId);
       const explicitDirtyPath =
         dirty.filePath && dirty.filePath !== dirty.fileId ? dirty.filePath : null;
-      const mappedPath = explicitDirtyPath || pathIndex.get(dirty.fileId) || idToPath[dirty.fileId];
+      const mappedPath = explicitDirtyPath || pathIndex.get(dirty.fileId) || idToPath.get(dirty.fileId);
       if (mappedPath) {
         putCanonical(normalizeLatexPath(mappedPath), dirty.content, dirty.fileId);
       } else if (
@@ -237,7 +237,7 @@ export function assembleCompilationSnapshot(params: AssembleSnapshotParams): Pro
       if (typeof liveBuf.content !== 'string') continue;
       const explicitBufPath =
         liveBuf.filePath && liveBuf.filePath !== liveBuf.fileId ? liveBuf.filePath : null;
-      const mappedPath = explicitBufPath || pathIndex.get(liveBuf.fileId) || idToPath[liveBuf.fileId];
+      const mappedPath = explicitBufPath || pathIndex.get(liveBuf.fileId) || idToPath.get(liveBuf.fileId);
       if (mappedPath) {
         putCanonical(normalizeLatexPath(mappedPath), liveBuf.content, liveBuf.fileId);
       } else {

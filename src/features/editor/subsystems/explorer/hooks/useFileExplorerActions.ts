@@ -59,7 +59,7 @@ export function getTexCommandForFile(title: string): { label: string; snippet: s
 export function copyTexCommandToClipboard(title: string): void {
   const { snippet } = getTexCommandForFile(title);
 
-  navigator.clipboard.writeText(snippet);
+  void navigator.clipboard.writeText(snippet);
   toast.success('Copied', { id: 'copy-tex-snippet' });
 }
 
@@ -170,7 +170,7 @@ export function useFileExplorerActions(options?: UseFileExplorerActionsOptions) 
 export function useStorageItemActions() {
   const copyStorageSnippet = useCallback((filename: string) => {
     const snippet = formatLatexIncludeSnippet(filename, 'asset');
-    navigator.clipboard.writeText(snippet);
+    void navigator.clipboard.writeText(snippet);
     toast.success('Copied', { id: 'copy-tex-snippet' });
   }, []);
 

@@ -122,8 +122,15 @@ export default function AiTab() {
       setDraftRevision((rev) => rev + 1);
     }, []),
   });
-  const [selectionContext, setSelectionContext] = useState<string | null>(null);
-  const [selectionFileId, setSelectionFileId] = useState<string | null>(null);
+  const [selectionState, setSelectionState] = useState<{
+    pageId: string | null;
+    fileId: string | null;
+    context: string | null;
+  }>({ pageId: null, fileId: null, context: null });
+  const selectionContext =
+    selectionState.pageId === activePageId ? selectionState.context : null;
+  const selectionFileId =
+    selectionState.pageId === activePageId ? selectionState.fileId : null;
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const [pendingAutoSend, setPendingAutoSend] = useState<{
@@ -171,7 +178,7 @@ export default function AiTab() {
 
   useEffect(() => {
     if (messageCount === 0 && !thread.isStreaming && lastMessageContentLen === 0) {
-      return;
+      return undefined;
     }
     if (scrollRafRef.current !== null) {
       cancelAnimationFrame(scrollRafRef.current);
@@ -191,11 +198,6 @@ export default function AiTab() {
   }, [messageCount, lastMessageContentLen, thread.isStreaming]);
 
   useEffect(() => {
-    setSelectionContext(null);
-    setSelectionFileId(null);
-  }, [activePageId]);
-
-  useEffect(() => {
     return editorCommandBus.subscribe('sidebar:open-ai-panel', (cmd) => {
       setHistoryView(false);
       const currentFileId = resolveEditorScopeFromState(usePageStore.getState()).activeFileId;
@@ -208,8 +210,11 @@ export default function AiTab() {
 
       if (cmd?.autoSend && cmd?.initialPrompt) {
         if (resolvedSelectedText) {
-          setSelectionContext(resolvedSelectedText);
-          setSelectionFileId(currentFileId);
+          setSelectionState({
+            pageId: activePageId,
+            fileId: currentFileId,
+            context: resolvedSelectedText,
+          });
         }
         setPromptToFill('');
         setPendingAutoSend({
@@ -220,8 +225,11 @@ export default function AiTab() {
       }
 
       if (resolvedSelectedText) {
-        setSelectionContext(resolvedSelectedText);
-        setSelectionFileId(currentFileId);
+        setSelectionState({
+          pageId: activePageId,
+          fileId: currentFileId,
+          context: resolvedSelectedText,
+        });
       }
 
       if (cmd?.initialPrompt) {
@@ -229,13 +237,12 @@ export default function AiTab() {
         setDraftRevision((prev) => prev + 1);
       }
     });
-  }, [engine, setHistoryView]);
+  }, [engine, setHistoryView, activePageId]);
 
   useEffect(() => {
     return editorCommandBus.subscribe('ai:diff-resolved', (cmd) => {
       if (cmd.action === 'accept') {
-        setSelectionContext(null);
-        setSelectionFileId(null);
+        setSelectionState({ pageId: null, fileId: null, context: null });
       }
       if (latestPatchesTurn) {
         const activeFile =
@@ -397,8 +404,7 @@ export default function AiTab() {
       });
 
       if (!overrides?.isExternalHandoff) {
-        setSelectionContext(null);
-        setSelectionFileId(null);
+        setSelectionState({ pageId: null, fileId: null, context: null });
         setPromptToFill('');
         turnCtx.clearSources();
       }
@@ -425,9 +431,11 @@ export default function AiTab() {
   useEffect(() => {
     if (pendingAutoSend && !thread.isStreaming) {
       const next = pendingAutoSend;
-      setPendingAutoSend(null);
-      void handleSend(next.prompt, {
-        selectedText: next.selectedText,
+      queueMicrotask(() => {
+        setPendingAutoSend(null);
+        void handleSend(next.prompt, {
+          selectedText: next.selectedText,
+        });
       });
     }
   }, [pendingAutoSend, thread.isStreaming, handleSend]);
@@ -436,14 +444,16 @@ export default function AiTab() {
   useEffect(() => {
     if (pendingPrompt && pendingPrompt.text && !thread.isStreaming) {
       const prompt = { ...pendingPrompt };
-      setPendingPrompt(null);
-      void handleSend(prompt.text, {
-        isExternalHandoff: true,
-        spaceId: prompt.spaceId ?? prompt.projectId,
-        documentIds: prompt.documentIds,
-        attachedFiles: prompt.attachedFiles,
-        webSearchSites:
-          prompt.webSearchSites || (prompt.webSearch ? ['*'] : undefined),
+      queueMicrotask(() => {
+        setPendingPrompt(null);
+        void handleSend(prompt.text, {
+          isExternalHandoff: true,
+          spaceId: prompt.spaceId ?? prompt.projectId,
+          documentIds: prompt.documentIds,
+          attachedFiles: prompt.attachedFiles,
+          webSearchSites:
+            prompt.webSearchSites || (prompt.webSearch ? ['*'] : undefined),
+        });
       });
     }
   }, [pendingPrompt, thread.isStreaming, setPendingPrompt, handleSend]);
@@ -452,8 +462,7 @@ export default function AiTab() {
     threadPool.get(`draft:editor:${spaceKey}`)?.reset();
     setActiveChatId(null);
     setHistoryView(false);
-    setSelectionContext(null);
-    setSelectionFileId(null);
+    setSelectionState({ pageId: null, fileId: null, context: null });
     setPromptToFill('');
   }, [spaceKey, setActiveChatId, setHistoryView]);
 
@@ -618,8 +627,7 @@ export default function AiTab() {
                   : null
               }
               onClearQuotedPassage={() => {
-                setSelectionContext(null);
-                setSelectionFileId(null);
+                setSelectionState({ pageId: null, fileId: null, context: null });
               }}
               isStreaming={thread.isStreaming}
               onSend={(text) => handleSend(text)}

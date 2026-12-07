@@ -325,7 +325,7 @@ export class YjsSocketIOProvider {
 
   private getIndexedText(): { text: string; lineStarts: number[] } {
     if (this.cachedText === null || this.cachedLineStarts === null) {
-      this.cachedText = this.yText.toString();
+      this.cachedText = this.yText.toJSON();
       this.cachedLineStarts = buildLineStartsIndex(this.cachedText);
     }
     return { text: this.cachedText, lineStarts: this.cachedLineStarts };

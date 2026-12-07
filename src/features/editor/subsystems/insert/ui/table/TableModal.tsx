@@ -20,6 +20,7 @@ import {
   Plus,
   Trash2,
   FileSpreadsheet,
+  FlaskConical,
   Merge,
   Split,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ import { cn } from '@/shared/lib/utils';
 import { useTableEditor, type TableTab } from '../../hooks/useTableEditor';
 import type { TableCellMerge } from '@/features/editor/domain/latex/table-matrix';
 import { TableImportTab } from './TableImportTab';
+import { TableExperimentsTab } from './TableExperimentsTab';
 import { TableAiTab } from './TableAiTab';
 
 export interface TableModalProps {
@@ -109,7 +111,6 @@ export function TableModal({
     setHasHeader,
     importText,
     setImportText,
-    setDimensions,
     updateCell,
     updateHeader,
     cycleAlignment,
@@ -122,7 +123,6 @@ export function TableModal({
     toggleBorder,
     applyBooktabs,
     importFromText,
-    importRaw,
     insertTable,
   } = useTableEditor({
     onInsert,
@@ -275,7 +275,9 @@ export function TableModal({
             {!isEditMode && (
               <Tabs
                 value={activeTab}
-                onValueChange={(v) => setTab(v as TableTab)}
+                onValueChange={(v) => {
+                  if (v === 'table' || v === 'import' || v === 'experiments' || v === 'ai') setTab(v);
+                }}
                 className="shrink-0 mr-7"
               >
                 <TabsList className="h-7 bg-muted p-0.5 border border-border rounded-md">
@@ -292,6 +294,13 @@ export function TableModal({
                   >
                     <FileSpreadsheet className="size-3.5" />
                     <span>Import</span>
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="experiments"
+                    className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FlaskConical className="size-3.5" />
+                    <span>Experiments</span>
                   </TabsTrigger>
                   {aiEnabled && (
                     <TabsTrigger
@@ -591,13 +600,32 @@ export function TableModal({
           </div>
         )}
 
+        {activeTab === 'experiments' && (
+          <div className="p-5 flex-1 min-h-0 overflow-y-auto">
+            <TableExperimentsTab
+              pageId={pageId}
+              spaceId={spaceId}
+              onApplyRaw={(output) => {
+                const ok = importFromText(output);
+                if (!ok) setImportText(output);
+                return ok;
+              }}
+              onDirectInsert={(latexCode) => {
+                onInsert(latexCode);
+                onOpenChange(false);
+              }}
+              onSwitchToGrid={() => setTab('table')}
+            />
+          </div>
+        )}
+
         {activeTab === 'ai' && aiEnabled && (
           <div className="p-5 flex-1 min-h-0 overflow-y-auto">
             <TableAiTab
               pageId={pageId}
               spaceId={spaceId}
               onApplyRaw={(output) => {
-                const ok = Boolean(importFromText(output));
+                const ok = importFromText(output);
                 if (!ok) setImportText(output);
                 return ok;
               }}

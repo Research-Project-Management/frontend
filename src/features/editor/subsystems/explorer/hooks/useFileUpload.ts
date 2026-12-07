@@ -207,9 +207,8 @@ export function useFileUpload({
     e.preventDefault();
   };
 
-  const handleUploadToFolder = useCallback(
-    (droppedFiles: File[], folderId: string) => {
-      if (!parentPageId) return;
+  const handleUploadToFolder = (droppedFiles: File[], folderId: string) => {
+    if (!parentPageId) return;
       if (droppedFiles.length === 0) {
         targetFolderIdRef.current = folderId;
         combinedUploadRef.current?.click();
@@ -279,8 +278,9 @@ export function useFileUpload({
           const reader = new FileReader();
           reader.onload = () => {
             const fullTitle = resolvedFolderPath ? `${resolvedFolderPath}/${file.name}` : file.name;
+            const textContent = typeof reader.result === 'string' ? reader.result : '';
             createFileMutation.mutate(
-              { parentPageId, title: fullTitle, content: reader.result as string, skipInvalidation: true, silent: true },
+              { parentPageId, title: fullTitle, content: textContent, skipInvalidation: true, silent: true },
               {
                 onSuccess: () => {
                   folderUploadedCount++;
@@ -319,9 +319,7 @@ export function useFileUpload({
           );
         }
       });
-    },
-    [parentPageId, uploadFile, createFileMutation, parentPage, projectId, projectFiles, queryClient, markDuplicates],
-  );
+  };
 
   const handleConfirmUpload = async () => {
     if (!parentPageId || !pendingUploads.length) return;
@@ -374,7 +372,8 @@ export function useFileUpload({
             });
           } catch (err: unknown) {
             logger.error('[useFileUpload] Failed to unpack zip', err);
-            toast.error(`Failed to unpack ${zipItem.file.name}: ${(err as Error)?.message || 'Unknown error'}`, {
+            const errMsg = err instanceof Error && err.message ? err.message : 'Unknown error';
+            toast.error(`Failed to unpack ${zipItem.file.name}: ${errMsg}`, {
               id: `zip-${zipItem.name}`,
             });
           }
@@ -425,7 +424,7 @@ export function useFileUpload({
     ): Promise<{ id: string; title: string; content: string }> => {
       const content = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
         reader.onerror = reject;
         reader.readAsText(file);
       });

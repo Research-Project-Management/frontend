@@ -39,10 +39,9 @@ export function extractSizeLimitError(payload: unknown): string | null {
   if (typeof payload === 'string') {
     text = payload;
   } else if (typeof payload === 'object') {
-    const rec = payload as Record<string, unknown>;
-    text =
-      (typeof rec.error === 'string' ? rec.error : '') ||
-      (typeof rec.message === 'string' ? rec.message : '');
+    const errVal = 'error' in payload && typeof payload.error === 'string' ? payload.error : '';
+    const msgVal = 'message' in payload && typeof payload.message === 'string' ? payload.message : '';
+    text = errVal || msgVal;
   }
   if (!text) return null;
   return SIZE_LIMIT_ERROR_PATTERN.test(text) ? text : null;
@@ -64,14 +63,13 @@ export function extractAuthErrorCode(payload: unknown): string | null {
     }
     return null;
   }
-  const rec = payload as Record<string, unknown>;
-  if (typeof rec.code === 'string') {
-    const codeUpper = rec.code.trim().toUpperCase();
+  if ('code' in payload && typeof payload.code === 'string') {
+    const codeUpper = payload.code.trim().toUpperCase();
     if (NON_RETRYABLE_AUTH_CODES.has(codeUpper)) return codeUpper;
   }
-  const text =
-    (typeof rec.error === 'string' ? rec.error : '') ||
-    (typeof rec.message === 'string' ? rec.message : '');
+  const errVal = 'error' in payload && typeof payload.error === 'string' ? payload.error : '';
+  const msgVal = 'message' in payload && typeof payload.message === 'string' ? payload.message : '';
+  const text = errVal || msgVal;
   const upper = text.toUpperCase();
   if (upper.includes('ROLE_INSUFFICIENT')) return 'ROLE_INSUFFICIENT';
   if (upper.includes('ACCESS_DENIED')) return 'ACCESS_DENIED';

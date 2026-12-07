@@ -1,4 +1,5 @@
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
+import { asRecord, getStringField } from '@/features/editor/domain/utils/type-guards';
 import { getRetractionInfo } from '@/features/library/domain/system-views.policy';
 
 export interface RetractedItemInfo {
@@ -18,12 +19,6 @@ function normalizeDoi(doi?: string | null): string {
     .replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
 }
 
-type RetractedLibraryItem = {
-  title?: string | null;
-  doi?: string | null;
-  citationKey?: string | null;
-};
-
 /**
  * Builds the `citation key -> retraction info` map consumed by the LaTeX linter.
  *
@@ -37,14 +32,8 @@ export function buildRetractedCitationMap(
   retractedItemsInput: unknown,
 ): Map<string, RetractedItemInfo> {
   const map = new Map<string, RetractedItemInfo>();
-  const rawObj =
-    retractedItemsInput && typeof retractedItemsInput === 'object' && !Array.isArray(retractedItemsInput)
-      ? (retractedItemsInput as { items?: unknown[]; data?: unknown })
-      : null;
-  const nestedData =
-    rawObj?.data && typeof rawObj.data === 'object' && !Array.isArray(rawObj.data)
-      ? (rawObj.data as { items?: unknown[] })
-      : null;
+  const rawObj = asRecord(retractedItemsInput);
+  const nestedData = asRecord(rawObj?.data);
   const retractedItems: unknown[] = Array.isArray(retractedItemsInput)
     ? retractedItemsInput
     : Array.isArray(rawObj?.items)
@@ -60,20 +49,23 @@ export function buildRetractedCitationMap(
   const byDoi = new Map<string, RetractedItemInfo>();
 
   for (const raw of retractedItems) {
-    const item = raw as RetractedLibraryItem;
     const info = getRetractionInfo(raw);
     if (info.nature && NON_RETRACTION_NATURES.has(info.nature)) continue;
 
+    const title = getStringField(raw, 'title');
+    const rawDoi = getStringField(raw, 'doi');
+    const citationKey = getStringField(raw, 'citationKey');
+
     const entryInfo: RetractedItemInfo = {
-      title: item.title ?? undefined,
+      title,
       reason: info.reason,
       nature: info.nature,
       noticeUrl: info.noticeUrl,
     };
 
-    const doi = normalizeDoi(item.doi);
+    const doi = normalizeDoi(rawDoi);
     if (doi) byDoi.set(doi, entryInfo);
-    if (item.citationKey) map.set(item.citationKey, entryInfo);
+    if (citationKey) map.set(citationKey, entryInfo);
   }
 
   for (const entry of bibEntries ?? []) {

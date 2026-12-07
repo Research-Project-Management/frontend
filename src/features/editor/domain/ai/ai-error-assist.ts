@@ -125,14 +125,14 @@ function findUnescapedChar(line: string, target: string): boolean {
 
 function hasPrecedingDigit(line: string, index: number): boolean {
   let k = index - 1;
-  while (k >= 0 && /\s/.test(line[k]!)) k--;
-  return k >= 0 && line[k]! >= '0' && line[k]! <= '9';
+  while (k >= 0 && /\s/.test(line[k])) k--;
+  return k >= 0 && line[k] >= '0' && line[k] <= '9';
 }
 
 function escapeLineAmpersandsAndProsePercent(line: string): string {
   let out = '';
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
+    const ch = line[i];
     if (ch === '&' && !isEscapedAt(line, i)) {
       out += '\\&';
     } else if (ch === '%' && !isEscapedAt(line, i) && hasPrecedingDigit(line, i)) {
@@ -171,7 +171,7 @@ const missingPackageControlSequenceStrategy: LatexErrorStrategy = {
     const cmdName = cmdMatch?.[1];
     const pkg = cmdName ? MISSING_PACKAGE_BY_COMMAND[cmdName] : undefined;
     if (!cmdName || !pkg) return null;
-    const primaryPkg = pkg.split(',')[0]!.trim();
+    const primaryPkg = pkg.split(',')[0].trim();
     return buildPreamblePackageFixResult(
       ctx,
       `\\usepackage{${primaryPkg}}`,
@@ -198,8 +198,8 @@ const lonelyItemStrategy: LatexErrorStrategy = {
     if (anchorIdx !== -1) {
       let startIdx = anchorIdx;
       let endIdx = anchorIdx;
-      while (startIdx > 0 && isItemLine(docLines[startIdx - 1]!)) startIdx--;
-      while (endIdx + 1 < docLines.length && isItemLine(docLines[endIdx + 1]!)) endIdx++;
+      while (startIdx > 0 && isItemLine(docLines[startIdx - 1])) startIdx--;
+      while (endIdx + 1 < docLines.length && isItemLine(docLines[endIdx + 1])) endIdx++;
       const blockLines = docLines.slice(startIdx, endIdx + 1);
       return {
         explanation:
@@ -266,7 +266,7 @@ const misplacedAmpersandStrategy: LatexErrorStrategy = {
         idx <= Math.min(fullLines.length - 1, ctx.lineNum + 1);
         idx++
       ) {
-        if (findUnescapedChar(fullLines[idx]!, '&')) {
+        if (findUnescapedChar(fullLines[idx], '&')) {
           targetLine = fullLines[idx]!;
           resolvedLineNum = idx + 1;
           break;
@@ -299,7 +299,7 @@ const missingBeginDocumentStrategy: LatexErrorStrategy = {
         explanation:
           "Text or formatting command appeared on a '\\usepackage' line in the preamble. Remove the stray content after '\\usepackage{...}'.",
         originalSnippet: ctx.currentLineText,
-        fixedSnippet: usepkgMatch[1]!,
+        fixedSnippet: usepkgMatch[1],
         startLine: ctx.lineNum,
         endLine: ctx.lineNum,
         confidence: 'high',

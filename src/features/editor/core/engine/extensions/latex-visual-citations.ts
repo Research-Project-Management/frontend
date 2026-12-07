@@ -145,14 +145,14 @@ class CitationBadgeWidget extends WidgetType {
       postInput.value = parsed.postnote;
 
       const onOutsideMouseDown = (ev: MouseEvent) => {
-        if (!pop.contains(ev.target as Node) && ev.target !== chip) {
+        if (ev.target instanceof Node && !pop.contains(ev.target) && ev.target !== chip) {
           closeActiveCitationPopover();
         }
       };
       const onKeyDown = (ev: KeyboardEvent) => {
         if (ev.key === 'Escape') {
           closeActiveCitationPopover();
-        } else if (ev.key === 'Enter' && pop.contains(ev.target as Node)) {
+        } else if (ev.key === 'Enter' && ev.target instanceof Node && pop.contains(ev.target)) {
           ev.preventDefault();
           applyEdit();
         }

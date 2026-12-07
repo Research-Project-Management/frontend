@@ -247,7 +247,19 @@ export class LatexSymbolsIndexCore {
       this.knownFiles.add(normFile);
       this.filePaths.set(normFile, normFile);
       const list = this.outlineEntries.get(normFile) || [];
-      const secType = (item.levelName as SectionLevel) || 'section';
+      const rawSec = item.levelName;
+      const secType: SectionLevel =
+        rawSec && rawSec in SECTION_LEVEL_WEIGHT
+          ? (rawSec === 'part' ||
+            rawSec === 'chapter' ||
+            rawSec === 'section' ||
+            rawSec === 'subsection' ||
+            rawSec === 'subsubsection' ||
+            rawSec === 'paragraph' ||
+            rawSec === 'subparagraph'
+              ? rawSec
+              : 'section')
+          : 'section';
       list.push({
         id: `${normFile}:${item.line}`,
         title: item.title || 'Untitled Section',
@@ -350,7 +362,17 @@ export class LatexSymbolsIndexCore {
 
       const secMatch = /\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)(\*?)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/.exec(line);
       if (secMatch) {
-        const type = secMatch[1] as SectionLevel;
+        const rawSec = secMatch[1];
+        const type: SectionLevel =
+          rawSec === 'part' ||
+          rawSec === 'chapter' ||
+          rawSec === 'section' ||
+          rawSec === 'subsection' ||
+          rawSec === 'subsubsection' ||
+          rawSec === 'paragraph' ||
+          rawSec === 'subparagraph'
+            ? rawSec
+            : 'section';
         fileOutlineItems.push({
           id: `${normPath}:${lineNum}`,
           title: secMatch[3].trim() || 'Untitled Section',

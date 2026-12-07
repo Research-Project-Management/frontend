@@ -38,7 +38,8 @@ export const PageFileMapper = {
       raw.name ||
       (options.includePath ? undefined : raw.path?.replace(/^\//, '')) ||
       options.defaultTitle;
-    const resolvedId = (raw.id || raw._id || '').trim();
+    const legacyIdKey = '_id' as const;
+    const resolvedId = (raw.id || raw[legacyIdKey] || '').trim();
     if (!resolvedId) {
       throw new Error(
         `[PageFileMapper] Server record for "${resolvedTitle}" is missing required id/_id`,

@@ -92,7 +92,7 @@ export function UploadTabPane({
           }}
           onDragLeave={(e) => {
             e.preventDefault();
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
               setIsDraggingOver(false);
             }
           }}

@@ -47,7 +47,7 @@ const revealedFloatPosField = StateField.define<number | null>({
     if (next !== null && tr.docChanged) next = tr.changes.mapPos(next);
     if (next !== null && tr.selection && !tr.effects.some((e) => e.is(revealFloatEffect))) {
       const blocks = findFloatBlocks(tr.state.doc);
-      const revealedBlock = blocks.find((b) => next! >= b.from && next! <= b.to);
+      const revealedBlock = blocks.find((b) => next >= b.from && next <= b.to);
       const sel = tr.state.selection.main;
       if (!revealedBlock || sel.from > revealedBlock.to || sel.to < revealedBlock.from) {
         return null;
@@ -272,7 +272,7 @@ class TableCardWidget extends WidgetType {
 
     const tbody = document.createElement('tbody');
     for (let r = 0; r < previewRowLimit; r++) {
-      const row = this.grid.data[r]!;
+      const row = this.grid.data[r];
       const tr = document.createElement('tr');
       for (let c = 0; c < this.grid.cols; c++) {
         const td = document.createElement('td');

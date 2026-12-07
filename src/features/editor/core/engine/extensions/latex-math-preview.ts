@@ -39,7 +39,7 @@ function matchMathAtColumn(
     if (col >= start && col <= end) {
       return {
         type,
-        formula: useFullMatch ? match[0] : match[1]!.trim(),
+        formula: useFullMatch ? match[0] : match[1].trim(),
         from: start,
         to: end,
       };
@@ -113,7 +113,7 @@ export const latexMathHoverTooltip = hoverTooltip((view, pos): Tooltip | null =>
     let m: RegExpExecArray | null;
     while ((m = MATH_ENV_RE.exec(text)) !== null) {
       const kind = m[1];
-      const env = m[2]!;
+      const env = m[2];
       if (kind === 'end' && l < line.number) {
         closedEnvs.add(env);
       } else if (kind === 'begin' && !closedEnvs.has(env)) {

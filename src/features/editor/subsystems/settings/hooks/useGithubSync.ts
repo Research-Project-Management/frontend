@@ -20,6 +20,7 @@ import {
   usePageStore,
 } from '@/features/editor/core';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
+import { getErrorMessage } from '@/features/editor/domain/utils/type-guards';
 import { flushYjsProviders } from '@/features/editor/core/collaboration/realtime.facade';
 import {
   getWorkspaceEpoch,
@@ -82,7 +83,7 @@ export function useGithubSync({
   const reposQuery = useQuery({
     queryKey: githubSyncKeys.repos(),
     queryFn: () => integrationService.listGithubRepos(),
-    enabled: Boolean(enabled && fetchRepos),
+    enabled: enabled && fetchRepos,
     retry: false,
     staleTime: 60_000,
     gcTime: 5 * 60_000,
@@ -105,11 +106,11 @@ export function useGithubSync({
         lastSyncedAt: null,
       });
       void linkQuery.refetch();
-      queryClient.invalidateQueries({ queryKey: githubSyncKeys.link(effectivePageId) });
+      void queryClient.invalidateQueries({ queryKey: githubSyncKeys.link(effectivePageId) });
       onLinkSuccess?.();
     },
     onError: (err: unknown) => {
-      toast.error((err as Error)?.message || 'Failed to link GitHub repository', { id: 'github-link' });
+      toast.error(getErrorMessage(err, 'Failed to link GitHub repository'), { id: 'github-link' });
     },
   });
 
@@ -143,11 +144,11 @@ export function useGithubSync({
         lastSyncedAt: null,
       });
       void linkQuery.refetch();
-      queryClient.invalidateQueries({ queryKey: githubSyncKeys.link(effectivePageId) });
+      void queryClient.invalidateQueries({ queryKey: githubSyncKeys.link(effectivePageId) });
       onCreateSuccess?.();
     },
     onError: (err: unknown) => {
-      toast.error((err as Error)?.message || 'Failed to create GitHub repository', { id: 'github-create-link' });
+      toast.error(getErrorMessage(err, 'Failed to create GitHub repository'), { id: 'github-create-link' });
     },
   });
 
@@ -193,7 +194,7 @@ export function useGithubSync({
       void linkQuery.refetch();
     },
     onError: (err: unknown) => {
-      toast.error((err as Error)?.message || 'Failed to push to GitHub', { id: 'github-push' });
+      toast.error(getErrorMessage(err, 'Failed to push to GitHub'), { id: 'github-push' });
     },
   });
 
@@ -221,12 +222,12 @@ export function useGithubSync({
       }
       void linkQuery.refetch();
       sessionCoordinator.resetForExternalTreeSync(effectivePageId);
-      queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: (err: unknown) => {
-      toast.error((err as Error)?.message || 'Failed to pull from GitHub', { id: 'github-pull' });
+      toast.error(getErrorMessage(err, 'Failed to pull from GitHub'), { id: 'github-pull' });
     },
   });
 

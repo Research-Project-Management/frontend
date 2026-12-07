@@ -35,9 +35,14 @@ function toFileFormData(file: File | Blob): FormData {
 }
 
 async function parseErrorMessage(res: Response, fallbackPrefix: string): Promise<string> {
-  const errBody = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
-  if (errBody?.message) {
-    return Array.isArray(errBody.message) ? errBody.message.join(', ') : errBody.message;
+  const errBody: unknown = await res.json().catch(() => null);
+  if (errBody && typeof errBody === 'object' && 'message' in errBody) {
+    if (Array.isArray(errBody.message)) {
+      const joined = errBody.message.filter((m): m is string => typeof m === 'string').join(', ');
+      if (joined) return joined;
+    } else if (typeof errBody.message === 'string' && errBody.message) {
+      return errBody.message;
+    }
   }
   return `${fallbackPrefix}: ${res.statusText || `HTTP ${res.status}`}`;
 }

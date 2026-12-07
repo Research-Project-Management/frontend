@@ -6,11 +6,14 @@ function quantizeToBreakpoints(width: number, breakpoints?: readonly number[]): 
   }
   let bucket = 0;
   for (let i = 0; i < breakpoints.length; i += 1) {
-    if (width >= breakpoints[i]!) {
+    if (width >= breakpoints[i]) {
       bucket = breakpoints[i]!;
     } else {
       break;
     }
+  }
+  if (bucket === 0 && width > 0) {
+    return Math.max(1, breakpoints[0] - 1);
   }
   return bucket;
 }
@@ -25,11 +28,14 @@ export function useContainerWidth<T extends HTMLElement>(breakpoints?: readonly 
   const ref = useRef<T | null>(null);
   const [width, setWidth] = useState<number>(0);
   const breakpointsRef = useRef(breakpoints);
-  breakpointsRef.current = breakpoints;
+
+  useEffect(() => {
+    breakpointsRef.current = breakpoints;
+  }, [breakpoints]);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) return undefined;
 
     let rafId: number | null = null;
     let pendingWidth: number | null = null;

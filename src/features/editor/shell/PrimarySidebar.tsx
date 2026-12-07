@@ -88,8 +88,8 @@ export function PrimarySidebar() {
       case 'ai':
         return <AiTab />;
       default: {
-        const _exhaustive: never = activeSidebarTab;
-        return <FilesTab onClose={handleClose} />;
+        const exhaustiveCheck: never = activeSidebarTab;
+        return exhaustiveCheck ?? <FilesTab onClose={handleClose} />;
       }
     }
   };

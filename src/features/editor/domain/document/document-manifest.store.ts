@@ -26,7 +26,7 @@ export interface ManifestTreeNode {
   rev?: number | null;
   sizeBytes?: number;
   isRootDoc?: boolean;
-  children?: unknown[];
+  children?: readonly ManifestTreeNode[];
 }
 
 export class DocumentManifestStore {
@@ -90,7 +90,7 @@ export class DocumentManifestStore {
           }
         }
         if (Array.isArray(node.children) && node.children.length > 0) {
-          visit(node.children as ReadonlyArray<ManifestTreeNode>);
+          visit(node.children);
         }
       }
     };
@@ -172,7 +172,7 @@ interface SpillableModelRecord {
   projectId?: string;
   spaceId?: string;
   pageId?: string;
-  yText?: unknown | null;
+  yText?: unknown;
   isDirty: boolean;
   isAuthoritative?: boolean;
   serverRev?: number;

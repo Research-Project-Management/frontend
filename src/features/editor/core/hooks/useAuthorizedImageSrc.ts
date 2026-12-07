@@ -30,7 +30,7 @@ export function useAuthorizedImageStatus(rawUrl?: string | null): AuthorizedImag
 
   useEffect(() => {
     if (!resolved || isInlineOrBlob || !canCreateObjectUrl) {
-      return;
+      return undefined;
     }
 
     let active = true;

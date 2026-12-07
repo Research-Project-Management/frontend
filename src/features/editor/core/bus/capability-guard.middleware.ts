@@ -236,15 +236,23 @@ export function createCapabilityGuardMiddleware(
         case 'transform':
           notifyReplaceStripped();
           return next(decision.command);
-        case 'block':
+        case 'block': {
           options.onBlocked?.(command, decision.reason);
-          return undefined as R;
+          const empty: unknown = undefined;
+          assertBlockedResult(empty, next);
+          return empty;
+        }
         default:
           return assertNever(decision);
       }
     },
   };
 }
+
+function assertBlockedResult<R>(
+  _val: unknown,
+  _next: (cmd: EditorCommand) => Promise<R>,
+): asserts _val is R {}
 
 const registeredCapabilityUnsubByBus = new WeakMap<IEditorCommandBus, () => void>();
 

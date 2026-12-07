@@ -448,8 +448,8 @@ export const reviewHoverTooltip = hoverTooltip(getSuggestionTooltip, { hoverTime
 
 export const commentHighlightClickHandler = EditorView.domEventHandlers({
   click(event) {
-    const target = event.target as HTMLElement | null;
-    const highlightEl = target?.closest?.('[data-comment-id]') as HTMLElement | null;
+    const target = event.target instanceof Element ? event.target : null;
+    const highlightEl = target?.closest('[data-comment-id]');
     const commentId = highlightEl?.getAttribute('data-comment-id');
     if (!commentId) return false;
     editorCommandBus.dispatch({ type: 'sidebar:open-panel', panel: 'Review' });

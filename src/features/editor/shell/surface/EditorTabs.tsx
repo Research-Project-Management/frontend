@@ -344,7 +344,9 @@ export function EditorTabs({ rootPageId, activeFileId, availableFiles, rightSlot
   }, [tabs, tabsById, currentParam, activeFileId, rootPageId, configuredMain]);
 
   const resolvedActiveTabIdRef = useRef(resolvedActiveTabId);
-  resolvedActiveTabIdRef.current = resolvedActiveTabId;
+  useEffect(() => {
+    resolvedActiveTabIdRef.current = resolvedActiveTabId;
+  }, [resolvedActiveTabId]);
 
   const handleTabActivate = useCallback(
     (tabId: string) => {

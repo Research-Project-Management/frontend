@@ -146,7 +146,7 @@ export function usePdfSearch({
       let fallbackCounter = 0;
 
       textLayers.forEach((layer) => {
-        const pageShell = layer.closest('[data-page-num]') as HTMLElement | null;
+        const pageShell = layer.closest<HTMLElement>('[data-page-num]');
         const pageNum = pageShell ? Number(pageShell.dataset.pageNum) : NaN;
         const hasPageBase = !Number.isNaN(pageNum) && pageCounters.has(pageNum);
         let layerCounter = hasPageBase ? pageCounters.get(pageNum)! : fallbackCounter;
@@ -208,9 +208,9 @@ export function usePdfSearch({
         }
       });
 
-      const activeMark = container.querySelector(
+      const activeMark = container.querySelector<HTMLElement>(
         `mark[data-match-index="${activeMatchIdx}"]`,
-      ) as HTMLElement | null;
+      );
       if (activeMark && typeof activeMark.scrollIntoView === 'function') {
         activeMark.scrollIntoView({
           behavior: 'smooth',
@@ -240,9 +240,9 @@ export function usePdfSearch({
       const currentMarks = container.querySelectorAll('.flux-pdf-highlight-current');
       currentMarks.forEach((m) => m.classList.remove('flux-pdf-highlight-current'));
 
-      const targetMark = container.querySelector(
+      const targetMark = container.querySelector<HTMLElement>(
         `mark[data-match-index="${targetIndex}"]`,
-      ) as HTMLElement | null;
+      );
 
       if (targetMark) {
         targetMark.classList.add('flux-pdf-highlight-current');
@@ -326,7 +326,7 @@ export function usePdfSearch({
       }
 
       const extractSinglePageText = async (p: number): Promise<string> => {
-        const cached = docPageCache!.get(p);
+        const cached = docPageCache.get(p);
         if (cached !== undefined) return cached;
 
         const page = await pdf.getPage(p);
@@ -359,8 +359,9 @@ export function usePdfSearch({
             .map((item) => item.str || '')
             .join(' ');
         }
-        docPageCache!.set(p, pageStr);
-        const cleanupFn = (page as { cleanup?: () => void })?.cleanup;
+        docPageCache.set(p, pageStr);
+        const cleanupFn =
+          page && typeof page === 'object' && 'cleanup' in page ? page.cleanup : undefined;
         if (typeof cleanupFn === 'function') {
           try {
             cleanupFn.call(page);
@@ -546,7 +547,7 @@ export function usePdfSearch({
 
   // Debounced search when query or options change
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const timer = setTimeout(() => {
       void executeSearch(query);
     }, 180);

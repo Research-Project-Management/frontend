@@ -99,14 +99,18 @@ export const docs = {
     return res.page;
   },
 
-  duplicatePage: async <TPage = Page>(docId: string) => {
+  duplicatePage: async <TPage = Page>(
+    docId: string,
+    options?: { mapPage?: (page: TPage) => TPage },
+  ) => {
     if (!docId) throw new Error('docId is required');
-    return await apiPost<{
+    const res = await apiPost<{
       page: TPage;
       mainFile?: { id: string; [key: string]: unknown } | string | null;
       rootPageId?: string;
       mainFileId?: string | null;
     }>(`${PAGES_API_BASE}/docs/${encodeURIComponent(docId)}/duplicate`, {});
+    return options?.mapPage ? { ...res, page: options.mapPage(res.page) } : res;
   },
 
   updateMetadata: async <TPage = Page>(
@@ -118,7 +122,7 @@ export const docs = {
       `${PAGES_API_BASE}/docs/${encodeURIComponent(pageId)}/metadata`,
       data,
     );
-    return (res && typeof res === 'object' && 'page' in res && res.page ? res.page : res) as TPage;
+    return (res && typeof res === 'object' && 'page' in res && res.page ? res.page : res);
   },
 
   listSpacePages: async <TPage = Page>(
@@ -137,13 +141,16 @@ export const docs = {
     return res?.pages ?? [];
   },
 
-  createSpacePage: async <TPage extends { id?: string } = Page>(input: {
-    spaceId: string;
-    title: string;
-    content?: unknown;
-    status?: string;
-    labelIds?: string[];
-  }) => {
+  createSpacePage: async <TPage extends { id?: string } = Page>(
+    input: {
+      spaceId: string;
+      title: string;
+      content?: unknown;
+      status?: string;
+      labelIds?: string[];
+    },
+    options?: { mapPage?: (page: TPage) => TPage },
+  ) => {
     const targetScope = !input.spaceId ? 'personal' : input.spaceId;
     const res = await apiPost<{
       page: TPage;
@@ -162,7 +169,7 @@ export const docs = {
           ? mainFile
           : null;
     return {
-      page: res.page,
+      page: options?.mapPage ? options.mapPage(res.page) : res.page,
       mainFile,
       rootPageId: res.page?.id || '',
       mainFileId,

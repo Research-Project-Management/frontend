@@ -38,9 +38,21 @@ import {
 } from '@/features/editor/domain/workspace/workspace-epoch';
 import type { WorkspaceEpoch } from '@/features/editor/domain/types/mvcc-brands';
 
+function assertExecuteResult<T>(
+  _value: unknown,
+  _next?: (cmd: EditorCommand) => Promise<T>,
+): asserts _value is T {}
+
+function isCommandOfType<K extends EditorCommand['type']>(
+  cmd: EditorCommand,
+  type: K,
+): cmd is Extract<EditorCommand, { type: K }> {
+  return cmd.type === type;
+}
+
 class EditorCommandBusImpl implements IEditorCommandBus {
-  private handlers = new Map<string, Set<CommandHandler<EditorCommand, unknown>>>();
-  private executors = new Map<string, (command: EditorCommand) => Promise<unknown> | unknown>();
+  private handlers = new Map<string, Set<CommandHandler>>();
+  private executors = new Map<string, (command: EditorCommand) => unknown>();
   private globalHandlers = new Set<CommandHandler>();
   private middlewares: CommandBusMiddleware[] = [];
   private cachedDispatchMiddlewares: CommandDispatchMiddleware[] = [];
@@ -201,8 +213,9 @@ class EditorCommandBusImpl implements IEditorCommandBus {
 
   public async execute<R = void>(command: EditorCommand): Promise<R> {
     const executeMiddlewares = this.cachedExecuteMiddlewares;
+    let index = 0;
 
-    const invokeFinalExecute = async <T = R>(cmd: EditorCommand): Promise<T> => {
+    const invokeFinalExecute = async (cmd: EditorCommand): Promise<R> => {
       const executor = this.executors.get(cmd.type);
       let result: unknown = undefined;
       const startTime = performance.now();
@@ -233,30 +246,31 @@ class EditorCommandBusImpl implements IEditorCommandBus {
       // Notify regular subscribers about the executed command without double-tracing
       this.notifySubscribers(cmd);
 
-      return result as T;
+      assertExecuteResult(result, next);
+      return result;
+    };
+
+    const next = async (cmd: EditorCommand): Promise<R> => {
+      if (index < executeMiddlewares.length) {
+        const mw = executeMiddlewares[index++];
+        return mw<R>(cmd, next);
+      }
+      return invokeFinalExecute(cmd);
     };
 
     if (executeMiddlewares.length === 0) {
-      return invokeFinalExecute<R>(command);
+      return invokeFinalExecute(command);
     }
 
-    let index = 0;
-    const next = async <T = R>(cmd: EditorCommand): Promise<T> => {
-      if (index < executeMiddlewares.length) {
-        const mw = executeMiddlewares[index++];
-        return mw(cmd, next as <U = unknown>(command: EditorCommand) => Promise<U>) as Promise<T>;
-      }
-      return invokeFinalExecute<T>(cmd);
-    };
-
-    return next<R>(command);
+    return next(command);
   }
 
   public registerExecutor<K extends EditorCommand['type'], R = unknown>(
     type: K,
     executor: (command: Extract<EditorCommand, { type: K }>) => Promise<R> | R,
   ): () => void {
-    const stored = executor as (command: EditorCommand) => Promise<unknown> | unknown;
+    const stored = (cmd: EditorCommand): unknown =>
+      isCommandOfType(cmd, type) ? executor(cmd) : undefined;
     this.executors.set(type, stored);
     return () => {
       if (this.executors.get(type) === stored) {
@@ -273,8 +287,10 @@ class EditorCommandBusImpl implements IEditorCommandBus {
       this.handlers.set(type, new Set());
     }
     const set = this.handlers.get(type)!;
-    const wrapped: CommandHandler<EditorCommand, unknown> = (cmd) => {
-      handler(cmd as Extract<EditorCommand, { type: K }>);
+    const wrapped: CommandHandler = (cmd) => {
+      if (isCommandOfType(cmd, type)) {
+        handler(cmd);
+      }
     };
     set.add(wrapped);
 
@@ -286,7 +302,9 @@ class EditorCommandBusImpl implements IEditorCommandBus {
       for (const entry of bufferedQueue) {
         if (now <= entry.expiresAt && isWorkspaceEpochCurrent(entry.workspaceEpoch)) {
           try {
-            handler(entry.command as Extract<EditorCommand, { type: K }>);
+            if (isCommandOfType(entry.command, type)) {
+              handler(entry.command);
+            }
           } catch (err) {
             this.errorReporter(err, entry.command);
           }
@@ -334,7 +352,7 @@ if (!globalWithBus[GLOBAL_BUS_KEY]) {
   globalWithBus[GLOBAL_BUS_KEY] = new EditorCommandBusImpl();
 }
 
-export const editorCommandBus: EditorCommandBusImpl = globalWithBus[GLOBAL_BUS_KEY]!;
+export const editorCommandBus: EditorCommandBusImpl = globalWithBus[GLOBAL_BUS_KEY];
 
 export type {
   EditorCommand,

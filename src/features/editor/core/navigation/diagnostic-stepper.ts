@@ -7,17 +7,8 @@
 
 import { getActiveEditorEngine } from '@/features/editor/core/bus/engine-registry';
 import { usePageStore } from '@/features/editor/core/store/editor.store';
-import {
-  useWorkspaceStore,
-  type EditorTab,
-} from '@/features/editor/core/store/workspace.store';
-import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
-import { documentFacade } from '@/features/editor/core/coordinator/document.facade';
 import { useCompileStore } from '@/features/editor/core/store/compile.store';
 import { diagnosticsCoordinator } from '../diagnostics';
-import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
-
 import { resolveWorkspaceFileTarget } from '@/features/editor/core/coordinator/project-file.resolver';
 
 interface ProjectDiagnosticEntry {

@@ -89,7 +89,7 @@ function expandDirtyParagraphWindow(
   let paraStartLine = hitStartLine;
   for (let i = upLines.length - 1; i >= 0; i--) {
     const lineNum = upMinLine + i;
-    if (lineNum < hitStartLine && upLines[i]!.trim().length === 0) break;
+    if (lineNum < hitStartLine && upLines[i].trim().length === 0) break;
     paraStartLine = lineNum;
   }
 
@@ -144,7 +144,7 @@ function expandDirtyParagraphWindow(
         ENV_TAG_RE.lastIndex = 0;
         let m: RegExpExecArray | null;
         while ((m = ENV_TAG_RE.exec(clean)) !== null) {
-          const env = m[2]!.trim();
+          const env = m[2].trim();
           if (!LATEX_VERBATIM_ENVS.has(env) && !LATEX_MATH_ENVS.has(env)) continue;
           if (m[1] === 'begin' && block.kind === 'none') {
             block = { kind: 'env', name: env, startLine: lNum };
@@ -160,12 +160,12 @@ function expandDirtyParagraphWindow(
     }
   }
 
-  let windowFrom = doc.line(paraStartLine).from;
+  const windowFrom = doc.line(paraStartLine).from;
   let windowTo = doc.line(paraEndLine).to;
 
   // 3. If the window ends inside an unclosed verbatim/math region, extend forward to its close
   const probeRegions = scanLatexRegions(doc.sliceString(windowFrom, windowTo));
-  if (probeRegions.length > 0 && probeRegions[probeRegions.length - 1]!.unclosed && paraEndLine < doc.lines) {
+  if (probeRegions.length > 0 && probeRegions[probeRegions.length - 1].unclosed && paraEndLine < doc.lines) {
     const extLine = Math.min(doc.lines, paraEndLine + ENV_LOOKBACK_MAX_LINES);
     windowTo = doc.line(extLine).to;
   }

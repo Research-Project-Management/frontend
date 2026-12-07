@@ -17,6 +17,7 @@ import type {
   ProjectVersionListItem,
 } from '@/features/editor/domain/types/history.types';
 import { getPreviousVersion } from './useHistoryState';
+import { getErrorMessage } from '@/features/editor/domain/utils/type-guards';
 import {
   getWorkspaceEpoch,
   isWorkspaceEpochCurrent,
@@ -74,12 +75,12 @@ export function useHistoryActions({
   const scope = useMemo(() => (pageId ? { pageId } : undefined), [pageId]);
 
   const invalidateHistoryCaches = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['history'] });
-    queryClient.invalidateQueries({ queryKey: ['project-history-diff'] });
-    queryClient.invalidateQueries({ queryKey: ['project-snapshot'] });
-    queryClient.invalidateQueries({ queryKey: ['pages'] });
-    queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
-    queryClient.invalidateQueries({ queryKey: ['projects'] });
+    void queryClient.invalidateQueries({ queryKey: ['history'] });
+    void queryClient.invalidateQueries({ queryKey: ['project-history-diff'] });
+    void queryClient.invalidateQueries({ queryKey: ['project-snapshot'] });
+    void queryClient.invalidateQueries({ queryKey: ['pages'] });
+    void queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
+    void queryClient.invalidateQueries({ queryKey: ['projects'] });
   }, [queryClient]);
 
   // ── Queries ──
@@ -170,7 +171,7 @@ export function useHistoryActions({
       pagesService.history.labelProjectVersion(spaceId, version, label, scope),
     onSuccess: () => void refetchVersions(),
     onError: (err: unknown, vars) => {
-      toast.error(`Failed to add label: ${(err as Error)?.message || 'Unknown error'}`, {
+      toast.error(`Failed to add label: ${getErrorMessage(err, 'Unknown error')}`, {
         id: `history-label-${vars.version}`,
       });
     },
@@ -181,7 +182,7 @@ export function useHistoryActions({
       pagesService.history.deleteProjectLabel(spaceId, labelId, scope),
     onSuccess: () => void refetchVersions(),
     onError: (err: unknown, labelId) => {
-      toast.error(`Failed to remove label: ${(err as Error)?.message || 'Unknown error'}`, {
+      toast.error(`Failed to remove label: ${getErrorMessage(err, 'Unknown error')}`, {
         id: `history-label-${labelId}`,
       });
     },
@@ -211,7 +212,7 @@ export function useHistoryActions({
       onRestoredProject();
     },
     onError: (err: unknown) => {
-      toast.error(`Failed to restore project: ${(err as Error)?.message || 'Unknown error'}`, {
+      toast.error(`Failed to restore project: ${getErrorMessage(err, 'Unknown error')}`, {
         id: 'history-restore',
       });
     },
@@ -271,7 +272,7 @@ export function useHistoryActions({
       editorCommandBus.dispatch({ type: 'filetree:updated' });
     },
     onError: (err: unknown) => {
-      toast.error(`Failed to restore file: ${(err as Error)?.message || 'Unknown error'}`, {
+      toast.error(`Failed to restore file: ${getErrorMessage(err, 'Unknown error')}`, {
         id: 'history-restore-file',
       });
     },
@@ -291,7 +292,7 @@ export function useHistoryActions({
         });
       } catch (err: unknown) {
         toast.error(
-          `Failed to download version archive: ${(err as Error)?.message || 'Unknown error'}`,
+          `Failed to download version archive: ${getErrorMessage(err, 'Unknown error')}`,
           { id: 'history-download-zip' },
         );
       } finally {

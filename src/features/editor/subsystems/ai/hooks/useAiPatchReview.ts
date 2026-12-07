@@ -45,7 +45,7 @@ function loadResolvedFileKeys(): Set<string> {
     return Array.isArray(parsed)
       ? new Set(parsed.filter((k): k is string => typeof k === 'string'))
       : new Set();
-  } catch {
+  } catch (_err) {
     // Ignore storage read errors in restricted browser contexts.
     return new Set();
   }
@@ -53,12 +53,38 @@ function loadResolvedFileKeys(): Set<string> {
 
 function saveResolvedFileKeys(keys: Set<string>): void {
   if (typeof window === 'undefined') return;
+  const serialized = JSON.stringify(Array.from(keys).slice(-200));
   try {
-    const trimmed = Array.from(keys).slice(-200);
-    window.sessionStorage.setItem(RESOLVED_FILES_STORAGE_KEY, JSON.stringify(trimmed));
-  } catch {
+    window.sessionStorage.setItem(RESOLVED_FILES_STORAGE_KEY, serialized);
+  } catch (_err) {
     // Ignore storage quota/access errors.
   }
+}
+
+function findLatestPatchesTurn(
+  messages: readonly PatchMessageLike[],
+): { turnKey: string; patches: EditorPatchItem[] } | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (msg.role !== 'assistant') continue;
+
+    for (const part of msg.parts || []) {
+      if (part.type === 'widgets') {
+        for (const w of part.widgets || []) {
+          if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
+            return { turnKey: msg.id, patches: w.patches };
+          }
+        }
+      }
+    }
+
+    for (const w of msg.widgets || []) {
+      if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
+        return { turnKey: msg.id, patches: w.patches };
+      }
+    }
+  }
+  return null;
 }
 
 export function useAiPatchReview({
@@ -74,29 +100,7 @@ export function useAiPatchReview({
     }
   }, [resolvedFileKeys]);
 
-  const latestPatchesTurn = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const msg = messages[i];
-      if (msg.role !== 'assistant') continue;
-
-      for (const part of msg.parts || []) {
-        if (part.type === 'widgets') {
-          for (const w of part.widgets || []) {
-            if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
-              return { turnKey: msg.id, patches: w.patches };
-            }
-          }
-        }
-      }
-
-      for (const w of msg.widgets || []) {
-        if (w.type === 'editor_patches' && w.patches && w.patches.length > 0) {
-          return { turnKey: msg.id, patches: w.patches };
-        }
-      }
-    }
-    return null;
-  }, [messages]);
+  const latestPatchesTurn = useMemo(() => findLatestPatchesTurn(messages), [messages]);
 
   const remainingPatches = useMemo<EditorPatchItem[]>(() => {
     if (!latestPatchesTurn) return [];
@@ -171,7 +175,7 @@ export function useAiPatchReview({
   }, [latestPatchesTurn, remainingPatches, markTurnResolved, engine]);
 
   useEffect(() => {
-    if (!latestPatchesTurn || remainingPatches.length === 0) return;
+    if (!latestPatchesTurn || remainingPatches.length === 0) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && isPendingReview) {
         const activeTag = document.activeElement?.tagName;

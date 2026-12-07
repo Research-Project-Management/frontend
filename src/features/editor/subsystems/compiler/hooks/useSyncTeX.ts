@@ -245,7 +245,7 @@ export function useViewerSyncTeX({
         if (targetPage) {
           const cachedContent =
             lruDocumentCache.getModel(targetPage.id)?.content ??
-            (targetPage as ViewerPageFileEntry).content ??
+            (targetPage).content ??
             getActiveEditorEngine()?.getContent?.();
           const { column, length } = resolveWordPosition(cachedContent);
 
@@ -254,7 +254,7 @@ export function useViewerSyncTeX({
             fileId: targetPage.id,
             title: targetPage.title,
             path: targetPage.path,
-            content: (targetPage as ViewerPageFileEntry).content,
+            content: (targetPage).content,
             line: targetLine,
             column,
             length,
@@ -387,11 +387,11 @@ export function useViewerSyncTeX({
     };
 
     const unsubJump = editorCommandBus.subscribe('viewer:jump-to-line', (cmd) => {
-      handleForwardSync(cmd.line);
+      void handleForwardSync(cmd.line);
     });
 
     const unsubForward = editorCommandBus.subscribe('synctex:forward', (cmd) => {
-      handleForwardSync(cmd.line, cmd.filePath);
+      void handleForwardSync(cmd.line, cmd.filePath);
     });
 
     return () => {

@@ -24,6 +24,12 @@ const PdfViewer = dynamic(
   { ssr: false }
 );
 
+function isSyncTeXMap(
+  val: unknown,
+): val is NonNullable<Parameters<typeof compilerCoordinator.setSynctexMap>[0]> {
+  return Boolean(val && typeof val === 'object');
+}
+
 export function DetachedPdfViewer() {
   const params = useParams<{ projectId?: string; pageId?: string }>();
   const searchParams = useSearchParams();
@@ -49,12 +55,11 @@ export function DetachedPdfViewer() {
         if (payload.lastCompiledAt) {
           useCompileStore.getState().setLastCompiledAt(new Date(payload.lastCompiledAt));
         }
-        if (payload.synctexMap) {
-          const map = payload.synctexMap as Parameters<typeof compilerCoordinator.setSynctexMap>[0];
-          compilerCoordinator.setSynctexMap(map);
+        if (isSyncTeXMap(payload.synctexMap)) {
+          compilerCoordinator.setSynctexMap(payload.synctexMap);
           editorCommandBus.dispatch({
             type: 'synctex:map-updated',
-            map,
+            map: payload.synctexMap,
           });
         }
       },

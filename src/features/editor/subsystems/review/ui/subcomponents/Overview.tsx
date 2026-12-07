@@ -85,9 +85,9 @@ const OverviewFileGroup = React.memo(function OverviewFileGroup({
   preloadedSuggestions,
   isPreloadedLoading,
 }: OverviewFileGroupProps) {
-  const hasPreloaded = Boolean(
-    isPreloadedLoading || (preloadedComments !== undefined && preloadedSuggestions !== undefined),
-  );
+  const hasPreloaded =
+    Boolean(isPreloadedLoading) ||
+    (preloadedComments !== undefined && preloadedSuggestions !== undefined);
   const { data: fetchedComments, isLoading: isCommentsLoading } = usePageComments(
     hasPreloaded ? '' : file.id,
   );
@@ -262,8 +262,8 @@ export function OverviewView({
     >();
     for (const f of overviewData.files) {
       map.set(f.docId, {
-        comments: f.comments ? (f.comments as readonly PageComment[]) : EMPTY_COMMENTS,
-        suggestions: f.suggestions ? (f.suggestions as readonly PageSuggestion[]) : EMPTY_SUGGESTIONS,
+        comments: f.comments ? (f.comments) : EMPTY_COMMENTS,
+        suggestions: f.suggestions ? (f.suggestions) : EMPTY_SUGGESTIONS,
       });
     }
     return map;

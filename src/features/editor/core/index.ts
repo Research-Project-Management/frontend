@@ -26,6 +26,11 @@ export {
 export { useEditorInstance } from './hooks/useEditorInstance';
 export { useEditorScope } from './hooks/useEditorScope';
 export {
+  useElementVirtualizer,
+  type ElementVirtualizerOptions,
+  type ElementVirtualizerSnapshot,
+} from './hooks/useElementVirtualizer';
+export {
   resolveEditorScope,
   resolveEditorScopeFromState,
   resolvePageScope,
@@ -157,6 +162,17 @@ export {
 } from './coordinator/document.facade';
 
 export { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
+
+import './sdk/register-sdk-ports';
+
+export {
+  diagnosticsCoordinator,
+  DiagnosticsCoordinator,
+} from './diagnostics';
+export {
+  navigationCoordinator,
+  NavigationCoordinator,
+} from './navigation';
 
 // 5. Pages Backend Services & API Contracts
 export {

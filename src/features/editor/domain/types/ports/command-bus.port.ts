@@ -6,6 +6,7 @@
  */
 
 import type { LatexFormatType, DiffProposal } from '@/features/editor/domain/types/ports/editor-engine.port';
+import type { CollaboratorPresenceInfo } from '@/features/editor/domain/collaboration/presence-aggregation';
 export type { LatexFormatType, DiffProposal };
 
 export type SidebarPanelName =
@@ -71,7 +72,7 @@ export type EditorCommand =
   | { type: 'editor:error-stepped'; errorIndex?: number; file?: string; line?: number; message?: string }
   | { type: 'editor:visual-command'; command: string; level?: 0 | 1 | 2 | 3; rows?: number; cols?: number; withHeaderRow?: boolean; contentHtml?: string }
   | { type: 'editor:review-event'; pageId: string; event: string; payload?: unknown }
-  | { type: 'collab:presence-update'; collaborators: import('@/features/editor/core/store/collaboration.store').CollaboratorPresenceInfo[] }
+  | { type: 'collab:presence-update'; collaborators: CollaboratorPresenceInfo[] }
   | { type: 'compiler:trigger'; forceSync?: boolean; draft?: boolean; forceClean?: boolean; reason?: string }
   | { type: 'compiler:started' }
   | { type: 'compiler:progress'; status?: string; logs?: string[] }

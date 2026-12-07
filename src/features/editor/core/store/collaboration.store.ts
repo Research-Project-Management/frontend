@@ -69,7 +69,7 @@ export const useDocumentCollaborationStore = create<DocumentCollaborationState>(
             ...collaborator,
             isOnline,
             cursor: isOnline ? collaborator.cursor : undefined,
-          } as CollaboratorPresenceInfo,
+          },
         ],
       };
     }),

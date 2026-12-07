@@ -21,7 +21,7 @@ export interface EditorDiagnosticItem {
   endColumn?: number;
   severity?: DiagnosticSeverity;
   message: string;
-  source?: 'compiler' | 'static' | 'chktex' | 'bibtex' | 'biber' | 'tex' | 'linter' | string;
+  source?: string;
   highlightCommand?: string;
   stale?: boolean;
   code?: string;

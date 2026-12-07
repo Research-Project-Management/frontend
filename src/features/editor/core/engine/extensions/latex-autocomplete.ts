@@ -104,8 +104,8 @@ function formatCitationInfo(entry: BibEntry): string {
     lines.push(authorList);
   }
   const metaParts = [
-    entry.year ? `${entry.year}` : '',
-    entry.journal ? `${entry.journal}` : '',
+    entry.year || '',
+    entry.journal || '',
     entry.type ? `@${entry.type}` : '',
   ].filter(Boolean);
   if (metaParts.length > 0) lines.push(metaParts.join('  •  '));
@@ -228,7 +228,7 @@ function findUnclosedEnvironmentsInDoc(
     let match: RegExpExecArray | null;
     while ((match = ENV_PAIR_REGEX.exec(clean)) !== null) {
       const kind = match[1];
-      const env = match[2]!;
+      const env = match[2];
       if (kind === 'begin') {
         stack.push(env);
       } else if (kind === 'end') {
@@ -329,7 +329,7 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     return {
       from,
       to,
-      options: getAutocompletePools().beginEnvs as Completion[],
+      options: getAutocompletePools().beginEnvs,
       validFor: VALID_ENV_REGEX,
     };
   }
@@ -520,7 +520,7 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
 
   return {
     from: word.from,
-    options: (isBackslash ? pools.slashCommands : pools.noSlashCommands) as Completion[],
+    options: isBackslash ? pools.slashCommands : pools.noSlashCommands,
     validFor: VALID_WORD_REGEX,
   };
 }

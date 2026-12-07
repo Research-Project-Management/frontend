@@ -56,11 +56,13 @@ export function BibVisualEditor({
   const [draft, setDraft] = useState<EntryDraftState | null>(null);
 
   const valueRef = useRef(value);
-  valueRef.current = value;
   const parsedDocRef = useRef(parsedDoc);
-  parsedDocRef.current = parsedDoc;
   const draftRef = useRef<EntryDraftState | null>(draft);
-  draftRef.current = draft;
+  useEffect(() => {
+    valueRef.current = value;
+    parsedDocRef.current = parsedDoc;
+    draftRef.current = draft;
+  }, [value, parsedDoc, draft]);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPendingTimer = useCallback(() => {

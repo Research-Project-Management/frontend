@@ -76,28 +76,28 @@ export function invalidateFileTreeQueries(
   }
   clientMap.set(dedupKey, now);
 
-  queryClient.invalidateQueries({ queryKey: storageKeys.allFiles });
+  void queryClient.invalidateQueries({ queryKey: storageKeys.allFiles });
 
   if (includeProjects) {
-    queryClient.invalidateQueries({ queryKey: storageKeys.projects });
+    void queryClient.invalidateQueries({ queryKey: storageKeys.projects });
   }
   if (includeRootDoc) {
-    queryClient.invalidateQueries({ queryKey: storageKeys.rootDoc() });
-    queryClient.invalidateQueries({ queryKey: ['pages', 'bootstrap'] });
+    void queryClient.invalidateQueries({ queryKey: storageKeys.rootDoc() });
+    void queryClient.invalidateQueries({ queryKey: ['pages', 'bootstrap'] });
   }
   if (pageId) {
-    queryClient.invalidateQueries({ queryKey: pageKeys.detail(pageId) });
+    void queryClient.invalidateQueries({ queryKey: pageKeys.detail(pageId) });
     if (includeDeleted) {
-      queryClient.invalidateQueries({ queryKey: pageKeys.deletedFiles(pageId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.deletedFiles(pageId) });
     }
   }
   if (parentPageId) {
-    queryClient.invalidateQueries({ queryKey: pageKeys.files(parentPageId) });
+    void queryClient.invalidateQueries({ queryKey: pageKeys.files(parentPageId) });
     if (includeDeleted) {
-      queryClient.invalidateQueries({ queryKey: pageKeys.deletedFiles(parentPageId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.deletedFiles(parentPageId) });
     }
   }
   if (!pageId && !parentPageId) {
-    queryClient.invalidateQueries({ queryKey: pageKeys.all });
+    void queryClient.invalidateQueries({ queryKey: pageKeys.all });
   }
 }

@@ -384,7 +384,7 @@ export class LatexSymbolsIndex {
       }
 
       newBibs.push({
-        key: String(it.citationKey || it.id || ''),
+        key: it.citationKey || it.id || '',
         type: it.itemType || 'article',
         title: it.title || '',
         author: authorStr,

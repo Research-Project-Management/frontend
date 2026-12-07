@@ -47,12 +47,13 @@ export function useDictionary(spaceId?: string, enabled = true) {
     },
     onSuccess: () => {
       spellingCache.invalidate(undefined, resolvedSpaceId);
-      queryClient.invalidateQueries({ queryKey: dictionaryKeys.space(resolvedSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: dictionaryKeys.space(resolvedSpaceId) });
     },
     onError: (err: unknown, word) => {
-      toast.error((err as Error)?.message || `Failed to add word to ${dictLabel}`, {
-        id: `spelling-${word}`,
-      });
+      toast.error(
+        err instanceof Error && err.message ? err.message : `Failed to add word to ${dictLabel}`,
+        { id: `spelling-${word}` },
+      );
     },
   });
 
@@ -64,7 +65,7 @@ export function useDictionary(spaceId?: string, enabled = true) {
     },
     onSuccess: (word) => {
       spellingCache.invalidate(word, resolvedSpaceId);
-      queryClient.invalidateQueries({ queryKey: dictionaryKeys.space(resolvedSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: dictionaryKeys.space(resolvedSpaceId) });
     },
     onError: (_err: unknown, word) => {
       toast.error(`Failed to remove "${word}" from ${dictLabel}`, { id: `spelling-${word}` });

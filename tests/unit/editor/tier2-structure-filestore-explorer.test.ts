@@ -108,6 +108,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
       [
         {
           id: 'node-main',
+          projectId: 'space-1',
           spaceId: 'space-1',
           pageId: 'page-1',
           name: 'main.tex',
@@ -120,6 +121,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
         },
         {
           id: 'folder-figs',
+          projectId: 'space-1',
           spaceId: 'space-1',
           pageId: 'page-1',
           name: 'figures',
@@ -130,6 +132,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
         },
         {
           id: 'node-arch',
+          projectId: 'space-1',
           spaceId: 'space-1',
           pageId: 'page-1',
           parentId: 'folder-figs',

@@ -166,10 +166,10 @@ describe('Wave 5 — Frontend Algorithmic Big-O Scaling & GoF Pattern Invariants
       parent: document.createElement('div'),
     });
 
-    const toStringSpy = vi.spyOn(yText, 'toString');
+    const yTextProto: { toString(): string } = Y.Text.prototype;
+    const toStringSpy = vi.spyOn(yTextProto, 'toString');
     const provider = new YjsSocketIOProvider('space-bigo', 'doc-bigo', yDoc, {
-      autoConnect: false,
-      disableIndexeddb: true,
+      enableCrossTabSync: false,
       enableCrossTabMultiplexing: false,
     });
 

@@ -30,7 +30,7 @@ import type {
 } from '@/features/editor/domain/types/compiler.types';
 import { extractDocumentContentString, extractProjectId } from '@/features/editor/domain/types/core.types';
 import {
-  isCompileNetworkError as isNetworkError, resolveDiagnosticsWithSummary, VALID_COMPILE_STATUSES,
+  isCompileNetworkError as isNetworkError, resolveDiagnosticsWithSummary,
 } from '../model/compile-diagnostics.mapper';
 import {
   createCompilationSnapshot, buildPageStoreFilePaths, normalizeEditorDiagnostics,
@@ -69,6 +69,23 @@ interface ScopedCompilationCompletedEvent {
 const EMPTY_SUMMARY: DiagnosticsSummary = {
   totalErrors: 0, totalWarnings: 0, totalBadboxes: 0, suppressedCascadeCount: 0, truncated: false,
 };
+
+function isCompileReason(val: unknown): val is NonNullable<CompileOptions['reason']> {
+  return (
+    val === 'manual' || val === 'auto' || val === 'shortcut' ||
+    val === 'manual-button' || val === 'keyboard-shortcut' ||
+    val === 'auto-compile' || val === 'external-trigger'
+  );
+}
+
+function isCompileStatusValue(val: string): val is CompileStatus {
+  return (
+    val === 'idle' || val === 'compiling' || val === 'queued' ||
+    val === 'done' || val === 'error' || val === 'aborted' ||
+    val === 'blocked' || val === 'terminated' || val === 'timedout' ||
+    val === 'rate-limited' || val === 'clsi-unavailable' || val === 'validation-problems'
+  );
+}
 
 function revokeBlobUrlIfNeeded(url?: string | null): void {
   if (url?.startsWith('blob:') && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
@@ -156,7 +173,7 @@ export class CompilerCoordinator {
         void this.compile({
           forceClean: cmd.forceClean ?? cmd.forceSync,
           draft: cmd.draft,
-          reason: (cmd.reason as CompileOptions['reason']) ?? 'shortcut',
+          reason: isCompileReason(cmd.reason) ? cmd.reason : 'shortcut',
         });
       }),
     );
@@ -177,8 +194,8 @@ export class CompilerCoordinator {
         if (cmd.status) {
           const mapped =
             cmd.status === 'failed' ? 'error' : cmd.status === 'success' ? 'done' : cmd.status === 'queued' ? 'compiling' : cmd.status;
-          if (VALID_COMPILE_STATUSES.has(mapped as CompileStatus)) {
-            compileStore.dispatchCompileEvent({ type: 'REMOTE_PROGRESS', status: mapped as CompileStatus });
+          if (isCompileStatusValue(mapped)) {
+            compileStore.dispatchCompileEvent({ type: 'REMOTE_PROGRESS', status: mapped });
           }
         }
         if (cmd.logs && cmd.logs.length > 0) {
@@ -343,8 +360,8 @@ export class CompilerCoordinator {
         ),
         signal: currentController.signal,
         onPhaseChange: (phase: string) => {
-          if (this.activeRunId === runId && VALID_COMPILE_STATUSES.has(phase as CompileStatus)) {
-            compileStore.dispatchCompileEvent({ type: 'REMOTE_PROGRESS', status: phase as CompileStatus });
+          if (this.activeRunId === runId && isCompileStatusValue(phase)) {
+            compileStore.dispatchCompileEvent({ type: 'REMOTE_PROGRESS', status: phase });
           }
           editorCommandBus.dispatch({ type: 'compiler:progress', status: phase });
         },

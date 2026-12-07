@@ -41,9 +41,9 @@ export interface WorkspaceStoreState extends LayoutState, WorkspaceTabsSliceStat
 export const useWorkspaceStore = create<WorkspaceStoreState>()(
   subscribeWithSelector(
     persist(
-      (set, get, store) => ({
-        ...createTabsSlice<WorkspaceStoreState>()(set, get, store),
-        ...createLayoutSlice<WorkspaceStoreState>(getCurrentWindowPageScope)(set, get, store),
+      (set, get) => ({
+        ...createTabsSlice()(set, get),
+        ...createLayoutSlice(getCurrentWindowPageScope)(set),
       }),
       {
         name: EDITOR_STORAGE_KEYS.WORKBENCH_LAYOUT,

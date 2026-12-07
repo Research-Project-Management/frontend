@@ -106,7 +106,7 @@ function scanEntryFields(body: string, bodyOffset = 0, startIndex = 0): ScannedB
   const len = body.length;
 
   while (i < len) {
-    while (i < len && /[\s,]/.test(body[i]!)) i++;
+    while (i < len && /[\s,]/.test(body[i])) i++;
     if (i >= len) break;
 
     if (body[i] === '%') {
@@ -115,15 +115,15 @@ function scanEntryFields(body: string, bodyOffset = 0, startIndex = 0): ScannedB
     }
 
     const nameStart = i;
-    while (i < len && /[a-zA-Z0-9_-]/.test(body[i]!)) i++;
+    while (i < len && /[a-zA-Z0-9_-]/.test(body[i])) i++;
     const name = body.slice(nameStart, i).trim().toLowerCase();
-    while (i < len && /\s/.test(body[i]!)) i++;
+    while (i < len && /\s/.test(body[i])) i++;
     if (!name || body[i] !== '=') {
       while (i < len && body[i] !== ',' && body[i] !== '\n') i++;
       continue;
     }
     i++; // skip '='
-    while (i < len && /\s/.test(body[i]!)) i++;
+    while (i < len && /\s/.test(body[i])) i++;
     if (i >= len) break;
 
     const valStart = i;
@@ -190,7 +190,7 @@ export function scanBibNonProseRanges(source: string): Array<{ from: number; to:
     let m: RegExpExecArray | null;
     while ((m = RE_BIB_ENTRY_START.exec(source)) !== null) {
       if (m.index < coveredUntil) continue;
-      const type = m[1]!.toLowerCase();
+      const type = m[1].toLowerCase();
       const openIdx = m.index + m[0].length - 1;
       const group = readBalancedGroup(source, openIdx, { allowTopLevelQuotes: true });
       if (!group) continue;
@@ -230,7 +230,7 @@ export function scanBibNonProseRanges(source: string): Array<{ from: number; to:
     RE_LOOSE_FIELD_ASSIGN.lastIndex = 0;
     let fm: RegExpExecArray | null;
     while ((fm = RE_LOOSE_FIELD_ASSIGN.exec(source)) !== null) {
-      const name = fm[1]!.toLowerCase();
+      const name = fm[1].toLowerCase();
       const valStart = fm.index + fm[0].length;
       if (BIB_PROSE_FIELDS.has(name)) {
         ranges.push({ from: fm.index, to: valStart });
@@ -243,7 +243,7 @@ export function scanBibNonProseRanges(source: string): Array<{ from: number; to:
         if (!grp) continue;
         valEnd = grp.closeIndex + 1;
       } else {
-        while (valEnd < source.length && /[a-zA-Z0-9._:-]/.test(source[valEnd]!)) valEnd++;
+        while (valEnd < source.length && /[a-zA-Z0-9._:-]/.test(source[valEnd])) valEnd++;
       }
       if (valEnd > fm.index) {
         ranges.push({ from: fm.index, to: valEnd });
@@ -269,7 +269,7 @@ export function parseBibDocument(raw: string): ParsedBibDocument {
   let seq = 0;
 
   while (i < len) {
-    while (i < len && /\s/.test(raw[i]!)) i++;
+    while (i < len && /\s/.test(raw[i])) i++;
     if (i >= len) break;
 
     if (raw[i] === '%') {
@@ -300,7 +300,7 @@ export function parseBibDocument(raw: string): ParsedBibDocument {
       continue;
     }
 
-    const type = headerMatch[1]!.toLowerCase();
+    const type = headerMatch[1].toLowerCase();
     const openIdx = i + headerMatch[0].length - 1;
     const group = readBalancedGroup(raw, openIdx, { allowTopLevelQuotes: true });
     if (!group) {
@@ -443,7 +443,7 @@ function normalizeBibFieldsForTidy(raw: string): string {
   RE_BIB_ENTRY_START.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = RE_BIB_ENTRY_START.exec(raw)) !== null) {
-    const type = m[1]!.toLowerCase();
+    const type = m[1].toLowerCase();
     const openIdx = m.index + m[0].length - 1;
     const group = readBalancedGroup(raw, openIdx, { allowTopLevelQuotes: true });
     if (!group) continue;

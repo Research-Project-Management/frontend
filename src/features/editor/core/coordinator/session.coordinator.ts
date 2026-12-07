@@ -240,7 +240,6 @@ export class SessionCoordinator {
       e.preventDefault();
       e.returnValue = '';
       void this.flushAllPending();
-      return '';
     };
     window.addEventListener('beforeunload', handler);
     return () => {

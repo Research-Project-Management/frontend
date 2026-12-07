@@ -9,7 +9,7 @@
 import type React from 'react';
 import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useElementVirtualizer } from '@/features/editor/core';
 import { filesQuery } from '@/features/editor/core/queries/document.queries';
 import { resolveCurrentSessionCapability } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
@@ -115,28 +115,28 @@ export function useCitationPickerState({
     enabled: Boolean(rootId) && open,
   });
 
-  const { libraryItems = [] } = useEditorCitations({
+  const { libraryItems } = useEditorCitations({
     projectId: propsProjectId,
     pageId: rootId || undefined,
     enabled: open,
   });
 
-  const { collections: serverCollections = [] } = useCollections({
+  const { collections: serverCollections } = useCollections({
     spaceId: libraryScope,
     enabled: open,
   });
+
+  const fallbackActiveContent = usePageStore((s) =>
+    extractDocumentContentString(s.activeFilePage?.content ?? s.currentPage?.content),
+  );
 
   const citedKeys = useMemo(() => {
     if (propsCitedKeys && propsCitedKeys.length > 0) return propsCitedKeys;
     if (!open) return [];
     const engineContent = getActiveEditorEngine()?.getContent();
     if (engineContent) return extractCitationKeys(engineContent);
-    const activeContent = extractDocumentContentString(
-      usePageStore.getState().activeFilePage?.content ??
-        usePageStore.getState().currentPage?.content,
-    );
-    return extractCitationKeys(activeContent);
-  }, [propsCitedKeys, open]);
+    return extractCitationKeys(fallbackActiveContent);
+  }, [propsCitedKeys, open, fallbackActiveContent]);
 
   const citedKeysSet = useMemo(
     () => new Set(citedKeys.map((k) => k.toLowerCase())),
@@ -150,21 +150,33 @@ export function useCitationPickerState({
 
   useEffect(() => {
     if (!open) return undefined;
-    setSearch(initialQuery || '');
-    setSelectedKey(initialKey || null);
-    setSelectedKeys(new Set());
-    setSelectedNav('library');
-    setServerItems([]);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setSearch(initialQuery || '');
+      setSelectedKey(initialKey || null);
+      setSelectedKeys(new Set());
+      setSelectedNav('library');
+      setServerItems([]);
+    });
     const rafId = requestAnimationFrame(() => {
       searchInputRef.current?.focus();
     });
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
   }, [open, initialQuery, initialKey]);
 
   useEffect(() => {
     if (!effectiveProjectId || !open || search.trim().length < 2) {
-      setServerItems([]);
-      return undefined;
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (!cancelled) setServerItems([]);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     let active = true;
@@ -315,27 +327,24 @@ export function useCitationPickerState({
     return items;
   }, [navFilteredItems, deferredSearch, sortBy]);
 
-  useEffect(() => {
-    if (filteredItems.length === 0) {
-      setSelectedKey(null);
-      return;
-    }
-    const exists = filteredItems.some(
-      (item) => item.key.toLowerCase() === selectedKey?.toLowerCase(),
-    );
-    if (!exists) {
-      setSelectedKey(filteredItems[0]!.key);
-    }
+  const effectiveSelectedKey = useMemo(() => {
+    if (filteredItems.length === 0) return null;
+    const exists =
+      selectedKey !== null &&
+      filteredItems.some((item) => item.key.toLowerCase() === selectedKey.toLowerCase());
+    return exists ? selectedKey : filteredItems[0].key;
   }, [filteredItems, selectedKey]);
 
   const selectedEntry = useMemo(() => {
-    if (!selectedKey) return filteredItems[0] || null;
+    if (!effectiveSelectedKey) return filteredItems[0] || null;
     return (
-      allMergedItems.find((item) => item.key.toLowerCase() === selectedKey.toLowerCase()) ||
+      allMergedItems.find(
+        (item) => item.key.toLowerCase() === effectiveSelectedKey.toLowerCase(),
+      ) ||
       filteredItems[0] ||
       null
     );
-  }, [allMergedItems, filteredItems, selectedKey]);
+  }, [allMergedItems, filteredItems, effectiveSelectedKey]);
 
   const isIdentifier = useMemo(() => validateIdentifier(search).isIdentifier, [search]);
 
@@ -383,7 +392,7 @@ export function useCitationPickerState({
       const snippet = formatCitationSnippet(keysString);
 
       if (onSelectCitation) {
-        onSelectCitation(snippet, list[0]!.key, list[0]);
+        onSelectCitation(snippet, list[0].key, list[0]);
       } else {
         const engine = getActiveEditorEngine();
         if (isEffectiveSessionReadOnly(resolveCurrentSessionCapability()) || engine?.isReadOnly?.()) {
@@ -468,7 +477,7 @@ export function useCitationPickerState({
   );
 
   const isLargeCardsList = filteredItems.length >= 25;
-  const cardsVirtualizer = useVirtualizer({
+  const cardsVirtualizer = useElementVirtualizer({
     count: filteredItems.length,
     getScrollElement: () => listRef.current,
     estimateSize: () => 85,
@@ -486,21 +495,21 @@ export function useCitationPickerState({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const currIndex = filteredItems.findIndex(
-        (it) => it.key.toLowerCase() === selectedKey?.toLowerCase(),
+        (it) => it.key.toLowerCase() === effectiveSelectedKey?.toLowerCase(),
       );
       const nextIndex = Math.min(currIndex + 1, Math.max(filteredItems.length - 1, 0));
       if (filteredItems[nextIndex]) {
-        setSelectedKey(filteredItems[nextIndex]!.key);
+        setSelectedKey(filteredItems[nextIndex].key);
         scrollToIndex(nextIndex);
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       const currIndex = filteredItems.findIndex(
-        (it) => it.key.toLowerCase() === selectedKey?.toLowerCase(),
+        (it) => it.key.toLowerCase() === effectiveSelectedKey?.toLowerCase(),
       );
       const prevIndex = Math.max(currIndex - 1, 0);
       if (filteredItems[prevIndex]) {
-        setSelectedKey(filteredItems[prevIndex]!.key);
+        setSelectedKey(filteredItems[prevIndex].key);
         scrollToIndex(prevIndex);
       }
     } else if (e.key === 'Enter') {
@@ -521,7 +530,7 @@ export function useCitationPickerState({
     rootId,
     search,
     setSearch,
-    selectedKey,
+    selectedKey: effectiveSelectedKey,
     selectedKeys,
     selectedEntries,
     toggleSelectKey,

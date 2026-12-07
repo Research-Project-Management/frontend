@@ -386,9 +386,16 @@ export const CompilePipeline = {
         flushErrors,
       };
     } catch (err: unknown) {
+      const errName =
+        err instanceof Error
+          ? err.name
+          : err && typeof err === 'object' && 'name' in err && typeof err.name === 'string'
+            ? err.name
+            : '';
+      const errMsg = err instanceof Error ? err.message : '';
       const isAborted =
-        (err as { name?: string })?.name === 'AbortError' ||
-        (err as Error)?.message?.toLowerCase().includes('aborted') ||
+        errName === 'AbortError' ||
+        errMsg.toLowerCase().includes('aborted') ||
         currentSignal.aborted;
 
       if (isAborted) {

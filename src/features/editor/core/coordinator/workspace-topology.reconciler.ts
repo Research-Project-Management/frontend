@@ -103,7 +103,7 @@ function collectNonEmptyStrings(values: readonly unknown[]): string[] {
 }
 
 function extractNodeRecord(raw: unknown): RemoteNodeRecord | undefined {
-  return raw && typeof raw === 'object' ? (raw as RemoteNodeRecord) : undefined;
+  return raw && typeof raw === 'object' ? (raw) : undefined;
 }
 
 export function normalizeRemoteFileTreeEvent(
@@ -132,10 +132,11 @@ export function normalizeRemoteFileTreeEvent(
         asNonEmptyString(node?.oldPath) || asNonEmptyString(node?.path) ||
         asNonEmptyString(node?.title) || asNonEmptyString(node?.name),
     );
-    const isFolder = Boolean(
-      payload.isFolder === true || node?.isFolder === true ||
-        payload.type === 'FOLDER' || node?.type === 'FOLDER',
-    );
+    const isFolder =
+      payload.isFolder === true ||
+      node?.isFolder === true ||
+      payload.type === 'FOLDER' ||
+      node?.type === 'FOLDER';
     if (targetIds.length === 0 && !explicitPath) return { kind: 'ignore' };
     return { kind: 'delete', targetIds, deletedDocIds, explicitPath, isFolder };
   }
@@ -154,10 +155,11 @@ export function normalizeRemoteFileTreeEvent(
         asNonEmptyString(payload.newName) || asNonEmptyString(node?.path) ||
         asNonEmptyString(node?.title) || asNonEmptyString(node?.name),
     );
-    const isFolder = Boolean(
-      payload.isFolder === true || node?.isFolder === true ||
-        payload.type === 'FOLDER' || node?.type === 'FOLDER',
-    );
+    const isFolder =
+      payload.isFolder === true ||
+      node?.isFolder === true ||
+      payload.type === 'FOLDER' ||
+      node?.type === 'FOLDER';
     const targetId = candidateIds[0] || (explicitOldPath ? `folder:${explicitOldPath}` : '');
     if (!newPath || (!targetId && !explicitOldPath)) return { kind: 'ignore' };
     return { kind: 'rename', targetId, candidateIds, explicitOldPath, newPath, isFolder };

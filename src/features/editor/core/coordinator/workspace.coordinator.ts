@@ -7,6 +7,11 @@
 
 import { logger } from '@/shared/lib/logger';
 import { getErrorMessage } from '@/shared/lib/utils';
+import {
+  asRecord,
+  getStringField,
+  isRecord,
+} from '@/features/editor/domain/utils/type-guards';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
   normalizeVirtualPath,
@@ -145,11 +150,7 @@ export class WorkspaceCoordinator {
     });
 
     editorCommandBus.subscribe('filetree:updated', (cmd) => {
-      this.reconcileRemoteFileTreeEvent(
-        cmd.payload && typeof cmd.payload === 'object'
-          ? (cmd.payload as Record<string, unknown>)
-          : undefined,
-      );
+      this.reconcileRemoteFileTreeEvent(asRecord(cmd.payload) ?? undefined);
     });
   }
 
@@ -203,15 +204,26 @@ export class WorkspaceCoordinator {
       const effectiveLeafName = leafName || name;
       const explicitPath = !folderId && folderPath ? `/${normalizeVirtualPath(name)}` : undefined;
 
-      const res = (await this.servicePort.createNode(effectiveProjectId, {
+      const rawRes = await this.servicePort.createNode(effectiveProjectId, {
         name: explicitPath ? effectiveLeafName : name,
         ...(explicitPath ? { path: explicitPath } : {}),
         parentId: folderId,
         content,
         type: 'DOC',
-      })) as ({ data?: CreatedFileNode } & CreatedFileNode & { path?: string }) | null;
-      const newFile = res?.data || res;
-      if (!newFile) return null;
+      });
+      const resRec = asRecord(rawRes);
+      const rawNode = isRecord(resRec?.data) ? resRec.data : resRec;
+      const nodeId = getStringField(rawNode, 'id');
+      if (!rawNode || !nodeId) return null;
+      const newFile: CreatedFileNode = {
+        id: nodeId,
+        docId: getStringField(rawNode, 'docId') ?? null,
+        fileId: getStringField(rawNode, 'fileId') ?? null,
+        name: getStringField(rawNode, 'name'),
+        title: getStringField(rawNode, 'title'),
+        path: getStringField(rawNode, 'path'),
+        content: getStringField(rawNode, 'content'),
+      };
 
       const resolvedFileId = newFile.docId || newFile.id;
       const resolvedTitle =
@@ -393,12 +405,16 @@ export class WorkspaceCoordinator {
           ? `/${joinVirtualPath(targetFolderPrefix, leafName)}`
           : undefined;
 
-      const moveRes = (await this.servicePort.moveNode(effectiveProjectId, itemId, {
-        destParentId: resolvedTargetFolderId,
-        ...(computedDestPath ? { destPath: computedDestPath } : {}),
-      })) as { path?: string; data?: { path?: string } } | null;
+      const moveRes = asRecord(
+        await this.servicePort.moveNode(effectiveProjectId, itemId, {
+          destParentId: resolvedTargetFolderId,
+          ...(computedDestPath ? { destPath: computedDestPath } : {}),
+        }),
+      );
 
-      const returnedPath = normalizeVirtualPath(moveRes?.data?.path || moveRes?.path || '');
+      const returnedPath = normalizeVirtualPath(
+        getStringField(moveRes?.data, 'path') || getStringField(moveRes, 'path') || '',
+      );
       const nextPath = returnedPath || (leafName ? joinVirtualPath(targetFolderPrefix, leafName) : '');
 
       if (nextPath && oldPath && nextPath !== normalizeVirtualPath(oldPath)) {

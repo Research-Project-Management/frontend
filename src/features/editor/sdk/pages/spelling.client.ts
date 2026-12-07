@@ -51,13 +51,13 @@ export const spelling = {
       `${spaceSpellingBase(projectId)}/dictionary`,
       { word },
     );
-    return Boolean(res?.success);
+    return res?.success ?? false;
   },
 
   unlearnWord: async (projectId: string, word: string): Promise<boolean> => {
     const res = await apiDelete<{ success: boolean; removed: boolean; word: string }>(
       `${spaceSpellingBase(projectId)}/dictionary/${encodeURIComponent(word)}`,
     );
-    return Boolean(res?.success);
+    return res?.success ?? false;
   },
 };

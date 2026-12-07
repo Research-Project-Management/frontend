@@ -112,7 +112,7 @@ export function dtoToOutlineEntries(
         : {
             level: typeof rawLevel === 'number' ? rawLevel : 1,
             levelName: levelName || 'Section',
-            type: (type || 'section') as OutlineEntry['type'],
+            type: toOutlineType(type, 'section'),
           };
 
     return {
@@ -120,13 +120,28 @@ export function dtoToOutlineEntries(
       levelName: levelName || meta.levelName,
       title: e.title,
       line: e.line,
-      type: (type || meta.type) as OutlineEntry['type'],
+      type: toOutlineType(type, meta.type ?? 'section'),
       sourceFile: file || sourceFile,
     };
   });
 }
 
 let cachedOutlineEntries: OutlineEntry[] = [];
+
+function toOutlineType(
+  val: unknown,
+  fallback: NonNullable<OutlineEntry['type']>,
+): NonNullable<OutlineEntry['type']> {
+  if (
+    val === 'book' || val === 'part' || val === 'chapter' || val === 'section' ||
+    val === 'subsection' || val === 'subsubsection' || val === 'paragraph' ||
+    val === 'subparagraph' || val === 'figure' || val === 'table' ||
+    val === 'slide' || val === 'appendix' || val === 'abstract'
+  ) {
+    return val;
+  }
+  return fallback;
+}
 
 export function cacheBackendOutline(entries: LatexOutlineEntryDto[] | OutlineEntry[]): void {
   cachedOutlineEntries = dtoToOutlineEntries(entries);

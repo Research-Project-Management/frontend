@@ -173,7 +173,7 @@ export class YjsCrossTabBridge {
       case 'doc-update': {
         const bytes = toUint8Array(msg.data);
         if (!bytes) return;
-        this.options.onPeerDocUpdate(bytes, Boolean(msg.fromServer));
+        this.options.onPeerDocUpdate(bytes, msg.fromServer ?? false);
         break;
       }
 
@@ -262,7 +262,12 @@ export class YjsCrossTabBridge {
           },
         )
         .catch((err: unknown) => {
-          const name = (err as { name?: string })?.name;
+          const name =
+            err instanceof Error
+              ? err.name
+              : err && typeof err === 'object' && 'name' in err && typeof err.name === 'string'
+                ? err.name
+                : undefined;
           if (!this.disposed && name !== 'AbortError') {
             logger.warn('[YjsCrossTabBridge] Leader promotion wait failed', { error: err });
           }

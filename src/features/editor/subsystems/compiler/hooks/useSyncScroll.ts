@@ -90,7 +90,7 @@ export function useSynchronizedScroll({
 
   // 1. Editor -> Viewer sync: Listen for 'sync:editor-scrolled' from CodeMirror or Visual Mode
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) return undefined;
 
     const unsub = editorCommandBus.subscribe('sync:editor-scrolled', (cmd) => {
       // If viewer initiated the scroll, ignore this echo to prevent feedback loop

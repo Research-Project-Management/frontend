@@ -4,7 +4,6 @@
  * Multi-Page Tabs State & Actions Slice for useWorkspaceStore.
  */
 
-import type { StateCreator } from 'zustand';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import {
   isProtectedRootTab,
@@ -64,10 +63,18 @@ export function getCurrentWindowPageScope(): string | null {
   return currentWindowPageScope;
 }
 
-export function createTabsSlice<
-  TState extends WorkspaceTabsSliceState &
-    Pick<LayoutState, 'editorSplitMode' | 'secondaryFileId'>,
->(): StateCreator<TState, [], [], WorkspaceTabsSliceState> {
+type TabsSliceState = WorkspaceTabsSliceState &
+  Pick<LayoutState, 'editorSplitMode' | 'secondaryFileId'>;
+type TabsSliceSetter = (
+  partial:
+    | Partial<TabsSliceState>
+    | ((state: TabsSliceState) => Partial<TabsSliceState> | TabsSliceState),
+) => void;
+
+export function createTabsSlice(): (
+  set: TabsSliceSetter,
+  get: () => TabsSliceState,
+) => WorkspaceTabsSliceState {
   return (set, get) => ({
     tabsByProject: {},
     activeByProject: {},
@@ -96,7 +103,7 @@ export function createTabsSlice<
         const nextIsPinned =
           nextIsRoot ||
           Boolean(currentTab.isPinned) ||
-          Boolean(tab.isPinned ?? !tab.isPreview);
+          (tab.isPinned ?? !tab.isPreview);
         const nextIsPreview = !nextIsPinned && Boolean(tab.isPreview ?? currentTab.isPreview);
 
         const isUnchanged =
@@ -129,7 +136,7 @@ export function createTabsSlice<
         const nextIsPinned =
           nextIsRoot ||
           Boolean(currentTab.isPinned) ||
-          Boolean(tab.isPinned ?? !tab.isPreview);
+          (tab.isPinned ?? !tab.isPreview);
         const nextIsPreview = !nextIsPinned && Boolean(tab.isPreview ?? currentTab.isPreview);
 
         updatedTabs = existing.map((t, idx) =>
@@ -236,7 +243,7 @@ export function createTabsSlice<
           ...state.activeByProject,
           [projectId]: activeResolvedId,
         },
-      } as Partial<TState>);
+      });
 
       multiTabBus.publish({ type: 'EDITOR_TABS_SYNC', pageId: projectId });
     },
@@ -272,7 +279,7 @@ export function createTabsSlice<
                 ...state.secondaryActiveByProject,
                 [projectId]: nextSecProj,
               },
-            } as Partial<TState>;
+            };
           }
           return state;
         }
@@ -345,7 +352,7 @@ export function createTabsSlice<
             [projectId]: nextSecondary,
           },
           secondaryFileId: nextSecondaryFileId,
-        } as Partial<TState>;
+        };
       });
 
       if (shouldRoute && router) {
@@ -364,7 +371,7 @@ export function createTabsSlice<
       set((state) => {
         const res = computeCloseOtherTabsState(state, projectId, keepTabId);
         evictedIds = res.evictedIds;
-        return (res.patch ?? state) as Partial<TState>;
+        return res.patch ?? state;
       });
 
       if (evictedIds.length > 0) {
@@ -381,7 +388,7 @@ export function createTabsSlice<
       set((state) => {
         const res = computeCloseTabsToRightState(state, projectId, fromTabId);
         closedIds = res.closedIds;
-        return (res.patch ?? state) as Partial<TState>;
+        return res.patch ?? state;
       });
 
       if (closedIds.length > 0) {
@@ -398,7 +405,7 @@ export function createTabsSlice<
       set((state) => {
         const res = computeCloseSavedTabsState(state, projectId);
         closedIds = res.closedIds;
-        return (res.patch ?? state) as Partial<TState>;
+        return res.patch ?? state;
       });
 
       if (closedIds.length > 0) {
@@ -420,7 +427,7 @@ export function createTabsSlice<
           tabsByProject: remainingTabs,
           activeByProject: remainingActive,
           secondaryActiveByProject: remainingSecActive,
-        } as Partial<TState>;
+        };
       });
     },
 
@@ -445,7 +452,7 @@ export function createTabsSlice<
           ...state.activeByProject,
           [projectId]: tabId,
         },
-      } as Partial<TState>);
+      });
       if (current.length > 0) {
         scheduleSaveActiveEditorTab(projectId, updated, tabId, {
           replaceOrder: false,
@@ -469,7 +476,7 @@ export function createTabsSlice<
           ...state.secondaryActiveByProject,
           [projectId]: tabId,
         },
-      } as Partial<TState>);
+      });
       saveEditorWindowSplitState(projectId, { secondaryTabId: tabId });
     },
 
@@ -494,7 +501,7 @@ export function createTabsSlice<
           ...state.tabsByProject,
           [projectId]: updated,
         },
-      } as Partial<TState>);
+      });
       saveEditorTabsForPage(
         projectId,
         updated,
@@ -527,7 +534,7 @@ export function createTabsSlice<
         const patch = computeReorderTabsState(state, projectId, orderedTabIds);
         if (!patch) return state;
         didReorder = true;
-        return patch as Partial<TState>;
+        return patch;
       });
 
       if (didReorder) {
@@ -548,7 +555,7 @@ export function createTabsSlice<
         state.secondaryActiveByProject[pageId] ??
         state.secondaryFileId ??
         null;
-      set(patch as Partial<TState>);
+      set(patch);
       lruDocumentCache.setSecondaryActiveFileId(secId);
     },
 
@@ -571,7 +578,7 @@ export function createTabsSlice<
               t.id === tabId ? decorateTabWithDirtyGetter(t, t.lastAccessedAt) : t,
             ),
           },
-        } as Partial<TState>;
+        };
       });
     },
 
@@ -598,7 +605,7 @@ export function createTabsSlice<
           ...state.tabsByProject,
           [projectId]: updated,
         },
-      } as Partial<TState>);
+      });
       saveEditorTabsForPage(
         projectId,
         updated,
@@ -630,7 +637,7 @@ export function createTabsSlice<
         if (rootPageId && rootPageId !== projectId) {
           nextActive[rootPageId] = activeDocId;
         }
-        return { activeByProject: nextActive } as Partial<TState>;
+        return { activeByProject: nextActive };
       });
     },
 

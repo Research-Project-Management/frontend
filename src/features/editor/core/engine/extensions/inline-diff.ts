@@ -185,7 +185,7 @@ function isDocSpanInVerbatimRegion(doc: Text, from: number, to: number): boolean
     VERBATIM_ENV_TAG_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = VERBATIM_ENV_TAG_RE.exec(clean)) !== null) {
-      const env = m[2]!.trim();
+      const env = m[2].trim();
       if (!LATEX_VERBATIM_ENVS.has(env)) continue;
       if (m[1] === 'begin' && !activeVerbatimEnv) activeVerbatimEnv = env;
       else if (m[1] === 'end' && activeVerbatimEnv === env) activeVerbatimEnv = null;

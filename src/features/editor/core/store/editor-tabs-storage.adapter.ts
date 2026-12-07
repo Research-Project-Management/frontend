@@ -79,11 +79,16 @@ const resolveSession = (explicit?: StorageLike | null): StorageLike | null =>
     ? explicit
     : (customSession ?? (typeof window !== 'undefined' ? window.sessionStorage : null));
 
+function assertJsonShape<T>(_value: unknown, _fallback: T): asserts _value is T {}
+
 function safeReadJson<T>(storage: StorageLike | null, key: string, fallback: T): T {
   if (!storage) return fallback;
   try {
     const raw = storage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    if (!raw) return fallback;
+    const parsed: unknown = JSON.parse(raw);
+    assertJsonShape(parsed, fallback);
+    return parsed;
   } catch (_err) {
     return fallback;
   }

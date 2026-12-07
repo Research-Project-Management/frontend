@@ -123,10 +123,10 @@ export function usePdfViewportVirtualizer({
       typeof window === 'undefined' ||
       !('IntersectionObserver' in window)
     ) {
-      return;
+      return undefined;
     }
     const container = scrollContainerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
     const obs = new IntersectionObserver(
       (entries) => {
@@ -139,7 +139,8 @@ export function usePdfViewportVirtualizer({
         setVisiblePages((prev) => {
           let next: Set<number> | null = null;
           for (const entry of entries) {
-            const page = Number((entry.target as HTMLElement).dataset.pageNum);
+            const page =
+              entry.target instanceof HTMLElement ? Number(entry.target.dataset.pageNum) : NaN;
             if (Number.isNaN(page) || page < 1) continue;
             const currentSet = next ?? prev;
             if (entry.isIntersecting) {
@@ -201,12 +202,14 @@ export function usePdfViewportVirtualizer({
     perPageDimensions,
     effectiveDefaultDimensions,
   });
-  scrollMetricsRef.current = {
-    numPages,
-    scale,
-    perPageDimensions,
-    effectiveDefaultDimensions,
-  };
+  useEffect(() => {
+    scrollMetricsRef.current = {
+      numPages,
+      scale,
+      perPageDimensions,
+      effectiveDefaultDimensions,
+    };
+  }, [numPages, scale, perPageDimensions, effectiveDefaultDimensions]);
 
   const handleContainerScroll = useCallback(() => {
     if (
@@ -290,6 +293,7 @@ export function usePdfViewportVirtualizer({
         view?: number[];
         originalWidth?: number;
         originalHeight?: number;
+        cleanup?: () => void;
       }>;
     }) => {
       const savedTop = lastScrollTopRef.current;
@@ -299,7 +303,7 @@ export function usePdfViewportVirtualizer({
             if (page) {
               const dims = extractPageDimensionsPt(page);
               onPageDimensionsResolved(1, dims);
-              (page as { cleanup?: () => void })?.cleanup?.();
+              page.cleanup?.();
             }
           })
           .catch(() => {});
@@ -373,7 +377,7 @@ export function usePdfViewportVirtualizer({
               ? error
               : new Error(
                   typeof error === 'object' && error !== null && 'message' in error
-                    ? String((error as { message: unknown }).message)
+                    ? String((error).message)
                     : 'The compiled PDF document could not be decoded by the viewer engine.',
                 ),
         });
@@ -386,7 +390,7 @@ export function usePdfViewportVirtualizer({
 
   useEffect(() => {
     const el = scrollContainerRef.current;
-    if (!el) return;
+    if (!el) return undefined;
 
     let rafId: number | null = null;
     const updateWidth = () => {

@@ -99,7 +99,7 @@ export function estimateSerializedValueBytes(value: unknown, maxDepth = 8): numb
 
   if (typeof value === 'object') {
     let bytes = 32;
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(value)) {
       bytes += k.length * 2 + estimateSerializedValueBytes(v, maxDepth - 1);
     }
     return bytes;
@@ -313,7 +313,7 @@ export class EditorTabPool<T = WarmEditorStateSnapshot> {
   }
 }
 
-export const warmEditorStatePool = new EditorTabPool<WarmEditorStateSnapshot>(
+export const warmEditorStatePool = new EditorTabPool(
   calculateAdaptiveEditorTabPoolCapacity(),
   MAX_WARM_EDITOR_POOL_BYTES,
 );

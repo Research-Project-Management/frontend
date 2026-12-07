@@ -86,6 +86,20 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
     editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'add-files', payload: { initialTab: 'upload' } });
   };
 
+  const handleImportFromPage = () => {
+    if (isLocked) return;
+    useWorkspaceStore.getState().setActiveSidebarTab('files');
+    useWorkspaceStore.getState().setSidebarLeftOpen(true);
+    editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'add-files', payload: { initialTab: 'project' } });
+  };
+
+  const handleDeletedFiles = () => {
+    if (isLocked) return;
+    useWorkspaceStore.getState().setActiveSidebarTab('files');
+    useWorkspaceStore.getState().setSidebarLeftOpen(true);
+    editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'deleted-files' });
+  };
+
   const handleTemplateGallery = () => {
     if (isLocked) return;
     editorCommandBus.dispatch({ type: 'dialog:open', dialog: 'template-gallery' });
@@ -125,6 +139,20 @@ export function FileMenu({ value = 'file' }: { value?: string } = {}) {
           className="cursor-pointer"
         >
           <span className="whitespace-nowrap">Upload file</span>
+        </MenubarItem>
+        <MenubarItem
+          disabled={isLocked}
+          onClick={handleImportFromPage}
+          className="cursor-pointer"
+        >
+          <span className="whitespace-nowrap">Import from another page</span>
+        </MenubarItem>
+        <MenubarItem
+          disabled={isLocked}
+          onClick={handleDeletedFiles}
+          className="cursor-pointer"
+        >
+          <span className="whitespace-nowrap">Deleted files</span>
         </MenubarItem>
         <MenubarItem
           onClick={handleMakeCopy}

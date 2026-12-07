@@ -15,6 +15,7 @@ import {
 import type { AddFilesModalProps } from '../../model/add-files.types';
 import { UploadTabPane } from './UploadTabPane';
 import { UrlTabPane } from './UrlTabPane';
+import { ProjectImportTabPane } from './ProjectImportTabPane';
 
 export function AddFilesModal({
   open,
@@ -29,12 +30,15 @@ export function AddFilesModal({
   );
 
   const isUrlMode = defaultTab === 'url';
+  const isProjectMode = defaultTab === 'project';
   const isFolderMode = defaultTab === 'upload-folder';
   const title = isUrlMode
     ? 'Import from URL'
-    : isFolderMode
-      ? 'Upload folder'
-      : 'Upload files';
+    : isProjectMode
+      ? 'Import from another page'
+      : isFolderMode
+        ? 'Upload folder'
+        : 'Upload files';
   const handleClose = () => onOpenChange(false);
 
   return (
@@ -60,6 +64,12 @@ export function AddFilesModal({
         <div className="flex flex-col">
           {isUrlMode ? (
             <UrlTabPane
+              parentPageId={parentPageId}
+              projectId={projectId}
+              onClose={handleClose}
+            />
+          ) : isProjectMode ? (
+            <ProjectImportTabPane
               parentPageId={parentPageId}
               projectId={projectId}
               onClose={handleClose}

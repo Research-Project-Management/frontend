@@ -25,7 +25,7 @@ import { usePageStore } from '@/features/editor/core/store/editor.store';
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 import { workspaceCoordinator } from '@/features/editor/core/coordinator/workspace.coordinator';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { suggestLatexFix } from '@/features/editor/core/sdk';
+import { pagesService, suggestLatexFix } from '@/features/editor/core/sdk';
 import { useLogArtifacts } from './useLogArtifacts';
 import type { AiErrorFixResult } from '@/features/editor/domain/ai/ai-error-assist';
 import type {
@@ -145,11 +145,14 @@ export function useCompilerLogsState({
 
   const handleClearCacheAndCompile = useCallback(() => {
     if (onClearCacheAndCompile) {
+      if (scratchTargetId) {
+        void pagesService.compiler.cleanAuxFiles(scratchTargetId);
+      }
       onClearCacheAndCompile();
     } else {
       editorCommandBus.dispatch({ type: 'compiler:trigger', forceClean: true });
     }
-  }, [onClearCacheAndCompile]);
+  }, [onClearCacheAndCompile, scratchTargetId]);
 
   const {
     applyAiFix,

@@ -90,31 +90,17 @@ export const ClarificationCard = memo(function ClarificationCard({
 
   const isPending = status === 'pending';
   const isSubmitting = status === 'submitting';
+  const isApproved = status === 'approved';
   const canAct = (isPending || isSubmitting) && Boolean(onResume);
-
-  if (status === 'approved') {
-    return (
-      <div
-        role="status"
-        className="rounded-md border border-border bg-background px-3 py-2 text-12 text-muted-foreground flex items-center gap-2"
-      >
-        <Check className="size-3.5 text-success shrink-0" aria-hidden="true" />
-        <span className="truncate">
-          {questions.map((q) => q.question).join(' · ')}
-        </span>
-      </div>
-    );
-  }
 
   const totalSteps = questions.length;
   const safeStep = Math.min(stepIndex, Math.max(0, totalSteps - 1));
   const currentQuestion = questions[safeStep];
-  if (!currentQuestion) return null;
 
   const isLastStep = safeStep >= totalSteps - 1;
-  const chosen = selectedById[currentQuestion.id] ?? [];
-  const customVal = customById[currentQuestion.id] ?? '';
-  const options = currentQuestion.options ?? [];
+  const chosen = currentQuestion ? (selectedById[currentQuestion.id] ?? []) : [];
+  const customVal = currentQuestion ? (customById[currentQuestion.id] ?? '') : '';
+  const options = currentQuestion?.options ?? [];
   const otherIndex = options.length + 1;
 
   const toggleOption = (q: ClarificationQuestion, label: string) => {
@@ -181,7 +167,9 @@ export const ClarificationCard = memo(function ClarificationCard({
     isSubmitting || (isLastStep ? !hasAnyAnswer : !hasCurrentAnswer);
 
   useEffect(() => {
-    if (!canAct || isSubmitting || collapsed) return;
+    if (isApproved || !currentQuestion || !canAct || isSubmitting || collapsed) {
+      return;
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -219,6 +207,22 @@ export const ClarificationCard = memo(function ClarificationCard({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
+
+  if (isApproved) {
+    return (
+      <div
+        role="status"
+        className="rounded-md border border-border bg-background px-3 py-2 text-12 text-muted-foreground flex items-center gap-2"
+      >
+        <Check className="size-3.5 text-success shrink-0" aria-hidden="true" />
+        <span className="truncate">
+          {questions.map((q) => q.question).join(' · ')}
+        </span>
+      </div>
+    );
+  }
+
+  if (!currentQuestion) return null;
 
   return (
     <div

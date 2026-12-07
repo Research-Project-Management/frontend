@@ -244,7 +244,6 @@ export function MediaStepCard({ item }: { item: RunEvaluationRecord }) {
               className="rounded-sm border border-border bg-muted/20 p-1.5 space-y-1 text-11"
             >
               {src && media.mimeType.startsWith('image/') && (
-                /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={src}
                   alt={media.caption ?? `Step ${item.step} sample ${idx + 1}`}

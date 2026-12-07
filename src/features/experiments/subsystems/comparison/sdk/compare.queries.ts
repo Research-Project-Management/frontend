@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { experimentKeys } from '../../../sdk/keys';
-import { sdkNotify } from '../../../sdk/ports';
+import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
 import type {
   CompareMetricDirection,
   ExportFigurePayload,
@@ -59,9 +59,7 @@ export function useExportLatexMutation(spaceId: string | null) {
       return compareClient.exportLatex(spaceId, body);
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to generate LaTeX table', {
-        id: 'exp-latex-err',
-      });
+      sdkNotifyError('Failed to generate LaTeX table', err, 'exp-latex-err');
     },
   });
 }
@@ -77,14 +75,12 @@ export function useSyncLatexToPageMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.manuscriptSyncs(spaceId) });
       }
-      sdkNotify.success(`Synced LaTeX table to ${res.filePath}`, {
-        id: 'exp-latex-sync-ok',
+      sdkNotify.success(`Synced table to ${res.filePath}`, {
+        id: 'exp-sync-manuscript',
       });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to sync table to Page', {
-        id: 'exp-latex-sync-err',
-      });
+      sdkNotifyError('Failed to sync table to manuscript', err, 'exp-sync-manuscript-err');
     },
   });
 }
@@ -104,9 +100,7 @@ export function useExportFigureMutation(spaceId: string | null) {
       return compareClient.exportFigure(spaceId, body);
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to export figure', {
-        id: 'exp-fig-err',
-      });
+      sdkNotifyError('Failed to generate figure', err, 'exp-fig-err');
     },
   });
 }
@@ -123,13 +117,11 @@ export function useSyncFigureToPageMutation(spaceId: string | null) {
         void qc.invalidateQueries({ queryKey: experimentKeys.manuscriptSyncs(spaceId) });
       }
       sdkNotify.success(`Synced figure to ${res.filePath}`, {
-        id: 'exp-fig-sync-ok',
+        id: 'exp-sync-manuscript',
       });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to sync figure to Page', {
-        id: 'exp-fig-sync-err',
-      });
+      sdkNotifyError('Failed to sync figure to manuscript', err, 'exp-sync-manuscript-err');
     },
   });
 }

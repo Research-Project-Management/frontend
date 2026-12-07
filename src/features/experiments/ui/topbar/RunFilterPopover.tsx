@@ -67,6 +67,13 @@ export function RunFilterPopover({
     ? availableDevices.filter((d) => d.toLowerCase().includes(q))
     : availableDevices;
 
+  const activeCount =
+    (statusFilter ? 1 : 0) +
+    (stalledFilter ? 1 : 0) +
+    markerFilters.length +
+    (tagFilter ? 1 : 0) +
+    (deviceFilter ? 1 : 0);
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -81,12 +88,6 @@ export function RunFilterPopover({
           )}
         >
           <FilterFunnelIcon className="size-4 shrink-0 text-foreground" />
-          {hasActiveFilters && (
-            <span
-              aria-hidden="true"
-              className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary"
-            />
-          )}
         </Button>
       </PopoverTrigger>
 
@@ -95,12 +96,16 @@ export function RunFilterPopover({
         sideOffset={6}
         className="w-72 max-h-[85vh] p-2 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 z-50 flex flex-col select-none"
       >
-        <div className="mb-1.5 px-2 h-8 rounded-md bg-muted/60 flex items-center gap-2 shrink-0">
-          <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+        <div
+          role="presentation"
+          className="-mx-2 -mt-2 mb-1 px-2.5 h-8 border-b border-border flex items-center gap-2 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Search className="size-3.5 text-muted-foreground pointer-events-none shrink-0" strokeWidth={1.5} />
           <input
             type="text"
-            placeholder="Search facets..."
-            aria-label="Search filter facets"
+            placeholder="Search..."
+            aria-label="Search filter options"
             value={facetSearch}
             onChange={(e) => setFacetSearch(e.target.value)}
             className="flex-1 min-w-0 h-full bg-transparent border-none outline-none text-12 text-foreground placeholder:text-muted-foreground"
@@ -109,7 +114,7 @@ export function RunFilterPopover({
             <button
               type="button"
               onClick={() => setFacetSearch('')}
-              aria-label="Clear facet search"
+              aria-label="Clear filter search"
               className="size-4 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer rounded"
             >
               <X className="size-3 shrink-0" />
@@ -118,14 +123,16 @@ export function RunFilterPopover({
         </div>
 
         {hasActiveFilters && (
-          <div className="flex items-center justify-between px-1 pb-1.5 text-11 shrink-0">
-            <span className="text-muted-foreground">Active filters</span>
+          <div className="flex items-center justify-between px-1 pb-1.5 mb-1 border-b border-border text-11 shrink-0">
+            <span className="text-muted-foreground font-normal">
+              {activeCount} {activeCount === 1 ? 'filter' : 'filters'} active
+            </span>
             <button
               type="button"
               onClick={clearAllFilters}
               className="text-11 font-medium text-primary hover:underline cursor-pointer"
             >
-              Reset
+              Clear all
             </button>
           </div>
         )}
@@ -179,7 +186,7 @@ export function RunFilterPopover({
                       className="size-3.5 border-border data-[state=checked]:border-primary shrink-0"
                     />
                     <span className="size-2 rounded-full bg-warning shrink-0" />
-                    <span>Stalled (no heartbeat)</span>
+                    <span>Stalled</span>
                   </label>
                 </div>
               )}

@@ -128,14 +128,14 @@ export function MetricsSection({
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="h-6 rounded-sm px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              className="h-6 rounded-md px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="h-6 rounded-sm bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              className="h-6 rounded-md bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
             >
               Save
             </button>
@@ -148,7 +148,7 @@ export function MetricsSection({
             <button
               type="button"
               onClick={startEditing}
-              className="h-6 rounded-sm px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+              className="h-6 rounded-md px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
             >
               Add
             </button>
@@ -185,21 +185,21 @@ export function MetricsSection({
               onChange={(e) => setStepKey(e.target.value)}
               placeholder="loss"
               aria-label="Step metric key"
-              className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+              className="h-7 text-11 font-mono bg-background border-border rounded-md"
             />
             <Input
               value={stepNum}
               onChange={(e) => setStepNum(e.target.value)}
               placeholder="step"
               aria-label="Step index"
-              className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+              className="h-7 text-11 font-mono bg-background border-border rounded-md"
             />
             <Input
               value={stepVal}
               onChange={(e) => setStepVal(e.target.value)}
               placeholder="0.00"
               aria-label="Step metric value"
-              className="h-7 text-11 font-mono bg-background border-border rounded-sm"
+              className="h-7 text-11 font-mono bg-background border-border rounded-md"
             />
           </div>
           {stepErr && <p className="text-11 text-destructive">{stepErr}</p>}
@@ -207,7 +207,7 @@ export function MetricsSection({
             <button
               type="button"
               onClick={() => onLoggingStepChange?.(false)}
-              className="h-6 rounded-sm px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              className="h-6 rounded-md px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
             >
               Close
             </button>
@@ -215,7 +215,7 @@ export function MetricsSection({
               type="button"
               disabled={isAppendingPoint}
               onClick={() => void handleLogStep()}
-              className="h-6 rounded-sm bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              className="h-6 rounded-md bg-primary px-2.5 text-11 font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer transition-colors"
             >
               {isAppendingPoint ? 'Saving...' : 'Append'}
             </button>

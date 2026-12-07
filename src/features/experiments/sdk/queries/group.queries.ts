@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { groupClient } from '../clients/group.client';
 import { experimentKeys } from '../keys';
-import { sdkNotify } from '../ports';
+import { sdkNotify, sdkNotifyError } from '../ports';
 import type { CreateGroupPayload, UpdateGroupPayload } from '../../types/group.types';
 
 export function useGroupsQuery(spaceId: string | null) {
@@ -42,16 +42,17 @@ export function useRestoreGroupMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return groupClient.restore(spaceId, id);
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Experiment group restored', { id: 'exp-group-restore' });
+      sdkNotify.success(
+        res?.name ? `Group "${res.name}" restored` : 'Group restored',
+        { id: 'exp-group-mutation' },
+      );
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to restore experiment group', {
-        id: 'exp-group-restore-err',
-      });
+      sdkNotifyError('Failed to restore group', err, 'exp-group-mutation-err');
     },
   });
 }
@@ -67,34 +68,30 @@ export function useHardDeleteGroupMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Experiment group permanently deleted', { id: 'exp-group-hard-del' });
+      sdkNotify.success('Group permanently deleted', { id: 'exp-group-mutation' });
     },
     onError: (err) => {
-      sdkNotify.error(
-        err instanceof Error ? err.message : 'Failed to permanently delete experiment group',
-        { id: 'exp-group-hard-del-err' },
-      );
+      sdkNotifyError('Failed to delete group permanently', err, 'exp-group-mutation-err');
     },
   });
 }
 
+export type CreateGroupInput = CreateGroupPayload & { silent?: boolean };
+
 export function useCreateGroupMutation(spaceId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateGroupPayload) => {
+    mutationFn: ({ silent: _silent, ...body }: CreateGroupInput) => {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return groupClient.create(spaceId, body);
     },
-    onSuccess: () => {
+    onSuccess: (res, variables) => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Experiment group created', { id: 'exp-group-create' });
-    },
-    onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to create experiment group', {
-        id: 'exp-group-create-err',
-      });
+      if (!variables.silent) {
+        sdkNotify.success(`Group "${res.name}" created`, { id: 'exp-group-mutation' });
+      }
     },
   });
 }
@@ -102,7 +99,14 @@ export function useCreateGroupMutation(spaceId: string | null) {
 export function useUpdateGroupMutation(spaceId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: UpdateGroupPayload }) => {
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: UpdateGroupPayload;
+      silentError?: boolean;
+    }) => {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return groupClient.update(spaceId, id, body);
     },
@@ -111,10 +115,10 @@ export function useUpdateGroupMutation(spaceId: string | null) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
     },
-    onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to update experiment group', {
-        id: 'exp-group-update-err',
-      });
+    onError: (err, variables) => {
+      if (!variables.silentError) {
+        sdkNotifyError('Failed to update group', err, 'exp-group-update-err');
+      }
     },
   });
 }
@@ -130,12 +134,10 @@ export function useDeleteGroupMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Experiment group moved to trash', { id: 'exp-group-delete' });
+      sdkNotify.success('Group moved to trash', { id: 'exp-group-mutation' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to delete experiment group', {
-        id: 'exp-group-delete-err',
-      });
+      sdkNotifyError('Failed to delete group', err, 'exp-group-mutation-err');
     },
   });
 }
@@ -179,12 +181,9 @@ export function useLinkExperimentWorkItemMutation(spaceId: string | null, entity
       if (spaceId && entityId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.workItemLinks(spaceId, entityId) });
       }
-      sdkNotify.success('Linked work item', { id: 'exp-wi-link' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to link work item', {
-        id: 'exp-wi-link-err',
-      });
+      sdkNotifyError('Failed to link work item', err, 'exp-wi-link-err');
     },
   });
 }
@@ -203,12 +202,9 @@ export function useUnlinkExperimentWorkItemMutation(
       if (spaceId && entityId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.workItemLinks(spaceId, entityId) });
       }
-      sdkNotify.success('Unlinked work item', { id: 'exp-wi-unlink' });
     },
     onError: (err) => {
-      sdkNotify.error(err instanceof Error ? err.message : 'Failed to unlink work item', {
-        id: 'exp-wi-unlink-err',
-      });
+      sdkNotifyError('Failed to unlink work item', err, 'exp-wi-unlink-err');
     },
   });
 }

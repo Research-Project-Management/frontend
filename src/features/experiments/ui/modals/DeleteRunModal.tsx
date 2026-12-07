@@ -32,14 +32,23 @@ export function DeleteRunModal({
   if (!payload) return null;
 
   const isPermanent = Boolean(payload.permanent);
+  const isPlural = payload.runIds.length > 1;
+  const targetNoun = isPlural ? 'selected runs' : 'selected run';
+
   const warningParts: string[] = [];
   if (impact && impact.manuscriptSyncCount > 0) {
+    const syncNoun =
+      impact.manuscriptSyncCount === 1 ? 'manuscript item' : 'manuscript items';
     warningParts.push(
-      `${impact.manuscriptSyncCount} manuscript artifact(s) (${impact.affectedPaths.slice(0, 2).join(', ')})`,
+      `${impact.manuscriptSyncCount} ${syncNoun} (${impact.affectedPaths.slice(0, 2).join(', ')})`,
     );
   }
   if (impact && impact.capsuleCount > 0) {
-    warningParts.push(`${impact.capsuleCount} reproducibility capsule(s)`);
+    const capsuleNoun =
+      impact.capsuleCount === 1
+        ? 'reproducibility capsule'
+        : 'reproducibility capsules';
+    warningParts.push(`${impact.capsuleCount} ${capsuleNoun}`);
   }
   const impactNote =
     warningParts.length > 0
@@ -53,12 +62,12 @@ export function DeleteRunModal({
       title={isPermanent ? 'Delete permanently' : 'Move to trash'}
       description={
         isPermanent
-          ? `This will permanently erase the selected run and all associated step metrics and logs.${impactNote}`
-          : `Move the selected run to trash? Trashed runs can be restored at any time.${impactNote}`
+          ? `This permanently erases the ${targetNoun} along with step metrics and console logs.${impactNote}`
+          : `Move the ${targetNoun} to trash? Trashed runs can be restored at any time.${impactNote}`
       }
       itemName={payload.label}
       confirmLabel={isPermanent ? 'Delete permanently' : 'Move to trash'}
-      loadingLabel="Processing..."
+      loadingLabel={isPermanent ? 'Deleting...' : 'Moving...'}
       isLoading={isPermanent ? isHardDeleting : isDeleting}
       icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
       onConfirm={async () => {

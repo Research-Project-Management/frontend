@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Send } from 'lucide-react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
@@ -24,6 +26,18 @@ import {
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useFigureExportCoordinator } from '../core/compare.coordinator';
 import type { FigureExportFormat } from '../types/compare.types';
+
+const exportFigureSchema = z.object({
+  metricKey: z.string().trim().min(1, 'Metric key is required.'),
+  format: z.enum(['pgfplots', 'svg']),
+  groupBySeed: z.boolean(),
+  caption: z.string(),
+  label: z.string(),
+  selectedPageId: z.string(),
+  targetPath: z.string(),
+});
+
+type ExportFigureFormValues = z.infer<typeof exportFigureSchema>;
 
 interface ExportFigureModalProps {
   open: boolean;
@@ -67,111 +81,146 @@ export function ExportFigureModal({
     return Array.from(keys);
   }, [selectedRuns]);
 
-  const [metricKey, setMetricKey] = useState('');
-  const [format, setFormat] = useState<FigureExportFormat>('pgfplots');
-  const [groupBySeed, setGroupBySeed] = useState(true);
-  const [caption, setCaption] = useState('');
-  const [label, setLabel] = useState('fig:convergence');
-  const [selectedPageId, setSelectedPageId] = useState('');
-  const [targetPath, setTargetPath] = useState('figures/convergence.tex');
   const [previewCode, setPreviewCode] = useState('');
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setPreviewCode('');
+    }
+  }
+
+  const { register, control, reset, getValues, setValue } =
+    useForm<ExportFigureFormValues>({
+      resolver: zodResolver(exportFigureSchema),
+      defaultValues: {
+        metricKey: 'loss',
+        format: 'pgfplots',
+        groupBySeed: true,
+        caption: '',
+        label: 'fig:convergence',
+        selectedPageId: '',
+        targetPath: 'figures/convergence.tex',
+      },
+    });
 
   useEffect(() => {
     if (!open) return;
     const initialMetric = defaultMetricKey || availableMetrics[0] || 'loss';
-    setMetricKey(initialMetric);
-    setFormat('pgfplots');
-    setGroupBySeed(true);
-    setCaption(`Convergence curve for ${initialMetric}.`);
-    setLabel(`fig:${initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_')}`);
-    setTargetPath(`figures/${initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_')}.tex`);
-    setPreviewCode('');
-  }, [open, defaultMetricKey, availableMetrics]);
+    const slug = initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_');
+    reset({
+      metricKey: initialMetric,
+      format: 'pgfplots',
+      groupBySeed: true,
+      caption: `Convergence curve for ${initialMetric}.`,
+      label: `fig:${slug}`,
+      selectedPageId: manuscriptPages[0]?.id ?? '',
+      targetPath: `figures/${slug}.tex`,
+    });
+  }, [open, defaultMetricKey, availableMetrics, manuscriptPages, reset]);
 
-  useEffect(() => {
-    if (!selectedPageId && manuscriptPages.length > 0) {
-      setSelectedPageId(manuscriptPages[0].id);
-    }
-  }, [manuscriptPages, selectedPageId]);
+  const watchedMetricKey = useWatch({ control, name: 'metricKey' });
+  const watchedFormat = useWatch({ control, name: 'format' });
+  const watchedGroupBySeed = useWatch({ control, name: 'groupBySeed' });
+  const watchedPageId = useWatch({ control, name: 'selectedPageId' });
+  const watchedTargetPath = useWatch({ control, name: 'targetPath' });
+  const effectivePageId = watchedPageId || manuscriptPages[0]?.id || '';
 
   const handleFormatChange = (next: FigureExportFormat) => {
-    setFormat(next);
-    setTargetPath((prev) =>
-      prev.replace(/\.(tex|svg)$/i, '') + (next === 'svg' ? '.svg' : '.tex'),
+    setValue('format', next);
+    const curPath = getValues('targetPath');
+    setValue(
+      'targetPath',
+      curPath.replace(/\.(tex|svg)$/i, '') + (next === 'svg' ? '.svg' : '.tex'),
     );
   };
 
   const handleGenerate = async () => {
-    if (!metricKey.trim() || selectedRuns.length === 0) return;
+    const vals = getValues();
+    if (!vals.metricKey.trim() || selectedRuns.length === 0) return;
     const res = await exportFigure({
       runIds: selectedRuns.map((r) => r.id),
-      metricKey: metricKey.trim(),
-      format,
-      caption: caption.trim() || undefined,
-      label: label.trim() || undefined,
-      groupBySeed,
+      metricKey: vals.metricKey.trim(),
+      format: vals.format,
+      caption: vals.caption.trim() || undefined,
+      label: vals.label.trim() || undefined,
+      groupBySeed: vals.groupBySeed,
     });
     setPreviewCode(res.content);
   };
 
   const handleSyncToPage = async () => {
-    if (!selectedPageId || !metricKey.trim() || selectedRuns.length === 0) return;
+    const vals = getValues();
+    if (!effectivePageId || !vals.metricKey.trim() || selectedRuns.length === 0) return;
     const res = await syncFigureToPage({
-      pageId: selectedPageId,
-      targetFilePath: targetPath.trim() || undefined,
+      pageId: effectivePageId,
+      targetFilePath: vals.targetPath.trim() || undefined,
       runIds: selectedRuns.map((r) => r.id),
-      metricKey: metricKey.trim(),
-      format,
-      caption: caption.trim() || undefined,
-      label: label.trim() || undefined,
-      groupBySeed,
+      metricKey: vals.metricKey.trim(),
+      format: vals.format,
+      caption: vals.caption.trim() || undefined,
+      label: vals.label.trim() || undefined,
+      groupBySeed: vals.groupBySeed,
     });
     setPreviewCode(res.content);
   };
 
+  const ext = watchedFormat === 'svg' ? 'svg' : 'tex';
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[88dvh] overflow-y-auto p-6 bg-background border border-border shadow-raised-200 rounded-md">
+      <DialogContent
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        className="sm:max-w-[560px] max-h-[88dvh] overflow-y-auto p-6 bg-background border border-border shadow-raised-200 rounded-md"
+      >
         <DialogHeader>
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-            Export &amp; Sync Living Manuscript Figure
+            Export Figure
           </DialogTitle>
-          <DialogDescription className="text-12 text-muted-foreground">
-            Generate publication PGFPlots (.tex) or vector (.svg) curves from{' '}
-            {selectedRuns.length} run(s) with provenance drift tracking.
+          <DialogDescription className="sr-only">
+            Generate PGFPlots or SVG convergence curves from selected experiment runs.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3.5 text-12">
+        <div className="space-y-4 text-12">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-11 font-medium text-foreground">Metric Key</Label>
+              <Label htmlFor="fig-metric-key" className="text-11 font-medium text-foreground">
+                Metric
+              </Label>
               <Input
-                value={metricKey}
-                onChange={(e) => setMetricKey(e.target.value)}
+                id="fig-metric-key"
                 placeholder="loss"
                 className="h-8 text-12 font-mono bg-background border-border rounded-md"
+                {...register('metricKey')}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-11 font-medium text-foreground">Figure Format</Label>
+              <Label htmlFor="fig-format" className="text-11 font-medium text-foreground">
+                Format
+              </Label>
               <Select
-                value={format}
+                value={watchedFormat}
                 onValueChange={(v) => handleFormatChange(v as FigureExportFormat)}
               >
-                <SelectTrigger className="h-8 text-12 bg-background border-border rounded-md cursor-pointer">
+                <SelectTrigger
+                  id="fig-format"
+                  size="sm"
+                  className="w-full text-12 bg-background border-border rounded-md cursor-pointer"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent
                   position="popper"
                   className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                 >
-                  <SelectItem value="pgfplots" className="text-12 py-1.5 px-2">
-                    PGFPlots (.tex — native LaTeX font)
+                  <SelectItem value="pgfplots" className="text-12 rounded-md py-1.5 px-2">
+                    PGFPlots (.tex)
                   </SelectItem>
-                  <SelectItem value="svg" className="text-12 py-1.5 px-2">
-                    Vector SVG (.svg)
+                  <SelectItem value="svg" className="text-12 rounded-md py-1.5 px-2">
+                    SVG (.svg)
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -180,127 +229,144 @@ export function ExportFigureModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-11 font-medium text-foreground">Caption</Label>
+              <Label htmlFor="fig-caption" className="text-11 font-medium text-foreground">
+                Caption
+              </Label>
               <Input
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder="Training curve..."
+                id="fig-caption"
+                placeholder="Enter figure caption"
                 className="h-8 text-12 bg-background border-border rounded-md"
+                {...register('caption')}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-11 font-medium text-foreground">Label</Label>
+              <Label htmlFor="fig-label" className="text-11 font-medium text-foreground">
+                Label
+              </Label>
               <Input
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                id="fig-label"
                 placeholder="fig:curve"
                 className="h-8 text-12 font-mono bg-background border-border rounded-md"
+                {...register('label')}
               />
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-12 text-foreground cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-12 text-foreground cursor-pointer select-none">
             <Checkbox
-              checked={groupBySeed}
-              onCheckedChange={(v) => setGroupBySeed(Boolean(v))}
-              className="size-3.5 border-border"
+              checked={watchedGroupBySeed}
+              onCheckedChange={(v) => setValue('groupBySeed', Boolean(v))}
+              className="size-3.5 border-border data-[state=checked]:border-primary"
             />
-            <span>Aggregate multi-seed runs with shaded ±1σ confidence band</span>
+            <span>Aggregate seeds (±1σ band)</span>
           </label>
 
           {manuscriptPages.length > 0 && (
-            <div className="rounded-md border border-border bg-muted/20 p-3 space-y-2">
+            <div className="rounded-md border border-border bg-muted/25 p-3 space-y-2">
               <span className="text-11 font-medium text-foreground">
-                Sync Directly to Pages Manuscript
+                Sync to LaTeX Page
               </span>
-              <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-                <Select value={selectedPageId} onValueChange={setSelectedPageId}>
-                  <SelectTrigger className="h-8 text-12 bg-background border-border rounded-md cursor-pointer">
-                    <SelectValue placeholder="Select manuscript" />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-                  >
-                    {manuscriptPages.map((pg) => (
-                      <SelectItem key={pg.id} value={pg.id} className="text-12 py-1 px-2">
-                        {pg.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_170px_auto] items-center gap-2">
+                <Controller
+                  control={control}
+                  name="selectedPageId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || effectivePageId}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        aria-label="Target manuscript page"
+                        className="text-12 bg-background border-border rounded-md cursor-pointer"
+                      >
+                        <SelectValue placeholder="Select manuscript" />
+                      </SelectTrigger>
+                      <SelectContent
+                        position="popper"
+                        className="max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+                      >
+                        {manuscriptPages.map((pg) => (
+                          <SelectItem
+                            key={pg.id}
+                            value={pg.id}
+                            className="text-12 rounded-md py-1.5 px-2"
+                          >
+                            {pg.title || 'Untitled Manuscript'}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
 
                 <Input
-                  value={targetPath}
-                  onChange={(e) => setTargetPath(e.target.value)}
                   placeholder="figures/curve.tex"
+                  aria-label="Target figure file path"
                   className="h-8 text-11 font-mono bg-background border-border rounded-md"
+                  {...register('targetPath')}
                 />
 
                 <Button
                   type="button"
+                  variant="outline"
                   size="sm"
-                  disabled={!selectedPageId || isSyncingFigure}
+                  disabled={!effectivePageId || isSyncingFigure}
                   onClick={() => void handleSyncToPage()}
-                  className="h-8 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
+                  className="h-8 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer"
                 >
-                  <Send className="size-3.5" strokeWidth={1.5} />
-                  <span>{isSyncingFigure ? 'Syncing...' : 'Sync'}</span>
+                  {isSyncingFigure ? 'Syncing...' : 'Sync'}
                 </Button>
               </div>
             </div>
           )}
 
           {previewCode && (
-            <pre className="max-h-48 overflow-auto rounded-md border border-border bg-muted/30 p-3 font-mono text-11 text-foreground whitespace-pre-wrap">
+            <pre className="max-h-48 overflow-auto rounded-md border border-border bg-muted p-3 font-mono text-11 text-foreground whitespace-pre-wrap select-all">
               {previewCode}
             </pre>
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-between gap-2 pt-2">
+        <DialogFooter className="flex items-center justify-end gap-2 pt-2">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            disabled={isExportingFigure}
-            onClick={() => void handleGenerate()}
-            className="h-8 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer"
+            onClick={() => onOpenChange(false)}
+            className="h-8 px-3 text-13 font-medium text-foreground hover:bg-muted rounded-md cursor-pointer"
           >
-            {isExportingFigure ? 'Generating...' : 'Preview Figure Code'}
+            Close
           </Button>
 
-          <div className="flex items-center gap-2">
-            {previewCode && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  downloadFigureFile(
-                    previewCode,
-                    targetPath.split('/').pop() ||
-                      (format === 'svg' ? 'figure.svg' : 'figure.tex'),
-                    format,
-                  )
-                }
-                className="h-8 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
-              >
-                <Download className="size-3.5" strokeWidth={1.5} />
-                <span>Download .{format === 'svg' ? 'svg' : 'tex'}</span>
-              </Button>
-            )}
+          {previewCode && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
-              onClick={() => onOpenChange(false)}
-              className="h-8 px-3 text-12 rounded-md cursor-pointer"
+              onClick={() =>
+                downloadFigureFile(
+                  previewCode,
+                  watchedTargetPath.split('/').pop() || `figure.${ext}`,
+                  watchedFormat,
+                )
+              }
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
             >
-              Close
+              Download .{ext}
             </Button>
-          </div>
+          )}
+
+          <Button
+            type="button"
+            size="sm"
+            disabled={isExportingFigure || !watchedMetricKey.trim()}
+            onClick={() => void handleGenerate()}
+            className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+          >
+            {isExportingFigure ? 'Generating...' : 'Generate'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

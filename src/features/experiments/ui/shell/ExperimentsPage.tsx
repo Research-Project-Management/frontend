@@ -128,7 +128,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
           }
           hasTrashItems={catalog.counts.trash + deletedGroups.length > 0}
           isEmptyingTrash={isEmptyingTrash}
-          onEmptyTrash={() => void emptyTrash()}
+          onEmptyTrash={emptyTrash}
           toolbarSlot={toolbarSlot}
         />
 

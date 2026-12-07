@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -15,6 +18,12 @@ import { Label } from '@/shared/components/ui/label';
 import type { ExperimentItem } from '../../../types/group.types';
 import { useTokensCoordinator } from '../core/token.coordinator';
 
+const issueTokenSchema = z.object({
+  name: z.string().trim().min(1, 'Token label is required.').max(128),
+});
+
+type IssueTokenFormValues = z.infer<typeof issueTokenSchema>;
+
 interface IssueTokenModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -27,42 +36,56 @@ export function IssueTokenModal({
   onOpenChange,
   spaceId,
 }: IssueTokenModalProps) {
-  const { issueToken, isIssuing, copyWithToast, downloadSdkBundle } = useTokensCoordinator(spaceId);
+  const { issueToken, isIssuing, copyWithToast, downloadSdkBundle } =
+    useTokensCoordinator(spaceId);
 
-  const [name, setName] = useState('');
   const [secret, setSecret] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setSecret(null);
+      setCopied(false);
+    }
+  }
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isDirty },
+  } = useForm<IssueTokenFormValues>({
+    resolver: zodResolver(issueTokenSchema),
+    defaultValues: { name: '' },
+  });
 
   useEffect(() => {
     if (!open) return;
-    setName('');
-    setSecret(null);
-    setCopied(false);
-    setError(null);
-  }, [open]);
+    reset({ name: '' });
+  }, [open, reset]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      setError('Token label is required.');
-      return;
-    }
+  const onSubmit = handleSubmit(async (values) => {
     try {
-      const res = await issueToken(name.trim());
+      const res = await issueToken(values.name.trim());
       setSecret(res.token);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to issue token.');
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Failed to issue token.',
+      });
     }
-  };
+  });
 
   const handleCopySecret = async () => {
     if (!secret) return;
-    await copyWithToast(secret, 'Copied SDK token');
+    await copyWithToast(secret, 'Copied secret token');
     setCopied(true);
   };
 
   const envExportLine = secret ? `export FLUX_EXPERIMENT_TOKEN="${secret}"` : '';
+  const errorMessage = errors.name?.message ?? errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -74,7 +97,7 @@ export function IssueTokenModal({
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => {
-          if (Boolean(name.trim() || secret) || isIssuing) e.preventDefault();
+          if (isDirty || Boolean(secret) || isIssuing) e.preventDefault();
         }}
         className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
       >
@@ -88,7 +111,7 @@ export function IssueTokenModal({
         </DialogHeader>
 
         {!secret ? (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="token-label" className="text-11 font-medium text-foreground">
                 Label
@@ -96,17 +119,15 @@ export function IssueTokenModal({
               <Input
                 id="token-label"
                 autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
                 placeholder="Enter token label"
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                required
+                {...register('name')}
               />
             </div>
 
-            {error && (
+            {errorMessage && (
               <p role="alert" className="text-12 text-destructive">
-                {error}
+                {errorMessage}
               </p>
             )}
 
@@ -151,7 +172,9 @@ export function IssueTokenModal({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-11 font-medium text-muted-foreground">Shell Environment</span>
+                <span className="text-11 font-medium text-muted-foreground">
+                  Shell Environment
+                </span>
                 <button
                   type="button"
                   onClick={() => void copyWithToast(envExportLine, 'Copied export command')}

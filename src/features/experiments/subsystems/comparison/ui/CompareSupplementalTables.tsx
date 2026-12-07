@@ -40,7 +40,7 @@ export function CompareManuscriptProvenanceBanner({
             <button
               type="button"
               onClick={onOpenExportFigureModal}
-              className="h-6 rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer"
+              className="h-6 rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
             >
               Export Figure
             </button>
@@ -49,7 +49,7 @@ export function CompareManuscriptProvenanceBanner({
             <button
               type="button"
               onClick={onOpenExportModal}
-              className="h-6 rounded-sm border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer"
+              className="h-6 rounded-md border border-border bg-background px-2 text-11 font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
             >
               Sync LaTeX
             </button>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,13 +69,16 @@ export function ArtifactView({
 }: ArtifactViewProps) {
   const { visibleArtifacts, availableRuns, isLoading, isError, error } =
     useArtifactsCoordinator(spaceId, { kind, stage });
-  const { updateStage, deleteArtifact, downloadArtifact } =
+  const { updateStage, deleteArtifact, isDeleting, downloadArtifact } =
     useArtifactMutationsCoordinator(spaceId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const [lineageTargetId, setLineageTargetId] = useState<string | null>(null);
   const [expandedGraphId, setExpandedGraphId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
+    null,
+  );
 
   const activeLineageArtifact: ArtifactItem | null =
     visibleArtifacts.find((a) => a.id === lineageTargetId) ?? null;
@@ -264,7 +268,7 @@ export function ArtifactView({
                             )}
                             <DropdownMenuSeparator className="my-1" />
                             <DropdownMenuItem
-                              onClick={() => deleteArtifact(art.id)}
+                              onClick={() => setPendingDelete({ id: art.id, name: art.name })}
                               className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
                             >
                               <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
@@ -302,6 +306,25 @@ export function ArtifactView({
         onClose={() => setLineageTargetId(null)}
         spaceId={spaceId}
         runs={availableRuns}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete artifact"
+        description="This permanently removes the artifact record and its run lineage links."
+        itemName={pendingDelete?.name}
+        confirmLabel="Delete artifact"
+        loadingLabel="Deleting..."
+        isLoading={isDeleting}
+        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await deleteArtifact(pendingDelete.id);
+          setPendingDelete(null);
+        }}
       />
     </div>
   );

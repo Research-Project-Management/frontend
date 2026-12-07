@@ -82,17 +82,8 @@ export default function ChatAi({ onSend }: ChatAiProps) {
         placeholder="Ask about your project, library papers, or drafts…"
         className="p-0 bg-transparent"
         showDisclaimer={false}
-        sources={turnCtx.sources}
-        uploadingFiles={turnCtx.uploadingFiles}
-        isUploading={turnCtx.isUploading}
-        onUploadFiles={turnCtx.uploadFiles}
-        onRemoveSource={turnCtx.removeSource}
-        onToggleSource={turnCtx.toggleSource}
+        {...turnCtx.composerContextProps}
         onOpenPicker={setPickerTab}
-        webSearchEnabled={turnCtx.webSearchEnabled}
-        webSearchSites={turnCtx.webSearchSites}
-        onWebSearchChange={turnCtx.setWebSearchEnabled}
-        onWebSearchSitesChange={turnCtx.setWebSearchSites}
         onSend={handleSend}
       />
 

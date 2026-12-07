@@ -100,6 +100,37 @@ export function useCapsuleBundleMutation(spaceId: string | null) {
   });
 }
 
+export function useCapsuleBundleQuery(
+  spaceId: string | null,
+  capsuleId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ['experiments', spaceId ?? '', 'capsules', capsuleId ?? '', 'bundle'] as const,
+    queryFn: () => reproClient.getCapsuleBundle(spaceId ?? '', capsuleId ?? ''),
+    enabled: Boolean(spaceId && capsuleId && enabled),
+  });
+}
+
+export function useDownloadCapsuleArchiveMutation(spaceId: string | null) {
+  return useMutation({
+    mutationFn: ({ capsuleId, filename }: { capsuleId: string; filename: string }) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      return reproClient.downloadCapsuleArchive(spaceId, capsuleId, filename);
+    },
+    onSuccess: () => {
+      sdkNotify.success('Downloaded reproducibility capsule .zip archive', {
+        id: 'exp-cap-dl-zip',
+      });
+    },
+    onError: (err) => {
+      sdkNotify.error(err instanceof Error ? err.message : 'Failed to download capsule archive', {
+        id: 'exp-cap-dl-zip-err',
+      });
+    },
+  });
+}
+
 export function useDeleteProtocolMutation(spaceId: string | null) {
   const qc = useQueryClient();
   return useMutation({

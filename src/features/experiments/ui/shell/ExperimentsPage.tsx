@@ -5,7 +5,11 @@ import dynamic from 'next/dynamic';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { useExperimentGroupsCoordinator } from '../../core/coordinator/group.coordinator';
-import { useRunsCatalogCoordinator } from '../../core/coordinator/run.coordinator';
+import {
+  downloadRunsAsCsv,
+  useRunMutationsCoordinator,
+  useRunsCatalogCoordinator,
+} from '../../core/coordinator/run.coordinator';
 import { useExperimentsWorkspaceCoordinator } from '../../core/coordinator/workspace.coordinator';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { getViewHeaderMeta } from '../../core/view-models/group.vm';
@@ -69,8 +73,9 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
   const [artifactKind, setArtifactKind] = useState<ArtifactKind | null>(null);
   const [artifactStage, setArtifactStage] = useState<ArtifactStage | null>(null);
 
-  const { groups, activeGroup } = useExperimentGroupsCoordinator(space.spaceId);
+  const { groups, deletedGroups, activeGroup } = useExperimentGroupsCoordinator(space.spaceId);
   const catalog = useRunsCatalogCoordinator(space.spaceId);
+  const { emptyTrash, isEmptyingTrash } = useRunMutationsCoordinator(space.spaceId);
 
   if (space.isLoading && !space.spaceId) {
     return <WorkspaceRowListSkeleton rows={10} variant="work-items" />;
@@ -113,8 +118,17 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
           groups={groups}
           activeGroup={activeGroup}
           availableDevices={catalog.availableDevices}
+          availableTags={catalog.availableTags}
           hasActiveFilters={catalog.activeFilterCount > 0}
           canEdit={space.canEdit}
+          onExportCsv={
+            catalog.visibleRuns.length > 0
+              ? () => downloadRunsAsCsv(catalog.visibleRuns)
+              : undefined
+          }
+          hasTrashItems={catalog.counts.trash + deletedGroups.length > 0}
+          isEmptyingTrash={isEmptyingTrash}
+          onEmptyTrash={() => void emptyTrash()}
           toolbarSlot={toolbarSlot}
         />
 
@@ -124,9 +138,12 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
               <RunTable
                 spaceId={space.spaceId}
                 runs={catalog.visibleRuns}
+                deletedGroups={deletedGroups}
                 totalRuns={catalog.totalRuns}
-                hasMoreRuns={catalog.hasMoreRuns}
-                onLoadMore={catalog.loadMoreRuns}
+                pageIndex={catalog.pageIndex}
+                pageSize={catalog.pageSize}
+                onPageIndexChange={catalog.setPageIndex}
+                onPageSizeChange={catalog.setPageSize}
                 metricColumns={catalog.metricColumns}
                 isLoading={catalog.isLoading}
                 isError={catalog.isError}
@@ -186,7 +203,9 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
         <ErrorBoundary variant="section" featureName="Run Inspector">
           <RunInspector
             spaceId={space.spaceId}
+            isProject={space.isProject}
             run={catalog.activeRun}
+            activeGroup={activeView === 'all-runs' ? activeGroup : null}
             canEdit={space.canEdit}
           />
         </ErrorBoundary>
@@ -195,6 +214,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
       {hasModalOpen && (
         <ModalHost
           spaceId={space.spaceId}
+          isProject={space.isProject}
           groups={groups}
           runs={catalog.allActiveRuns}
         />

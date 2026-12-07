@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Pencil } from 'lucide-react';
 import type { ParamMap } from '../../types/common.types';
 import { type KeyValueRowEntry, KeyValueRowsField } from '../modals/KeyValueRowsField';
 import { parseScalarParamValue } from '../modals/LogRunModal';
@@ -9,12 +8,16 @@ import { parseScalarParamValue } from '../modals/LogRunModal';
 interface ParamsSectionProps {
   hyperparameters: ParamMap;
   editable?: boolean;
+  isEditing?: boolean;
+  onEditingChange?: (editing: boolean) => void;
   onSaveHyperparameters?: (params: Record<string, string | number | boolean>) => void;
 }
 
 export function ParamsSection({
   hyperparameters,
   editable = false,
+  isEditing: controlledEditing,
+  onEditingChange,
   onSaveHyperparameters,
 }: ParamsSectionProps) {
   const entries = useMemo(
@@ -22,18 +25,25 @@ export function ParamsSection({
     [hyperparameters],
   );
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [internalEditing, setInternalEditing] = useState(false);
+  const isEditing = controlledEditing ?? internalEditing;
+  const setEditing = (next: boolean) => {
+    setInternalEditing(next);
+    onEditingChange?.(next);
+  };
+
   const [rows, setRows] = useState<KeyValueRowEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const startEditing = () => {
+    if (!editable || !onSaveHyperparameters) return;
     setError(null);
     setRows(
       entries.length > 0
         ? entries.map(([key, val]) => ({ key, value: val === null ? '' : String(val) }))
         : [{ key: '', value: '' }],
     );
-    setIsEditing(true);
+    setEditing(true);
   };
 
   const handleSave = () => {
@@ -50,7 +60,7 @@ export function ParamsSection({
       next[k] = parseScalarParamValue(v);
     }
     onSaveHyperparameters(next);
-    setIsEditing(false);
+    setEditing(false);
     setError(null);
   };
 
@@ -58,18 +68,18 @@ export function ParamsSection({
     return (
       <div className="space-y-2">
         <KeyValueRowsField
-          label="Hyperparameters"
-          addLabel="Add param"
-          keyPlaceholder="Param"
+          label="Parameters"
+          addLabel="Add parameter"
+          keyPlaceholder="Parameter"
           valuePlaceholder="Value"
-          rows={rows}
+          rows={rowListOrInitial(rows, entries)}
           onChange={setRows}
         />
         {error && <p className="text-11 text-destructive">{error}</p>}
         <div className="flex justify-end gap-1.5">
           <button
             type="button"
-            onClick={() => setIsEditing(false)}
+            onClick={() => setEditing(false)}
             className="h-6 rounded-sm px-2 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
           >
             Cancel
@@ -87,29 +97,35 @@ export function ParamsSection({
   }
 
   return (
-    <div className="space-y-1.5">
-      {editable && onSaveHyperparameters && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={startEditing}
-            aria-label="Edit hyperparameters"
-            className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-11 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-          >
-            <Pencil className="size-3" strokeWidth={1.5} />
-            <span>{entries.length > 0 ? 'Edit' : 'Add'}</span>
-          </button>
-        </div>
-      )}
-
+    <div className="space-y-1">
       {entries.length === 0 ? (
-        <p className="text-12 text-muted-foreground">No hyperparameters logged.</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-12 text-muted-foreground">No hyperparameters logged.</p>
+          {editable && onSaveHyperparameters && (
+            <button
+              type="button"
+              onClick={startEditing}
+              className="h-6 rounded-sm px-1.5 text-11 font-medium text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+            >
+              Add
+            </button>
+          )}
+        </div>
       ) : (
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {entries.map(([key, value]) => (
             <div
               key={key}
-              className="grid grid-cols-[1fr_auto] items-center gap-3 py-0.5 text-12 font-mono"
+              role={editable && onSaveHyperparameters ? 'button' : undefined}
+              tabIndex={editable && onSaveHyperparameters ? 0 : undefined}
+              onClick={startEditing}
+              onKeyDown={(e) => {
+                if (editable && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  startEditing();
+                }
+              }}
+              className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-md px-1.5 py-1 text-12 font-mono hover:bg-muted/60 cursor-pointer"
             >
               <span className="text-muted-foreground truncate">{key}</span>
               <span className="text-foreground truncate max-w-[160px]" title={String(value)}>
@@ -121,4 +137,15 @@ export function ParamsSection({
       )}
     </div>
   );
+}
+
+function rowListOrInitial(
+  rows: KeyValueRowEntry[],
+  entries: Array<[string, string | number | boolean | null]>,
+): KeyValueRowEntry[] {
+  if (rows.length > 0) return rows;
+  if (entries.length > 0) {
+    return entries.map(([key, val]) => ({ key, value: val === null ? '' : String(val) }));
+  }
+  return [{ key: '', value: '' }];
 }

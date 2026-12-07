@@ -154,7 +154,8 @@ export function CreateArtifactModal({
               <Select value={kind} onValueChange={(v) => setKind(v as ArtifactKind)}>
                 <SelectTrigger
                   id="art-kind"
-                  className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                  size="sm"
+                  className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -240,7 +241,7 @@ export function CreateArtifactModal({
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="art-format" className="text-11 font-medium text-foreground">
-                  Format <span className="font-normal text-muted-foreground">(opt.)</span>
+                  Format
                 </Label>
                 <Input
                   id="art-format"

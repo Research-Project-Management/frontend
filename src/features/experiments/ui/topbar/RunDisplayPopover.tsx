@@ -6,6 +6,7 @@ import {
   ArrowUpNarrowWide,
   ChevronDown,
   ChevronUp,
+  Download,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -33,7 +34,13 @@ const ORDER_BY_OPTIONS: ReadonlyArray<{ value: RunOrderBy; label: string }> = [
   { value: 'status', label: 'Status' },
 ];
 
-export function RunDisplayPopover() {
+interface RunDisplayPopoverProps {
+  onExportCsv?: () => void;
+}
+
+export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
+  const activeView = useExperimentsUIStore((s) => s.activeView);
+  const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const displayOptions = useExperimentsUIStore((s) => s.displayOptions);
   const setDisplayOptions = useExperimentsUIStore((s) => s.setDisplayOptions);
 
@@ -42,6 +49,10 @@ export function RunDisplayPopover() {
   const [orderByOpen, setOrderByOpen] = useState(true);
 
   const { columns, orderBy, orderDirection } = displayOptions;
+  const hideGroupColumnOption = activeView === 'all-runs' && Boolean(selectedGroupId);
+  const visibleColumnOptions = hideGroupColumnOption
+    ? COLUMN_OPTIONS.filter((col) => col.key !== 'group')
+    : COLUMN_OPTIONS;
 
   const toggleColumn = (key: RunColumnKey) => {
     setDisplayOptions((prev) => ({
@@ -116,7 +127,7 @@ export function RunDisplayPopover() {
                 <TooltipContent>Always visible</TooltipContent>
               </Tooltip>
 
-              {COLUMN_OPTIONS.map((col) => {
+              {visibleColumnOptions.map((col) => {
                 const selected = columns[col.key];
                 return (
                   <button
@@ -207,6 +218,22 @@ export function RunDisplayPopover() {
             </div>
           )}
         </div>
+
+        {onExportCsv && (
+          <div className="border-t border-border pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                onExportCsv();
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-12 font-normal text-foreground hover:bg-muted cursor-pointer transition-colors"
+            >
+              <Download className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
+              <span>Export visible runs (.csv)</span>
+            </button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

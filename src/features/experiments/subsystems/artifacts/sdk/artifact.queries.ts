@@ -26,27 +26,27 @@ export function useCreateArtifactMutation(spaceId: string | null) {
       onProgress?: (pct: number) => void;
     }) => {
       if (!spaceId) throw new Error('Workspace space is not ready');
-      let payload = { ...input.body };
       if (input.file) {
-        const uploaded = await artifactClient.uploadBinary(
+        return artifactClient.uploadAndRegisterCas(
           spaceId,
           input.file,
+          input.body,
           input.onProgress,
         );
-        payload = {
-          ...payload,
-          fileNodeId: uploaded.fileNodeId,
-          sizeBytes: uploaded.sizeBytes,
-          sha256: payload.sha256 || uploaded.sha256,
-        };
       }
-      return artifactClient.create(spaceId, payload);
+      const artifact = await artifactClient.create(spaceId, input.body);
+      return { artifact, deduplicated: false };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Artifact registered', { id: 'exp-art-create' });
+      sdkNotify.success(
+        res.deduplicated
+          ? 'Instant SHA-256 CAS match — 0 bytes re-uploaded'
+          : 'Artifact registered',
+        { id: 'exp-art-create' },
+      );
     },
     onError: (err) => {
       sdkNotify.error(err instanceof Error ? err.message : 'Failed to register artifact', {

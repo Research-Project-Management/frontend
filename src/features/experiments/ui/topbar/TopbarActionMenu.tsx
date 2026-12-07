@@ -13,13 +13,16 @@ import { useExperimentsUIStore } from '../../core/store/ui.store';
 import type { ExperimentsViewId } from '../../types/common.types';
 
 const PRIMARY_BUTTON_CLASS =
-  'h-8 px-3 rounded-lg cursor-pointer font-medium text-13 shadow-none inline-flex items-center justify-center';
+  'h-8 px-3 rounded-md cursor-pointer font-medium text-13 shadow-none inline-flex items-center justify-center';
 
 interface TopbarActionMenuProps {
   activeView: ExperimentsViewId;
   selectedGroupId: string | null;
   selectedRunCount: number;
   canEdit: boolean;
+  hasTrashItems?: boolean;
+  isEmptyingTrash?: boolean;
+  onEmptyTrash?: () => void;
 }
 
 export function TopbarActionMenu({
@@ -27,11 +30,26 @@ export function TopbarActionMenu({
   selectedGroupId,
   selectedRunCount,
   canEdit,
+  hasTrashItems = false,
+  isEmptyingTrash = false,
+  onEmptyTrash,
 }: TopbarActionMenuProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
 
   if (activeView === 'trash') {
-    return null;
+    if (!canEdit || !onEmptyTrash) return null;
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!hasTrashItems || isEmptyingTrash}
+        onClick={onEmptyTrash}
+        className="h-8 px-3 rounded-md font-medium text-13 shadow-none border-border text-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 cursor-pointer disabled:opacity-50"
+      >
+        {isEmptyingTrash ? 'Emptying...' : 'Empty Trash'}
+      </Button>
+    );
   }
 
   if (activeView === 'compare-runs') {

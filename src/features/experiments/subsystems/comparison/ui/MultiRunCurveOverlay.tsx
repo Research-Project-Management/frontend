@@ -1,8 +1,11 @@
 'use client';
 
 import React from 'react';
+import { cn } from '@/shared/lib/utils';
 import { formatMetricValue } from '../core/compare.vm';
 import type { OverlayChartModel } from '../types/compare.types';
+
+const POINT_BUCKETS = [200, 500, 1000] as const;
 
 const SERIES_STYLES: ReadonlyArray<{
   strokeClass: string;
@@ -18,9 +21,17 @@ const SERIES_STYLES: ReadonlyArray<{
 
 interface MultiRunCurveOverlayProps {
   charts: OverlayChartModel[];
+  maxPoints?: number;
+  onMaxPointsChange?: (next: number) => void;
+  onExportFigure?: (metricKey: string) => void;
 }
 
-export function MultiRunCurveOverlay({ charts }: MultiRunCurveOverlayProps) {
+export function MultiRunCurveOverlay({
+  charts,
+  maxPoints = 500,
+  onMaxPointsChange,
+  onExportFigure,
+}: MultiRunCurveOverlayProps) {
   if (charts.length === 0) return null;
 
   const width = 360;
@@ -30,9 +41,36 @@ export function MultiRunCurveOverlay({ charts }: MultiRunCurveOverlayProps) {
 
   return (
     <section className="space-y-2">
-      <h2 className="text-13 font-semibold text-foreground tracking-tight select-none">
-        Step Convergence Overlay
-      </h2>
+      <div className="flex items-center justify-between gap-2 select-none">
+        <h2 className="text-13 font-semibold text-foreground tracking-tight">
+          Step Curves
+        </h2>
+
+        {onMaxPointsChange && (
+          <div
+            role="group"
+            aria-label="Curve resolution"
+            className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted p-0.5"
+          >
+            {POINT_BUCKETS.map((bucket) => (
+              <button
+                key={bucket}
+                type="button"
+                aria-pressed={maxPoints === bucket}
+                onClick={() => onMaxPointsChange(bucket)}
+                className={cn(
+                  'h-5 rounded-sm px-2 font-mono tabular-nums text-11 cursor-pointer transition-colors',
+                  maxPoints === bucket
+                    ? 'bg-background font-medium text-foreground border border-border-subtle'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {bucket}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {charts.map((chart) => {
@@ -46,10 +84,21 @@ export function MultiRunCurveOverlay({ charts }: MultiRunCurveOverlayProps) {
             >
               <div className="flex items-center justify-between text-12 font-mono">
                 <span className="font-medium text-foreground">{chart.metricKey}</span>
-                <span className="text-11 text-muted-foreground tabular-nums">
-                  steps {chart.minStep}–{chart.maxStep} · [{formatMetricValue(chart.minVal)},{' '}
-                  {formatMetricValue(chart.maxVal)}]
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-11 text-muted-foreground tabular-nums">
+                    steps {chart.minStep}–{chart.maxStep} · [{formatMetricValue(chart.minVal)},{' '}
+                    {formatMetricValue(chart.maxVal)}]
+                  </span>
+                  {onExportFigure && (
+                    <button
+                      type="button"
+                      onClick={() => onExportFigure(chart.metricKey)}
+                      className="h-5 rounded-xs border border-border bg-muted/40 px-1.5 font-sans text-10 font-medium text-foreground hover:bg-muted cursor-pointer"
+                    >
+                      Export PGF/SVG
+                    </button>
+                  )}
+                </div>
               </div>
 
               <svg

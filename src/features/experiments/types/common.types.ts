@@ -1,3 +1,13 @@
+export type ConclusionStatus = 'open' | 'validated' | 'refuted' | 'inconclusive';
+
+export type AcmDomainId =
+  | 'ai-ml'
+  | 'systems'
+  | 'networks'
+  | 'databases'
+  | 'security'
+  | 'software-eng';
+
 export type ScalarValue = string | number | boolean | null;
 export type ParamMap = Record<string, ScalarValue>;
 export type MetricMap = Record<string, number>;
@@ -18,6 +28,7 @@ export type InspectorSectionId =
   | 'overview'
   | 'metrics'
   | 'params'
+  | 'artifacts'
   | 'logs'
   | 'notes';
 
@@ -51,6 +62,7 @@ export type ExperimentsModalId =
   | 'log-run'
   | 'delete-run'
   | 'export-latex'
+  | 'export-figure'
   | 'create-sweep'
   | 'create-artifact'
   | 'create-protocol'
@@ -64,14 +76,18 @@ export interface ModalPayloadMap {
     groupId: string;
     code: string;
     name: string;
-    domain?: 'ai-ml' | 'systems' | 'networks' | 'databases' | 'security' | 'software-eng';
+    domain?: AcmDomainId;
     hypothesis: string | null;
+    conclusionStatus?: ConclusionStatus;
+    conclusionSummary?: string | null;
     protocolId?: string | null;
+    paperRefId?: string | null;
   };
   'delete-group': { groupId: string; code: string; name: string };
   'log-run': { experimentId?: string } | undefined;
   'delete-run': { runIds: string[]; label: string; permanent?: boolean };
   'export-latex': { runIds?: string[] } | undefined;
+  'export-figure': { runIds?: string[]; metricKeys?: string[] } | undefined;
   'create-sweep': { experimentId?: string } | undefined;
   'create-artifact': undefined;
   'create-protocol': undefined;

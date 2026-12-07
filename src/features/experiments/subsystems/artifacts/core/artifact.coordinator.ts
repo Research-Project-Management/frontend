@@ -27,7 +27,7 @@ export function useArtifactsCoordinator(
   filters: { kind: ArtifactKind | null; stage: ArtifactStage | null },
 ) {
   const query = useArtifactsQuery(spaceId, filters.kind ?? undefined);
-  const runsQuery = useRunsQuery(spaceId, false);
+  const runsQuery = useRunsQuery(spaceId, { trashed: false, limit: 200 });
   const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
 
   const allArtifacts = useMemo(() => query.data ?? [], [query.data]);

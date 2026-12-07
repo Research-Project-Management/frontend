@@ -73,17 +73,30 @@ export const MetricCurveChart = React.memo(function MetricCurveChart({
             strokeLinejoin="round"
           />
         )}
-        {coords.map((c) => (
-          <circle
-            key={`${c.step}-${c.value}`}
-            cx={c.x}
-            cy={c.y}
-            r={2}
-            className="fill-primary"
-          >
-            <title>{`step ${c.step}: ${c.value}`}</title>
-          </circle>
-        ))}
+        {coords.length <= 24 ? (
+          coords.map((c) => (
+            <circle
+              key={`${c.step}-${c.value}`}
+              cx={c.x}
+              cy={c.y}
+              r={2}
+              className="fill-primary"
+            >
+              <title>{`step ${c.step}: ${c.value}`}</title>
+            </circle>
+          ))
+        ) : (
+          coords[coords.length - 1] && (
+            <circle
+              cx={coords[coords.length - 1].x}
+              cy={coords[coords.length - 1].y}
+              r={2.5}
+              className="fill-primary"
+            >
+              <title>{`step ${coords[coords.length - 1].step}: ${coords[coords.length - 1].value}`}</title>
+            </circle>
+          )
+        )}
       </svg>
 
       <div className="mt-1 flex items-center justify-between text-muted-foreground">

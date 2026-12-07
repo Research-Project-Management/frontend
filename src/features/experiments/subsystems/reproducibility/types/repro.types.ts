@@ -39,6 +39,7 @@ export interface CapsuleItem {
   baseImage: string | null;
   pythonVersion: string | null;
   cudaVersion: string | null;
+  reproCommand?: string | null;
   manifest: {
     schemaVersion?: string;
     generatedAt?: string;
@@ -55,7 +56,13 @@ export interface CapsuleItem {
     };
     environment?: Record<string, unknown>;
     artifacts?: Array<Record<string, unknown>>;
-    completeness?: { score: number; missing: string[] };
+    completeness?: {
+      score: number;
+      functionalScore?: number;
+      reusableScore?: number;
+      badges?: Array<'artifacts_functional' | 'artifacts_reusable'>;
+      missing: string[];
+    };
   };
   createdAt: string;
 }
@@ -66,6 +73,7 @@ export interface CapsuleBundleResponse {
   filenameSlug: string;
   manifestJson: string;
   readmeMarkdown: string;
+  files?: Record<string, string>;
 }
 
 export interface CreateCapsulePayload {
@@ -75,4 +83,5 @@ export interface CreateCapsulePayload {
   baseImage?: string;
   pythonVersion?: string;
   cudaVersion?: string;
+  reproCommand?: string;
 }

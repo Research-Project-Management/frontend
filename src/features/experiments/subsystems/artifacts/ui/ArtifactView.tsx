@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import {
   Archive,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Cpu,
   Database,
   Download,
@@ -26,6 +28,7 @@ import {
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 import { cn } from '@/shared/lib/utils';
+import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import {
   useArtifactMutationsCoordinator,
   useArtifactsCoordinator,
@@ -40,6 +43,7 @@ import type {
   ArtifactKind,
   ArtifactStage,
 } from '../types/artifact.types';
+import { ArtifactLineageGraph } from './ArtifactLineageGraph';
 import { LinkArtifactModal } from './LinkArtifactModal';
 
 const KIND_ICON_MAP: Record<ArtifactKind, LucideIcon> = {
@@ -66,7 +70,11 @@ export function ArtifactView({
     useArtifactsCoordinator(spaceId, { kind, stage });
   const { updateStage, deleteArtifact, downloadArtifact } =
     useArtifactMutationsCoordinator(spaceId);
+  const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
+  const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
+  const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const [lineageTargetId, setLineageTargetId] = useState<string | null>(null);
+  const [expandedGraphId, setExpandedGraphId] = useState<string | null>(null);
 
   const activeLineageArtifact: ArtifactItem | null =
     visibleArtifacts.find((a) => a.id === lineageTargetId) ?? null;
@@ -96,11 +104,12 @@ export function ArtifactView({
   }
 
   return (
-    <div className="h-full overflow-auto scrollbar-none">
+    <div className="h-full overflow-auto">
       <table className="w-full min-w-[720px] border-collapse text-left text-13">
         <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
           <tr className="h-8">
-            <th scope="col" className="px-4 font-medium">Artifact</th>
+            <th scope="col" className="w-8 pl-2" aria-label="Expand lineage" />
+            <th scope="col" className="px-3 font-medium">Artifact</th>
             <th scope="col" className="px-3 font-medium">Kind</th>
             <th scope="col" className="px-3 font-medium">Version</th>
             <th scope="col" className="px-3 font-medium">Stage</th>
@@ -114,9 +123,27 @@ export function ArtifactView({
           {visibleArtifacts.map((art) => {
             const KindIcon = KIND_ICON_MAP[art.kind];
             const linkCount = art.runLinks?.length ?? art._count?.runLinks ?? 0;
+            const isExpanded = expandedGraphId === art.id;
             return (
-              <tr key={art.id} className="group h-8 hover:bg-muted">
-                <td className="px-4 font-normal text-foreground truncate max-w-[260px]">
+              <React.Fragment key={art.id}>
+                <tr className="group h-8 hover:bg-muted">
+                  <td className="pl-2.5 text-muted-foreground">
+                    <button
+                      type="button"
+                      aria-label={isExpanded ? 'Hide lineage graph' : 'Show lineage graph'}
+                      onClick={() =>
+                        setExpandedGraphId((prev) => (prev === art.id ? null : art.id))
+                      }
+                      className="size-6 inline-flex items-center justify-center rounded-sm hover:bg-background cursor-pointer"
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.5} />
+                      ) : (
+                        <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
+                      )}
+                    </button>
+                  </td>
+                  <td className="px-3 font-normal text-foreground truncate max-w-[260px]">
                   <div className="flex items-center gap-2 min-w-0">
                     <KindIcon className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
                     <span className="truncate" title={art.description || art.name}>
@@ -171,10 +198,9 @@ export function ArtifactView({
                       type="button"
                       aria-label={`Manage run lineage for ${art.name}`}
                       onClick={() => setLineageTargetId(art.id)}
-                      className="relative inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-12 hover:bg-background cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+                      className="relative inline-flex items-center rounded px-1.5 py-0.5 text-12 hover:bg-background hover:underline underline-offset-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
                     >
-                      <GitBranch className="size-3 text-muted-foreground" strokeWidth={1.5} />
-                      <span>{linkCount}</span>
+                      {linkCount}
                     </button>
                   ) : (
                     <span>{linkCount}</span>
@@ -251,6 +277,21 @@ export function ArtifactView({
                   )}
                 </td>
               </tr>
+              {isExpanded && (
+                <tr>
+                  <td colSpan={9} className="px-6 py-2.5 bg-muted/10">
+                    <ArtifactLineageGraph
+                      artifact={art}
+                      onSelectRun={(rid) => {
+                        setActiveRunId(rid);
+                        setInspectorOpen(true);
+                        setActiveView('all-runs');
+                      }}
+                    />
+                  </td>
+                </tr>
+              )}
+              </React.Fragment>
             );
           })}
         </tbody>

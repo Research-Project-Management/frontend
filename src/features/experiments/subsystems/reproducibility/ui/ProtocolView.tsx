@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, MoreVertical, Trash2, X } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Button } from '@/shared/components/ui/button';
@@ -95,7 +95,7 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
   }
 
   return (
-    <div className="h-full overflow-auto scrollbar-none">
+    <div className="h-full overflow-auto">
       <table className="w-full min-w-[640px] border-collapse text-left text-13">
         <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
           <tr className="h-8">
@@ -169,9 +169,12 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                           className="h-full bg-success transition-[width] duration-200 ease-out"
                         />
                       </div>
+                      <span className="tabular-nums text-11 text-muted-foreground">
+                        {stats.verified}/{stats.total}
+                      </span>
                     </div>
                   </td>
-                  <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
+                  <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                     {formatShortDate(p.updatedAt)}
                   </td>
                   {canEdit && (
@@ -297,10 +300,9 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                               size="sm"
                               disabled={!draftTitle.trim()}
                               onClick={() => handleAddStep(p)}
-                              className="h-8 px-2.5 gap-1 text-12 font-medium rounded-md shadow-none cursor-pointer"
+                              className="h-8 px-3 text-12 font-medium rounded-md shadow-none cursor-pointer"
                             >
-                              <Plus className="size-3.5 shrink-0" strokeWidth={1.5} />
-                              <span>Add Step</span>
+                              Add step
                             </Button>
                           </div>
                         )}

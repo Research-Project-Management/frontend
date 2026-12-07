@@ -4,11 +4,13 @@ import React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
+import { cn } from '@/shared/lib/utils';
 import type { RunColumnKey, RunOrderBy, SortDirection } from '../../types/common.types';
 
 interface RunTableHeaderProps {
   columns: Record<RunColumnKey, boolean>;
   metricColumns: string[];
+  hasSelection?: boolean;
   isAllSelected: boolean;
   onSelectAll: () => void;
   sortColumn: RunOrderBy;
@@ -19,6 +21,7 @@ interface RunTableHeaderProps {
 export function RunTableHeader({
   columns,
   metricColumns,
+  hasSelection = false,
   isAllSelected,
   onSelectAll,
   sortColumn,
@@ -40,14 +43,14 @@ export function RunTableHeader({
   };
 
   return (
-    <thead className="sticky top-0 z-10 bg-background select-none">
+    <thead className="group/thead sticky top-0 z-10 bg-background select-none">
       <tr className="h-8 text-foreground font-medium text-12">
         <th
           scope="col"
           aria-sort={getAriaSort('name')}
           className="pl-2 pr-3 h-8 py-0 align-middle font-medium text-left bg-background border-b border-border"
         >
-          <div className="flex items-center gap-2 w-full">
+          <div className="flex items-center gap-1.5 w-full">
             <Tooltip>
               <TooltipTrigger asChild>
                 <div
@@ -71,7 +74,12 @@ export function RunTableHeader({
                     checked={isAllSelected}
                     tabIndex={-1}
                     aria-hidden="true"
-                    className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none"
+                    className={cn(
+                      'size-3.5 border-border data-[state=checked]:border-primary transition-opacity duration-150 pointer-events-none',
+                      !hasSelection &&
+                        !isAllSelected &&
+                        'opacity-0 group-hover/thead:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                    )}
                   />
                 </div>
               </TooltipTrigger>
@@ -126,7 +134,8 @@ export function RunTableHeader({
             <th
               key={metricKey}
               scope="col"
-              className="px-3 h-8 py-0 align-middle font-mono font-medium text-right bg-background border-b border-border"
+              title={metricKey}
+              className="px-3 h-8 py-0 align-middle font-mono font-medium text-right bg-background border-b border-border max-w-[124px] truncate"
             >
               {metricKey}
             </th>

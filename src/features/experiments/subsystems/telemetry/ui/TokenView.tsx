@@ -50,11 +50,11 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
   }
 
   return (
-    <div className="h-full overflow-auto scrollbar-none">
+    <div className="h-full overflow-auto">
       <table className="w-full min-w-[560px] border-collapse text-left text-13">
         <thead className="sticky top-0 z-10 border-b border-border bg-background text-12 font-medium text-foreground select-none">
           <tr className="h-8">
-            <th scope="col" className="px-4 font-medium">Token Label</th>
+            <th scope="col" className="px-3 font-medium">Token Label</th>
             <th scope="col" className="px-3 font-medium">Prefix</th>
             <th scope="col" className="px-3 font-medium">Last Used</th>
             <th scope="col" className="px-3 text-right font-medium">Created</th>
@@ -64,14 +64,14 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
         <tbody className="divide-y divide-border/60">
           {visibleTokens.map((t) => (
             <tr key={t.id} className="group h-8 hover:bg-muted">
-              <td className="px-4 font-medium text-foreground truncate">{t.name}</td>
+              <td className="px-3 font-medium text-foreground truncate">{t.name}</td>
               <td className="px-3">
                 <ArchivalTag value={`${t.prefix}...`} borderless={false} copyable={false} />
               </td>
-              <td className="px-3 font-mono tabular-nums text-12 text-muted-foreground">
+              <td className="px-3 tabular-nums text-12 text-muted-foreground">
                 {t.lastUsedAt ? formatShortDate(t.lastUsedAt) : 'Never'}
               </td>
-              <td className="px-3 text-right font-mono tabular-nums text-12 text-muted-foreground">
+              <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                 {formatShortDate(t.createdAt)}
               </td>
               <td className="w-11 px-1.5 text-right">

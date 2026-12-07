@@ -1,4 +1,4 @@
-import type { MetricMap, ParamMap, RunOrderBy, RunSearchMode, SortDirection } from './common.types';
+import type { AcmDomainId, MetricMap, ParamMap, RunOrderBy, RunSearchMode, SortDirection } from './common.types';
 
 export type RunStatus = 'running' | 'completed' | 'failed' | 'cancelled';
 
@@ -16,6 +16,11 @@ export interface ExperimentRunItem {
   durationMs: number | null;
   hyperparameters: ParamMap;
   summaryMetrics: MetricMap;
+  systemMetadata?: Record<string, unknown>;
+  tags?: string[];
+  exitReason?: string | null;
+  lastHeartbeatAt?: string | null;
+  isStalled?: boolean;
   notes: string | null;
   isStarred: boolean;
   isBaseline: boolean;
@@ -37,6 +42,43 @@ export interface ExperimentRunItem {
 export interface RunListResponse {
   items: ExperimentRunItem[];
   total: number;
+}
+
+export interface RunFacetsResponse {
+  counts: {
+    all: number;
+    starred: number;
+    benchmarks: number;
+    trash: number;
+    stalled: number;
+  };
+  devices: string[];
+  tags: string[];
+}
+
+export interface ListRunsParams {
+  experimentId?: string;
+  sweepId?: string;
+  status?: RunStatus;
+  device?: string;
+  tag?: string;
+  search?: string;
+  stalled?: boolean;
+  starred?: boolean;
+  benchmarks?: boolean;
+  trashed?: boolean;
+  sortBy?: 'createdAt' | 'updatedAt' | 'durationMs' | 'name';
+  sortDir?: SortDirection;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListLogsParams {
+  level?: string;
+  search?: string;
+  afterId?: string;
+  afterSeq?: number;
+  limit?: number;
 }
 
 export interface MetricPointItem {
@@ -68,6 +110,7 @@ export interface CreateRunPayload {
   gitCommit?: string;
   hyperparameters?: Record<string, unknown>;
   summaryMetrics?: Record<string, unknown>;
+  tags?: string[];
   notes?: string;
 }
 
@@ -79,6 +122,7 @@ export interface UpdateRunPayload {
   device?: string | null;
   gitBranch?: string | null;
   gitCommit?: string | null;
+  tags?: string[];
   notes?: string | null;
   isStarred?: boolean;
   isBaseline?: boolean;
@@ -93,8 +137,10 @@ export interface RunFilterCriteria {
   status?: RunStatus | null;
   experimentId?: string | null;
   device?: string | null;
+  tag?: string | null;
   onlyStarred?: boolean;
   onlyBaselinesOrSota?: boolean;
+  onlyStalled?: boolean;
 }
 
 export interface MetricSeriesPoint {
@@ -111,13 +157,7 @@ export interface MetricSeriesSummary {
   points: readonly MetricSeriesPoint[];
 }
 
-export type AcmDomainId =
-  | 'ai-ml'
-  | 'systems'
-  | 'networks'
-  | 'databases'
-  | 'security'
-  | 'software-eng';
+export type { AcmDomainId };
 
 export interface AcmDomainPreset {
   readonly id: AcmDomainId;

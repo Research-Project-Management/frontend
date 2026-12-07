@@ -1,7 +1,12 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
 import type {
   CreateGroupPayload,
+  DeletionImpactInfo,
   ExperimentItem,
+  ExperimentWorkItemLink,
+  LibraryPaperOption,
+  ManuscriptPageOption,
+  ProjectWorkItemOption,
   UpdateGroupPayload,
 } from '../../types/group.types';
 
@@ -9,8 +14,12 @@ const basePath = (spaceId: string) =>
   `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiments`;
 
 export const groupClient = {
-  list(spaceId: string) {
-    return apiGet<ExperimentItem[]>(basePath(spaceId));
+  list(spaceId: string, includeDeleted = false) {
+    const qs = includeDeleted ? '?includeDeleted=true' : '';
+    return apiGet<ExperimentItem[]>(`${basePath(spaceId)}${qs}`);
+  },
+  getById(spaceId: string, id: string) {
+    return apiGet<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}`);
   },
   create(spaceId: string, body: CreateGroupPayload) {
     return apiPost<ExperimentItem>(basePath(spaceId), body);
@@ -23,5 +32,43 @@ export const groupClient = {
   },
   restore(spaceId: string, id: string) {
     return apiPost<ExperimentItem>(`${basePath(spaceId)}/${encodeURIComponent(id)}/restore`);
+  },
+  hardRemove(spaceId: string, id: string) {
+    return apiDelete<{ deleted: boolean; permanent: boolean }>(
+      `${basePath(spaceId)}/${encodeURIComponent(id)}/permanent`,
+    );
+  },
+  getImpact(spaceId: string, id: string) {
+    return apiGet<DeletionImpactInfo>(
+      `${basePath(spaceId)}/${encodeURIComponent(id)}/impact`,
+    );
+  },
+  listLibraryPapers(spaceId: string, search?: string) {
+    const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+    return apiGet<LibraryPaperOption[]>(`${basePath(spaceId)}/library-papers${qs}`);
+  },
+  listWorkItems(spaceId: string, search?: string) {
+    const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+    return apiGet<ProjectWorkItemOption[]>(`${basePath(spaceId)}/work-items${qs}`);
+  },
+  listWorkItemLinks(spaceId: string, entityId: string) {
+    const qs = `?entityId=${encodeURIComponent(entityId)}`;
+    return apiGet<ExperimentWorkItemLink[]>(`${basePath(spaceId)}/work-item-links${qs}`);
+  },
+  linkWorkItem(
+    spaceId: string,
+    body: { workItemId: string; entityId: string; title?: string },
+  ) {
+    return apiPost<ExperimentWorkItemLink>(`${basePath(spaceId)}/work-item-links`, body);
+  },
+  unlinkWorkItem(spaceId: string, workItemId: string, entityId: string) {
+    const qs = `?workItemId=${encodeURIComponent(workItemId)}&entityId=${encodeURIComponent(entityId)}`;
+    return apiDelete<{ deleted: boolean }>(`${basePath(spaceId)}/work-item-links${qs}`);
+  },
+  async listManuscriptPages(spaceScope: string): Promise<ManuscriptPageOption[]> {
+    const res = await apiGet<{ pages?: ManuscriptPageOption[] }>(
+      `/api/v1/pages/spaces/${encodeURIComponent(spaceScope)}/docs`,
+    );
+    return Array.isArray(res?.pages) ? res.pages : [];
   },
 };

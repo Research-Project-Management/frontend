@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   Activity,
+  Database,
   Info,
   PanelRight,
   Sliders,
@@ -25,6 +26,7 @@ interface InspectorRailProps {
   onSelectSection: (section: InspectorSectionId) => void;
   isInspectorOpen: boolean;
   onToggleInspector: () => void;
+  mode?: 'run' | 'group' | 'empty';
   hideToggle?: boolean;
 }
 
@@ -33,15 +35,25 @@ export function InspectorRail({
   onSelectSection,
   isInspectorOpen,
   onToggleInspector,
+  mode = 'run',
   hideToggle = false,
 }: InspectorRailProps) {
-  const items: RailItem[] = [
-    { id: 'overview', label: 'Overview', icon: Info },
-    { id: 'metrics', label: 'Metrics', icon: Activity },
-    { id: 'params', label: 'Hyperparameters', icon: Sliders },
-    { id: 'logs', label: 'Console Logs', icon: Terminal },
-    { id: 'notes', label: 'Notes', icon: StickyNote },
-  ];
+  const items: RailItem[] =
+    mode === 'run'
+      ? [
+          { id: 'overview', label: 'Overview', icon: Info },
+          { id: 'metrics', label: 'Metrics', icon: Activity },
+          { id: 'params', label: 'Hyperparameters', icon: Sliders },
+          { id: 'artifacts', label: 'Artifacts', icon: Database },
+          { id: 'logs', label: 'Console Logs', icon: Terminal },
+          { id: 'notes', label: 'Notes', icon: StickyNote },
+        ]
+      : mode === 'group'
+        ? [
+            { id: 'overview', label: 'Overview', icon: Info },
+            { id: 'notes', label: 'Hypothesis & Conclusion', icon: StickyNote },
+          ]
+        : [];
 
   return (
     <aside

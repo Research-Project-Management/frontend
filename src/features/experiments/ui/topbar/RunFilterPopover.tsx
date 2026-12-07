@@ -25,23 +25,30 @@ const MARKER_FACETS: ReadonlyArray<{ id: MarkerFilter; label: string }> = [
 
 interface RunFilterPopoverProps {
   availableDevices: string[];
+  availableTags?: string[];
   hasActiveFilters: boolean;
 }
 
 export function RunFilterPopover({
   availableDevices,
+  availableTags = [],
   hasActiveFilters,
 }: RunFilterPopoverProps) {
   const [open, setOpen] = useState(false);
   const [facetSearch, setFacetSearch] = useState('');
   const [statusOpen, setStatusOpen] = useState(true);
   const [markersOpen, setMarkersOpen] = useState(true);
+  const [tagsOpen, setTagsOpen] = useState(true);
   const [deviceOpen, setDeviceOpen] = useState(true);
 
   const statusFilter = useExperimentsUIStore((s) => s.statusFilter);
   const setStatusFilter = useExperimentsUIStore((s) => s.setStatusFilter);
   const deviceFilter = useExperimentsUIStore((s) => s.deviceFilter);
   const setDeviceFilter = useExperimentsUIStore((s) => s.setDeviceFilter);
+  const tagFilter = useExperimentsUIStore((s) => s.tagFilter);
+  const setTagFilter = useExperimentsUIStore((s) => s.setTagFilter);
+  const stalledFilter = useExperimentsUIStore((s) => s.stalledFilter);
+  const setStalledFilter = useExperimentsUIStore((s) => s.setStalledFilter);
   const markerFilters = useExperimentsUIStore((s) => s.markerFilters);
   const toggleMarkerFilter = useExperimentsUIStore((s) => s.toggleMarkerFilter);
   const clearAllFilters = useExperimentsUIStore((s) => s.clearAllFilters);
@@ -53,6 +60,9 @@ export function RunFilterPopover({
   const visibleMarkers = q
     ? MARKER_FACETS.filter((m) => m.label.toLowerCase().includes(q))
     : MARKER_FACETS;
+  const visibleTags = q
+    ? availableTags.filter((t) => t.toLowerCase().includes(q))
+    : availableTags;
   const visibleDevices = q
     ? availableDevices.filter((d) => d.toLowerCase().includes(q))
     : availableDevices;
@@ -89,7 +99,7 @@ export function RunFilterPopover({
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
           <input
             type="text"
-            placeholder="Search..."
+            placeholder="Search facets..."
             aria-label="Search filter facets"
             value={facetSearch}
             onChange={(e) => setFacetSearch(e.target.value)}
@@ -128,7 +138,7 @@ export function RunFilterPopover({
                 onClick={() => setStatusOpen((v) => !v)}
                 className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
               >
-                <span>Status</span>
+                <span>Status & Health</span>
                 {statusOpen ? (
                   <ChevronUp className="size-3.5 shrink-0" />
                 ) : (
@@ -157,6 +167,20 @@ export function RunFilterPopover({
                       </label>
                     );
                   })}
+                  <label
+                    className={cn(
+                      'flex items-center gap-2 py-1 px-1.5 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted',
+                      stalledFilter && 'bg-muted font-medium',
+                    )}
+                  >
+                    <Checkbox
+                      checked={stalledFilter}
+                      onCheckedChange={() => setStalledFilter(!stalledFilter)}
+                      className="size-3.5 border-border data-[state=checked]:border-primary shrink-0"
+                    />
+                    <span className="size-2 rounded-full bg-warning shrink-0" />
+                    <span>Stalled (no heartbeat)</span>
+                  </label>
                 </div>
               )}
             </div>
@@ -202,6 +226,46 @@ export function RunFilterPopover({
             </div>
           )}
 
+          {visibleTags.length > 0 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setTagsOpen((v) => !v)}
+                className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground cursor-pointer"
+              >
+                <span>Tags</span>
+                {tagsOpen ? (
+                  <ChevronUp className="size-3.5 shrink-0" />
+                ) : (
+                  <ChevronDown className="size-3.5 shrink-0" />
+                )}
+              </button>
+              {tagsOpen && (
+                <div className="space-y-0.5 pt-1 max-h-28 overflow-y-auto">
+                  {visibleTags.map((tag) => {
+                    const checked = tagFilter === tag;
+                    return (
+                      <label
+                        key={tag}
+                        className={cn(
+                          'flex items-center gap-2 py-1 px-1.5 rounded-md text-12 text-foreground cursor-pointer hover:bg-muted',
+                          checked && 'bg-muted font-medium',
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() => setTagFilter(checked ? null : tag)}
+                          className="size-3.5 border-border data-[state=checked]:border-primary shrink-0"
+                        />
+                        <span className="truncate">{tag}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {visibleDevices.length > 0 && (
             <div>
               <button
@@ -217,7 +281,7 @@ export function RunFilterPopover({
                 )}
               </button>
               {deviceOpen && (
-                <div className="space-y-0.5 pt-1 max-h-32 overflow-y-auto">
+                <div className="space-y-0.5 pt-1 max-h-28 overflow-y-auto">
                   {visibleDevices.map((dev) => {
                     const checked = deviceFilter === dev;
                     return (

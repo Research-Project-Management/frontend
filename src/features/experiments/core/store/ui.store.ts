@@ -19,7 +19,7 @@ export const INITIAL_RUN_DISPLAY_OPTIONS: RunDisplayOptions = {
     group: true,
     status: true,
     metrics: true,
-    device: true,
+    device: false,
     git: false,
     duration: true,
     startedAt: false,
@@ -56,6 +56,10 @@ interface ExperimentsUIState {
   setStatusFilter: (status: RunStatus | null) => void;
   deviceFilter: string | null;
   setDeviceFilter: (device: string | null) => void;
+  tagFilter: string | null;
+  setTagFilter: (tag: string | null) => void;
+  stalledFilter: boolean;
+  setStalledFilter: (stalled: boolean) => void;
   markerFilters: MarkerFilter[];
   toggleMarkerFilter: (marker: MarkerFilter) => void;
   clearAllFilters: () => void;
@@ -65,8 +69,10 @@ interface ExperimentsUIState {
     next: RunDisplayOptions | ((prev: RunDisplayOptions) => RunDisplayOptions),
   ) => void;
 
-  runPageLimit: number;
-  loadMoreRuns: () => void;
+  runPageIndex: number;
+  setRunPageIndex: (idx: number) => void;
+  runPageSize: number;
+  setRunPageSize: (size: number) => void;
 
   isSidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
@@ -101,10 +107,10 @@ const isNarrowViewport = (): boolean =>
 
 export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
   activeView: 'all-runs',
-  setActiveView: (activeView) => set({ activeView }),
+  setActiveView: (activeView) => set({ activeView, runPageIndex: 0 }),
 
   selectedGroupId: null,
-  setSelectedGroupId: (selectedGroupId) => set({ selectedGroupId }),
+  setSelectedGroupId: (selectedGroupId) => set({ selectedGroupId, runPageIndex: 0 }),
 
   activeRunId: null,
   setActiveRunId: (activeRunId) =>
@@ -140,17 +146,22 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
   clearSelectedRuns: () => set({ selectedRunIds: new Set<string>() }),
 
   searchQuery: '',
-  setSearchQuery: (searchQuery) => set({ searchQuery }),
+  setSearchQuery: (searchQuery) => set({ searchQuery, runPageIndex: 0 }),
   searchMode: 'all',
   setSearchMode: (searchMode) => set({ searchMode }),
 
   statusFilter: null,
-  setStatusFilter: (statusFilter) => set({ statusFilter }),
+  setStatusFilter: (statusFilter) => set({ statusFilter, runPageIndex: 0 }),
   deviceFilter: null,
-  setDeviceFilter: (deviceFilter) => set({ deviceFilter }),
+  setDeviceFilter: (deviceFilter) => set({ deviceFilter, runPageIndex: 0 }),
+  tagFilter: null,
+  setTagFilter: (tagFilter) => set({ tagFilter, runPageIndex: 0 }),
+  stalledFilter: false,
+  setStalledFilter: (stalledFilter) => set({ stalledFilter, runPageIndex: 0 }),
   markerFilters: [],
   toggleMarkerFilter: (marker) =>
     set((state) => ({
+      runPageIndex: 0,
       markerFilters: state.markerFilters.includes(marker)
         ? state.markerFilters.filter((m) => m !== marker)
         : [...state.markerFilters, marker],
@@ -160,18 +171,24 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
       searchQuery: '',
       statusFilter: null,
       deviceFilter: null,
+      tagFilter: null,
+      stalledFilter: false,
       markerFilters: [],
+      runPageIndex: 0,
     }),
 
   displayOptions: INITIAL_RUN_DISPLAY_OPTIONS,
   setDisplayOptions: (updater) =>
     set((state) => ({
+      runPageIndex: 0,
       displayOptions: typeof updater === 'function' ? updater(state.displayOptions) : updater,
     })),
 
-  runPageLimit: 100,
-  loadMoreRuns: () =>
-    set((state) => ({ runPageLimit: Math.min(500, state.runPageLimit + 100) })),
+  runPageIndex: 0,
+  setRunPageIndex: (runPageIndex) => set({ runPageIndex: Math.max(0, runPageIndex) }),
+  runPageSize: 100,
+  setRunPageSize: (runPageSize) =>
+    set({ runPageSize: Math.min(200, Math.max(20, runPageSize)), runPageIndex: 0 }),
 
   isSidebarOpen: true,
   setSidebarOpen: (isSidebarOpen) =>
@@ -228,7 +245,7 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
       activeRunId: null,
       selectedRunIds: new Set<string>(),
       activeModal: null,
-      runPageLimit: 100,
+      runPageIndex: 0,
     }),
 }));
 

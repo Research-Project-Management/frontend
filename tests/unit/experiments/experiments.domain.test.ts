@@ -9,6 +9,7 @@ import {
 } from '@/features/experiments/domain/run.domain';
 import {
   extractOverlaySeries,
+  filterCompareView,
   isDeltaImprovement,
   resolveCompareDirection,
 } from '@/features/experiments/subsystems/comparison/domain/compare.domain';
@@ -20,7 +21,10 @@ import {
 import {
   buildCurlIngestionSnippet,
   buildPythonIngestionSnippet,
+  buildSdkIngestionSnippet,
+  SDK_SNIPPET_LANGUAGES,
 } from '@/features/experiments/subsystems/telemetry/domain/token.domain';
+import { experimentKeys } from '@/features/experiments/sdk/keys';
 import type { ExperimentRunItem } from '@/features/experiments/types/run.types';
 
 describe('Experiments Frontend Pure Domain', () => {
@@ -89,19 +93,30 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(curves[0].latest).toBe(0.32);
   });
 
-  it('builds valid Python and cURL SDK ingestion snippets', () => {
-    const py = buildPythonIngestionSnippet({
+  it('builds valid multi-language SDK ingestion snippets across all 5 languages', () => {
+    expect(SDK_SNIPPET_LANGUAGES.map((l) => l.id)).toEqual([
+      'python',
+      'typescript',
+      'go',
+      'rust',
+      'curl',
+    ]);
+    const params = {
       apiBaseUrl: 'https://api.flux.local/',
       token: 'flx_exp_secret',
       experimentId: 'exp-1',
-    });
-    const curl = buildCurlIngestionSnippet({
-      apiBaseUrl: 'https://api.flux.local/',
-      token: 'flx_exp_secret',
-      experimentId: 'exp-1',
-    });
+    };
+    const py = buildPythonIngestionSnippet(params);
+    const curl = buildCurlIngestionSnippet(params);
     expect(py).toContain('https://api.flux.local/api/v1/experiments/ingest');
+    expect(py).toContain('/artifacts/upload');
     expect(curl).toContain('x-experiment-token: $TOKEN');
+
+    for (const lang of SDK_SNIPPET_LANGUAGES) {
+      const snippet = buildSdkIngestionSnippet(lang.id, params);
+      expect(snippet).toContain('/api/v1/experiments/ingest');
+      expect(snippet).toContain('flx_exp_secret');
+    }
   });
 
   it('exports experiment runs to RFC 4180 CSV with sorted param.* and metric.* columns', () => {
@@ -154,6 +169,53 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(resolveCompareDirection('val_loss')).toBe('minimize');
     expect(resolveCompareDirection('p95_latency_ms')).toBe('minimize');
     expect(resolveCompareDirection('f1')).toBe('maximize');
+    expect(resolveCompareDirection('f1', { f1: 'minimize' })).toBe('minimize');
+    expect(resolveCompareDirection('custom_score', { custom_score: 'minimize' })).toBe('minimize');
+
+    const filtered = filterCompareView(
+      {
+        baselineRunId: 'r1',
+        metricKeys: ['f1', 'loss'],
+        metricDirections: { f1: 'minimize', loss: 'minimize' },
+        bestRunIds: { f1: 'r1', loss: 'r2' },
+        paretoFrontierRunIds: ['r1', 'r2'],
+        paramDiffs: [{ key: 'lr', values: { r1: 1e-4, r2: 2e-4 }, differs: true }],
+        rows: [
+          {
+            id: 'r1',
+            name: 'baseline',
+            status: 'completed',
+            experimentCode: 'EXP-01',
+            device: 'A100',
+            durationMs: 1000,
+            isBaseline: true,
+            isSota: false,
+            isParetoOptimal: true,
+            hyperparameters: { lr: 1e-4 },
+            metrics: { f1: 0.82, loss: 0.45 },
+            deltasFromBaseline: { f1: null, loss: null },
+          },
+          {
+            id: 'r2',
+            name: 'trial',
+            status: 'completed',
+            experimentCode: 'EXP-01',
+            device: 'A100',
+            durationMs: 950,
+            isBaseline: false,
+            isSota: true,
+            isParetoOptimal: true,
+            hyperparameters: { lr: 2e-4 },
+            metrics: { f1: 0.91, loss: 0.28 },
+            deltasFromBaseline: { f1: 0.09, loss: -0.17 },
+          },
+        ],
+      },
+      { query: '', diffsOnly: true },
+    );
+    expect(filtered.directions.f1).toBe('minimize');
+    expect(filtered.bestByMetric.f1).toBe(0.82);
+    expect(filtered.bestByMetric.loss).toBe(0.28);
 
     // Increase on minimize metric (e.g. +0.12 loss) is a regression (false), decrease (-0.12) is an improvement (true)
     expect(isDeltaImprovement(0.12, 'minimize')).toBe(false);
@@ -177,5 +239,46 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(charts[0].series).toHaveLength(2);
     expect(charts[0].series[1].runName).toBe('proposed');
     expect(charts[0].series[1].lastValue).toBe(0.3);
+  });
+
+  it('produces deterministic server-paginated query keys and filters runs by tag & stalled state', () => {
+    const keyA = experimentKeys.runs('space-1', {
+      limit: 50,
+      offset: 0,
+      sortBy: 'durationMs',
+      sortDir: 'asc',
+      tag: 'camera-ready',
+    });
+    const keyB = experimentKeys.runs('space-1', {
+      tag: 'camera-ready',
+      sortDir: 'asc',
+      sortBy: 'durationMs',
+      offset: 0,
+      limit: 50,
+    });
+    expect(keyA).toEqual(keyB);
+
+    const taggedAndStalledRuns: ExperimentRunItem[] = [
+      {
+        ...sampleRuns[0],
+        id: 'r-tagged',
+        tags: ['camera-ready', 'seed:42'],
+        isStalled: false,
+      },
+      {
+        ...sampleRuns[0],
+        id: 'r-stalled',
+        status: 'running',
+        tags: ['debug'],
+        isStalled: true,
+      },
+    ];
+
+    expect(filterRuns(taggedAndStalledRuns, { tag: 'camera-ready' }).map((r) => r.id)).toEqual([
+      'r-tagged',
+    ]);
+    expect(filterRuns(taggedAndStalledRuns, { onlyStalled: true }).map((r) => r.id)).toEqual([
+      'r-stalled',
+    ]);
   });
 });

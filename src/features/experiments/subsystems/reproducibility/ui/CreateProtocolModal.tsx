@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -155,16 +155,13 @@ export function CreateProtocolModal({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-11 font-medium text-foreground">
-                Execution Steps{' '}
-              </Label>
+              <Label className="text-11 font-medium text-foreground">Steps</Label>
               <button
                 type="button"
                 onClick={() => setSteps((prev) => [...prev, { title: '', commandOrAction: '' }])}
-                className="inline-flex items-center gap-1 text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                className="text-11 font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
               >
-                <Plus className="size-3 shrink-0" strokeWidth={1.5} />
-                <span>Add step</span>
+                Add step
               </button>
             </div>
 

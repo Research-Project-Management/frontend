@@ -48,8 +48,13 @@ interface ExperimentsTopbarProps {
   groups: ExperimentItem[];
   activeGroup: ExperimentItem | null;
   availableDevices: string[];
+  availableTags?: string[];
   hasActiveFilters: boolean;
   canEdit: boolean;
+  onExportCsv?: () => void;
+  hasTrashItems?: boolean;
+  isEmptyingTrash?: boolean;
+  onEmptyTrash?: () => void;
   toolbarSlot?: React.ReactNode;
 }
 
@@ -58,8 +63,13 @@ export function ExperimentsTopbar({
   groups,
   activeGroup,
   availableDevices,
+  availableTags = [],
   hasActiveFilters,
   canEdit,
+  onExportCsv,
+  hasTrashItems = false,
+  isEmptyingTrash = false,
+  onEmptyTrash,
   toolbarSlot,
 }: ExperimentsTopbarProps) {
   const activeView = useExperimentsUIStore((s) => s.activeView);
@@ -159,11 +169,16 @@ export function ExperimentsTopbar({
         {meta.isRunsCatalog && activeView !== 'trash' && (
           <RunFilterPopover
             availableDevices={availableDevices}
+            availableTags={availableTags}
             hasActiveFilters={hasActiveFilters}
           />
         )}
 
-        {meta.isRunsCatalog && <RunDisplayPopover />}
+        {meta.isRunsCatalog && (
+          <RunDisplayPopover
+            onExportCsv={activeView !== 'trash' ? onExportCsv : undefined}
+          />
+        )}
 
         {toolbarSlot}
 
@@ -172,6 +187,9 @@ export function ExperimentsTopbar({
           selectedGroupId={selectedGroupId}
           selectedRunCount={selectedRunCount}
           canEdit={canEdit}
+          hasTrashItems={hasTrashItems}
+          isEmptyingTrash={isEmptyingTrash}
+          onEmptyTrash={onEmptyTrash}
         />
 
         {showInspectorControl && (isTablet || !isInspectorOpen) && (

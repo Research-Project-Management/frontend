@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { downloadFileAuthorized } from '@/shared/lib/file-client';
 import type {
   CapsuleBundleResponse,
   CapsuleItem,
@@ -29,12 +30,19 @@ export const reproClient = {
       `${basePath(spaceId)}/protocols/${encodeURIComponent(id)}`,
     );
   },
-  listCapsules(spaceId: string) {
-    return apiGet<CapsuleItem[]>(`${basePath(spaceId)}/capsules`);
+  listCapsules(spaceId: string, runId?: string) {
+    const qs = runId ? `?runId=${encodeURIComponent(runId)}` : '';
+    return apiGet<CapsuleItem[]>(`${basePath(spaceId)}/capsules${qs}`);
   },
   getCapsuleBundle(spaceId: string, id: string) {
     return apiGet<CapsuleBundleResponse>(
       `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}/bundle`,
+    );
+  },
+  downloadCapsuleArchive(spaceId: string, id: string, filename: string) {
+    return downloadFileAuthorized(
+      `${basePath(spaceId)}/capsules/${encodeURIComponent(id)}/archive`,
+      filename,
     );
   },
   createCapsule(spaceId: string, body: CreateCapsulePayload) {

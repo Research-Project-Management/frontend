@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -68,12 +68,12 @@ export function LinkArtifactModal({
         onCloseAutoFocus={(e) => e.preventDefault()}
         className="sm:max-w-[480px] p-6 bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader className="space-y-0.5">
+        <DialogHeader>
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             Run Lineage
           </DialogTitle>
-          <DialogDescription className="text-12 text-muted-foreground truncate">
-            {artifact.name} · v{artifact.version.replace(/^v/, '')}
+          <DialogDescription className="sr-only">
+            Attach or detach experiment runs linked to {artifact.name}.
           </DialogDescription>
         </DialogHeader>
 
@@ -91,7 +91,8 @@ export function LinkArtifactModal({
                 <Select value={targetRunId} onValueChange={setSelectedRunId}>
                   <SelectTrigger
                     id="lineage-run"
-                    className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                    size="sm"
+                    className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                   >
                     <SelectValue placeholder="Select run" />
                   </SelectTrigger>
@@ -119,7 +120,8 @@ export function LinkArtifactModal({
                 <Select value={role} onValueChange={(v) => setRole(v as ArtifactRole)}>
                   <SelectTrigger
                     id="lineage-role"
-                    className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                    size="sm"
+                    className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -161,13 +163,13 @@ export function LinkArtifactModal({
                   return (
                     <div
                       key={lk.id}
-                      className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-1.5 text-12"
+                      className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-1.5 text-12"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="rounded bg-background px-1.5 py-0.5 font-mono text-10 uppercase text-muted-foreground border border-border">
+                        <span className="truncate text-foreground">{runLabel}</span>
+                        <span className="text-11 capitalize text-muted-foreground shrink-0">
                           {lk.role}
                         </span>
-                        <span className="truncate text-foreground">{runLabel}</span>
                       </div>
                       <button
                         type="button"
@@ -182,7 +184,7 @@ export function LinkArtifactModal({
                         aria-label="Detach run link"
                         className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-muted cursor-pointer"
                       >
-                        <Trash2 className="size-3.5" strokeWidth={1.5} />
+                        <X className="size-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
                   );

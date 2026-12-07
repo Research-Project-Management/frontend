@@ -45,6 +45,7 @@ export function CreateCapsuleModal({
   const [dockerDigest, setDockerDigest] = useState('');
   const [pythonVersion, setPythonVersion] = useState('');
   const [cudaVersion, setCudaVersion] = useState('');
+  const [reproCommand, setReproCommand] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export function CreateCapsuleModal({
     setDockerDigest('');
     setPythonVersion('');
     setCudaVersion('');
+    setReproCommand('');
   }, [open, defaultRunId, runs]);
 
   const isDirty = Boolean(
@@ -82,6 +84,7 @@ export function CreateCapsuleModal({
         dockerDigest: dockerDigest.trim() || undefined,
         pythonVersion: pythonVersion.trim() || undefined,
         cudaVersion: cudaVersion.trim() || undefined,
+        reproCommand: reproCommand.trim() || undefined,
       });
       onOpenChange(false);
     } catch (err) {
@@ -130,7 +133,8 @@ export function CreateCapsuleModal({
             >
               <SelectTrigger
                 id="cap-run"
-                className="w-full h-8 text-13 bg-background border-border rounded-md cursor-pointer"
+                size="sm"
+                className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
               >
                 <SelectValue placeholder={runs.length === 0 ? 'No runs available' : 'Select run'} />
               </SelectTrigger>
@@ -218,6 +222,19 @@ export function CreateCapsuleModal({
                 className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cap-cmd" className="text-11 font-medium text-foreground">
+              Reproduction Command
+            </Label>
+            <Input
+              id="cap-cmd"
+              value={reproCommand}
+              onChange={(e) => setReproCommand(e.target.value)}
+              placeholder="python train.py --seed 42 --config configs/sota.yaml"
+              className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+            />
           </div>
 
           {error && (

@@ -113,13 +113,12 @@ describe('SSE meta widget decoding & EditorPatchesCard', () => {
       screen.getByText("Citation key 'foo2025' not found in project .bib files."),
     ).toBeInTheDocument();
 
-    const reviewButtons = screen.getAllByRole('button', { name: /Review Diff/i });
-    expect(reviewButtons).toHaveLength(2);
-    fireEvent.click(reviewButtons[1]);
+    const reviewButtons = screen.getAllByRole('button', { name: /^Review$/i });
+    expect(reviewButtons).toHaveLength(3);
+    fireEvent.click(reviewButtons[2]);
     expect(onReview).toHaveBeenCalledWith(patches[1]);
 
-    const mainReviewBtn = screen.getByRole('button', { name: /^Review$/i });
-    fireEvent.click(mainReviewBtn);
+    fireEvent.click(reviewButtons[0]);
     expect(onReview).toHaveBeenCalledWith(patches[0]);
   });
 

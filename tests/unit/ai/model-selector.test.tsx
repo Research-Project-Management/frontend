@@ -103,7 +103,7 @@ describe('ModelSelector', () => {
     });
 
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/api/ai/chat',
+      '/api/v1/ai/chat',
       'POST',
       expect.objectContaining({
         modelId: 'deepseek-v4-flash',
@@ -119,7 +119,7 @@ describe('ModelSelector', () => {
     });
 
     expect(fetchSpy).toHaveBeenLastCalledWith(
-      '/api/ai/chat/resume',
+      '/api/v1/ai/chat/resume',
       'POST',
       expect.objectContaining({
         chatId: 'chat-1',
@@ -136,7 +136,7 @@ describe('ModelSelector', () => {
     });
 
     expect(fetchSpy).toHaveBeenLastCalledWith(
-      '/api/ai/chat',
+      '/api/v1/ai/chat',
       'POST',
       expect.objectContaining({
         modelId: undefined,
@@ -173,7 +173,7 @@ describe('ModelSelector', () => {
     expect(getStoredModelId()).toBe('auto');
   });
 
-  it('displays read-only Personal key indicator when BYOK is active in user settings cache', () => {
+  it('hides platform model selector cleanly when BYOK is active in user settings cache', () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -190,13 +190,13 @@ describe('ModelSelector', () => {
       },
     });
 
-    render(
+    const { container } = render(
       <QueryClientProvider client={client}>
         <ModelSelector />
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText('Personal key')).toBeTruthy();
+    expect(container.firstChild).toBeNull();
     expect(screen.queryByRole('button', { name: 'Select AI model' })).toBeNull();
   });
 });

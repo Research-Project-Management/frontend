@@ -11,6 +11,10 @@ import { usePathname } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { cn } from '@/shared/lib/utils';
 import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
+import {
+  EXPERIMENTS_COMPANION_SUGGESTIONS,
+  isExperimentsPathname,
+} from '../../context/experiments';
 import { useActiveAiSpace } from '../../context/space';
 import type { ContextTab } from '../../context/source.port';
 import { useTurnContext } from '../../context/use-context';
@@ -37,6 +41,7 @@ import {
 function CompanionDrawerInner() {
   const pathname = usePathname();
   const isPaperReader = Boolean(pathname?.includes('/library/papers/'));
+  const isExperimentsRoute = isExperimentsPathname(pathname);
 
   const readerTabs = useReaderStore((s) => s.tabs);
   const readerActiveTabId = useReaderStore((s) => s.activeTabId);
@@ -177,6 +182,7 @@ function CompanionDrawerInner() {
   }, []);
 
   const handleSend = useCompanionSend({
+    pathname,
     isStreaming: thread.isStreaming,
     send: thread.send,
     activeSpaceId,
@@ -412,6 +418,10 @@ function CompanionDrawerInner() {
                 onRetry={handleRetry}
                 onUndoMessage={handleUndoMessage}
                 isReaderContext={isPaperReader}
+                suggestions={isExperimentsRoute ? EXPERIMENTS_COMPANION_SUGGESTIONS : undefined}
+                suggestionsTitle={
+                  isExperimentsRoute ? 'Experiment analysis & actions' : undefined
+                }
               />
 
               {activeClarification && (
@@ -442,7 +452,9 @@ function CompanionDrawerInner() {
                 placeholder={
                   isPaperReader
                     ? 'Ask about this paper…'
-                    : 'Ask about your project or library…'
+                    : isExperimentsRoute
+                      ? 'Ask about experiments, sweeps, or runs…'
+                      : 'Ask about your project or library…'
                 }
                 initialValue={promptToFill}
                 draftRevision={draftRevision}

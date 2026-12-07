@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect } from 'react';
+import { readActiveExperimentsTurnContext } from '../../context/experiments';
 import type { SourceEntry, SourceType } from '../../context/source.port';
 import { buildTurnPayload } from '../../context/turn-payload';
 import type { PendingPromptData, QuotedPassageData } from '../../engine/shell';
@@ -24,6 +25,7 @@ export interface CompanionSendOverrides {
 }
 
 export interface UseCompanionSendParams {
+  pathname?: string | null;
   isStreaming: boolean;
   send: (text: string, context?: TurnContext) => Promise<void>;
   activeSpaceId: string | null;
@@ -45,6 +47,7 @@ export interface UseCompanionSendParams {
 
 export function useCompanionSend(params: UseCompanionSendParams) {
   const {
+    pathname,
     isStreaming,
     send,
     activeSpaceId,
@@ -150,6 +153,8 @@ export function useCompanionSend(params: UseCompanionSendParams) {
         setPromptToFill('');
       }
 
+      const experimentsCtx = readActiveExperimentsTurnContext(pathname, effectiveSpaceId);
+
       const sendOptions = buildTurnPayload({
         mode: usePaperEndpoint ? 'paper' : 'chat',
         spaceId: effectiveSpaceId,
@@ -160,6 +165,8 @@ export function useCompanionSend(params: UseCompanionSendParams) {
         webSearchEnabled,
         webSearchSites,
         webSearchSitesOverride: overrides?.webSearchSites,
+        activeModule: experimentsCtx ? 'experiments' : undefined,
+        experiments: experimentsCtx,
         paper:
           usePaperEndpoint && readerPaper
             ? {
@@ -184,6 +191,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       await send(finalMessageText, sendOptions);
     },
     [
+      pathname,
       isStreaming,
       send,
       activeSpaceId,

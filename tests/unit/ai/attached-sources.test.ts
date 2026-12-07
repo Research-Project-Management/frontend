@@ -254,8 +254,8 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
 
       expect(meta.typeLabel).toBe('PDF');
       expect(meta.sizeText).toBe('2.4 MB');
-      expect(meta.iconClassName).toContain('text-red');
-      expect(meta.badgeClassName).toContain('bg-red');
+      expect(meta.iconClassName).toContain('text-destructive');
+      expect(meta.badgeClassName).toContain('bg-destructive');
     });
 
     it('identifies library paper without explicit extension or pdf as Paper with BookOpen icon', () => {
@@ -267,7 +267,7 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
       });
 
       expect(meta.typeLabel).toBe('Paper');
-      expect(meta.iconClassName).toContain('text-sky');
+      expect(meta.iconClassName).toContain('text-primary');
     });
 
     it('correctly categorizes standard document extensions (pdf, docx, tex, bib, csv, md)', () => {

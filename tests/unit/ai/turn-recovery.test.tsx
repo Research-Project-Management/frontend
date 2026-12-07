@@ -13,6 +13,7 @@ import type { FluxMessage, RevertibleTurnWidget } from '@/features/ai/types/mess
 import { WidgetsPart } from '@/features/ai/ui/parts/WidgetsPart';
 import { RewindMenu } from '@/features/ai/ui/parts/RewindMenu';
 import { UserMessageBubble } from '@/features/ai/ui/parts/UserMessageBubble';
+import { TooltipProvider } from '@/shared/components/ui/tooltip';
 
 function buildWidget(): RevertibleTurnWidget {
   return {
@@ -326,11 +327,13 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
       };
 
       render(
-        <UserMessageBubble
-          message={userMsg}
-          affectedMutationCount={0}
-          onUndo={onUndo}
-        />,
+        <TooltipProvider>
+          <UserMessageBubble
+            message={userMsg}
+            affectedMutationCount={0}
+            onUndo={onUndo}
+          />
+        </TooltipProvider>,
       );
 
       expect(screen.getByText('just now')).toBeTruthy();
@@ -353,11 +356,13 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
       };
 
       render(
-        <UserMessageBubble
-          message={userMsg}
-          affectedMutationCount={8}
-          onUndo={onUndo}
-        />,
+        <TooltipProvider>
+          <UserMessageBubble
+            message={userMsg}
+            affectedMutationCount={8}
+            onUndo={onUndo}
+          />
+        </TooltipProvider>,
       );
 
       fireEvent.click(
@@ -439,6 +444,7 @@ describe('AI Turn Recovery (RevertControl & RewindMenu)', () => {
         keptMessageCount: 2,
         sessionDeleted: false,
         restoredPrompt: 'thực thi',
+        restoredAttachments: [],
         revertedCount: 2,
       });
     });

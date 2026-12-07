@@ -23,9 +23,14 @@ describe('preprocessCitationMarkdown', () => {
   ]);
 
   it('converts canonical [[cite:6]] and [[cite:1, 2]] markers into internal citation links', () => {
+    const multiDocMap = new Map<number, SourceItem>([
+      [1, { index: 1, title: 'ResNet.pdf', source: 'doc-1 (p.2)', page: 2 }],
+      [2, { index: 2, title: 'Attention.pdf', source: 'doc-2 (p.4)', page: 4 }],
+      [6, { index: 6, title: 'ResNet.pdf', source: 'doc-1 (p.6)', page: 6 }],
+    ]);
     const out = preprocessCitationMarkdown(
       'ResNet-56 đạt lỗi 6.97% [[cite:6]] và dùng shortcut [[cite:1, 2]].',
-      { byIndex, isStreaming: false },
+      { byIndex: multiDocMap, isStreaming: false },
     );
     expect(out).toContain('[6](#flux-cite-6)');
     expect(out).toContain('[1](#flux-cite-1) [2](#flux-cite-2)');
@@ -54,23 +59,23 @@ describe('preprocessCitationMarkdown', () => {
     expect(out).toBe('Dữ liệu bổ sung. Tiếp theo [6](#flux-cite-6).');
   });
 
-  it('collapses consecutive citations resolving to the same label while preserving distinct pages', () => {
-    const samePageMap = new Map<number, SourceItem>([
+  it('collapses consecutive citations resolving to the same document while preserving distinct documents', () => {
+    const docMap = new Map<number, SourceItem>([
       [1, { index: 1, title: 'ResNet.pdf', source: 'doc-1 (p.7)', page: 7 }],
-      [3, { index: 3, title: 'ResNet.pdf', source: 'doc-1 (p.9)', page: 9 }],
-      [4, { index: 4, title: 'ResNet.pdf', source: 'doc-1 (p.9)', page: 9 }],
-      [5, { index: 5, title: 'ResNet.pdf', source: 'doc-1 (p.9)', page: 9 }],
+      [3, { index: 3, title: 'Attention.pdf', source: 'doc-2 (p.9)', page: 9 }],
+      [4, { index: 4, title: 'Attention.pdf', source: 'doc-2 (p.9)', page: 9 }],
+      [5, { index: 5, title: 'Attention.pdf', source: 'doc-2 (p.10)', page: 10 }],
     ]);
 
     const legacyOut = preprocessCitationMarkdown(
       'Các đoạn [1], [3], [4], [5] liên quan.',
-      { byIndex: samePageMap, isStreaming: false },
+      { byIndex: docMap, isStreaming: false },
     );
     expect(legacyOut).toBe('Các đoạn [1](#flux-cite-1), [3](#flux-cite-3) liên quan.');
 
     const canonicalOut = preprocessCitationMarkdown(
       'Kết luận [[cite:1]][[cite:3]][[cite:4]][[cite:5]] .',
-      { byIndex: samePageMap, isStreaming: false },
+      { byIndex: docMap, isStreaming: false },
     );
     expect(canonicalOut).toBe('Kết luận [1](#flux-cite-1)[3](#flux-cite-3).');
   });
@@ -335,8 +340,8 @@ describe('SourcesPart & cleanSourceSnippet', () => {
     fireEvent.click(docButton);
 
     expect(screen.getByText('6 excerpts')).toBeTruthy();
-    expect(screen.getAllByText('Page 2')).toHaveLength(3);
-    expect(screen.getAllByText('Page 6')).toHaveLength(3);
+    expect(screen.getAllByText('Page 2')).toHaveLength(1);
+    expect(screen.getAllByText('Page 6')).toHaveLength(1);
     expect(
       screen.getByText(/Maxout \[9\]; NIN \[25\] · 9\.38; 8\.81/),
     ).toBeTruthy();

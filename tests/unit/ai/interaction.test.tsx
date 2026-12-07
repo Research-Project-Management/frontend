@@ -115,7 +115,7 @@ describe('L3 Interaction: Todo, Plan Review, and Clarification', () => {
       />,
     );
     fireEvent.click(screen.getByText('IEEE'));
-    fireEvent.click(screen.getByText('Continue'));
+    fireEvent.click(screen.getByText('Submit'));
     expect(onResume).toHaveBeenCalledWith([
       {
         interruptId: 'int-q',

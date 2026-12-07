@@ -9,7 +9,6 @@ import React, {
 } from 'react';
 import {
   ArrowDown,
-  CornerDownRight,
   Loader2,
 } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
@@ -42,14 +41,10 @@ import {
   HitlApprovalPart,
   findActiveHitlApproval,
 } from '../parts/HitlApprovalPart';
-import { CompanionHero } from '../parts/CompanionHero';
 import { MessageParts } from '../parts/MessageParts';
 import { StreamErrorCard } from '../parts/StreamErrorCard';
-import {
-  EmptyConversation,
-  PERSONAL_SUGGESTIONS,
-  WORKSPACE_SUGGESTIONS,
-} from './chat-page.constants';
+import { ChatLandingView } from './ChatLandingView';
+import { EmptyConversation } from './chat-page.constants';
 
 export function ChatPage() {
   const { chatId: routeChatId } = useParams<{ chatId?: string }>();
@@ -87,7 +82,6 @@ export function ChatPage() {
   const prevWorkspaceSpaceKeyRef = useRef<string>(workspaceSpaceKey);
   const [pickerTab, setPickerTab] = useState<ContextTab | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
-  const [isComposerFocused, setIsComposerFocused] = useState(false);
   const [promptToFill, setPromptToFill] = useState(initialQ ?? '');
   const [draftRevision, setDraftRevision] = useState(0);
 
@@ -364,97 +358,30 @@ export function ChatPage() {
 
   if (showWelcome) {
     return (
-      <>
-        <div
-          className={cn(
-            'h-full flex flex-col items-center overflow-y-auto px-4',
-            !isSidebarOpen ? 'pt-12 lg:pt-0' : '',
-          )}
-        >
-          <div className="w-full max-w-2xl flex-1 flex flex-col items-center justify-center py-8">
-            <div className="flex flex-col items-center gap-3 mb-7">
-              <CompanionHero size="welcome" active={isComposerFocused} />
-              <h1 className="text-24 font-semibold tracking-tight text-foreground text-center">
-                What can I do for you?
-              </h1>
-            </div>
-
-            <div
-              className="w-full"
-              onFocusCapture={() => setIsComposerFocused(true)}
-              onBlurCapture={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  setIsComposerFocused(false);
-                }
-              }}
-            >
-              <Composer
-                variant="workspace"
-                placeholder="Ask about your project, library papers, or drafts…"
-                initialValue={promptToFill}
-                draftRevision={draftRevision}
-                sources={turnCtx.sources}
-                uploadingFiles={turnCtx.uploadingFiles}
-                isUploading={turnCtx.isUploading}
-                onUploadFiles={turnCtx.uploadFiles}
-                onRemoveSource={turnCtx.removeSource}
-                onToggleSource={turnCtx.toggleSource}
-                onOpenPicker={setPickerTab}
-                webSearchEnabled={turnCtx.webSearchEnabled}
-                webSearchSites={turnCtx.webSearchSites}
-                onWebSearchChange={turnCtx.setWebSearchEnabled}
-                onWebSearchSitesChange={turnCtx.setWebSearchSites}
-                isStreaming={thread.isStreaming}
-                onSend={sendMessage}
-                onStop={() => void thread.stop()}
-                className="max-w-2xl"
-              />
-            </div>
-
-            <div className="w-full mt-7">
-              <p className="px-4 text-11 font-medium text-muted-foreground mb-2 select-none">
-                Suggestions
-              </p>
-              <div className="flex flex-col">
-                {(workspaceSpaceId
-                  ? WORKSPACE_SUGGESTIONS
-                  : PERSONAL_SUGGESTIONS
-                ).map((item, idx, list) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => void sendMessage(item.text)}
-                    className={cn(
-                      'group w-full flex items-start gap-3 px-4 py-2.5 rounded-md text-left text-13 leading-5 text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                      idx !== list.length - 1 &&
-                        'border-b border-border/40 rounded-b-none hover:rounded-b-md',
-                    )}
-                  >
-                    <CornerDownRight
-                      className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0 mt-[3px] transition-colors"
-                      aria-hidden="true"
-                    />
-                    <span className="leading-5">{item.text}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <p className="shrink-0 py-4 text-11 text-muted-foreground text-center select-none">
-            Flux AI can make mistakes. Verify citations and key claims.
-          </p>
-        </div>
-
-        <ContextPicker
-          open={Boolean(pickerTab)}
-          onOpenChange={(open) => !open && setPickerTab(null)}
-          initialTab={pickerTab ?? 'library'}
-          spaceId={effectiveSpaceId}
-          selectedIds={selectedIdSet}
-          onSelect={(entries) => turnCtx.addSources(entries)}
-        />
-      </>
+      <ChatLandingView
+        isSidebarOpen={isSidebarOpen}
+        workspaceSpaceId={workspaceSpaceId}
+        effectiveSpaceId={effectiveSpaceId}
+        promptToFill={promptToFill}
+        draftRevision={draftRevision}
+        sources={turnCtx.sources}
+        uploadingFiles={turnCtx.uploadingFiles}
+        isUploading={turnCtx.isUploading}
+        onUploadFiles={turnCtx.uploadFiles}
+        onRemoveSource={turnCtx.removeSource}
+        onToggleSource={turnCtx.toggleSource}
+        pickerTab={pickerTab}
+        onOpenPicker={setPickerTab}
+        selectedIds={selectedIdSet}
+        onSelectSources={(entries) => turnCtx.addSources(entries)}
+        webSearchEnabled={turnCtx.webSearchEnabled}
+        webSearchSites={turnCtx.webSearchSites}
+        onWebSearchChange={turnCtx.setWebSearchEnabled}
+        onWebSearchSitesChange={turnCtx.setWebSearchSites}
+        isStreaming={thread.isStreaming}
+        onSend={sendMessage}
+        onStop={() => void thread.stop()}
+      />
     );
   }
 

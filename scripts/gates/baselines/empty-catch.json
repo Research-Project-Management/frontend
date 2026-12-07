@@ -4,15 +4,11 @@
     "c17a2c57b5baf0e8": 1
   },
   "src/features/auth/services/auth.service.ts": {
-    "07feee9faddb957c": 2
+    "07feee9faddb957c": 1
   },
   "src/features/library/core/adapters/local-storage.adapter.ts": {
     "07feee9faddb957c": 2,
     "c17a2c57b5baf0e8": 3
-  },
-  "src/features/library/core/adapters/reader-storage.adapter.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 10
   },
   "src/features/library/core/coordinator/attachment.coordinator.ts": {
     "c17a2c57b5baf0e8": 2
@@ -21,29 +17,8 @@
     "07feee9faddb957c": 3,
     "c17a2c57b5baf0e8": 4
   },
-  "src/features/library/core/coordinator/feeds.coordinator.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/core/coordinator/file-ingest.strategies.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/core/coordinator/ingestion.coordinator.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/core/coordinator/reader/use-reader.ts": {
-    "07feee9faddb957c": 2,
-    "c17a2c57b5baf0e8": 1
-  },
   "src/features/library/core/coordinator/saved-search.coordinator.ts": {
     "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/core/store/feeds.store.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 4
-  },
-  "src/features/library/domain/feed-parser.ts": {
-    "c17a2c57b5baf0e8": 2
   },
   "src/features/library/domain/identifiers.ts": {
     "07feee9faddb957c": 1,
@@ -52,22 +27,8 @@
   "src/features/library/domain/metadata/extra-mapper.ts": {
     "c17a2c57b5baf0e8": 1
   },
-  "src/features/library/domain/reader/epub-html.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/domain/reader/search-outline.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 3
-  },
-  "src/features/library/sdk/clients/curation.client.ts": {
-    "c17a2c57b5baf0e8": 1
-  },
   "src/features/library/sdk/clients/http.client.ts": {
-    "07feee9faddb957c": 2,
-    "c17a2c57b5baf0e8": 4
-  },
-  "src/features/library/sdk/clients/ingestion.client.ts": {
-    "c17a2c57b5baf0e8": 3
+    "c17a2c57b5baf0e8": 1
   },
   "src/features/library/sdk/queries/trash.queries.ts": {
     "c17a2c57b5baf0e8": 1
@@ -78,48 +39,8 @@
   "src/features/library/ui/content/BatchBar.tsx": {
     "07feee9faddb957c": 1
   },
-  "src/features/library/ui/content/DuplicatesContent.tsx": {
-    "c17a2c57b5baf0e8": 2
-  },
-  "src/features/library/ui/content/FeedViewContent.tsx": {
-    "07feee9faddb957c": 1
-  },
   "src/features/library/ui/content/ItemTable.tsx": {
     "07feee9faddb957c": 1
-  },
-  "src/features/library/ui/modals/RetractionNoticeModal.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/ui/pages/ReaderPage.tsx": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/library/ui/reader/AnnotationsPanel.tsx": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 2
-  },
-  "src/features/library/ui/reader/AnnotationsPanelParts.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/ui/reader/ReaderThumbnailsPanel.tsx": {
-    "07feee9faddb957c": 2
-  },
-  "src/features/library/ui/reader/viewer/PageAnnotationOverlay.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/ui/reader/viewer/PagePdfLinkOverlay.tsx": {
-    "c17a2c57b5baf0e8": 1
-  },
-  "src/features/library/ui/reader/viewer/PdfViewer.tsx": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/library/ui/reader/viewer/ViewerSearchBar.tsx": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/library/ui/reader/viewer/ViewerSmartHover.tsx": {
-    "07feee9faddb957c": 1
-  },
-  "src/features/library/ui/sidebar/FeedsListSection.tsx": {
-    "c17a2c57b5baf0e8": 2
   },
   "src/features/library/ui/sidebar/LibrarySidebar.tsx": {
     "c17a2c57b5baf0e8": 1
@@ -132,7 +53,7 @@
   },
   "src/features/projects/invitation/components/ProjectInvitesModal.tsx": {
     "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 2
+    "c17a2c57b5baf0e8": 1
   },
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "07feee9faddb957c": 2,
@@ -150,9 +71,6 @@
   },
   "src/features/settings/utils/oauth-popup.util.ts": {
     "07feee9faddb957c": 1
-  },
-  "src/features/shell/store/workspace-context.store.ts": {
-    "83a44251aebfb854": 4
   },
   "src/shared/components/ui/PlaneErrorState.tsx": {
     "415315b5acc0ce8d": 1

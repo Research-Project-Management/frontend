@@ -2,21 +2,8 @@
   "src/app/api/library/pdf-proxy/route.ts": {
     "5ecae1ffdbb2d2da": 1
   },
-  "src/features/library/core/coordinator/feeds.coordinator.ts": {
-    "01a7966309eb18c3": 1
-  },
-  "src/features/library/core/coordinator/file-ingest.strategies.ts": {
-    "cf43c28cd48735f1": 1,
-    "e97a368f160b72ce": 1
-  },
-  "src/features/library/core/coordinator/reader/use-reader-tabs.ts": {
-    "dcda6c82cf236842": 1
-  },
   "src/features/library/core/store/ui.store.ts": {
     "8a70c1ac540bfb02": 1
-  },
-  "src/features/library/domain/identifiers.ts": {
-    "781c2e01b4919ca6": 1
   },
   "src/features/library/domain/metadata/field-schema.ts": {
     "3cbda5b025c855e8": 1,
@@ -26,13 +13,6 @@
     "0e3c22cb1c6061a5": 1,
     "872cd19d8b6b8bd6": 1
   },
-  "src/features/library/sdk/clients/curation.client.ts": {
-    "1ba6db10bd884c66": 1,
-    "f924ca7dc46b05b5": 1
-  },
-  "src/features/library/sdk/clients/http.client.ts": {
-    "69d0272233a8c1d8": 1
-  },
   "src/features/library/sdk/queries/cache-patcher.queries.ts": {
     "23f044f0d81a4892": 2,
     "66ae4d4e201b43a6": 1,
@@ -40,15 +20,8 @@
     "e71db61a0faf3708": 1,
     "e76050a1bbc38ca9": 1
   },
-  "src/features/library/sdk/queries/reader.queries.ts": {
-    "e4fa51172484406f": 1
-  },
   "src/features/library/ui/content/LibraryContent.tsx": {
     "00ac52e43d73f7f0": 1
-  },
-  "src/features/library/ui/reader/viewer/PdfViewer.tsx": {
-    "8386fa187109c33e": 1,
-    "a2db66a9997b370b": 1
   },
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "9f109e356a18915b": 1
@@ -76,16 +49,6 @@
   },
   "src/features/projects/your-work/components/shared/ItemList.tsx": {
     "61f29ff53d13220e": 1
-  },
-  "src/features/shell/components/SpaceSwitcher.tsx": {
-    "966f1b5354c9ff82": 1
-  },
-  "src/features/storage/components/views/ListView.tsx": {
-    "4f516a1886d6701e": 1
-  },
-  "src/features/storage/services/drive.service.ts": {
-    "681312f927e993d7": 1,
-    "b82d02ab2f338e23": 1
   },
   "src/shared/lib/api.ts": {
     "0b77ca161aea291a": 1,

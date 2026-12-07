@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import type { Item, RelatedItem, Collection } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
 import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
+import { PaperExperimentsBlock } from './PaperExperimentsBlock';
 
 interface RelatedSectionProps {
   item?: Item;
@@ -204,7 +205,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
     return null;
   }
 
-  if (!isLoading && relatedList.length === 0 && !isModalOpen && hideHeader) {
+  if (!isLoading && relatedList.length === 0 && !isModalOpen && hideHeader && !item?.id) {
     return null;
   }
 
@@ -328,6 +329,12 @@ export default function RelatedSection(props: RelatedSectionProps) {
           })}
         </div>
       )}
+
+      <PaperExperimentsBlock
+        paperId={item?.id}
+        spaceId={activeSpaceId}
+        projectId={item?.projectId}
+      />
 
       {/* Two-Column Master-Detail "Add Related Items" Dialog */}
       <Dialog

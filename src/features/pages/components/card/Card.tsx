@@ -32,6 +32,7 @@ import {
 } from '@/shared/components/ui/alert-dialog';
 import { usePageActions } from '@/features/pages/hooks/use-page';
 import type { Page } from '@/features/pages/types/page.types';
+import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
 import { buildPageEditorHref, copyPageLink } from '@/features/pages/utils/page-url';
 import { formatDate, cn } from '@/shared/lib/utils';
 
@@ -340,9 +341,15 @@ export const Card = React.memo(function Card({
             )}
           </div>
 
-          <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
-            {page.updatedAt ? formatDate(page.updatedAt) : '—'}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ExperimentSyncBadge
+              pageId={page.id}
+              spaceId={params?.projectId || page.spaceId || 'personal'}
+            />
+            <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
+              {page.updatedAt ? formatDate(page.updatedAt) : '—'}
+            </span>
+          </div>
         </div>
       </div>
     </div>

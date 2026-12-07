@@ -1,7 +1,4 @@
 {
-  "src/app/api/library/pdf-proxy/route.ts": {
-    "over-600-loc": 1
-  },
   "src/features/editor/core/engine/extensions/selection-gutter-actions.ts": {
     "over-600-loc": 1
   },
@@ -66,9 +63,6 @@
     "over-600-loc": 1
   },
   "src/features/library/ui/inspector/LibraryInspector.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/inspector/NotesSection.tsx": {
     "over-600-loc": 1
   },
   "src/features/library/ui/inspector/RelatedSection.tsx": {

@@ -39,7 +39,7 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
     expect(screen.getByLabelText('Completed')).toBeDefined();
   });
 
-  it('toggles inspector details and copies payload in single tool view', () => {
+  it('toggles inspector details and copies payload in single tool view when advisory is present', () => {
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, {
       clipboard: {
@@ -47,21 +47,25 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
       },
     });
 
-    render(<ToolPart part={singleToolDone} />);
+    const toolWithAdvisory: ToolPartData = {
+      ...singleToolDone,
+      advisory: 'Citation key checked against references.bib.',
+    };
+
+    render(<ToolPart part={toolWithAdvisory} />);
 
     expect(screen.queryByText(/propose_edit/)).toBeNull();
-    expect(screen.queryByText('Input:')).toBeNull();
+    expect(screen.queryByText('Citation key checked against references.bib.')).toBeNull();
 
     const detailsBtn = screen.getByRole('button', { name: /details/i });
     fireEvent.click(detailsBtn);
 
     expect(screen.queryByText(/propose_edit/)).toBeNull();
     expect(screen.getAllByText('Proposed edit')).toHaveLength(2);
-    expect(screen.getByText('Input:')).toBeDefined();
-    expect(screen.getByText('Output:')).toBeDefined();
+    expect(screen.getByText('Citation key checked against references.bib.')).toBeDefined();
     expect(
       screen.getAllByText(/Remove placeholder abstract section/),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
 
     const copyBtn = screen.getByRole('button', { name: /copy json/i });
     fireEvent.click(copyBtn);
@@ -74,7 +78,7 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
 
     const hideBtn = screen.getByRole('button', { name: /hide/i });
     fireEvent.click(hideBtn);
-    expect(screen.queryByText('Input:')).toBeNull();
+    expect(screen.queryByText('Citation key checked against references.bib.')).toBeNull();
   });
 
   it('renders accordion summary with preview when collapsed and past-tense steps when expanded', () => {

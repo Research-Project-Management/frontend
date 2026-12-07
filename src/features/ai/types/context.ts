@@ -45,6 +45,14 @@ export interface PaperTurnContext {
   pageNumber?: number;
 }
 
+export interface ExperimentsTurnContext {
+  scope: 'personal' | 'project';
+  active_view: string;
+  selected_group_id?: string | null;
+  active_run_id?: string | null;
+  selected_run_ids?: string[];
+}
+
 export interface ImageAttachmentPayload {
   name: string;
   data_url: string;
@@ -62,6 +70,8 @@ export interface TurnContext {
   searchMode?: SearchMode | null;
   intentHint?: string | null;
   modelId?: string | null;
+  activeModule?: string | null;
+  experiments?: ExperimentsTurnContext;
   editor?: EditorTurnContext;
   paper?: PaperTurnContext;
 }

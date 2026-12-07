@@ -11,61 +11,16 @@
   "src/features/editor/subsystems/ai/ui/AiTab.tsx": {
     "over-600-loc": 1
   },
-  "src/features/editor/subsystems/compiler/hooks/useLogsState.ts": {
-    "over-600-loc": 1
-  },
   "src/features/editor/subsystems/compiler/hooks/usePdfSearch.ts": {
     "over-600-loc": 1
   },
   "src/features/editor/subsystems/insert/ui/table/TableModal.tsx": {
     "over-600-loc": 1
   },
-  "src/features/experiments/components/ExperimentsContent.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/experiments/components/ExperimentsInspector.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/experiments/components/ExperimentsModals.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/experiments/components/ExperimentsSidebar.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/experiments/components/ExperimentsTopbar.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/experiments/data/mock-experiments.data.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/core/adapters/reader-storage.adapter.ts": {
-    "over-600-loc": 1
-  },
   "src/features/library/core/coordinator/batch-action.coordinator.ts": {
     "over-600-loc": 1
   },
-  "src/features/library/core/coordinator/file-ingest.strategies.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/core/coordinator/reader/use-pdf-interaction.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/core/coordinator/reader/use-reader-tabs.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/core/coordinator/reader/use-reader.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/core/manager/command.manager.ts": {
-    "over-600-loc": 1
-  },
   "src/features/library/domain/creators.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/domain/diff.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/domain/feed-parser.ts": {
     "over-600-loc": 1
   },
   "src/features/library/domain/identifiers.ts": {
@@ -86,22 +41,7 @@
   "src/features/library/domain/metadata/sanitizers.ts": {
     "over-600-loc": 1
   },
-  "src/features/library/domain/reader/annotation-geometry.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/domain/reader/reader.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/domain/reader/search-outline.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/domain/reader/semantic-index.ts": {
-    "over-600-loc": 1
-  },
   "src/features/library/domain/saved-search-ast.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/sdk/clients/http.client.ts": {
     "over-600-loc": 1
   },
   "src/features/library/sdk/queries/cache-patcher.queries.ts": {
@@ -110,25 +50,13 @@
   "src/features/library/sdk/queries/catalog.queries.ts": {
     "over-600-loc": 1
   },
-  "src/features/library/sdk/queries/ingestion.queries.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/sdk/queries/reader.queries.ts": {
-    "over-600-loc": 1
-  },
   "src/features/library/sdk/queries/sync.queries.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/sdk/query-keys.ts": {
     "over-600-loc": 1
   },
   "src/features/library/types/ingestion.types.ts": {
     "over-600-loc": 1
   },
   "src/features/library/types/items.types.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/content/DuplicatesContent.tsx": {
     "over-600-loc": 1
   },
   "src/features/library/ui/content/LibraryContent.tsx": {
@@ -150,36 +78,6 @@
     "over-600-loc": 1
   },
   "src/features/library/ui/pages/LibraryPage.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/pages/ReaderPage.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/AnnotationsPanel.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/AnnotationsPanelParts.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/ReaderSidebar.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/viewer/EpubAndSnapshotViewer.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/viewer/PageAnnotationOverlay.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/viewer/PdfViewer.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/viewer/ViewerSearchBar.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/reader/viewer/ViewerSmartHover.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/library/ui/sidebar/CollectionTree.tsx": {
     "over-600-loc": 1
   },
   "src/features/library/ui/sidebar/LibrarySidebar.tsx": {
@@ -234,9 +132,6 @@
     "over-600-loc": 1
   },
   "src/features/projects/your-work/components/shared/ItemList.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/storage/components/layout/StorageIllustrations.tsx": {
     "over-600-loc": 1
   },
   "src/shared/lib/api.ts": {

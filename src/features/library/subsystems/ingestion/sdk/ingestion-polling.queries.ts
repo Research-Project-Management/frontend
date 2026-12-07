@@ -36,7 +36,7 @@ export type PollRunOutcome =
   | {
       kind: 'failed';
       ok: false;
-      status: 'FAILED' | 'BLOCKED';
+      status: 'FAILED' | 'BLOCKED' | 'STALLED';
       timedOut?: false;
       title?: string;
       itemId?: string;
@@ -199,6 +199,8 @@ export async function pollIngestionRunCompletion(
       if (
         currentStatus === 'FAILED_FINAL' ||
         currentStatus === 'FAILED_RETRYABLE' ||
+        currentStatus === 'STALLED' ||
+        currentIngestionStatus === 'STALLED' ||
         currentStatus === 'CANCELLED' ||
         currentStatus === 'CANCELED' ||
         currentStatus === 'FAILED'
@@ -206,8 +208,13 @@ export async function pollIngestionRunCompletion(
         return {
           kind: 'failed',
           ok: false,
-          status: 'FAILED',
-          error: currentRun?.lastError || currentRun?.errorMessage || 'Extraction failed',
+          status: currentStatus === 'STALLED' || currentIngestionStatus === 'STALLED' ? 'STALLED' : 'FAILED',
+          error:
+            currentRun?.lastError ||
+            currentRun?.errorMessage ||
+            (currentStatus === 'STALLED' || currentIngestionStatus === 'STALLED'
+              ? 'Ingestion stalled on the server — please retry.'
+              : 'Extraction failed'),
         };
       }
     } catch (err: unknown) {
@@ -454,6 +461,28 @@ export async function ingestByIdentifier({
       },
     });
 
+    if (pollOutcome.timedOut) {
+      finalTitle = pollOutcome.title || finalTitle;
+      if (handedOffToBackground) {
+        progressPort.updateBackgroundItem(provisionalId, {
+          status: 'PROCESSING',
+          title: finalTitle || effectiveDisplayTitle,
+        });
+      } else {
+        if (!modalClosed) {
+          modalClosed = true;
+          onCloseModal();
+        }
+        progressPort.notifyLoading(
+          finalTitle
+            ? `"${finalTitle}" is still processing on the server...`
+            : 'Ingestion is still processing on the server...',
+          toastId,
+        );
+      }
+      return;
+    }
+
     if (!pollOutcome.ok) {
       throw new Error(pollOutcome.error || 'Extraction failed');
     }
@@ -465,20 +494,14 @@ export async function ingestByIdentifier({
     }
     if (handedOffToBackground) {
       progressPort.updateBackgroundItem(provisionalId, {
-        status: pollOutcome.timedOut ? 'PROCESSING' : 'SUCCEEDED',
+        status: 'SUCCEEDED',
         title: finalTitle || effectiveDisplayTitle,
       });
-      if (!pollOutcome.timedOut) {
-        progressPort.completeBackgroundRun();
-      }
+      progressPort.completeBackgroundRun();
     }
     if (!handedOffToBackground && !modalClosed) {
       modalClosed = true;
       onCloseModal();
-    }
-
-    if (pollOutcome.timedOut) {
-      return;
     }
 
     if (!handedOffToBackground) {

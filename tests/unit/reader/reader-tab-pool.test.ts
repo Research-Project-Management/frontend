@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   LruTabPool,
   calculateAdaptiveTabPoolCapacity,
@@ -8,6 +8,7 @@ import {
 import { normalizeReaderTab } from '@/features/library/core/adapters/local-storage.adapter';
 import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import { cleanupReaderResourcesForItems } from '@/features/library/subsystems/reader/core/use-reader';
+import { fetchPdfBlob, invalidatePdfBlobCache } from '@/features/library/subsystems/reader/sdk/pdf-blob.client';
 
 describe('Reader Tab Pool & Lifecycle Cleanup', () => {
   describe('LruTabPool Capacity & Protected Eviction', () => {
@@ -79,12 +80,12 @@ describe('Reader Tab Pool & Lifecycle Cleanup', () => {
     it('closes open tabs and evicts warmViewerPool entries when items are trashed or purged', () => {
       useReaderStore.getState().openReader('paper-gc-1', 'GC Test Paper 1');
       useReaderStore.getState().updateTabState('paper-gc-1', {
-        fileUrl: '/api/v1/library/files/file-gc-1/content',
+        fileUrl: '/api/v1/spaces/user/library/files/file-gc-1/content',
       });
       warmViewerPool.put('paper-gc-1', {
         paperId: 'paper-gc-1',
         title: 'GC Test Paper 1',
-        fileUrl: '/api/v1/library/files/file-gc-1/content',
+        fileUrl: '/api/v1/spaces/user/library/files/file-gc-1/content',
       });
 
       expect(useReaderStore.getState().tabs.some((t) => t.id === 'paper-gc-1')).toBe(true);
@@ -94,6 +95,55 @@ describe('Reader Tab Pool & Lifecycle Cleanup', () => {
 
       expect(useReaderStore.getState().tabs.some((t) => t.id === 'paper-gc-1')).toBe(false);
       expect(warmViewerPool.has('paper-gc-1')).toBe(false);
+    });
+
+    it('keeps shared in-flight PDF fetch alive when one subscriber aborts while another still awaits (U-7)', async () => {
+      const targetUrl = '/api/v1/spaces/user/library/files/shared-refcount-pdf/content';
+      await invalidatePdfBlobCache(targetUrl, { spaceId: 'user' });
+
+      let resolveUpstream!: (res: Response) => void;
+      let upstreamSignalAborted = false;
+      const originalFetch = globalThis.fetch;
+      const fetchSpy = vi.fn().mockImplementation((_input: RequestInfo | URL, init?: RequestInit) => {
+        init?.signal?.addEventListener('abort', () => {
+          upstreamSignalAborted = true;
+        });
+        return new Promise<Response>((resolve) => {
+          resolveUpstream = resolve;
+        });
+      });
+      globalThis.fetch = fetchSpy;
+
+      try {
+        const sub1Controller = new AbortController();
+        const sub2Controller = new AbortController();
+
+        const p1 = fetchPdfBlob(targetUrl, sub1Controller.signal, { spaceId: 'user' });
+        const p2 = fetchPdfBlob(targetUrl, sub2Controller.signal, { spaceId: 'user' });
+
+        await Promise.resolve();
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+        // Aborting subscriber 1 rejects p1 immediately without aborting upstream fetch for subscriber 2
+        sub1Controller.abort();
+        await expect(p1).rejects.toMatchObject({ name: 'AbortError' });
+        expect(upstreamSignalAborted).toBe(false);
+
+        const pdfBytes = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF');
+        resolveUpstream(
+          new Response(pdfBytes, {
+            status: 200,
+            headers: { 'Content-Type': 'application/pdf' },
+          }),
+        );
+
+        const resolvedBlob = await p2;
+        expect(resolvedBlob.size).toBe(pdfBytes.byteLength);
+        expect(upstreamSignalAborted).toBe(false);
+      } finally {
+        globalThis.fetch = originalFetch;
+        await invalidatePdfBlobCache(targetUrl, { spaceId: 'user' });
+      }
     });
   });
 });

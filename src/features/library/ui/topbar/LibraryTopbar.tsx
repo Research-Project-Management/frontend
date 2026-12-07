@@ -585,6 +585,7 @@ export function LibraryTopbar({
             {/* Centralized New Feed Action Dropdown */}
             {isEffectiveCanEdit && (
               <TopbarNewFeedDropdown
+                spaceId={effectiveSpaceId}
                 onRefreshFeed={onRefreshFeed}
                 onMarkAllFeedRead={onMarkAllFeedRead}
               />

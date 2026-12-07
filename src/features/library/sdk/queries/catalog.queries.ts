@@ -204,10 +204,10 @@ export function useLibraryBootstrapQuery(
               });
             }
           }
-          if (targetScope === 'user' && Array.isArray(res.feedSubscriptions)) {
+          if (Array.isArray(res.feedSubscriptions)) {
             const mappedFeeds = mapServerFeedSubscriptions(res.feedSubscriptions);
-            notifyServerFeedsHydrated(mappedFeeds);
-            client.setQueryData(feedKeys.subscriptions(), mappedFeeds);
+            notifyServerFeedsHydrated(mappedFeeds, targetScope);
+            client.setQueryData(feedKeys.subscriptions(targetScope), mappedFeeds);
           }
           if (seedIncludeItems && Array.isArray(res.items)) {
             const items: Item[] = res.items;

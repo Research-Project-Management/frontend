@@ -59,6 +59,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const mouseDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const deletingAnnotationIdsRef = useRef<Set<string>>(new Set());
   const [draggingRectState, setDraggingRectState] = useState<{
     annotationId: string;
     rectIdx: number;
@@ -77,9 +78,31 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
     };
   }, []);
 
+  useEffect(() => {
+    const activeIds = new Set((annotations || []).map((a) => a.id));
+    for (const id of deletingAnnotationIdsRef.current) {
+      if (!activeIds.has(id)) {
+        deletingAnnotationIdsRef.current.delete(id);
+      }
+    }
+  }, [annotations]);
+
   if (!annotations || annotations.length === 0) return null;
 
   const isEraser = isEraserProp ?? activeTool === 'eraser';
+  const triggerEraserDelete = (ann: ReaderAnnotation) => {
+    if (!onDeleteAnnotation) return;
+    if (deletingAnnotationIdsRef.current.has(ann.id)) return;
+    deletingAnnotationIdsRef.current.add(ann.id);
+    const maybePromise = onDeleteAnnotation(ann) as Promise<unknown> | void;
+    if (maybePromise && typeof maybePromise.catch === 'function') {
+      maybePromise
+        .catch(() => undefined)
+        .finally(() => {
+          deletingAnnotationIdsRef.current.delete(ann.id);
+        });
+    }
+  };
   const recordMouseDown = (e: { clientX: number; clientY: number }) => {
     mouseDownPosRef.current = { x: e.clientX, y: e.clientY };
   };
@@ -100,7 +123,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
     }
     e.stopPropagation();
     if (isEraser && onDeleteAnnotation) {
-      onDeleteAnnotation(ann);
+      triggerEraserDelete(ann);
       return;
     }
     onSelectAnnotation(ann, e.currentTarget);
@@ -250,7 +273,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
                 )}
                 style={{ left: `${r.x1 * 100}%`, top: `${r.y1 * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
                 onClick={(e) => handleAnnotationInteraction(e, ann)}
-                onMouseEnter={(e) => { if (isEraser && e.buttons === 1 && onDeleteAnnotation) onDeleteAnnotation(ann); }}
+                onMouseEnter={(e) => { if (isEraser && e.buttons === 1) triggerEraserDelete(ann); }}
               >
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full overflow-visible">
                   <g transform={normRot !== 0 ? `rotate(${normRot} 50 50)` : undefined}>
@@ -287,7 +310,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
               )}
               style={{ left: `${pt.x * 100}%`, top: `${pt.y * 100}%`, transform: 'translate(-50%, -50%)' }}
               onClick={(e) => handleAnnotationInteraction(e, ann)}
-              onMouseEnter={(e) => { if (isEraser && e.buttons === 1 && onDeleteAnnotation) onDeleteAnnotation(ann); }}
+              onMouseEnter={(e) => { if (isEraser && e.buttons === 1) triggerEraserDelete(ann); }}
             >
               <div className="size-5 rounded flex items-center justify-center border border-black/15" style={{ backgroundColor: colorHex }}>
                 <StickyNote className="size-3 text-white fill-white/20" strokeWidth={2} />
@@ -310,7 +333,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
               )}
               style={{ left: `${pt.x * 100}%`, top: `${pt.y * 100}%`, borderColor: colorHex, color: colorHex }}
               onClick={(e) => handleAnnotationInteraction(e, ann)}
-              onMouseEnter={(e) => { if (isEraser && e.buttons === 1 && onDeleteAnnotation) onDeleteAnnotation(ann); }}
+              onMouseEnter={(e) => { if (isEraser && e.buttons === 1) triggerEraserDelete(ann); }}
             >
               <span className="size-1.5 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: colorHex }} />
               <span className="break-words whitespace-pre-wrap line-clamp-4 text-foreground font-normal leading-snug">
@@ -373,7 +396,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
                       onMouseDown={recordMouseDown}
                       onClick={(e) => handleAnnotationInteraction(e, ann)}
                       onMouseEnter={(e) => {
-                        if (isEraser && e.buttons === 1 && onDeleteAnnotation) { onDeleteAnnotation(ann); return; }
+                        if (isEraser && e.buttons === 1) { triggerEraserDelete(ann); return; }
                         if (ann.comment?.trim()) {
                           const rect = e.currentTarget.getBoundingClientRect();
                           const containerRect = overlayRef.current?.getBoundingClientRect();
@@ -403,7 +426,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
           return displayRects.map((r, rIdx) => {
             const passiveUnderline = isUnderline && !isEraser;
             const handleHoverEnter = (e: React.MouseEvent<HTMLElement>) => {
-              if (isEraser && e.buttons === 1 && onDeleteAnnotation) { onDeleteAnnotation(ann); return; }
+              if (isEraser && e.buttons === 1) { triggerEraserDelete(ann); return; }
               if (ann.comment?.trim()) {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const containerRect = overlayRef.current?.getBoundingClientRect();

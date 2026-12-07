@@ -85,8 +85,9 @@ describe('LibrarySidebar Navigation, System Views, Saved Searches & Feeds', () =
           id: 'feed-1',
           name: 'Nature Communications',
           url: 'https://nature.com/feed',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          retentionDays: 30,
+          cleanupReadAfter: 30,
+          cleanupUnreadAfter: 30,
         },
       ],
     });
@@ -204,8 +205,19 @@ describe('LibrarySidebar Navigation, System Views, Saved Searches & Feeds', () =
       const mockSavedSearch: SavedSearch = {
         id: 'ss-1',
         name: 'Quantum Papers',
+        description: '',
+        icon: '',
+        color: '#3b82f6',
         conjunction: 'AND',
-        conditions: [{ field: 'title', operator: 'contains', value: 'quantum' }],
+        conditions: {
+          conjunction: 'AND',
+          conditions: [{ field: 'title', operator: 'contains', value: 'quantum' }],
+        },
+        sortBy: 'dateAdded',
+        sortOrder: 'desc',
+        isPinned: false,
+        cachedCount: 0,
+        userId: 'user-1',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };

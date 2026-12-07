@@ -86,8 +86,8 @@ export function FeedViewContent({
   );
 
   useEffect(() => {
-    loadFeeds();
-  }, [loadFeeds]);
+    void loadFeeds({ spaceId });
+  }, [loadFeeds, spaceId]);
 
   const activeFeed = useMemo(() => {
     if (!feedId) return feeds[0];
@@ -163,21 +163,22 @@ export function FeedViewContent({
         await feedArticlesQuery.refetch();
         return;
       }
-      try {
-        await fetchAcademicFeed({
-          url: activeFeed.url,
-          forceRefresh: true,
+      await fetchAcademicFeed({
+        url: activeFeed.url,
+        forceRefresh: true,
+      })
+        .then(() => {
+          useFeedsStore.setState((state) => ({
+            feeds: state.feeds.map((f) =>
+              f.id === activeFeed.id
+                ? { ...f, lastRefreshed: new Date().toISOString() }
+                : f,
+            ),
+          }));
+        })
+        .catch(() => {
+          // Mutation error state is captured by useFetchFeed
         });
-        useFeedsStore.setState((state) => ({
-          feeds: state.feeds.map((f) =>
-            f.id === activeFeed.id
-              ? { ...f, lastRefreshed: new Date().toISOString() }
-              : f,
-          ),
-        }));
-      } catch {
-        // Mutation error state is captured by useFetchFeed
-      }
     },
     [activeFeed, fetchAcademicFeed, feedArticlesQuery],
   );
@@ -297,7 +298,7 @@ export function FeedViewContent({
       if (e.key === '`' || e.key === 'm') {
         if (selectedFeedEntry) {
           e.preventDefault();
-          toggleEntryRead(selectedFeedEntry.id);
+          toggleEntryRead(selectedFeedEntry.id, spaceId);
         }
       } else if (e.key === 's') {
         if (selectedFeedEntry && canEdit) {
@@ -310,7 +311,7 @@ export function FeedViewContent({
           e.preventDefault();
           window.open(safeUrl, '_blank', 'noopener,noreferrer');
           if (!isEntryRead(selectedFeedEntry.id)) {
-            markEntryAsRead(selectedFeedEntry.id);
+            markEntryAsRead(selectedFeedEntry.id, spaceId);
           }
         }
       } else if (e.key === 'r') {
@@ -328,7 +329,7 @@ export function FeedViewContent({
         setSelectedFeedEntry(nextEntry);
         rowVirtualizer.scrollToIndex(nextIndex, { align: 'auto' });
         if (!isEntryRead(nextEntry.id)) {
-          markEntryAsRead(nextEntry.id);
+          markEntryAsRead(nextEntry.id, spaceId);
         }
       } else if (e.key === 'k' || e.key === 'ArrowUp') {
         if (filteredEntries.length === 0) return;
@@ -342,7 +343,7 @@ export function FeedViewContent({
         setSelectedFeedEntry(prevEntry);
         rowVirtualizer.scrollToIndex(prevIndex, { align: 'auto' });
         if (!isEntryRead(prevEntry.id)) {
-          markEntryAsRead(prevEntry.id);
+          markEntryAsRead(prevEntry.id, spaceId);
         }
       }
     };
@@ -357,11 +358,11 @@ export function FeedViewContent({
   const handleSelectEntry = useCallback(
     (entry: ParsedFeedEntry) => {
       if (!isEntryRead(entry.id)) {
-        markEntryAsRead(entry.id);
+        markEntryAsRead(entry.id, spaceId);
       }
       setSelectedFeedEntry(entry);
     },
-    [isEntryRead, markEntryAsRead, setSelectedFeedEntry],
+    [isEntryRead, markEntryAsRead, setSelectedFeedEntry, spaceId],
   );
 
   if (!activeFeed) {
@@ -466,8 +467,8 @@ export function FeedViewContent({
                     isExpanded={expandedEntryIds.has(entry.id)}
                     isSelected={selectedFeedEntry?.id === entry.id}
                     onSelectEntry={handleSelectEntry}
-                    onToggleRead={toggleEntryRead}
-                    onMarkEntryAsRead={markEntryAsRead}
+                    onToggleRead={(id) => toggleEntryRead(id, spaceId)}
+                    onMarkEntryAsRead={(id) => markEntryAsRead(id, spaceId)}
                     onSaveEntry={(ent, colId) => void handleSaveEntry(ent, colId)}
                     onToggleAbstract={toggleAbstract}
                   />

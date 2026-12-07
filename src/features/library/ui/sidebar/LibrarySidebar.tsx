@@ -680,6 +680,7 @@ export function LibrarySidebar() {
                 navId={id}
                 currentFilter={currentFilter}
                 currentFeedId={currentFeedId}
+                spaceId={effectiveSpaceId}
                 isActiveScope={true}
                 onItemClick={handleMobileLinkClick}
               />

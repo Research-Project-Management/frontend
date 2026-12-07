@@ -1,14 +1,6 @@
 'use client';
 
 import { useState, useRef, useMemo, useCallback, type RefObject, useEffect } from 'react';
-import {
-  useFloating,
-  offset,
-  flip,
-  shift,
-  arrow,
-  autoUpdate,
-} from '@floating-ui/react';
 import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 import {
   extractPdfPageHoverGeometry,
@@ -23,24 +15,18 @@ import {
   buildSemanticPageOverlays,
   hitTestSemanticOverlays,
   refineSemanticOverlaysWithTextLayer,
-  type SemanticOverlayEntry,
   type SemanticPageOverlay,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
-import { cn } from '@/shared/lib/utils';
+import {
+  ViewerSmartHoverPopover,
+  type SmartHoverCardData,
+} from './SmartHoverPopover';
 
-export { AUTHOR_YEAR_CITATION_RE };
+export { AUTHOR_YEAR_CITATION_RE, ViewerSmartHoverPopover };
 
 const OPEN_DELAY_MS = 350;
 const CLOSE_DELAY_MS = 500;
-
-type SmartHoverEntry = SemanticOverlayEntry;
-
-interface SmartHoverCardData {
-  kind: 'Reference' | 'Figure' | 'Table' | 'Section' | 'Link';
-  entries: SmartHoverEntry[];
-  anchorRect: { left: number; top: number; width: number; height: number };
-}
 
 function getAnchorRectForHit(
   hit: SemanticPageOverlay,
@@ -286,7 +272,7 @@ export function useViewerSmartHover({
           } finally {
             try {
               (page as { cleanup?: () => void })?.cleanup?.();
-            } catch {
+            } catch (_err) {
               // ignore cleanup errors
             }
           }
@@ -599,121 +585,4 @@ export function useViewerSmartHover({
     handleContainerMouseMove,
     handlePageOverlayClick,
   };
-}
-
-export function ViewerSmartHoverPopover({
-  card,
-  onCancelDismiss,
-  onScheduleDismiss,
-  onPopoverHoverChange,
-}: {
-  card: SmartHoverCardData;
-  onCancelDismiss: () => void;
-  onScheduleDismiss: () => void;
-  onPopoverHoverChange?: (hovered: boolean) => void;
-  onDismiss?: () => void;
-  onJumpToPage?: (page: number) => void;
-  onOpenInSplitView?: (page: number) => void;
-}) {
-  const arrowRef = useRef<HTMLSpanElement | null>(null);
-  const { refs, floatingStyles, placement, middlewareData } = useFloating({
-    placement: 'bottom',
-    middleware: [
-      offset(8),
-      flip({ padding: 12 }),
-      shift({ padding: 12 }),
-      arrow({ element: arrowRef, padding: 14 }),
-    ],
-    whileElementsMounted: autoUpdate,
-  });
-
-  const isTopPlacement = placement.startsWith('top');
-  const arrowX = middlewareData.arrow?.x;
-
-  const formatEntryLine = (entry: SmartHoverEntry): string => {
-    if (entry.rawFallback) return entry.rawFallback;
-    const segments: string[] = [];
-    if (entry.authors) segments.push(entry.authors.replace(/\.+$/, ''));
-    if (entry.title) segments.push(entry.title.replace(/\.+$/, ''));
-    if (entry.venueYear) segments.push(entry.venueYear.replace(/\.+$/, ''));
-    return segments.length > 0 ? `${segments.join('. ')}.` : entry.badge;
-  };
-
-  return (
-    <>
-      <div
-        ref={refs.setReference}
-        aria-hidden="true"
-        className="absolute pointer-events-none z-[6]"
-        style={{
-          left: card.anchorRect.left,
-          top: card.anchorRect.top,
-          width: card.anchorRect.width,
-          height: card.anchorRect.height,
-        }}
-      />
-      <div
-        ref={refs.setFloating}
-        data-smart-hover-popover="true"
-        role="status"
-        aria-label={`${card.kind} preview`}
-        onMouseEnter={() => {
-          onPopoverHoverChange?.(true);
-          onCancelDismiss();
-        }}
-        onMouseLeave={() => {
-          onPopoverHoverChange?.(false);
-          onScheduleDismiss();
-        }}
-        style={floatingStyles}
-        className="z-40 w-[min(360px,calc(100vw-1.5rem))] rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 px-3.5 py-2.5 font-sans animate-in fade-in duration-100 select-text"
-      >
-        <span
-          ref={arrowRef}
-          aria-hidden="true"
-          style={arrowX !== undefined ? { left: `${arrowX}px` } : undefined}
-          className={cn(
-            'absolute size-2.5 rotate-45 border-border bg-popover pointer-events-none',
-            isTopPlacement
-              ? '-bottom-[5px] border-r border-b'
-              : '-top-[5px] border-l border-t',
-          )}
-        />
-        <div className="max-h-56 overflow-y-auto divide-y divide-border-subtle">
-          {card.entries.map((entry, idx) => {
-            const text = formatEntryLine(entry);
-            return (
-              <div
-                key={`${entry.badge}-${idx}`}
-                className={cn(
-                  card.entries.length > 1 && idx > 0 && 'pt-2',
-                  card.entries.length > 1 && idx < card.entries.length - 1 && 'pb-2',
-                )}
-              >
-                <p className="text-12 leading-[1.55] text-foreground">
-                  {card.entries.length > 1 && (
-                    <span className="font-mono text-11 text-muted-foreground mr-1.5">
-                      {entry.badge}
-                    </span>
-                  )}
-                  {entry.externalUrl ? (
-                    <a
-                      href={entry.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline break-all"
-                    >
-                      {text}
-                    </a>
-                  ) : (
-                    <span>{text}</span>
-                  )}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </>
-  );
 }

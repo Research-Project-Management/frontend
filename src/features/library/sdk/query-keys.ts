@@ -210,9 +210,7 @@ export const libraryKeys = {
   // Feeds
   feeds: () => [...libraryKeys.all, "feeds"] as const,
   feedSubscriptions: (spaceId?: string) =>
-    spaceId
-      ? ([...libraryKeys.all, "feeds", "subscriptions", normalizeSpaceId(spaceId)] as const)
-      : ([...libraryKeys.all, "feeds", "subscriptions"] as const),
+    [...libraryKeys.all, "feeds", "subscriptions", normalizeSpaceId(spaceId)] as const,
   feedArticles: (spaceId?: string, feedUrl?: string) =>
     [
       ...libraryKeys.all,

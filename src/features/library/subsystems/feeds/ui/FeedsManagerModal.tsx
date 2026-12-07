@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -27,6 +27,8 @@ import { FeedStackIllustration } from '@/features/library/ui/primitives/LibraryI
 import {
   useFetchFeed,
   useIngestMutation,
+  useSubscribeFeedMutation,
+  useUnsubscribeFeedMutation,
 } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import { useCreateLibraryItemMutation } from '@/features/library/core/coordinator/item-action.coordinator';
 import {
@@ -68,14 +70,14 @@ export default function FeedsManagerModal({
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
   const { mutateAsync: createItem } = useCreateLibraryItemMutation(spaceId);
   const { mutateAsync: ingestItem } = useIngestMutation(spaceId);
+  const { mutateAsync: subscribeFeedMutation } = useSubscribeFeedMutation(spaceId);
+  const { mutateAsync: unsubscribeFeedMutation } = useUnsubscribeFeedMutation(spaceId);
   const feeds = useFeedsStore((s) => s.feeds);
   const activeFeedId = useFeedsStore((s) => s.activeFeedId);
   const loadFeeds = useFeedsStore((s) => s.loadFeeds);
   const hydrateReadEntries = useFeedsStore((s) => s.hydrateReadEntries);
   const hydrateSavedEntries = useFeedsStore((s) => s.hydrateSavedEntries);
   const setActiveFeedId = useFeedsStore((s) => s.setActiveFeedId);
-  const addFeed = useFeedsStore((s) => s.addFeed);
-  const removeFeed = useFeedsStore((s) => s.removeFeed);
   const markEntryAsRead = useFeedsStore((s) => s.markEntryAsRead);
   const savedEntryIds = useFeedsStore((s) => s.savedEntryIds);
   const savingEntryIds = useFeedsStore((s) => s.savingEntryIds);
@@ -112,6 +114,7 @@ export default function FeedsManagerModal({
   const [entries, setEntries] = useState<ParsedFeedEntry[]>([]);
   const [feedTitle, setFeedTitle] = useState<string>('');
   const [isLoadingEntries, setIsLoadingEntries] = useState(false);
+  const loadEntriesSeqRef = useRef(0);
 
   useEffect(() => {
     setTargetCollectionId(defaultCollectionId || '');
@@ -119,8 +122,9 @@ export default function FeedsManagerModal({
 
   useEffect(() => {
     if (open) {
-      void loadFeeds();
+      void loadFeeds({ spaceId });
     } else {
+      loadEntriesSeqRef.current += 1;
       setIsAddingFeed(false);
       resetInlineFeedForm({
         url: '',
@@ -130,18 +134,21 @@ export default function FeedsManagerModal({
         cleanupUnreadAfter: 30,
       });
     }
-  }, [open, loadFeeds, resetInlineFeedForm]);
+  }, [open, loadFeeds, resetInlineFeedForm, spaceId]);
 
   const activeFeed = feeds.find((f) => f.id === activeFeedId) || feeds[0];
 
   const loadFeedEntries = useCallback(async (feed: SavedFeedSubscription | undefined, forceRefresh = false) => {
+    const seq = ++loadEntriesSeqRef.current;
     if (!feed?.url) {
       setEntries([]);
+      setIsLoadingEntries(false);
       return;
     }
     setIsLoadingEntries(true);
     try {
       const res: FeedFetchApiResponse = await fetchAcademicFeed({ url: feed.url, forceRefresh });
+      if (seq !== loadEntriesSeqRef.current) return;
       const payload = res?.data ?? res;
       if (payload && Array.isArray(payload.entries)) {
         setFeedTitle(payload.feedTitle || feed.name);
@@ -161,12 +168,15 @@ export default function FeedsManagerModal({
         setEntries([]);
       }
     } catch (err: unknown) {
+      if (seq !== loadEntriesSeqRef.current) return;
       setEntries([]);
       toast.error('Failed to load feed articles', {
         description: err instanceof Error ? err.message : 'Please try refreshing the feed.',
       });
     } finally {
-      setIsLoadingEntries(false);
+      if (seq === loadEntriesSeqRef.current) {
+        setIsLoadingEntries(false);
+      }
     }
   }, [fetchAcademicFeed, hydrateReadEntries, hydrateSavedEntries]);
 
@@ -185,15 +195,13 @@ export default function FeedsManagerModal({
         resolvedName =
           (await resolveFeedTitleFromUrl(data.url, fetchAcademicFeed)) || '';
       }
-      const newFeed = addFeed(
-        resolvedName,
-        data.url,
-        data.retentionDays,
-        {
-          cleanupReadAfter: data.cleanupReadAfter ?? 7,
-          cleanupUnreadAfter: data.cleanupUnreadAfter ?? data.retentionDays,
-        },
-      );
+      const newFeed = await subscribeFeedMutation({
+        name: resolvedName,
+        url: data.url,
+        retentionDays: data.retentionDays,
+        cleanupReadAfter: data.cleanupReadAfter ?? 7,
+        cleanupUnreadAfter: data.cleanupUnreadAfter ?? data.retentionDays,
+      });
       resetInlineFeedForm({
         url: '',
         name: '',
@@ -217,7 +225,7 @@ export default function FeedsManagerModal({
 
   const handleRemoveFeed = async (id: string) => {
     try {
-      await removeFeed(id);
+      await unsubscribeFeedMutation(id);
       if (activeFeedId === id) {
         const remaining = feeds.filter((f) => f.id !== id);
         setActiveFeedId(remaining[0]?.id || null);

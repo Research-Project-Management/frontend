@@ -14,150 +14,14 @@ import {
   sniffPdfEdgeIdentifier,
 } from '@/features/library/domain/identifiers';
 import type { ProcessModalStoreApi } from '@/features/library/types/ingestion.types';
+import {
+  BatchFlowManager,
+  computeAdaptiveUploadConcurrency,
+} from './batch-flow.manager';
 
-interface BatchTask<TInput = unknown, TOutput = unknown> {
-  id: string;
-  name: string;
-  data: TInput;
-  execute: (input: TInput, signal: AbortSignal) => Promise<TOutput>;
-  retries?: number;
-}
+export { BatchFlowManager, computeAdaptiveUploadConcurrency };
 
-interface BatchFlowOptions {
-  concurrency?: number;
-  maxRetries?: number;
-  retryBaseDelayMs?: number;
-  abortSignal?: AbortSignal;
-}
-
-interface BatchFlowProgress<TOutput = unknown> {
-  total: number;
-  completed: number;
-  succeeded: number;
-  failed: number;
-  percentage: number;
-  results: Map<string, TOutput>;
-  errors: Map<string, Error>;
-}
-
-type BatchFlowEventListener<TOutput = unknown> = (
-  progress: BatchFlowProgress<TOutput>,
-) => void;
-
-export class BatchFlowManager<TInput = unknown, TOutput = unknown> {
-  private readonly concurrency: number;
-  private readonly maxRetries: number;
-  private readonly retryBaseDelayMs: number;
-  private readonly abortController: AbortController;
-  private readonly progressListeners = new Set<BatchFlowEventListener<TOutput>>();
-  private readonly externalSignal?: AbortSignal;
-  private isRunning = false;
-  private isCancelled = false;
-
-  constructor(options: BatchFlowOptions = {}) {
-    this.concurrency = Math.max(1, options.concurrency ?? 4);
-    this.maxRetries = options.maxRetries ?? 2;
-    this.retryBaseDelayMs = options.retryBaseDelayMs ?? 500;
-    this.abortController = new AbortController();
-    this.externalSignal = options.abortSignal;
-    if (this.externalSignal?.aborted) this.cancel();
-  }
-
-  onProgress(listener: BatchFlowEventListener<TOutput>): () => void {
-    this.progressListeners.add(listener);
-    return () => this.progressListeners.delete(listener);
-  }
-
-  cancel(): void {
-    if (this.isCancelled) return;
-    this.isCancelled = true;
-    this.abortController.abort();
-  }
-
-  async execute(tasks: BatchTask<TInput, TOutput>[]): Promise<BatchFlowProgress<TOutput>> {
-    if (this.isRunning) throw new Error('BatchFlowManager is already running an active task flow.');
-    this.isRunning = true;
-    const onExternalAbort = () => this.cancel();
-    if (this.externalSignal) {
-      if (this.externalSignal.aborted) this.cancel();
-      else this.externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-    }
-    const total = tasks.length;
-    const results = new Map<string, TOutput>();
-    const errors = new Map<string, Error>();
-    let completed = 0;
-    let succeeded = 0;
-    let failed = 0;
-
-    const notify = () => {
-      const percentage = total > 0 ? Math.round((completed / total) * 100) : 100;
-      const snapshot: BatchFlowProgress<TOutput> = { total, completed, succeeded, failed, percentage, results, errors };
-      this.progressListeners.forEach((l) => { try { l(snapshot); } catch { /* ignore */ } });
-    };
-
-    try {
-      if (total === 0) return { total: 0, completed: 0, succeeded: 0, failed: 0, percentage: 100, results, errors };
-      const queue = [...tasks];
-      const runWorker = async (): Promise<void> => {
-        while (queue.length > 0 && !this.isCancelled) {
-          const task = queue.shift();
-          if (!task) break;
-          let attempt = 0;
-          const taskMaxRetries = task.retries ?? this.maxRetries;
-          let lastError: Error = new Error(`Task ${task.id} failed without execution.`);
-          while (attempt <= taskMaxRetries && !this.isCancelled) {
-            try {
-              const res = await task.execute(task.data, this.abortController.signal);
-              results.set(task.id, res);
-              succeeded++;
-              completed++;
-              notify();
-              lastError = undefined as unknown as Error;
-              break;
-            } catch (err: unknown) {
-              lastError = err instanceof Error ? err : new Error(String(err));
-              attempt++;
-              if (attempt <= taskMaxRetries && !this.isCancelled) {
-                const delay = this.retryBaseDelayMs * Math.pow(2, attempt - 1) + Math.random() * 100;
-                await new Promise<void>((resolve) => {
-                  if (this.abortController.signal.aborted) { resolve(); return; }
-                  const onAbort = () => { clearTimeout(timer); resolve(); };
-                  const timer = setTimeout(() => {
-                    this.abortController.signal.removeEventListener('abort', onAbort);
-                    resolve();
-                  }, delay);
-                  this.abortController.signal.addEventListener('abort', onAbort, { once: true });
-                });
-              }
-            }
-          }
-          if (lastError && !this.isCancelled) {
-            errors.set(task.id, lastError);
-            failed++;
-            completed++;
-            notify();
-          }
-        }
-      };
-      const workerCount = Math.min(this.concurrency, total);
-      await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-      return { total, completed, succeeded, failed, percentage: total > 0 ? Math.round((completed / total) * 100) : 100, results, errors };
-    } finally {
-      this.isRunning = false;
-      this.externalSignal?.removeEventListener('abort', onExternalAbort);
-    }
-  }
-}
-
-export type BibliographyTextFormat =
-  | 'bibtex'
-  | 'ris'
-  | 'csl_json'
-  | 'endnote_xml'
-  | 'mods'
-  | 'zotero_rdf'
-  | 'medline'
-  | 'csv';
+export type BibliographyTextFormat = 'bibtex' | 'ris' | 'csl_json' | 'endnote_xml' | 'mods' | 'zotero_rdf' | 'medline' | 'csv';
 
 const TEXT_BIBLIOGRAPHY_EXTENSIONS: ReadonlyArray<string> = [
   '.bib', '.bibtex', '.ris', '.csl.json', '.json', '.csl', '.mods', '.rdf', '.xml', '.nbib', '.medline', '.txt', '.csv',
@@ -286,21 +150,8 @@ export const TextBibliographyFileStrategy: FileIngestionStrategy = {
 
     const content = await file.text();
     const source = detectBibliographyFileFormat(file, content) || 'bibtex';
-    const { extractedTitle, resolvedItemId } = await ingestTextContent(
-      file,
-      source,
-      content,
-      ctx,
-    );
-
-    ctx.markFileSucceeded(
-      file,
-      ctx.index,
-      ctx.provisionalId,
-      extractedTitle,
-      resolvedItemId,
-      true,
-    );
+    const { extractedTitle, resolvedItemId } = await ingestTextContent(file, source, content, ctx);
+    ctx.markFileSucceeded(file, ctx.index, ctx.provisionalId, extractedTitle, resolvedItemId, true);
   },
 };
 
@@ -319,29 +170,6 @@ interface BundledTextFileBatch {
 
 const TEXT_BUNDLE_MAX_BYTES = 384 * 1024; // 384 KB byte budget per HTTP request
 const TEXT_BUNDLE_MAX_FILES = 150; // Cap files per bundle
-
-/**
- * Computes adaptive upload concurrency from exact byte sizes (KB -> MB) using a 16MB in-flight budget.
- * - Tiny files (< 256 KB avg): scales up to 8-10 concurrent workers
- * - Standard PDFs (1 MB - 4 MB avg): 4-6 concurrent workers
- * - Heavy scans (> 15 MB avg): scales down to 2 concurrent workers to prevent TCP/timeout stalls
- */
-export function computeAdaptiveUploadConcurrency(
-  files: ReadonlyArray<Pick<File, 'size'>>,
-): number {
-  if (!files || files.length === 0) return 4;
-  const totalBytes = files.reduce((sum, f) => sum + Math.max(0, f.size || 0), 0);
-  const avgBytes = totalBytes / files.length;
-  const targetBytesInFlight = 16 * 1024 * 1024; // 16 MB
-  if (avgBytes <= 256 * 1024) {
-    return Math.min(10, Math.max(4, files.length));
-  }
-  if (avgBytes >= 15 * 1024 * 1024) {
-    return 2;
-  }
-  const computed = Math.round(targetBytesInFlight / Math.max(avgBytes, 1));
-  return Math.max(2, Math.min(8, computed));
-}
 
 /**
  * Coalesces lightweight text bibliography files (.csv, .bib, .ris, .medline, .txt)
@@ -430,21 +258,23 @@ export async function bundleLightweightTextFiles(
     let csvHeader: string | undefined;
 
     if (format === 'csl_json') {
+      let parsed: Record<string, unknown> | Array<Record<string, unknown>> | null = null;
       try {
-        const parsed = JSON.parse(rawText) as unknown;
-        const arr = Array.isArray(parsed) ? parsed : [parsed];
-        const validObjs = arr.filter(
-          (item) => item && typeof item === 'object' && !Array.isArray(item),
-        );
-        if (validObjs.length === 0) {
-          passthroughEntries.push(entry);
-          continue;
-        }
-        payloadChunk = validObjs.map((o) => JSON.stringify(o)).join(',');
-      } catch {
+        parsed = JSON.parse(rawText) as Record<string, unknown> | Array<Record<string, unknown>>;
+      } catch (_err) {
+        // Invalid CSL-JSON syntax; pass entry through unmerged
         passthroughEntries.push(entry);
         continue;
       }
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      const validObjs = arr.filter(
+        (item) => item && typeof item === 'object' && !Array.isArray(item),
+      );
+      if (validObjs.length === 0) {
+        passthroughEntries.push(entry);
+        continue;
+      }
+      payloadChunk = validObjs.map((o) => JSON.stringify(o)).join(',');
     } else if (format === 'csv') {
       const lines = rawText.split(/\r?\n/).filter((l) => l.trim().length > 0);
       if (lines.length < 2) {
@@ -725,14 +555,10 @@ export async function executeBundledTextBatch(
     );
     let progressItems: Array<{ title?: string; status?: string; itemId?: string; error?: string }> = [];
     if (runId) {
-      try {
-        const pr = (await fetchIngestionRunProgress(ctx.spaceId, runId)) as {
-          items?: Array<{ title?: string; status?: string; itemId?: string; error?: string }>;
-        } | null;
-        if (Array.isArray(pr?.items)) progressItems = pr.items;
-      } catch {
-        // Progress fetch is optional
-      }
+      const pr = (await fetchIngestionRunProgress(ctx.spaceId, runId).catch(() => null)) as {
+        items?: Array<{ title?: string; status?: string; itemId?: string; error?: string }>;
+      } | null;
+      if (Array.isArray(pr?.items)) progressItems = pr.items;
     }
     bundle.entries.forEach((entry, idx) => {
       const itemOutcome = progressItems.length === bundle.entries.length ? progressItems[idx] : undefined;

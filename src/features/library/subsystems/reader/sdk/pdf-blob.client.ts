@@ -5,7 +5,6 @@ import { isProjectSpace } from '@/features/library/domain/identifiers';
 import { getBinaryCachePort } from '@/features/library/sdk/ports';
 import {
   isTrustedOrigin,
-  resolveLibraryRawPath,
   getLibraryServiceHost,
   buildLibraryUrl,
 } from '@/features/library/sdk/clients/http.client';
@@ -81,7 +80,10 @@ function awaitWithSignal<T>(
     return Promise.reject(new DOMException('The operation was aborted.', 'AbortError'));
   }
   return new Promise<T>((resolve, reject) => {
+    let aborted = false;
     const onAbort = () => {
+      if (aborted) return;
+      aborted = true;
       onCallerAbort?.();
       reject(new DOMException('The operation was aborted.', 'AbortError'));
     };
@@ -89,14 +91,51 @@ function awaitWithSignal<T>(
     promise.then(
       (val) => {
         signal.removeEventListener('abort', onAbort);
-        resolve(val);
+        if (!aborted) resolve(val);
       },
       (err) => {
         signal.removeEventListener('abort', onAbort);
-        reject(err);
+        if (!aborted) reject(err);
       },
     );
   });
+}
+
+async function safeDeleteDiskCache(cacheKey: string): Promise<void> {
+  try {
+    await getBinaryCachePort().deleteDocumentBinary(cacheKey);
+  } catch (_err) {
+    // Ignore disk cache deletion failure during forceRefresh
+  }
+}
+
+async function safeReadDiskCache(cacheKey: string): Promise<Blob | null> {
+  try {
+    return await getBinaryCachePort().getDocumentBinary(cacheKey);
+  } catch (_err) {
+    // Disk cache miss or storage error; fall back to network fetch
+    return null;
+  }
+}
+
+async function extractResponseErrorDetail(response: Response, includeJsonRaw = false): Promise<string> {
+  const text = typeof response.text === 'function' ? await response.text().catch(() => '') : '';
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      const msg = parsed?.message || parsed?.error || (includeJsonRaw ? trimmed : '');
+      return typeof msg === 'string' ? msg : '';
+    } catch (_err) {
+      // Ignore malformed JSON error payload
+      return includeJsonRaw ? trimmed.slice(0, 140) : '';
+    }
+  }
+  if (!includeJsonRaw && (trimmed.includes('<!DOCTYPE') || trimmed.includes('<html'))) {
+    return '';
+  }
+  return trimmed.slice(0, 140);
 }
 
 export const fetchPdfBlob = async (
@@ -110,25 +149,16 @@ export const fetchPdfBlob = async (
   const targetUrl = url.trim();
   const cacheKey = buildPdfBlobCacheKey(targetUrl, options?.spaceId);
 
-  const binaryCache = getBinaryCachePort();
   if (options?.forceRefresh) {
     pdfBlobLruCache.delete(cacheKey);
-    try {
-      await binaryCache.deleteDocumentBinary(cacheKey);
-    } catch {
-      // Ignore deletion failure during forceRefresh
-    }
+    await safeDeleteDiskCache(cacheKey);
   } else {
     const cachedBlob = getCachedPdfBlob(cacheKey);
     if (cachedBlob) return cachedBlob;
-    try {
-      const diskBlob = await binaryCache.getDocumentBinary(cacheKey);
-      if (diskBlob) {
-        setCachedPdfBlob(cacheKey, diskBlob);
-        return diskBlob;
-      }
-    } catch {
-      // Disk cache miss/error, proceed to network fetch
+    const diskBlob = await safeReadDiskCache(cacheKey);
+    if (diskBlob) {
+      setCachedPdfBlob(cacheKey, diskBlob);
+      return diskBlob;
     }
   }
 
@@ -141,7 +171,7 @@ export const fetchPdfBlob = async (
     });
   }
 
-  const fetchTimeoutController = new AbortController();
+  const upstreamController = new AbortController();
   const executeFetch = async (): Promise<Blob> => {
     let normalizedTarget = targetUrl.trim();
     if (normalizedTarget.includes('arxiv.org/pdf/') && normalizedTarget.endsWith('.pdf')) {
@@ -164,28 +194,30 @@ export const fetchPdfBlob = async (
         : rawApiBase;
 
     let resolvedUrl = normalizedTarget;
-    let trustedTargetOrigin = false;
-    try {
-      if (normalizedTarget.startsWith('http://') || normalizedTarget.startsWith('https://') || isLocalStatic) {
-        resolvedUrl = normalizedTarget;
-      } else if (rawApiBase) {
-        const cleanBase = rawApiBase.replace(/\/+$/, '');
-        const cleanPath = normalizedTarget.replace(/^\/+/, '');
-        resolvedUrl = `${cleanBase}/${cleanPath}`;
-      }
+    if (normalizedTarget.startsWith('http://') || normalizedTarget.startsWith('https://') || isLocalStatic) {
+      resolvedUrl = normalizedTarget;
+    } else if (rawApiBase) {
+      const cleanBase = rawApiBase.replace(/\/+$/, '');
+      const cleanPath = normalizedTarget.replace(/^\/+/, '');
+      resolvedUrl = `${cleanBase}/${cleanPath}`;
+    }
 
-      if (baseUrl) {
-        const resolvedOrigin = new URL(resolvedUrl, baseUrl).origin;
-        const apiOrigin = rawApiBase ? new URL(rawApiBase, baseUrl).origin : new URL(baseUrl).origin;
-        trustedTargetOrigin =
-          isTrustedOrigin(resolvedOrigin, baseUrl) ||
-          resolvedOrigin === apiOrigin ||
-          normalizedTarget.startsWith('/api/');
-      } else {
-        trustedTargetOrigin = normalizedTarget.startsWith('/api/');
-      }
-    } catch {
-      trustedTargetOrigin = normalizedTarget.startsWith('/api/');
+    const computeTrustedTargetOrigin = (): boolean => {
+      if (!baseUrl) return normalizedTarget.startsWith('/api/');
+      const resolvedOrigin = new URL(resolvedUrl, baseUrl).origin;
+      const apiOrigin = rawApiBase ? new URL(rawApiBase, baseUrl).origin : new URL(baseUrl).origin;
+      return (
+        isTrustedOrigin(resolvedOrigin, baseUrl) ||
+        resolvedOrigin === apiOrigin ||
+        normalizedTarget.startsWith('/api/')
+      );
+    };
+
+    let trustedTargetOrigin = normalizedTarget.startsWith('/api/');
+    try {
+      trustedTargetOrigin = computeTrustedTargetOrigin();
+    } catch (_err) {
+      // Fallback to relative /api/ prefix trust when URL parsing fails
     }
 
     const headers: Record<string, string> = {};
@@ -205,25 +237,28 @@ export const fetchPdfBlob = async (
     let timedOut = false;
     const fetchTimeoutId = setTimeout(() => {
       timedOut = true;
-      fetchTimeoutController.abort();
+      upstreamController.abort();
     }, 60_000);
     let response: Response;
     try {
       response = await fetch(resolvedUrl, {
         credentials: trustedTargetOrigin && !isLocalStatic && !token ? 'include' : 'omit',
         headers,
-        signal: fetchTimeoutController.signal,
+        signal: upstreamController.signal,
       });
     } catch (networkErr: unknown) {
-      if (networkErr instanceof DOMException && networkErr.name === 'AbortError' && !timedOut) {
+      if (
+        (networkErr instanceof DOMException && networkErr.name === 'AbortError' && !timedOut) ||
+        (upstreamController.signal.aborted && !timedOut)
+      ) {
         clearTimeout(fetchTimeoutId);
         throw networkErr;
       }
 
       if ((resolvedUrl.startsWith('http://') || resolvedUrl.startsWith('https://')) && !trustedTargetOrigin) {
         const proxyController = new AbortController();
-        const onCallerAbort = () => proxyController.abort();
-        signal?.addEventListener('abort', onCallerAbort, { once: true });
+        const onUpstreamAbort = () => proxyController.abort();
+        upstreamController.signal.addEventListener('abort', onUpstreamAbort, { once: true });
         const proxyTimeoutId = setTimeout(() => proxyController.abort(), 60_000);
         try {
           const proxyBase = buildLibraryUrl(effectiveSpaceId, '/pdf-proxy');
@@ -237,38 +272,30 @@ export const fetchPdfBlob = async (
             headers: proxyHeaders,
             signal: proxyController.signal,
           });
-        } catch {
+        } catch (proxyErr: unknown) {
           clearTimeout(fetchTimeoutId);
           clearTimeout(proxyTimeoutId);
-          signal?.removeEventListener('abort', onCallerAbort);
+          upstreamController.signal.removeEventListener('abort', onUpstreamAbort);
+          if (upstreamController.signal.aborted && !timedOut) {
+            throw proxyErr;
+          }
           const msg = networkErr instanceof Error ? networkErr.message : String(networkErr);
           throw new Error(
             `Unable to load PDF from external source due to browser security (CORS) or network error: ${msg}. You can open the original document directly in a new tab.`,
           );
         }
         clearTimeout(proxyTimeoutId);
-        signal?.removeEventListener('abort', onCallerAbort);
+        upstreamController.signal.removeEventListener('abort', onUpstreamAbort);
       } else {
         clearTimeout(fetchTimeoutId);
         const msg = networkErr instanceof Error ? networkErr.message : String(networkErr);
-        throw new Error(`Network error while downloading PDF: ${msg}`);
+        throw new Error(`Network error while downloading PDF: ${msg}`, { cause: networkErr });
       }
     }
     clearTimeout(fetchTimeoutId);
 
     if (!response.ok) {
-      let errorDetail = '';
-      try {
-        const text = typeof response.text === 'function' ? await response.text() : '';
-        if (text.trim().startsWith('{')) {
-          const parsed = JSON.parse(text) as Record<string, unknown>;
-          errorDetail = (parsed?.message || parsed?.error || '') as string;
-        } else if (text.trim().length > 0 && !text.includes('<!DOCTYPE') && !text.includes('<html')) {
-          errorDetail = text.slice(0, 140);
-        }
-      } catch {
-        // Ignore parse failure
-      }
+      const errorDetail = await extractResponseErrorDetail(response, false);
       if (errorDetail) throw new Error(errorDetail);
       if (response.status === 401) throw new Error('Unauthorized: Session expired or invalid authentication.');
       if (response.status === 403) throw new Error('Forbidden: Access to this document was blocked or not permitted.');
@@ -279,18 +306,7 @@ export const fetchPdfBlob = async (
     const contentType = response.headers.get('content-type') || '';
     const isRejectedHtml = contentType.includes('text/html') && !options?.allowHtml;
     if (contentType.includes('application/json') || isRejectedHtml) {
-      let errorDetail = '';
-      try {
-        const text = typeof response.text === 'function' ? await response.text() : '';
-        if (text.trim().startsWith('{')) {
-          const parsed = JSON.parse(text) as Record<string, unknown>;
-          errorDetail = (parsed?.message || parsed?.error || text) as string;
-        } else {
-          errorDetail = text.slice(0, 140);
-        }
-      } catch {
-        // Ignore parse failure
-      }
+      const errorDetail = await extractResponseErrorDetail(response, true);
       throw new Error(
         errorDetail
           ? `Server returned an error instead of PDF: ${errorDetail}`
@@ -305,15 +321,14 @@ export const fetchPdfBlob = async (
     return blob;
   };
 
-  const entry: InFlightPdfBlobEntry = {
-    promise: Promise.resolve(null as unknown as Blob),
-    controller: fetchTimeoutController,
-    subscribers: 1,
-  };
   const promise = executeFetch().finally(() => {
     inFlightPdfBlobRequests.delete(cacheKey);
   });
-  entry.promise = promise;
+  const entry: InFlightPdfBlobEntry = {
+    promise,
+    controller: upstreamController,
+    subscribers: 1,
+  };
   inFlightPdfBlobRequests.set(cacheKey, entry);
   return awaitWithSignal(promise, signal, () => {
     entry.subscribers = Math.max(0, entry.subscribers - 1);
@@ -325,8 +340,7 @@ export const prefetchPdfBlob = async (url: string, options?: { spaceId?: string 
   if (!url || typeof url !== 'string') return;
   try {
     await fetchPdfBlob(url, undefined, options);
-  } catch {
-    // Silent prefetch failure
+  } catch (_err) {
+    // Silent prefetch failure is non-fatal
   }
 };
-

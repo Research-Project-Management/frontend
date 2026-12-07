@@ -109,6 +109,7 @@ interface FeedsListSectionProps {
   navId: string;
   currentFilter: string | null;
   currentFeedId?: string | null;
+  spaceId?: string;
   isActiveScope?: boolean;
   onItemClick?: () => void;
 }
@@ -118,14 +119,15 @@ export function FeedsListSection({
   navId,
   currentFilter,
   currentFeedId,
+  spaceId,
   isActiveScope = true,
   onItemClick,
 }: FeedsListSectionProps) {
   const router = useRouter();
   const pathname = usePathname();
-  useFeedSubscriptionsQuery({ enabled: isActiveScope });
+  useFeedSubscriptionsQuery(spaceId, { enabled: isActiveScope });
   const feeds = useFeedsStore((s) => s.feeds);
-  const { mutateAsync: unsubscribeFeed } = useUnsubscribeFeedMutation();
+  const { mutateAsync: unsubscribeFeed } = useUnsubscribeFeedMutation(spaceId);
   const triggerRefresh = useFeedsStore((s) => s.triggerRefresh);
   const markFeedAsRead = useFeedsStore((s) => s.markFeedAsRead);
   const setActiveFeedId = useFeedsStore((s) => s.setActiveFeedId);
@@ -255,7 +257,7 @@ export function FeedsListSection({
                 <ContextMenuItem
                   onClick={async () => {
                     try {
-                      await markFeedAsRead(feed.id);
+                      await markFeedAsRead(feed.id, spaceId);
                       toast.success(`Marked all articles in "${feed.name}" as read`, { id: 'feed-mark-read', duration: 2000 });
                     } catch {
                       toast.error(`Failed to mark articles in "${feed.name}" as read`, { id: 'feed-mark-read' });
@@ -278,13 +280,12 @@ export function FeedsListSection({
                 <ContextMenuSeparator className="my-1" />
 
                 <ContextMenuItem
-                  onClick={async () => {
-                    try {
-                      await unsubscribeFeed(feed.id);
-                      toast.success(`Unsubscribed from "${feed.name}"`, { id: 'feed-unsubscribe' });
-                    } catch {
-                      // Error toast handled by mutation or caller
-                    }
+                  onClick={() => {
+                    void unsubscribeFeed(feed.id)
+                      .then(() => {
+                        toast.success(`Unsubscribed from "${feed.name}"`, { id: 'feed-unsubscribe' });
+                      })
+                      .catch(() => undefined);
                   }}
                   className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
                 >
@@ -314,20 +315,19 @@ export function FeedsListSection({
                     }}
                     onMarkAllAsRead={async () => {
                       try {
-                        await markFeedAsRead(feed.id);
+                        await markFeedAsRead(feed.id, spaceId);
                         toast.success(`Marked all articles in "${feed.name}" as read`, { id: 'feed-mark-read', duration: 2000 });
                       } catch {
                         toast.error(`Failed to mark articles in "${feed.name}" as read`, { id: 'feed-mark-read' });
                       }
                     }}
                     onEdit={(f) => openModal('EDIT_FEED', { feed: f })}
-                    onDelete={async (f) => {
-                      try {
-                        await unsubscribeFeed(f.id);
-                        toast.success(`Unsubscribed from "${f.name}"`, { id: 'feed-unsubscribe' });
-                      } catch {
-                        // Error toast handled by mutation or caller
-                      }
+                    onDelete={(f) => {
+                      void unsubscribeFeed(f.id)
+                        .then(() => {
+                          toast.success(`Unsubscribed from "${f.name}"`, { id: 'feed-unsubscribe' });
+                        })
+                        .catch(() => undefined);
                     }}
                   />
                 }

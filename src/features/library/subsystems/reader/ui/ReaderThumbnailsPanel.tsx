@@ -165,7 +165,7 @@ export function ThumbnailsView({
     return () => {
       try {
         void thumbPdfDocRef.current?.cleanup?.();
-      } catch {
+      } catch (_err) {
         // Ignore cleanup errors on unmount
       }
       thumbPdfDocRef.current = null;
@@ -195,7 +195,7 @@ export function ThumbnailsView({
     if (hasSharedPdfDoc && thumbPdfDocRef.current) {
       try {
         void thumbPdfDocRef.current.cleanup?.();
-      } catch {
+      } catch (_err) {
         // Ignore cleanup errors when transitioning to shared PdfDocument
       }
       thumbPdfDocRef.current = null;

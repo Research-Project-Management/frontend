@@ -1,27 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef, useMemo, useDeferredValue } from 'react';
-import {
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  List,
-  Highlighter,
-  StickyNote,
-  Loader2,
-  Globe,
-  ExternalLink,
-  Search,
-  X,
-} from 'lucide-react';
+import { BookOpen, Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { cn } from '@/shared/lib/utils';
 import { useReaderDocumentBlobLoader } from '@/features/library/subsystems/reader/core/use-reader';
 import {
-  ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
+  sanitizeReaderHtml,
+  unpackEpubArchiveChapters,
+  highlightReaderHtml,
+  type EpubChapter,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 import type {
   ReaderNavigationTarget,
@@ -31,11 +21,9 @@ import type {
 } from '@/features/library/subsystems/reader/types/reader.types';
 import { AnnotationQuickEditCard } from '@/features/library/subsystems/reader/ui/viewer/AnnotationQuickEditCard';
 import {
-  sanitizeReaderHtml,
-  unpackEpubArchiveChapters,
-  highlightReaderHtml,
-  type EpubChapter,
-} from '@/features/library/subsystems/reader/core/reader.view-model';
+  EpubSearchAndTocOverlay,
+  EpubViewerTopBar,
+} from './EpubViewerControls';
 
 export type { EpubChapter };
 
@@ -272,6 +260,30 @@ export function EpubAndSnapshotViewer({
     (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
+      const anchorEl = target.closest('a') as HTMLAnchorElement | null;
+      if (anchorEl) {
+        const epubHref = anchorEl.getAttribute('data-epub-href');
+        const rawHref = anchorEl.getAttribute('href') || '';
+        if (epubHref) {
+          e.preventDefault();
+          const cleanTarget = epubHref.split('#')[0]?.replace(/^(\.\/|\.\.\/)+/, '') || '';
+          if (mode === 'epub' && cleanTarget) {
+            const targetIdx = chapters.findIndex(
+              (ch) => ch.href === cleanTarget || ch.href.endsWith(`/${cleanTarget}`),
+            );
+            if (targetIdx >= 0) {
+              setCurrentChapterIndex(targetIdx);
+              onPageChangeRef.current?.(targetIdx + 1, chapters.length);
+              onVisiblePageChangeRef.current?.(targetIdx + 1);
+            }
+          }
+          return;
+        }
+        if (rawHref && !rawHref.startsWith('#') && !/^(https?:|mailto:|tel:|\/\/)/i.test(rawHref)) {
+          e.preventDefault();
+          return;
+        }
+      }
       const markEl = target.closest('mark[data-annotation-id]') as HTMLElement | null;
       if (!markEl) {
         setActiveHighlightTooltip(null);
@@ -305,7 +317,7 @@ export function EpubAndSnapshotViewer({
         ann: matchedAnn,
       });
     },
-    [annotations],
+    [annotations, chapters, mode],
   );
 
   const handlePrevChapter = () => {
@@ -410,230 +422,43 @@ export function EpubAndSnapshotViewer({
         themeClasses,
       )}
     >
-      {/* Top Sub-bar for EPUB Chapters or Snapshot Controls */}
-      <div className="h-9 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between gap-2 shrink-0 select-none bg-background/80 backdrop-blur-xs overflow-x-auto no-scrollbar scrollbar-none">
-        <div className="flex items-center gap-2 min-w-0 shrink-0 sm:shrink">
-          {mode === 'epub' ? (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsTocOpen((v) => !v)}
-                className="h-7 px-2 text-11 gap-1.5 cursor-pointer"
-              >
-                <List className="size-3.5" />
-                <span>Chapters ({chapters.length})</span>
-              </Button>
-              {currentChapter && (
-                <span className="text-12 font-medium text-muted-foreground truncate">
-                  {currentChapter.title}
-                </span>
-              )}
-            </>
-          ) : (
-            <div className="flex items-center gap-2 text-12 text-muted-foreground truncate">
-              <Globe className="size-3.5 text-muted-foreground shrink-0" />
-              <span className="font-medium text-foreground truncate">
-                {title || 'Archived Web Snapshot'}
-              </span>
-              {sourceUrl && (
-                <a
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-11 text-primary hover:underline ml-2 shrink-0"
-                >
-                  Original Page <ExternalLink className="size-3" />
-                </a>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Selection Quick Action Bar (Highlight & Add to Note) */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {selectedText && (
-            <div className="flex items-center gap-1 bg-muted border border-border rounded-md px-2 py-0.5">
-              <div className="flex items-center gap-1 pr-1 border-r border-border/60">
-                {ANNOTATION_PALETTE_COLORS.map((c) => {
-                  const isCurrent = activeColor.toLowerCase() === c.hex.toLowerCase();
-                  return (
-                    <Tooltip key={c.id}>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label={`Highlight (${c.label})`}
-                          onClick={() => {
-                            onSelectColor?.(c.hex);
-                            onAnnotate?.(
-                              selectedText,
-                              mode === 'epub' ? currentChapterIndex + 1 : 1,
-                              c.hex,
-                            );
-                            setSelectedText('');
-                          }}
-                          className={cn(
-                            'size-3.5 rounded-full border border-border transition-transform hover:scale-110 cursor-pointer',
-                            isCurrent && 'ring-1 ring-primary ring-offset-1',
-                          )}
-                          style={{ backgroundColor: c.hex }}
-                        />
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={6} className="text-11">
-                        Highlight in {c.label}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-              </div>
-              {onAnnotate && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAnnotate(
-                      selectedText,
-                      mode === 'epub' ? currentChapterIndex + 1 : 1,
-                      activeColor,
-                    );
-                    setSelectedText('');
-                  }}
-                  className="h-6 px-2 rounded text-11 font-medium text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
-                >
-                  <Highlighter className="size-3 text-foreground" />
-                  <span>Save Highlight</span>
-                </button>
-              )}
-              {onAddToNote && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAddToNote(
-                      selectedText,
-                      mode === 'epub' ? currentChapterIndex + 1 : 1,
-                    );
-                    setSelectedText('');
-                  }}
-                  className="h-6 px-2 rounded text-11 font-medium text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
-                >
-                  <StickyNote className="size-3 text-foreground" />
-                  <span>Add to Note</span>
-                </button>
-              )}
-              {onAskAi && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAskAi(
-                      selectedText,
-                      mode === 'epub' ? currentChapterIndex + 1 : 1,
-                    );
-                    setSelectedText('');
-                  }}
-                  className="h-6 px-2 rounded text-11 font-medium whitespace-nowrap shrink-0 text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
-                >
-                  <img
-                    src="/Chat.svg"
-                    alt="AI Assistant"
-                    className="size-3 rounded-full object-cover shrink-0"
-                  />
-                  <span>Ask AI</span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {mode === 'epub' && chapters.length > 1 && (
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentChapterIndex <= 0}
-                onClick={handlePrevChapter}
-                className="h-7 px-2 text-11 cursor-pointer"
-              >
-                <ChevronLeft className="size-3.5" />
-                <span>Prev</span>
-              </Button>
-              <span className="text-11 font-mono px-1.5 text-muted-foreground">
-                {currentChapterIndex + 1} / {chapters.length}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentChapterIndex >= chapters.length - 1}
-                onClick={handleNextChapter}
-                className="h-7 px-2 text-11 cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="size-3.5" />
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
+      <EpubViewerTopBar
+        mode={mode}
+        chapters={chapters}
+        currentChapterIndex={currentChapterIndex}
+        title={title}
+        sourceUrl={sourceUrl}
+        selectedText={selectedText}
+        activeColor={activeColor}
+        onClearSelection={() => setSelectedText('')}
+        onToggleToc={() => setIsTocOpen((v) => !v)}
+        onPrevChapter={handlePrevChapter}
+        onNextChapter={handleNextChapter}
+        onSelectColor={onSelectColor}
+        onAnnotate={onAnnotate}
+        onAddToNote={onAddToNote}
+        onAskAi={onAskAi}
+      />
 
       {/* Main Content Area with Collapsible EPUB Table of Contents */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {isSearchOpen && (
-          <div className="absolute top-3 right-3 sm:right-5 z-30 flex items-center gap-1.5 max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-raised-200">
-            <Search className="size-3.5 text-muted-foreground shrink-0" />
-            <input
-              type="text"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Find in document..."
-              className="w-44 min-w-0 bg-transparent text-12 max-md:text-16 text-foreground placeholder:text-muted-foreground outline-none"
-            />
-            {onCloseSearch && (
-              <button
-                type="button"
-                onClick={onCloseSearch}
-                aria-label="Close search"
-                className="size-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
-        )}
-        {mode === 'epub' && isTocOpen && (
-          <>
-            <div
-              onClick={() => setIsTocOpen(false)}
-              className="absolute inset-0 z-10 bg-black/40 md:hidden"
-              aria-hidden="true"
-            />
-            <aside className="absolute inset-y-0 left-0 z-20 w-64 max-w-[calc(100vw-3rem)] border-r border-border bg-background shadow-raised-200 md:static md:z-10 md:shadow-none overflow-y-auto p-2 flex flex-col gap-0.5 shrink-0">
-              <div className="px-2 py-1 text-11 font-semibold text-muted-foreground uppercase tracking-wider">
-                Table of Contents
-              </div>
-              {chapters.map((ch, idx) => (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => {
-                    setCurrentChapterIndex(idx);
-                    onPageChange?.(idx + 1, chapters.length);
-                    onVisiblePageChange?.(idx + 1);
-                    setIsTocOpen(false);
-                  }}
-                  className={cn(
-                    'px-2.5 py-1.5 rounded-md text-left text-xs truncate cursor-pointer transition-colors',
-                    idx === currentChapterIndex
-                      ? 'bg-primary/15 text-primary font-medium'
-                      : 'hover:bg-muted text-foreground',
-                  )}
-                >
-                  {idx + 1}. {ch.title}
-                </button>
-              ))}
-            </aside>
-          </>
-        )}
+        <EpubSearchAndTocOverlay
+          mode={mode}
+          isSearchOpen={isSearchOpen}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          onCloseSearch={onCloseSearch}
+          isTocOpen={isTocOpen}
+          onCloseToc={() => setIsTocOpen(false)}
+          chapters={chapters}
+          currentChapterIndex={currentChapterIndex}
+          onSelectChapter={(idx) => {
+            setCurrentChapterIndex(idx);
+            onPageChange?.(idx + 1, chapters.length);
+            onVisiblePageChange?.(idx + 1);
+            setIsTocOpen(false);
+          }}
+        />
 
         {/* Reader Scroll Viewport */}
         <div
@@ -657,8 +482,8 @@ export function EpubAndSnapshotViewer({
           {mode === 'epub' ? (
             currentChapter ? (
               <article
-                style={{ fontSize: `${Math.round(zoom * 100)}%` }}
-                className="max-w-3xl mx-auto prose prose-sm md:prose-base dark:prose-invert leading-relaxed select-text"
+                style={{ fontSize: `${Math.round(zoom * 100)}%`, contain: 'layout paint' }}
+                className="max-w-3xl mx-auto prose prose-sm md:prose-base dark:prose-invert leading-relaxed select-text relative overflow-x-hidden"
                 dangerouslySetInnerHTML={{ __html: renderedChapterHtml }}
               />
             ) : (
@@ -669,8 +494,8 @@ export function EpubAndSnapshotViewer({
             )
           ) : snapshotHtml ? (
             <article
-              style={{ fontSize: `${Math.round(zoom * 100)}%` }}
-              className="max-w-4xl mx-auto prose prose-sm md:prose-base dark:prose-invert leading-relaxed select-text"
+              style={{ fontSize: `${Math.round(zoom * 100)}%`, contain: 'layout paint' }}
+              className="max-w-4xl mx-auto prose prose-sm md:prose-base dark:prose-invert leading-relaxed select-text relative overflow-x-hidden"
               dangerouslySetInnerHTML={{ __html: renderedSnapshotHtml }}
             />
           ) : (

@@ -356,11 +356,11 @@ export function getItemFileUrl(
       ? item.projectId
       : undefined;
 
+  const effectiveSpace = effectiveSpaceId || 'user';
+
   const normalizeUrl = (url?: string | null, fileId?: string | null): string => {
     if (fileId) {
-      return isProjectSpace(effectiveSpaceId)
-        ? `/api/v1/spaces/${encodeURIComponent(effectiveSpaceId)}/library/files/${encodeURIComponent(fileId)}/content`
-        : `/api/v1/library/files/${encodeURIComponent(fileId)}/content`;
+      return `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library/files/${encodeURIComponent(fileId)}/content`;
     }
     if (!url || typeof url !== 'string') return '';
     const trimmed = url.trim();
@@ -400,9 +400,7 @@ export function getItemFileUrl(
     (typeof metaObj?.fileId === 'string' ? metaObj.fileId : undefined) ||
     (typeof metaObj?.file_id === 'string' ? metaObj.file_id : undefined);
   if (resolvedDirectFileId) {
-    return isProjectSpace(effectiveSpaceId)
-      ? `/api/v1/spaces/${encodeURIComponent(effectiveSpaceId)}/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`
-      : `/api/v1/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`;
+    return `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library/files/${encodeURIComponent(resolvedDirectFileId)}/content`;
   }
 
   if (item.primaryFile) {

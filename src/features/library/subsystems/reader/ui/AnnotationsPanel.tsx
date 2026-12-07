@@ -2,34 +2,13 @@
 
 import React, { useState, useMemo, useCallback, useDeferredValue, useRef } from 'react';
 import {
-  X,
   Loader2,
   Highlighter,
   Search,
   RotateCcw,
-  Check,
-  FileText,
-  Download,
-  User,
-  ArrowUpDown,
-  Filter,
-  Trash2,
-  Palette,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/components/ui/tooltip';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/shared/components/ui/dropdown-menu';
-import { cn } from '@/shared/lib/utils';
 import type {
   ReaderDocument,
   ReaderAnnotation,
@@ -45,6 +24,10 @@ import {
   AnnotationsPanelCard,
   AnnotationsBottomSelectorDock,
 } from '@/features/library/subsystems/reader/ui/AnnotationsPanelParts';
+import {
+  AnnotationsPanelToolbar,
+  AnnotationsSelectionBar,
+} from './AnnotationsPanelToolbar';
 
 export { AnnotationsPanelCard, AnnotationsBottomSelectorDock };
 
@@ -180,21 +163,22 @@ export function AnnotationsPanel({
   const handleSaveEdit = useCallback(
     async (annotation: ReaderAnnotation, data: AnnotationFormData) => {
       if (!effectiveAttachmentId || !onUpdateAnnotation) return;
-      try {
-        await onUpdateAnnotation(annotation.id, annotation.version, {
-          comment: data.comment?.trim(),
-          quoteText: data.quoteText?.trim(),
-          color: data.color || annotation.color,
-          pageLabel:
-            data.pageLabel !== undefined
-              ? data.pageLabel.trim() || null
-              : annotation.pageLabel,
-          tags: data.tags,
-        });
-        setEditingId(null);
-      } catch {
-        /* Handled in hook */
-      }
+      const patch = {
+        comment: data.comment?.trim(),
+        quoteText: data.quoteText?.trim(),
+        color: data.color || annotation.color,
+        pageLabel:
+          data.pageLabel !== undefined
+            ? data.pageLabel.trim() || null
+            : annotation.pageLabel,
+        tags: data.tags,
+      };
+      const updatedOk = await Promise.resolve(
+        onUpdateAnnotation(annotation.id, annotation.version, patch),
+      )
+        .then(() => true)
+        .catch(() => false);
+      if (updatedOk) setEditingId(null);
     },
     [effectiveAttachmentId, onUpdateAnnotation],
   );
@@ -209,8 +193,8 @@ export function AnnotationsPanel({
         await onUpdateAnnotation(annotation.id, annotation.version, {
           type: nextType,
         });
-      } catch {
-        /* Handled in hook */
+      } catch (_err) {
+        // Error toast handled in mutation hook
       }
     },
     [effectiveAttachmentId, onUpdateAnnotation],
@@ -219,14 +203,16 @@ export function AnnotationsPanel({
   const handleDelete = useCallback(
     async (annotation: ReaderAnnotation) => {
       if (!effectiveAttachmentId) return;
-      try {
-        if (onDeleteAnnotation)
+      const runDelete = async (): Promise<boolean> => {
+        if (onDeleteAnnotation) {
           await onDeleteAnnotation(annotation.id, annotation.version);
-        else if (onBatchDelete) await onBatchDelete([annotation.id]);
-        setDeletingId(null);
-      } catch {
-        /* Handled in hook */
-      }
+        } else if (onBatchDelete) {
+          await onBatchDelete([annotation.id]);
+        }
+        return true;
+      };
+      const deletedOk = await runDelete().catch(() => false);
+      if (deletedOk) setDeletingId(null);
     },
     [effectiveAttachmentId, onDeleteAnnotation, onBatchDelete],
   );
@@ -371,281 +357,34 @@ export function AnnotationsPanel({
     >
       {/* ── TOP HEADER: Search Bar & Actions (only when standalone, omitted when inside ReaderSidebar) ── */}
       {!hideSearchBar && (annotations.length > 0 || Boolean(onImportExternal)) && (
-        <div className="border-b border-border p-2 bg-background space-y-1.5 shrink-0">
-          {!hideSearchBar && (
-            <div className="flex items-center gap-1">
-              <div className="relative flex-1 flex items-center min-w-0">
-                <Search
-                  className="absolute left-2.5 size-3.5 text-foreground pointer-events-none shrink-0"
-                  strokeWidth={1.5}
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search highlights..."
-                  className="h-7 w-full rounded-md border border-border bg-background pl-8 pr-7 text-11 text-foreground placeholder:text-muted-foreground outline-none focus:border-primary transition-colors font-sans"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-1.5 flex size-4 items-center justify-center text-foreground hover:bg-muted rounded cursor-pointer transition-colors"
-                    aria-label="Clear search"
-                  >
-                    <X className="size-3 text-foreground" strokeWidth={1.5} />
-                  </button>
-                )}
-              </div>
-
-              {onImportExternal && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={() => void onImportExternal()}
-                      disabled={isImporting}
-                      className="size-7 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50 disabled:pointer-events-none cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                      aria-label="Import embedded annotations"
-                    >
-                      {isImporting ? (
-                        <Loader2 className="size-3.5 animate-spin text-foreground shrink-0" strokeWidth={1.5} />
-                      ) : (
-                        <Download className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                      )}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" sideOffset={4} className="text-11">
-                    Import embedded annotations from PDF
-                  </TooltipContent>
-                </Tooltip>
-              )}
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (selectedIds.size > 0 && onBatchAddToNote) {
-                        onBatchAddToNote(Array.from(selectedIds));
-                      } else if (onExtractNotes) {
-                        void onExtractNotes(paper.id);
-                      }
-                    }}
-                    disabled={isExtracting || annotations.length === 0}
-                    className="size-7 flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted active:bg-muted/80 disabled:opacity-50 disabled:pointer-events-none cursor-pointer transition-colors shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                    aria-label={
-                      selectedIds.size > 0
-                        ? `Add ${selectedIds.size} selected highlights to Note`
-                        : 'Extract all highlights into a Literature Note'
-                    }
-                  >
-                    {isExtracting ? (
-                      <Loader2 className="size-3.5 animate-spin text-foreground shrink-0" strokeWidth={1.5} />
-                    ) : (
-                      <FileText className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    )}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={4} className="text-11">
-                  {selectedIds.size > 0
-                    ? `Add ${selectedIds.size} selected highlights to Note`
-                    : 'Add all highlights to Notes'}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          )}
-
-          {/* Sub-bar: Sort Menu & Count */}
-          <div className="flex items-center justify-between gap-1 text-10 text-muted-foreground px-0.5">
-            <span>
-              {filteredAnnotations.length} of {annotations.length} highlight
-              {annotations.length !== 1 ? 's' : ''}
-            </span>
-
-            <div className="flex items-center gap-1">
-              {availableAuthors.length > 1 && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className={cn(
-                        'h-5 px-1.5 flex items-center gap-1 rounded text-10 font-sans border border-border bg-background text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary',
-                        authorFilter !== 'all' && 'bg-muted font-medium',
-                      )}
-                    >
-                      <User className="size-2.5 text-foreground shrink-0" strokeWidth={1.5} />
-                      <span>{authorFilter === 'all' ? 'All' : 'Author'}</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-32 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
-                  >
-                    <DropdownMenuItem
-                      onClick={() => setAuthorFilter('all')}
-                      className="cursor-pointer text-11 flex items-center justify-between text-foreground"
-                    >
-                      <span>All Authors</span>
-                      {authorFilter === 'all' && (
-                        <Check className="size-3 text-primary shrink-0" strokeWidth={1.5} />
-                      )}
-                    </DropdownMenuItem>
-                    {availableAuthors.map((aid) => (
-                      <DropdownMenuItem
-                        key={aid}
-                        onClick={() => setAuthorFilter(aid)}
-                        className="cursor-pointer text-11 flex items-center justify-between font-mono text-foreground"
-                      >
-                        <span className="truncate max-w-[90px]">{aid.slice(0, 8)}</span>
-                        {authorFilter === aid && (
-                          <Check className="size-3 text-primary shrink-0" strokeWidth={1.5} />
-                        )}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-
-              <DropdownMenu>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className={cn(
-                          'size-5 flex items-center justify-center rounded text-10 font-sans text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary',
-                          typeFilter !== 'all' && 'bg-muted font-medium',
-                        )}
-                        aria-label="Filter by annotation type"
-                      >
-                        <Filter className="size-3 text-foreground shrink-0" strokeWidth={1.5} />
-                      </button>
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={6} className="text-11">
-                    Filter by type
-                  </TooltipContent>
-                </Tooltip>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-lg z-50 font-sans"
-                >
-                  {(
-                    [
-                      ['all', 'All Types'],
-                      ['highlight', 'Highlights'],
-                      ['underline', 'Underlines'],
-                      ['note', 'Sticky Notes'],
-                      ['rect', 'Area / Image'],
-                      ['ink', 'Freehand Ink'],
-                      ['text', 'Text Notes'],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <DropdownMenuItem
-                      key={val}
-                      onClick={() => setTypeFilter(val)}
-                      className="cursor-pointer text-11 flex items-center justify-between text-foreground"
-                    >
-                      <span>{label}</span>
-                      {typeFilter === val && (
-                        <Check className="size-3 text-primary shrink-0" strokeWidth={1.5} />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <DropdownMenu>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className="size-5 flex items-center justify-center text-10 font-sans text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                        aria-label="Sort annotations"
-                      >
-                        <ArrowUpDown className="size-3 text-foreground shrink-0" strokeWidth={1.5} />
-                      </button>
-                    </DropdownMenuTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={6} className="text-11">
-                    Sort annotations
-                  </TooltipContent>
-                </Tooltip>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-lg z-50 font-sans"
-                >
-                  {(
-                    [
-                      ['position', 'Document Order'],
-                      ['newest', 'Newest First'],
-                      ['oldest', 'Oldest First'],
-                      ['color', 'By Color'],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <DropdownMenuItem
-                      key={val}
-                      onClick={() => setSortBy(val)}
-                      className="cursor-pointer text-11 flex items-center justify-between text-foreground"
-                    >
-                      <span>{label}</span>
-                      {sortBy === val && (
-                        <Check className="size-3 text-primary shrink-0" strokeWidth={1.5} />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
+        <AnnotationsPanelToolbar
+          paperId={paper.id}
+          annotationsCount={annotations.length}
+          filteredCount={filteredAnnotations.length}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          availableAuthors={availableAuthors}
+          authorFilter={authorFilter}
+          onAuthorFilterChange={setAuthorFilter}
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
+          selectedIds={selectedIds}
+          isImporting={isImporting}
+          isExtracting={isExtracting}
+          onImportExternal={onImportExternal}
+          onBatchAddToNote={onBatchAddToNote}
+          onExtractNotes={onExtractNotes}
+        />
       )}
 
-      {/* Selection Status Bar (only shown when 2+ annotations are selected) */}
-      {selectedIds.size > 1 && (
-        <div className="flex items-center justify-between px-2.5 py-1.5 bg-muted/60 border-b border-border text-11 text-foreground shrink-0 gap-2">
-          <div className="flex items-center gap-1.5 font-medium shrink-0">
-            <span className="flex size-4 items-center justify-center rounded bg-primary text-10 font-semibold tabular-nums text-primary-foreground">
-              {selectedIds.size}
-            </span>
-            <span>selected</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap justify-end">
-            {onBatchAddToNote && (
-              <button
-                type="button"
-                onClick={() => onBatchAddToNote(Array.from(selectedIds))}
-                className="h-6 px-1.5 rounded text-10 font-medium text-foreground hover:bg-background border border-border transition-colors flex items-center gap-1 cursor-pointer"
-              >
-                <FileText className="size-3 shrink-0" strokeWidth={1.5} />
-                <span>Add to Note</span>
-              </button>
-            )}
-
-            {onBatchDelete && (
-              <button
-                type="button"
-                onClick={() => void onBatchDelete(Array.from(selectedIds))}
-                className="h-6 px-1.5 rounded text-10 font-medium text-destructive hover:bg-destructive/10 border border-destructive/20 transition-colors flex items-center gap-1 cursor-pointer"
-              >
-                <Trash2 className="size-3 shrink-0 text-destructive" strokeWidth={1.5} />
-                <span>Delete</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onSelectIds?.(new Set())}
-              className="text-10 text-muted-foreground hover:text-foreground hover:underline cursor-pointer ml-0.5"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
-      )}
+      <AnnotationsSelectionBar
+        selectedIds={selectedIds}
+        onBatchAddToNote={onBatchAddToNote}
+        onBatchDelete={onBatchDelete}
+        onClearSelection={() => onSelectIds?.(new Set())}
+      />
 
       {/* ── MAIN CONTENT LIST (#annotations) ── */}
       <div

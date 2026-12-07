@@ -576,13 +576,9 @@ export const ItemTable = React.memo(function ItemTable({
               </tr>
             )}
 
-            {/* Infinite scroll loading indicator row */}
             {isLoadingMore && (
               <tr className="border-t border-border/50">
-                <td
-                  colSpan={activeColumnCount}
-                  className="py-2.5 text-center text-12 text-muted-foreground"
-                >
+                <td colSpan={activeColumnCount} className="py-2.5 text-center text-12 text-muted-foreground">
                   <span className="inline-flex items-center gap-2">
                     <span className="size-3.5 rounded-full border-2 border-muted-foreground/30 border-t-foreground animate-spin" />
                     Loading more references…

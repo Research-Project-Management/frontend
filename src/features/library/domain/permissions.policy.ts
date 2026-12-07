@@ -322,7 +322,7 @@ export function getScopeTarget(scope: LibrarySpace): {
   return {
     isProject: false,
     projectId: undefined,
-    itemsApiUrl: `/api/v1/library/items`,
+    itemsApiUrl: `/api/v1/spaces/user/library/items`,
   };
 }
 

@@ -43,6 +43,10 @@ function hasDuplicateItemTitle(raw: unknown): boolean {
   );
 }
 
+function toItemRecord(val: object): Record<string, unknown> {
+  return { ...val } as Record<string, unknown>;
+}
+
 function normalizeDuplicateClusterItem(
   rawItem: Record<string, unknown> | string,
   hydratedMap: ReadonlyMap<string, Item>,
@@ -51,7 +55,7 @@ function normalizeDuplicateClusterItem(
   const hydrated = id ? hydratedMap.get(id) : undefined;
   const sourceObj: Record<string, unknown> = {
     ...(typeof rawItem === 'object' && rawItem !== null ? rawItem : { id }),
-    ...(hydrated ? (hydrated as unknown as Record<string, unknown>) : {}),
+    ...(hydrated ? toItemRecord(hydrated) : {}),
   };
 
   const rawTags = Array.isArray(sourceObj.tags)
@@ -87,23 +91,16 @@ async function batchHydrateMissingDuplicateItems(
   const unresolvedIds = Array.from(missingIds).filter((id) => !hydratedMap.has(id));
   if (unresolvedIds.length === 0) return hydratedMap;
 
-  try {
+  const loadRawBatchItems = async (): Promise<Item[]> => {
     if (fetchItemsByIds) {
-      const items = await fetchItemsByIds(unresolvedIds);
-      for (const item of items || []) {
-        if (item?.id && missingIds.has(item.id)) {
-          hydratedMap.set(item.id, item);
-        }
-      }
-      return hydratedMap;
+      return (await fetchItemsByIds(unresolvedIds)) || [];
     }
-
     const res = await libraryClient.get<
       Item[] | { items?: Item[]; data?: Item[] | { items?: Item[] } }
     >(resolveLibraryUrl('catalog', '/items', spaceId), {
       params: {
         ids: unresolvedIds.join(','),
-        limit: Math.max(250, unresolvedIds.length * 2),
+        limit: Math.min(1000, Math.max(250, unresolvedIds.length * 2)),
       },
     });
     const rawItems = Array.isArray(res)
@@ -115,14 +112,21 @@ async function batchHydrateMissingDuplicateItems(
           : Array.isArray((res?.data as { items?: Item[] } | undefined)?.items)
             ? (res!.data as { items: Item[] }).items
             : [];
-    for (const raw of rawItems) {
-      const item = mapBackendItem(raw as unknown as Record<string, unknown>);
-      if (item?.id && missingIds.has(item.id)) {
-        hydratedMap.set(item.id, item);
-      }
+    return rawItems.map((raw) => mapBackendItem(toItemRecord(raw)));
+  };
+
+  let fetchedItems: Item[] = [];
+  try {
+    fetchedItems = await loadRawBatchItems();
+  } catch (_err) {
+    // Fallback: keep existing data if batch hydration fails
+    return hydratedMap;
+  }
+
+  for (const item of fetchedItems) {
+    if (item?.id && missingIds.has(item.id)) {
+      hydratedMap.set(item.id, item);
     }
-  } catch {
-    // fallback: keep existing data if batch list fails
   }
 
   return hydratedMap;

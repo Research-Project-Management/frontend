@@ -2,32 +2,8 @@
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import {
-  Search,
-  X,
-  Loader2,
-  Download,
-  FileText,
-  Filter,
-  ArrowUpDown,
-  MoreHorizontal,
-  Check,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/shared/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/lib/utils";
 import { PlaneEmptyState } from "@/shared/components/ui/PlaneEmptyState";
-import { Input } from "@/shared/components/ui/input";
 import type {
   DocumentFulltext,
   ReaderDocument,
@@ -51,6 +27,7 @@ import {
   type OutlineNodeItemProps,
   type OutlineTreeViewProps,
 } from "@/features/library/subsystems/reader/ui/ReaderOutlinePanel";
+import { ReaderSidebarHeader } from "./ReaderSidebarHeader";
 import { usePanelResize } from "@/shared/hooks/use-panel-resize";
 import {
   MEDIA_QUERY_TABLET,
@@ -67,94 +44,6 @@ export {
   type OutlineNodeItemProps,
   type OutlineTreeViewProps,
 };
-
-const HeaderIconButton = ({
-  onClick,
-  disabled,
-  label,
-  children,
-}: {
-  onClick: () => void;
-  disabled?: boolean;
-  label: string;
-  children: React.ReactNode;
-}) => (
-  <Tooltip>
-    <TooltipTrigger asChild>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className="size-7 flex items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-50 cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
-        aria-label={label}
-      >
-        {children}
-      </button>
-    </TooltipTrigger>
-    <TooltipContent side="bottom" align="end" sideOffset={6} className="text-11">
-      {label}
-    </TooltipContent>
-  </Tooltip>
-);
-
-const HeaderSearchBar = ({
-  inputRef,
-  value,
-  onChange,
-  onClear,
-  onCollapseIfEmpty,
-  placeholder,
-  clearLabel,
-}: {
-  inputRef: React.RefObject<HTMLInputElement | null>;
-  value: string;
-  onChange: (val: string) => void;
-  onClear: () => void;
-  onCollapseIfEmpty: () => void;
-  placeholder: string;
-  clearLabel: string;
-}) => (
-  <div className="relative flex items-center w-full h-7 rounded-md border border-border bg-background overflow-hidden">
-    <Search
-      className="size-3.5 absolute left-2 text-foreground pointer-events-none shrink-0"
-      strokeWidth={1.5}
-    />
-    <Input
-      ref={inputRef}
-      type="text"
-      autoFocus
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClear();
-      }}
-      onBlur={() => {
-        if (!value) onCollapseIfEmpty();
-      }}
-      placeholder={placeholder}
-      className="h-full pl-7 pr-6 text-11 border-none bg-transparent shadow-none focus-visible:ring-0 font-sans"
-    />
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          onClick={onClear}
-          className="size-5 absolute right-1 flex items-center justify-center text-foreground hover:bg-muted rounded-sm cursor-pointer"
-          aria-label={clearLabel}
-        >
-          <X className="size-3 text-foreground" strokeWidth={1.5} />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={4} className="text-11">
-        {clearLabel}
-      </TooltipContent>
-    </Tooltip>
-  </div>
-);
 
 interface ReaderSidebarProps {
   isOpen: boolean;
@@ -384,262 +273,41 @@ export function ReaderSidebar({
           isDragging && "select-none transition-none",
         )}
       >
-        {/* Header with Title & Right-Aligned Actions */}
-        <div
-          className={cn(
-            "h-10 shrink-0 border-b border-border flex items-center select-none",
-            isOutlineSearchOpen || isAnnotationsSearchOpen
-              ? "px-2"
-              : "justify-between px-3",
-          )}
-        >
-          {isOutlineSearchOpen ? (
-            <HeaderSearchBar
-              inputRef={outlineSearchInputRef}
-              value={outlineFilter}
-              onChange={setOutlineFilter}
-              onClear={() => {
-                setOutlineFilter("");
-                setIsOutlineSearchExpanded(false);
-              }}
-              onCollapseIfEmpty={() => setIsOutlineSearchExpanded(false)}
-              placeholder="Filter headings in outline..."
-              clearLabel="Clear filter"
-            />
-          ) : isAnnotationsSearchOpen ? (
-            <HeaderSearchBar
-              inputRef={annotationsSearchInputRef}
-              value={annotationsSearchQuery}
-              onChange={setAnnotationsSearchQuery}
-              onClear={() => {
-                setAnnotationsSearchQuery("");
-                setIsAnnotationsSearchExpanded(false);
-              }}
-              onCollapseIfEmpty={() => setIsAnnotationsSearchExpanded(false)}
-              placeholder="Search highlights..."
-              clearLabel="Clear search"
-            />
-          ) : (
-            <>
-              <h2 className="text-12 font-semibold text-foreground truncate">
-                {panelTitle}
-              </h2>
-
-              <div className="flex items-center gap-0.5 shrink-0">
-                {activeTab === "outline" && (
-                  <HeaderIconButton
-                    onClick={() => {
-                      setIsOutlineSearchExpanded(true);
-                      setTimeout(
-                        () => outlineSearchInputRef.current?.focus(),
-                        50,
-                      );
-                    }}
-                    disabled={!hasAnyOutline}
-                    label="Filter headings in outline"
-                  >
-                    <Search
-                      className="size-3.5 shrink-0 text-foreground"
-                      strokeWidth={1.5}
-                    />
-                  </HeaderIconButton>
-                )}
-
-                {activeTab === "annotations" && (
-                  <>
-                    <HeaderIconButton
-                      onClick={() => {
-                        setIsAnnotationsSearchExpanded(true);
-                        setTimeout(
-                          () => annotationsSearchInputRef.current?.focus(),
-                          50,
-                        );
-                      }}
-                      disabled={(annotations?.length ?? 0) === 0}
-                      label="Search highlights"
-                    >
-                      <Search
-                        className="size-3.5 shrink-0 text-foreground"
-                        strokeWidth={1.5}
-                      />
-                    </HeaderIconButton>
-
-                    {/* Filter by Type */}
-                    <DropdownMenu>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              type="button"
-                              className={cn(
-                                "size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary",
-                                annotationsTypeFilter !== "all" &&
-                                  "bg-muted font-medium text-primary",
-                              )}
-                              aria-label="Filter by type"
-                            >
-                              <Filter className="size-3.5 shrink-0" strokeWidth={1.5} />
-                            </button>
-                          </DropdownMenuTrigger>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={6} className="text-11">
-                          Filter by type
-                        </TooltipContent>
-                      </Tooltip>
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
-                      >
-                        {(
-                          [
-                            ["all", "All Types"],
-                            ["highlight", "Highlights"],
-                            ["underline", "Underlines"],
-                            ["note", "Sticky Notes"],
-                            ["rect", "Area / Image"],
-                            ["ink", "Freehand Ink"],
-                            ["text", "Text Notes"],
-                          ] as const
-                        ).map(([val, label]) => (
-                          <DropdownMenuItem
-                            key={val}
-                            onClick={() => setAnnotationsTypeFilter(val)}
-                            className="cursor-pointer text-11 flex items-center justify-between text-foreground"
-                          >
-                            <span>{label}</span>
-                            {annotationsTypeFilter === val && (
-                              <Check
-                                className="size-3 text-primary shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            )}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-
-                    {/* Sort Order */}
-                    <DropdownMenu>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              type="button"
-                              className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                              aria-label="Sort annotations"
-                            >
-                              <ArrowUpDown className="size-3.5 shrink-0" strokeWidth={1.5} />
-                            </button>
-                          </DropdownMenuTrigger>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={6} className="text-11">
-                          Sort annotations
-                        </TooltipContent>
-                      </Tooltip>
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-36 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
-                      >
-                        {(
-                          [
-                            ["position", "Document Order"],
-                            ["newest", "Newest First"],
-                            ["oldest", "Oldest First"],
-                            ["color", "By Color"],
-                          ] as const
-                        ).map(([val, label]) => (
-                          <DropdownMenuItem
-                            key={val}
-                            onClick={() => setAnnotationsSortBy(val)}
-                            className="cursor-pointer text-11 flex items-center justify-between text-foreground"
-                          >
-                            <span>{label}</span>
-                            {annotationsSortBy === val && (
-                              <Check
-                                className="size-3 text-primary shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            )}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-
-                    {/* More Options Dropdown (Zotero-style overflow menu for batch utilities) */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          className="size-7 rounded-md flex items-center justify-center text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                          aria-label="More options"
-                        >
-                          <MoreHorizontal
-                            className="size-3.5 shrink-0"
-                            strokeWidth={1.5}
-                          />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-48 text-xs p-1 bg-popover border border-border shadow-raised-200 rounded-md z-50 font-sans"
-                      >
-                        {paper && onExtractNotes && (
-                          <DropdownMenuItem
-                            onClick={() => void onExtractNotes(paper.id)}
-                            disabled={
-                              isExtractingNotes ||
-                              (annotations?.length ?? 0) === 0
-                            }
-                            className="cursor-pointer text-11 flex items-center gap-2 text-foreground"
-                          >
-                            {isExtractingNotes ? (
-                              <Loader2
-                                className="size-3.5 animate-spin text-foreground shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            ) : (
-                              <FileText
-                                className="size-3.5 shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            )}
-                            <span>Add All to Note</span>
-                          </DropdownMenuItem>
-                        )}
-                        {onImportExternalAnnotations && (
-                          <DropdownMenuItem
-                            onClick={() => void onImportExternalAnnotations()}
-                            disabled={isImportingAnnotations}
-                            className="cursor-pointer text-11 flex items-center gap-2 text-foreground"
-                          >
-                            {isImportingAnnotations ? (
-                              <Loader2
-                                className="size-3.5 animate-spin text-foreground shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            ) : (
-                              <Download
-                                className="size-3.5 shrink-0"
-                                strokeWidth={1.5}
-                              />
-                            )}
-                            <span>Import from PDF</span>
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </>
-                )}
-
-                {isTablet && (
-                  <HeaderIconButton onClick={onClose} label="Close sidebar">
-                    <X className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-                  </HeaderIconButton>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+        <ReaderSidebarHeader
+          activeTab={activeTab}
+          panelTitle={panelTitle}
+          isTablet={isTablet}
+          onClose={onClose}
+          hasAnyOutline={hasAnyOutline}
+          isOutlineSearchOpen={isOutlineSearchOpen}
+          outlineFilter={outlineFilter}
+          onOutlineFilterChange={setOutlineFilter}
+          onExpandOutlineSearch={() => {
+            setIsOutlineSearchExpanded(true);
+            setTimeout(() => outlineSearchInputRef.current?.focus(), 50);
+          }}
+          onCollapseOutlineSearch={() => setIsOutlineSearchExpanded(false)}
+          outlineSearchInputRef={outlineSearchInputRef}
+          isAnnotationsSearchOpen={isAnnotationsSearchOpen}
+          annotationsSearchQuery={annotationsSearchQuery}
+          onAnnotationsSearchQueryChange={setAnnotationsSearchQuery}
+          onExpandAnnotationsSearch={() => {
+            setIsAnnotationsSearchExpanded(true);
+            setTimeout(() => annotationsSearchInputRef.current?.focus(), 50);
+          }}
+          onCollapseAnnotationsSearch={() => setIsAnnotationsSearchExpanded(false)}
+          annotationsSearchInputRef={annotationsSearchInputRef}
+          annotationsCount={annotations?.length ?? 0}
+          annotationsTypeFilter={annotationsTypeFilter}
+          onAnnotationsTypeFilterChange={setAnnotationsTypeFilter}
+          annotationsSortBy={annotationsSortBy}
+          onAnnotationsSortByChange={setAnnotationsSortBy}
+          paperId={paper?.id}
+          isExtractingNotes={isExtractingNotes}
+          isImportingAnnotations={isImportingAnnotations}
+          onExtractNotes={onExtractNotes}
+          onImportExternalAnnotations={onImportExternalAnnotations}
+        />
 
         {/* Content Body */}
         <div

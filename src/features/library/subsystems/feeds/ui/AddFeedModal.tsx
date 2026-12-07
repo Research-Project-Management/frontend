@@ -23,6 +23,7 @@ interface AddFeedModalProps {
   onOpenChange: (open: boolean) => void;
   onSubmit?: (data: AddFeedFormValues) => Promise<unknown> | void;
   isPending?: boolean;
+  spaceId?: string;
 }
 
 export function AddFeedModal({
@@ -30,9 +31,10 @@ export function AddFeedModal({
   onOpenChange,
   onSubmit,
   isPending: externalPending,
+  spaceId,
 }: AddFeedModalProps) {
   const router = useRouter();
-  const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation();
+  const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation(spaceId);
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
 
   const [internalSubmitting, setInternalSubmitting] = useState(false);
@@ -339,10 +341,11 @@ interface EditFeedModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   feed: SavedFeedSubscription | null;
+  spaceId?: string;
 }
 
-export function EditFeedModal({ open, onOpenChange, feed }: EditFeedModalProps) {
-  const { mutateAsync: updateFeedSubscription } = useUpdateFeedSubscriptionMutation();
+export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedModalProps) {
+  const { mutateAsync: updateFeedSubscription } = useUpdateFeedSubscriptionMutation(spaceId);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<EditFeedFormValues>({

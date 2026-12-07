@@ -1,6 +1,6 @@
 /**
  * Static Bootstrap Constants, Field Labels & Mappings for Zotero Schema v42 Item Types
- * Sourced dynamically from Backend Single Source of Truth (/api/v1/library/item-types/schema).
+ * Sourced dynamically from Backend Single Source of Truth (/api/v1/spaces/:spaceId/library/types).
  * Provides 0ms instant bootstrap with persistent client-side cache and runtime reactivity.
  */
 

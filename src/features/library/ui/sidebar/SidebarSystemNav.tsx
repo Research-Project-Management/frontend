@@ -436,6 +436,7 @@ export function SidebarSystemNav({
           (item) => item.id !== 'my-publications' || isUserScope
         ).map((item) => {
           const isActive = item.isActive(pathname, currentFilter, isUserScope, basePath);
+          const badgeValue = item.getBadge?.(effectiveStats);
 
           return (
             <SidebarNavItem
@@ -445,6 +446,13 @@ export function SidebarSystemNav({
               label={item.label}
               isActive={isActive}
               navId={navId}
+              badge={
+                badgeValue ? (
+                  <span className="relative z-10 text-12 tabular-nums text-muted-foreground shrink-0">
+                    {badgeValue}
+                  </span>
+                ) : undefined
+              }
               contextMenu={item.id === 'trash' ? trashContextMenu : undefined}
               onClick={onSelectUserScope}
               onDropItems={

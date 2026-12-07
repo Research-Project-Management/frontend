@@ -138,34 +138,33 @@ export function stripTrailingUuid(text: string): string {
   return text.replace(UUID_PAREN_REGEX, '').replace(/\s{2,}/g, ' ').trim();
 }
 
+function parseAffectedItems(rawItems: unknown): AffectedItem[] {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return [];
+  return rawItems
+    .map((entry): AffectedItem | null => {
+      const rec = asRecord(entry);
+      if (!rec) return null;
+      const id = typeof rec.id === 'string' ? rec.id.trim() : '';
+      const title = typeof rec.title === 'string' ? rec.title.trim() : '';
+      if (!id && !title) return null;
+      return { id, title };
+    })
+    .filter((item): item is AffectedItem => item !== null);
+}
+
+function parseAffectedIds(rawIds: unknown): AffectedItem[] {
+  if (!Array.isArray(rawIds)) return [];
+  return rawIds
+    .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    .map((id) => ({ id: id.trim(), title: '' }));
+}
+
 export function extractTrashItems(
   args?: Record<string, unknown>,
 ): AffectedItem[] {
-  const rawItems = args?.items;
-  if (Array.isArray(rawItems) && rawItems.length > 0) {
-    const parsed = rawItems
-      .map((entry): AffectedItem | null => {
-        const rec = asRecord(entry);
-        if (!rec) return null;
-        const id = typeof rec.id === 'string' ? rec.id.trim() : '';
-        const title = typeof rec.title === 'string' ? rec.title.trim() : '';
-        if (!id && !title) return null;
-        return { id, title };
-      })
-      .filter((item): item is AffectedItem => item !== null);
-    if (parsed.length > 0) return parsed;
-  }
-
-  const rawIds = args?.item_ids;
-  if (Array.isArray(rawIds)) {
-    return rawIds
-      .filter(
-        (id): id is string => typeof id === 'string' && id.trim().length > 0,
-      )
-      .map((id) => ({ id: id.trim(), title: '' }));
-  }
-
-  return [];
+  const parsed = parseAffectedItems(args?.items);
+  if (parsed.length > 0) return parsed;
+  return parseAffectedIds(args?.item_ids);
 }
 
 export function extractMergeData(args?: Record<string, unknown>): {
@@ -179,26 +178,11 @@ export function extractMergeData(args?: Record<string, unknown>): {
   const primaryTitle =
     typeof args?.primary_title === 'string' ? args.primary_title.trim() : '';
 
-  const rawDuplicates = args?.duplicates;
-  let duplicates: AffectedItem[] = [];
-  if (Array.isArray(rawDuplicates) && rawDuplicates.length > 0) {
-    duplicates = rawDuplicates
-      .map((entry): AffectedItem | null => {
-        const rec = asRecord(entry);
-        if (!rec) return null;
-        const id = typeof rec.id === 'string' ? rec.id.trim() : '';
-        const title = typeof rec.title === 'string' ? rec.title.trim() : '';
-        if (!id && !title) return null;
-        return { id, title };
-      })
-      .filter((item): item is AffectedItem => item !== null);
-  } else if (Array.isArray(args?.duplicate_item_ids)) {
-    duplicates = args.duplicate_item_ids
-      .filter(
-        (id): id is string => typeof id === 'string' && id.trim().length > 0,
-      )
-      .map((id) => ({ id: id.trim(), title: '' }));
-  }
+  const parsedDuplicates = parseAffectedItems(args?.duplicates);
+  const duplicates =
+    parsedDuplicates.length > 0
+      ? parsedDuplicates
+      : parseAffectedIds(args?.duplicate_item_ids);
 
   return {
     primary: { id: primaryId, title: primaryTitle },

@@ -605,17 +605,8 @@ export default function AiTab() {
               showDisclaimer
               initialValue={promptToFill}
               draftRevision={draftRevision}
-              sources={turnCtx.sources}
-              uploadingFiles={turnCtx.uploadingFiles}
-              isUploading={turnCtx.isUploading}
-              onUploadFiles={turnCtx.uploadFiles}
-              onRemoveSource={turnCtx.removeSource}
-              onToggleSource={turnCtx.toggleSource}
+              {...turnCtx.composerContextProps}
               onOpenPicker={setPickerTab}
-              webSearchEnabled={turnCtx.webSearchEnabled}
-              webSearchSites={turnCtx.webSearchSites}
-              onWebSearchChange={turnCtx.setWebSearchEnabled}
-              onWebSearchSitesChange={turnCtx.setWebSearchSites}
               quotedPassage={
                 selectionContext
                   ? {

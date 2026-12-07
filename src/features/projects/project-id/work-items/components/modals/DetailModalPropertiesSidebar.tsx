@@ -22,6 +22,7 @@ import { MemberPicker } from '@/features/projects/project-id/work-items/componen
 import { SingleDatePicker } from '@/features/projects/project-id/work-items/components/pickers/DatePicker';
 import { ParentPicker } from '@/features/projects/project-id/work-items/components/pickers/ParentPicker';
 import { LabelChip, LabelPicker } from '@/features/projects/project-id/work-items/components/pickers/LabelPicker';
+import { WorkItemExperimentsBlock } from './WorkItemExperimentsBlock';
 
 export interface DetailModalPropertiesSidebarProps {
   workItemId?: string | null;
@@ -373,6 +374,10 @@ export function DetailModalPropertiesSidebar({
           </div>
         </div>
       </div>
+
+      {workItemId && (
+        <WorkItemExperimentsBlock workItemId={workItemId} isReadOnly={isReadOnly} />
+      )}
 
       {/* Concise Audit Metadata Footer */}
       {workItemId && (

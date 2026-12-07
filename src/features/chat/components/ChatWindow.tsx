@@ -439,6 +439,7 @@ export function ChatWindow({
       {/* Input */}
       <ChatInput
         conversationId={conversationId}
+        projectId={conversation?.projectId}
         onSendMessage={handleSendMessage}
         onTyping={emitTyping}
         isSending={sendMessageMutation.isPending}

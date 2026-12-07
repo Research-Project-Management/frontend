@@ -214,6 +214,10 @@ const CITATION_STYLE_ALIAS_MAP: Readonly<Record<string, string>> = {
   apa: 'apa-7th',
   'apa-7': 'apa-7th',
   'apa-7th': 'apa-7th',
+  acm: 'association-for-computing-machinery',
+  springer_lncs: 'springer-lecture-notes-in-computer-science',
+  'springer-lncs': 'springer-lecture-notes-in-computer-science',
+  lncs: 'springer-lecture-notes-in-computer-science',
   mla: 'mla-9th',
   'mla-9': 'mla-9th',
   'mla-9th': 'mla-9th',
@@ -236,9 +240,11 @@ const CITATION_STYLE_ALIAS_MAP: Readonly<Record<string, string>> = {
   ris: 'ris',
 };
 
-const STYLE_SHORT_LABEL_MAP: Readonly<Record<string, string>> = Object.fromEntries(
-  CORE_CITATION_STYLES.map((s) => [s.id, s.shortLabel]),
-);
+const STYLE_SHORT_LABEL_MAP: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(CORE_CITATION_STYLES.map((s) => [s.id, s.shortLabel])),
+  'association-for-computing-machinery': 'ACM',
+  'springer-lecture-notes-in-computer-science': 'LNCS',
+};
 
 const STYLE_FULL_LABEL_MAP: Readonly<Record<string, string>> = {
   ...Object.fromEntries(CORE_CITATION_STYLES.map((s) => [s.id, s.label])),

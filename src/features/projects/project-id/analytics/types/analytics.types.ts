@@ -37,6 +37,8 @@ export interface ResearchAssetsMetrics {
   openReviewComments: number;
   libraryItemsCount: number;
   annotationsCount: number;
+  experimentRunsCount?: number;
+  verifiedCapsulesCount?: number;
 }
 
 export interface AttentionWorkItem {
@@ -102,6 +104,7 @@ export interface MemberWorkloadItem {
   overdue: number;
   pagesCount: number;
   libraryNotesCount: number;
+  experimentRunsCount?: number;
 }
 
 export interface StateGroupCountItem {

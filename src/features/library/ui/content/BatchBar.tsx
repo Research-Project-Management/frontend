@@ -19,6 +19,8 @@ import {
 } from '@/features/library/core/coordinator/citation.coordinator';
 import { useBatchRenameAttachmentsMutation } from '@/features/library/core/coordinator/item-action.coordinator';
 import { formatCitationStyleLabel } from '@/features/library/core/view-models/library.view-model';
+import { normalizeCitationStyleId } from '@/features/library/domain/citations';
+import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { BatchMoveCollectionPopover, BatchCitationExportPopovers, BatchSmartViewActions, BatchLifecycleActions } from '@/features/library/ui/content/BatchBarPopovers';
 
 interface BatchBarProps {
@@ -131,6 +133,11 @@ export function BatchBar({
     Boolean(onBatchMove || onBatchAssign) &&
     targetableCollections.length > 0;
 
+  const { onboarding } = useOnboardingPreferences();
+  const preferredCslStyle: CslStyle = onboarding?.citationStyle
+    ? normalizeCitationStyleId(onboarding.citationStyle)
+    : 'apa-7th';
+
   const { data: serverStyles = [] } = useCitationStyles(effectiveSpaceId, {
     enabled: !effectiveIsTrash && selectedCount > 0,
   });
@@ -142,8 +149,13 @@ export function BatchBar({
         .map((s) => ({
           id: s.id,
           label: formatCitationStyleLabel(s),
-        })),
-    [serverStyles],
+        }))
+        .sort((a, b) => {
+          if (a.id === preferredCslStyle && b.id !== preferredCslStyle) return -1;
+          if (b.id === preferredCslStyle && a.id !== preferredCslStyle) return 1;
+          return 0;
+        }),
+    [serverStyles, preferredCslStyle],
   );
 
   const renameMutation = useBatchRenameAttachmentsMutation(effectiveSpaceId);
@@ -159,7 +171,7 @@ export function BatchBar({
     }
   };
 
-  const handleCopyMultiCite = (style: CslStyle = "apa") =>
+  const handleCopyMultiCite = (style: CslStyle = preferredCslStyle) =>
     executeCopyMultiCite(
       resolvedItems,
       effectiveSpaceId,

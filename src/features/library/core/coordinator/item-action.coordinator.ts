@@ -28,6 +28,8 @@ import {
 } from '@/features/library/core/manager/command.manager';
 import { resolveCachedItemFromScope } from '@/features/library/sdk/queries/cache-patcher.queries';
 import { useCitationStyles } from '@/features/library/sdk/queries/citations.queries';
+import { normalizeCitationStyleId } from '@/features/library/domain/citations';
+import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { useBatchRenameAttachmentsMutation } from '@/features/library/sdk/queries/attachments.queries';
 import { useAssignCollectionItemsMutation } from '@/features/library/sdk/queries/collections.queries';
 import {
@@ -117,22 +119,31 @@ export function useItemActionHandlers(
   const setMyPublicationMutation = useSetMyPublicationMutation(effectiveSpaceId);
   const { flagItem, unflagItem } = useRetraction(effectiveSpaceId, { includeItems: false });
   const { data: serverStyles = [] } = useCitationStyles(effectiveSpaceId, { enabled: isMenuOpen });
+  const { onboarding } = useOnboardingPreferences();
+  const preferredCslStyle: CslStyle = onboarding?.citationStyle
+    ? normalizeCitationStyleId(onboarding.citationStyle)
+    : 'apa-7th';
 
   const availableStyles = useMemo<CitationStyleOption[]>(() => {
     const filteredServerStyles = serverStyles.filter(
       (s) => s.id !== 'bibtex' && s.id !== 'ris' && s.id !== 'auto' && s.id !== 'auto-numeric',
     );
-    if (filteredServerStyles.length > 0) {
-      return filteredServerStyles.map((s) => ({
-        id: s.id,
-        label: s.shortTitle || s.name || getCleanStyleLabel(s.id),
-      }));
-    }
-    return DEFAULT_CITATION_STYLES.map((s) => ({
-      id: s.id,
-      label: getCleanStyleLabel(s.id, s.label),
-    }));
-  }, [serverStyles]);
+    const baseList =
+      filteredServerStyles.length > 0
+        ? filteredServerStyles.map((s) => ({
+            id: s.id,
+            label: s.shortTitle || s.name || getCleanStyleLabel(s.id),
+          }))
+        : DEFAULT_CITATION_STYLES.map((s) => ({
+            id: s.id,
+            label: getCleanStyleLabel(s.id, s.label),
+          }));
+    return [...baseList].sort((a, b) => {
+      if (a.id === preferredCslStyle && b.id !== preferredCslStyle) return -1;
+      if (b.id === preferredCslStyle && a.id !== preferredCslStyle) return 1;
+      return 0;
+    });
+  }, [serverStyles, preferredCslStyle]);
 
   const isStarred =
     item.isStarred ||
@@ -159,7 +170,7 @@ export function useItemActionHandlers(
   }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
 
   const handleCopyBibliography = useCallback(
-    async (style: CslStyle = 'apa-7th') => {
+    async (style: CslStyle = preferredCslStyle) => {
       onAfterAction?.();
       if (style === 'bibtex') {
         await executeExportAllBibtex([item], effectiveSpaceId, 1);
@@ -167,7 +178,7 @@ export function useItemActionHandlers(
       }
       await executeCopyMultiCite([item], effectiveSpaceId, style);
     },
-    [effectiveSpaceId, item, onAfterAction],
+    [effectiveSpaceId, item, onAfterAction, preferredCslStyle],
   );
 
   const handleCopyInTextCitation = useCallback(

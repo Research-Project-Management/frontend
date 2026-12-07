@@ -17,6 +17,8 @@ import { useBatchRenameAttachmentsMutation } from '@/features/library/sdk/querie
 import type { Item, CslStyle } from '@/features/library/types/core.types';
 import { getRecordField, getStringField } from '@/features/library/domain/type-guards';
 import { isItemRetracted } from '@/features/library/domain/system-views.policy';
+import { normalizeCitationStyleId } from '@/features/library/domain/citations';
+import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { isInputOrModalFocused } from './shortcuts.coordinator';
 
 export {
@@ -409,9 +411,15 @@ export function useQuickCopyCoordinator({
   items,
   selectedIds: propSelectedIds,
   activeItemId: propActiveItemId,
-  defaultStyle = 'apa',
+  defaultStyle,
   enableKeydownListener = true,
 }: UseQuickCopyOptions = {}) {
+  const { onboarding } = useOnboardingPreferences();
+  const effectiveDefaultStyle: CslStyle = defaultStyle
+    ? normalizeCitationStyleId(defaultStyle)
+    : onboarding?.citationStyle
+      ? normalizeCitationStyleId(onboarding.citationStyle)
+      : 'apa-7th';
   const getTargetItemIds = useCallback((): string[] => {
     if (propSelectedIds && propSelectedIds.size > 0) {
       return Array.from(propSelectedIds);
@@ -443,7 +451,7 @@ export function useQuickCopyCoordinator({
   );
 
   const copyBibliography = useCallback(
-    async (style: CslStyle = defaultStyle) => {
+    async (style: CslStyle = effectiveDefaultStyle) => {
       const itemIds = getTargetItemIds();
       if (itemIds.length === 0) {
         toast.info('Select references first to copy citation', { id: 'quick-copy' });
@@ -481,11 +489,11 @@ export function useQuickCopyCoordinator({
         });
       }
     },
-    [getTargetItemIds, warnRetractedIfNeeded, spaceId, defaultStyle],
+    [getTargetItemIds, warnRetractedIfNeeded, spaceId, effectiveDefaultStyle],
   );
 
   const copyInTextCitation = useCallback(
-    async (style: CslStyle = defaultStyle) => {
+    async (style: CslStyle = effectiveDefaultStyle) => {
       const itemIds = getTargetItemIds();
       if (itemIds.length === 0) {
         toast.info('Select references first to copy citation', { id: 'quick-copy' });
@@ -521,7 +529,7 @@ export function useQuickCopyCoordinator({
         });
       }
     },
-    [getTargetItemIds, warnRetractedIfNeeded, spaceId, defaultStyle],
+    [getTargetItemIds, warnRetractedIfNeeded, spaceId, effectiveDefaultStyle],
   );
 
   // Global Keyboard Listener

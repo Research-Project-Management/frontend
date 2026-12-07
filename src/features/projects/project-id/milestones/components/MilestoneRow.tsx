@@ -29,6 +29,7 @@ import {
 } from '../hooks/use-milestones';
 import type { Milestone } from '../types/milestone.types';
 import { AddMilestoneWorkItemsModal } from './AddMilestoneWorkItemsModal';
+import { MilestoneExperimentsSummary } from './MilestoneExperimentsSummary';
 
 interface MilestoneRowProps {
   projectId: string;
@@ -337,6 +338,10 @@ export function MilestoneRow({
                   Add work items
                 </button>
               </div>
+              <MilestoneExperimentsSummary
+                projectId={projectId}
+                workItemIds={detail.workItems.map((w) => w.id)}
+              />
             </>
           )}
         </div>

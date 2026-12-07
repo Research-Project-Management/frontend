@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useRef, useEffect, KeyboardEvent, DragEvent, ClipboardEvent } from 'react';
-import { Send, Paperclip, Smile, X, FileText, ImageIcon, Loader2, AlertCircle } from 'lucide-react';
+import { Send, Paperclip, Smile, X, FileText, ImageIcon, Loader2, AlertCircle, FlaskConical } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { useChatStore } from '../store/chat.store';
 import { ChatMessage, ChatAttachment } from '../types/chat.types';
 import { chatService, CHAT_UPLOAD_LIMITS } from '../services/chat.service';
+import { ChatExperimentPickerPopover } from './ChatExperimentPickerPopover';
 import {
   Popover,
   PopoverContent,
@@ -15,6 +16,7 @@ import { cn, formatBytes } from '@/shared/lib/utils';
 
 interface ChatInputProps {
   conversationId?: string | null;
+  projectId?: string | null;
   onSendMessage: (
     content: string,
     replyTo?: ChatMessage | null,
@@ -26,7 +28,9 @@ interface ChatInputProps {
 
 interface PendingAttachment {
   id: string;
-  file: File;
+  file?: File;
+  displayName?: string;
+  subLabel?: string;
   previewUrl?: string;
   progress: number;
   status: 'uploading' | 'ready' | 'error';
@@ -38,6 +42,7 @@ const COMMON_EMOJIS = ['👍', '❤️', '😂', '🎉', '🔥', '💡', '🚀',
 
 export function ChatInput({
   conversationId,
+  projectId,
   onSendMessage,
   onTyping,
   isSending,
@@ -264,6 +269,27 @@ export function ChatInput({
     textareaRef.current?.focus();
   };
 
+  const handleAttachExperimentRun = (attachment: ChatAttachment) => {
+    const itemId = attachment.id || `exp-${Date.now()}`;
+    setPendingAttachments((prev) => {
+      if (prev.some((p) => p.id === itemId)) return prev;
+      return [
+        ...prev,
+        {
+          id: itemId,
+          displayName: attachment.name,
+          subLabel: attachment.experimentRun?.groupCode
+            ? `${attachment.experimentRun.groupCode} · Experiment run`
+            : 'Experiment run',
+          progress: 100,
+          status: 'ready',
+          attachment,
+        },
+      ];
+    });
+    textareaRef.current?.focus();
+  };
+
   return (
     <div
       onDragOver={handleDragOver}
@@ -356,20 +382,22 @@ export function ChatInput({
                 <div className="size-8 rounded overflow-hidden shrink-0 bg-background border border-border">
                   <img
                     src={item.previewUrl}
-                    alt={item.file.name}
+                    alt={item.file?.name || item.displayName || 'Attachment'}
                     className="w-full h-full object-cover"
                   />
                 </div>
+              ) : item.attachment?.type === 'experiment_run' ? (
+                <FlaskConical className="size-4 text-primary shrink-0" />
               ) : (
                 <FileText className="size-5 text-muted-foreground shrink-0" />
               )}
 
               <div className="flex flex-col min-w-0 pr-5">
                 <span className="truncate font-medium text-12">
-                  {item.file.name}
+                  {item.file?.name || item.displayName || 'Attachment'}
                 </span>
                 <span className="text-10 text-muted-foreground font-mono">
-                  {formatBytes(item.file.size)}
+                  {item.file ? formatBytes(item.file.size) : (item.subLabel ?? 'Linked')}
                   {item.status === 'uploading' && ` · ${item.progress}%`}
                   {item.status === 'error' && ' · Failed'}
                 </span>
@@ -391,7 +419,7 @@ export function ChatInput({
                 onClick={() => handleRemoveAttachment(item.id)}
                 className="absolute top-1.5 right-1.5 size-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 [@media(pointer:fine)]:before:hidden"
                 title="Remove attachment"
-                aria-label={`Remove ${item.file.name}`}
+                aria-label={`Remove ${item.file?.name || item.displayName || 'attachment'}`}
               >
                 <X className="size-3" />
               </button>
@@ -446,6 +474,12 @@ export function ChatInput({
             >
               <ImageIcon className="size-3.5" />
             </Button>
+
+            <ChatExperimentPickerPopover
+              projectId={projectId}
+              disabled={!conversationId}
+              onSelectRun={handleAttachExperimentRun}
+            />
 
             <Popover>
               <PopoverTrigger asChild>

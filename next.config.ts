@@ -329,7 +329,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/auth/:path((?!callback$).*)*',
-        destination: `${backendUrl}/auth/:path*`,
+        destination: `${backendUrl}/api/v1/auth/:path*`,
       },
       {
         source: '/socket.io/:path*',

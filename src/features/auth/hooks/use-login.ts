@@ -11,10 +11,9 @@ import { useAuth } from './use-auth';
 import { loginUser } from '../services/auth.service';
 import { authKeys } from '../constants/auth.keys';
 import { loginSchema, type LoginSchema } from '../schemas/auth.schema';
-import { env } from '@/config/env';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { getSafeRedirectUrl, isTokenValid } from '@/shared/utils/auth-token.util';
-import { getAuthToken, tokenStorage } from '@/shared/lib/api';
+import { getAuthToken, getEffectiveBaseUrl, tokenStorage } from '@/shared/lib/api';
 import { getErrorMessage } from '@/shared/lib/utils';
 import {
   fetchUserOnboardingSettings,
@@ -145,7 +144,7 @@ export const useLogin = () => {
         sessionStorage.setItem(STORAGE_KEYS.OAUTH_REDIRECT, redirect);
       }
     }
-    window.location.href = `${env.NEXT_PUBLIC_API_URL}/auth/${provider}`;
+    window.location.href = `${getEffectiveBaseUrl()}/api/v1/auth/${provider}`;
   };
 
   const onSubmit = (data: LoginSchema) => {

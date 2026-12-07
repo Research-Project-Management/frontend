@@ -1,6 +1,8 @@
 import { PageService } from '@/features/pages/services/page.service';
 import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { ItemsService } from '@/features/library/sdk/clients/items.client';
+import { groupClient } from '@/features/experiments/sdk/clients/group.client';
+import { runClient } from '@/features/experiments/sdk/clients/run.client';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { fetchUserProjects } from '@/features/projects/shell/services/project.service';
 import { BoundedSnapshotCache } from './search.cache';
@@ -266,9 +268,61 @@ export class SearchProviderRegistry {
   }
 }
 
+const ExperimentsSearchStrategy: SearchProviderStrategy = {
+  category: 'experiments',
+  label: 'Experiments',
+  supportsSpace: () => true,
+  async search(ctx: SearchQueryContext): Promise<SearchResultItem[]> {
+    const spaceId = ctx.space.kind === 'project' ? ctx.space.projectId : 'personal';
+    const baseHref =
+      ctx.space.kind === 'project'
+        ? `/projects/${ctx.space.projectId}/experiments`
+        : '/experiments';
+
+    const [groups, runsRes] = await Promise.all([
+      groupClient.list(spaceId).catch(() => []),
+      runClient.list(spaceId, { search: ctx.query, limit: ctx.limit }).catch(() => ({
+        items: [],
+        total: 0,
+      })),
+    ]);
+
+    const matched: SearchResultItem[] = [];
+    for (const grp of groups) {
+      const nameLower = grp.name.toLowerCase();
+      const codeLower = grp.code.toLowerCase();
+      if (!nameLower.includes(ctx.queryLower) && !codeLower.includes(ctx.queryLower)) {
+        continue;
+      }
+      matched.push({
+        id: `grp-${grp.id}`,
+        category: 'experiments',
+        title: grp.name,
+        badge: grp.code,
+        href: `${baseHref}?groupId=${encodeURIComponent(grp.id)}`,
+        score: computeMatchScore(ctx.queryLower, grp.name, grp.code),
+      });
+    }
+
+    for (const run of runsRes.items ?? []) {
+      matched.push({
+        id: `run-${run.id}`,
+        category: 'experiments',
+        title: run.name,
+        badge: run.experiment?.code ?? run.status,
+        href: `${baseHref}?runId=${encodeURIComponent(run.id)}`,
+        score: computeMatchScore(ctx.queryLower, run.name, run.experiment?.code),
+      });
+    }
+
+    return dedupeAndLimitResults(matched, ctx.limit);
+  },
+};
+
 export const defaultSearchRegistry = new SearchProviderRegistry([
   WorkItemSearchStrategy,
   PageSearchStrategy,
   LibrarySearchStrategy,
+  ExperimentsSearchStrategy,
   ProjectSearchStrategy,
 ]);

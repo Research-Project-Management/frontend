@@ -25,6 +25,14 @@ const PERSONAL_SCOPE_SENTINELS = new Set([
   'undefined',
 ]);
 
+export interface TurnRevertItemResult {
+  tool: string;
+  entity_id: string;
+  label?: string;
+  status: 'reverted' | 'already_gone' | 'failed';
+  error?: string;
+}
+
 export interface AiModelInfo {
   id: string;
   label: string;
@@ -430,13 +438,7 @@ export class FluxHttpTransport implements AiTransportPort {
     trace_id: string;
     space_id: string;
     reverted_count: number;
-    results: Array<{
-      tool: string;
-      entity_id: string;
-      label?: string;
-      status: 'reverted' | 'already_gone' | 'failed';
-      error?: string;
-    }>;
+    results: TurnRevertItemResult[];
   }> {
     const cleanSpaceId = normalizeSpaceId(spaceId);
     const qs = cleanSpaceId
@@ -487,13 +489,7 @@ export class FluxHttpTransport implements AiTransportPort {
     new_checkpoint_id: string;
     message_count: number;
     reverted_count: number;
-    revert_results: Array<{
-      tool: string;
-      entity_id: string;
-      label?: string;
-      status: 'reverted' | 'already_gone' | 'failed';
-      error?: string;
-    }>;
+    revert_results: TurnRevertItemResult[];
   }> {
     const cleanSpaceId = normalizeSpaceId(spaceId);
     const qs = cleanSpaceId

@@ -50,7 +50,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
   });
 
   describe('LabelService Subsystem Segmentation', () => {
-    it('queries /api/projects/:projectId/labels with optional type filter and creates typed labels', async () => {
+    it('queries /api/v1/spaces/:projectId/labels with optional type filter and creates typed labels', async () => {
       const apiGetSpy = vi.spyOn(api, 'apiGet').mockResolvedValueOnce({
         labels: [
           { id: '1', name: 'Bug', color: '#ef4444', type: 'work_item' },
@@ -59,14 +59,14 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
       });
 
       const allLabels = await LabelService.getProjectLabels('proj-123');
-      expect(apiGetSpy).toHaveBeenCalledWith('/api/projects/proj-123/labels');
+      expect(apiGetSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-123/labels');
       expect(allLabels).toHaveLength(2);
 
       apiGetSpy.mockResolvedValueOnce({
         labels: [{ id: '1', name: 'Deep Learning', color: '#3b82f6', type: 'work_item' }],
       });
       const filtered = await LabelService.getProjectLabels('proj-123', 'work_item');
-      expect(apiGetSpy).toHaveBeenCalledWith('/api/projects/proj-123/labels?type=work_item');
+      expect(apiGetSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-123/labels?type=work_item');
       expect(filtered[0].name).toBe('Deep Learning');
 
       const apiPostSpy = vi.spyOn(api, 'apiPost').mockResolvedValueOnce({
@@ -82,7 +82,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
         color: '#8b5cf6',
         type: 'library',
       });
-      expect(apiPostSpy).toHaveBeenCalledWith('/api/projects/proj-123/labels', {
+      expect(apiPostSpy).toHaveBeenCalledWith('/api/v1/spaces/proj-123/labels', {
         name: 'Benchmark Dataset',
         color: '#8b5cf6',
         type: 'library',
@@ -92,7 +92,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
   });
 
   describe('Project Ownership Transfer', () => {
-    it('posts newOwnerId to /api/projects/:projectId/transfer-ownership via API and ProjectService', async () => {
+    it('posts newOwnerId to /api/v1/projects/:projectId/transfer-ownership via API and ProjectService', async () => {
       const mockResponse = {
         message: 'Project ownership transferred successfully',
         previousOwner: { userId: 'user-owner', role: 'coordinator' },
@@ -105,7 +105,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
 
       const directRes = await transferOwnershipApi('proj-123', 'user-collaborator');
       expect(apiPostSpy).toHaveBeenCalledWith(
-        '/api/projects/proj-123/transfer-ownership',
+        '/api/v1/projects/proj-123/transfer-ownership',
         { newOwnerId: 'user-collaborator' },
       );
       expect(directRes.newOwner.role).toBe('owner');
@@ -113,7 +113,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
 
       const serviceRes = await ProjectService.transferOwnership('proj-456', 'user-collaborator');
       expect(apiPostSpy).toHaveBeenCalledWith(
-        '/api/projects/proj-456/transfer-ownership',
+        '/api/v1/projects/proj-456/transfer-ownership',
         { newOwnerId: 'user-collaborator' },
       );
       expect(serviceRes.newOwner.userId).toBe('user-collaborator');

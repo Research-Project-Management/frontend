@@ -1,28 +1,4 @@
 {
-  "src/app/api/library/pdf-proxy/route.ts": {
-    "5ecae1ffdbb2d2da": 1
-  },
-  "src/features/library/core/store/ui.store.ts": {
-    "8a70c1ac540bfb02": 1
-  },
-  "src/features/library/domain/metadata/field-schema.ts": {
-    "3cbda5b025c855e8": 1,
-    "995b62ee710550ce": 1
-  },
-  "src/features/library/domain/metadata/mapper.ts": {
-    "0e3c22cb1c6061a5": 1,
-    "872cd19d8b6b8bd6": 1
-  },
-  "src/features/library/sdk/queries/cache-patcher.queries.ts": {
-    "23f044f0d81a4892": 2,
-    "66ae4d4e201b43a6": 1,
-    "d4f8b97e1f970a30": 1,
-    "e71db61a0faf3708": 1,
-    "e76050a1bbc38ca9": 1
-  },
-  "src/features/library/ui/content/LibraryContent.tsx": {
-    "00ac52e43d73f7f0": 1
-  },
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "9f109e356a18915b": 1
   },

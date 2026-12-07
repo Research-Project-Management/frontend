@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { attemptChunkLoadRecovery } from '@/shared/lib/chunk-reload';
 import { logger } from '@/shared/lib/logger';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
 
@@ -13,6 +14,7 @@ export default function AppRouteError({
 }) {
   useEffect(() => {
     logger.error('App route crashed', error, { digest: error.digest });
+    attemptChunkLoadRecovery(error);
   }, [error]);
 
   return (
@@ -24,4 +26,3 @@ export default function AppRouteError({
     />
   );
 }
-

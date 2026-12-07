@@ -30,7 +30,7 @@ function hasLazyMutationHook(candidate: unknown): candidate is LazyMutatableEngi
     typeof candidate === 'object' &&
     candidate !== null &&
     'onDocumentDidMutate' in candidate &&
-    typeof (candidate as Partial<LazyMutatableEngine>).onDocumentDidMutate === 'function'
+    typeof candidate.onDocumentDidMutate === 'function'
   );
 }
 
@@ -230,7 +230,7 @@ export const FileOutlineSection = React.memo(function FileOutlineSection({
       }
 
       const nextEntry = sectionOutline[i + 1]?.entry;
-      const hasChildren = Boolean(nextEntry && nextEntry.level > entry.level);
+      const hasChildren = nextEntry !== undefined && nextEntry.level > entry.level;
       const isCollapsed = hasChildren && collapsedKeys.has(collapseKey);
       result.push({ entry, collapseKey, hasChildren, isCollapsed });
 

@@ -129,7 +129,7 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
         ...prev.filter((t) => t.id !== created.id),
       ]);
     } catch (err: unknown) {
-      toast.error((err as Error)?.message || 'Failed to create token', { id: 'git-token-create' });
+      toast.error(err instanceof Error && err.message ? err.message : 'Failed to create token', { id: 'git-token-create' });
     } finally {
       setCreating(false);
     }
@@ -141,7 +141,7 @@ export function useGitClone({ projectId, pageId, open }: UseGitCloneParams) {
       await gitApi.revokeToken(tokenId);
       setTokens((prev) => prev.filter((t) => t.id !== tokenId));
     } catch (err: unknown) {
-      toast.error((err as Error)?.message || 'Failed to revoke token', { id: 'git-token-revoke' });
+      toast.error(err instanceof Error && err.message ? err.message : 'Failed to revoke token', { id: 'git-token-revoke' });
     } finally {
       setRevokingId(null);
     }

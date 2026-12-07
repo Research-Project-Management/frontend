@@ -18,32 +18,41 @@ export type FileId = Brand<string, 'FileId'>;
 export type DocId = Brand<string, 'DocId'>;
 export type ProjectId = Brand<string, 'ProjectId'>;
 
+function assertBrand<T, B extends string>(_value: T, _brand: B): asserts _value is Brand<T, B> {}
+
 export function asServerRev(rev: number): ServerRev {
-  return rev as ServerRev;
+  assertBrand(rev, 'ServerRev');
+  return rev;
 }
 
 export function asContentVersion(version: number): ContentVersion {
-  return version as ContentVersion;
+  assertBrand(version, 'ContentVersion');
+  return version;
 }
 
 export function asWorkspaceEpoch(epoch: number): WorkspaceEpoch {
-  return epoch as WorkspaceEpoch;
+  assertBrand(epoch, 'WorkspaceEpoch');
+  return epoch;
 }
 
 export function asCompileRunId(runId: number): CompileRunId {
-  return runId as CompileRunId;
+  assertBrand(runId, 'CompileRunId');
+  return runId;
 }
 
 export function asFileId(id: string): FileId {
-  return id as FileId;
+  assertBrand(id, 'FileId');
+  return id;
 }
 
 export function asDocId(id: string): DocId {
-  return id as DocId;
+  assertBrand(id, 'DocId');
+  return id;
 }
 
 export function asProjectId(id: string): ProjectId {
-  return id as ProjectId;
+  assertBrand(id, 'ProjectId');
+  return id;
 }
 
 /**

@@ -5,7 +5,7 @@
  */
 
 /** Generates clean download filename */
-export function getExportFilename(title: string, extension: 'pdf' | 'zip' | 'tex' | 'doc' | 'docx' | 'md' | 'html' | string): string {
+export function getExportFilename(title: string, extension: string): string {
   const clean = (title || 'document').replace(/[^a-zA-Z0-9_-]/g, '_');
   return `${clean}.${extension}`;
 }

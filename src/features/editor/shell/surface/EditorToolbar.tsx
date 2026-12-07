@@ -65,7 +65,7 @@ export function EditorToolbar({ className, readOnly = false }: EditorToolbarProp
   const actions = useEditorToolbarActions(readOnly);
   const aiEnabled = useSettingsStore((s) => s.aiAssistEnabled);
 
-  const effectiveWidth = containerWidth || 360;
+  const effectiveWidth = containerWidth > 0 ? containerWidth : 640;
   const isCompactToolbar = effectiveWidth < 460;
   const showMath = effectiveWidth >= 560;
   const showSymbol = effectiveWidth >= 600;

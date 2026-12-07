@@ -21,7 +21,7 @@ export interface IndexedDiagnosticItem extends EditorDiagnosticItem {
   endColumn?: number;
   severity: 'error' | 'warning' | 'info';
   message: string;
-  source?: 'compiler' | 'static' | 'chktex' | 'bibtex' | 'biber' | 'tex' | 'linter' | string;
+  source?: string;
   highlightCommand?: string;
   stale?: boolean;
   code?: string;
@@ -180,7 +180,7 @@ export function remapDiagnosticItemsWithChangeSet(
     let hi = changeSpans.length - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >>> 1;
-      const span = changeSpans[mid]!;
+      const span = changeSpans[mid];
       if (span.toA < from) {
         lo = mid + 1;
       } else if (span.fromA > to) {

@@ -12,6 +12,10 @@ import {
   DEFAULT_COMPILER_ENGINE,
   type CompilerEngine,
 } from '@/features/editor/domain/types/compiler.types';
+import {
+  getErrorMessage,
+  isAbortError,
+} from '@/features/editor/domain/utils/type-guards';
 import type {
   CompileLatexPayload,
   CompileLatexResponse,
@@ -72,10 +76,11 @@ export const compiler = {
         timeout: clientHttpTimeout,
       });
     } catch (err: unknown) {
+      const errMsg = getErrorMessage(err);
       const isClientAborted =
         Boolean(effectiveSignal?.aborted) ||
-        (err as { name?: string })?.name === 'AbortError' ||
-        (err as Error)?.message?.toLowerCase().includes('aborted');
+        isAbortError(err) ||
+        errMsg.toLowerCase().includes('aborted');
       const isServerSuperseded =
         isApiError(err) &&
         err.statusCode === 409 &&
@@ -185,12 +190,13 @@ export const compiler = {
         error: res.error,
       };
     } catch (err: unknown) {
+      const msg = getErrorMessage(err);
       return {
         success: false,
         pdf: '',
         pdfUrl: '',
-        log: (err as Error)?.message || String(err),
-        error: (err as Error)?.message || 'Preview compile failed',
+        log: msg || String(err),
+        error: msg || 'Preview compile failed',
       };
     }
   },
@@ -242,7 +248,7 @@ export const compiler = {
           : new Blob([rawBlob], { type: 'application/pdf' });
       return { url: URL.createObjectURL(typedBlob), blob: typedBlob };
     } catch (err: unknown) {
-      if (signal?.aborted || (err as { name?: string })?.name === 'AbortError') {
+      if (signal?.aborted || isAbortError(err)) {
         throw err;
       }
       return null;

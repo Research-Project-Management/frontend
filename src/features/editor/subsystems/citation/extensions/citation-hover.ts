@@ -24,34 +24,14 @@ import {
   isSafeHttpUrl,
 } from '../model/formatter';
 import { formatRetractionReason } from '@/features/library/domain/system-views.policy';
-import {
-  documentFacade,
-  editorCommandBus,
-  lruDocumentCache,
-  usePageStore,
-  workspaceCoordinator,
-} from '@/features/editor/core';
-
-const EXTERNAL_LINK_SVG =
-  '<svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>';
-
-interface FileLookupCandidate {
-  id: string;
-  docId?: string | null;
-  path?: string | null;
-  title?: string | null;
-  name?: string | null;
-}
-
-function isFileLookupCandidate(val: object | null | undefined): val is FileLookupCandidate {
-  if (!val || typeof val !== 'object') return false;
-  return 'id' in val && typeof val.id === 'string' && val.id.length > 0;
-}
-
+import { editorCommandBus } from '@/features/editor/core';
 import {
   normalizeLookupPath,
   resolveWorkspaceFileTarget,
 } from '@/features/editor/core/coordinator/project-file.resolver';
+
+const EXTERNAL_LINK_SVG =
+  '<svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>';
 
 function resolveBibFileTarget(sourceFile: string): { fileId: string; filePath: string } {
   const cleanPath = normalizeLookupPath(sourceFile);
@@ -236,7 +216,7 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
     bibBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const target = resolveBibFileTarget(entry.sourceFile!);
+      const target = resolveBibFileTarget(entry.sourceFile);
       editorCommandBus.dispatch({
         type: 'workspace:open-file',
         fileId: target.fileId,
@@ -374,7 +354,7 @@ function renderResolvedCard(container: HTMLElement, entry: BibEntry, citeKey: st
     jumpBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const target = resolveBibFileTarget(entry.sourceFile!);
+      const target = resolveBibFileTarget(entry.sourceFile);
       editorCommandBus.dispatch({
         type: 'workspace:open-file',
         fileId: target.fileId,

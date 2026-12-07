@@ -46,6 +46,7 @@ export {
   TemplateGalleryModal,
   type TemplateGalleryModalProps,
 } from './ui/modals/TemplateGalleryModal';
+export { getFileIcon } from '@/features/editor/core/surface/file-icon';
 export { TexFileRow } from './ui/subcomponents/TexFileRow';
 export { IndentGuides, InlineInput, RenameInput, RowActions } from './ui/subcomponents/FileTreePrimitives';
 export { FileTreeFolderRow } from './ui/subcomponents/FileTreeFolderRow';

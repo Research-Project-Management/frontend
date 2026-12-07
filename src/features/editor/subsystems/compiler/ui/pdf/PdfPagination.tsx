@@ -99,7 +99,7 @@ export const PdfPaginationControls = React.memo(function PdfPaginationControls({
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               handlePageCommit();
-              (e.target as HTMLInputElement).blur();
+              e.currentTarget.blur();
             }
           }}
           onBlur={handlePageCommit}

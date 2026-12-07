@@ -14,15 +14,18 @@ import {
   clearErrorLensDiagnosticsEffect,
   errorLensField,
   ErrorLensWidget,
-  diagnosticsCoordinator,
 } from '@/features/editor/subsystems/diagnostics';
 import {
   createCodeMirrorPreset,
   reconfigureErrorLens,
   editorCompartments,
 } from '@/features/editor/shell/surface/codemirror-preset';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
-import { editorCommandBus, setActiveEditorEngine } from '@/features/editor/core';
+import {
+  diagnosticsCoordinator,
+  navigationCoordinator,
+  editorCommandBus,
+  setActiveEditorEngine,
+} from '@/features/editor/core';
 import { useSettingsStore } from '@/features/editor/core';
 import { usePageStore } from '@/features/editor/core';
 import type { CompileError } from '@/features/editor/domain/types/compiler.types';

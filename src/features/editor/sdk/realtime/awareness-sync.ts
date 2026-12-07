@@ -224,7 +224,7 @@ export function computeMinimalTextChange(
 }
 
 export function applyTextDiff(yText: Y.Text, target: string, origin: unknown = 'local'): boolean {
-  const diff = computeMinimalTextChange(yText.toString(), target);
+  const diff = computeMinimalTextChange(yText.toJSON(), target);
   if (!diff) return false;
   const doc = yText.doc;
   const apply = () => {

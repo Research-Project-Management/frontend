@@ -162,8 +162,8 @@ export class KeybindingCoordinator {
           activeEl.closest('[role="toolbar"]') || activeEl.closest('.react-pdf__Document'),
         );
       default: {
-        const _exhaustive: never = scope;
-        return false;
+        const exhaustiveCheck: never = scope;
+        return exhaustiveCheck;
       }
     }
   }

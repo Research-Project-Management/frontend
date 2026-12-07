@@ -23,6 +23,12 @@ import {
   type ReviewServicePort,
 } from './resolver';
 
+import {
+  asRecord,
+  getStringField,
+  isRecord,
+} from '@/features/editor/domain/utils/type-guards';
+
 export type { ReviewServicePort };
 
 export interface ReviewCoordinatorOptions {
@@ -32,7 +38,11 @@ export interface ReviewCoordinatorOptions {
 function isServicePort(
   input: ReviewServicePort | ReviewCoordinatorOptions | undefined,
 ): input is ReviewServicePort {
-  return Boolean(input && typeof (input as ReviewServicePort).acceptSuggestion === 'function');
+  return Boolean(input && 'acceptSuggestion' in input && typeof input.acceptSuggestion === 'function');
+}
+
+function isPageSuggestionValue(value: unknown): value is PageSuggestion {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.type === 'string';
 }
 
 export class ReviewCoordinator {
@@ -145,19 +155,18 @@ export class ReviewCoordinator {
       (cmd: { pageId?: string; payload?: unknown }) => void
     > = {
       'review:status-changed': (cmd) => {
-        const payload = cmd.payload as
-          | { docId?: string; review?: { status?: string; roundNumber?: number } }
-          | undefined;
-        const targetId = payload?.docId || cmd.pageId || this.state.activePageId;
-        const nextStatus = payload?.review?.status;
+        const payload = asRecord(cmd.payload);
+        const targetId = getStringField(payload, 'docId') || cmd.pageId || this.state.activePageId;
+        const nextStatus = getStringField(payload?.review, 'status');
         if (targetId && nextStatus) this.state.currentReviewStatuses.set(targetId, nextStatus);
       },
       'suggestion:rollback': (cmd) => {
-        const payload = cmd.payload as { suggestionId?: string } | undefined;
-        if (payload?.suggestionId) this.rollbackSuggestionLocally(payload.suggestionId);
+        const suggestionId = getStringField(cmd.payload, 'suggestionId');
+        if (suggestionId) this.rollbackSuggestionLocally(suggestionId);
       },
       'suggestion:local-recorded': (cmd) => {
-        const sug = (cmd.payload as { suggestion?: PageSuggestion })?.suggestion;
+        const payload = asRecord(cmd.payload);
+        const sug = isPageSuggestionValue(payload?.suggestion) ? payload.suggestion : undefined;
         if (sug) {
           const targetDocId = sug.pageId || cmd.pageId || this.state.activePageId || '';
           const normalized: PageSuggestion = { ...sug, pageId: targetDocId };

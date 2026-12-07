@@ -129,7 +129,7 @@ export function usePageActions() {
       return res;
     },
     onSuccess: (updated, variables) => {
-      queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
+      void queryClient.invalidateQueries({ queryKey: pageKeys.detail(variables.pageId) });
     },
     onError: (err: unknown, vars) => {
       const msg = err instanceof Error ? err.message : 'Failed to save document content';

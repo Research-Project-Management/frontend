@@ -140,7 +140,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
       <ReviewHeader
         activeResolvedCount={activeResolvedCount}
         resolvedComments={resolvedComments}
-        hasMoreResolved={Boolean(resolvedInfiniteQuery.hasNextPage)}
+        hasMoreResolved={resolvedInfiniteQuery.hasNextPage}
         isLoadingMoreResolved={resolvedInfiniteQuery.isFetchingNextPage}
         onLoadMoreResolved={() => {
           void resolvedInfiniteQuery.fetchNextPage();

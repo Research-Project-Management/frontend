@@ -10,7 +10,7 @@
  * - Remaps existing diagnostics smoothly via `ChangeSet.mapPos` and marks edited lines `stale: true`.
  */
 
-import { linter, type Diagnostic } from '@codemirror/lint';
+import { linter } from '@codemirror/lint';
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
 import { normalizeLatexPath } from '@/features/editor/domain/latex/dependency-graph';
@@ -42,7 +42,7 @@ function hashLinterInputFast(text: string, filePath: string, symbolsVersion: num
 
 interface ViewLinterCacheEntry {
   inputHash: string;
-  diagnostics: Diagnostic[];
+  diagnostics: LinterDiagnostic[];
   docRef?: unknown;
   symbolsVersion?: number;
   fileKey?: string;
@@ -153,14 +153,14 @@ function createLatexLinterSource(
       cachedForView.symbolsVersion === lintLookup.version &&
       cachedForView.fileKey === fileKey
     ) {
-      return cachedForView.diagnostics as LinterDiagnostic[];
+      return cachedForView.diagnostics;
     }
 
     const text = view.state.doc.toString();
     const inputHash = hashLinterInputFast(text, fileKey, lintLookup.version);
 
     if (cachedForView && cachedForView.inputHash === inputHash) {
-      return cachedForView.diagnostics as LinterDiagnostic[];
+      return cachedForView.diagnostics;
     }
     if (
       !cachedForView &&

@@ -72,7 +72,7 @@ export function createPdfBlobAndUrl(input: string | null | undefined): PdfBlobRe
       return `data:application/pdf;base64,${btoa(binary)}`;
     };
 
-    const blob = new Blob([uint8Array.buffer as ArrayBuffer], { type: 'application/pdf' });
+    const blob = new Blob([new Uint8Array(uint8Array)], { type: 'application/pdf' });
     let url: string;
     try {
       if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {

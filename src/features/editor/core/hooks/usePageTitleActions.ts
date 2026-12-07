@@ -165,12 +165,16 @@ export function usePageTitleActions({
       const toastId = toast.loading('Duplicating page…');
       setIsSubmittingAction(true);
       try {
-        const res = (await duplicatePageMutation.mutateAsync(targetPageId)) as {
-          page?: { id?: string };
-          rootPageId?: string;
-          id?: string;
-        } | null;
-        const newPageId = res?.page?.id || res?.rootPageId || res?.id;
+        const res = await duplicatePageMutation.mutateAsync(targetPageId);
+        const nestedPage =
+          res && typeof res === 'object' && 'page' in res && res.page && typeof res.page === 'object'
+            ? res.page
+            : null;
+        const nestedPageId =
+          nestedPage && 'id' in nestedPage && typeof nestedPage.id === 'string'
+            ? nestedPage.id
+            : undefined;
+        const newPageId = nestedPageId || res?.rootPageId || res?.id;
         toast.success('Page duplicated', { id: toastId });
         if (newPageId) {
           const storeState = usePageStore.getState();

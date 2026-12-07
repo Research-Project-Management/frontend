@@ -16,16 +16,11 @@ import {
   Decoration,
   type DecorationSet,
 } from '@codemirror/view';
+import { isRecord } from '@/features/editor/domain/utils/type-guards';
 
 export interface SpellErrorRange {
   from: number;
   to: number;
-  word: string;
-  suggestions: string[];
-}
-
-interface SpellMarkSpec {
-  class: string;
   word: string;
   suggestions: string[];
 }
@@ -81,7 +76,7 @@ export const spellingStateField = StateField.define<SpellingFieldState>({
         const items = effect.value;
         let isSorted = true;
         for (let i = 1; i < items.length; i++) {
-          if (items[i]!.from < items[i - 1]!.from) {
+          if (items[i].from < items[i - 1].from) {
             isSorted = false;
             break;
           }
@@ -127,8 +122,12 @@ export const spellingStateField = StateField.define<SpellingFieldState>({
         const builder = new RangeSetBuilder<Decoration>();
         const iter = decorations.iter();
         while (iter.value !== null) {
-          const spec = iter.value.spec as Partial<SpellMarkSpec>;
-          if (spec.word && spec.word.toLowerCase() !== target) {
+          const rawSpec: unknown = iter.value.spec;
+          const word =
+            rawSpec && typeof rawSpec === 'object' && 'word' in rawSpec && typeof rawSpec.word === 'string'
+              ? rawSpec.word
+              : undefined;
+          if (word && word.toLowerCase() !== target) {
             builder.add(iter.from, iter.to, iter.value);
           }
           iter.next();
@@ -157,16 +156,20 @@ export function findErrorAt(view: EditorView, pos: number): SpellErrorRange | nu
 
   let found: SpellErrorRange | null = null;
   fieldState.decorations.between(pos, pos, (from, to, value) => {
-    const spec = value.spec as Partial<SpellMarkSpec>;
-    if (spec.word && pos >= from && pos <= to) {
+    const spec = isRecord(value.spec) ? value.spec : null;
+    if (spec && typeof spec.word === 'string' && spec.word && pos >= from && pos <= to) {
+      const suggestions = Array.isArray(spec.suggestions)
+        ? spec.suggestions.filter((s): s is string => typeof s === 'string')
+        : [];
       found = {
         from,
         to,
         word: spec.word,
-        suggestions: spec.suggestions ?? [],
+        suggestions,
       };
       return false;
     }
+    return undefined;
   });
 
   return found;

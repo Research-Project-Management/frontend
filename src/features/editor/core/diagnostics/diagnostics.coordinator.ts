@@ -85,12 +85,19 @@ export class DiagnosticsCoordinator {
     this.notify(undefined, 'filter');
   }
 
-  public ingestLinterDiagnostics(fileIdOrPath: string, diagnostics: IndexedDiagnosticItem[]): void {
+  public ingestLinterDiagnostics(
+    fileIdOrPath: string,
+    diagnostics: Array<Omit<IndexedDiagnosticItem, 'normalizedPath'> & { normalizedPath?: string }>,
+  ): void {
     if (!fileIdOrPath) return;
     this.telemetry.linterIngested += diagnostics.length;
     const canonicalKey = this.resolveCanonicalKey(fileIdOrPath);
-    if (areDiagnosticsEqual(this.linterIndex.get(canonicalKey), diagnostics)) return;
-    this.linterIndex.set(canonicalKey, [...diagnostics]);
+    const normalized: IndexedDiagnosticItem[] = diagnostics.map((d) => ({
+      ...d,
+      normalizedPath: d.normalizedPath ?? this.resolveCanonicalKey(d.file || fileIdOrPath),
+    }));
+    if (areDiagnosticsEqual(this.linterIndex.get(canonicalKey), normalized)) return;
+    this.linterIndex.set(canonicalKey, normalized);
     this.notify(canonicalKey, 'linter');
   }
 
@@ -366,7 +373,7 @@ export class DiagnosticsCoordinator {
     const touchedKeys = new Set<string>();
 
     for (let i = 0; i < errors.length; i++) {
-      const err = errors[i]!;
+      const err = errors[i];
       if (err.severity === 'info' || !err.line || err.line < 1) continue;
 
       const rawFile = err.file ? err.file.trim() : '';
@@ -539,6 +546,7 @@ export class DiagnosticsCoordinator {
       case 'warning':
         return summary.warningCount;
       case 'info':
+      default:
         return summary.infoCount;
     }
   }

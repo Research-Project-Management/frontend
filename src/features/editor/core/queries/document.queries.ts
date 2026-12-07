@@ -66,7 +66,7 @@ function buildPageFromRamModel(params: {
     ...(params.rev !== undefined ? { rev: params.rev } : {}),
     ...(params.hash !== undefined ? { hash: params.hash } : {}),
     updatedAt: params.updatedAt || new Date().toISOString(),
-  } as Page;
+  };
 }
 
 /**
@@ -131,7 +131,10 @@ export const pageQuery = (pageId: string) =>
     staleTime: DOCUMENT_PAGE_LOCAL_FIRST_STALE_TIME,
     gcTime: DOCUMENT_QUERY_GC_TIME,
     retry: (failureCount, err) => {
-      const status = (err as { status?: number } | null)?.status;
+      const status =
+        err && typeof err === 'object' && 'status' in err && typeof err.status === 'number'
+          ? err.status
+          : undefined;
       if (status === 404 || status === 403) return false;
       return failureCount < 2;
     },

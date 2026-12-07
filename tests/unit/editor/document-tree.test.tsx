@@ -12,7 +12,7 @@ import {
   FileTreeFolderRow,
   type FileTreeFileNode,
 } from '@/features/editor/subsystems/explorer';
-import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
+import { diagnosticsCoordinator } from '@/features/editor/core';
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
 import { newFileModalSchema } from '@/features/editor/domain/types/forms.types';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';

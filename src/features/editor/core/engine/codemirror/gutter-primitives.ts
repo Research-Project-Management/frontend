@@ -97,28 +97,67 @@ export function cloneFoldMarkerDOM(open: boolean, doc?: Document): HTMLElement {
     foldPrototypeByDoc.set(targetDoc, pair);
   }
 
-  return (open ? pair.open : pair.closed).cloneNode(true) as HTMLElement;
+  const cloned = (open ? pair.open : pair.closed).cloneNode(true);
+  return cloned instanceof HTMLElement ? cloned : (open ? pair.open : pair.closed);
 }
 
 // ─── 3. DECORATOR PATTERN: Fold-Aware Gutter Projection ─────────────────────
 
+interface FoldSpanEntry {
+  readonly from: number;
+  readonly to: number;
+}
+
+const foldSpanIndexCache = new WeakMap<object, readonly FoldSpanEntry[]>();
+
+function getSortedOuterFolds(folds: ReturnType<typeof foldedRanges>): readonly FoldSpanEntry[] {
+  const cached = foldSpanIndexCache.get(folds);
+  if (cached) return cached;
+
+  const outer: FoldSpanEntry[] = [];
+  let maxTo = -1;
+  const cursor = folds.iter();
+  while (cursor.value !== null) {
+    if (cursor.to > maxTo) {
+      outer.push({ from: cursor.from, to: cursor.to });
+      maxTo = cursor.to;
+    }
+    cursor.next();
+  }
+  foldSpanIndexCache.set(folds, outer);
+  return outer;
+}
+
 function projectPosThroughFolds(state: EditorState, pos: number): number {
   const folds = foldedRanges(state);
   if (folds.size === 0) return pos;
-  let projected = pos;
-  folds.between(pos, pos, (foldFrom, foldTo) => {
-    if (pos > foldFrom && pos <= foldTo && foldFrom < projected) {
-      projected = foldFrom;
+  const outer = getSortedOuterFolds(folds);
+  if (outer.length === 0) return pos;
+
+  let lo = 0;
+  let hi = outer.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (outer[mid].from < pos) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0) {
+    const enclosing = outer[lo - 1];
+    if (pos > enclosing.from && pos <= enclosing.to) {
+      return enclosing.from;
     }
-  });
-  return projected;
+  }
+  return pos;
 }
 
 export function projectLineThroughFolds(state: EditorState, lineNumber: number): number {
   const doc = state.doc;
   const safeLine = Math.max(1, Math.min(lineNumber, doc.lines));
-  const projectedPos = projectPosThroughFolds(state, doc.line(safeLine).from);
-  return doc.lineAt(projectedPos).number;
+  const folds = foldedRanges(state);
+  if (folds.size === 0) return safeLine;
+  const lineFrom = doc.line(safeLine).from;
+  const projectedPos = projectPosThroughFolds(state, lineFrom);
+  return projectedPos === lineFrom ? safeLine : doc.lineAt(projectedPos).number;
 }
 
 /**
@@ -223,8 +262,8 @@ export function handleLineNumberMouseDown(
   lineFrom: number,
   event: Event,
 ): boolean {
-  const mouseEvent = event as MouseEvent;
-  if (mouseEvent.button !== 0) return false;
+  if (!(event instanceof MouseEvent) || event.button !== 0) return false;
+  const mouseEvent = event;
   mouseEvent.preventDefault();
   view.focus();
 

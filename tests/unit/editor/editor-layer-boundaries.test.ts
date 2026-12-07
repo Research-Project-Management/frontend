@@ -10,7 +10,7 @@ import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-
 import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
 import { warmEditorStatePool } from '@/features/editor/domain/workspace/editor-tab-pool.domain';
 import { useCompileStore, useViewerStore } from '@/features/editor/subsystems/compiler';
-import { diagnosticsCoordinator } from '@/features/editor/subsystems/diagnostics';
+import { diagnosticsCoordinator } from '@/features/editor/core/diagnostics';
 import { resetEditorWorkspace } from '@/features/editor/editor-workspace-lifecycle';
 
 const EDITOR_ROOT = path.resolve(__dirname, '../../../src/features/editor');
@@ -36,9 +36,14 @@ function extractModuleSpecifiers(source: string): {
   const staticSpecifiers: string[] = [];
   const dynamicSpecifiers: string[] = [];
 
-  const staticRegex = /^\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
+  const sideEffectImportRegex = /^\s*import\s+['"]([^'"]+)['"]/gm;
   let match: RegExpExecArray | null;
-  while ((match = staticRegex.exec(source)) !== null) {
+  while ((match = sideEffectImportRegex.exec(source)) !== null) {
+    staticSpecifiers.push(match[1]);
+  }
+
+  const fromClauseRegex = /^\s*(?:import|export)\s+(?:type\s+)?[^;=(]*?\bfrom\s+['"]([^'"]+)['"]/gm;
+  while ((match = fromClauseRegex.exec(source)) !== null) {
     staticSpecifiers.push(match[1]);
   }
 
@@ -176,19 +181,15 @@ describe('Editor Architecture Layer Boundaries & Workspace Teardown', () => {
       diagnosticsCoordinator.ingestCompilerErrors(
         [
           {
-            id: 'diag-1',
             file: 'sections/intro.tex',
             line: 10,
-            column: 1,
             severity: 'error',
             message: 'Undefined control sequence',
             source: 'tex',
           },
           {
-            id: 'diag-2',
             file: 'sections/methods.tex',
             line: 5,
-            column: 1,
             severity: 'warning',
             message: 'Overfull \\hbox',
             source: 'tex',
@@ -278,10 +279,8 @@ describe('Editor Architecture Layer Boundaries & Workspace Teardown', () => {
       diagnosticsCoordinator.ingestCompilerErrors(
         [
           {
-            id: 'd-old',
             file: 'main.tex',
             line: 3,
-            column: 1,
             severity: 'error',
             message: 'Missing $ inserted',
             source: 'tex',

@@ -50,7 +50,7 @@ import { useWorkspaceStore } from '../core/store/workspace.store';
 
 export function Topbar() {
   const params = useParams<{ projectId?: string; pageId?: string }>();
-  const routeProjectId = params?.projectId as string | undefined;
+  const routeProjectId = params?.projectId;
   const homeHref = buildBackToPagesHref(routeProjectId);
 
   const isHistoryOpen = useSettingsStore((s) => s.isHistoryOpen);

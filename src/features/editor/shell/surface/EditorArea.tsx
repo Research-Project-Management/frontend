@@ -202,7 +202,7 @@ export function EditorArea() {
       if (!parentPage || cf.id !== parentPage.id) {
         list.push({
           id: cf.id,
-          title: cf.title || ('name' in cf ? (cf as { name?: string }).name : cf.id),
+          title: cf.title || ('name' in cf && typeof cf.name === 'string' && cf.name ? cf.name : cf.id),
         });
       }
     }

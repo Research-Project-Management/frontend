@@ -11,6 +11,11 @@ import { io, type Socket } from 'socket.io-client';
 import { NAMESPACES, TRANSPORT_DEFAULTS } from '@/shared/realtime/config';
 import { getRealtimeBaseUrl, getAuthToken, tryRefresh } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
+import {
+  asRecord,
+  getBooleanField,
+  getStringField,
+} from '@/features/editor/domain/utils/type-guards';
 import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/command-bus.port';
 
 export interface RealtimeWorkspaceAccessPort {
@@ -41,9 +46,7 @@ export function registerRealtimeWorkspaceAccessPort(port: RealtimeWorkspaceAcces
 import type { CollaborationPresence } from '../pages/types';
 import { YjsCrossTabBridge, type CrossTabProviderRole } from './cross-tab';
 import type {
-  CompileProgressPayload,
   ConnectionStatus,
-  DocContentUpdatedPayload,
   RemoteCursorData,
   RemoteCursorPayload,
   RemotePresencePayload,
@@ -134,14 +137,17 @@ export function dispatchInboundServerEventHelper(
   if (ctx.isDestroyed()) return;
 
   if (eventName === 'compile:progress') {
-    const data = rawData as CompileProgressPayload | string;
-    const status = typeof data === 'object' && data?.status ? data.status : 'compiling';
-    const logs = typeof data === 'object' && data?.logs ? data.logs : typeof data === 'string' ? data : '';
-    ctx.getCommandBus()?.dispatch({
-      type: 'compiler:progress',
-      status,
-      logs: Array.isArray(logs) ? logs : logs ? [logs] : [],
-    });
+    const rec = asRecord(rawData);
+    const status = getStringField(rec, 'status') || 'compiling';
+    const rawLogs = rec?.logs;
+    const logs = Array.isArray(rawLogs)
+      ? rawLogs.filter((l): l is string => typeof l === 'string')
+      : typeof rawLogs === 'string' && rawLogs
+        ? [rawLogs]
+        : typeof rawData === 'string' && rawData
+          ? [rawData]
+          : [];
+    ctx.getCommandBus()?.dispatch({ type: 'compiler:progress', status, logs });
     return;
   }
 
@@ -171,24 +177,26 @@ export function dispatchInboundServerEventHelper(
   }
 
   if (eventName === 'fileTree:update') {
-    ctx.getCommandBus()?.dispatch({ type: 'filetree:updated', payload: rawData as Record<string, unknown> });
+    ctx.getCommandBus()?.dispatch({ type: 'filetree:updated', payload: asRecord(rawData) ?? {} });
     return;
   }
 
   if (eventName === 'doc:content-updated') {
-    const data = rawData as DocContentUpdatedPayload | undefined;
-    if (data?.docId && typeof data?.content === 'string') {
-      ctx.getCommandBus()?.dispatch({ type: 'document:content-updated', docId: data.docId, content: data.content });
+    const docId = getStringField(rawData, 'docId');
+    const content = getStringField(rawData, 'content');
+    if (docId && content !== undefined) {
+      ctx.getCommandBus()?.dispatch({ type: 'document:content-updated', docId, content });
     }
     return;
   }
 
   if (eventName === 'access:revoked') {
-    const data = rawData as { spaceId?: string; reason?: string } | undefined;
-    if (data?.spaceId && ctx.spaceId && data.spaceId !== ctx.spaceId) return;
+    const spaceId = getStringField(rawData, 'spaceId');
+    const reason = getStringField(rawData, 'reason');
+    if (spaceId && ctx.spaceId && spaceId !== ctx.spaceId) return;
     registeredRealtimeWorkspacePort?.notify(
       'warning',
-      data?.reason === 'project_deleted'
+      reason === 'project_deleted'
         ? 'This project has been deleted. Editor switched to read-only.'
         : 'Your access to this workspace has been revoked.',
       { id: 'realtime-access-revoked' },
@@ -205,29 +213,18 @@ export function dispatchInboundServerEventHelper(
   }
 
   if (eventName === 'access:updated') {
-    const data = rawData as
-      | { spaceId?: string; role?: string; canWrite?: boolean; canEdit?: boolean; canCompile?: boolean }
-      | undefined;
-    if (data?.spaceId && ctx.spaceId && data.spaceId !== ctx.spaceId) return;
+    const spaceId = getStringField(rawData, 'spaceId');
+    if (spaceId && ctx.spaceId && spaceId !== ctx.spaceId) return;
     const existingRole = registeredRealtimeWorkspacePort?.getWorkspaceState().permissions?.role;
-    const role = data?.role || existingRole || 'reviewer';
+    const role = getStringField(rawData, 'role') || existingRole || 'reviewer';
     const WRITE_ROLES = new Set(['owner', 'admin', 'coordinator', 'editor', 'contributor', 'member', 'writer', 'write']);
-    const explicitEdit =
-      typeof data?.canWrite === 'boolean'
-        ? data.canWrite
-        : typeof data?.canEdit === 'boolean'
-          ? data.canEdit
-          : undefined;
-    const canEdit =
-      explicitEdit !== undefined
-        ? explicitEdit
-        : WRITE_ROLES.has(role.toLowerCase());
-    const canCompile =
-      typeof data?.canCompile === 'boolean' ? data.canCompile : canEdit;
+    const explicitEdit = getBooleanField(rawData, 'canWrite') ?? getBooleanField(rawData, 'canEdit');
+    const canEdit = explicitEdit !== undefined ? explicitEdit : WRITE_ROLES.has(role.toLowerCase());
+    const canCompile = getBooleanField(rawData, 'canCompile') ?? canEdit;
     if (registeredRealtimeWorkspacePort) {
       const pageStore = registeredRealtimeWorkspacePort.getWorkspaceState();
       registeredRealtimeWorkspacePort.setWorkspacePermissions({
-        spaceId: data?.spaceId || pageStore.spaceId || ctx.spaceId || '',
+        spaceId: spaceId || pageStore.spaceId || ctx.spaceId || '',
         permissions: { role, canEdit, canCompile },
       });
     }
@@ -250,10 +247,11 @@ export function dispatchInboundServerEventHelper(
 
   const mappedReviewEvent = REVIEW_EVENT_MAP[eventName];
   if (mappedReviewEvent) {
-    const data = (rawData ?? {}) as Record<string, unknown> & { docId?: string };
+    const data = asRecord(rawData) ?? {};
+    const docId = typeof data.docId === 'string' ? data.docId : '';
     ctx.getCommandBus()?.dispatch({
       type: 'editor:review-event',
-      pageId: data.docId || ctx.pageId,
+      pageId: docId || ctx.pageId,
       event: mappedReviewEvent,
       payload: data,
     });

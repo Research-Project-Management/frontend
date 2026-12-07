@@ -95,7 +95,7 @@ export function useCollaborationPresence(
   const memberMap = useMemo(() => {
     const map = new Map<string, MemberRecord>();
     if (!projectMembers || !Array.isArray(projectMembers)) return map;
-    for (const m of projectMembers as MemberRecord[]) {
+    for (const m of projectMembers) {
       const id = m.userId || m.id || m.user?.id;
       if (id) {
         map.set(id, m);
@@ -160,6 +160,7 @@ export function useEditorCollaboration({
 }: UseEditorCollaborationProps): UseEditorCollaborationReturn {
   const [providerState, setProviderState] = useState<{
     fileId: string;
+    poolEpoch: number;
     provider: YjsSocketIOProvider;
   } | null>(null);
   const [isSynced, setIsSynced] = useState<boolean>(false);
@@ -172,19 +173,19 @@ export function useEditorCollaboration({
   const [, setDocGeneration] = useState(0);
   const prevFileIdRef = useRef(fileId);
   const initialValueRef = useRef(initialValue);
-  if (prevFileIdRef.current !== fileId) {
-    prevFileIdRef.current = fileId;
-    initialValueRef.current = initialValue;
-  } else if (!initialValueRef.current && initialValue) {
-    initialValueRef.current = initialValue;
-  }
+
+  useEffect(() => {
+    if (prevFileIdRef.current !== fileId) {
+      prevFileIdRef.current = fileId;
+      initialValueRef.current = initialValue;
+    } else if (!initialValueRef.current && initialValue) {
+      initialValueRef.current = initialValue;
+    }
+  }, [fileId, initialValue]);
 
   useEffect(() => {
     if (!enabled || !projectId || !fileId) {
-      setProviderState(null);
-      setIsSynced(false);
-      setStatus('disconnected');
-      return;
+      return undefined;
     }
 
     const cachedUser = getCachedUser();
@@ -206,7 +207,7 @@ export function useEditorCollaboration({
       onUpdatesAcked: (ackedDocId) => {
         import('@/features/editor/core/coordinator/session.coordinator')
           .then(({ sessionCoordinator }) => {
-            sessionCoordinator.markRealtimeSynced(ackedDocId, instance.yText.toString());
+            sessionCoordinator.markRealtimeSynced(ackedDocId, instance.yText.toJSON());
           })
           .catch(() => {});
       },
@@ -223,9 +224,12 @@ export function useEditorCollaboration({
       },
     });
 
-    setProviderState({ fileId, provider: instance });
-    setIsSynced(instance.isSynced);
-    setStatus(instance.status);
+    queueMicrotask(() => {
+      if (!isEffectActive) return;
+      setProviderState({ fileId, poolEpoch, provider: instance });
+      setIsSynced(instance.isSynced);
+      setStatus(instance.status);
+    });
     // Pooled providers keep the first caller's options; subscribe explicitly with cleanup so this
     // hook instance only reflects the active fileId's socket status and sync readiness.
     const unsubscribeStatus = instance.subscribeStatus((s) => {
@@ -256,7 +260,13 @@ export function useEditorCollaboration({
   }, [initialValue, fileId, providerState]);
 
   const activeProvider =
-    fileId && providerState?.fileId === fileId ? providerState.provider : null;
+    enabled &&
+    projectId &&
+    fileId &&
+    providerState?.fileId === fileId &&
+    providerState.poolEpoch === poolEpoch
+      ? providerState.provider
+      : null;
   const activeSynced = activeProvider ? isSynced : false;
 
   return {

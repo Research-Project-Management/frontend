@@ -16,7 +16,7 @@ import {
   sessionFsmTransition,
 } from '@/features/editor/domain/document/session-fsm';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
-import { navigationCoordinator } from '@/features/editor/subsystems/navigation';
+import { navigationCoordinator } from '@/features/editor/core';
 import { useCompileStore } from '@/features/editor/subsystems/compiler';
 import { pagesService } from '@/features/editor/sdk/pages.service';
 

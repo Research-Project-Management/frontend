@@ -301,8 +301,8 @@ export function createSuggestionTooltipDom(
     ${actionsHtml}
   `;
 
-  const acceptBtn = dom.querySelector('.cm-track-btn-accept') as HTMLButtonElement | null;
-  const rejectBtn = dom.querySelector('.cm-track-btn-reject') as HTMLButtonElement | null;
+  const acceptBtn = dom.querySelector<HTMLButtonElement>('.cm-track-btn-accept');
+  const rejectBtn = dom.querySelector<HTMLButtonElement>('.cm-track-btn-reject');
 
   let activeUnsub: (() => void) | null = null;
   const clearSubscription = () => {
@@ -334,8 +334,14 @@ export function createSuggestionTooltipDom(
     btn.setAttribute('aria-busy', 'true');
     clearSubscription();
     activeUnsub = editorCommandBus.subscribe('editor:review-event', (cmd) => {
-      const payload = cmd.payload as { suggestionId?: string } | undefined;
-      if (payload?.suggestionId && payload.suggestionId !== s.id) return;
+      const suggestionId =
+        cmd.payload &&
+        typeof cmd.payload === 'object' &&
+        'suggestionId' in cmd.payload &&
+        typeof cmd.payload.suggestionId === 'string'
+          ? cmd.payload.suggestionId
+          : undefined;
+      if (suggestionId && suggestionId !== s.id) return;
       if (cmd.event === 'suggestion:rollback') {
         clearSubscription();
         unlockActionButtons();

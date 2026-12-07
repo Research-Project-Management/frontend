@@ -54,7 +54,7 @@ export interface LazyDocumentMutationSubscribable {
 export function supportsLazyDocumentMutation(
   engine: IEditorEngine,
 ): engine is IEditorEngine & LazyDocumentMutationSubscribable {
-  return typeof (engine as Partial<LazyDocumentMutationSubscribable>).onDocumentDidMutate === 'function';
+  return 'onDocumentDidMutate' in engine && typeof engine.onDocumentDidMutate === 'function';
 }
 
 export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutationSubscribable {
@@ -167,7 +167,7 @@ export class CodeMirrorEngineAdapter implements IEditorEngine, LazyDocumentMutat
   }
 
   isReadOnly(): boolean {
-    return Boolean(this.view.state?.readOnly);
+    return this.view.state?.readOnly ?? false;
   }
 
   insertText(text: string): void {

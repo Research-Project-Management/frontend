@@ -10,7 +10,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import {
@@ -99,7 +99,7 @@ export const ReplyForm = React.memo(function ReplyForm({
               }
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                handleSubmit(onSubmit)();
+                void handleSubmit(onSubmit)();
               }
             }}
             className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-border transition-colors disabled:opacity-50"
@@ -198,7 +198,6 @@ export function NewCommentForm({
     control,
     handleSubmit,
     reset,
-    watch,
     formState: { isSubmitting, errors },
   } = useForm<CreateCommentInput>({
     resolver: zodResolver(createCommentSchema),
@@ -212,7 +211,7 @@ export function NewCommentForm({
     mode: 'onSubmit',
   });
 
-  const content = watch('content') || '';
+  const content = useWatch({ control, name: 'content' }) || '';
   const createMutation = useCreateComment();
 
   const handlePost = (data: CreateCommentInput) => {
@@ -268,7 +267,7 @@ export function NewCommentForm({
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                   e.preventDefault();
-                  handleSubmit(handlePost)();
+                  void handleSubmit(handlePost)();
                 }
               }}
               className="bg-background text-foreground border border-input focus:border-input focus:ring-0 focus-visible:ring-0 focus-visible:outline-none shadow-none text-xs rounded-md"

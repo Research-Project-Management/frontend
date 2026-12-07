@@ -13,7 +13,7 @@
  * - 3 Resolution actions: Keep Local, Take Remote, Apply Merge
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -47,13 +47,19 @@ export function DocumentConflictDialog({
   onClose,
 }: DocumentConflictDialogProps) {
   const [activeTab, setActiveTab] = useState<'diff' | 'merge'>('diff');
-  const [mergedText, setMergedText] = useState<string>('');
+  const [draftState, setDraftState] = useState<{
+    conflictRef: DocumentConflict | null | undefined;
+    text: string;
+  }>({
+    conflictRef: conflict,
+    text: conflict?.localContent ?? '',
+  });
 
-  useEffect(() => {
-    if (conflict) {
-      setMergedText(conflict.localContent);
-    }
-  }, [conflict]);
+  const mergedText =
+    draftState.conflictRef === conflict ? draftState.text : (conflict?.localContent ?? '');
+  const setMergedText = (nextText: string) => {
+    setDraftState({ conflictRef: conflict, text: nextText });
+  };
 
   const diffSummary: UnsyncedEditDiffSummary | null = useMemo(() => {
     if (!conflict) return null;

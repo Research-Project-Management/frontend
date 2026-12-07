@@ -160,14 +160,21 @@ export function applyCodeMirrorLatexFormat(
   if (type === 'normal') {
     const { from, to } = view.state.selection.main;
     const hasSelection = from !== to;
-    const range = hasSelection ? { from, to } : view.state.doc.lineAt(from);
-    const sourceText = hasSelection
-      ? view.state.sliceDoc(from, to)
-      : (range as { text: string }).text;
+    let rangeFrom = from;
+    let rangeTo = to;
+    let sourceText: string;
+    if (hasSelection) {
+      sourceText = view.state.sliceDoc(from, to);
+    } else {
+      const line = view.state.doc.lineAt(from);
+      rangeFrom = line.from;
+      rangeTo = line.to;
+      sourceText = line.text;
+    }
     const unformatted = stripHeadingCommands(sourceText);
     if (hasSelection || unformatted !== sourceText) {
       view.dispatch({
-        changes: { from: range.from, to: range.to, insert: unformatted },
+        changes: { from: rangeFrom, to: rangeTo, insert: unformatted },
       });
     }
     return;

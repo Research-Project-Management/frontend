@@ -25,30 +25,36 @@ export function useLogArtifacts({
   log,
   downloadFile,
 }: UseLogArtifactsParams) {
-  const [fetchedAux, setFetchedAux] = useState<{ targetId: string; files: AuxFileItem[] }>({
+  const compileStamp = `${lastCompiledAt ? new Date(lastCompiledAt).getTime() : 0}:${compileReport ? 1 : 0}`;
+  const [fetchedAux, setFetchedAux] = useState<{
+    targetId: string;
+    compileStamp: string;
+    files: AuxFileItem[];
+  }>({
     targetId: '',
+    compileStamp: '',
     files: [],
   });
 
   useEffect(() => {
     if (!scratchTargetId || isCompileActive) {
-      return;
+      return undefined;
     }
     let isMounted = true;
     listAuxFiles(scratchTargetId)
       .then((files) => {
-        if (isMounted) setFetchedAux({ targetId: scratchTargetId, files });
+        if (isMounted) setFetchedAux({ targetId: scratchTargetId, compileStamp, files });
       })
       .catch((err) => {
         if (isMounted) {
           logger.warn('[CompilerLogs] Failed to fetch auxiliary files list', { error: err });
-          setFetchedAux({ targetId: scratchTargetId, files: [] });
+          setFetchedAux({ targetId: scratchTargetId, compileStamp, files: [] });
         }
       });
     return () => {
       isMounted = false;
     };
-  }, [scratchTargetId, isCompileActive, compileReport, lastCompiledAt]);
+  }, [scratchTargetId, isCompileActive, compileStamp]);
 
   const auxFiles = useMemo(
     () => (scratchTargetId && fetchedAux.targetId === scratchTargetId ? fetchedAux.files : []),

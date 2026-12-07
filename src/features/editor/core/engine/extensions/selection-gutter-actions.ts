@@ -198,7 +198,7 @@ function createSelectionGutterActionsPlugin() {
 
           const editorRect = view.dom.getBoundingClientRect();
           const scrollerRect = view.scrollDOM.getBoundingClientRect();
-          const gutterEl = view.dom.querySelector('.cm-gutters') as HTMLElement | null;
+          const gutterEl = view.dom.querySelector<HTMLElement>('.cm-gutters');
           const gutterRect = gutterEl?.getBoundingClientRect() ?? null;
           const pos = Math.min(sel.from, view.state.doc.length);
           const coords = view.coordsAtPos(pos);
@@ -395,7 +395,7 @@ function createSelectionGutterActionsPlugin() {
       };
 
       private handleWindowMouseDown = (e: MouseEvent): void => {
-        const target = e.target as Node | null;
+        const target = e.target instanceof Node ? e.target : null;
         if (target && (this.aiMenu?.contains(target) || this.pill.contains(target))) {
           return;
         }

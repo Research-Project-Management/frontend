@@ -44,7 +44,7 @@ export function usePdfZoom({
   // ResizeObserver on the container to dynamically compute available width & height
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || !isActive) return;
+    if (!el || !isActive) return undefined;
 
     let rafId: number | null = null;
     let resizeDebounceTimer: number | null = null;

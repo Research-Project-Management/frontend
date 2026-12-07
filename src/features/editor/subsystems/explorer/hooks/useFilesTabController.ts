@@ -16,7 +16,6 @@ import {
   createFolderSchema,
   renameItemSchema,
   extractProjectId,
-  type Page,
   type AssetInfo,
 } from '@/features/editor/domain/types/core.types';
 import {
@@ -87,7 +86,7 @@ export function useFilesTabController() {
     ...pageQuery(parentPageId ?? ''),
     enabled: Boolean(parentPageId && !storeCurrentPage),
   });
-  const parentPage = queriedParentPage ?? (storeCurrentPage as Page | null);
+  const parentPage = queriedParentPage ?? storeCurrentPage;
   const projectId = routeProjectId || extractProjectId(parentPage) || storeProjectId || '';
 
   const activeTabId = useWorkspaceStore(
@@ -115,11 +114,13 @@ export function useFilesTabController() {
     isFolder?: boolean;
   } | null>(null);
 
+  const rawMainFile =
+    parentPage && 'mainFile' in parentPage ? parentPage.mainFile : undefined;
   const mainFileId =
     storeRootDocId ||
-    (parentPage?.mainFile && typeof parentPage.mainFile === 'object'
-      ? parentPage.mainFile.id
-      : ((parentPage?.mainFile as string | null | undefined) ?? null));
+    (rawMainFile && typeof rawMainFile === 'object'
+      ? rawMainFile.id
+      : (rawMainFile ?? null));
 
   const {
     data: files,
@@ -334,7 +335,16 @@ export function useFilesTabController() {
     parentPageId,
     mainFileId,
   });
-  renameStateRef.current = { renameValue, files, projectFiles, parentPage, parentPageId, mainFileId };
+  useEffect(() => {
+    renameStateRef.current = {
+      renameValue,
+      files,
+      projectFiles,
+      parentPage,
+      parentPageId,
+      mainFileId,
+    };
+  }, [renameValue, files, projectFiles, parentPage, parentPageId, mainFileId]);
 
   const handleCommitRename = useCallback(
     (fileId: string) => {

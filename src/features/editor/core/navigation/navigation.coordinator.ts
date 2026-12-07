@@ -361,14 +361,16 @@ export class NavigationCoordinator {
     const hasAuthoritativeFallback =
       hasExplicitOptContent ||
       Boolean(authorityContent) ||
-      Boolean(wsMatch?.content !== undefined && String(wsMatch.content).length > 0) ||
+      (wsMatch?.content !== undefined && extractDocumentContentString(wsMatch.content).length > 0) ||
       hasPageStoreMatch;
 
     const resolveFallbackContent = (): string => {
-      if (hasExplicitOptContent) return optContent!;
+      if (hasExplicitOptContent && optContent !== undefined) return optContent;
       if (authorityContent) return authorityContent;
       if (wsMatch?.content !== undefined) return extractDocumentContentString(wsMatch.content);
-      if (hasPageStoreMatch) return extractDocumentContentString(pageStore.currentPage!.content);
+      if (hasPageStoreMatch && pageStore.currentPage) {
+        return extractDocumentContentString(pageStore.currentPage.content);
+      }
       return '';
     };
 

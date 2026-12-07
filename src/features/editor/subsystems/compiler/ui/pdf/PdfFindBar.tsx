@@ -79,6 +79,7 @@ export const PdfFindBar = React.memo(function PdfFindBar({
       });
       return () => cancelAnimationFrame(rafId);
     }
+    return undefined;
   }, [isOpen]);
 
   if (!isOpen) return null;

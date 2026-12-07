@@ -186,7 +186,7 @@ export function resolveInitialEditorDocumentText(
   if (effectiveYText) {
     seedEmptyYTextOnce(effectiveYText, cachedContent);
   }
-  return effectiveYText ? effectiveYText.toString() : cachedContent;
+  return effectiveYText ? effectiveYText.toJSON() : cachedContent;
 }
 
 export function buildEditorState(options: BuildEditorStateOptions): EditorState {
@@ -215,7 +215,7 @@ export function buildEditorState(options: BuildEditorStateOptions): EditorState 
       options.trackChangesViewMode === 'changes'
         ? options.trackChangesViewMode
         : 'changes',
-    initialReviewMode: Boolean(options.reviewMode),
+    initialReviewMode: options.reviewMode,
   });
   const extensions: Extension[] = [
     ...presetExtensions, collabExtension, reviewExtension, options.viewUpdateListener,
@@ -226,14 +226,11 @@ export function buildEditorState(options: BuildEditorStateOptions): EditorState 
     options.warmSnapshot.content.length === options.initialText.length &&
     options.warmSnapshot.content === options.initialText
   ) {
+    const rawStateJson = options.warmSnapshot.stateJson;
     const jsonObj =
-      typeof options.warmSnapshot.stateJson === 'object' &&
-      options.warmSnapshot.stateJson !== null
-        ? {
-            ...(options.warmSnapshot.stateJson as Record<string, unknown>),
-            doc: options.initialText,
-          }
-        : options.warmSnapshot.stateJson;
+      typeof rawStateJson === 'object' && rawStateJson !== null && !Array.isArray(rawStateJson)
+        ? { ...rawStateJson, doc: options.initialText }
+        : rawStateJson;
 
     try {
       return EditorState.fromJSON(jsonObj, { extensions }, { history: historyField });
@@ -250,7 +247,7 @@ export function applyDiffToYText(
   nextContent: string,
   origin: string,
 ): void {
-  const diff = computeMinimalTextChange(liveYText.toString(), nextContent);
+  const diff = computeMinimalTextChange(liveYText.toJSON(), nextContent);
   if (!diff) return;
   const applyYjsDiff = () => {
     if (diff.to > diff.from) liveYText.delete(diff.from, diff.to - diff.from);
@@ -272,7 +269,7 @@ export function applyExternalDiffToView(view: EditorView, nextContent: string): 
   });
 }
 
-const boundAwarenessByView = new WeakMap<EditorView, YjsCollabOptions['awareness']>();
+const boundAwarenessByView = new WeakMap<EditorView>();
 
 export function reconfigureYjsBindingInView(
   view: EditorView,
@@ -289,7 +286,7 @@ export function reconfigureYjsBindingInView(
 
   if (nextYText) {
     const currentDocText = view.state.doc.toString();
-    const yTextContent = nextYText.toString();
+    const yTextContent = nextYText.toJSON();
     if (canSeedEmptyYText && nextYText.length === 0 && currentDocText.length > 0) {
       seedEmptyYTextOnce(nextYText, currentDocText);
     } else if (nextYText.length > 0 && currentDocText !== yTextContent) {
@@ -335,9 +332,10 @@ export function flushViewState(view: EditorView, targetFileId: string): void {
   let dedupedStateJson: Record<string, unknown> | undefined;
   const serializeEditorState = () => {
     const hasHistory = Boolean(view.state.field(historyField, false));
-    const rawJson = view.state.toJSON(hasHistory ? { history: historyField } : undefined);
-    if (rawJson && typeof rawJson === 'object') {
-      const { doc: _omittedDoc, ...rest } = rawJson as Record<string, unknown>;
+    const rawJson: unknown = view.state.toJSON(hasHistory ? { history: historyField } : undefined);
+    if (rawJson && typeof rawJson === 'object' && !Array.isArray(rawJson)) {
+      const rest: Record<string, unknown> = { ...rawJson };
+      delete rest.doc;
       dedupedStateJson = rest;
     }
   };

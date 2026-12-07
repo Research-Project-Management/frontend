@@ -12,6 +12,7 @@ import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useSafeQueryClient } from '@/features/editor/core/queries/safe-query-client';
 import { editorBootstrapQuery } from '@/features/editor/core/queries/document.queries';
+import { resolveAnchoredBootstrapFileId } from '@/features/editor/core/queries/bootstrap.queries';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
 import { sessionCoordinator } from '../core/coordinator/session.coordinator';
 import { usePageStore } from '../core/store/editor.store';
@@ -44,10 +45,8 @@ export default function ClientEditor() {
   const isProjectRoute = Boolean(!directPageId && projectId);
   const fileId = searchParams?.get('file') ?? null;
 
-  const pageState = usePageStore.getState();
-  const storedRootId =
-    pageState.rootPageId || pageState.currentPage?.id || null;
-  const storedSpaceId = pageState.spaceId || pageState.projectId || null;
+  const storedRootId = usePageStore((s) => s.rootPageId || s.currentPage?.id || null);
+  const storedSpaceId = usePageStore((s) => s.spaceId || s.projectId || null);
   const hasStaleForeignState =
     Boolean(bootstrapTargetId) &&
     Boolean(
@@ -86,7 +85,7 @@ export default function ClientEditor() {
     }
 
     activeEditorTargetId = bootstrapTargetId;
-    setReadyTargetId(bootstrapTargetId);
+    queueMicrotask(() => setReadyTargetId(bootstrapTargetId));
   }, [bootstrapTargetId, isProjectRoute]);
 
   useEffect(() => {
@@ -106,24 +105,18 @@ export default function ClientEditor() {
     };
   }, [bootstrapTargetId]);
 
-  const initialFileIdRef = React.useRef<{ targetId: string; fileId: string | null }>({
-    targetId: bootstrapTargetId,
-    fileId,
-  });
-  if (initialFileIdRef.current.targetId !== bootstrapTargetId) {
-    initialFileIdRef.current = { targetId: bootstrapTargetId, fileId };
-  }
+  const anchoredFileId = resolveAnchoredBootstrapFileId(bootstrapTargetId, fileId);
 
   useEffect(() => {
     if (bootstrapTargetId && readyTargetId === bootstrapTargetId) {
       void queryClient.prefetchQuery(
         editorBootstrapQuery(queryClient, bootstrapTargetId, {
-          fileId: initialFileIdRef.current.fileId,
+          fileId: anchoredFileId,
           isProjectRoute,
         }),
       );
     }
-  }, [queryClient, bootstrapTargetId, readyTargetId, isProjectRoute]);
+  }, [queryClient, bootstrapTargetId, readyTargetId, isProjectRoute, anchoredFileId]);
 
   useEffect(() => {
     const unsubBeforeUnload = sessionCoordinator.initBeforeUnloadProtection();

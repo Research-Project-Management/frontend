@@ -7,7 +7,7 @@
  */
 
 import React, { useMemo, useRef } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useElementVirtualizer } from '@/features/editor/core';
 import { ChevronDown, ChevronRight, FileCode2 } from 'lucide-react';
 import {
   Tooltip,
@@ -108,7 +108,7 @@ export function SearchResultsList({
 
   const resultsScrollRef = useRef<HTMLDivElement | null>(null);
   const isVirtualized = flatRows.length >= SEARCH_RESULTS_VIRTUAL_THRESHOLD;
-  const rowVirtualizer = useVirtualizer({
+  const rowVirtualizer = useElementVirtualizer({
     count: flatRows.length,
     getScrollElement: () => resultsScrollRef.current,
     estimateSize: (idx) => (flatRows[idx]?.kind === 'file-header' ? 32 : 30),

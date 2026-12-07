@@ -244,19 +244,19 @@ export function ResizeHandle({
   };
 
   const handleRailClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    if (e.target instanceof Element && e.target.closest('button')) return;
     if (isCollapsed && !activeAxisCallback) {
       onToggleCollapse?.();
     }
   };
 
   const handleRailDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    if (e.target instanceof Element && e.target.closest('button')) return;
     onDoubleClick?.();
   };
 
   const handleRailKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    if (e.target instanceof Element && e.target.closest('button')) return;
     onKeyDown?.(e);
   };
 

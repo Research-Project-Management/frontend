@@ -59,7 +59,7 @@ export class PrefixTrie<T> {
 
     let current = this.root;
     for (let i = 0; i < cleanKey.length; i++) {
-      const char = cleanKey[i]!;
+      const char = cleanKey[i];
       let next = current.children.get(char);
       if (!next) {
         next = new TrieNode<T>();
@@ -86,7 +86,7 @@ export class PrefixTrie<T> {
     const cleanKey = key.trim().toLowerCase();
     let current = this.root;
     for (let i = 0; i < cleanKey.length; i++) {
-      const next = current.children.get(cleanKey[i]!);
+      const next = current.children.get(cleanKey[i]);
       if (!next) return undefined;
       current = next;
     }
@@ -103,7 +103,7 @@ export class PrefixTrie<T> {
 
     let current = this.root;
     for (let i = 0; i < cleanPrefix.length; i++) {
-      const next = current.children.get(cleanPrefix[i]!);
+      const next = current.children.get(cleanPrefix[i]);
       if (!next) return [];
       current = next;
     }
@@ -138,7 +138,7 @@ export class PrefixTrie<T> {
 
     const iterStack: Array<IterableIterator<TrieNode<T>>> = [startNode.children.values()];
     while (iterStack.length > 0) {
-      const top = iterStack[iterStack.length - 1]!;
+      const top = iterStack[iterStack.length - 1];
       const step = top.next();
       if (step.done) {
         iterStack.pop();
@@ -275,13 +275,13 @@ export class BibCitationPartition<CitationType extends IndexableCitation> {
     }
 
     tokenBuckets.sort((a, b) => a.size - b.size);
-    const smallest = tokenBuckets[0]!;
+    const smallest = tokenBuckets[0];
     const results: CitationType[] = [];
 
     for (const [k, candidate] of smallest) {
       let inAll = true;
       for (let i = 1; i < tokenBuckets.length; i++) {
-        if (!tokenBuckets[i]!.has(k)) {
+        if (!tokenBuckets[i].has(k)) {
           inAll = false;
           break;
         }

@@ -4,7 +4,6 @@ import React from 'react';
 import {
   AlertTriangle,
   FileCode2,
-  Folder,
   FolderArchive,
   Image,
   Paperclip,

@@ -244,13 +244,22 @@ describe('latex-preamble-patch & structural preamble insertion', () => {
         },
         getSelection: () => null,
         getSelectedText: () => '',
+        getCursorPosition: () => ({ line: 1, column: 1, offset: 0 }),
         insertText: vi.fn(),
         wrapSelection: vi.fn(),
+        selectAll: vi.fn(),
+        openFind: vi.fn(),
+        indent: vi.fn(),
+        outdent: vi.fn(),
+        toggleComment: vi.fn(),
         format: vi.fn(),
         jumpToLine: vi.fn(),
         undo: vi.fn(),
         redo: vi.fn(),
         focus: vi.fn(),
+        onContentChange: () => () => {},
+        onCursorChange: () => () => {},
+        onDestroy: vi.fn(),
       };
 
       const { result } = renderHook(() => useAiChatActions({ engine: mockEngine }));

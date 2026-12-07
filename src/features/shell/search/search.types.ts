@@ -1,4 +1,9 @@
-export type SearchCategory = 'work-items' | 'pages' | 'library' | 'projects';
+export type SearchCategory =
+  | 'work-items'
+  | 'pages'
+  | 'library'
+  | 'experiments'
+  | 'projects';
 export type SearchTabId = 'all' | SearchCategory;
 
 export type SearchSpace =

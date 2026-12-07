@@ -6,6 +6,7 @@
  */
 export const APP_EVENTS = {
   OPEN_QUICK_SEARCH: 'open-quick-search',
+  START_PRODUCT_TOUR: 'flux:start-product-tour',
   TOGGLE_PROJECT_SIDEBAR: 'toggle-project-sidebar',
   TOGGLE_PAGES_SIDEBAR: 'toggle-pages-sidebar',
   FAVORITES_CHANGED: 'flux:favorites-changed',

@@ -89,5 +89,5 @@ export const testAiByokConnection = async (payload: {
   baseUrl: string;
   model: string;
 }): Promise<TestAiByokResponse> => {
-  return apiPost<TestAiByokResponse>('/api/ai/byok/test', payload);
+  return apiPost<TestAiByokResponse>('/api/v1/ai/byok/test', payload);
 };

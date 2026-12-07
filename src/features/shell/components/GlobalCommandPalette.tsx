@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   CheckSquare,
+  Compass,
   FileText,
+  FlaskConical,
   FolderKanban,
+  GraduationCap,
   Loader2,
 } from 'lucide-react';
 import {
@@ -27,7 +30,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/utils';
-import { APP_EVENTS, onAppEvent } from '@/config/events';
+import { APP_EVENTS, emitAppEvent, onAppEvent } from '@/config/events';
 import { useSpaceStore } from '../store/space.store';
 import { useSpaceSearch } from '../search/use-space-search';
 import type {
@@ -40,6 +43,7 @@ const CATEGORY_ICON: Record<SearchCategory, React.ComponentType<{ className?: st
   'work-items': CheckSquare,
   pages: FileText,
   library: BookOpen,
+  experiments: FlaskConical,
   projects: FolderKanban,
 };
 
@@ -162,17 +166,41 @@ export function GlobalCommandPalette() {
 
           <CommandList className="min-h-[220px]">
             {!hasQuery ? (
-              <PlaneEmptyState
-                variant="search"
-                isCompact
-                title="Search"
-                description={
-                  space.kind === 'project'
-                    ? 'Search work items, pages, or references.'
-                    : 'Search work items, pages, references, or projects.'
-                }
-                className="py-8"
-              />
+              <>
+                <PlaneEmptyState
+                  variant="search"
+                  isCompact
+                  title="Search"
+                  description={
+                    space.kind === 'project'
+                      ? 'Search work items, pages, or references.'
+                      : 'Search work items, pages, references, or projects.'
+                  }
+                  className="py-6"
+                />
+                <CommandGroup heading="Quick Guide & Setup">
+                  <CommandItem
+                    value="quick-product-tour"
+                    onSelect={() => {
+                      handleOpenChange(false);
+                      emitAppEvent(APP_EVENTS.START_PRODUCT_TOUR);
+                    }}
+                  >
+                    <Compass className="size-4 text-muted-foreground shrink-0" />
+                    <span className="truncate">Start quick product tour</span>
+                  </CommandItem>
+                  <CommandItem
+                    value="academic-onboarding-setup"
+                    onSelect={() => {
+                      handleOpenChange(false);
+                      router.push('/onboarding?retake=1');
+                    }}
+                  >
+                    <GraduationCap className="size-4 text-muted-foreground shrink-0" />
+                    <span className="truncate">Configure academic role, arXiv fields & citation style</span>
+                  </CommandItem>
+                </CommandGroup>
+              </>
             ) : groups.length === 0 && !isFetching ? (
               <CommandEmpty className="py-0">
                 <PlaneEmptyState

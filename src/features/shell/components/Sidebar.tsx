@@ -191,6 +191,7 @@ export default function Sidebar() {
         <div className="flex items-center justify-center px-1 shrink-0">
           <button
             type="button"
+            data-tour="nav-ai"
             onClick={toggleOpen}
             aria-label="Ask AI Assistant"
             title="Ask AI Assistant"

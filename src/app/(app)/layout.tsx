@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import React, { Suspense, useEffect } from 'react';
 
 import { useAuth } from '@/features/auth/hooks/use-auth';
+import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import AppLoading from './loading';
 
@@ -82,6 +83,12 @@ export default function AppLayout({
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
+  const {
+    data: settingsEnvelope,
+    isLoading: isSettingsLoading,
+    isSuccess: isSettingsSuccess,
+    isOnboardingCompleted,
+  } = useOnboardingPreferences(Boolean(user));
   useWebWorkspaceShell(Boolean(user));
   const isPaperReader = pathname.includes('/library/papers/');
   const showProjectShell = usesProjectShell(pathname);
@@ -95,8 +102,28 @@ export default function AppLayout({
           ? `/login?redirect=${encodeURIComponent(fullPath)}`
           : '/login';
       router.replace(redirectUrl);
+      return;
     }
-  }, [isLoading, user, router, pathname]);
+    if (
+      !isLoading &&
+      user &&
+      !isSettingsLoading &&
+      isSettingsSuccess &&
+      settingsEnvelope &&
+      !isOnboardingCompleted
+    ) {
+      router.replace('/onboarding');
+    }
+  }, [
+    isLoading,
+    user,
+    isSettingsLoading,
+    isSettingsSuccess,
+    settingsEnvelope,
+    isOnboardingCompleted,
+    router,
+    pathname,
+  ]);
 
   // If unauthenticated, prevent rendering app shell and redirect to login
   if (!isLoading && !user) {

@@ -6,6 +6,7 @@ import { Blocks } from 'lucide-react';
 import { useIntegrations } from '../../hooks/use-integrations';
 import { IntegrationCard } from './IntegrationCard';
 import { IntegrationDetailView } from './IntegrationDetailView';
+import { ExperimentSdkIntegrationSection } from './ExperimentSdkIntegrationSection';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -70,6 +71,7 @@ export function IntegrationsHub() {
               </div>
             ) : (
               <div className="space-y-3">
+                <ExperimentSdkIntegrationSection />
                 {integrations.map((item) => (
                   <IntegrationCard
                     key={item.provider}

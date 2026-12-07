@@ -80,10 +80,22 @@ export function useAttachmentCoordinator({
   const [linkTitleInput, setLinkTitleInput] = useState('');
   const [isSubmittingLink, setIsSubmittingLink] = useState(false);
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<string | null>(null);
+  const [trackedPaperId, setTrackedPaperId] = useState(paper.id);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
   const activeItemIdRef = useRef(paper.id);
-  activeItemIdRef.current = paper.id;
+
+  if (trackedPaperId !== paper.id) {
+    setTrackedPaperId(paper.id);
+    setIsAddingLink(false);
+    setLinkUrlInput('');
+    setLinkTitleInput('');
+    setSelectedAttachmentId(null);
+  }
+
+  useEffect(() => {
+    activeItemIdRef.current = paper.id;
+  }, [paper.id]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -91,13 +103,6 @@ export function useAttachmentCoordinator({
       isMountedRef.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    setIsAddingLink(false);
-    setLinkUrlInput('');
-    setLinkTitleInput('');
-    setSelectedAttachmentId(null);
-  }, [paper.id]);
 
   useEffect(() => {
     if (onRegisterAdd) {
@@ -279,7 +284,7 @@ export function useAttachmentCoordinator({
       }
       const projectParam =
         urlParams.get('projectId') ||
-        (paper.projectId ? String(paper.projectId) : undefined) ||
+        (paper.projectId ? paper.projectId : undefined) ||
         (rawSpaceId && isProjectSpace(rawSpaceId) ? rawSpaceId : undefined);
       if (projectParam && !urlParams.has('projectId')) {
         urlParams.set('projectId', projectParam);

@@ -25,7 +25,6 @@ import {
   Eraser,
   Columns2,
 } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
 import type { ReaderAnnotationTool } from "@/features/library/subsystems/reader/core/reader.store";
 import {
   ANNOTATION_PALETTE_COLORS,

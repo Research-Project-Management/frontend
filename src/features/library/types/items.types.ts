@@ -593,7 +593,7 @@ export interface ItemQueryParams {
   limit?: number;
   cursor?: string;
   search?: string;
-  searchMode?: 'title_creator_year' | 'fields_tags' | 'everything' | string;
+  searchMode?: 'title_creator_year' | 'fields_tags' | 'everything' | (string & {});
   collectionId?: string;
   includeSubcollections?: boolean;
   tag?: string;
@@ -605,7 +605,7 @@ export interface ItemQueryParams {
   sortOrder?: 'asc' | 'desc';
   isStarred?: boolean;
   isRead?: boolean;
-  readStatus?: 'unread' | 'reading' | 'completed' | string;
+  readStatus?: 'unread' | 'reading' | 'completed' | (string & {});
   isRetracted?: boolean;
   hasPdf?: boolean;
   hasFile?: boolean;

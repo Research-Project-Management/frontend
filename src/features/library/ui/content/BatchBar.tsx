@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useMemo, useSyncExternalStore } from "react";
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShieldAlert, FileEdit } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useParams } from 'next/navigation';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/components/ui/tooltip';
@@ -39,6 +38,8 @@ const EXCLUDED_CITATION_STYLE_IDS = new Set([
   "auto-numeric",
 ]);
 
+const emptySubscribe = () => () => {};
+
 export function BatchBar({
   items = [],
   collectionId,
@@ -48,7 +49,7 @@ export function BatchBar({
   spaceId: propsSpaceId,
   canEdit = true,
 }: BatchBarProps) {
-  const params = useParams() as { projectId?: string };
+  const params = useParams<{ projectId?: string }>();
   const { isProject: isProjectSpace, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
   const effectiveSpaceId =
     propsSpaceId ||
@@ -68,10 +69,11 @@ export function BatchBar({
     ? activeSpaceName || "Project"
     : "My Library";
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const {
     selectedCount,
@@ -95,7 +97,7 @@ export function BatchBar({
   } = coordinator;
 
   const effectiveView = view ?? coordinator.view;
-  const effectiveIsTrash = Boolean(isTrash || effectiveView === "trash" || coordinator.isTrash);
+  const effectiveIsTrash = isTrash || effectiveView === "trash" || coordinator.isTrash;
   const isDuplicatesView = effectiveView === "duplicates";
   const isUnfiledView = effectiveView === "unfiled";
   const isStarredView = effectiveView === "starred";
@@ -157,7 +159,7 @@ export function BatchBar({
     }
   };
 
-  const handleCopyMultiCite = (style: CslStyle | "latex" = "apa") =>
+  const handleCopyMultiCite = (style: CslStyle = "apa") =>
     executeCopyMultiCite(
       resolvedItems,
       effectiveSpaceId,

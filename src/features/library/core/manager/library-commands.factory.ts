@@ -2,6 +2,8 @@
 
 import type { Item } from '@/features/library/types/core.types';
 import { extractExplicitUserMergeOverrides } from '@/features/library/subsystems/curation/domain/diff';
+import { isRecord, asRecord } from '@/features/library/domain/type-guards';
+import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
 import {
   cloneSnapshotValue,
   buildInverseMetadataPatch,
@@ -164,15 +166,15 @@ export function createUpdateItemMetadataCommand(params: UpdateItemMetadataComman
 }
 
 function extractResultItem(res: unknown): Item | undefined {
-  if (!res || typeof res !== 'object') return undefined;
-  if ('item' in res && res.item && typeof res.item === 'object') return res.item as Item;
-  if ('id' in res && typeof (res as { id?: unknown }).id === 'string') return res as Item;
+  if (!isRecord(res)) return undefined;
+  if (isRecord(res.item)) return mapBackendItem(res.item);
+  if (typeof res.id === 'string') return mapBackendItem(res);
   return undefined;
 }
 
 interface ConvertItemTypeCommandParams {
   itemId: string; itemTitle?: string; sourceItem: Partial<Item>; targetType: string; targetTypeLabel?: string; retainUnmappedInExtra?: boolean;
-  convertType: (args: { itemId: string; targetType: string; retainUnmappedInExtra?: boolean; silent?: boolean }) => Promise<{ item?: Item } | unknown>;
+  convertType: (args: { itemId: string; targetType: string; retainUnmappedInExtra?: boolean; silent?: boolean }) => Promise<unknown>;
   applyMetadataPatch?: (itemId: string, patch: Partial<Item>, expectedVersion?: number) => Promise<unknown>;
   onStateSynced?: (updatedItem?: Item) => void;
 }
@@ -186,9 +188,9 @@ export function createConvertItemTypeCommand(params: ConvertItemTypeCommandParam
 
   const trackConvertedExtraKeys = (convertedItem?: Item) => {
     if (!convertedItem) return;
-    const preEf = snapshot.extraFields && typeof snapshot.extraFields === 'object' ? (snapshot.extraFields as Record<string, unknown>) : {};
-    const postEf = convertedItem.extraFields && typeof convertedItem.extraFields === 'object' ? (convertedItem.extraFields as Record<string, unknown>) : {};
-    const postMeta = convertedItem.metadata && typeof convertedItem.metadata === 'object' ? (convertedItem.metadata as Record<string, unknown>) : {};
+    const preEf = asRecord(snapshot.extraFields) ?? {};
+    const postEf = asRecord(convertedItem.extraFields) ?? {};
+    const postMeta = asRecord(convertedItem.metadata) ?? {};
     for (const k of [...Object.keys(postEf), ...Object.keys(postMeta)]) {
       if (k.startsWith('__unmapped_') || !(k in preEf)) conversionAddedExtraKeys.add(k);
     }
@@ -212,14 +214,14 @@ export function createConvertItemTypeCommand(params: ConvertItemTypeCommandParam
       let restoredItem = extractResultItem(res);
       trackConvertedExtraKeys(restoredItem);
       if (params.applyMetadataPatch) {
-        const { id: _id, ...restoreFields } = snapshot as Record<string, unknown>;
-        const preEf = snapshot.extraFields && typeof snapshot.extraFields === 'object' ? { ...(snapshot.extraFields as Record<string, unknown>) } : {};
+        const { id: _id, ...restoreFields } = snapshot;
+        const preEf = { ...(asRecord(snapshot.extraFields) ?? {}) };
         for (const k of conversionAddedExtraKeys) if (!(k in preEf)) preEf[k] = null;
         const restorePatch: Partial<Item> = {
-          ...(restoreFields as Partial<Item>),
+          ...restoreFields,
           extra: typeof snapshot.extra === 'string' ? snapshot.extra : '',
           extraFields: preEf,
-          itemType: previousItemType as Item['itemType'],
+          itemType: previousItemType,
         };
         const currentVersion = typeof restoredItem?.version === 'number' ? restoredItem.version : undefined;
         const patched = await params.applyMetadataPatch(params.itemId, restorePatch, currentVersion);

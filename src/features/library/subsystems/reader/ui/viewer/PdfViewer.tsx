@@ -8,9 +8,15 @@ import type {
   DocumentFulltext, ReaderDocument, ReaderAnnotation, AnnotationRect, ReaderNavigationTarget, PdfOutlineItem,
 } from "@/features/library/subsystems/reader/types/reader.types";
 import type { ReaderAnnotationTool } from "@/features/library/subsystems/reader/core/reader.store";
-import { ANNOTATION_PALETTE_COLORS } from "@/features/library/subsystems/reader/core/reader.view-model";
 import {
-  computeEffectivePdfPageWidth, computeSpreadPairs, isPageInVirtualWindow, resolvePdfOutlineFromDoc, type PdfOutlineProxyDoc,
+  ANNOTATION_PALETTE_COLORS,
+  computeEffectivePdfPageWidth,
+  computeSpreadPairs,
+  isPageInVirtualWindow,
+  isRecord,
+  resolvePdfOutlineFromDoc,
+  type PdfOutlineProxyDoc,
+  type PdfPageProxyLike,
 } from "@/features/library/subsystems/reader/core/reader.view-model";
 import { useViewerSearch, ViewerSearchBar, type PdfSearchDocumentProxy } from "@/features/library/subsystems/reader/ui/viewer/ViewerSearchBar";
 import {
@@ -37,13 +43,25 @@ setupPdfWorker();
 const SHARED_PDF_OPTIONS = getSharedPdfDocumentOptions();
 const EMPTY_ANNOTATIONS: ReaderAnnotation[] = [];
 
+type ViewerPdfPageProxy = PdfPageProxyLike & { getTextContent: () => Promise<{ items: unknown[] }>; cleanup?: () => Promise<void> | void };
+type ViewerPdfDocProxy = Omit<PdfSearchDocumentProxy, "getPage"> & Omit<PdfOutlineProxyDoc, "getPage"> & {
+  cleanup?: () => Promise<void> | void; destroy?: () => Promise<void> | void;
+  getPageLabels?: () => Promise<Array<string | null> | null>; getPage?: (pageNumber: number) => Promise<ViewerPdfPageProxy>;
+};
+function isViewerPdfDocProxy(doc: unknown): doc is ViewerPdfDocProxy {
+  return isPdfDocumentValid(doc) && isRecord(doc) && typeof doc.numPages === "number";
+}
+function isCreatedReaderAnnotation(val: unknown): val is ReaderAnnotation {
+  return isRecord(val) && typeof val.id === "string" && typeof val.type === "string" && typeof val.color === "string";
+}
+
 export interface ViewerProps {
   blobUrl: string | null; isLoading: boolean; error: string | null; onRetry?: () => void; attachmentId?: string; spaceId?: string;
   onAskAi?: (selectedText: string, pageNumber?: number) => void;
   onAnnotate?: (
     selectedText: string, pageNumber: number, colorHex?: string, rects?: AnnotationRect[],
     type?: "highlight" | "underline" | "note" | "text" | "rect" | "area" | "ink", comment?: string, pageLabel?: string | null,
-  ) => Promise<ReaderAnnotation | void | unknown> | void;
+  ) => Promise<unknown> | void;
   onUpdateAnnotation?: (
     annotationId: string, expectedVersion: number | undefined,
     dto: { color?: string; comment?: string; tags?: string[]; rects?: AnnotationRect[] },
@@ -81,63 +99,48 @@ export default function Viewer({
   initialScrollTop,
   onScrollPositionChange,
 }: ViewerProps) {
-  const [numPages, setNumPages] = useState<number>(0);
+  const sharedPdfDocProxy = isViewerPdfDocProxy(sharedPdfDocument) ? sharedPdfDocument : null;
+  const isSharedDocumentConsumer = Boolean(sharedPdfDocProxy);
+  const [loadedNumPages, setLoadedNumPages] = useState<number>(0);
   const [docError, setDocError] = useState<string | null>(null);
-  const [pdfDocument, setPdfDocument] = useState<PdfSearchDocumentProxy | null>(null);
+  const [loadedPdfDocument, setLoadedPdfDocument] = useState<ViewerPdfDocProxy | null>(null);
+  const [pageDimensions, setPageDimensions] = useState<Record<number, { width: number; height: number }>>({});
+  const sourceKey = `${blobUrl ?? ""}::${attachmentId ?? ""}::${isSharedDocumentConsumer}`;
+  const [prevSourceKey, setPrevSourceKey] = useState(sourceKey);
+  if (prevSourceKey !== sourceKey) {
+    setPrevSourceKey(sourceKey);
+    setDocError(null);
+    setLoadedNumPages(0);
+    setLoadedPdfDocument(null);
+    setPageDimensions({});
+  }
+
+  const pdfDocument = sharedPdfDocProxy ?? loadedPdfDocument;
+  const numPages =
+    sharedPdfDocProxy && sharedPdfDocProxy.numPages > 0
+      ? sharedPdfDocProxy.numPages
+      : loadedNumPages;
+
   const pageLabelsRef = useRef<Array<string | null>>([]);
   const pdfDocRef = useRef<{ cleanup?: () => Promise<void> | void; destroy?: () => Promise<void> | void } | null>(null);
   const currentZoom = Math.min(5.0, Math.max(0.25, zoomProp ?? 1.0));
 
   const {
-    visiblePage,
-    pulsingAnnotationId,
-    scrollContainerRef,
-    containerWidth,
-    containerHeight,
-    pageRefs,
-    resetScrollState,
-    clearProgrammaticScrollTarget,
-    handleScroll,
-    scrollToPage,
-    handleRegisterPageRef,
+    visiblePage, pulsingAnnotationId, scrollContainerRef, containerWidth, containerHeight, pageRefs,
+    resetScrollState, clearProgrammaticScrollTarget, handleScroll, scrollToPage, handleRegisterPageRef,
   } = usePdfViewerViewport({
-    numPages,
-    isSuspended,
-    viewMode,
-    initialScrollTop,
-    onScrollPositionChange,
-    onVisiblePageChange,
-    targetPage,
-    blobUrl,
-    attachmentId,
-    currentZoom,
-    onZoomChange,
-    onSelectFitMode,
+    numPages, isSuspended, viewMode, initialScrollTop, onScrollPositionChange, onVisiblePageChange,
+    targetPage, blobUrl, attachmentId, currentZoom, onZoomChange, onSelectFitMode,
   });
-
-function toPdfOutlineDoc(
-  doc: PdfSearchDocumentProxy,
-): PdfOutlineProxyDoc & { getPageLabels?: () => Promise<Array<string | null> | null> } {
-  return doc as PdfSearchDocumentProxy &
-    PdfOutlineProxyDoc & { getPageLabels?: () => Promise<Array<string | null> | null> };
-}
-  const sharedPdfDocProxy = sharedPdfDocument as
-    | (PdfSearchDocumentProxy & { cleanup?: () => Promise<void> | void; destroy?: () => Promise<void> | void })
-    | null
-    | undefined;
-  const isSharedDocumentConsumer = Boolean(sharedPdfDocProxy);
 
   useEffect(() => {
     if (!sharedPdfDocProxy) return;
     pdfDocRef.current = sharedPdfDocProxy;
-    setPdfDocument(sharedPdfDocProxy);
-    if (typeof sharedPdfDocProxy.numPages === "number" && sharedPdfDocProxy.numPages > 0) {
-      setNumPages(sharedPdfDocProxy.numPages);
+    if (sharedPdfDocProxy.numPages > 0) {
       onTotalPagesChange?.(sharedPdfDocProxy.numPages);
     }
-    const outlineDoc = toPdfOutlineDoc(sharedPdfDocProxy);
-    if (typeof outlineDoc.getPageLabels === "function") {
-      void outlineDoc
+    if (typeof sharedPdfDocProxy.getPageLabels === "function") {
+      void sharedPdfDocProxy
         .getPageLabels()
         .then((labels) => {
           pageLabelsRef.current = Array.isArray(labels) ? labels : [];
@@ -149,17 +152,16 @@ function toPdfOutlineDoc(
   }, [sharedPdfDocProxy, onTotalPagesChange]);
 
   const onDocumentLoadRef = useRef(onDocumentLoad);
-  onDocumentLoadRef.current = onDocumentLoad;
   const onDocumentLoadedRef = useRef(onDocumentLoaded);
-  onDocumentLoadedRef.current = onDocumentLoaded;
-
   useEffect(() => {
-    setDocError(null);
+    onDocumentLoadRef.current = onDocumentLoad;
+    onDocumentLoadedRef.current = onDocumentLoaded;
+  }, [onDocumentLoad, onDocumentLoaded]);
+
+  const activeDocKeyRef = useRef("");
+  useEffect(() => {
+    activeDocKeyRef.current = `${blobUrl ?? ""}::${attachmentId ?? ""}`;
     resetScrollState();
-    if (!sharedPdfDocProxy) {
-      setNumPages(0);
-    }
-    setPageDimensions({});
     pageLabelsRef.current = [];
     return () => {
       if (!isSharedDocumentConsumer) {
@@ -169,12 +171,11 @@ function toPdfOutlineDoc(
           // Ignore cleanup errors on unmount/blob transition
         }
         pdfDocRef.current = null;
-        setPdfDocument(null);
-        onDocumentLoadRef.current?.(null as never);
-        onDocumentLoadedRef.current?.(null as never);
+        onDocumentLoadRef.current?.(null);
+        onDocumentLoadedRef.current?.(null);
       }
     };
-  }, [blobUrl, attachmentId, isSharedDocumentConsumer, sharedPdfDocProxy, resetScrollState]);
+  }, [blobUrl, attachmentId, isSharedDocumentConsumer, resetScrollState]);
 
   const annotationsByPage = useMemo(() => {
     const map = new Map<number, ReaderAnnotation[]>();
@@ -187,8 +188,6 @@ function toPdfOutlineDoc(
     return map;
   }, [annotations]);
 
-  const [pageDimensions, setPageDimensions] = useState<Record<number, { width: number; height: number }>>({});
-
   const {
     searchQuery, setSearchQuery, matchCase, setMatchCase, wholeWords, setWholeWords,
     currentMatchIdx, searchMatches, searchInputRef, handleNextMatch, handlePrevMatch, customTextRenderer,
@@ -200,9 +199,10 @@ function toPdfOutlineDoc(
     (
       selectedText: string, pageNumber: number, colorHex?: string, rects?: AnnotationRect[],
       type?: "highlight" | "underline" | "note" | "text" | "rect" | "area" | "ink", comment?: string,
-    ) => {
+    ): Promise<ReaderAnnotation | undefined | void> | void => {
       const resolvedLabel = pageLabelsRef.current[pageNumber - 1] ?? undefined;
-      return onAnnotate?.(selectedText, pageNumber, colorHex, rects, type, comment, resolvedLabel);
+      const result = onAnnotate?.(selectedText, pageNumber, colorHex, rects, type, comment, resolvedLabel);
+      return result instanceof Promise ? result.then((r) => (isCreatedReaderAnnotation(r) ? r : undefined)) : undefined;
     },
     [onAnnotate],
   );
@@ -221,28 +221,23 @@ function toPdfOutlineDoc(
   );
 
   const smartHover = useViewerSmartHover({
-    scrollContainerRef, fulltext, numPages, pdfDocument: (sharedPdfDocProxy || pdfDocument) as never,
+    scrollContainerRef, fulltext, numPages, pdfDocument,
     rotation, visiblePage, onNavigatePage: handleNavigateOrScrollToPage,
   });
 
-  const onDocumentLoadSuccess = (
-    doc: PdfSearchDocumentProxy & {
-      cleanup?: () => Promise<void> | void;
-      destroy?: () => Promise<void> | void;
-    },
-  ) => {
+  const onDocumentLoadSuccess = (rawDoc: unknown) => {
+    if (!isViewerPdfDocProxy(rawDoc)) return;
+    const doc = rawDoc;
     pdfDocRef.current = doc;
-    setPdfDocument(doc);
+    setLoadedPdfDocument(doc);
     onDocumentLoad?.(doc);
     onDocumentLoaded?.(doc);
-    setNumPages(doc.numPages);
+    setLoadedNumPages(doc.numPages);
     onTotalPagesChange?.(doc.numPages);
     setDocError(null);
 
-    const outlineDoc = toPdfOutlineDoc(doc);
-
-    if (typeof outlineDoc.getPageLabels === "function") {
-      void outlineDoc
+    if (typeof doc.getPageLabels === "function") {
+      void doc
         .getPageLabels()
         .then((labels) => {
           if (pdfDocRef.current !== doc) return;
@@ -254,8 +249,8 @@ function toPdfOutlineDoc(
         });
     }
 
-    if (typeof outlineDoc.getPage === "function") {
-      void outlineDoc
+    if (typeof doc.getPage === "function") {
+      void doc
         .getPage(1)
         .then((firstPage) => {
           try {
@@ -277,14 +272,14 @@ function toPdfOutlineDoc(
               });
             }
           } finally {
-            (firstPage as { cleanup?: () => void } | undefined)?.cleanup?.();
+            void firstPage?.cleanup?.();
           }
         })
         .catch(() => {});
     }
 
-    if (onOutlineLoad && typeof outlineDoc.getOutline === "function") {
-      void resolvePdfOutlineFromDoc(outlineDoc)
+    if (onOutlineLoad && typeof doc.getOutline === "function") {
+      void resolvePdfOutlineFromDoc(doc)
         .then((resolvedOutline) => {
           if (pdfDocRef.current !== doc) return;
           onOutlineLoad(resolvedOutline);
@@ -333,18 +328,20 @@ function toPdfOutlineDoc(
     [],
   );
 
+  const { handlePageOverlayClick } = smartHover;
+  const { handlePageClick } = interaction;
   const handleViewerPageClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>, clickedPageNum: number) => {
       if (
         interactionMode !== "hand" &&
         activeTool === "select" &&
-        smartHover.handlePageOverlayClick(e, clickedPageNum)
+        handlePageOverlayClick(e, clickedPageNum)
       ) {
         return;
       }
-      interaction.handlePageClick(e, clickedPageNum);
+      void handlePageClick(e, clickedPageNum);
     },
-    [interactionMode, activeTool, smartHover, interaction],
+    [interactionMode, activeTool, handlePageOverlayClick, handlePageClick],
   );
 
   const renderPageCard = (pageNum: number) => {
@@ -449,7 +446,7 @@ function toPdfOutlineDoc(
         "relative flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-canvas",
         isSuspended && "invisible pointer-events-none select-none",
       )}
-      style={isSuspended ? { contentVisibility: "hidden" as never } : undefined}
+      style={isSuspended ? { contentVisibility: "hidden" } : undefined}
     >
       <div
         ref={scrollContainerRef}

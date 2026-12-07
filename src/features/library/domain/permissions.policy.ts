@@ -19,6 +19,7 @@ import type {
   LibrarySpaceType,
   ProjectRole,
 } from '@/features/library/types/core.types';
+import { isRecord, isItemProcessing } from './type-guards';
 
 const CAP_BIT = {
   READ: 1 << 0,
@@ -128,10 +129,24 @@ const OVERRIDE_KEY_BIT: Readonly<Record<string, number>> = {
   canexport: CAP_BIT.EXPORT,
 };
 
+function isProjectRole(val: string): val is ProjectRole {
+  return val === 'owner' || val === 'coordinator' || val === 'contributor' || val === 'reviewer';
+}
+
+function resolveRoleMask(rawRole: string | null | undefined): { role: ProjectRole; mask: number } {
+  const lower = (rawRole || 'reviewer').trim().toLowerCase();
+  const role: ProjectRole = isProjectRole(lower) ? lower : 'reviewer';
+  return { role, mask: ROLE_MASK[role] };
+}
+
+function isLibrarySpaceObject(val: unknown): val is LibrarySpace {
+  return isRecord(val) && (val.type === 'user' || val.type === 'project');
+}
+
 interface ServerPermissionPayload {
-  scopeType?: 'user' | 'project' | string;
-  role?: ProjectRole | string | null;
-  yourRole?: ProjectRole | string | null;
+  scopeType?: LibrarySpaceType | (string & {});
+  role?: ProjectRole | (string & {}) | null;
+  yourRole?: ProjectRole | (string & {}) | null;
   permissions?: Partial<LibraryPermissions> | string[] | Record<string, unknown> | null;
   effectivePermissions?: string[] | null;
   permissionOverrides?: Record<string, boolean> | null;
@@ -143,28 +158,24 @@ interface ServerPermissionPayload {
  * and/or partial `LibraryPermissions` flags onto the canonical `LibraryPermissions` object.
  */
 export function resolveEffectiveLibraryPermissions(
-  scopeOrType: LibrarySpace | ServerPermissionPayload | LibrarySpaceType | string | undefined | null,
+  scopeOrType: LibrarySpace | ServerPermissionPayload | LibrarySpaceType | (string & {}) | undefined | null,
   serverData?: ServerPermissionPayload | Partial<LibraryPermissions> | string[] | null,
-  fallbackRole?: ProjectRole | string | null,
+  fallbackRole?: ProjectRole | (string & {}) | null,
 ): LibraryPermissions {
-  const isScopeObject =
-    typeof scopeOrType === 'object' &&
-    scopeOrType !== null &&
-    'type' in scopeOrType;
-
+  const isScopeObject = isLibrarySpaceObject(scopeOrType);
   const isPayloadObject =
     typeof scopeOrType === 'object' &&
     scopeOrType !== null &&
     !isScopeObject;
 
   const effectiveServerData =
-    serverData ?? (isPayloadObject ? (scopeOrType as ServerPermissionPayload) : null);
+    serverData ?? (isPayloadObject ? scopeOrType : null);
 
   const scopeType = isScopeObject
-    ? (scopeOrType as LibrarySpace).type
-    : isPayloadObject && 'scopeType' in scopeOrType && scopeOrType.scopeType
-      ? String(scopeOrType.scopeType).trim().toLowerCase()
-      : String(scopeOrType || 'user')
+    ? scopeOrType.type
+    : isPayloadObject && 'scopeType' in scopeOrType && typeof scopeOrType.scopeType === 'string' && scopeOrType.scopeType
+      ? scopeOrType.scopeType.trim().toLowerCase()
+      : (typeof scopeOrType === 'string' ? scopeOrType : 'user')
           .trim()
           .toLowerCase();
 
@@ -179,13 +190,9 @@ export function resolveEffectiveLibraryPermissions(
     ('role' in effectiveServerData || 'yourRole' in effectiveServerData)
       ? effectiveServerData.role || effectiveServerData.yourRole
       : undefined) ??
-    (isScopeObject ? (scopeOrType as LibrarySpace).role : fallbackRole);
+    (isScopeObject ? scopeOrType.role : fallbackRole);
 
-  const normalizedRole = String(rawRole || 'reviewer')
-    .trim()
-    .toLowerCase() as ProjectRole;
-
-  const baseMask = ROLE_MASK[normalizedRole] ?? ROLE_MASK.reviewer;
+  const { role: normalizedRole, mask: baseMask } = resolveRoleMask(rawRole);
 
   const hasPermKeys = (obj: object): boolean =>
     CAP_DESCRIPTORS.some(([key]) => key in obj);
@@ -202,9 +209,9 @@ export function resolveEffectiveLibraryPermissions(
         : effectiveServerData &&
             typeof effectiveServerData === 'object' &&
             hasPermKeys(effectiveServerData)
-          ? (effectiveServerData as Partial<LibraryPermissions>)
-          : isScopeObject && (scopeOrType as LibrarySpace).permissions
-            ? (scopeOrType as LibrarySpace).permissions
+          ? effectiveServerData
+          : isScopeObject && scopeOrType.permissions
+            ? scopeOrType.permissions
             : null;
 
   const rawEffectiveTokens =
@@ -217,8 +224,8 @@ export function resolveEffectiveLibraryPermissions(
         ? effectiveServerData.effectivePermissions
         : Array.isArray(rawPerms)
           ? rawPerms
-          : isScopeObject && Array.isArray((scopeOrType as LibrarySpace).effectivePermissions)
-            ? (scopeOrType as LibrarySpace).effectivePermissions
+          : isScopeObject && Array.isArray(scopeOrType.effectivePermissions)
+            ? scopeOrType.effectivePermissions
             : null;
 
   let mask = baseMask;
@@ -227,7 +234,7 @@ export function resolveEffectiveLibraryPermissions(
   if (Array.isArray(rawEffectiveTokens) && rawEffectiveTokens.length > 0) {
     let tokenMask = baseMask & (CAP_BIT.READ | CAP_BIT.EXPORT);
     for (const rawToken of rawEffectiveTokens) {
-      const token = String(rawToken).trim().toLowerCase();
+      const token = rawToken.trim().toLowerCase();
       tokenMask |= TOKEN_GRANT_MASK[token] ?? 0;
       if (normalizedRole === 'owner' && token === 'library:delete') {
         tokenMask |= CAP_BIT.PURGE;
@@ -237,10 +244,9 @@ export function resolveEffectiveLibraryPermissions(
   }
 
   // 2. Apply explicit boolean object (`permissions: Partial<LibraryPermissions>`)
-  if (rawPerms && !Array.isArray(rawPerms) && typeof rawPerms === 'object') {
-    const permRecord = rawPerms as Partial<LibraryPermissions>;
+  if (rawPerms && !Array.isArray(rawPerms) && isRecord(rawPerms)) {
     for (const [key, bit] of CAP_DESCRIPTORS) {
-      const flag = permRecord[key];
+      const flag = rawPerms[key];
       if (typeof flag === 'boolean') {
         mask = flag ? mask | bit : mask & ~bit;
       }
@@ -268,13 +274,13 @@ export function resolveEffectiveLibraryPermissions(
 }
 
 export function getLibraryPermissions(
-  scopeOrType: LibrarySpace | LibrarySpaceType | string,
-  userRoleOrServerPerms?: ProjectRole | string | ServerPermissionPayload | Partial<LibraryPermissions> | null,
+  scopeOrType: LibrarySpace | LibrarySpaceType | (string & {}),
+  userRoleOrServerPerms?: ProjectRole | (string & {}) | ServerPermissionPayload | Partial<LibraryPermissions> | null,
 ): LibraryPermissions {
   const isScopeObject = typeof scopeOrType === 'object' && scopeOrType !== null;
   const scopeType = isScopeObject
     ? scopeOrType.type
-    : String(scopeOrType || 'user')
+    : (scopeOrType || 'user')
         .trim()
         .toLowerCase();
 
@@ -299,11 +305,9 @@ export function getLibraryPermissions(
     : typeof userRoleOrServerPerms === 'string'
       ? userRoleOrServerPerms
       : undefined;
-  const normalizedRole = String(rawRole || 'reviewer')
-    .trim()
-    .toLowerCase() as ProjectRole;
+  const { mask } = resolveRoleMask(rawRole);
 
-  return maskToPermissions(ROLE_MASK[normalizedRole] ?? ROLE_MASK.reviewer);
+  return maskToPermissions(mask);
 }
 
 export function getScopeTarget(scope: LibrarySpace): {
@@ -345,7 +349,7 @@ export function isPersistedLibraryItem(
   item?: { id: string; _isProcessing?: boolean } | null,
 ): boolean {
   if (!item) return false;
-  if (item._isProcessing) return false;
+  if (isItemProcessing(item)) return false;
   return isPersistedItemId(item.id);
 }
 

@@ -57,33 +57,44 @@ export default function ImportPersonalModal({
   );
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) {
+  const modalSessionKey = `${open ? 'open' : 'closed'}:${spaceId}`;
+  const [prevSessionKey, setPrevSessionKey] = useState(modalSessionKey);
+  if (prevSessionKey !== modalSessionKey) {
+    const prevSpaceId = prevSessionKey.slice(prevSessionKey.indexOf(':') + 1);
+    setPrevSessionKey(modalSessionKey);
+    if (!open || prevSpaceId !== spaceId) {
       setSearch('');
       setDebouncedSearch('');
       setSelectedScope('all');
       setSortBy('default');
       setActiveItemId(null);
       setSelectedIdsSet(new Set());
-      return undefined;
     }
+  }
+
+  useEffect(() => {
+    if (!open) return undefined;
     const focusTimer = window.setTimeout(() => {
       searchInputRef.current?.focus();
     }, 60);
     return () => window.clearTimeout(focusTimer);
-  }, [open, spaceId]);
+  }, [open]);
+
+  const handleSearchChange = useCallback((nextSearch: string) => {
+    setSearch(nextSearch);
+    if (!nextSearch.trim()) {
+      setDebouncedSearch('');
+    }
+  }, []);
 
   useEffect(() => {
     const trimmed = search.trim();
-    if (!trimmed) {
-      setDebouncedSearch('');
-      return undefined;
-    }
+    if (!trimmed) return undefined;
     const timer = window.setTimeout(() => setDebouncedSearch(trimmed), 200);
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const { collections: personalCollections = [] } = useCollections('user');
+  const { collections: personalCollections } = useCollections('user');
   const { data: userLibraryCounts } = useLibraryCountsQuery('user');
 
   const activeView = selectedScope === 'unfiled' ? 'unfiled' : 'all';
@@ -91,11 +102,12 @@ export default function ImportPersonalModal({
     selectedScope !== 'all' && selectedScope !== 'unfiled'
       ? selectedScope
       : undefined;
+  const effectiveSearch = search.trim() ? debouncedSearch || undefined : undefined;
 
   const { data, isLoading } = useViewItems('user', activeView, {
     enabled: open,
     limit: 200,
-    search: debouncedSearch || undefined,
+    search: effectiveSearch,
     collectionId: activeCollectionId,
     checkInProjectId: spaceId !== 'user' ? spaceId : undefined,
   });
@@ -156,20 +168,11 @@ export default function ImportPersonalModal({
     });
   }, [rawItems, sortBy, indexedMeta]);
 
-  useEffect(() => {
-    if (sortedItems.length === 0) {
-      setActiveItemId(null);
-      return;
-    }
-    if (!activeItemId || !sortedItems.some((i) => i.id === activeItemId)) {
-      setActiveItemId(sortedItems[0]!.id);
-    }
-  }, [sortedItems, activeItemId]);
-
   const activeItem = useMemo(
     () => sortedItems.find((i) => i.id === activeItemId) ?? sortedItems[0] ?? null,
     [sortedItems, activeItemId],
   );
+  const effectiveActiveItemId = activeItem?.id ?? null;
 
   const selectableItems = useMemo(
     () => sortedItems.filter((it) => !indexedMeta.get(it.id)?.isAlreadyInProject),
@@ -267,21 +270,21 @@ export default function ImportPersonalModal({
   const handleSearchKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (sortedItems.length === 0) return;
-      const currentIdx = sortedItems.findIndex((i) => i.id === activeItemId);
+      const currentIdx = sortedItems.findIndex((i) => i.id === effectiveActiveItemId);
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         const nextIdx = currentIdx < sortedItems.length - 1 ? currentIdx + 1 : 0;
-        setActiveItemId(sortedItems[nextIdx]!.id);
+        setActiveItemId(sortedItems[nextIdx].id);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         const prevIdx = currentIdx > 0 ? currentIdx - 1 : sortedItems.length - 1;
-        setActiveItemId(sortedItems[prevIdx]!.id);
+        setActiveItemId(sortedItems[prevIdx].id);
       } else if (e.key === 'Enter' && effectiveSelectedIds.length > 0) {
         e.preventDefault();
         void commitImport(effectiveSelectedIds);
       }
     },
-    [sortedItems, activeItemId, effectiveSelectedIds, commitImport],
+    [sortedItems, effectiveActiveItemId, effectiveSelectedIds, commitImport],
   );
 
   const selectionCount = effectiveSelectedIds.length;
@@ -332,7 +335,7 @@ export default function ImportPersonalModal({
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-background">
             <ImportPersonalListPane
               search={search}
-              onSearchChange={setSearch}
+              onSearchChange={handleSearchChange}
               onKeyDown={handleSearchKeyDown}
               searchInputRef={searchInputRef}
               isLoading={isLoading}

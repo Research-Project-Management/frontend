@@ -52,7 +52,7 @@ interface DuplicateMergeInspectorProps {
 }
 
 export function DuplicateMergeInspector({
-  items = [],
+  items,
   recommendedMasterId,
   canEdit = true,
   onClose,

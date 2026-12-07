@@ -285,23 +285,36 @@ if (typeof window !== 'undefined') {
 registerReaderResourceCleanupHandler(cleanupReaderResourcesForItems);
 
 export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
-  const [blobUrl, setBlobUrl] = useState<string | null>(() => {
-    if (!url) return null;
-    const direct = warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, spaceId));
-    if (direct) return direct.objectUrl;
-    if (spaceId && spaceId !== 'user') {
-      return warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, 'user'))?.objectUrl ?? null;
-    }
-    return null;
-  });
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const currentSourceKey = `${url ?? ''}::${spaceId ?? ''}`;
   const [retryState, setRetryState] = useState<{ key: string; count: number }>({
     key: currentSourceKey,
     count: 0,
   });
   const retryCount = retryState.key === currentSourceKey ? retryState.count : 0;
+  const loadKey = `${currentSourceKey}::${retryCount}`;
+
+  const [pdfState, setPdfState] = useState<{
+    key: string;
+    blobUrl: string | null;
+    isLoading: boolean;
+    error: string | null;
+  }>(() => {
+    if (!url) {
+      return { key: loadKey, blobUrl: null, isLoading: false, error: null };
+    }
+    const direct = warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, spaceId));
+    if (direct) {
+      return { key: loadKey, blobUrl: direct.objectUrl, isLoading: false, error: null };
+    }
+    if (spaceId && spaceId !== 'user') {
+      const userHit = warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, 'user'))?.objectUrl ?? null;
+      if (userHit) {
+        return { key: loadKey, blobUrl: userHit, isLoading: false, error: null };
+      }
+    }
+    return { key: loadKey, blobUrl: null, isLoading: true, error: null };
+  });
+
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const retry = useCallback(() => {
@@ -318,30 +331,25 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
     }
 
     if (!url) {
-      setBlobUrl(null);
-      setIsLoading(false);
-      setError(null);
-      return;
+      return undefined;
     }
 
-    const poolKey = buildWarmObjectUrlKey(url, spaceId);
+    const activeUrl = url;
+    const poolKey = buildWarmObjectUrlKey(activeUrl, spaceId);
 
     if (retryCount === 0) {
       const warmHit =
         warmObjectUrlPool.get(poolKey) ||
         (spaceId && spaceId !== 'user'
-          ? warmObjectUrlPool.get(buildWarmObjectUrlKey(url, 'user'))
+          ? warmObjectUrlPool.get(buildWarmObjectUrlKey(activeUrl, 'user'))
           : undefined);
       if (warmHit) {
         warmObjectUrlPool.put(poolKey, warmHit);
-        setBlobUrl(warmHit.objectUrl);
-        setIsLoading(false);
-        setError(null);
-        return;
+        return undefined;
       }
     } else {
-      evictWarmObjectUrl(url, spaceId);
-      void invalidateReaderDocumentBlob(url, { spaceId });
+      evictWarmObjectUrl(activeUrl, spaceId);
+      void invalidateReaderDocumentBlob(activeUrl, { spaceId });
     }
 
     const controller = new AbortController();
@@ -350,11 +358,7 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
 
     async function loadPdf() {
       try {
-        setIsLoading(true);
-        setError(null);
-        setBlobUrl(null);
-
-        const blob = await fetchReaderDocumentBlob(url!, controller.signal, {
+        const blob = await fetchReaderDocumentBlob(activeUrl, controller.signal, {
           spaceId,
           forceRefresh: retryCount > 0,
         });
@@ -370,7 +374,7 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
 
           const evictedKey = warmObjectUrlPool.put(
             poolKey,
-            { url: url!, objectUrl: newObjectUrl },
+            { url: activeUrl, objectUrl: newObjectUrl },
             new Set([poolKey]),
           );
           if (evictedKey) {
@@ -384,16 +388,23 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
               }
             }
           }
-          setBlobUrl(newObjectUrl);
-          setIsLoading(false);
+          setPdfState({
+            key: loadKey,
+            blobUrl: newObjectUrl,
+            isLoading: false,
+            error: null,
+          });
         }
       } catch (err: unknown) {
         if (controller.signal.aborted) return;
         if (active) {
           logger.error('[usePdf] PDF load error', err);
-          setError(getErrorMessage(err) || 'Unable to load PDF document.');
-          setBlobUrl(null);
-          setIsLoading(false);
+          setPdfState({
+            key: loadKey,
+            blobUrl: null,
+            isLoading: false,
+            error: getErrorMessage(err) || 'Unable to load PDF document.',
+          });
         }
       }
     }
@@ -404,7 +415,31 @@ export function usePdf(url: string | null, spaceId?: string): UsePdfReturn {
       active = false;
       controller.abort();
     };
-  }, [url, retryCount, spaceId]);
+  }, [url, retryCount, spaceId, loadKey]);
 
-  return { blobUrl, isLoading, error, retry };
+  if (!url) {
+    return { blobUrl: null, isLoading: false, error: null, retry };
+  }
+
+  if (retryCount === 0) {
+    const warmUrl =
+      warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, spaceId))?.objectUrl ??
+      (spaceId && spaceId !== 'user'
+        ? warmObjectUrlPool.peek(buildWarmObjectUrlKey(url, 'user'))?.objectUrl
+        : undefined);
+    if (warmUrl) {
+      return { blobUrl: warmUrl, isLoading: false, error: null, retry };
+    }
+  }
+
+  if (pdfState.key !== loadKey) {
+    return { blobUrl: null, isLoading: true, error: null, retry };
+  }
+
+  return {
+    blobUrl: pdfState.blobUrl,
+    isLoading: pdfState.isLoading,
+    error: pdfState.error,
+    retry,
+  };
 }

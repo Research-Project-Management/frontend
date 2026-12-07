@@ -50,6 +50,10 @@ interface PagePdfLinkOverlayProps {
   onNavigatePage?: (pageNumber: number) => void;
 }
 
+function isPdfJsDocument(doc: unknown): doc is PdfJsDocument {
+  return isPdfDocumentValid(doc);
+}
+
 /**
  * Zotero-style PDF link overlay extracted directly via `pdfPage.getAnnotations({ intent: 'display' })`
  * (mirrors `zotero/reader/src/pdf/pdf-page-data.mjs`).
@@ -65,16 +69,20 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
   onLeaveLink,
   onNavigatePage,
 }: PagePdfLinkOverlayProps) {
-  const [links, setLinks] = useState<NormalizedLinkOverlay[]>([]);
+  const [linksState, setLinksState] = useState<{
+    doc: unknown;
+    pageNum: number;
+    rotation: number;
+    items: NormalizedLinkOverlay[];
+  }>({ doc: null, pageNum, rotation, items: [] });
 
   useEffect(() => {
-    if (!pdfDocument || !isPdfDocumentValid(pdfDocument)) {
-      setLinks([]);
-      return;
+    if (!isPdfJsDocument(pdfDocument)) {
+      return undefined;
     }
 
     let cancelled = false;
-    const doc = pdfDocument as PdfJsDocument;
+    const doc = pdfDocument;
 
     void (async () => {
       try {
@@ -95,12 +103,13 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
           const rawUrl =
             typeof ann.url === 'string' && ann.url.trim()
               ? ann.url.trim()
-              : typeof (ann as { unsafeUrl?: unknown }).unsafeUrl === 'string'
-                ? ((ann as { unsafeUrl?: string }).unsafeUrl ?? '').trim()
+              : typeof ann.unsafeUrl === 'string'
+                ? ann.unsafeUrl.trim()
                 : '';
           const url = /^(https?:|mailto:)/i.test(rawUrl) ? rawUrl : undefined;
-          const hasDest = ann.dest !== undefined && ann.dest !== null;
-          if (!url && !hasDest) continue;
+          const destValue =
+            typeof ann.dest === 'string' || Array.isArray(ann.dest) ? ann.dest : undefined;
+          if (!url && destValue === undefined) continue;
 
           const [vx1, vy1, vx2, vy2] = viewport.convertToViewportRectangle(ann.rect);
           const minX = Math.min(vx1, vx2);
@@ -119,7 +128,7 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
             id: ann.id || `link-${pageNum}-${i}`,
             type: url ? 'external-link' : 'internal-link',
             url,
-            dest: url ? undefined : (ann.dest as string | unknown[]),
+            dest: url ? undefined : destValue,
             leftPct,
             topPct,
             widthPct,
@@ -128,10 +137,12 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
         }
 
         if (!cancelled) {
-          setLinks(extracted);
+          setLinksState({ doc: pdfDocument, pageNum, rotation, items: extracted });
         }
       } catch {
-        if (!cancelled) setLinks([]);
+        if (!cancelled) {
+          setLinksState({ doc: pdfDocument, pageNum, rotation, items: [] });
+        }
       }
     })();
 
@@ -144,9 +155,9 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
     async (e: React.MouseEvent, dest: string | unknown[] | undefined) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!dest || !pdfDocument || !isPdfDocumentValid(pdfDocument) || !onNavigatePage) return;
+      if (!dest || !isPdfJsDocument(pdfDocument) || !onNavigatePage) return;
 
-      const doc = pdfDocument as PdfJsDocument;
+      const doc = pdfDocument;
       const resolveAndNavigate = async (): Promise<void> => {
         const explicitDest =
           typeof dest === 'string' && typeof doc.getDestination === 'function'
@@ -177,6 +188,14 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
     [pdfDocument, onNavigatePage],
   );
 
+  const links =
+    isPdfJsDocument(pdfDocument) &&
+    linksState.doc === pdfDocument &&
+    linksState.pageNum === pageNum &&
+    linksState.rotation === rotation
+      ? linksState.items
+      : [];
+
   if (disabled || links.length === 0) return null;
 
   return (
@@ -192,26 +211,27 @@ export const PagePdfLinkOverlay = React.memo(function PagePdfLinkOverlay({
           height: `${link.heightPct}%`,
         };
 
-        if (link.type === 'external-link' && link.url) {
+        const externalUrl = link.type === 'external-link' ? link.url : undefined;
+        if (externalUrl) {
           return (
             <a
               key={link.id}
               data-pdf-external-link="true"
-              href={link.url}
+              href={externalUrl}
               target="_blank"
               rel="noopener noreferrer"
               style={style}
               onMouseEnter={(e) => {
                 onHoverExternalLink?.({
-                  url: link.url!,
+                  url: externalUrl,
                   rect: e.currentTarget.getBoundingClientRect(),
                 });
               }}
               onMouseLeave={() => onLeaveLink?.()}
               onClick={(e) => e.stopPropagation()}
-              title={link.url}
+              title={externalUrl}
               className="absolute pointer-events-auto rounded-[2px] transition-colors duration-100 hover:bg-primary/15 cursor-pointer"
-              aria-label={`Open link ${link.url}`}
+              aria-label={`Open link ${externalUrl}`}
             />
           );
         }

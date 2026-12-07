@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { Rss, ChevronRight, Plus, CheckCheck, MoreVertical, Pencil, RefreshCw, Trash2, Search, Copy, SlidersHorizontal, Users, Folder, Files } from 'lucide-react';
+import { Rss, ChevronRight, Plus, CheckCheck, MoreVertical, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import {
   ContextMenu,
@@ -11,18 +11,14 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/shared/components/ui/context-menu';
-import { CollectionTree, SidebarNavItem, type TreeNode } from '@/features/library/ui/primitives/CollectionTree';
+import { SidebarNavItem } from '@/features/library/ui/primitives/CollectionTree';
 import { useFeedsStore } from '@/features/library/subsystems/feeds/core/feeds.store';
 import { useFeedSubscriptionsQuery, useUnsubscribeFeedMutation } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
-import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import type { SavedFeedSubscription, SavedSearch } from '@/features/library/types/ingestion.types';
-import type { Collection, CollectionActionHandlers, LibrarySpace, ProjectRole } from '@/features/library/types/core.types';
-import { getLibraryPermissions } from '@/features/library/core/view-models/library.view-model';
+import type { SavedFeedSubscription } from '@/features/library/types/ingestion.types';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { toast } from 'sonner';
-import { parseEmojiPrefix } from '@/features/library/core/view-models/library.view-model';
 
 interface FeedContextMenuProps {
   feed: SavedFeedSubscription;

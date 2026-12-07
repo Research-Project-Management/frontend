@@ -11,6 +11,7 @@
  */
 
 import { cleanValue, isValidValue, stripLatexMarkup, cleanText } from './metadata/sanitizers';
+import { isRecord, toSafeString, getStringField } from './type-guards';
 import type { CreatorCredit, CreatorEntry, Item } from '@/features/library/types/core.types';
 import { getPrimaryCreatorType } from '@/features/library/domain/metadata/item-type-registry';
 
@@ -63,7 +64,7 @@ export function cleanAuthorName(raw?: string | null): string {
   let cleaned = stripLatexMarkup(raw.trim())
     .replace(/<[^>]+@[^>]+>/g, ' ')
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, ' ')
-    .replace(/^(?:(?:\[?\d+\]?[\.\)]?|[-•*])\s+|(?:by|author|authors):\s*)/i, '')
+    .replace(/^(?:(?:\[?\d+\]?[.)]?|[-•*])\s+|(?:by|author|authors):\s*)/i, '')
     .replace(/\s*\([^)]*\)/gi, '')
     .replace(/^(?:(?:Prof(?:essor)?|Dr|Doctor|Mr|Mrs|Ms)\.?\s+)+/i, '');
 
@@ -119,17 +120,21 @@ function isVietnameseName(raw?: string | null): boolean {
   const tokens = normalized.split(/\s+/).filter(Boolean);
   if (tokens.length < 2 || tokens.length > 5) return false;
 
-  const firstLower = tokens[0]!.toLowerCase();
+  const firstToken = tokens[0];
+  const secondToken = tokens[1];
+  if (!firstToken || !secondToken) return false;
+
+  const firstLower = firstToken.toLowerCase();
   if (!VIETNAMESE_FAMILY_NAMES.has(firstLower)) return false;
   if (VIETNAMESE_DIACRITICS_REGEX.test(normalized)) return true;
 
   if (tokens.length === 2) {
     if (AMBIGUOUS_UNACCENTED_VN_SURNAMES.has(firstLower)) return false;
-    return VN_SYLLABLE_REGEX.test(tokens[0]!) && VN_SYLLABLE_REGEX.test(tokens[1]!);
+    return VN_SYLLABLE_REGEX.test(firstToken) && VN_SYLLABLE_REGEX.test(secondToken);
   }
 
   if (AMBIGUOUS_UNACCENTED_VN_SURNAMES.has(firstLower)) {
-    if (!VIETNAMESE_MIDDLE_NAMES.has(tokens[1]!.toLowerCase())) return false;
+    if (!VIETNAMESE_MIDDLE_NAMES.has(secondToken.toLowerCase())) return false;
   }
 
   return tokens.every((tok) => VN_SYLLABLE_REGEX.test(tok));
@@ -188,7 +193,8 @@ export function splitAuthorString(rawInput?: string | null): string[] {
         const firstHasSpace = rawTokens[0].includes(' ');
         const secondHasSpace = rawTokens[1].includes(' ');
         const firstWords = rawTokens[0].split(/\s+/).filter(Boolean);
-        const startsWithParticle = firstWords.length >= 2 && SURNAME_PARTICLES.has(firstWords[0]!.toLowerCase());
+        const firstWord = firstWords[0];
+        const startsWithParticle = firstWords.length >= 2 && Boolean(firstWord && SURNAME_PARTICLES.has(firstWord.toLowerCase()));
         const secondIsSingleGivenOrInitials = !secondHasSpace || /^[A-Z]\.?\s+[A-Z]\.?$/.test(rawTokens[1]);
 
         if (isSuffix || startsWithParticle) {
@@ -205,7 +211,7 @@ export function splitAuthorString(rawInput?: string | null): string[] {
       let looksLikeInvertedPairs = isEven;
       if (isEven) {
         for (let i = 0; i < rawTokens.length; i += 2) {
-          if (rawTokens[i]!.includes(' ') || !rawTokens[i + 1]) {
+          if ((rawTokens[i] ?? '').includes(' ') || !rawTokens[i + 1]) {
             looksLikeInvertedPairs = false;
             break;
           }
@@ -253,14 +259,15 @@ export function parseCreatorName(rawName: string): ParsedCreator {
   if (isInstitutionName(trimmed)) return { firstName: '', lastName: '', fullName: trimmed, isInstitution: true };
 
   const vTokens = trimmed.split(/\s+/);
+  const lastVToken = vTokens[vTokens.length - 1] ?? '';
   if (
     !trimmed.includes(',') &&
     vTokens.length >= 2 &&
-    /^[A-Z]{1,3}$/.test(vTokens[vTokens.length - 1]!) &&
-    !/^(?:II|III|IV)$/.test(vTokens[vTokens.length - 1]!) &&
+    /^[A-Z]{1,3}$/.test(lastVToken) &&
+    !/^(?:II|III|IV)$/.test(lastVToken) &&
     vTokens.slice(0, -1).some((t) => !SURNAME_PARTICLES.has(t.toLowerCase()) && /^\p{Lu}[\p{L}'’-]*$/u.test(t) && /\p{Ll}/u.test(t))
   ) {
-    const initials = vTokens[vTokens.length - 1]!;
+    const initials = lastVToken;
     const lastName = vTokens.slice(0, -1).join(' ');
     const firstName = initials.split('').map((c) => `${c}.`).join(' ');
     return { firstName, lastName, fullName: `${firstName} ${lastName}`, isInstitution: false };
@@ -279,8 +286,8 @@ export function parseCreatorName(rawName: string): ParsedCreator {
 
   const genMatch = trimmed.match(/^(.*?),\s*(Jr\.?|Sr\.?|II|III|IV|V|Esq\.?)$/i);
   if (genMatch) {
-    const coreName = genMatch[1]!.trim();
-    const suffix = genMatch[2]!.trim();
+    const coreName = (genMatch[1] ?? '').trim();
+    const suffix = (genMatch[2] ?? '').trim();
     const tokens = coreName.split(/\s+/);
     const lastToken = tokens.pop() || '';
     return { firstName: tokens.join(' '), lastName: `${lastToken} ${suffix}`.trim(), fullName: `${coreName} ${suffix}`, isInstitution: false };
@@ -294,11 +301,15 @@ export function parseCreatorName(rawName: string): ParsedCreator {
   }
 
   const tokens = trimmed.split(/\s+/).filter(Boolean);
-  if (tokens.length === 1) return { firstName: '', lastName: tokens[0]!, fullName: tokens[0]!, isInstitution: false };
+  if (tokens.length === 1) {
+    const onlyToken = tokens[0] ?? '';
+    return { firstName: '', lastName: onlyToken, fullName: onlyToken, isInstitution: false };
+  }
 
   const lastParts = [tokens.pop() || ''];
-  while (tokens.length > 1 && SURNAME_PARTICLES.has(tokens[tokens.length - 1]!.toLowerCase())) {
-    lastParts.unshift(tokens.pop()!);
+  while (tokens.length > 1 && SURNAME_PARTICLES.has((tokens[tokens.length - 1] ?? '').toLowerCase())) {
+    const popped = tokens.pop();
+    if (popped) lastParts.unshift(popped);
   }
   const lastName = lastParts.join(' ');
   const firstName = tokens.join(' ');
@@ -319,14 +330,21 @@ interface RawCreatorLike {
   [key: string]: unknown;
 }
 
-function extractCreatorDisplayName(c: RawCreatorLike): string {
-  if (c.fieldMode === 1) {
-    return stripLatexMarkup((c.name || c.fullName || c.lastName || c.family || '').trim());
+function extractCreatorDisplayNameFromRecord(c: Record<string, unknown>): string {
+  const fieldMode = typeof c.fieldMode === 'number' ? c.fieldMode : undefined;
+  const name = getStringField(c, 'name') || '';
+  const fullName = getStringField(c, 'fullName') || '';
+  const firstName = getStringField(c, 'firstName') || '';
+  const lastName = getStringField(c, 'lastName') || '';
+  const given = getStringField(c, 'given') || '';
+  const family = getStringField(c, 'family') || '';
+  if (fieldMode === 1) {
+    return stripLatexMarkup((name || fullName || lastName || family || '').trim());
   }
-  if (c.firstName || c.lastName || c.given || c.family) {
-    const first = stripLatexMarkup((c.firstName || c.given || '').trim());
-    const last = stripLatexMarkup((c.lastName || c.family || '').trim());
-    const explicitFull = stripLatexMarkup((c.fullName || c.name || '').trim());
+  if (firstName || lastName || given || family) {
+    const first = stripLatexMarkup((firstName || given || '').trim());
+    const last = stripLatexMarkup((lastName || family || '').trim());
+    const explicitFull = stripLatexMarkup((fullName || name || '').trim());
     if (explicitFull && !explicitFull.includes(',') && first && last && explicitFull.includes(first) && explicitFull.includes(last)) {
       return explicitFull;
     }
@@ -341,7 +359,7 @@ function extractCreatorDisplayName(c: RawCreatorLike): string {
     }
     return [first, last].filter(Boolean).join(' ');
   }
-  return stripLatexMarkup((c.fullName || c.name || '').trim());
+  return stripLatexMarkup((fullName || name || '').trim());
 }
 
 function appendNormalizedCreatorEntries(entries: readonly unknown[], target: string[]): void {
@@ -354,8 +372,8 @@ function appendNormalizedCreatorEntries(entries: readonly unknown[], target: str
         const full = (parsed.fullName || s).trim();
         if (full && !isNoiseAuthorName(full)) target.push(full);
       }
-    } else if (typeof entry === 'object') {
-      const extracted = extractCreatorDisplayName(entry as RawCreatorLike);
+    } else if (isRecord(entry)) {
+      const extracted = extractCreatorDisplayNameFromRecord(entry);
       if (extracted && !isNoiseAuthorName(extracted)) target.push(extracted);
     }
   }
@@ -416,7 +434,7 @@ export function formatCreatorCompact(authors?: string[] | null): string {
   if (!authors || !Array.isArray(authors) || authors.length === 0) return '';
   const clean = authors.filter(Boolean);
   if (clean.length === 0) return '';
-  if (clean.length === 1) return clean[0]!;
+  if (clean.length === 1) return clean[0] ?? '';
   if (clean.length === 2) return `${clean[0]} & ${clean[1]}`;
   return `${clean[0]} et al.`;
 }
@@ -426,7 +444,7 @@ export function formatCreatorCompact(authors?: string[] | null): string {
  * uniformly handling `creators`, `contributors`, and `authors`.
  */
 export function getItemAuthorsSummary(
-  item: Partial<Item> | unknown | null | undefined,
+  item: unknown,
   maxAuthors = 3,
 ): string {
   if (!item) return '—';
@@ -454,7 +472,7 @@ export function getItemAuthorsSummary(
 export function parseCreators(item: Item, defaultRoleOverride?: string): CreatorEntry[] {
   const hasExplicitCreatorsArray = Array.isArray(item.creators);
   const rawCreators = hasExplicitCreatorsArray
-    ? item.creators!.length > 0
+    ? item.creators.length > 0
       ? item.creators
       : Array.isArray(item.authors) && item.authors.length === 0
         ? []
@@ -464,8 +482,10 @@ export function parseCreators(item: Item, defaultRoleOverride?: string): Creator
     const parsedCreators: CreatorEntry[] = [];
     for (const rawCreatorItem of rawCreators) {
       const creatorType = rawCreatorItem.creatorType || defaultRoleOverride || 'author';
-      const firstName = cleanAuthorPart(rawCreatorItem.firstName || (rawCreatorItem as Record<string, unknown>).given);
-      const lastName = cleanAuthorPart(rawCreatorItem.lastName || (rawCreatorItem as Record<string, unknown>).family);
+      const givenField = getStringField(rawCreatorItem, 'given');
+      const familyField = getStringField(rawCreatorItem, 'family');
+      const firstName = cleanAuthorPart(rawCreatorItem.firstName || givenField);
+      const lastName = cleanAuthorPart(rawCreatorItem.lastName || familyField);
       const shortName = cleanValue(rawCreatorItem.shortName || undefined);
       let creatorName = cleanAuthorPart(rawCreatorItem.name || rawCreatorItem.fullName);
       if (!creatorName && (firstName || lastName)) {
@@ -491,8 +511,8 @@ export function parseCreators(item: Item, defaultRoleOverride?: string): Creator
       const hasStructuredName = Boolean(
         rawCreatorItem.firstName ||
           rawCreatorItem.lastName ||
-          (rawCreatorItem as Record<string, unknown>).given ||
-          (rawCreatorItem as Record<string, unknown>).family ||
+          givenField ||
+          familyField ||
           rawCreatorItem.fieldMode === 1,
       );
 
@@ -536,7 +556,7 @@ export function parseCreators(item: Item, defaultRoleOverride?: string): Creator
 
   if (
     hasExplicitCreatorsArray &&
-    item.creators!.length === 0 &&
+    item.creators.length === 0 &&
     Array.isArray(item.authors) &&
     item.authors.length === 0
   ) {
@@ -661,8 +681,7 @@ export function buildCanonicalCreatorsPatch(
           .filter(Boolean);
 
   const structuredCreators = nextCreators.length ? toItemCreators(nextCreators) : [];
-  const currentExtraFields =
-    item.extraFields && typeof item.extraFields === 'object' ? (item.extraFields as Record<string, unknown>) : {};
+  const currentExtraFields = isRecord(item.extraFields) ? item.extraFields : {};
 
   return {
     ...(item.itemType ? { itemType: item.itemType } : {}),
@@ -708,20 +727,21 @@ export function buildStructuredCreatorsFromAuthors(rawAuthors: unknown): Array<R
         creatorType: 'author',
         orderIndex: idx,
       });
-    } else if (typeof entry === 'object') {
-      const rec = entry as Record<string, unknown>;
-      const firstName = String(rec.firstName ?? rec.given ?? '').trim();
-      const lastName = String(rec.lastName ?? rec.family ?? '').trim();
-      const fullName = String(rec.fullName ?? rec.name ?? [firstName, lastName].filter(Boolean).join(' ')).trim();
-      const isInst = rec.fieldMode === 1 || (!firstName && isInstitutionName(fullName || lastName));
+    } else if (isRecord(entry)) {
+      const firstName = toSafeString(entry.firstName ?? entry.given ?? '').trim();
+      const lastName = toSafeString(entry.lastName ?? entry.family ?? '').trim();
+      const fullName = toSafeString(
+        entry.fullName ?? entry.name ?? [firstName, lastName].filter(Boolean).join(' '),
+      ).trim();
+      const isInst = entry.fieldMode === 1 || (!firstName && isInstitutionName(fullName || lastName));
       structured.push({
-        ...rec,
+        ...entry,
         firstName: isInst ? '' : firstName,
         lastName: isInst ? lastName || fullName : lastName,
         fullName,
-        fieldMode: typeof rec.fieldMode === 'number' ? rec.fieldMode : isInst ? 1 : 0,
-        creatorType: String(rec.creatorType ?? rec.role ?? 'author').trim() || 'author',
-        orderIndex: typeof rec.orderIndex === 'number' ? rec.orderIndex : idx,
+        fieldMode: typeof entry.fieldMode === 'number' ? entry.fieldMode : isInst ? 1 : 0,
+        creatorType: toSafeString(entry.creatorType ?? entry.role ?? 'author').trim() || 'author',
+        orderIndex: typeof entry.orderIndex === 'number' ? entry.orderIndex : idx,
       });
     }
   });

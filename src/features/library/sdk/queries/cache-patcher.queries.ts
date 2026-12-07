@@ -13,7 +13,8 @@ import {
   invalidateCollections,
   normalizeSpaceId,
 } from '@/features/library/sdk/query-keys';
-import { getItemFileUrl, resolveAllItemAttachmentUrls } from '@/features/library/domain/identifiers';
+import { resolveAllItemAttachmentUrls } from '@/features/library/domain/identifiers';
+import { getNumberField, isRecord } from '@/features/library/domain/type-guards';
 import { warmViewerPool } from '@/features/library/subsystems/reader/domain/tab-pool';
 import {
   isTrashQueryKey, doesItemMatchQueryFilter, MEMBERSHIP_MUTATION_KEYS,
@@ -50,27 +51,50 @@ export function chunkUniqueIds(ids: readonly string[], chunkSize = 100): string[
   return chunks;
 }
 
+function isCachedItem(val: unknown): val is Item {
+  return isRecord(val) && typeof val.id === 'string';
+}
+
+function isItemLikeRecord(val: unknown): val is Item {
+  return isRecord(val);
+}
+
+function assertIsItem(_val: unknown): asserts _val is Item {}
+
+function toPartialAsItem(val: Partial<Item> & { id: string }): Item {
+  assertIsItem(val);
+  return val;
+}
+
 export function extractItemFromCacheData(data: unknown, itemId: string): Item | undefined {
-  if (!data || typeof data !== 'object' || !itemId) return undefined;
-  const record = data as Record<string, unknown>;
-  if ('item' in record && record.item && typeof record.item === 'object') {
-    const it = record.item as Item;
-    if (it.id === itemId) return it;
+  if (!data || !itemId) return undefined;
+  if (Array.isArray(data)) {
+    return data.find((it: unknown): it is Item => isCachedItem(it) && it.id === itemId);
   }
-  if ('id' in record && record.id === itemId) return record as unknown as Item;
-  if (Array.isArray(record.items)) {
-    const found = (record.items as Item[]).find((it) => it && it.id === itemId);
+  if (!isRecord(data)) return undefined;
+  const recordData: Record<string, unknown> = data;
+  if (isCachedItem(recordData.item) && recordData.item.id === itemId) {
+    return recordData.item;
+  }
+  if (isCachedItem(data) && data.id === itemId) {
+    return data;
+  }
+  if (Array.isArray(recordData.items)) {
+    const found = recordData.items.find(
+      (it: unknown): it is Item => isCachedItem(it) && it.id === itemId,
+    );
     if (found) return found;
   }
-  if (Array.isArray(record.pages)) {
-    for (const page of record.pages as Array<{ items?: Item[] }>) {
-      if (page && Array.isArray(page.items)) {
-        const found = page.items.find((it) => it && it.id === itemId);
+  if (Array.isArray(recordData.pages)) {
+    for (const page of recordData.pages) {
+      if (isRecord(page) && Array.isArray(page.items)) {
+        const found = page.items.find(
+          (it: unknown): it is Item => isCachedItem(it) && it.id === itemId,
+        );
         if (found) return found;
       }
     }
   }
-  if (Array.isArray(data)) return (data as Item[]).find((it) => it && it.id === itemId);
   return undefined;
 }
 
@@ -114,26 +138,26 @@ const IDENTIFIER_FIELD_TO_TYPES: Record<string, readonly string[]> = {
  * does not explicitly carry user reading state.
  */
 export function preserveCachedUserReadingState(
-  target: Record<string, unknown>,
+  target: Partial<Item> | Record<string, unknown>,
   existing: Item,
   sourcePayload?: unknown,
 ): void {
-  const src =
-    sourcePayload && typeof sourcePayload === 'object'
-      ? (sourcePayload as Record<string, unknown>)
-      : target;
-  target.isStarred = existing.isStarred ?? src.isStarred ?? false;
-  target.isRead = existing.isRead ?? src.isRead ?? false;
-  target.readStatus = existing.readStatus ?? src.readStatus ?? 'unread';
-  target.rating = existing.rating ?? src.rating ?? 0;
-  if (existing.lastReadAt !== undefined) target.lastReadAt = existing.lastReadAt;
-  if (existing.lastOpenedAt !== undefined) target.lastOpenedAt = existing.lastOpenedAt;
-  if (existing.currentPage !== undefined) target.currentPage = existing.currentPage;
-  if (existing.lastReadPage !== undefined) target.lastReadPage = existing.lastReadPage;
-  if (existing.scrollPosition !== undefined) target.scrollPosition = existing.scrollPosition;
-  if (existing.readProgress !== undefined) target.readProgress = existing.readProgress;
-  const readingProgress = (existing as Record<string, unknown>).readingProgress;
-  if (readingProgress !== undefined) target.readingProgress = readingProgress;
+  const targetVal: unknown = target;
+  if (!isRecord(targetVal)) return;
+  const src: Record<string, unknown> = isRecord(sourcePayload) ? sourcePayload : targetVal;
+  targetVal.isStarred = existing.isStarred ?? src.isStarred ?? false;
+  targetVal.isRead = existing.isRead ?? src.isRead ?? false;
+  targetVal.readStatus = existing.readStatus ?? src.readStatus ?? 'unread';
+  targetVal.rating = existing.rating ?? src.rating ?? 0;
+  if (existing.lastReadAt !== undefined) targetVal.lastReadAt = existing.lastReadAt;
+  if (existing.lastOpenedAt !== undefined) targetVal.lastOpenedAt = existing.lastOpenedAt;
+  if (existing.currentPage !== undefined) targetVal.currentPage = existing.currentPage;
+  if (existing.lastReadPage !== undefined) targetVal.lastReadPage = existing.lastReadPage;
+  if (existing.scrollPosition !== undefined) targetVal.scrollPosition = existing.scrollPosition;
+  if (existing.readProgress !== undefined) targetVal.readProgress = existing.readProgress;
+  const existingVal: unknown = existing;
+  const readingProgress = getNumberField(existingVal, 'readingProgress');
+  if (readingProgress !== undefined) targetVal.readingProgress = readingProgress;
 }
 
 /**
@@ -165,8 +189,8 @@ export function mergeCachedItemWithPatch(current: Item, patch: Partial<Item>): I
   const mergedExtraFields =
     rawMergedExtraFields && typeof rawMergedExtraFields === "object"
       ? isFullBackendReplace
-        ? stripNullOrUndefinedKeys(rawMergedExtraFields as Record<string, unknown>)
-        : stripUndefinedKeys(rawMergedExtraFields as Record<string, unknown>)
+        ? stripNullOrUndefinedKeys(rawMergedExtraFields)
+        : stripUndefinedKeys(rawMergedExtraFields)
       : rawMergedExtraFields;
 
   const rawMergedMetadata = isFullBackendReplace
@@ -184,21 +208,15 @@ export function mergeCachedItemWithPatch(current: Item, patch: Partial<Item>): I
 
   let mergedMetadata = rawMergedMetadata;
   if (mergedMetadata && typeof mergedMetadata === "object" && !Array.isArray(mergedMetadata)) {
-    const cleanedMeta = stripNullOrUndefinedKeys(mergedMetadata as Record<string, unknown>);
-    if (
-      cleanedMeta.extraFields &&
-      typeof cleanedMeta.extraFields === "object" &&
-      !Array.isArray(cleanedMeta.extraFields)
-    ) {
-      cleanedMeta.extraFields = stripNullOrUndefinedKeys(
-        cleanedMeta.extraFields as Record<string, unknown>,
-      );
+    const cleanedMeta = stripNullOrUndefinedKeys(mergedMetadata);
+    if (isRecord(cleanedMeta.extraFields)) {
+      cleanedMeta.extraFields = stripNullOrUndefinedKeys(cleanedMeta.extraFields);
     }
     mergedMetadata = cleanedMeta;
   }
 
   const baseRecord: Item = isFullBackendReplace
-    ? ({ ...patch, id: patch.id || current.id } as Item)
+    ? toPartialAsItem({ ...patch, id: patch.id || current.id })
     : { ...current, ...patch };
 
   const mergedResult: Item = {
@@ -208,20 +226,13 @@ export function mergeCachedItemWithPatch(current: Item, patch: Partial<Item>): I
   };
 
   if (preserveUserState) {
-    preserveCachedUserReadingState(
-      mergedResult as unknown as Record<string, unknown>,
-      current,
-      patch,
-    );
+    preserveCachedUserReadingState(mergedResult, current, patch);
   }
 
   if (!("identifiers" in patch) && Array.isArray(mergedResult.identifiers) && mergedResult.identifiers.length > 0) {
     const clearedIdTypes = new Set<string>();
-    const patchRec = patch as Record<string, unknown>;
-    const patchEf =
-      patch.extraFields && typeof patch.extraFields === "object"
-        ? (patch.extraFields as Record<string, unknown>)
-        : undefined;
+    const patchRec: Record<string, unknown> = isRecord(patch) ? patch : {};
+    const patchEf = isRecord(patch.extraFields) ? patch.extraFields : undefined;
     for (const k of Object.keys(patchRec)) {
       if (patchRec[k] === "" || patchRec[k] === null) {
         const types = IDENTIFIER_FIELD_TO_TYPES[k.toLowerCase()];
@@ -247,9 +258,7 @@ export function mergeCachedItemWithPatch(current: Item, patch: Partial<Item>): I
     }
   }
 
-  const isFullResult =
-    hasFullBackendItemFlag(patch) ||
-    hasFullBackendItemFlag(current as unknown as Record<string, unknown>);
+  const isFullResult = hasFullBackendItemFlag(patch) || hasFullBackendItemFlag(current);
   const explicitUserStateFlag =
     patchMeta?.hasExplicitUserState !== undefined
       ? patchMeta.hasExplicitUserState
@@ -328,7 +337,8 @@ export function patchItemInCacheData(
   }
 
   if (Array.isArray(oldData)) {
-    return patchItemsArray(oldData as Item[]);
+    const items = oldData.filter(isCachedItem);
+    return items.length === oldData.length ? patchItemsArray(items) : oldData;
   }
 
   return oldData;
@@ -337,29 +347,26 @@ export function patchItemInCacheData(
 /**
  * Safely patch single item detail cache (Item or { item: Item })
  */
-export function patchSingleItemCache<T>(
-  oldData: T,
+export function patchSingleItemCache(
+  oldData: unknown,
   patchOrUpdater: Partial<Item> | ((item: Item) => Item),
-): T {
-  if (!oldData || typeof oldData !== 'object') return oldData;
-  const record = oldData as Record<string, unknown>;
-  if ('item' in record && record.item && typeof record.item === 'object') {
-    const currentItem = record.item as Item;
+): unknown {
+  if (!isRecord(oldData)) return oldData;
+  if ('item' in oldData && isItemLikeRecord(oldData.item)) {
+    const currentItem = oldData.item;
     const updatedItem =
       typeof patchOrUpdater === 'function'
         ? patchOrUpdater(currentItem)
         : mergeCachedItemWithPatch(currentItem, patchOrUpdater);
     return {
-      ...record,
+      ...oldData,
       item: updatedItem,
-    } as T;
+    };
   }
-  const currentItem = record as unknown as Item;
-  const updatedItem =
-    typeof patchOrUpdater === 'function'
-      ? patchOrUpdater(currentItem)
-      : mergeCachedItemWithPatch(currentItem, patchOrUpdater);
-  return updatedItem as unknown as T;
+  if (!isItemLikeRecord(oldData)) return oldData;
+  return typeof patchOrUpdater === 'function'
+    ? patchOrUpdater(oldData)
+    : mergeCachedItemWithPatch(oldData, patchOrUpdater);
 }
 
 /**
@@ -388,8 +395,8 @@ export function patchItemAcrossScopeCaches(
       ? patch(oldItem)
       : mergeCachedItemWithPatch(oldItem, patch)
     : typeof patch === 'function'
-      ? patch({ id: itemId } as Item)
-      : ({ id: itemId, ...patch } as Item);
+      ? patch(toPartialAsItem({ id: itemId }))
+      : toPartialAsItem({ id: itemId, ...patch });
 
   queryClient.setQueryData(
     itemKeys.byId(effectiveSpaceId, itemId),
@@ -398,9 +405,9 @@ export function patchItemAcrossScopeCaches(
 
   const isActiveItem = !resolvedUpdatedItem.deletedAt;
   const isMetadataOnly = options?.membershipPatch
-    ? isMetadataOnlyPatch(options.membershipPatch as Partial<Item>)
+    ? isMetadataOnlyPatch(options.membershipPatch)
     : typeof patch === 'object' && patch !== null
-      ? isMetadataOnlyPatch(patch as Partial<Item>)
+      ? isMetadataOnlyPatch(patch)
       : false;
 
   const membershipChanged =
@@ -427,12 +434,7 @@ export function patchItemAcrossScopeCaches(
     }
 
     // 2. Check filtered list queries when membership-affecting fields changed
-    const rawParams =
-      queryKey[3] && typeof queryKey[3] === 'object'
-        ? (queryKey[3] as Record<string, unknown>)
-        : queryKey[2] === 'list' && queryKey[3] && typeof queryKey[3] === 'object'
-          ? (queryKey[3] as Record<string, unknown>)
-          : undefined;
+    const rawParams = isRecord(queryKey[3]) ? queryKey[3] : undefined;
 
     if (rawParams && !doesItemMatchQueryFilter(resolvedUpdatedItem, rawParams)) {
       const nextData = removeItemsFromCacheData(queryData, targetIdSet);
@@ -460,12 +462,12 @@ export function patchItemAcrossScopeCaches(
     void invalidateCollections(queryClient, effectiveSpaceId);
   }
 
-  if (!options?.skipBroadcast && typeof patch === 'object' && patch !== null) {
+  if (!options?.skipBroadcast && isRecord(patch)) {
     multiTabBus.publish({
       type: 'LIBRARY_ITEM_PATCHED',
       spaceId: effectiveSpaceId,
       itemId,
-      patch: patch as Record<string, unknown>,
+      patch,
     });
   }
 }
@@ -523,7 +525,8 @@ export function removeItemsFromCacheData(
   }
 
   if (Array.isArray(oldData)) {
-    return filterItemsArray(oldData as Item[]);
+    const items = oldData.filter(isCachedItem);
+    return items.length === oldData.length ? filterItemsArray(items) : oldData;
   }
 
   return oldData;
@@ -673,18 +676,27 @@ export async function invalidateLibraryScopeCatalog(
  */
 export function getCachedItemsMapFromScope(queryClient: QueryClient, spaceId?: string): Map<string, Item> {
   const map = new Map<string, Item>();
-  const addItems = (list?: Item[]) => {
-    if (!Array.isArray(list)) return;
-    for (const it of list) if (it?.id) map.set(it.id, it);
+  const addItems = (list: unknown[]) => {
+    for (const it of list) {
+      if (isCachedItem(it) && it.id) map.set(it.id, it);
+    }
   };
   for (const [, data] of queryClient.getQueriesData({ queryKey: itemKeys.all(normalizeSpaceId(spaceId)) })) {
-    if (!data || typeof data !== 'object') continue;
-    if (Array.isArray(data)) { addItems(data as Item[]); continue; }
-    const rec = data as Record<string, unknown>;
-    if (typeof rec.id === 'string' && rec.id) map.set(rec.id, rec as unknown as Item);
-    else if (rec.item && typeof rec.item === 'object' && (rec.item as Item).id) map.set((rec.item as Item).id, rec.item as Item);
-    else if (Array.isArray(rec.items)) addItems(rec.items as Item[]);
-    else if (Array.isArray(rec.pages)) for (const p of rec.pages as Array<{ items?: Item[] }>) addItems(p?.items);
+    if (!data) continue;
+    if (Array.isArray(data)) {
+      addItems(data);
+      continue;
+    }
+    if (!isRecord(data)) continue;
+    const recData: Record<string, unknown> = data;
+    if (isCachedItem(data) && data.id) map.set(data.id, data);
+    else if (isCachedItem(recData.item) && recData.item.id) map.set(recData.item.id, recData.item);
+    else if (Array.isArray(recData.items)) addItems(recData.items);
+    else if (Array.isArray(recData.pages)) {
+      for (const p of recData.pages) {
+        if (isRecord(p) && Array.isArray(p.items)) addItems(p.items);
+      }
+    }
   }
   return map;
 }
@@ -751,7 +763,7 @@ export function registerMultiTabQueryCacheSync(queryClient: QueryClient): () => 
         queryClient,
         event.spaceId,
         event.itemId,
-        event.patch as Partial<Item>,
+        event.patch,
         { skipBroadcast: true },
       );
     } else if (event.type === 'LIBRARY_SCOPE_INVALIDATED') {

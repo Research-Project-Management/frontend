@@ -384,7 +384,7 @@ function extractTextForPageInRange(range: Range, pageEl: HTMLElement): string {
   }
 
   const textRoot =
-    (pageEl.querySelector('.react-pdf__Page__textContent, .textLayer') as HTMLElement | null) ??
+    pageEl.querySelector<HTMLElement>('.react-pdf__Page__textContent, .textLayer') ??
     pageEl;
 
   try {

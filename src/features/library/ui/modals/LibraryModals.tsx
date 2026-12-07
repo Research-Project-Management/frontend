@@ -36,7 +36,6 @@ import {
   useTrackedIdentifierIngestion,
 } from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
 import { useItemTypeConversion } from '@/features/library/core/coordinator/item-action.coordinator';
-import type { SavedFeedSubscription } from '@/features/library/types/ingestion.types';
 import type { AddFeedFormValues } from '@/features/library/types/core.types';
 import { parseBatchIdentifiersInput } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
@@ -114,16 +113,18 @@ function CurationModalsHost({
   const isConvertOpen = activeModal === 'TYPE_CONVERSION';
   const isMergeOpen = activeModal === 'MERGE_DUPLICATES';
 
+  const targetItemId = payload?.item?.id || payload?.itemId;
+  const payloadItem = payload?.item;
+
   const sourceItemForConversion = React.useMemo<Item | undefined>(() => {
-    const targetId = payload?.item?.id || payload?.itemId;
-    const cached = targetId ? resolveCachedItem(targetId, effectiveSpaceId) : undefined;
-    if (payload?.item && cached) {
-      return { ...cached, ...payload.item };
+    const cached = targetItemId ? resolveCachedItem(targetItemId, effectiveSpaceId) : undefined;
+    if (payloadItem && cached) {
+      return { ...cached, ...payloadItem };
     }
-    if (payload?.item) return payload.item;
+    if (payloadItem) return payloadItem;
     if (cached) return cached;
     return undefined;
-  }, [effectiveSpaceId, payload?.item, payload?.itemId, resolveCachedItem]);
+  }, [effectiveSpaceId, payloadItem, targetItemId, resolveCachedItem]);
 
   const mergeDuplicates = payload?.items || payload?.duplicates || [];
 
@@ -177,21 +178,21 @@ function CurationModalsHost({
         targetType={targetType}
         spaceId={effectiveSpaceId}
         onSuccess={(updatedItem: Item, retainUnmapped?: boolean) => {
-          const targetItemId =
+          const convertedItemId =
             updatedItem?.id || sourceItemForConversion?.id || payload?.itemId;
-          if (!targetItemId || !updatedItem) {
+          if (!convertedItemId || !updatedItem) {
             void invalidateScopeItemsAndCounts(effectiveSpaceId);
           }
 
           if (
-            targetItemId &&
+            convertedItemId &&
             preConversionSnapshot &&
             preConversionSnapshot.itemType &&
             preConversionSnapshot.itemType !== targetType
           ) {
             pushExecutedCommand(
               createConvertItemTypeCommand({
-                itemId: targetItemId,
+                itemId: convertedItemId,
                 itemTitle: preConversionSnapshot.title || updatedItem?.title,
                 sourceItem: preConversionSnapshot,
                 targetType,
@@ -206,7 +207,11 @@ function CurationModalsHost({
                   }),
                 onStateSynced: (syncedItem) => {
                   if (syncedItem) {
-                    syncConvertedOrPatchedItem(targetItemId, syncedItem, effectiveSpaceId);
+                    syncConvertedOrPatchedItem(
+                      targetItemId || convertedItemId,
+                      syncedItem,
+                      effectiveSpaceId,
+                    );
                   } else {
                     void invalidateScopeItemsAndCounts(effectiveSpaceId);
                   }
@@ -328,7 +333,7 @@ function IngestionAndUtilityModalsHost({
         );
       } else {
         await runTrackedIdentifierIngestion({
-          rawInput: inputsToIngest[0]!,
+          rawInput: inputsToIngest[0] ?? raw,
           title: data.title,
           attachOaPdf: data.attachOaPdf,
           saveSnapshot: data.saveSnapshot,
@@ -404,7 +409,7 @@ function IngestionAndUtilityModalsHost({
       <EditFeedModal
         open={true}
         onOpenChange={(open) => !open && closeModal()}
-        feed={payload?.feed as SavedFeedSubscription | null}
+        feed={payload?.feed ?? null}
         spaceId={effectiveSpaceId}
       />
     );
@@ -431,21 +436,14 @@ function IngestionAndUtilityModalsHost({
   }
 
   if (activeModal === 'MY_PUBLICATION_CONFIRM') {
-    const targetItem = payload?.item as Item | undefined;
+    const targetItem = payload?.item;
     const targetItemIds =
       Array.isArray(payload?.itemIds) && payload.itemIds.length > 0
-        ? (payload.itemIds as string[])
+        ? payload.itemIds
         : targetItem
           ? [targetItem.id]
           : [];
-    const customOnConfirm = payload?.onConfirm as
-      | ((opts: {
-          contributorId?: string | null;
-          isPublic?: boolean;
-          openAccessLicense?: string | null;
-          includeAttachments?: boolean;
-        }) => Promise<void> | void)
-      | undefined;
+    const customOnConfirm = payload?.onConfirm;
 
     return (
       <MyPublicationModal
@@ -532,7 +530,7 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
       {activeModal && ActiveModalHost && (
         <ActiveModalHost
           activeModal={activeModal}
-          payload={modalProps as LibraryModalPayload}
+          payload={modalProps}
           effectiveSpaceId={effectiveSpaceId}
           closeModal={closeModal}
         />

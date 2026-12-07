@@ -152,7 +152,7 @@ export function extractFallbackReferencesFromPages(
 
   const numberedStartRe = /^(?:\[\d{1,4}\]|\d{1,4}\.(?=\s+[A-Z"\u201C]))\s*/;
   const authorYearStartRe =
-    /^[A-ZÀ-Ỹ][A-Za-zÀ-ỹ'\-]{1,24},\s+(?:[A-ZÀ-Ỹ]\.(?:\s*[A-ZÀ-Ỹ]\.)*|[A-ZÀ-Ỹ][A-Za-zÀ-ỹ'\-]{1,24}\b)/;
+    /^[A-ZÀ-Ỹ][A-Za-zÀ-ỹ'-]{1,24},\s+(?:[A-ZÀ-Ỹ]\.(?:\s*[A-ZÀ-Ỹ]\.)*|[A-ZÀ-Ỹ][A-Za-zÀ-ỹ'-]{1,24}\b)/;
   const hasNumberedEntries = lines.filter((l) => numberedStartRe.test(l)).length >= 2;
 
   const rawEntries: string[] = [];
@@ -200,7 +200,9 @@ export function extractFallbackReferencesFromPages(
   let pageSearchCursor = refBodyStart;
 
   for (let i = 0; i < Math.min(rawEntries.length, maxEntries); i++) {
-    const raw = rawEntries[i]!.replace(/\s+/g, ' ').trim();
+    const rawEntry = rawEntries[i];
+    if (!rawEntry) continue;
+    const raw = rawEntry.replace(/\s+/g, ' ').trim();
     if (raw.length < 15) continue;
 
     let entryPage = fallbackSectionPage;

@@ -60,7 +60,7 @@ export function AnnotationCardCommentEditor({
   };
 
   const handleTextareaBlur = (e: React.FocusEvent<HTMLTextAreaElement>) => {
-    if (e.relatedTarget && containerRef.current?.contains(e.relatedTarget as Node)) {
+    if (e.relatedTarget instanceof Node && containerRef.current?.contains(e.relatedTarget)) {
       return;
     }
     const trimmed = comment.trim();

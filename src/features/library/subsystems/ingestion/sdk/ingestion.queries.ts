@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { asRecord, getStringField } from '@/features/library/domain/type-guards';
 import { getExternalIntegrationPort } from '@/features/library/sdk/ports';
 import { IngestionService } from '@/features/library/subsystems/ingestion/sdk/ingestion.client';
 import type { UnifiedIngestionPayload } from '@/features/library/types/core.types';
@@ -75,15 +76,12 @@ export function useIngestMutation(spaceId?: string) {
   return useMutation({
     mutationFn: async (payload: UnifiedIngestionPayload) => {
       const res = await IngestionService.ingest(effectiveSpaceId, payload);
-      const resObj = (res ?? {}) as {
-        data?: { runId?: string; status?: string };
-        runId?: string;
-        status?: string;
-        _polled?: boolean;
-      };
-      const runId = resObj.data?.runId || resObj.runId;
-      const initialStatus = String(
-        resObj.data?.status || resObj.status || '',
+      const dataRec = asRecord(asRecord(res)?.data);
+      const runId = getStringField(dataRec, 'runId') || getStringField(res, 'runId');
+      const initialStatus = (
+        getStringField(dataRec, 'status') ||
+        getStringField(res, 'status') ||
+        ''
       ).toUpperCase();
       const isAlreadyDone =
         initialStatus === 'COMPLETED' ||
@@ -96,20 +94,20 @@ export function useIngestMutation(spaceId?: string) {
           throw new Error(outcome.error || 'Ingestion run failed to complete');
         }
         if (res && typeof res === 'object') {
-          (res as { _polled?: boolean })._polled = true;
+          Reflect.set(res, '_polled', true);
         }
       }
       return res;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
-      const colId = (variables as { collectionId?: string })?.collectionId;
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      const colId = getStringField(variables, 'collectionId');
       if (colId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byCollection(effectiveSpaceId, colId),
         });
       }
-      invalidateCollections(queryClient, effectiveSpaceId);
+      void invalidateCollections(queryClient, effectiveSpaceId);
     },
   });
 }
@@ -144,8 +142,7 @@ export function useSyncExternalBibtexMutation(spaceId?: string) {
         return { empty: true };
       }
       const res = await IngestionService.ingest(effectiveSpaceId, { source: 'bibtex', content: bibtex, collectionId });
-      const resRecord = res as { data?: { runId?: string }; runId?: string } | null;
-      const runId = resRecord?.data?.runId || resRecord?.runId;
+      const runId = getStringField(asRecord(res)?.data, 'runId') || getStringField(res, 'runId');
       if (runId) {
         const pollOutcome = await pollIngestionRunCompletion(effectiveSpaceId, runId, { fallbackTitle: remoteCollectionName, maxWaitMs: 90000 });
         if (!pollOutcome.ok) throw new Error(pollOutcome.error || 'Ingestion run failed to complete');

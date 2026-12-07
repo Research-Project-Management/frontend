@@ -7,6 +7,13 @@ import {
 } from '@/features/library/types/core.types';
 import { preserveMappedItemFlags } from '@/features/library/domain/metadata/mapper';
 import {
+  asRecord,
+  getArrayField,
+  getStringField,
+  isRecord,
+  toSafeString,
+} from '@/features/library/domain/type-guards';
+import {
   libraryClient,
   resolveLibraryUrl,
   getCurationUrl,
@@ -25,26 +32,20 @@ interface RawDuplicateCluster {
 
 function extractRawDuplicateItemId(raw: unknown): string | undefined {
   if (typeof raw === 'string' && raw.trim()) return raw.trim();
-  if (raw && typeof raw === 'object') {
-    const rec = raw as { id?: unknown; itemId?: unknown };
-    const id = String(rec.id || rec.itemId || '').trim();
+  if (isRecord(raw)) {
+    const id = toSafeString(raw.id || raw.itemId, '').trim();
     return id || undefined;
   }
   return undefined;
 }
 
 function hasDuplicateItemTitle(raw: unknown): boolean {
-  return Boolean(
-    raw &&
-      typeof raw === 'object' &&
-      'title' in raw &&
-      typeof (raw as { title: unknown }).title === 'string' &&
-      (raw as { title: string }).title.trim().length > 0,
-  );
+  const title = getStringField(raw, 'title');
+  return Boolean(title && title.trim().length > 0);
 }
 
 function toItemRecord(val: object): Record<string, unknown> {
-  return { ...val } as Record<string, unknown>;
+  return isRecord(val) ? { ...val } : {};
 }
 
 function normalizeDuplicateClusterItem(
@@ -63,8 +64,8 @@ function normalizeDuplicateClusterItem(
         .map((t: unknown) =>
           typeof t === 'string'
             ? t
-            : t && typeof t === 'object' && 'name' in t
-              ? String((t as { name: unknown }).name)
+            : isRecord(t) && 'name' in t
+              ? toSafeString(t.name, '')
               : '',
         )
         .filter(Boolean)
@@ -103,16 +104,16 @@ async function batchHydrateMissingDuplicateItems(
         limit: Math.min(1000, Math.max(250, unresolvedIds.length * 2)),
       },
     });
-    const rawItems = Array.isArray(res)
+    const nestedDataItems =
+      isRecord(res) && isRecord(res.data) ? getArrayField(res.data, 'items') : undefined;
+    const rawItems: unknown[] = Array.isArray(res)
       ? res
       : Array.isArray(res?.items)
         ? res.items
         : Array.isArray(res?.data)
           ? res.data
-          : Array.isArray((res?.data as { items?: Item[] } | undefined)?.items)
-            ? (res!.data as { items: Item[] }).items
-            : [];
-    return rawItems.map((raw) => mapBackendItem(toItemRecord(raw)));
+          : nestedDataItems ?? [];
+    return rawItems.map((raw) => mapBackendItem(asRecord(raw)));
   };
 
   let fetchedItems: Item[] = [];
@@ -167,7 +168,7 @@ export const CurationService = {
     >(getCurationUrl(spaceId, 'duplicates'));
 
     if (res && typeof res === 'object' && 'duplicates' in res && Array.isArray(res.duplicates)) {
-      const groups = res.duplicates as DuplicateGroup[];
+      const groups = res.duplicates;
       const missingIds = new Set<string>();
       for (const g of groups) {
         for (const it of g.items || []) {
@@ -265,7 +266,7 @@ export const CurationService = {
       res?.masterItem ||
       res?.data?.primaryItem ||
       res?.data?.masterItem;
-    const primaryItem = rawMaster ? mapBackendItem(rawMaster as Record<string, unknown>) : undefined;
+    const primaryItem = isRecord(rawMaster) ? mapBackendItem(rawMaster) : undefined;
     const mergedCount = res?.mergedCount ?? res?.data?.mergedCount ?? duplicateItemIds.length;
     const softDeletedItemIds =
       res?.softDeletedItemIds ||
@@ -404,9 +405,7 @@ export const RetractionService = {
       )
       .then((res) =>
         mapBackendItem(
-          (res && typeof res === 'object' && 'item' in res
-            ? (res as { item: Item }).item
-            : res) as Partial<Item>,
+          res && typeof res === 'object' && 'item' in res ? res.item : res,
         ),
       ),
 
@@ -418,9 +417,7 @@ export const RetractionService = {
       )
       .then((res) =>
         mapBackendItem(
-          (res && typeof res === 'object' && 'item' in res
-            ? (res as { item: Item }).item
-            : res) as Partial<Item>,
+          res && typeof res === 'object' && 'item' in res ? res.item : res,
         ),
       ),
 

@@ -1,23 +1,25 @@
 'use client';
 
 import React, { useMemo, useRef, useEffect, useLayoutEffect } from 'react';
-import { Document, Page } from 'react-pdf';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { ListTree, LayoutGrid, Highlighter, ChevronRight, RotateCw, RotateCcw } from 'lucide-react';
+import { Document, Page, type PageProps } from 'react-pdf';
+import { RotateCw, RotateCcw } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { setupPdfWorker, getSharedPdfDocumentOptions, isPdfDocumentValid } from '@/shared/lib/pdfjs-worker';
 import { cn } from '@/shared/lib/utils';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import {
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
 } from '@/shared/components/ui/context-menu';
-import type { FlattenedOutlineSection } from '@/features/library/subsystems/reader/core/reader.view-model';
+import { useLibraryVirtualizer } from '@/features/library/core/useLibraryVirtualizer';
+
+type ReactPdfProp = NonNullable<PageProps['pdf']>;
+function isReactPdfProp(doc: unknown): doc is ReactPdfProp {
+  return isPdfDocumentValid(doc);
+}
 
 setupPdfWorker();
 const SHARED_PDF_OPTIONS = getSharedPdfDocumentOptions();
@@ -73,9 +75,9 @@ export const LazyThumbnailPage = React.memo(function LazyThumbnailPage({
             className="w-full flex flex-col items-center cursor-pointer outline-none"
           >
             <div className="w-full aspect-[1/1.4] rounded-sm bg-background border border-border overflow-hidden flex items-center justify-center">
-              {showPdfCanvas && isPdfDocumentValid(pdfDocument) ? (
+              {showPdfCanvas && isReactPdfProp(pdfDocument) ? (
                 <Page
-                  pdf={isPdfDocumentValid(pdfDocument) ? (pdfDocument as never) : undefined}
+                  pdf={pdfDocument}
                   pageNumber={pageNum}
                   width={100}
                   rotate={rotation}
@@ -158,10 +160,16 @@ export function ThumbnailsView({
     null,
   );
 
-  const [loadedThumbPdfDoc, setLoadedThumbPdfDoc] = React.useState<unknown>(null);
+  const [loadedThumbState, setLoadedThumbState] = React.useState<{
+    url: string | null | undefined;
+    doc: unknown;
+  }>({ url: pdfBlobUrl, doc: null });
+  const loadedThumbPdfDoc =
+    loadedThumbState.url === pdfBlobUrl ? loadedThumbState.doc : null;
 
+  const activeThumbBlobUrlRef = React.useRef(pdfBlobUrl);
   useEffect(() => {
-    setLoadedThumbPdfDoc(null);
+    activeThumbBlobUrlRef.current = pdfBlobUrl;
     return () => {
       try {
         void thumbPdfDocRef.current?.cleanup?.();
@@ -177,7 +185,7 @@ export function ThumbnailsView({
   }, [totalPages]);
 
   const numRows = Math.ceil(pageNumbers.length / 2);
-  const thumbVirtualizer = useVirtualizer({
+  const thumbVirtualizer = useLibraryVirtualizer({
     count: numRows,
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: () => 196,
@@ -199,7 +207,6 @@ export function ThumbnailsView({
         // Ignore cleanup errors when transitioning to shared PdfDocument
       }
       thumbPdfDocRef.current = null;
-      setLoadedThumbPdfDoc(null);
     }
   }, [hasSharedPdfDoc]);
 
@@ -270,10 +277,10 @@ export function ThumbnailsView({
       options={SHARED_PDF_OPTIONS}
       onLoadSuccess={(doc) => {
         thumbPdfDocRef.current = doc;
-        setLoadedThumbPdfDoc(doc);
+        setLoadedThumbState({ url: pdfBlobUrl, doc });
       }}
       onLoadError={() => {
-        setLoadedThumbPdfDoc(null);
+        setLoadedThumbState({ url: pdfBlobUrl, doc: null });
       }}
       loading={
         <div className="grid grid-cols-2 gap-3 p-3">

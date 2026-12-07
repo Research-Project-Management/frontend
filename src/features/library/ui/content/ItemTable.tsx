@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useLibraryVirtualizer } from "@/features/library/core/useLibraryVirtualizer";
 import { openInNewTab, buildReaderPaperUrl } from "@/features/library/core/coordinator/citation.coordinator";
 import { useLibraryUIStore } from "@/features/library/core/store/ui.store";
 import { useActiveLibrarySpace } from "@/features/library/core/coordinator/navigation.coordinator";
@@ -24,14 +24,14 @@ import {
   useLibraryCommandStore,
   createBatchAssignCommand,
 } from "@/features/library/core/manager/command.manager";
-import { getAssignedCollectionIds } from "@/features/library/core/view-models/library.view-model";
-import { toast } from "sonner";
+import { getAssignedCollectionIds, isItemProcessing } from "@/features/library/core/view-models/library.view-model";
 import { useTags } from "@/features/library/core/coordinator/item-action.coordinator";
 import {
   DEFAULT_LIBRARY_DISPLAY_OPTIONS,
   getDefaultSortDirection,
+  toLibraryOrderBy,
+  type LibraryColumnKey,
   type LibraryDisplayOptions,
-  type LibraryOrderBy,
 } from "@/features/library/types/ingestion.types";
 import { sortLibraryItems } from "@/features/library/core/view-models/library.view-model";
 import { ItemTableHeader } from "./ItemTableHeader";
@@ -67,11 +67,10 @@ interface ItemTableProps {
  * - ItemContextMenu: Isolated context menu portal
  */
 const EMPTY_COLLECTIONS: Collection[] = [];
-const EMPTY_TAGS: unknown[] = [];
 
 export const ItemTable = React.memo(function ItemTable({
   items,
-  totalCount,
+  totalCount: _totalCount,
   hasNextPage,
   isLoadingMore,
   onLoadMore,
@@ -99,7 +98,7 @@ export const ItemTable = React.memo(function ItemTable({
   const setStoreDisplayOptions = useLibraryUIStore((s) => s.setDisplayOptions);
 
   const selectableItems = useMemo(
-    () => items.filter((it) => !it._isProcessing),
+    () => items.filter((it) => !isItemProcessing(it)),
     [items],
   );
 
@@ -131,7 +130,7 @@ export const ItemTable = React.memo(function ItemTable({
   const { data: rawCollections } = useCollectionsQuery(spaceId);
   const collections = rawCollections ?? EMPTY_COLLECTIONS;
   const { tags: rawScopeTags } = useTags(spaceId);
-  const scopeTags = (rawScopeTags ?? EMPTY_TAGS) as typeof rawScopeTags;
+  const scopeTags = useMemo(() => rawScopeTags ?? [], [rawScopeTags]);
 
   // Sorting state derived directly from displayOptions
   const sortColumn = displayOptions?.orderBy || "createdAt";
@@ -162,7 +161,7 @@ export const ItemTable = React.memo(function ItemTable({
       // Client-sort mode: update store so Topbar reflects the active sort column
       setStoreDisplayOptions?.((prev) => ({
         ...prev,
-        orderBy: columnKey as LibraryOrderBy,
+        orderBy: toLibraryOrderBy(columnKey) ?? prev.orderBy,
         orderDirection: nextDir,
       }));
     }
@@ -178,13 +177,13 @@ export const ItemTable = React.memo(function ItemTable({
 
   // Reference-stable ref to keep handleToggleSelect memoized across item changes
   const sortedItemsRef = useRef(sortedItems);
-  sortedItemsRef.current = sortedItems;
+  React.useEffect(() => { sortedItemsRef.current = sortedItems; }, [sortedItems]);
 
   // Precise row height estimate (32px / h-8) adhering strictly to Flat Precision SaaS rhythm
   const estimatedRowHeight = 32;
 
   // TanStack Virtual instance
-  const rowVirtualizer = useVirtualizer({
+  const rowVirtualizer = useLibraryVirtualizer({
     count: sortedItems.length,
     getScrollElement: () => tableContainerRef.current,
     estimateSize: () => estimatedRowHeight,
@@ -220,7 +219,7 @@ export const ItemTable = React.memo(function ItemTable({
     }
   }, [scrollContextKey]);
 
-  const columns =
+  const columns: Partial<Record<LibraryColumnKey, boolean>> =
     displayOptions?.columns || DEFAULT_LIBRARY_DISPLAY_OPTIONS.columns;
 
   // Active column count for proper colSpan on virtual spacer rows
@@ -244,7 +243,7 @@ export const ItemTable = React.memo(function ItemTable({
     if (isAllSelected) {
       clearSelection();
     } else {
-      selectAll(items.filter((i) => !i._isProcessing).map((it) => it.id));
+      selectAll(items.filter((i) => !isItemProcessing(i)).map((it) => it.id));
     }
   };
 
@@ -272,7 +271,7 @@ export const ItemTable = React.memo(function ItemTable({
         const end = Math.max(lastSelectedIndexRef.current, index);
         const rangeIds = sortedItemsRef.current
           .slice(start, end + 1)
-          .filter((it) => !it._isProcessing)
+          .filter((it) => !isItemProcessing(it))
           .map((it) => it.id);
         selectRange(rangeIds);
       } else {
@@ -469,8 +468,8 @@ export const ItemTable = React.memo(function ItemTable({
         onClick={(e) => {
           if (
             e.target === e.currentTarget ||
-            (e.target as HTMLElement).tagName === "TABLE" ||
-            (e.target as HTMLElement).tagName === "TBODY"
+            (e.target instanceof Element &&
+              (e.target.tagName === "TABLE" || e.target.tagName === "TBODY"))
           ) {
             setActiveItem(null);
             clearSelection();

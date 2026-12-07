@@ -36,9 +36,17 @@ import { useQuickCopyCoordinator } from '@/features/library/core/coordinator/cit
 import { useLibraryNavigation } from '@/features/library/core/coordinator/navigation.coordinator';
 import {
   type Item,
-  type Collection,
   type DuplicateGroup,
 } from '@/features/library/types/core.types';
+import {
+  asRecord,
+  getNumberField,
+  getRecordField,
+  getStringField,
+  isItemProcessing,
+  toSafeString,
+} from '@/features/library/core/view-models/library.view-model';
+import { toLibraryOrderBy } from '@/features/library/types/ingestion.types';
 import type { LibraryOrderBy } from '@/features/library/ui/topbar/LibraryDisplayPopover';
 
 export { ContentSkeleton };
@@ -57,7 +65,7 @@ export const PAGE_SIZE = 200;
 
 /** Maps generic library order-by fields to the saved search results API sortBy contract. */
 const mapOrderByToSavedSearchSortBy = (
-  orderBy?: LibraryOrderBy | string,
+  orderBy?: LibraryOrderBy | (string & {}),
 ):
   | 'dateAdded'
   | 'year'
@@ -139,13 +147,16 @@ export function LibraryContent({
 
   const effectiveView = view || (nav.filterParam && nav.filterParam !== 'saved-search' ? nav.filterParam : undefined);
 
-  const { savedSearches = [] } = useSavedSearches(spaceId, { enabled: isSavedSearchView });
+  const { savedSearches } = useSavedSearches(spaceId, { enabled: isSavedSearchView });
   const activeSavedSearch = useMemo(
     () => savedSearches.find((s) => s.id === effectiveSavedSearchId),
     [savedSearches, effectiveSavedSearchId],
   );
 
-  const savedSearchSortBy = isSavedSearchView && !nav.orderBy ? (activeSavedSearch?.sortBy as LibraryOrderBy | undefined) : undefined;
+  const savedSearchSortBy =
+    isSavedSearchView && !nav.orderBy
+      ? toLibraryOrderBy(activeSavedSearch?.sortBy)
+      : undefined;
   const savedSearchSortOrder = isSavedSearchView && !nav.orderDirection ? activeSavedSearch?.sortOrder : undefined;
 
   const hasActiveSearch = Boolean(nav.search?.trim());
@@ -320,27 +331,30 @@ export function LibraryContent({
 
   const isAccessDenied = React.useMemo(() => {
     if (!isError || !error) return false;
-    const errObj = error as unknown as Record<string, unknown>;
-    const resObj = errObj?.response as Record<string, unknown> | undefined;
-    const dataObj = resObj?.data as Record<string, unknown> | undefined;
-    const innerErr = dataObj?.error as Record<string, unknown> | undefined;
+    const errObj = asRecord(error);
+    const resObj = getRecordField(errObj, 'response');
+    const dataObj = getRecordField(resObj, 'data');
+    const innerErr = getRecordField(dataObj, 'error');
 
     const statusCode =
-      (errObj?.statusCode as number | undefined) ??
-      (errObj?.status as number | undefined) ??
-      (resObj?.status as number | undefined) ??
-      (dataObj?.statusCode as number | undefined);
+      getNumberField(errObj, 'statusCode') ??
+      getNumberField(errObj, 'status') ??
+      getNumberField(resObj, 'status') ??
+      getNumberField(dataObj, 'statusCode');
 
     const code =
-      (errObj?.code as string | undefined) ??
-      (dataObj?.code as string | undefined) ??
-      (innerErr?.code as string | undefined);
+      getStringField(errObj, 'code') ??
+      getStringField(dataObj, 'code') ??
+      getStringField(innerErr, 'code');
 
     const errorMsg =
       error instanceof Error
         ? error.message
-        : String(errObj?.message ?? error ?? '');
-    const resMsg = String(innerErr?.message ?? dataObj?.message ?? '');
+        : (getStringField(errObj, 'message') ?? toSafeString(error));
+    const resMsg =
+      getStringField(innerErr, 'message') ??
+      getStringField(dataObj, 'message') ??
+      '';
     const combinedMsg = `${errorMsg} ${resMsg}`.toLowerCase();
 
     return (
@@ -398,22 +412,18 @@ export function LibraryContent({
 
   // Empty-page boundary recovery: if user is on page > 1 and the current page returned 0 items
   // (e.g. after deleting the last item on a page), step back to the previous loaded chunk.
-  React.useEffect(() => {
-    if (isDuplicates || isFeed) return;
-    if (!isLoading && !isFetching && !isError && activePage > 1 && pageItems.length === 0) {
-      setActivePage(hasEarlierItems ? activePage - 1 : 1);
-    }
-  }, [
-    isDuplicates,
-    isFeed,
-    isLoading,
-    isFetching,
-    isError,
-    activePage,
-    pageItems.length,
-    hasEarlierItems,
-    setActivePage,
-  ]);
+  if (
+    !isDuplicates &&
+    !isFeed &&
+    !isLoading &&
+    !isFetching &&
+    !isError &&
+    activePage > 1 &&
+    pageItems.length === 0
+  ) {
+    const fallbackPage = hasEarlierItems ? Math.max(1, activePage - 1) : 1;
+    setScrollChunkState({ filterKey, page: fallbackPage });
+  }
 
   // Construct provisional raw items from active background uploads
   const provisionalItems: Item[] = useMemo(() => {
@@ -527,7 +537,7 @@ export function LibraryContent({
   );
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
@@ -548,13 +558,15 @@ export function LibraryContent({
   );
 
   const displayedItemsRef = React.useRef(displayedItems);
-  displayedItemsRef.current = displayedItems;
+  React.useEffect(() => {
+    displayedItemsRef.current = displayedItems;
+  }, [displayedItems]);
 
   const handleDetachItem = useCallback(
     (itemId: string) => {
       if (!collectionId) return;
       const targetItem = displayedItemsRef.current.find((it) => it.id === itemId);
-      if (targetItem?._isProcessing) {
+      if (isItemProcessing(targetItem)) {
         toast.warning('Cannot remove files that are currently uploading or processing', {
           id: 'library-item-guard',
         });
@@ -588,12 +600,13 @@ export function LibraryContent({
 
   const handleSortChange = useCallback(
     (columnKey: string, direction: 'asc' | 'desc') => {
+      const nextOrderBy = toLibraryOrderBy(columnKey) ?? 'createdAt';
       setDisplayOptions((prev) => ({
         ...prev,
-        orderBy: columnKey as LibraryOrderBy,
+        orderBy: nextOrderBy,
         orderDirection: direction,
       }));
-      setSorting(columnKey as LibraryOrderBy, direction);
+      setSorting(nextOrderBy, direction);
       clearSelection();
     },
     [setDisplayOptions, setSorting, clearSelection],
@@ -704,7 +717,7 @@ export function LibraryContent({
         items={displayedItems}
         collectionId={collectionId}
         view={isSavedSearchView ? 'saved-search' : effectiveView}
-        collections={collections as Collection[]}
+        collections={collections}
         isTrash={isTrash}
         spaceId={spaceId}
         canEdit={canEdit}

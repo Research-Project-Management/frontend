@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useCallback, useReducer } from "react";
 import { openInNewTab } from "@/features/library/core/coordinator/citation.coordinator";
 import {
   evictWarmObjectUrl,
@@ -61,9 +61,7 @@ export function useReaderTabCoordinator({
   goBack,
   pushRoute,
 }: UseReaderTabCoordinatorOptions) {
-  const [standbyViewers, setStandbyViewers] = useState<WarmViewerPoolItem[]>(() =>
-    warmViewerPool.getValuesMruOrder(),
-  );
+  const [, bumpPoolVersion] = useReducer((x: number) => x + 1, 0);
 
   useEffect(() => {
     markReaderMounted();
@@ -94,7 +92,6 @@ export function useReaderTabCoordinator({
       },
       new Set(["library", effectiveTabId]),
     );
-    setStandbyViewers(warmViewerPool.getValuesMruOrder());
   }, [
     effectiveTabId,
     paperTitle,
@@ -168,17 +165,17 @@ export function useReaderTabCoordinator({
         (paperId === id ? (paperUrl ?? undefined) : undefined);
       evictWarmObjectUrl(closingUrl, closingWarm?.spaceId ?? spaceId);
       warmViewerPool.delete(id);
-      setStandbyViewers(warmViewerPool.getValuesMruOrder());
+      bumpPoolVersion();
 
       const closedIdx = tabs.findIndex((t) => t.id === id);
       const wasActive = activeTabId === id || paperId === id;
       closeTab(id);
       if (wasActive) {
         const remaining = tabs.filter((t) => t.id !== id);
-        const next =
+        const next: { id: string; projectId?: string | null } =
           remaining[Math.min(Math.max(0, closedIdx), remaining.length - 1)] || { id: "library" };
         if (next.id === "library") goBack();
-        else pushRoute(getPaperUrl(next.id, (next as { projectId?: string | null }).projectId));
+        else pushRoute(getPaperUrl(next.id, next.projectId));
       }
     },
     [tabs, activeTabId, paperId, paperUrl, spaceId, closeTab, goBack, pushRoute, getPaperUrl],
@@ -197,7 +194,7 @@ export function useReaderTabCoordinator({
         evictWarmObjectUrl(url, warm?.spaceId ?? spaceId);
         warmViewerPool.delete(t.id);
       }
-      setStandbyViewers(warmViewerPool.getValuesMruOrder());
+      bumpPoolVersion();
 
       closeOtherTabs(keepId);
       if (keepId === "library") {
@@ -260,6 +257,36 @@ export function useReaderTabCoordinator({
   const handleCloseCurrentActiveTab = useCallback(() => {
     if (effectiveTabId && effectiveTabId !== "library") handleCloseTab(effectiveTabId);
   }, [effectiveTabId, handleCloseTab]);
+
+  const standbyViewers: WarmViewerPoolItem[] = warmViewerPool
+    .getValuesMruOrder()
+    .map((v) =>
+      effectiveTabId && v.paperId === effectiveTabId
+        ? {
+            ...v,
+            title: paperTitle || activeTab?.title || v.title,
+            blobUrl: pdfBlobUrl ?? v.blobUrl,
+            fileUrl: paperUrl ?? v.fileUrl,
+            spaceId,
+            attachmentId: effectiveAttachmentId || v.attachmentId,
+          }
+        : v,
+    );
+  if (
+    effectiveTabId &&
+    effectiveTabId !== "library" &&
+    !standbyViewers.some((v) => v.paperId === effectiveTabId)
+  ) {
+    standbyViewers.unshift({
+      paperId: effectiveTabId,
+      title: paperTitle || activeTab?.title || "Document",
+      blobUrl: pdfBlobUrl ?? null,
+      fileUrl: paperUrl ?? undefined,
+      spaceId,
+      attachmentId: effectiveAttachmentId || undefined,
+      scrollTop: activeTab?.scrollTop,
+    });
+  }
 
   return {
     standbyViewers,

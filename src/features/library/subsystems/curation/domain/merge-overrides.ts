@@ -18,6 +18,13 @@ import {
   resolveItemFieldValue,
   type MergeInspectionResult,
 } from './diff-engine';
+import {
+  asRecord,
+  getArrayField,
+  getStringField,
+  isRecord,
+  toSafeString,
+} from '@/features/library/domain/type-guards';
 
 export function mergeItemExtraFields(
   items: readonly Item[],
@@ -26,14 +33,16 @@ export function mergeItemExtraFields(
   customFieldTexts?: Record<string, string>,
 ): string {
   if (items.length === 0) return '';
-  const master = items.find((i) => i.id === masterItemId) || items[0]!;
+  const master = items.find((i) => i.id === masterItemId) || items[0];
   const orderedItems = [master, ...items.filter((i) => i.id !== master.id)];
   const lines: string[] = [];
   const seenNormalizedLines = new Set<string>();
   const existingTexIds = new Set<string>();
+  const emptyRec: Record<string, unknown> = {};
   const masterCtx = prepareInspectorFieldContext(master);
-  const masterRec = master as Record<string, unknown>;
-  const masterEf = masterRec.extraFields && typeof masterRec.extraFields === 'object' ? (masterRec.extraFields as Record<string, unknown>) : {};
+  const rawMaster: unknown = master;
+  const masterRec: Record<string, unknown> = isRecord(rawMaster) ? rawMaster : emptyRec;
+  const masterEf = asRecord(masterRec.extraFields) ?? emptyRec;
 
   const resolveEffectiveTopLevelOrOverride = (key: string, fallbackVal: unknown): unknown => {
     if (customFieldTexts && key in customFieldTexts && customFieldTexts[key] !== undefined) return customFieldTexts[key];
@@ -41,8 +50,8 @@ export function mergeItemExtraFields(
     return fallbackVal;
   };
 
-  const rawMasterCiteKey = String(resolveItemFieldValue(masterRec, 'citationKey', masterCtx) || '').trim();
-  const effectiveMasterCiteKey = String(resolveEffectiveTopLevelOrOverride('citationKey', rawMasterCiteKey) ?? '').trim();
+  const rawMasterCiteKey = toSafeString(resolveItemFieldValue(masterRec, 'citationKey', masterCtx), '').trim();
+  const effectiveMasterCiteKey = toSafeString(resolveEffectiveTopLevelOrOverride('citationKey', rawMasterCiteKey), '').trim();
   if (rawMasterCiteKey && rawMasterCiteKey !== effectiveMasterCiteKey) existingTexIds.add(rawMasterCiteKey);
 
   const hasMap: Record<string, boolean> = {
@@ -53,7 +62,7 @@ export function mergeItemExtraFields(
     isbn: isValidValue(resolveEffectiveTopLevelOrOverride('isbn', resolveItemFieldValue(masterRec, 'isbn', masterCtx))),
     issn: isValidValue(resolveEffectiveTopLevelOrOverride('issn', resolveItemFieldValue(masterRec, 'issn', masterCtx))),
   };
-  const effectiveArxivId = String(resolveEffectiveTopLevelOrOverride('arxivId', resolveItemFieldValue(masterRec, 'arxivId', masterCtx)) || '')
+  const effectiveArxivId = toSafeString(resolveEffectiveTopLevelOrOverride('arxivId', resolveItemFieldValue(masterRec, 'arxivId', masterCtx)), '')
     .replace(/^arxiv:\s*/i, '').replace(/\s*\[.*?\]\s*$/, '').replace(/v\d+$/i, '').trim().toLowerCase();
   const seenKeys = new Set<string>();
 
@@ -70,9 +79,9 @@ export function mergeItemExtraFields(
     }
     const kvMatch = trimmed.match(/^([A-Za-z_][A-Za-z0-9._\s-]{0,40}?)\s*:\s*(.+)$/);
     if (kvMatch) {
-      const rawKey = kvMatch[1]!.trim().toLowerCase().replace(/[\s_-]+/g, '');
+      const rawKey = kvMatch[1].trim().toLowerCase().replace(/[\s_-]+/g, '');
       const canonicalKey = rawKey === 'arxivid' || rawKey === 'archiveid' ? 'arxiv' : rawKey;
-      const lineVal = kvMatch[2]!.trim();
+      const lineVal = kvMatch[2].trim();
       if (!isMasterItem) {
         if ((canonicalKey in hasMap || canonicalKey === 'arxiv') && (seenKeys.has(rawKey) || seenKeys.has(canonicalKey))) return;
         if (canonicalKey in hasMap) {
@@ -92,9 +101,10 @@ export function mergeItemExtraFields(
 
   for (const item of orderedItems) {
     const isMasterItem = item.id === master.id;
-    const rec = item as Record<string, unknown>;
+    const rawItem: unknown = item;
+    const rec: Record<string, unknown> = isRecord(rawItem) ? rawItem : emptyRec;
     const itemCtx = isMasterItem ? masterCtx : prepareInspectorFieldContext(item);
-    const ef = rec.extraFields && typeof rec.extraFields === 'object' ? (rec.extraFields as Record<string, unknown>) : {};
+    const ef = asRecord(rec.extraFields) ?? emptyRec;
     const rawExtra = typeof rec.extra === 'string' && rec.extra.trim() ? rec.extra : typeof ef.extra === 'string' && ef.extra.trim() ? ef.extra : '';
     if (rawExtra) for (const line of rawExtra.split(/\r?\n/)) addLine(line, isMasterItem);
 
@@ -111,7 +121,7 @@ export function mergeItemExtraFields(
       if (typeof origDate === 'string' && isValidValue(origDate)) { addLine(`Original Date: ${origDate.trim()}`, true); hasMap.originaldate = true; }
     }
     if (!isMasterItem) {
-      const altCiteKey = String(resolveItemFieldValue(rec, 'citationKey', itemCtx) || '').trim();
+      const altCiteKey = toSafeString(resolveItemFieldValue(rec, 'citationKey', itemCtx), '').trim();
       if (altCiteKey && altCiteKey !== effectiveMasterCiteKey) existingTexIds.add(altCiteKey);
     }
   }
@@ -165,8 +175,8 @@ export function aggregateItemAssets(items: readonly Item[]): AggregatedAssetsSum
       uniqueAttachments.push(cleanUrl);
       return;
     }
-    if (typeof att === 'object') {
-      const obj = att as Record<string, unknown>;
+    if (isRecord(att)) {
+      const obj = att;
       if (typeof obj.annotationCount === 'number' && obj.annotationCount > 0) totalAnnotationCount += obj.annotationCount;
       else if (Array.isArray(obj.annotations)) totalAnnotationCount += obj.annotations.length;
       const fileHash = typeof obj.fileHash === 'string' && obj.fileHash.trim() ? obj.fileHash.trim().toLowerCase() : typeof obj.sha256 === 'string' && obj.sha256.trim() ? obj.sha256.trim().toLowerCase() : '';
@@ -183,18 +193,18 @@ export function aggregateItemAssets(items: readonly Item[]): AggregatedAssetsSum
   for (const it of items) {
     if (Array.isArray(it.tags)) rawTags.push(...it.tags);
     else if (typeof it.tags === 'string') rawTags.push(it.tags);
-    const singleColId = (it as Record<string, unknown>).collectionId;
-    if (typeof singleColId === 'string' && isValidValue(singleColId)) colSet.add(singleColId.trim());
+    const singleColId = getStringField(it, 'collectionId');
+    if (singleColId && isValidValue(singleColId)) colSet.add(singleColId.trim());
     if (Array.isArray(it.collectionIds)) it.collectionIds.forEach((c: unknown) => { if (typeof c === 'string' && isValidValue(c)) colSet.add(c.trim()); });
     if (Array.isArray(it.collections)) {
-      it.collections.forEach((c) => {
-        if (c && typeof c === 'object' && typeof c.id === 'string' && isValidValue(c.id)) colSet.add(c.id.trim());
-        else if (typeof c === 'string' && isValidValue(c)) colSet.add((c as string).trim());
+      it.collections.forEach((c: unknown) => {
+        if (isRecord(c) && typeof c.id === 'string' && isValidValue(c.id)) colSet.add(c.id.trim());
+        else if (typeof c === 'string' && isValidValue(c)) colSet.add(c.trim());
       });
     }
     if (Array.isArray(it.attachments)) it.attachments.forEach((att) => registerAttachment(att));
     else {
-      const pdfUrl = (it as Record<string, unknown>).pdfUrl || (it as Record<string, unknown>).fileUrl;
+      const pdfUrl = getStringField(it, 'pdfUrl') || getStringField(it, 'fileUrl');
       if (pdfUrl && isValidValue(pdfUrl)) registerAttachment(pdfUrl);
     }
     if (Array.isArray(it.notes)) notesList.push(...it.notes);
@@ -226,7 +236,7 @@ export function resolveDuplicateMergeFieldOverrides(
   const explicitOnly = Boolean(options?.explicitUserSelectionsOnly);
   const itemTypes = Array.from(new Set(items.map((i) => i.itemType).filter(Boolean)));
   const hasTypeMismatch = itemTypes.length > 1;
-  const effectiveItemType = (fieldOverrides.itemType as string | undefined) || masterItem?.itemType || 'journalArticle';
+  const effectiveItemType = getStringField(fieldOverrides, 'itemType') || masterItem?.itemType || 'journalArticle';
   const out: Record<string, unknown> = {};
 
   if (!explicitOnly) {
@@ -236,11 +246,11 @@ export function resolveDuplicateMergeFieldOverrides(
     }
     for (const candidateKey of ['pmcid', 'arxivId', 'university', 'institution'] as const) {
       if (candidateKey in out || candidateKey in fieldOverrides) continue;
-      const masterVal = masterItem ? resolveItemFieldValue(masterItem as Record<string, unknown>, candidateKey) : undefined;
+      const masterVal = masterItem ? resolveItemFieldValue(masterItem, candidateKey) : undefined;
       if (!isFieldEmpty(masterVal)) { if (includeMasterDefaults) out[candidateKey] = masterVal; continue; }
       for (const it of orderedItems) {
         if (it.id === masterItem?.id) continue;
-        const val = resolveItemFieldValue(it as Record<string, unknown>, candidateKey);
+        const val = resolveItemFieldValue(it, candidateKey);
         if (!isFieldEmpty(val)) { out[candidateKey] = val; break; }
       }
     }
@@ -263,22 +273,24 @@ export function resolveDuplicateMergeFieldOverrides(
   const primaryRole = (getPrimaryCreatorType(effectiveItemType) || 'author').toLowerCase();
   const extractItemRawCreators = (it?: Item): Array<Record<string, unknown>> => {
     if (!it) return [];
-    const itEf = it.extraFields && typeof it.extraFields === 'object' ? (it.extraFields as Record<string, unknown>) : undefined;
-    const raw =
+    const itEf = asRecord(it.extraFields);
+    const efCreators = getArrayField(itEf, 'creators');
+    const raw: unknown[] =
       Array.isArray(it.creators) && it.creators.length > 0 ? it.creators :
-      Array.isArray(itEf?.creators) && (itEf.creators as unknown[]).length > 0 ? (itEf.creators as unknown[]) :
+      efCreators && efCreators.length > 0 ? efCreators :
       Array.isArray(it.contributors) && it.contributors.length > 0 ? it.contributors : [];
-    return raw.filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'));
+    return raw.filter(isRecord);
   };
   const getCreatorDedupKey = (c: Record<string, unknown>): string => {
-    const role = String(c.creatorType ?? c.role ?? 'author').trim().toLowerCase();
-    const first = String(c.firstName ?? c.given ?? '').trim();
-    const last = String(c.lastName ?? c.family ?? '').trim();
-    const full = String(c.fullName ?? c.name ?? [first, last].filter(Boolean).join(' ')).trim().toLowerCase();
+    const role = toSafeString(c.creatorType ?? c.role, 'author').trim().toLowerCase();
+    const first = toSafeString(c.firstName ?? c.given, '').trim();
+    const last = toSafeString(c.lastName ?? c.family, '').trim();
+    const fallbackFull = [first, last].filter(Boolean).join(' ');
+    const full = (toSafeString(c.fullName ?? c.name, '') || fallbackFull).trim().toLowerCase();
     return `${role}:${full}`;
   };
   const isSecondaryCreator = (c: Record<string, unknown>): boolean => {
-    const role = String(c.creatorType ?? c.role ?? 'author').trim().toLowerCase();
+    const role = toSafeString(c.creatorType ?? c.role, 'author').trim().toLowerCase();
     return Boolean(role && role !== 'author' && role !== primaryRole);
   };
 
@@ -328,8 +340,8 @@ export function resolveDuplicateMergeFieldOverrides(
     }
   }
 
-  const masterEf = !explicitOnly && masterItem?.extraFields && typeof masterItem.extraFields === 'object' ? (masterItem.extraFields as Record<string, unknown>) : {};
-  const nextExtraFields: Record<string, unknown> = { ...masterEf, ...(out.extraFields && typeof out.extraFields === 'object' ? (out.extraFields as Record<string, unknown>) : {}) };
+  const masterEf = !explicitOnly ? (asRecord(masterItem?.extraFields) ?? {}) : {};
+  const nextExtraFields: Record<string, unknown> = { ...masterEf, ...(asRecord(out.extraFields) ?? {}) };
   let extraFieldsMutated = Boolean(out.extraFields);
 
   for (const [key, val] of Object.entries({ ...out })) {
@@ -351,8 +363,9 @@ export function resolveDuplicateMergeFieldOverrides(
     extraFieldsMutated = true;
   }
 
-  if (out.extraFields && typeof out.extraFields === 'object') {
-    for (const [efKey, efVal] of Object.entries(out.extraFields as Record<string, unknown>)) {
+  const outEf = asRecord(out.extraFields);
+  if (outEf) {
+    for (const [efKey, efVal] of Object.entries(outEf)) {
       if (SKIP_SYNC_KEYS.has(efKey) || efVal === undefined) continue;
       if (!(efKey in out)) out[efKey] = efVal === '' || efVal === null ? (efKey === 'year' ? null : '') : efVal;
     }
@@ -365,7 +378,7 @@ export function resolveDuplicateMergeFieldOverrides(
 
   if (!explicitOnly && !('extra' in fieldOverrides) && !(options?.customFieldTexts && 'extra' in options.customFieldTexts)) {
     const mergedExtra = mergeItemExtraFields(items, masterItem?.id || masterId, out, options?.customFieldTexts);
-    const masterExtra = typeof masterItem?.extra === 'string' ? masterItem.extra.trim() : typeof masterEf.extra === 'string' ? String(masterEf.extra).trim() : '';
+    const masterExtra = typeof masterItem?.extra === 'string' ? masterItem.extra.trim() : typeof masterEf.extra === 'string' ? masterEf.extra.trim() : '';
     if (mergedExtra && (includeMasterDefaults || mergedExtra !== masterExtra)) out.extra = mergedExtra;
   }
   return out;

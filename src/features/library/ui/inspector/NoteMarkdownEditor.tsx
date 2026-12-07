@@ -1,14 +1,10 @@
 'use client';
 
-import React, { useRef, useMemo } from "react";
-import { Bold, Italic, Heading3, List, Quote, BookOpen, ExternalLink, Copy, CheckCircle2 } from 'lucide-react';
+import React, { useRef, useState } from "react";
+import { Bold, Italic, Heading3, List, Quote, BookOpen } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { normalizeCitationLinkHref, parseAnnotationDeepLinkUrl, extractStructuredDeepLinksFromMarkdown, tokenizeCitationDeepLinksForEditor, detokenizeCitationDeepLinksFromEditor, renderInlineMarkdown, FormattedNoteBody, getNoteDisplayTitle, getNotePreviewSnippet, type ParsedAnnotationDeepLink, type CompactCitationTokenEntry } from './FormattedNoteBody';
-import { useState, useEffect } from 'react';
-import { SchemaFieldDefinition } from '@/features/library/types/core.types';
-import { isValidValue } from '@/features/library/core/view-models/library.view-model';
-import { InlineField } from '@/features/library/ui/inspector/GeneralFields';
 
 export {
   normalizeCitationLinkHref,
@@ -64,7 +60,7 @@ function NoteFormattingToolbar({
   const applyLinePrefix = (linePrefix: string) => {
     const el = textareaRef.current;
     if (!el) {
-      onChange(value ? `${value}\n${linePrefix}` : `${linePrefix}`);
+      onChange(value ? `${value}\n${linePrefix}` : linePrefix);
       return;
     }
     const start = el.selectionStart ?? value.length;
@@ -206,23 +202,25 @@ export function NoteEditorBox({
   minRows = 3,
 }: NoteEditorBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const citationTokenMapRef = useRef<Map<string, CompactCitationTokenEntry>>(
-    new Map(),
+  const [tokenState, setTokenState] = useState(() =>
+    tokenizeCitationDeepLinksForEditor(value),
   );
-
-  const { displayText, entries: linkedCitations } = useMemo(() => {
-    const tokenized = tokenizeCitationDeepLinksForEditor(
+  const [prevValue, setPrevValue] = useState(value);
+  let activeTokenState = tokenState;
+  if (prevValue !== value) {
+    setPrevValue(value);
+    activeTokenState = tokenizeCitationDeepLinksForEditor(
       value,
-      citationTokenMapRef.current,
+      tokenState.tokenMap,
     );
-    citationTokenMapRef.current = tokenized.tokenMap;
-    return tokenized;
-  }, [value]);
+    setTokenState(activeTokenState);
+  }
+  const { displayText, entries: linkedCitations, tokenMap } = activeTokenState;
 
   const handleEditorChange = (nextDisplayText: string) => {
     const restored = detokenizeCitationDeepLinksFromEditor(
       nextDisplayText,
-      citationTokenMapRef.current,
+      tokenMap,
     );
     onChange(restored);
   };

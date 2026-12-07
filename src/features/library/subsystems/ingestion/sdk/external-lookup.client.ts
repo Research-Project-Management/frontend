@@ -1,10 +1,12 @@
 import type { UnifiedIngestionPayload } from '@/features/library/types/core.types';
 import {
-  cleanDoi,
-  extractArxivId,
-  extractPmid,
-  cleanIsbn,
-} from '@/features/library/domain/identifiers';
+  asRecord,
+  getArrayField,
+  getBooleanField,
+  getStringField,
+  isRecord,
+  toSafeString,
+} from '@/features/library/domain/type-guards';
 import {
   mapOpenAlexWorksToFeedEntries,
   mapCrossRefWorksToFeedEntries,
@@ -63,7 +65,7 @@ async function withDirectLookupBudget<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function fetchJsonDirectWithTimeout(url: string, timeoutMs = 2000): Promise<unknown | null> {
+async function fetchJsonDirectWithTimeout(url: string, timeoutMs = 2000): Promise<unknown> {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -111,30 +113,53 @@ function mapEntryToOverrides(
 }
 
 function mapDataCiteDoiToOverrides(payload: unknown, cleanDoiStr: string): Record<string, unknown> | null {
-  const attrs = (payload as { data?: { attributes?: Record<string, unknown> } } | null)?.data?.attributes;
-  if (!attrs || typeof attrs !== 'object') return null;
-  const titles = Array.isArray(attrs.titles) ? (attrs.titles as Array<{ title?: string }>) : [];
-  const rawTitle = titles.find((t) => typeof t?.title === 'string' && t.title.trim())?.title?.trim();
+  const dataObj = asRecord(asRecord(payload)?.data);
+  const attrs = asRecord(dataObj?.attributes);
+  if (!attrs) return null;
+  const rawTitles = getArrayField(attrs, 'titles') ?? [];
+  let rawTitle = '';
+  for (const t of rawTitles) {
+    const candidate = getStringField(t, 'title')?.trim();
+    if (candidate) {
+      rawTitle = candidate;
+      break;
+    }
+  }
   if (!rawTitle) return null;
 
-  const rawCreators = Array.isArray(attrs.creators)
-    ? (attrs.creators as Array<{ name?: string; givenName?: string; familyName?: string }>)
-    : [];
-  const authors = rawCreators
-    .map((c) => ([c.givenName, c.familyName].filter(Boolean).join(' ') || c.name || '').trim())
-    .filter(Boolean);
-  const creators = rawCreators
-    .map((c) => ({ firstName: c.givenName || '', lastName: c.familyName || c.name || '', creatorType: 'author' }))
-    .filter((c) => Boolean(c.firstName || c.lastName));
-  const pubYear = Number.parseInt(String(attrs.publicationYear ?? ''), 10);
-  const publisher = typeof attrs.publisher === 'string' && attrs.publisher.trim() ? attrs.publisher.trim() : undefined;
-  const descriptions = Array.isArray(attrs.descriptions)
-    ? (attrs.descriptions as Array<{ description?: string; descriptionType?: string }>)
-    : [];
-  const rawAbstract =
-    descriptions.find((d) => /abstract/i.test(String(d?.descriptionType || '')))?.description || descriptions[0]?.description;
-  const abstract = typeof rawAbstract === 'string' ? rawAbstract.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : undefined;
-  const resType = String((attrs.types as { resourceTypeGeneral?: string } | undefined)?.resourceTypeGeneral || '').toLowerCase();
+  const rawCreators = getArrayField(attrs, 'creators') ?? [];
+  const authors: string[] = [];
+  const creators: Array<{ firstName: string; lastName: string; creatorType: string }> = [];
+  for (const c of rawCreators) {
+    const given = getStringField(c, 'givenName') ?? '';
+    const family = getStringField(c, 'familyName') ?? '';
+    const name = getStringField(c, 'name') ?? '';
+    const authorDisplay = ([given, family].filter(Boolean).join(' ') || name).trim();
+    if (authorDisplay) authors.push(authorDisplay);
+    const lastName = family || name;
+    if (given || lastName) {
+      creators.push({ firstName: given, lastName, creatorType: 'author' });
+    }
+  }
+  const pubYear = Number.parseInt(toSafeString(attrs.publicationYear, ''), 10);
+  const publisher = getStringField(attrs, 'publisher')?.trim() || undefined;
+  const rawDescriptions = getArrayField(attrs, 'descriptions') ?? [];
+  let rawAbstract: string | undefined;
+  for (const d of rawDescriptions) {
+    const descType = getStringField(d, 'descriptionType') ?? '';
+    const descText = getStringField(d, 'description');
+    if (/abstract/i.test(descType) && descText) {
+      rawAbstract = descText;
+      break;
+    }
+  }
+  if (!rawAbstract && rawDescriptions.length > 0) {
+    rawAbstract = getStringField(rawDescriptions[0], 'description');
+  }
+  const abstract = rawAbstract
+    ? rawAbstract.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    : undefined;
+  const resType = (getStringField(attrs.types, 'resourceTypeGeneral') ?? '').toLowerCase();
   const itemType =
     resType === 'dataset' ? 'dataset' : resType === 'software' ? 'computerProgram' : resType === 'dissertation' ? 'thesis' : resType === 'preprint' ? 'preprint' : 'journalArticle';
   const landingUrl = (typeof attrs.url === 'string' && attrs.url.trim()) || `https://doi.org/${cleanDoiStr}`;
@@ -188,10 +213,9 @@ export async function lookupAcademicIdentifierDirect(
       // 2. OpenAlex Primary (Covers 250M+ CrossRef & DataCite works + Abstract + OA PDF + Retraction in 1 hit)
       const oaUrl = `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(clean)}?select=${DIRECT_LOOKUP_SELECT}`;
       const oaJson = await fetchJsonDirectWithTimeout(oaUrl);
-      if (oaJson && typeof oaJson === 'object' && 'id' in oaJson) {
-        const oaRec = oaJson as Record<string, unknown>;
-        const mapped = mapOpenAlexWorksToFeedEntries({ results: [oaRec] })[0];
-        const isRetracted = typeof oaRec.is_retracted === 'boolean' ? oaRec.is_retracted : undefined;
+      if (isRecord(oaJson) && 'id' in oaJson) {
+        const mapped = mapOpenAlexWorksToFeedEntries({ results: [oaJson] })[0];
+        const isRetracted = getBooleanField(oaJson, 'is_retracted');
         const overrides = mapEntryToOverrides(mapped, { isRetracted });
         if (overrides) return overrides;
       }
@@ -199,7 +223,7 @@ export async function lookupAcademicIdentifierDirect(
       // 3. CrossRef Works API (Zero-day newly minted journal DOIs not yet indexed in OpenAlex)
       if (!DATACITE_PRIMARY_PREFIXES.test(clean)) {
         const crJson = await fetchJsonDirectWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(clean)}`);
-        const msg = (crJson as { message?: Record<string, unknown> } | null)?.message;
+        const msg = asRecord(asRecord(crJson)?.message);
         if (msg) {
           const mapped = mapCrossRefWorksToFeedEntries({ message: { items: [msg] } })[0];
           const overrides = mapEntryToOverrides(mapped);
@@ -215,11 +239,10 @@ export async function lookupAcademicIdentifierDirect(
         `https://api.openalex.org/works?filter=ids.arxiv:https://arxiv.org/abs/${encodeURIComponent(cleanArxiv)}` +
         `&per-page=1&select=${DIRECT_LOOKUP_SELECT}`;
       const oaJson = await fetchJsonDirectWithTimeout(oaUrl);
-      const firstOa = Array.isArray((oaJson as { results?: unknown[] })?.results)
-        ? ((oaJson as { results: Array<Record<string, unknown>> }).results[0])
-        : undefined;
+      const oaResults = getArrayField(oaJson, 'results');
+      const firstOa = oaResults ? asRecord(oaResults[0]) : null;
       const mapped = mapOpenAlexWorksToFeedEntries(oaJson)[0];
-      const isRetracted = typeof firstOa?.is_retracted === 'boolean' ? firstOa.is_retracted : undefined;
+      const isRetracted = getBooleanField(firstOa, 'is_retracted');
       const overrides = mapEntryToOverrides(mapped, { isRetracted, itemType: 'preprint' });
       if (overrides) {
         if (!overrides.pdfUrl) {
@@ -249,17 +272,20 @@ export async function lookupAcademicIdentifierDirect(
       const bibKey = `ISBN:${cleanIsbnStr}`;
       const olUrl = `https://openlibrary.org/api/books?bibkeys=${encodeURIComponent(bibKey)}&format=json&jscmd=data`;
       const olJson = await fetchJsonDirectWithTimeout(olUrl);
-      const book = (olJson as Record<string, Record<string, unknown>> | null)?.[bibKey];
-      if (book && typeof book.title === 'string' && book.title.trim()) {
-        const authors = Array.isArray(book.authors)
-          ? (book.authors as Array<{ name?: string }>).map((a) => a?.name?.trim() || '').filter(Boolean)
-          : [];
-        const publishers = Array.isArray(book.publishers) ? (book.publishers as Array<{ name?: string }>) : [];
-        const publisher = publishers[0]?.name?.trim() || undefined;
-        const yearMatch = typeof book.publish_date === 'string' ? book.publish_date.match(/(\d{4})/) : null;
+      const book = asRecord(asRecord(olJson)?.[bibKey]);
+      const bookTitle = getStringField(book, 'title')?.trim();
+      if (book && bookTitle) {
+        const rawAuthors = getArrayField(book, 'authors') ?? [];
+        const authors = rawAuthors
+          .map((a) => getStringField(a, 'name')?.trim() || '')
+          .filter(Boolean);
+        const rawPublishers = getArrayField(book, 'publishers') ?? [];
+        const publisher = getStringField(rawPublishers[0], 'name')?.trim() || undefined;
+        const pubDate = getStringField(book, 'publish_date');
+        const yearMatch = pubDate ? pubDate.match(/(\d{4})/) : null;
         const year = yearMatch ? Number.parseInt(yearMatch[1], 10) : undefined;
         return {
-          title: book.title.trim(),
+          title: bookTitle,
           ...(authors.length > 0 ? { authors } : {}),
           ...(publisher ? { publisher, publicationTitle: publisher } : {}),
           ...(year ? { year } : {}),
@@ -275,9 +301,10 @@ export async function lookupAcademicIdentifierDirect(
       if (orMatch?.[1]) {
         const forumId = orMatch[1];
         const orJson = await fetchJsonDirectWithTimeout(`https://api2.openreview.net/notes?id=${encodeURIComponent(forumId)}`);
-        const content = (orJson as { notes?: Array<{ content?: Record<string, unknown> }> } | null)?.notes?.[0]?.content;
-        const unwrap = (v: unknown): unknown =>
-          v && typeof v === 'object' && !Array.isArray(v) && 'value' in v ? (v as Record<string, unknown>).value : v;
+        const notesArr = getArrayField(orJson, 'notes');
+        const firstNote = notesArr ? asRecord(notesArr[0]) : null;
+        const content = asRecord(firstNote?.content);
+        const unwrap = (v: unknown): unknown => (isRecord(v) && 'value' in v ? v.value : v);
         const rawTitle = unwrap(content?.title);
         if (typeof rawTitle === 'string' && rawTitle.trim()) {
           const rawAuthors = unwrap(content?.authors);

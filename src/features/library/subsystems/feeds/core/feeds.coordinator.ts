@@ -16,9 +16,17 @@ export {
 } from '@/features/library/subsystems/feeds/sdk/feeds.queries';
 import {
   mapFeedEntryToCreateItemPayload,
+  toFeedRetentionDays,
   type CreateLibraryItemFromFeedPayload,
   type ParsedFeedEntry,
 } from '@/features/library/subsystems/feeds/domain/feed-parser';
+export { toFeedRetentionDays };
+import {
+  asRecord,
+  getBooleanField,
+  getStringField,
+  isRecord,
+} from '@/features/library/domain/type-guards';
 import type {
   AddFeedFormValues,
   Collection,
@@ -64,7 +72,7 @@ async function executeSaveFeedEntryToLibrary(params: {
       const ingestRes = await ingestItem({
         ...(entry.doi
           ? { source: 'doi' as const, doi: entry.doi }
-          : { source: 'arxiv' as const, arxivId: entry.arxivId! }),
+          : { source: 'arxiv' as const, arxivId: entry.arxivId ?? '' }),
         collectionId: targetCollectionId,
         overrides: {
           title: entry.title,
@@ -77,21 +85,19 @@ async function executeSaveFeedEntryToLibrary(params: {
           saveSnapshot: false,
         },
       });
-      const resObj = (ingestRes ?? {}) as {
-        data?: { runId?: string; status?: string };
-        runId?: string;
-        status?: string;
-        _polled?: boolean;
-      };
-      const runId = resObj.data?.runId || resObj.runId;
+      const resRec = asRecord(ingestRes);
+      const dataRec = asRecord(resRec?.data);
+      const runId = getStringField(dataRec, 'runId') || getStringField(resRec, 'runId');
       if (runId) {
         pipelineRunCreated = true;
       }
-      const initialStatus = String(
-        resObj.data?.status || resObj.status || '',
+      const initialStatus = (
+        getStringField(dataRec, 'status') ||
+        getStringField(resRec, 'status') ||
+        ''
       ).toUpperCase();
       const isAlreadyDone =
-        resObj._polled === true ||
+        getBooleanField(resRec, '_polled') === true ||
         initialStatus === 'COMPLETED' ||
         initialStatus === 'READY' ||
         initialStatus === 'PARTIAL' ||
@@ -196,11 +202,9 @@ export async function resolveFeedTitleFromUrl(
     return undefined;
   }
   const payload =
-    typeof res === 'object' && res !== null && 'data' in res
-      ? (res as { data?: { feedTitle?: string } }).data
-      : (res as { feedTitle?: string });
-  const detected = payload?.feedTitle;
-  if (detected && typeof detected === 'string' && detected.trim()) {
+    isRecord(res) && 'data' in res && isRecord(res.data) ? res.data : asRecord(res);
+  const detected = getStringField(payload, 'feedTitle');
+  if (detected && detected.trim()) {
     return detected.trim();
   }
   return undefined;
@@ -227,8 +231,8 @@ export async function subscribeFeedAutoTitle(params: {
     finalName = (await resolveFeedTitleFromUrl(data.url, fetchAcademicFeed)) || '';
   }
 
-  const unreadDays = (data.cleanupUnreadAfter ?? data.retentionDays ?? 30) as FeedRetentionDays;
-  const readDays = (data.cleanupReadAfter ?? 7) as FeedRetentionDays;
+  const unreadDays: FeedRetentionDays = data.cleanupUnreadAfter ?? data.retentionDays ?? 30;
+  const readDays: FeedRetentionDays = data.cleanupReadAfter ?? 7;
 
   return subscribeFeed({
     name: finalName || 'Academic Feed',

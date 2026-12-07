@@ -5,7 +5,7 @@ import { MoreVertical, ExternalLink, BookOpen, Star, Copy, Quote, FolderPlus, Fo
 import { cn } from '@/shared/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/shared/components/ui/dropdown-menu';
 import { useItemActionHandlers } from '@/features/library/core/coordinator/item-action.coordinator';
-import type { Item, Collection, CslStyle } from '@/features/library/types/core.types';
+import type { Item, Collection } from '@/features/library/types/core.types';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from '@/shared/components/ui/context-menu';
 
 
@@ -188,7 +188,7 @@ export const ItemRowActions = React.memo(function ItemRowActions({
                     {availableStyles.map((style) => (
                       <DropdownMenuItem
                         key={style.id}
-                        onClick={() => handleCopyBibliography(style.id as CslStyle)}
+                        onClick={() => handleCopyBibliography(style.id)}
                         className="cursor-pointer text-12 py-1.5 px-2 truncate"
                       >
                         {style.label}
@@ -387,7 +387,7 @@ export function ItemContextMenu({
                 {availableStyles.map((style) => (
                   <ContextMenuItem
                     key={style.id}
-                    onClick={() => handleCopyBibliography(style.id as CslStyle)}
+                    onClick={() => handleCopyBibliography(style.id)}
                     className="cursor-pointer text-12 py-1.5 px-2 truncate"
                   >
                     {style.label}

@@ -1,6 +1,6 @@
 'use client';
 
-import type { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
   registerBinaryCachePort,
   registerIngestionProgressPort,
@@ -131,10 +131,14 @@ export function ensureLibraryPortsRegistered(): void {
   // 7. SDK Cache Patcher -> External Shell Navigation Prefetch Port
   registerNavigationPrefetchPort({
     prefetchLibraryCollection: (queryClient, projectId, collectionId) => {
-      prefetchLibraryCollection(queryClient as QueryClient, projectId, collectionId);
+      if (queryClient instanceof QueryClient) {
+        prefetchLibraryCollection(queryClient, projectId, collectionId);
+      }
     },
     prefetchLibraryProjectScope: (queryClient, projectId) => {
-      prefetchLibraryProjectScope(queryClient as QueryClient, projectId);
+      if (queryClient instanceof QueryClient) {
+        prefetchLibraryProjectScope(queryClient, projectId);
+      }
     },
   });
 

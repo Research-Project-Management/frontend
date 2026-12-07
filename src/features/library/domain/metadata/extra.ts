@@ -2,6 +2,7 @@ import type { Item } from '@/features/library/types/core.types';
 import {
   isValidValue,
 } from './sanitizers';
+import { asRecord, toSafeString } from '../type-guards';
 import {
   ALLOWED_ITEM_EXTRA_LINE_KEYS,
   SYSTEM_INTERNAL_METADATA_KEYS,
@@ -57,7 +58,7 @@ export function buildExtraMetadataPatch(
 ): Partial<Item> {
   const prevDisplayed = formatAndSanitizeExtraMetadata(
     item?.extra,
-    item?.extraFields as Record<string, unknown> | undefined,
+    asRecord(item?.extraFields) ?? undefined,
     item,
   );
   const prevKeysByNorm = extractNormalizedExtraLines(
@@ -67,8 +68,7 @@ export function buildExtraMetadataPatch(
   const nextKeysByNorm = extractNormalizedExtraLines(nextExtraText);
   const nextParsed = parseItemExtraField(nextExtraText);
 
-  const currentEf =
-    (item.extraFields as Record<string, unknown> | undefined) || {};
+  const currentEf = asRecord(item.extraFields) ?? {};
   const resolvedItemType =
     (typeof item.itemType === 'string' && item.itemType) ||
     (typeof currentEf.itemType === 'string' && currentEf.itemType) ||
@@ -92,7 +92,7 @@ export function buildExtraMetadataPatch(
 
   const resolveCanonicalKey = (norm: string, fallbackKey: string): string => {
     const aliases = EXTRA_KEY_ALIASES[norm];
-    return aliases && aliases.length > 0 ? aliases[0]! : fallbackKey;
+    return aliases?.[0] ?? fallbackKey;
   };
 
   const nextExtraFields: Record<string, unknown> = { ...currentEf };
@@ -122,7 +122,7 @@ export function buildExtraMetadataPatch(
           nextExtraFields[field] = null;
         }
         efChanged = true;
-      } else if (String(v ?? '').trim() !== matchedValue) {
+      } else if (toSafeString(v ?? '').trim() !== matchedValue) {
         nextExtraFields[k] = matchedValue;
         if (field in nextExtraFields && !isDedicated(field)) {
           nextExtraFields[field] = matchedValue;
@@ -222,10 +222,7 @@ export function buildExtraMetadataPatch(
     }
   }
 
-  const currentMeta =
-    item.metadata && typeof item.metadata === 'object' && !Array.isArray(item.metadata)
-      ? (item.metadata as Record<string, unknown>)
-      : undefined;
+  const currentMeta = asRecord(item.metadata) ?? undefined;
   const clearedMetaTombstones: Record<string, unknown> = {};
   let metaChanged = false;
   if (currentMeta) {

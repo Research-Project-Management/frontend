@@ -10,6 +10,7 @@ import { isValidValue } from '@/features/library/domain/metadata/sanitizers';
 import { getItemDisplayTitle, getItemDisplayDate, getPublicationVenue } from '@/features/library/domain/metadata/extra';
 import { buildStructuredCreatorsFromAuthors } from '@/features/library/domain/creators';
 import { prepareInspectorFieldContext, resolveInspectorFieldValue, EXTRA_FIELD_FALLBACKS, type PreparedInspectorFieldContext } from '@/features/library/domain/metadata/field-schema';
+import { asRecord, isRecord, toSafeString } from '@/features/library/domain/type-guards';
 
 export { buildStructuredCreatorsFromAuthors, EXTRA_FIELD_FALLBACKS };
 export type { DiffStatus, DuplicateGroupMergeDraft, FieldOptionValue, ItemFieldDiff };
@@ -67,53 +68,59 @@ export function isFieldEmpty(val: unknown): boolean {
   return !isValidValue(val) || (typeof val === 'number' && val === 0) || (Array.isArray(val) && !val.some((v) => isValidValue(v)));
 }
 
-export function resolveItemFieldValue(item: Record<string, unknown> | undefined, key: string, precomputedContext?: PreparedInspectorFieldContext | null): unknown {
-  if (!item) return undefined;
-  const direct = item[key];
-  const ef = item.extraFields as Record<string, unknown> | undefined;
+export function resolveItemFieldValue(item: Item | Record<string, unknown> | undefined, key: string, precomputedContext?: PreparedInspectorFieldContext | null): unknown {
+  const rawItem: unknown = item;
+  if (!isRecord(rawItem)) return undefined;
+  const rec = rawItem;
+  const direct = rec[key];
+  const ef = asRecord(rec.extraFields);
 
   if (key === 'authors') {
-    if (!isFieldEmpty(item.authors)) return item.authors;
-    const creators = item.creators ?? ef?.creators;
+    if (!isFieldEmpty(rec.authors)) return rec.authors;
+    const creators = rec.creators ?? ef?.creators;
     return !isFieldEmpty(creators) ? creators : direct;
   }
   if (key === 'creators') return !isFieldEmpty(direct) ? direct : ef?.creators;
   if (key === 'year') {
     if (!isFieldEmpty(direct)) return direct;
-    const derivedDate = getItemDisplayDate(item);
+    const derivedDate = getItemDisplayDate(rec);
     return typeof derivedDate === 'number' ? derivedDate : direct;
   }
-  if (key === 'title') return getItemDisplayTitle(item) || direct;
+  if (key === 'title') return getItemDisplayTitle(rec) || direct;
   if (key === 'publicationTitle') {
     if (!isFieldEmpty(direct)) return direct;
-    const derivedVenue = getPublicationVenue(item);
+    const derivedVenue = getPublicationVenue(rec);
     if (derivedVenue) return derivedVenue;
   }
   if (key === 'extra') return !isFieldEmpty(direct) ? direct : ef?.extra;
   if (key === 'arxivId') {
-    const rawArxiv = direct || ef?.arxivId || ef?.archiveID || ef?.archiveId || resolveInspectorFieldValue(item as Partial<Item>, 'arxivId', precomputedContext);
-    if (!isFieldEmpty(rawArxiv)) return String(rawArxiv).replace(/^arxiv:\s*/i, '').replace(/\s*\[.*?\]\s*$/, '').trim();
+    const rawArxiv = direct || ef?.arxivId || ef?.archiveID || ef?.archiveId || resolveInspectorFieldValue(rec, 'arxivId', precomputedContext);
+    if (!isFieldEmpty(rawArxiv)) {
+      return toSafeString(rawArxiv, '').replace(/^arxiv:\s*/i, '').replace(/\s*\[.*?\]\s*$/, '').trim();
+    }
   }
 
-  const inspectorResolved = resolveInspectorFieldValue(item as Partial<Item>, key === 'abstract' ? 'abstractNote' : key, precomputedContext);
+  const inspectorResolved = resolveInspectorFieldValue(rec, key === 'abstract' ? 'abstractNote' : key, precomputedContext);
   if (!isFieldEmpty(inspectorResolved)) return inspectorResolved;
   if (!isFieldEmpty(direct)) return direct;
   if (ef && !isFieldEmpty(ef[key])) return ef[key];
 
   for (const alias of EXTRA_FIELD_FALLBACKS[key] ?? []) {
-    if (!isFieldEmpty(item[alias])) return item[alias];
+    if (!isFieldEmpty(rec[alias])) return rec[alias];
     if (ef && !isFieldEmpty(ef[alias])) return ef[alias];
   }
   return direct;
 }
 
 function extractCreatorObjectName(obj: Record<string, unknown>, fallback: unknown): string {
-  const fullName = [obj.firstName || obj.given, obj.lastName || obj.family].filter(Boolean).join(' ');
+  const first = toSafeString(obj.firstName || obj.given, '');
+  const last = toSafeString(obj.lastName || obj.family, '');
+  const fullName = [first, last].filter(Boolean).join(' ');
   if (fullName) return fullName;
-  if (obj.fullName) return String(obj.fullName);
-  if (obj.name) return String(obj.name);
-  if (obj.lastName) return `${String(obj.lastName)}${obj.firstName ? `, ${String(obj.firstName)}` : ''}`;
-  if (obj.family) return `${String(obj.family)}${obj.given ? `, ${String(obj.given)}` : ''}`;
+  const directFull = toSafeString(obj.fullName, '');
+  if (directFull) return directFull;
+  const directName = toSafeString(obj.name, '');
+  if (directName) return directName;
   return JSON.stringify(fallback);
 }
 
@@ -124,11 +131,20 @@ export function normalizeCompareValue(val: unknown, fieldKey?: string): string {
   if (Array.isArray(val)) {
     const normalizedItems = val
       .filter((x) => isValidValue(x))
-      .map((x) => (typeof x === 'object' && x !== null ? extractCreatorObjectName(x as Record<string, unknown>, x).trim().toLowerCase() : String(x).trim().toLowerCase()));
+      .map((x) =>
+        isRecord(x)
+          ? extractCreatorObjectName(x, x).trim().toLowerCase()
+          : Array.isArray(x)
+            ? JSON.stringify(x).trim().toLowerCase()
+            : toSafeString(x, '').trim().toLowerCase(),
+      );
     if (fieldKey && UNORDERED_SET_FIELD_KEYS.has(fieldKey)) normalizedItems.sort();
     return normalizedItems.join(';');
   }
-  return String(val).trim().toLowerCase();
+  if (typeof val === 'object' && val !== null) {
+    return JSON.stringify(val).trim().toLowerCase();
+  }
+  return toSafeString(val, '').trim().toLowerCase();
 }
 
 function formatFieldValueDisplay(_key: string, value: unknown): string {
@@ -137,16 +153,26 @@ function formatFieldValueDisplay(_key: string, value: unknown): string {
     const validItems = value.filter((v) => isValidValue(v));
     if (validItems.length === 0) return '- (Empty)';
     return validItems
-      .map((item) => (typeof item === 'string' ? item : typeof item === 'object' && item !== null ? extractCreatorObjectName(item as Record<string, unknown>, item) : String(item)))
+      .map((item) =>
+        typeof item === 'string'
+          ? item
+          : isRecord(item)
+            ? extractCreatorObjectName(item, item)
+            : Array.isArray(item)
+              ? JSON.stringify(item)
+              : toSafeString(item, ''),
+      )
       .join(', ');
   }
-  return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
+  return typeof value === 'object' && value !== null ? JSON.stringify(value) : toSafeString(value, '');
 }
 
 type MasterSelectionStrategy = 'smart' | 'most-complete' | 'oldest' | 'newest';
 
-function parseItemTimestamp(item: Record<string, unknown>): number | null {
-  const raw = item.createdAt || item.dateAdded || item.updatedAt;
+function parseItemTimestamp(item: Item | Record<string, unknown>): number | null {
+  const rawItem: unknown = item;
+  if (!isRecord(rawItem)) return null;
+  const raw = rawItem.createdAt || rawItem.dateAdded || rawItem.updatedAt;
   if (typeof raw === 'string' && raw.trim()) {
     const ts = Date.parse(raw);
     if (!Number.isNaN(ts)) return ts;
@@ -155,11 +181,11 @@ function parseItemTimestamp(item: Record<string, unknown>): number | null {
 }
 
 const selectByTimestampOrder = (items: readonly Item[], mode: 'oldest' | 'newest'): string => {
-  let chosen = items[0]!;
-  let chosenTs = parseItemTimestamp(chosen as Record<string, unknown>);
+  let chosen = items[0];
+  let chosenTs = parseItemTimestamp(chosen);
   for (let i = 1; i < items.length; i++) {
-    const candidate = items[i]!;
-    const ts = parseItemTimestamp(candidate as Record<string, unknown>);
+    const candidate = items[i];
+    const ts = parseItemTimestamp(candidate);
     if (ts !== null && (chosenTs === null || (mode === 'oldest' && ts < chosenTs) || (mode === 'newest' && ts > chosenTs))) {
       chosen = candidate;
       chosenTs = ts;
@@ -173,13 +199,16 @@ const ITEM_TYPE_QUALITY_WEIGHT: Readonly<Record<string, number>> = {
 };
 
 const selectMostCompleteMasterItem = (items: readonly Item[]): string => {
-  let bestId = items[0]!.id, bestScore = -Infinity, bestTs: number | null = null;
+  let bestId = items[0].id, bestScore = -Infinity, bestTs: number | null = null;
   const effectiveFields = getMergeableFieldsForTypes(items.map((i) => i.itemType));
+  const emptyRec: Record<string, unknown> = {};
   for (const item of items) {
-    const rec = item as Record<string, unknown>, itemCtx = prepareInspectorFieldContext(item);
+    const rawItem: unknown = item;
+    const rec: Record<string, unknown> = isRecord(rawItem) ? rawItem : emptyRec;
+    const itemCtx = prepareInspectorFieldContext(item);
     const isRetracted = rec.isRetracted === true || rec.retractionStatus === 'retracted';
-    const itemType = String(item.itemType || 'journalArticle').trim();
-    const doi = String(resolveItemFieldValue(rec, 'doi', itemCtx) || '').trim();
+    const itemType = (item.itemType || 'journalArticle').trim();
+    const doi = toSafeString(resolveItemFieldValue(rec, 'doi', itemCtx), '').trim();
     const populatedFieldsCount = effectiveFields.reduce((acc, field) => acc + (isFieldEmpty(resolveItemFieldValue(rec, field.key, itemCtx)) ? 0 : 1), 0);
     const score = (isRetracted ? -500 : 0) + (ITEM_TYPE_QUALITY_WEIGHT[itemType] ?? 0) + (doi ? (/10\.48550\/arxiv/i.test(doi) ? 10 : 35) : 0) +
       5 * populatedFieldsCount + 8 * (Array.isArray(item.attachments) ? item.attachments.length : 0) + 4 * (Array.isArray(item.notes) ? item.notes.length : 0);
@@ -198,7 +227,7 @@ const MASTER_SELECTION_STRATEGIES: Readonly<Record<MasterSelectionStrategy, (ite
 
 export function selectBestMasterItemId(items: readonly Item[], strategy: MasterSelectionStrategy = 'smart'): string {
   if (items.length === 0) return '';
-  if (items.length === 1) return items[0]!.id;
+  if (items.length === 1) return items[0].id;
   return (MASTER_SELECTION_STRATEGIES[strategy] ?? MASTER_SELECTION_STRATEGIES['most-complete'])(items);
 }
 
@@ -211,10 +240,9 @@ function scoreCreatorEntries(val: unknown): { count: number; rich: number } {
   if (Array.isArray(val)) {
     for (const c of val) {
       if (typeof c === 'string') tokens.push(c.trim());
-      else if (c && typeof c === 'object') {
-        const r = c as Record<string, unknown>;
-        if (r.orcid || r.ORCID) rich += 2;
-        tokens.push(extractCreatorObjectName(r, c).trim());
+      else if (isRecord(c)) {
+        if (c.orcid || c.ORCID) rich += 2;
+        tokens.push(extractCreatorObjectName(c, c).trim());
       }
     }
   } else if (typeof val === 'string') {
@@ -234,14 +262,14 @@ function isSuspiciousOrAbbreviatedTitle(s: string): boolean {
 }
 
 export function selectRecommendedFieldValue(fieldKey: string, masterVal: unknown, allItems: readonly Item[]): unknown {
-  const candidateVals = allItems.map((item) => resolveItemFieldValue(item as Record<string, unknown>, fieldKey)).filter((val) => !isFieldEmpty(val));
+  const candidateVals = allItems.map((item) => resolveItemFieldValue(item, fieldKey)).filter((val) => !isFieldEmpty(val));
   let bestVal: unknown = !isFieldEmpty(masterVal) ? masterVal : candidateVals[0];
   if (candidateVals.length <= 1) return bestVal;
 
   for (const candVal of candidateVals) {
     if (candVal === bestVal) continue;
-    const bestStr = String(bestVal ?? '').trim();
-    const candStr = String(candVal ?? '').trim();
+    const bestStr = toSafeString(bestVal, '').trim();
+    const candStr = toSafeString(candVal, '').trim();
     if (fieldKey === 'doi') {
       if (/10\.48550\/arxiv/i.test(bestStr) && !/10\.48550\/arxiv/i.test(candStr)) bestVal = candVal;
     } else if (fieldKey === 'publicationTitle' || fieldKey === 'journalAbbreviation' || fieldKey === 'publisher') {
@@ -283,13 +311,13 @@ export function inspectItemDifferences(items: Item[], masterId: string, customFi
   let missingInMasterCount = 0;
 
   const fields: ItemFieldDiff[] = effectiveFields.map((field) => {
-    const rawMaster = resolveItemFieldValue(masterItem as Record<string, unknown>, field.key, masterCtx);
+    const rawMaster = resolveItemFieldValue(masterItem, field.key, masterCtx);
     const normMaster = normalizeCompareValue(rawMaster, field.key);
     const uniqueNormalized = new Set<string>();
     let anyEmptyCandidate = false;
 
     const options: FieldOptionValue[] = items.map((item, idx) => {
-      const rawVal = resolveItemFieldValue(item as Record<string, unknown>, field.key, itemContexts.get(item.id));
+      const rawVal = resolveItemFieldValue(item, field.key, itemContexts.get(item.id));
       const isEmpty = isFieldEmpty(rawVal);
       const effectiveRawVal = isEmpty ? (Array.isArray(rawVal) ? [] : undefined) : rawVal;
       const displayVal = formatFieldValueDisplay(field.key, effectiveRawVal);

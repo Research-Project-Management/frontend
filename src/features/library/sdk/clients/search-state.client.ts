@@ -1,26 +1,29 @@
 import type {
   ItemStateData,
   SearchResponse,
-  SearchSortBy,
-  SearchSortOrder,
 } from '@/features/library/types/core.types';
 import {
   libraryClient,
   resolveLibraryUrl,
   getCatalogUrl,
   getSyncUrl,
-  isProjectSpace,
   mapBackendItem,
 } from './http.client';
 
 export type { ItemStateData };
 
+const DEFAULT_ITEM_STATE: ItemStateData = {
+  isStarred: false,
+  readStatus: 'unread',
+  rating: 0,
+};
+
 function unwrapState<T>(res: T | { data: T } | null | undefined): T | null {
   if (!res) return null;
   if (typeof res === 'object' && 'data' in res) {
-    return (res as { data: T }).data;
+    return res.data;
   }
-  return res as T;
+  return res;
 }
 
 
@@ -43,7 +46,7 @@ export const StateService = {
       getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/state`),
       data ?? {},
     );
-    return unwrapState(res) ?? ({} as ItemStateData);
+    return unwrapState(res) ?? { ...DEFAULT_ITEM_STATE };
   },
 
   markAsRead: async (spaceId?: string, itemId?: string): Promise<ItemStateData> => {
@@ -52,7 +55,7 @@ export const StateService = {
       getCatalogUrl(spaceId, `${encodeURIComponent(itemId)}/state/mark-read`),
       {},
     );
-    return unwrapState(res) ?? ({} as ItemStateData);
+    return unwrapState(res) ?? { ...DEFAULT_ITEM_STATE };
   },
 };
 
@@ -81,8 +84,8 @@ export const SearchService = {
       hasFile?: boolean;
       hasNotes?: boolean;
       readStatus?: string;
-      sortBy?: SearchSortBy | string;
-      sortOrder?: SearchSortOrder | string;
+      sortBy?: string;
+      sortOrder?: string;
       orderBy?: string;
       orderDirection?: 'asc' | 'desc';
       includeFacets?: boolean;
@@ -121,9 +124,9 @@ export const SearchService = {
     }
     if (params.readStatus) queryParams.readStatus = params.readStatus;
     const effectiveSortBy = params.sortBy ?? params.orderBy;
-    if (effectiveSortBy) queryParams.sortBy = String(effectiveSortBy);
+    if (effectiveSortBy) queryParams.sortBy = effectiveSortBy;
     const effectiveSortOrder = params.sortOrder ?? params.orderDirection;
-    if (effectiveSortOrder) queryParams.sortOrder = String(effectiveSortOrder);
+    if (effectiveSortOrder) queryParams.sortOrder = effectiveSortOrder;
     if (params.includeFacets !== undefined) {
       queryParams.includeFacets = String(params.includeFacets);
     }
@@ -202,6 +205,7 @@ export const SyncService = {
       count: number;
       compacted?: boolean;
       hasMore: boolean;
+      fullSyncRequired?: boolean;
       nextCursor?: string | null;
       nextSince?: string | null;
       changes: Array<Record<string, unknown>>;

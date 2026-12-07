@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   MinusCircle,
   Plus,
@@ -75,7 +75,8 @@ const NOTE_DRAFTS_BY_PAPER = new Map<
 export default function NotesSection(props: NotesSectionProps) {
   const { item } = props;
   if (!item) return null;
-  return <NotesSectionContent {...props} item={item} />;
+  const activeSpaceId = props.spaceId || item.projectId || "user";
+  return <NotesSectionContent key={`${activeSpaceId}:${item.id}`} {...props} item={item} />;
 }
 
 function NotesSectionContent({
@@ -96,8 +97,8 @@ function NotesSectionContent({
   const draftKey = `${activeSpaceId}:${paperId}`;
   const initialDraft = NOTE_DRAFTS_BY_PAPER.get(draftKey);
 
-  const [isAdding, setIsAdding] = useState(() =>
-    Boolean(initialDraft?.newNote?.trim()),
+  const [isAdding, setIsAdding] = useState(
+    () => Boolean(initialDraft?.newNote?.trim()) || (forceAdding && canEdit && !initialDraft?.editingNoteId),
   );
   const [expandedNoteIds, setExpandedNoteIds] = useState<Set<string>>(
     () => new Set(),
@@ -113,29 +114,33 @@ function NotesSectionContent({
     () => initialDraft?.editingContent || "",
   );
 
-  useEffect(() => {
-    if (forceAdding && canEdit && !editingNoteId) {
+  const shouldForceAdd = forceAdding && canEdit && !editingNoteId;
+  const [prevShouldForceAdd, setPrevShouldForceAdd] = useState(shouldForceAdd);
+  if (prevShouldForceAdd !== shouldForceAdd) {
+    setPrevShouldForceAdd(shouldForceAdd);
+    if (shouldForceAdd) {
       setIsAdding(true);
     }
-  }, [forceAdding, canEdit, editingNoteId]);
+  }
+
+  const [consumedPendingText, setConsumedPendingText] = useState<string | undefined>(undefined);
+  if (pendingText !== consumedPendingText) {
+    setConsumedPendingText(pendingText);
+    if (pendingText && canEdit) {
+      if (editingNoteId) {
+        setEditingContent((prev) => (prev ? `${prev}\n\n${pendingText}` : pendingText));
+      } else {
+        setIsAdding(true);
+        setNewNoteContent((prev) => (prev ? `${prev}\n\n${pendingText}` : pendingText));
+      }
+    }
+  }
 
   useEffect(() => {
     if (pendingText && canEdit) {
-      if (editingNoteId) {
-        setEditingContent((prev) =>
-          prev ? `${prev}\n\n${pendingText}` : pendingText,
-        );
-      } else {
-        setIsAdding(true);
-        setNewNoteContent((prev) =>
-          prev ? `${prev}\n\n${pendingText}` : pendingText,
-        );
-      }
       onClearPendingText?.();
     }
-  }, [pendingText, canEdit, editingNoteId, onClearPendingText]);
-
-  const prevDraftKeyRef = useRef(draftKey);
+  }, [pendingText, canEdit, onClearPendingText]);
 
   const {
     notes: canonicalNotes,
@@ -148,26 +153,8 @@ function NotesSectionContent({
   } = useNotes(activeSpaceId, paper.id);
   const executeCommand = useLibraryCommandStore((s) => s.executeCommand);
 
-  // Continuously sync active draft into NOTE_DRAFTS_BY_PAPER and restore on paper switch
+  // Continuously sync active draft into NOTE_DRAFTS_BY_PAPER
   useEffect(() => {
-    if (prevDraftKeyRef.current !== draftKey) {
-      const restored = NOTE_DRAFTS_BY_PAPER.get(draftKey);
-      if (restored) {
-        setNewNoteContent(restored.newNote || "");
-        setEditingNoteId(restored.editingNoteId || null);
-        setEditingContent(restored.editingContent || "");
-        setIsAdding(Boolean(restored.newNote?.trim()));
-      } else {
-        setIsAdding(false);
-        setNewNoteContent("");
-        setEditingNoteId(null);
-        setEditingContent("");
-      }
-      setExpandedNoteIds(new Set());
-      prevDraftKeyRef.current = draftKey;
-      return;
-    }
-
     if (newNoteContent || editingNoteId || editingContent) {
       NOTE_DRAFTS_BY_PAPER.set(draftKey, {
         newNote: newNoteContent,
@@ -220,7 +207,7 @@ function NotesSectionContent({
   }, [extractFromAnnotations, notes]);
 
   useEffect(() => {
-    if (!onRegisterExtract) return;
+    if (!onRegisterExtract) return undefined;
     onRegisterExtract({
       extract: handleExtractFromAnnotations,
       isExtracting: isExtractingFromAnnotations,
@@ -514,7 +501,7 @@ function NotesSectionContent({
                             type="button"
                             onClick={() => {
                               const target = canonicalNotes.find(
-                                (cn) => cn.id === n.id,
+                                (itemNote) => itemNote.id === n.id,
                               );
                               void executeCommand(
                                 createDeleteNoteCommand({

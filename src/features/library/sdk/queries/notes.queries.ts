@@ -16,6 +16,7 @@ import {
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
 import { invalidateLibraryCatalogDependencies } from './cache-patcher.queries';
+import { asRecord, getNumberField, getStringField } from '@/features/library/domain/type-guards';
 import { isVersionConflictError } from './conflict.utils';
 
 export { noteKeys };
@@ -55,12 +56,12 @@ export function useNotes(spaceId?: string, itemId?: string) {
           noteKeys.list(effectiveSpaceId, targetItemId),
           (old) => {
             const list = Array.isArray(old) ? old : [];
-            if (list.some((n) => n.id === (createdNote as Note).id)) return list;
-            return [createdNote as Note, ...list];
+            if (list.some((n) => n.id === createdNote.id)) return list;
+            return [createdNote, ...list];
           },
         );
       }
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: targetItemId
           ? noteKeys.list(effectiveSpaceId, targetItemId)
           : noteKeys.all(effectiveSpaceId),
@@ -114,10 +115,10 @@ export function useNotes(spaceId?: string, itemId?: string) {
           );
         },
       );
-      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+      void queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
       if (itemId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byId(effectiveSpaceId, itemId),
         });
       }
@@ -125,8 +126,8 @@ export function useNotes(spaceId?: string, itemId?: string) {
     },
     onError: (err: Error) => {
       if (isVersionConflictError(err)) {
-        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
-        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+        void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+        void queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
         toast.error('Note modified elsewhere — synced latest version', {
           description: 'Please review the latest note before saving again.',
           id: 'note-mutation-toast',
@@ -156,8 +157,8 @@ export function useNotes(spaceId?: string, itemId?: string) {
       return { previousNotes };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+      void queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
       void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId,
         itemsList: true,
@@ -173,8 +174,8 @@ export function useNotes(spaceId?: string, itemId?: string) {
         );
       }
       if (isVersionConflictError(err)) {
-        queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
-        queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+        void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+        void queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
         toast.error('Note modified elsewhere — synced latest version', {
           id: 'note-mutation-toast',
         });
@@ -203,40 +204,33 @@ export function useNotes(spaceId?: string, itemId?: string) {
       }
       return NotesService.extractFromAnnotations(effectiveSpaceId, itemId, options);
     },
-    onSuccess: (res: unknown) => {
-      queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
-      queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: noteKeys.list(effectiveSpaceId, itemId) });
+      void queryClient.invalidateQueries({ queryKey: noteKeys.all(effectiveSpaceId) });
       void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId,
         itemsList: true,
         counts: true,
       });
-      const extractedInfo = res as {
-        totalExtracted?: number;
-        addedCount?: number;
-        id?: string;
-        note?: { id?: string };
-        message?: string;
-      } | null;
+      const totalExtracted = getNumberField(res, 'totalExtracted');
+      const addedCount = getNumberField(res, 'addedCount');
+      const noteId = getStringField(res, 'id') ?? getStringField(asRecord(res)?.note, 'id');
       const hasExtracted =
-        extractedInfo &&
-        (typeof extractedInfo.totalExtracted === 'number'
-          ? extractedInfo.totalExtracted > 0
-          : Boolean(extractedInfo.id || extractedInfo.note?.id));
+        totalExtracted !== undefined ? totalExtracted > 0 : Boolean(noteId);
       if (!hasExtracted) {
         toast.info('No PDF annotations found', {
           description: 'Highlight text or add annotations in the PDF reader first.',
           id: 'note-mutation-toast',
         });
-      } else if (extractedInfo?.addedCount === 0) {
+      } else if (addedCount === 0) {
         toast.info('Literature note is already up to date', {
           description: 'All PDF highlights are already included in this note.',
           id: 'note-mutation-toast',
         });
       } else {
         toast.success(
-          typeof extractedInfo?.addedCount === 'number' && extractedInfo.addedCount > 0
-            ? `Added ${extractedInfo.addedCount} highlight(s) to Literature Note`
+          addedCount !== undefined && addedCount > 0
+            ? `Added ${addedCount} highlight(s) to Literature Note`
             : 'Compiled note from PDF annotations',
           {
             id: 'note-mutation-toast',
@@ -255,7 +249,7 @@ export function useNotes(spaceId?: string, itemId?: string) {
   });
 
   return {
-    notes: (notesQuery.data || []) as Note[],
+    notes: notesQuery.data || [],
     isLoading: notesQuery.isLoading,
     isError: notesQuery.isError,
     error: notesQuery.error,

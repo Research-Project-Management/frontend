@@ -43,7 +43,7 @@ interface UsePdfViewerInteractionParams {
     rects?: AnnotationRect[],
     type?: 'highlight' | 'underline' | 'note' | 'text' | 'rect' | 'area' | 'ink',
     comment?: string,
-  ) => Promise<ReaderAnnotation | void | unknown> | void;
+  ) => Promise<ReaderAnnotation | undefined | void> | void;
 }
 
 export function usePdfViewerInteraction({
@@ -76,11 +76,18 @@ export function usePdfViewerInteraction({
     useState<InkDrawingState | null>(null);
 
   const areaSelectionRef = useRef<AreaSelectionState | null>(null);
-  areaSelectionRef.current = areaSelection;
   const inkDrawingRef = useRef<InkDrawingState | null>(null);
-  inkDrawingRef.current = inkDrawing;
   const inlineTextInputRef = useRef<InlineTextInputState | null>(null);
-  inlineTextInputRef.current = inlineTextInput;
+
+  useEffect(() => {
+    areaSelectionRef.current = areaSelection;
+  }, [areaSelection]);
+  useEffect(() => {
+    inkDrawingRef.current = inkDrawing;
+  }, [inkDrawing]);
+  useEffect(() => {
+    inlineTextInputRef.current = inlineTextInput;
+  }, [inlineTextInput]);
 
   const activePageRectRef = useRef<DOMRect | null>(null);
   const activePageElRef = useRef<HTMLDivElement | null>(null);
@@ -144,7 +151,7 @@ export function usePdfViewerInteraction({
 
   const isDrawingActive = Boolean(inkDrawing?.active || areaSelection?.active);
   useEffect(() => {
-    if (!isDrawingActive || typeof window === 'undefined') return;
+    if (!isDrawingActive || typeof window === 'undefined') return undefined;
     const handleWindowMouseUp = () => {
       finalizeActiveDrawing();
     };
@@ -300,7 +307,7 @@ export function usePdfViewerInteraction({
           'note',
         );
         if (created && typeof created === 'object' && 'id' in created) {
-          const ann = created as ReaderAnnotation;
+          const ann = created;
           const container = scrollContainerRef.current?.getBoundingClientRect();
           const top =
             clickY -
@@ -351,7 +358,7 @@ export function usePdfViewerInteraction({
       width: 0.25,
       height: 0.04,
     };
-    onAnnotate?.(text, currInput.pageNum, activeColor || DEFAULT_ANNOTATION_COLOR, [annotationRect], 'text');
+    void onAnnotate?.(text, currInput.pageNum, activeColor || DEFAULT_ANNOTATION_COLOR, [annotationRect], 'text');
     setInlineTextInput(null);
   }, [activeColor, onAnnotate, rotation]);
 
@@ -435,8 +442,8 @@ export function usePdfViewerInteraction({
         }
         return;
       }
-      const target = e.target as HTMLElement;
-      if (!target.closest('.pdf-floating-selection-menu')) {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target?.closest('.pdf-floating-selection-menu')) {
         setShowFloatingMenu(false);
       }
     },
@@ -471,7 +478,7 @@ export function usePdfViewerInteraction({
       activeTool === 'underline' ||
       typeof document === 'undefined'
     ) {
-      return;
+      return undefined;
     }
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const handleSelectionChange = () => {
@@ -496,7 +503,7 @@ export function usePdfViewerInteraction({
   }, [isSuspended, interactionMode, activeTool, scrollContainerRef, handleMouseUp]);
 
   useEffect(() => {
-    if (isSuspended) return;
+    if (isSuspended) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowFloatingMenu(false);

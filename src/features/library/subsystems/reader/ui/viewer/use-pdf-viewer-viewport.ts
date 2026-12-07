@@ -21,7 +21,7 @@ export interface UsePdfViewerViewportOptions {
 export function usePdfViewerViewport({
   numPages,
   isSuspended,
-  viewMode,
+  viewMode: _viewMode,
   initialScrollTop,
   onScrollPositionChange,
   onVisiblePageChange,
@@ -138,7 +138,7 @@ export function usePdfViewerViewport({
   );
 
   useEffect(() => {
-    if (!scrollContainerRef.current) return;
+    if (!scrollContainerRef.current) return undefined;
     const el = scrollContainerRef.current;
     let rafId: number | null = null;
 
@@ -167,15 +167,15 @@ export function usePdfViewerViewport({
   }, []);
 
   useEffect(() => {
-    if (numPages === 0 || isSuspended) return;
+    if (numPages === 0 || isSuspended) return undefined;
     const container = scrollContainerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
     const obs = new IntersectionObserver(
       (entries) => {
         let best: { page: number; ratio: number } | null = null;
         for (const entry of entries) {
-          const page = Number((entry.target as HTMLElement).dataset.pageNum);
+          const page = entry.target instanceof HTMLElement ? Number(entry.target.dataset.pageNum) : NaN;
           if (isNaN(page)) continue;
           if (!best || entry.intersectionRatio > best.ratio) {
             best = { page, ratio: entry.intersectionRatio };
@@ -206,20 +206,31 @@ export function usePdfViewerViewport({
       obs.disconnect();
       observerRef.current = null;
     };
-  }, [numPages, onVisiblePageChange, viewMode, isSuspended]);
+  }, [numPages, onVisiblePageChange, isSuspended]);
+
+  const targetNavKey =
+    targetPage && targetPage.pageNumber >= 1 && numPages > 0
+      ? `${blobUrl || ""}:${attachmentId || ""}:${targetPage.pageNumber}:${targetPage.annotationId || ""}:${targetPage.timestamp || 0}`
+      : "";
+  const [prevTargetNavKey, setPrevTargetNavKey] = useState<string>("");
+  if (prevTargetNavKey !== targetNavKey) {
+    setPrevTargetNavKey(targetNavKey);
+    if (targetNavKey && targetPage?.annotationId) {
+      setPulsingAnnotationId(targetPage.annotationId);
+    }
+  }
 
   const handledTargetKeyRef = useRef<string>("");
   useEffect(() => {
-    if (!targetPage || targetPage.pageNumber < 1 || numPages === 0) return;
+    if (!targetPage || targetPage.pageNumber < 1 || numPages === 0) return undefined;
     const targetKey = `${blobUrl || ""}:${attachmentId || ""}:${targetPage.pageNumber}:${targetPage.annotationId || ""}:${targetPage.timestamp || 0}`;
-    if (handledTargetKeyRef.current === targetKey) return;
+    if (handledTargetKeyRef.current === targetKey) return undefined;
     handledTargetKeyRef.current = targetKey;
 
     scrollToPage(targetPage.pageNumber, targetPage.yRatio);
 
     if (targetPage.annotationId) {
       const annId = targetPage.annotationId;
-      setPulsingAnnotationId(annId);
 
       let cancelled = false;
       let observer: MutationObserver | null = null;
@@ -233,7 +244,7 @@ export function usePdfViewerViewport({
         if (cancelled) return false;
         const container = scrollContainerRef.current;
         if (!container) return false;
-        const el = container.querySelector(selector) as HTMLElement | null;
+        const el = container.querySelector<HTMLElement>(selector);
         if (el) {
           const containerRect = container.getBoundingClientRect();
           const elRect = el.getBoundingClientRect();
@@ -280,21 +291,24 @@ export function usePdfViewerViewport({
         clearTimeout(safetyTimeoutId);
       };
     }
+    return undefined;
   }, [targetPage, numPages, blobUrl, attachmentId, scrollToPage]);
 
   const currentZoomRef = useRef<number>(currentZoom);
-  currentZoomRef.current = currentZoom;
+  useEffect(() => {
+    currentZoomRef.current = currentZoom;
+  }, [currentZoom]);
 
   useEffect(() => {
-    if (isSuspended) return;
+    if (isSuspended) return undefined;
     const container = scrollContainerRef.current;
-    const target: EventTarget = container || window;
-    const handleCtrlWheel = (e: Event) => {
-      const wheelEvent = e as WheelEvent;
-      if (!wheelEvent.ctrlKey && !wheelEvent.metaKey) return;
-      wheelEvent.preventDefault();
+    const target: Window | HTMLDivElement = container || window;
+    const handleCtrlWheel = (evt: Event) => {
+      if (!(evt instanceof WheelEvent)) return;
+      if (!evt.ctrlKey && !evt.metaKey) return;
+      evt.preventDefault();
       if (!onZoomChange) return;
-      const delta = wheelEvent.deltaY < 0 ? 0.15 : -0.15;
+      const delta = evt.deltaY < 0 ? 0.15 : -0.15;
       const nextZoom = Math.min(
         5.0,
         Math.max(0.25, +(currentZoomRef.current + delta).toFixed(2)),

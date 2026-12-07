@@ -16,7 +16,6 @@
  */
 
 import type {
-  Item,
   PreparedInspectorFieldContext,
 } from '@/features/library/types/core.types';
 import {

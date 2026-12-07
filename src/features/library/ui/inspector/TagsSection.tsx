@@ -46,12 +46,13 @@ function TagItemInput({
 }) {
   const { name: tag } = tagMeta;
   const [value, setValue] = useState(tag);
+  const [prevTag, setPrevTag] = useState(tag);
+  if (prevTag !== tag) {
+    setPrevTag(tag);
+    setValue(tag);
+  }
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  React.useEffect(() => {
-    setValue(tag);
-  }, [tag]);
 
   const handleBlur = () => {
     setIsEditing(false);
@@ -153,8 +154,16 @@ export default function TagsSection({
   onCancelAdding,
   canEdit = true,
 }: TagsSectionProps) {
+  const shouldForceAdding = forceAdding && canEdit;
   const [newTag, setNewTag] = useState("");
-  const [isAdding, setIsAdding] = useState(forceAdding && canEdit);
+  const [isAdding, setIsAdding] = useState(shouldForceAdding);
+  const [prevShouldForceAdding, setPrevShouldForceAdding] = useState(shouldForceAdding);
+  if (prevShouldForceAdding !== shouldForceAdding) {
+    setPrevShouldForceAdding(shouldForceAdding);
+    if (shouldForceAdding) {
+      setIsAdding(true);
+    }
+  }
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
   const newTagInputRef = useRef<HTMLInputElement>(null);
   const skipNextBlurCommitRef = useRef(false);
@@ -162,12 +171,6 @@ export default function TagsSection({
   const { tags: catalogTags } = useTags(spaceId, {
     enabled: Boolean(spaceId),
   });
-
-  React.useEffect(() => {
-    if (forceAdding && canEdit) {
-      setIsAdding(true);
-    }
-  }, [forceAdding, canEdit]);
 
   const structuredTags: StructuredItemTag[] = useMemo(() => {
     const extracted = extractStructuredItemTags(item, catalogTags);
@@ -227,11 +230,7 @@ export default function TagsSection({
   ) => {
     if (!onUpdateItem) return;
     onUpdateItem(
-      buildCanonicalTagsPatch(
-        updatedTags,
-        structuredTags,
-        overrideTypes,
-      ) as Partial<Item>,
+      buildCanonicalTagsPatch(updatedTags, structuredTags, overrideTypes),
       { silent: true },
     );
   };

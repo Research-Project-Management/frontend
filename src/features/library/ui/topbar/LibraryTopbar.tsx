@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { cn } from "@/shared/lib/utils";
 import { Check, ChevronRight, Folder, MoreHorizontal, PanelLeft, PanelRight, Rss, Search, Trash2 } from "lucide-react";
@@ -225,7 +225,7 @@ export function LibraryTopbar({
   items,
   onAddPaper,
   onNewManualItem,
-  onDirectFilesUpload,
+  onDirectFilesUpload: _onDirectFilesUpload,
   onDirectFolderUpload,
   onAddCollection,
   onAddLink,
@@ -311,12 +311,13 @@ export function LibraryTopbar({
     }
   };
 
-  const [isMounted, setIsMounted] = useState(false);
-  React.useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
-  const params = useParams() as { collectionId?: string };
+  const params = useParams<{ collectionId?: string }>();
   const activeCollectionId = params?.collectionId;
 
   const effectiveSpaceId = propSpaceId || activeSpaceId;

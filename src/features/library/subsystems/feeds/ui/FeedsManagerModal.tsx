@@ -89,6 +89,18 @@ export default function FeedsManagerModal({
   const [targetCollectionId, setTargetCollectionId] = useState<string>(
     defaultCollectionId || '',
   );
+  const [prevDefaultCollectionId, setPrevDefaultCollectionId] = useState(defaultCollectionId);
+  if (prevDefaultCollectionId !== defaultCollectionId) {
+    setPrevDefaultCollectionId(defaultCollectionId);
+    setTargetCollectionId(defaultCollectionId || '');
+  }
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (!open) {
+      setIsAddingFeed(false);
+    }
+  }
 
   const inlineFeedForm = useForm<AddFeedFormValues>({
     resolver: zodResolver(addFeedSchema),
@@ -117,15 +129,10 @@ export default function FeedsManagerModal({
   const loadEntriesSeqRef = useRef(0);
 
   useEffect(() => {
-    setTargetCollectionId(defaultCollectionId || '');
-  }, [defaultCollectionId]);
-
-  useEffect(() => {
     if (open) {
       void loadFeeds({ spaceId });
     } else {
       loadEntriesSeqRef.current += 1;
-      setIsAddingFeed(false);
       resetInlineFeedForm({
         url: '',
         name: '',
@@ -138,51 +145,57 @@ export default function FeedsManagerModal({
 
   const activeFeed = feeds.find((f) => f.id === activeFeedId) || feeds[0];
 
-  const loadFeedEntries = useCallback(async (feed: SavedFeedSubscription | undefined, forceRefresh = false) => {
+  const loadFeedEntries = useCallback((feed: SavedFeedSubscription | undefined, forceRefresh = false) => {
     const seq = ++loadEntriesSeqRef.current;
     if (!feed?.url) {
-      setEntries([]);
-      setIsLoadingEntries(false);
+      Promise.resolve().then(() => {
+        if (seq !== loadEntriesSeqRef.current) return;
+        setEntries([]);
+        setIsLoadingEntries(false);
+      }).catch(() => undefined);
       return;
     }
-    setIsLoadingEntries(true);
-    try {
-      const res: FeedFetchApiResponse = await fetchAcademicFeed({ url: feed.url, forceRefresh });
+    Promise.resolve().then(async () => {
       if (seq !== loadEntriesSeqRef.current) return;
-      const payload = res?.data ?? res;
-      if (payload && Array.isArray(payload.entries)) {
-        setFeedTitle(payload.feedTitle || feed.name);
-        const normalized = normalizeFetchedFeedEntries(payload.entries);
-        setEntries(normalized);
-        const readIds = normalized.filter((e) => e.isRead === true).map((e) => e.id);
-        if (readIds.length > 0) {
-          hydrateReadEntries(readIds);
+      setIsLoadingEntries(true);
+      try {
+        const res: FeedFetchApiResponse = await fetchAcademicFeed({ url: feed.url, forceRefresh });
+        if (seq !== loadEntriesSeqRef.current) return;
+        const payload = res?.data ?? res;
+        if (payload && Array.isArray(payload.entries)) {
+          setFeedTitle(payload.feedTitle || feed.name);
+          const normalized = normalizeFetchedFeedEntries(payload.entries);
+          setEntries(normalized);
+          const readIds = normalized.filter((e) => e.isRead === true).map((e) => e.id);
+          if (readIds.length > 0) {
+            hydrateReadEntries(readIds);
+          }
+          const savedIds = normalized
+            .filter((e) => e.isSaved === true || Boolean(e.savedItemId))
+            .map((e) => e.id);
+          if (savedIds.length > 0) {
+            hydrateSavedEntries(savedIds);
+          }
+        } else {
+          setEntries([]);
         }
-        const savedIds = normalized
-          .filter((e) => e.isSaved === true || Boolean(e.savedItemId))
-          .map((e) => e.id);
-        if (savedIds.length > 0) {
-          hydrateSavedEntries(savedIds);
-        }
-      } else {
+      } catch (err: unknown) {
+        if (seq !== loadEntriesSeqRef.current) return;
         setEntries([]);
+        toast.error('Failed to load feed articles', {
+          description: err instanceof Error ? err.message : 'Please try refreshing the feed.',
+        });
+      } finally {
+        if (seq === loadEntriesSeqRef.current) {
+          setIsLoadingEntries(false);
+        }
       }
-    } catch (err: unknown) {
-      if (seq !== loadEntriesSeqRef.current) return;
-      setEntries([]);
-      toast.error('Failed to load feed articles', {
-        description: err instanceof Error ? err.message : 'Please try refreshing the feed.',
-      });
-    } finally {
-      if (seq === loadEntriesSeqRef.current) {
-        setIsLoadingEntries(false);
-      }
-    }
+    }).catch(() => undefined);
   }, [fetchAcademicFeed, hydrateReadEntries, hydrateSavedEntries]);
 
   useEffect(() => {
     if (open && activeFeed) {
-      void loadFeedEntries(activeFeed);
+      loadFeedEntries(activeFeed);
     }
   }, [open, activeFeed, loadFeedEntries]);
 

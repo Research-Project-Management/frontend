@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { StateCreator } from 'zustand';
 import { useSpaceStore, type ActiveSpace } from '@/features/library/core/adapters/space.adapter';
 import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
-import type { LibrarySpace } from '@/features/library/types/core.types';
+import { isRecord, asRecord } from '@/features/library/domain/type-guards';
 import {
   DEFAULT_LIBRARY_DISPLAY_OPTIONS,
   type LibraryDisplayOptions,
@@ -441,7 +441,7 @@ export const useLibraryUIStore = create<LibraryUIState>()(
         displayOptions: state.displayOptions,
       }),
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState as Partial<LibraryUIState>) || {};
+        const persisted = asRecord(persistedState) ?? {};
         const clamp = (val: unknown, min: number, max: number, fallback: number): number => {
           if (typeof val !== 'number' || Number.isNaN(val)) return fallback;
           return Math.min(Math.max(val, min), max);
@@ -450,13 +450,25 @@ export const useLibraryUIStore = create<LibraryUIState>()(
         const sidebarWidth = clamp(persisted.sidebarWidth, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, currentState.sidebarWidth);
         const inspectorWidth = clamp(persisted.inspectorWidth, MIN_INSPECTOR_WIDTH, MAX_INSPECTOR_WIDTH, currentState.inspectorWidth);
 
-        const rawDisplay = persisted.displayOptions;
+        const rawDisplay = asRecord(persisted.displayOptions);
+        const rawColumns = asRecord(rawDisplay?.columns);
         const displayOptions: LibraryDisplayOptions = {
           ...DEFAULT_LIBRARY_DISPLAY_OPTIONS,
-          ...(rawDisplay || {}),
+          ...(typeof rawDisplay?.density === 'string' &&
+          (rawDisplay.density === 'compact' || rawDisplay.density === 'comfortable')
+            ? { density: rawDisplay.density }
+            : {}),
+          ...(typeof rawDisplay?.showIcons === 'boolean' ? { showIcons: rawDisplay.showIcons } : {}),
+          ...(typeof rawDisplay?.showTags === 'boolean' ? { showTags: rawDisplay.showTags } : {}),
+          ...(typeof rawDisplay?.showCollections === 'boolean' ? { showCollections: rawDisplay.showCollections } : {}),
+          ...(typeof rawDisplay?.showAbstract === 'boolean' ? { showAbstract: rawDisplay.showAbstract } : {}),
           columns: {
             ...DEFAULT_LIBRARY_DISPLAY_OPTIONS.columns,
-            ...(rawDisplay?.columns || {}),
+            ...(rawColumns
+              ? Object.fromEntries(
+                  Object.entries(rawColumns).filter(([, v]) => typeof v === 'boolean'),
+                )
+              : {}),
           },
         };
 
@@ -493,6 +505,6 @@ if (typeof window !== 'undefined') {
   });
 }
 
-if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
-  (window as unknown as Record<string, unknown>).__LIBRARY_UI_STORE__ = useLibraryUIStore;
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production' && isRecord(window)) {
+  Reflect.set(window, '__LIBRARY_UI_STORE__', useLibraryUIStore);
 }

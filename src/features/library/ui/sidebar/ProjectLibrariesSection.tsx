@@ -29,7 +29,7 @@ interface ProjectLibrariesSectionProps extends CollectionActionHandlers {
   navId: string;
   projectTree: TreeNode[];
   projectCollections: Collection[];
-  savedSearches?: SavedSearch[] | Array<{ id: string; name: string }>;
+  savedSearches?: SavedSearch[];
   currentSavedSearchId?: string | null;
   currentFilter?: string | null;
   activeId: string | string[] | null;
@@ -57,7 +57,7 @@ export function resolveProjectRole(
   if (!project) return 'reviewer';
   const rawServerRole = project.yourRole || project.role;
   if (rawServerRole) {
-    const norm = String(rawServerRole).trim().toLowerCase();
+    const norm = rawServerRole.trim().toLowerCase();
     if (norm === 'owner') return 'owner';
     if (norm === 'coordinator') return 'coordinator';
     if (norm === 'contributor') return 'contributor';
@@ -233,7 +233,7 @@ export function ProjectLibrariesSection({
                       )}
 
                       <SavedSearchListSection
-                        savedSearches={savedSearches as SavedSearch[] | undefined}
+                        savedSearches={savedSearches}
                         basePath={basePath}
                         navId={navId}
                         currentFilter={currentFilter ?? null}

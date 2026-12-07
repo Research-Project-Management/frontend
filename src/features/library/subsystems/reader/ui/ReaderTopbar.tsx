@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, memo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, memo, useCallback, useSyncExternalStore } from "react";
 import {
   DndContext,
   closestCenter,
@@ -47,7 +47,10 @@ import {
 import type { ReaderDocument } from "@/features/library/subsystems/reader/types/reader.types";
 import type { ReaderTab } from "@/features/library/subsystems/reader/core/reader.store";
 
-import { ReaderLeftRail, type ReaderSidebarTab } from "@/features/library/subsystems/reader/ui/ReaderLeftRail";
+const emptySubscribe = () => () => {};
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+}
 
 interface ReaderRetractionBannerProps {
   paper?: {
@@ -259,10 +262,9 @@ export const ReaderTopbar = memo(function ReaderTopbar({
 }: ReaderTopbarProps) {
   const libraryTitle = spaceTitle || "My Library";
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsHydrated();
 
   useEffect(() => {
-    setIsMounted(true);
     const handleFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };

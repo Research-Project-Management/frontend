@@ -275,22 +275,56 @@ export function pruneAnnotationHistoryEntry(
   action: UndoAction,
   deletedSet: ReadonlySet<string>,
 ): UndoAction | null {
-  const handler = ANNOTATION_HISTORY_HANDLERS[action.type] as AnnotationHistoryStrategy<UndoAction>;
-  return handler.prune(action, deletedSet);
+  switch (action.type) {
+    case 'create':
+      return ANNOTATION_HISTORY_HANDLERS.create.prune(action, deletedSet);
+    case 'update':
+      return ANNOTATION_HISTORY_HANDLERS.update.prune(action, deletedSet);
+    case 'delete':
+      return ANNOTATION_HISTORY_HANDLERS.delete.prune(action, deletedSet);
+    case 'color':
+      return ANNOTATION_HISTORY_HANDLERS.color.prune(action, deletedSet);
+    default:
+      return null;
+  }
 }
 
 export async function runUndoAnnotationHistoryAction(
   action: UndoAction,
   ctx: AnnotationHistoryContext,
 ): Promise<void> {
-  const handler = ANNOTATION_HISTORY_HANDLERS[action.type] as AnnotationHistoryStrategy<UndoAction>;
-  await handler.undo(action, ctx);
+  switch (action.type) {
+    case 'create':
+      await ANNOTATION_HISTORY_HANDLERS.create.undo(action, ctx);
+      return;
+    case 'update':
+      await ANNOTATION_HISTORY_HANDLERS.update.undo(action, ctx);
+      return;
+    case 'delete':
+      await ANNOTATION_HISTORY_HANDLERS.delete.undo(action, ctx);
+      return;
+    case 'color':
+      await ANNOTATION_HISTORY_HANDLERS.color.undo(action, ctx);
+      return;
+  }
 }
 
 export async function runRedoAnnotationHistoryAction(
   action: UndoAction,
   ctx: AnnotationHistoryContext,
 ): Promise<void> {
-  const handler = ANNOTATION_HISTORY_HANDLERS[action.type] as AnnotationHistoryStrategy<UndoAction>;
-  await handler.redo(action, ctx);
+  switch (action.type) {
+    case 'create':
+      await ANNOTATION_HISTORY_HANDLERS.create.redo(action, ctx);
+      return;
+    case 'update':
+      await ANNOTATION_HISTORY_HANDLERS.update.redo(action, ctx);
+      return;
+    case 'delete':
+      await ANNOTATION_HISTORY_HANDLERS.delete.redo(action, ctx);
+      return;
+    case 'color':
+      await ANNOTATION_HISTORY_HANDLERS.color.redo(action, ctx);
+      return;
+  }
 }

@@ -67,3 +67,9 @@ export {
 export {
   getFreehandStrokePath,
 } from '@/features/library/subsystems/reader/domain/ink-canvas';
+export {
+  asRecord,
+  getNumberField,
+  getStringField,
+  isRecord,
+} from '@/features/library/domain/type-guards';

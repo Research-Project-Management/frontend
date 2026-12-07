@@ -45,6 +45,17 @@ const READING_STATUS_OPTIONS = [
   { id: 'completed' as const, label: 'Completed', aliases: ['done', 'finished', 'da doc', 'xong', 'read'] },
 ];
 
+const CURRENT_YEAR = new Date().getFullYear();
+
+function readTagItemCount(tag: TagWithCount): number {
+  const countObj = Reflect.get(tag, '_count');
+  if (typeof countObj === 'object' && countObj !== null) {
+    const itemTags = Reflect.get(countObj, 'itemTags');
+    if (typeof itemTags === 'number') return itemTags;
+  }
+  return tag.itemCount ?? 0;
+}
+
 interface UseLibraryFacetCountsParams {
   spaceId: string;
   items?: Item[];
@@ -282,7 +293,6 @@ export function useLibraryFacetCounts({
     });
   };
 
-  const currentYear = new Date().getFullYear();
   const hasDateFilter = Boolean(startDate || endDate || fromYear !== null || toYear !== null);
 
   const matchingFileItems = useMemo(() => {
@@ -315,12 +325,12 @@ export function useLibraryFacetCounts({
         typeof searchFacets.itemTypes === 'object',
     );
     const serverTypeCounts = hasActiveSearchFacets
-      ? searchFacets!.itemTypes
+      ? searchFacets?.itemTypes
       : (counts?.itemTypes || counts?.byItemType);
     if (serverTypeCounts && typeof serverTypeCounts === 'object') {
       for (const [rawType, rawCount] of Object.entries(serverTypeCounts)) {
         const trimmed = rawType.trim();
-        const count = Number(rawCount) || 0;
+        const count = rawCount || 0;
         if (trimmed && count > 0) {
           const lower = trimmed.toLowerCase();
           const prev = existingTypeMap.get(lower);
@@ -398,11 +408,11 @@ export function useLibraryFacetCounts({
       'start date',
       'end date',
       'recent',
-      String(currentYear),
-      String(currentYear - 3),
-      String(currentYear - 5),
+      String(CURRENT_YEAR),
+      String(CURRENT_YEAR - 3),
+      String(CURRENT_YEAR - 5),
     ]);
-  }, [searchQuery, currentYear, isOpen]);
+  }, [searchQuery, isOpen]);
 
   const matchingTags = useMemo(() => {
     if (!isOpen) return [];
@@ -412,9 +422,9 @@ export function useLibraryFacetCounts({
         typeof searchFacets.tags === 'object',
     );
     const searchTagCountByLower = new Map<string, number>();
-    if (hasSearchTagFacets) {
-      for (const [tagName, tagCount] of Object.entries(searchFacets!.tags)) {
-        searchTagCountByLower.set(tagName.toLowerCase(), Number(tagCount) || 0);
+    if (hasSearchTagFacets && searchFacets?.tags) {
+      for (const [tagName, tagCount] of Object.entries(searchFacets.tags)) {
+        searchTagCountByLower.set(tagName.toLowerCase(), tagCount || 0);
       }
     }
 
@@ -424,7 +434,6 @@ export function useLibraryFacetCounts({
           return {
             ...t,
             itemCount: dynamicCount,
-            _count: { ...(t._count || {}), itemTags: dynamicCount },
           };
         })
       : tags;
@@ -434,7 +443,7 @@ export function useLibraryFacetCounts({
       if (!showAutomaticTags && isAuto && !activeTagsSet.has(t.name.toLowerCase())) {
         return false;
       }
-      const count = t._count?.itemTags ?? t.itemCount ?? 0;
+      const count = hasSearchTagFacets ? (t.itemCount ?? 0) : readTagItemCount(t);
       if (count > 0) return true;
       if (activeTagsSet.has(t.name.toLowerCase())) return true;
       return false;

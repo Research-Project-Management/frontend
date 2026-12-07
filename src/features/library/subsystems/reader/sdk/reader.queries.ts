@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { getErrorMessage } from '@/shared/lib/utils';
+import { getNumberField } from '@/features/library/domain/type-guards';
 import { AnnotationsService } from '@/features/library/subsystems/reader/sdk/annotations.client';
 import { NotesService, type ExtractNotesOptions } from '@/features/library/sdk/clients/notes.client';
 import {
@@ -84,7 +85,6 @@ type UpdateAnnotationPayload = UpdateAnnotationDto & {
 export function useAnnotations(spaceId?: string, attachmentId?: string) {
   const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
-  const cacheKey = annotationKeys.byAttachment(targetScope, attachmentId);
 
   useEffect(() => {
     return registerMultiTabQueryCacheSync(queryClient);
@@ -174,7 +174,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
           }
           return [...old, created];
         });
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
         });
         multiTabBus.publish({
@@ -238,7 +238,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
         queryClient.setQueryData<ReaderAnnotation[]>(
           queryKey,
           currentList.map((a) =>
-            a.id === variables.annotationId ? ({ ...a, ...variables.dto } as ReaderAnnotation) : a,
+            a.id === variables.annotationId ? { ...a, ...variables.dto } : a,
           ),
         );
       }
@@ -256,7 +256,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
           );
         });
       }
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
       });
       if (attachmentId) {
@@ -323,7 +323,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       return { deletedAnnotation };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: annotationKeys.byAttachment(targetScope, attachmentId),
       });
       if (attachmentId) {
@@ -374,19 +374,18 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
     onSuccess: (res, params) => {
       const paperId = typeof params === 'string' ? params : params.paperId;
       if (paperId) {
-        queryClient.invalidateQueries({ queryKey: noteKeys.list(spaceId, paperId) });
-        queryClient.invalidateQueries({ queryKey: itemKeys.byId(spaceId, paperId) });
-        queryClient.invalidateQueries({ queryKey: readerQueryKeys.item(spaceId, paperId) });
-        invalidateLibraryCatalogDependencies(queryClient, normalizeSpaceId(spaceId), {
+        void queryClient.invalidateQueries({ queryKey: noteKeys.list(spaceId, paperId) });
+        void queryClient.invalidateQueries({ queryKey: itemKeys.byId(spaceId, paperId) });
+        void queryClient.invalidateQueries({ queryKey: readerQueryKeys.item(spaceId, paperId) });
+        void invalidateLibraryCatalogDependencies(queryClient, normalizeSpaceId(spaceId), {
           itemId: paperId,
           itemsList: true,
           counts: true,
         });
       } else {
-        queryClient.invalidateQueries({ queryKey: noteKeys.all(spaceId) });
+        void queryClient.invalidateQueries({ queryKey: noteKeys.all(spaceId) });
       }
-      const addedCount =
-        (res as { addedCount?: number } | undefined)?.addedCount ?? res?.totalExtracted;
+      const addedCount = getNumberField(res, 'addedCount') ?? res?.totalExtracted;
       if (!res || res.totalExtracted === 0) {
         toast.info('No annotations to extract', {
           id: READER_TOAST_IDS.annotation,
@@ -416,7 +415,7 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
       return AnnotationsService.importExternal(spaceId, attachmentId);
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: annotationKeys.byAttachment(spaceId, attachmentId),
       });
       if (attachmentId) {
@@ -426,12 +425,8 @@ export function useAnnotations(spaceId?: string, attachmentId?: string) {
           attachmentId,
         });
       }
-      const count =
-        res?.importedCount ??
-        (res as { imported?: number } | undefined)?.imported ??
-        0;
-      const totalFound =
-        (res as { totalFound?: number } | undefined)?.totalFound ?? count;
+      const count = res?.importedCount ?? res?.imported ?? 0;
+      const totalFound = res?.totalFound ?? count;
       if (totalFound === 0 && count === 0) {
         toast.info('No embedded annotations found', {
           id: READER_TOAST_IDS.annotation,

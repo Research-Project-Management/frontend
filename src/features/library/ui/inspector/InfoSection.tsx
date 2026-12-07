@@ -267,12 +267,14 @@ export function AbstractSection({
   }, []);
 
   useEffect(() => {
-    adjustHeight();
+    if (draft !== undefined) {
+      adjustHeight();
+    }
   }, [draft, adjustHeight]);
 
   useEffect(() => {
     const el = textareaRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;

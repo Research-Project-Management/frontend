@@ -39,6 +39,12 @@ function getDeterministicGroupKey(group: DuplicateGroup): string {
   return getDeterministicDuplicateGroupKey(group);
 }
 
+function toggleSetMember(prev: Set<string>, key: string): Set<string> {
+  const next = new Set(prev);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
 interface DuplicatesContentProps {
   spaceId?: string;
   canEdit?: boolean;
@@ -98,12 +104,6 @@ export function DuplicatesContent({
     return activeGroups[0] || null;
   }, [activeGroups, activeGroupByKey, selectedGroupKey]);
 
-  const toggleSetMember = (prev: Set<string>, key: string): Set<string> => {
-    const next = new Set(prev);
-    if (!next.delete(key)) next.add(key);
-    return next;
-  };
-
   const toggleGroupSelect = React.useCallback((groupKey: string) => {
     setSelectedGroupKeys((prev) => toggleSetMember(prev, groupKey));
   }, []);
@@ -125,8 +125,12 @@ export function DuplicatesContent({
     [activeGroups],
   );
 
+  const prevSpaceIdRef = React.useRef<string | null>(null);
   React.useEffect(() => {
-    clearGroupMergeDraft();
+    if (prevSpaceIdRef.current !== spaceId) {
+      prevSpaceIdRef.current = spaceId;
+      clearGroupMergeDraft();
+    }
   }, [spaceId]);
 
   const handleDismissGroup = React.useCallback(
@@ -270,7 +274,7 @@ export function DuplicatesContent({
           duplicateIdsToDelete: p.duplicateItemIds,
           groupKey: p.key,
           fieldOverrides: p.overrides,
-          items: (group?.items || []) as Item[],
+          items: group?.items || [],
           mergeMutation,
           restoreMutation,
           updateItemMutation,
@@ -309,7 +313,7 @@ export function DuplicatesContent({
     if (!onSelectedGroupChange) return;
     const effectiveKey = selectedGroup ? getDeterministicGroupKey(selectedGroup) : null;
     onSelectedGroupChange(selectedGroup, effectiveKey, handleDismissGroup, handleOpenMerge);
-  }, [activeGroups, handleDismissGroup, handleOpenMerge, onSelectedGroupChange, selectedGroup]);
+  }, [handleDismissGroup, handleOpenMerge, onSelectedGroupChange, selectedGroup]);
 
   if (isLoading) {
     return (

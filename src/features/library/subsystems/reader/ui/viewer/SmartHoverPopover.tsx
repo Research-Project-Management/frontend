@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useState } from 'react';
 import {
   useFloating,
   offset,
@@ -32,14 +32,14 @@ export function ViewerSmartHoverPopover({
   onJumpToPage?: (page: number) => void;
   onOpenInSplitView?: (page: number) => void;
 }) {
-  const arrowRef = useRef<HTMLSpanElement | null>(null);
+  const [arrowEl, setArrowEl] = useState<HTMLSpanElement | null>(null);
   const { refs, floatingStyles, placement, middlewareData } = useFloating({
     placement: 'bottom',
     middleware: [
       offset(8),
       flip({ padding: 12 }),
       shift({ padding: 12 }),
-      arrow({ element: arrowRef, padding: 14 }),
+      arrow({ element: arrowEl, padding: 14 }),
     ],
     whileElementsMounted: autoUpdate,
   });
@@ -86,7 +86,7 @@ export function ViewerSmartHoverPopover({
         className="z-40 w-[min(360px,calc(100vw-1.5rem))] rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 px-3.5 py-2.5 font-sans animate-in fade-in duration-100 select-text"
       >
         <span
-          ref={arrowRef}
+          ref={setArrowEl}
           aria-hidden="true"
           style={arrowX !== undefined ? { left: `${arrowX}px` } : undefined}
           className={cn(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import {
   Loader2,
@@ -22,7 +22,11 @@ import type { Item } from "@/features/library/types/core.types";
 import {
   ALL_ITEM_TYPES_FLAT,
   FIELD_LABELS,
+  getErrorCode,
+  getErrorMessage,
+  getErrorStatus,
   humanizeFieldName,
+  toSafeString,
 } from "@/features/library/core/view-models/library.view-model";
 import {
   useItemTypeConversion,
@@ -57,11 +61,11 @@ function formatValue(value: unknown): string {
     return String(value);
   if (Array.isArray(value)) {
     return value
-      .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
+      .map((v) => (typeof v === "object" ? JSON.stringify(v) : toSafeString(v)))
       .join(", ");
   }
   if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  return toSafeString(value);
 }
 
 function resolveFieldLabel(fieldKeyOrLabel: string): string {
@@ -90,12 +94,15 @@ export function TypeConversionModal({
 
   // ── State & Preview Query ──────────────────────────────────────────────────
   const [retainUnmapped, setRetainUnmapped] = useState(true);
+  const resetKey = `${String(isOpen)}::${currentItem?.id ?? ""}::${targetType}`;
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
 
-  useEffect(() => {
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
     if (isOpen) {
       setRetainUnmapped(true);
     }
-  }, [isOpen, currentItem?.id, targetType]);
+  }
 
   const hasInitialPreview = Boolean(
     initialPreview && initialPreview.targetType === targetType,
@@ -171,13 +178,14 @@ export function TypeConversionModal({
       const targetScope = spaceId || currentItem?.projectId || "user";
       void invalidateItemById(itemId, targetScope);
 
-      const errMsg = err instanceof Error ? err.message : String(err || "");
+      const errMsg = getErrorMessage(err, "");
+      const status = getErrorStatus(err);
       const isVersionConflict =
         errMsg.includes("Version conflict") ||
         errMsg.includes("VERSION_MISMATCH") ||
-        (err as { code?: string })?.code === "VERSION_MISMATCH" ||
-        (err as { statusCode?: number })?.statusCode === 412 ||
-        (err as { statusCode?: number })?.statusCode === 409;
+        getErrorCode(err) === "VERSION_MISMATCH" ||
+        status === 412 ||
+        status === 409;
 
       if (isVersionConflict) {
         toast.warning(

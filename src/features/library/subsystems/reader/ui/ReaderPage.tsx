@@ -30,6 +30,7 @@ import { useReaderTabCoordinator } from "./use-reader-tab-coordinator";
 import { ReaderMainCanvas } from "./ReaderMainCanvas";
 import { isInputOrModalFocused } from "@/features/library/core/coordinator/shortcuts.coordinator";
 import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from "@/shared/hooks/use-media-query";
+import { asRecord, getStringField } from "@/features/library/subsystems/reader/core/reader.view-model";
 
 const Sidebar = dynamic(() => import("@/features/library/subsystems/reader/ui/ReaderSidebar"), { ssr: false });
 const BibtexModal = dynamic(() => import("@/features/library/ui/modals/BibtexModal").then((m) => m.PaperBibtexDialog), { ssr: false });
@@ -47,7 +48,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     spaceId, isProject, rawProjectId, isLoadingPapers, paper, paperUrl, pdfBlobUrl,
     pdfLoading, pdfError, pendingNoteText, bibtexOpen, fulltext, targetPage,
     isSidebarOpen, visiblePage, numPages, zoom, selectedAnnotationIds,
-    annotations = [], isLoadingAnnotations, isAnnotationsError, isUpdatingAnnotation,
+    annotations, isLoadingAnnotations, isAnnotationsError, isUpdatingAnnotation,
     isExtractingNotes, isImportingAnnotations, effectiveAttachmentId,
   } = state;
 
@@ -62,7 +63,9 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   // Standard URL citation jumping: ?page=X&annotation=Y (only fires when URL params change and paper is loaded)
   const lastHandledDeepLinkRef = useRef<string>("");
   const navigateToAnnotationRef = useRef(handleNavigateToAnnotation);
-  navigateToAnnotationRef.current = handleNavigateToAnnotation;
+  useEffect(() => {
+    navigateToAnnotationRef.current = handleNavigateToAnnotation;
+  }, [handleNavigateToAnnotation]);
   useEffect(() => {
     if (!paper?.id) return;
     const pageParam = searchParams.get("page");
@@ -143,7 +146,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const handleCloseInspector = useCallback(() => setIsGlobalInspectorOpen(false), [setIsGlobalInspectorOpen]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
     const closeDrawers = () => { setIsSidebarOpen(false); setIsGlobalInspectorOpen(false); };
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) closeDrawers();
     return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => { if (matches) closeDrawers(); });
@@ -211,18 +214,17 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
   const [pdfOutline, setPdfOutline] = useState<PdfOutlineItem[]>([]);
   const [sharedPdfDocument, setSharedPdfDocument] = useState<unknown>(null);
 
-  const activeTabDefaultsRef = useRef(activeTab);
-  activeTabDefaultsRef.current = activeTab;
-
-  useEffect(() => {
-    const initialTab = activeTabDefaultsRef.current;
+  const docResetKey = `${paper?.id ?? ""}::${effectiveAttachmentId ?? ""}`;
+  const [prevDocResetKey, setPrevDocResetKey] = useState(docResetKey);
+  if (prevDocResetKey !== docResetKey) {
+    setPrevDocResetKey(docResetKey);
     setPdfOutline([]);
     setSharedPdfDocument(null);
-    setFallbackViewMode(initialTab?.viewMode ?? "continuous");
-    setFallbackInteractionMode(initialTab?.interactionMode ?? "select");
-    setFallbackSplitMode(initialTab?.splitMode ?? "none");
-    setFallbackSecondaryPage(initialTab?.secondaryPage ?? 1);
-  }, [paper?.id, effectiveAttachmentId]);
+    setFallbackViewMode(activeTab?.viewMode ?? "continuous");
+    setFallbackInteractionMode(activeTab?.interactionMode ?? "select");
+    setFallbackSplitMode(activeTab?.splitMode ?? "none");
+    setFallbackSecondaryPage(activeTab?.secondaryPage ?? 1);
+  }
 
   const handleToggleReadingMode = useCallback(() => setIsReadingMode((v) => !v), []);
 
@@ -463,7 +465,13 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     setSecondaryScrollRequest({ pageNumber, timestamp: Date.now() });
   }, [setSecondaryPage]);
 
-  const retractionDetails = paper?.retractionDetails as { reason?: string; noticeUrl?: string } | undefined;
+  const retractionRec = asRecord(paper?.retractionDetails);
+  const retractionDetails = retractionRec
+    ? {
+        reason: getStringField(retractionRec, "reason"),
+        noticeUrl: getStringField(retractionRec, "noticeUrl"),
+      }
+    : undefined;
   const epubOrSnapshotInfo = useMemo(
     () => resolveEpubOrSnapshot(paper, paperUrl, searchParams.get("attachmentId"), state.selectedAttachment),
     [paper, paperUrl, searchParams, state.selectedAttachment],

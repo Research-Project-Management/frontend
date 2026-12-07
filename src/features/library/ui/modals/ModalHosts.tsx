@@ -26,6 +26,7 @@ import {
 } from '@/features/library/core/manager/command.manager';
 import { useSavedSearches } from '@/features/library/core/coordinator/saved-search.coordinator';
 import { useTrash } from '@/features/library/core/coordinator/item-action.coordinator';
+import { getRecordField, getStringField } from '@/features/library/core/view-models/library.view-model';
 import type {
   Collection,
   CollectionFormValues,
@@ -80,7 +81,12 @@ export interface LibraryModalPayload {
   mode?: 'file' | 'folder';
   savedSearch?: SavedSearch | null;
   provider?: 'zotero' | 'mendeley';
-  onConfirm?: () => Promise<void>;
+  onConfirm?: (options?: {
+    contributorId?: string | null;
+    isPublic?: boolean;
+    openAccessLicense?: string | null;
+    includeAttachments?: boolean;
+  }) => Promise<void> | void;
   onDismissDuplicate?: (itemIds: string[]) => void | Promise<void>;
   assignToItemId?: string;
   currentCollectionIds?: string[];
@@ -184,8 +190,8 @@ export function CollectionModalsHost(props: ModalHostProps) {
       parentId: data.parentId !== undefined ? data.parentId : (payload?.parentId ?? null),
     });
     const createdId =
-      (res as { collection?: { id: string }; id?: string })?.collection?.id ||
-      (res as { id?: string })?.id;
+      getStringField(getRecordField(res, 'collection'), 'id') ||
+      getStringField(res, 'id');
     if (payload?.assignToItemId && createdId) {
       const currentIds = Array.isArray(payload.currentCollectionIds)
         ? payload.currentCollectionIds

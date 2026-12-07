@@ -29,17 +29,8 @@ import type {
   ProcessBatchUploadOptions,
   ProcessModalStoreApi,
   InvalidationClient,
-  FeedRetentionDays,
-  SavedFeedSubscription,
 } from '@/features/library/types/ingestion.types';
-import {
-  mapFeedEntryToCreateItemPayload,
-  type ParsedFeedEntry,
-} from '@/features/library/subsystems/feeds/domain/feed-parser';
-import type {
-  Collection,
-  AddFeedFormValues,
-} from '@/features/library/types/core.types';
+import { asRecord, getErrorStatus, getNumberField, getStringField, isRecord } from '@/features/library/domain/type-guards';
 import {
   BatchFlowManager,
   resolveFileIngestionStrategy,
@@ -49,6 +40,7 @@ import {
   computeAdaptiveUploadConcurrency,
   bundleLightweightTextFiles,
   executeBundledTextBatch,
+  type BatchTask,
   type FileIngestionStrategy,
   type FileIngestionStrategyContext,
   type BibliographyTextFormat,
@@ -99,11 +91,14 @@ function initializeBatchModalState(
   initialProcessingItems: ProcessingFileItem[],
 ): void {
   const title = files.length === 1 ? files[0].name : `${files.length} documents`;
-  const newProgressItems: IngestionProgressItem[] = files.map((f, idx) => ({
-    id: initialProcessingItems[idx]!.id,
-    title: f.name,
-    status: (idx === 0 ? 'UPLOADING' : 'PENDING') as IngestionProgressItem['status'],
-  }));
+  const newProgressItems: IngestionProgressItem[] = files.map((f, idx) => {
+    const status: IngestionProgressItem['status'] = idx === 0 ? 'UPLOADING' : 'PENDING';
+    return {
+      id: initialProcessingItems[idx].id,
+      title: f.name,
+      status,
+    };
+  });
 
   store.initializeBatchRun(runId, title, newProgressItems, {
     spaceId,
@@ -171,10 +166,9 @@ async function executeBatchUpload(
   const queue = files.map((file, index) => ({
     file,
     index,
-    provisionalId: initialProcessingItems[index]!.id,
+    provisionalId: initialProcessingItems[index].id,
   }));
   const concurrency = computeAdaptiveUploadConcurrency(files);
-  let completedCount = 0;
   let successCount = 0;
   let failCount = 0;
   const settledProvisionalIds = new Set<string>();
@@ -186,7 +180,6 @@ async function executeBatchUpload(
     if (!settledProvisionalIds.has(provisionalId)) {
       settledProvisionalIds.add(provisionalId);
       failCount++;
-      completedCount++;
     }
     store.patchBatchItemAndRecalculate(
       provisionalId,
@@ -206,7 +199,6 @@ async function executeBatchUpload(
     if (!settledProvisionalIds.has(provisionalId)) {
       settledProvisionalIds.add(provisionalId);
       successCount++;
-      completedCount++;
     }
     store.patchBatchItemAndRecalculate(
       provisionalId,
@@ -264,12 +256,12 @@ async function executeBatchUpload(
   // Coalesce lightweight text files (.csv, .bib, .ris, .medline, .txt <= 128 KB) into 384 KB bundles
   const { bundles, passthroughEntries } = await bundleLightweightTextFiles(queue);
 
-  const bundleTasks = bundles.map((bundle, bIdx) => ({
-    id: `bundle-${bIdx}-${bundle.entries[0]!.provisionalId}`,
+  const bundleTasks: BatchTask[] = bundles.map((bundle, bIdx) => ({
+    id: `bundle-${bIdx}-${bundle.entries[0].provisionalId}`,
     name: `Bundled ${bundle.source.toUpperCase()} (${bundle.entries.length} files)`,
     data: bundle,
-    execute: (b: typeof bundle, signal: AbortSignal) =>
-      executeBundledTextBatch(b, {
+    execute: (_input: unknown, signal: AbortSignal) =>
+      executeBundledTextBatch(bundle, {
         spaceId,
         effectiveCollection,
         store,
@@ -279,33 +271,19 @@ async function executeBatchUpload(
       }),
   }));
 
-  const singleFileTasks = passthroughEntries.map((entry) => ({
+  const singleFileTasks: BatchTask[] = passthroughEntries.map((entry) => ({
     id: entry.provisionalId,
     name: entry.file.name,
     data: entry,
-    execute: (item: { file: File; index: number; provisionalId: string }, signal: AbortSignal) =>
-      processFile(item, signal),
+    execute: (_input: unknown, signal: AbortSignal) => processFile(entry, signal),
   }));
 
-  const flowManager = new BatchFlowManager<unknown>({
+  const flowManager = new BatchFlowManager({
     concurrency,
     maxRetries: 0,
     abortSignal: options.abortSignal,
   });
-  const batchProgress = await flowManager.execute([
-    ...(bundleTasks as Array<{
-      id: string;
-      name: string;
-      data: unknown;
-      execute: (input: unknown, signal: AbortSignal) => Promise<unknown>;
-    }>),
-    ...(singleFileTasks as Array<{
-      id: string;
-      name: string;
-      data: unknown;
-      execute: (input: unknown, signal: AbortSignal) => Promise<unknown>;
-    }>),
-  ]);
+  const batchProgress = await flowManager.execute([...bundleTasks, ...singleFileTasks]);
 
   // Mark any files that exhausted all retries during upload as failed
   batchProgress.errors.forEach((error, taskId) => {
@@ -364,13 +342,27 @@ const TERMINAL_BATCH_RUN_STATUSES = new Set([
 const PERMANENT_POLL_HTTP_STATUSES = new Set([401, 403, 404]);
 
 function extractHttpStatus(err: unknown): number | undefined {
-  if (!err || typeof err !== 'object') return undefined;
-  const candidate = err as {
-    status?: number;
-    statusCode?: number;
-    response?: { status?: number };
-  };
-  return candidate.status ?? candidate.statusCode ?? candidate.response?.status;
+  const nested = isRecord(err) ? asRecord(err.response) : null;
+  return getErrorStatus(err) ?? getNumberField(nested, 'status');
+}
+
+function normalizeProgressItemStatus(raw?: string): IngestionProgressItem['status'] {
+  const upper = (raw || '').trim().toUpperCase();
+  if (
+    upper === 'SUCCEEDED' ||
+    upper === 'DUPLICATE' ||
+    upper === 'FAILED' ||
+    upper === 'STALLED' ||
+    upper === 'CANCELLED' ||
+    upper === 'PROCESSING' ||
+    upper === 'UPLOADING' ||
+    upper === 'PENDING'
+  ) {
+    return upper;
+  }
+  if (upper === 'COMPLETED' || upper === 'READY') return 'SUCCEEDED';
+  if (upper === 'FAILED_FINAL' || upper === 'FAILED_RETRYABLE') return 'FAILED';
+  return 'PROCESSING';
 }
 
 export function useResumeBatchPolling(
@@ -383,7 +375,10 @@ export function useResumeBatchPolling(
   const pollingRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (!activeRunId || activeRunId.startsWith('batch-') || isComplete || pollingRef.current) return;
+    if (!activeRunId || activeRunId.startsWith('batch-') || isComplete || pollingRef.current) {
+      return undefined;
+    }
+    const runId = activeRunId;
     pollingRef.current = true;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -392,14 +387,12 @@ export function useResumeBatchPolling(
 
     async function pollBatchRunProgress() {
       try {
-        const snapshot = await fetchIngestionRunStatus(effectiveSpaceId, activeRunId!);
+        const snapshot = await fetchIngestionRunStatus(effectiveSpaceId, runId);
         if (cancelled) return;
         consecutiveErrors = 0;
 
-        const rawData =
-          (snapshot as { data?: Record<string, unknown> })?.data ??
-          (snapshot as Record<string, unknown>);
-        const status = (typeof rawData?.status === 'string' ? rawData.status.trim() : '').toUpperCase();
+        const rawData = asRecord(asRecord(snapshot)?.data) ?? asRecord(snapshot);
+        const status = (getStringField(rawData, 'status')?.trim() ?? '').toUpperCase();
 
         if (TERMINAL_BATCH_RUN_STATUSES.has(status)) {
           applyServerRunSnapshot({ status });
@@ -410,21 +403,16 @@ export function useResumeBatchPolling(
 
         const progressRes = await fetchIngestionRunProgress(
           effectiveSpaceId,
-          activeRunId!,
+          runId,
         ).catch(() => null);
-        if (!cancelled && progressRes && typeof progressRes === 'object') {
-          const pr = progressRes as {
-            items?: Array<{ id: string; status: string; title?: string }>;
-          };
-          if (Array.isArray(pr.items) && pr.items.length > 0) {
-            applyServerRunSnapshot({
-              items: pr.items.map((pi) => ({
-                id: pi.id,
-                title: pi.title || '',
-                status: (pi.status || 'PROCESSING') as IngestionProgressItem['status'],
-              })),
-            });
-          }
+        if (!cancelled && progressRes && Array.isArray(progressRes.items) && progressRes.items.length > 0) {
+          applyServerRunSnapshot({
+            items: progressRes.items.map((pi) => ({
+              id: pi.id,
+              title: pi.title || '',
+              status: normalizeProgressItemStatus(pi.status),
+            })),
+          });
         }
 
         if (!cancelled) {

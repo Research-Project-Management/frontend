@@ -9,6 +9,7 @@ import type { Item, CreateItemDto, UpdateItemDto } from '@/features/library/type
 import { itemKeys, libraryKeys, invalidateCollections, normalizeSpaceId } from '@/features/library/sdk/query-keys';
 import { mergeCachedItemWithPatch, preserveCachedUserReadingState, patchItemAcrossScopeCaches, resolveCachedItemFromScope, chunkUniqueIds, invalidateLibraryCatalogDependencies, isMetadataOnlyPatch } from './cache-patcher.queries';
 import { isItemStarred } from '@/features/library/domain/system-views.policy';
+import { isRecord } from '@/features/library/domain/type-guards';
 import { isVersionConflictError } from './conflict.utils';
 
 export function resolveCachedItemVersion(
@@ -44,19 +45,11 @@ function buildServerSuccessCachePatch(
     });
   }
 
-  const serverHasExplicitState = hasExplicitUserStateInPayload(
-    serverItem as Record<string, unknown> | undefined,
-  );
-  const inputHasExplicitState = hasExplicitUserStateInPayload(
-    rawData as Record<string, unknown>,
-  );
+  const serverHasExplicitState = hasExplicitUserStateInPayload(serverItem);
+  const inputHasExplicitState = hasExplicitUserStateInPayload(rawData);
 
   if (existingCached && !serverHasExplicitState && !inputHasExplicitState) {
-    preserveCachedUserReadingState(
-      patchData as Record<string, unknown>,
-      existingCached,
-      serverItem,
-    );
+    preserveCachedUserReadingState(patchData, existingCached, serverItem);
     setMappedItemMeta(patchData, { hasExplicitUserState: false });
   }
 
@@ -113,7 +106,7 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
         effectiveSpaceId,
         itemId,
         (old) => {
-          const merged = mergeCachedItemWithPatch(old, optimisticPatch as Partial<Item>);
+          const merged = mergeCachedItemWithPatch(old, optimisticPatch);
           merged.version = old.version;
           return merged;
         },
@@ -153,22 +146,23 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
 
       const isLastInFlightMutation = queryClient.isMutating({ mutationKey }) <= 1;
       if (rawData.tags !== undefined && isLastInFlightMutation) {
-        queryClient.invalidateQueries({ queryKey: libraryKeys.tags(effectiveSpaceId) });
+        void queryClient.invalidateQueries({ queryKey: libraryKeys.tags(effectiveSpaceId) });
       }
+      const rawPatch: unknown = rawData;
       if (
         (rawData.collectionIds !== undefined ||
-          (rawData as Record<string, unknown>).collectionId !== undefined) &&
+          (isRecord(rawPatch) && rawPatch.collectionId !== undefined)) &&
         isLastInFlightMutation
       ) {
-        invalidateCollections(queryClient, effectiveSpaceId);
+        void invalidateCollections(queryClient, effectiveSpaceId);
       }
 
       const isMetadataOnly = isMetadataOnlyPatch(rawData);
       const isSilent =
         variables.silent !== undefined
-          ? Boolean(variables.silent)
+          ? variables.silent
           : variables.data?.silent !== undefined
-            ? Boolean(variables.data.silent)
+            ? variables.data.silent
             : isMetadataOnly;
 
       if (!isSilent) {
@@ -219,7 +213,7 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
       const hasAuthoritativeItem =
         !_error && Boolean(data && typeof data === 'object' && ('id' in data || 'item' in data));
       if (targetId && !hasAuthoritativeItem) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byId(effectiveSpaceId, targetId),
           refetchType: 'active',
         });
@@ -228,10 +222,10 @@ export function useUpdateLibraryItemMutation(spaceId?: string) {
       const shouldInvalidateListsAndCounts =
         Boolean(_error) || !isMetadataOnlyPatch(rawData);
       if (shouldInvalidateListsAndCounts && queryClient.isMutating({ mutationKey }) <= 1) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.all(effectiveSpaceId),
         });
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.counts(effectiveSpaceId),
         });
       }
@@ -275,11 +269,7 @@ export function useToggleStarItemMutation(spaceId?: string) {
 
       queryClient.setQueryData(
         itemKeys.state(effectiveSpaceId, id),
-        (old: unknown) => {
-          const s = old as Record<string, unknown> | undefined;
-          if (!s) return { isStarred };
-          return { ...s, isStarred };
-        },
+        (old: unknown) => (isRecord(old) ? { ...old, isStarred } : { isStarred }),
       );
 
       return { previousIsStarred, previousItem, previousState };
@@ -320,18 +310,18 @@ export function useToggleStarItemMutation(spaceId?: string) {
     },
     onSettled: (_data, _error, variables) => {
       if (variables?.id) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byId(effectiveSpaceId, variables.id),
         });
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.state(effectiveSpaceId, variables.id),
         });
       }
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: itemKeys.all(effectiveSpaceId),
         refetchType: 'active',
       });
-      queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.counts(effectiveSpaceId) });
     },
   });
 }
@@ -363,20 +353,28 @@ export function useImportFromUserMutation(spaceId?: string) {
       const targetProject = Array.isArray(input)
         ? effectiveSpaceId
         : normalizeSpaceId(input.projectId || input.spaceId || effectiveSpaceId);
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(targetProject) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.counts(targetProject) });
-      invalidateCollections(queryClient, targetProject);
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(targetProject) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.counts(targetProject) });
+      void invalidateCollections(queryClient, targetProject);
     },
   });
 }
 
+type NestedCreateLibraryItemInput = {
+  collectionId?: string;
+  silent?: boolean;
+  data: (Partial<Item> & Partial<CreateItemDto> & { silent?: boolean }) | Record<string, unknown>;
+};
+
 type CreateLibraryItemMutationInput =
   | (Partial<Item> & Partial<CreateItemDto> & { collectionId?: string; silent?: boolean })
-  | {
-      collectionId?: string;
-      silent?: boolean;
-      data: (Partial<Item> & Partial<CreateItemDto> & { silent?: boolean }) | Record<string, unknown>;
-    };
+  | NestedCreateLibraryItemInput;
+
+function isNestedCreateItemInput(
+  input: CreateLibraryItemMutationInput,
+): input is NestedCreateLibraryItemInput {
+  return 'data' in input && isRecord(input.data);
+}
 
 export function useCreateLibraryItemMutation(
   spaceId?: string,
@@ -387,41 +385,33 @@ export function useCreateLibraryItemMutation(
 
   return useMutation({
     mutationFn: (input: CreateLibraryItemMutationInput) => {
-      const hasNestedData =
-        input &&
-        typeof input === 'object' &&
-        'data' in input &&
-        input.data &&
-        typeof input.data === 'object';
-      const collectionId =
-        (input as { collectionId?: string })?.collectionId ||
-        defaultCollectionId ||
-        '';
-      const rawPayload = hasNestedData
-        ? (input as { data: Record<string, unknown> }).data
-        : (input as Record<string, unknown>);
-      const { silent: _silent, collectionId: _cid, ...payload } = rawPayload;
-      return ItemsService.create(effectiveSpaceId, collectionId, payload as CreateItemDto);
+      const collectionId = input.collectionId || defaultCollectionId || '';
+      const rawPayload: unknown = isNestedCreateItemInput(input) ? input.data : input;
+      const emptyRec: Record<string, unknown> = {};
+      const { silent: _silent, collectionId: _cid, ...payload } = isRecord(rawPayload)
+        ? rawPayload
+        : emptyRec;
+      return ItemsService.create(effectiveSpaceId, collectionId, payload);
     },
     onSuccess: (newItem, variables) => {
       const targetCollection =
         newItem?.collectionIds?.[0] ||
-        (variables as { collectionId?: string })?.collectionId ||
+        variables.collectionId ||
         defaultCollectionId;
       if (targetCollection) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byCollection(effectiveSpaceId, targetCollection),
         });
       }
-      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         tags: true,
         collections: true,
         counts: true,
       });
       const isSilent = Boolean(
-        (variables as { silent?: boolean })?.silent ||
-          ((variables as { data?: { silent?: boolean } })?.data?.silent),
+        variables.silent ||
+          (isNestedCreateItemInput(variables) && variables.data.silent),
       );
       if (!isSilent) {
         toast.success('Document added', {
@@ -432,8 +422,8 @@ export function useCreateLibraryItemMutation(
     },
     onError: (error: Error | { message?: string }, variables) => {
       const isSilent = Boolean(
-        (variables as { silent?: boolean })?.silent ||
-          ((variables as { data?: { silent?: boolean } })?.data?.silent),
+        variables.silent ||
+          (isNestedCreateItemInput(variables) && variables.data.silent),
       );
       if (!isSilent) {
         toast.error('Failed to add document', {
@@ -468,7 +458,7 @@ export function useReResolveItemMetadataMutation(spaceId?: string) {
           res.item,
         );
       }
-      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId: variables.itemId,
         itemsList: true,
         counts: true,
@@ -543,7 +533,7 @@ export function useSetMyPublicationMutation(spaceId?: string) {
       patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, variables.itemId, {
         isMyPublication: variables.isMyPublication,
       });
-      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemId: variables.itemId,
         itemsList: true,
         counts: true,

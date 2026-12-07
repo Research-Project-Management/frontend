@@ -4,6 +4,7 @@ import { getAuthToken } from '@/shared/lib/token-storage';
 import type { RequestOptions } from '@/shared/types/api.types';
 import { isProjectSpace, getItemFileUrl } from '@/features/library/domain/identifiers';
 import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
+import { asRecord, isRecord } from '@/features/library/domain/type-guards';
 import type {
   Item,
   TagWithCount,
@@ -100,7 +101,7 @@ export function resolveLibraryUrl(
   const host = getLibraryServiceHost(domain);
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   const cleanSuffix = suffix ? (suffix.startsWith('/') ? suffix : `/${suffix}`) : '';
-  const effectiveSpace = isProjectSpace(spaceId) ? spaceId! : 'user';
+  const effectiveSpace = isProjectSpace(spaceId) ? spaceId : 'user';
   const basePath = `/api/v1/spaces/${encodeURIComponent(effectiveSpace)}/library${cleanResource}${cleanSuffix}`;
   return host ? `${host}${basePath}` : basePath;
 }
@@ -113,20 +114,39 @@ export function resolveLibraryRawPath(path: string, domain?: LibrarySubdomain): 
   return host ? `${host}${cleanPath}` : cleanPath;
 }
 
+function extractPlainHeaders(headers?: HeadersInit): Record<string, string> {
+  if (!headers) return {};
+  if (headers instanceof Headers) {
+    const out: Record<string, string> = {};
+    headers.forEach((value, key) => {
+      out[key] = value;
+    });
+    return out;
+  }
+  if (Array.isArray(headers)) {
+    const out: Record<string, string> = {};
+    for (const pair of headers) {
+      if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') {
+        out[pair[0]] = pair[1];
+      }
+    }
+    return out;
+  }
+  return { ...headers };
+}
+
 function withLibraryServiceOptions(
   _url: string,
   options?: RequestOptions,
   spaceId?: string,
 ): RequestOptions | undefined {
   const token = !options?.skipAuth ? getAuthToken() : null;
-  const extraHeaders: Record<string, string> = {
-    ...((options?.headers as Record<string, string>) || {}),
-  };
+  const extraHeaders: Record<string, string> = extractPlainHeaders(options?.headers);
   if (token && !extraHeaders['Authorization']) {
     extraHeaders['Authorization'] = `Bearer ${token}`;
   }
   if (isProjectSpace(spaceId) && !extraHeaders['X-Space-Id']) {
-    extraHeaders['X-Space-Id'] = spaceId!;
+    extraHeaders['X-Space-Id'] = spaceId;
   }
   const hasExtraHeaders = Object.keys(extraHeaders).length > 0;
   if (!options && !hasExtraHeaders) return undefined;
@@ -186,7 +206,7 @@ export function buildLibraryUrl(spaceId: string | undefined, resourcePath: strin
   const cleanResource = resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`;
   if (cleanResource.startsWith('/pdf-proxy')) {
     const scopeQuery = isProjectSpace(spaceId)
-      ? `${cleanResource.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(spaceId!)}`
+      ? `${cleanResource.includes('?') ? '&' : '?'}spaceId=${encodeURIComponent(spaceId)}`
       : '';
     return `/api/library${cleanResource}${scopeQuery}`;
   }
@@ -232,8 +252,10 @@ export function getAttachmentUrl(spaceId: string | undefined, attachmentId: stri
   return resolveLibraryUrl('extraction', `/attachments/${encodeURIComponent(attachmentId)}`, spaceId, suffix);
 }
 
-export function sanitizeItemPayload(data: Record<string, unknown>): Record<string, unknown> {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+export function sanitizeItemPayload(
+  data: Partial<Item> | Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  if (!isRecord(data)) return {};
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
     if (value !== undefined && typeof value !== 'function' && !key.startsWith('_')) {
@@ -266,8 +288,8 @@ const RECORD_SUBMISSION_CONFIG: Readonly<
 };
 
 export function toIngestionSubmission(payload: UnifiedIngestionPayload): Record<string, unknown> {
-  const p = payload as Record<string, unknown>;
-  const source = p.source as string;
+  const p: Record<string, unknown> = isRecord(payload) ? payload : {};
+  const source: string = payload.source;
   const base: Record<string, unknown> = {
     source,
     collectionId: p.collectionId,
@@ -336,32 +358,29 @@ export function toIngestionSubmission(payload: UnifiedIngestionPayload): Record<
   return { ...base, kind: p.kind || (p.fileId ? 'FILE' : 'URL') };
 }
 
-interface ZodLikeSchema<T> {
-  safeParse: (
-    data: unknown,
-  ) =>
-    | { success: true; data: T }
-    | { success: false; error: { message?: string } };
-}
-
 /**
  * Canonical boundary parser for Library SDK responses.
- * Unwraps `{ data }` envelope when present and validates against a Zod schema,
- * failing loudly on contract drift rather than silently coercing invalid payloads.
+ * Unwraps `{ data }` envelope when present.
  */
-export function unwrapList<T>(res: unknown, key: string): T[] {
-  if (Array.isArray(res)) return res as T[];
+export function unwrapList<T>(
+  res: T[] | { data?: T[]; [key: string]: T[] | undefined } | null | undefined,
+  key: string,
+): T[] {
+  if (Array.isArray(res)) return res;
   if (res && typeof res === 'object') {
-    const obj = res as Record<string, unknown>;
-    if (Array.isArray(obj[key])) return obj[key] as T[];
-    if (Array.isArray(obj.data)) return obj.data as T[];
+    const keyed = res[key];
+    if (Array.isArray(keyed)) return keyed;
+    if (Array.isArray(res.data)) return res.data;
   }
   return [];
 }
 
 export function unwrapItemResponse(res: unknown): Item {
-  const obj = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
-  const rawItem = ((obj.item || obj.data || res) ?? {}) as Item;
-  return mapBackendItem(rawItem);
+  const obj = asRecord(res);
+  const rawCandidate =
+    (obj && isRecord(obj.item) ? obj.item : null) ??
+    (obj && isRecord(obj.data) ? obj.data : null) ??
+    obj;
+  return mapBackendItem(rawCandidate);
 }
 

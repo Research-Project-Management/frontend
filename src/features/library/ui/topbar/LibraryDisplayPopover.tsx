@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { ChevronUp, ChevronDown, ArrowUpNarrowWide, ArrowDownNarrowWide, Search, X, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronUp, ChevronDown, ArrowUpNarrowWide, ArrowDownNarrowWide } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
@@ -13,9 +13,6 @@ import {
   type LibraryColumnKey,
   type LibraryOrderBy,
 } from '@/features/library/types/ingestion.types';
-import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { Input } from '@/shared/components/ui/input';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 
 export type {
   LibraryColumnKey,
@@ -66,7 +63,7 @@ export function LibraryDisplayPopover({
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
-  const setOpen = isControlled ? setControlledOpen! : setInternalOpen;
+  const setOpen = isControlled ? (setControlledOpen ?? setInternalOpen) : setInternalOpen;
 
   const [columnsOpen, setColumnsOpen] = useState(true);
   const [orderByOpen, setOrderByOpen] = useState(true);
@@ -80,7 +77,7 @@ export function LibraryDisplayPopover({
     }
     list.push(...ORDER_BY_OPTIONS);
     if (isTrash || orderBy === "deletedAt") {
-      list.push({ value: "deletedAt" as LibraryOrderBy, label: "Date Deleted" });
+      list.push({ value: "deletedAt", label: "Date Deleted" });
     }
     return list;
   }, [hasActiveSearch, isTrash, orderBy]);
@@ -159,7 +156,7 @@ export function LibraryDisplayPopover({
                 <TooltipContent>Always visible</TooltipContent>
               </Tooltip>
               {COLUMN_ITEMS.map((item) => {
-                const isSelected = Boolean(columns[item.key]);
+                const isSelected = columns[item.key];
                 return (
                   <button
                     key={item.key}

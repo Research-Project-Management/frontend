@@ -2,19 +2,30 @@
 
 import { useState, useEffect, useMemo, memo } from 'react';
 import Link from 'next/link';
-import { Folder, ChevronRight, FolderPlus, FolderOutput, FolderMinus, MoreVertical, Pencil, Trash2, Library, Copy, Download, type LucideIcon } from 'lucide-react';
+import { Folder, ChevronRight, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { logger } from '@/shared/lib/logger';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
 import { useLibraryCacheSynchronizer } from '@/features/library/core/coordinator/item-action.coordinator';
-import { type TreeNode, getValidMoveTargets } from '@/features/library/core/view-models/library.view-model';
+import {
+  isRecord,
+  toStringArray,
+  type TreeNode,
+} from '@/features/library/core/view-models/library.view-model';
 import type { Collection, CollectionActionHandlers } from '@/features/library/types/core.types';
 import { ContextMenu, ContextMenuTrigger } from '@/shared/components/ui/context-menu';
 import { CollectionContextMenu } from './CollectionContextMenu';
 
 export type { TreeNode, CollectionActionHandlers };
+
+function extractDroppedItemIds(raw: string): string[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (Array.isArray(parsed)) return toStringArray(parsed);
+  if (isRecord(parsed) && Array.isArray(parsed.ids)) return toStringArray(parsed.ids);
+  return [];
+}
 
 interface SidebarNavItemProps {
   href: string;
@@ -45,7 +56,7 @@ export function SidebarNavItem({
 
   const handleDragLeave = (e: React.DragEvent) => {
     if (!onDropItems) return;
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragOverTarget(false);
@@ -59,8 +70,7 @@ export function SidebarNavItem({
     try {
       const raw = e.dataTransfer.getData('application/x-flux-items');
       if (raw) {
-        const parsed = JSON.parse(raw) as string[] | { ids?: string[] };
-        const ids = Array.isArray(parsed) ? parsed : (parsed?.ids || []);
+        const ids = extractDroppedItemIds(raw);
         if (ids.length > 0) onDropItems(ids);
       }
     } catch (err) {
@@ -116,7 +126,7 @@ interface CollectionNodeProps extends CollectionActionHandlers {
   depth: number;
   basePath: string;
   activeId: string | string[] | null;
-  navId: string;
+  navId?: string;
   renamingId: string | null;
   renameValue: string;
   allCollections: Collection[];
@@ -130,7 +140,6 @@ export const CollectionNode = memo(function CollectionNode({
   depth,
   basePath,
   activeId,
-  navId,
   renamingId,
   renameValue,
   allCollections,
@@ -169,7 +178,7 @@ export const CollectionNode = memo(function CollectionNode({
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
     e.preventDefault();
     e.stopPropagation();
     setIsDragOverTarget(false);
@@ -184,8 +193,7 @@ export const CollectionNode = memo(function CollectionNode({
       try {
         const raw = e.dataTransfer.getData('application/x-flux-items');
         if (raw) {
-          const parsed = JSON.parse(raw) as string[] | { ids?: string[] };
-          const ids = Array.isArray(parsed) ? parsed : (parsed?.ids || []);
+          const ids = extractDroppedItemIds(raw);
           if (ids.length > 0) {
             onDropItems?.(ids, node.id, {
               copy: e.altKey || e.ctrlKey,
@@ -322,7 +330,6 @@ export const CollectionNode = memo(function CollectionNode({
               depth={depth + 1}
               basePath={basePath}
               activeId={activeId}
-              navId={navId}
               renamingId={renamingId}
               renameValue={renameValue}
               allCollections={allCollections}

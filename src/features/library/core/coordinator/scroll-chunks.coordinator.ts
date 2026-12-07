@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   libraryKeys,
   normalizeSpaceId,
   savedSearchKeys,
 } from '@/features/library/sdk/query-keys';
+import { isRecord, asRecord, getNumberField } from '@/features/library/domain/type-guards';
+import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
 import type { Item } from '@/features/library/types/core.types';
 
 interface UseAccumulatedScrollChunksParams {
@@ -30,23 +32,21 @@ interface UseAccumulatedScrollChunksResult {
   hasEarlierItems: boolean;
 }
 
+function isAlreadyItem(val: unknown): val is Item {
+  return isRecord(val) && typeof val.id === 'string' && typeof val.title === 'string' && Array.isArray(val.authors);
+}
+
 function extractCachedPageInfo(
   cached: unknown,
 ): { items: Item[]; total?: number } | undefined {
-  if (!cached || typeof cached !== 'object') return undefined;
-  const rec = cached as {
-    items?: unknown;
-    total?: unknown;
-    meta?: { totalCount?: unknown } | null;
-  };
-  if (!Array.isArray(rec.items)) return undefined;
-  const total =
-    typeof rec.meta?.totalCount === 'number'
-      ? rec.meta.totalCount
-      : typeof rec.total === 'number'
-        ? rec.total
-        : undefined;
-  return { items: rec.items as Item[], total };
+  if (!isRecord(cached)) return undefined;
+  if (!Array.isArray(cached.items)) return undefined;
+  const meta = asRecord(cached.meta);
+  const total = getNumberField(meta, 'totalCount') ?? getNumberField(cached, 'total');
+  const items: Item[] = cached.items.map((raw: unknown) =>
+    isAlreadyItem(raw) ? raw : isRecord(raw) ? mapBackendItem(raw) : mapBackendItem(null),
+  );
+  return { items, total };
 }
 
 /**
@@ -72,14 +72,14 @@ export function useAccumulatedScrollChunks({
   const targetScope = normalizeSpaceId(spaceId);
   const [cacheRevision, setCacheRevision] = useState(0);
 
-  const accumulatedStateRef = useRef<{
+  const [accumulatedState, setAccumulatedState] = useState<{
     filterKey: string;
     itemsByPage: Map<number, Item[]>;
     knownTotalCount: number;
-  }>({ filterKey: '', itemsByPage: new Map(), knownTotalCount: 0 });
+  }>(() => ({ filterKey: '', itemsByPage: new Map(), knownTotalCount: 0 }));
 
   useEffect(() => {
-    if (activePage <= 1) return;
+    if (activePage <= 1) return undefined;
     return queryClient.getQueryCache().subscribe((event) => {
       if (event.type !== 'updated' && event.type !== 'removed') return;
       const key = event.query.queryKey;
@@ -94,7 +94,7 @@ export function useAccumulatedScrollChunks({
     if (cacheRevision < 0) {
       return { filterKey, itemsByPage: new Map<number, Item[]>(), knownTotalCount: 0 };
     }
-    const isSameFilter = accumulatedStateRef.current.filterKey === filterKey;
+    const isSameFilter = accumulatedState.filterKey === filterKey;
     if (!isSameFilter || activePage <= 1) {
       const nextMap = new Map<number, Item[]>();
       nextMap.set(1, pageItems);
@@ -109,7 +109,7 @@ export function useAccumulatedScrollChunks({
       };
     }
 
-    const prevMap = accumulatedStateRef.current.itemsByPage;
+    const prevMap = accumulatedState.itemsByPage;
     const nextMap = new Map<number, Item[]>();
     let removedDelta = 0;
 
@@ -153,7 +153,7 @@ export function useAccumulatedScrollChunks({
       }
     }
 
-    const prevKnown = accumulatedStateRef.current.knownTotalCount;
+    const prevKnown = accumulatedState.knownTotalCount;
     let nextKnownTotal: number;
     if (typeof rawServerTotal === 'number') {
       nextKnownTotal = rawServerTotal;
@@ -170,6 +170,7 @@ export function useAccumulatedScrollChunks({
       combined,
     };
   }, [
+    accumulatedState,
     activePage,
     cacheRevision,
     filterKey,
@@ -186,13 +187,25 @@ export function useAccumulatedScrollChunks({
     targetScope,
   ]);
 
-  useEffect(() => {
-    accumulatedStateRef.current = {
+  const mapsDiffer = (a: Map<number, Item[]>, b: Map<number, Item[]>): boolean => {
+    if (a.size !== b.size) return true;
+    for (const [k, v] of a.entries()) {
+      if (b.get(k) !== v) return true;
+    }
+    return false;
+  };
+
+  if (
+    accumulatedState.filterKey !== syncedSnapshot.filterKey ||
+    accumulatedState.knownTotalCount !== syncedSnapshot.knownTotalCount ||
+    mapsDiffer(accumulatedState.itemsByPage, syncedSnapshot.itemsByPage)
+  ) {
+    setAccumulatedState({
       filterKey: syncedSnapshot.filterKey,
       itemsByPage: syncedSnapshot.itemsByPage,
       knownTotalCount: syncedSnapshot.knownTotalCount,
-    };
-  }, [syncedSnapshot]);
+    });
+  }
 
   const items = useMemo(() => {
     if (activePage <= 1) return pageItems;

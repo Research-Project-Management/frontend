@@ -103,16 +103,16 @@ describe('Reader Tab Pool & Lifecycle Cleanup', () => {
 
       let resolveUpstream!: (res: Response) => void;
       let upstreamSignalAborted = false;
-      const originalFetch = globalThis.fetch;
-      const fetchSpy = vi.fn().mockImplementation((_input: RequestInfo | URL, init?: RequestInit) => {
-        init?.signal?.addEventListener('abort', () => {
-          upstreamSignalAborted = true;
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation((_input: RequestInfo | URL, init?: RequestInit) => {
+          init?.signal?.addEventListener('abort', () => {
+            upstreamSignalAborted = true;
+          });
+          return new Promise<Response>((resolve) => {
+            resolveUpstream = resolve;
+          });
         });
-        return new Promise<Response>((resolve) => {
-          resolveUpstream = resolve;
-        });
-      });
-      globalThis.fetch = fetchSpy;
 
       try {
         const sub1Controller = new AbortController();
@@ -121,8 +121,9 @@ describe('Reader Tab Pool & Lifecycle Cleanup', () => {
         const p1 = fetchPdfBlob(targetUrl, sub1Controller.signal, { spaceId: 'user' });
         const p2 = fetchPdfBlob(targetUrl, sub2Controller.signal, { spaceId: 'user' });
 
-        await Promise.resolve();
-        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => {
+          expect(fetchSpy).toHaveBeenCalledTimes(1);
+        });
 
         // Aborting subscriber 1 rejects p1 immediately without aborting upstream fetch for subscriber 2
         sub1Controller.abort();
@@ -141,7 +142,7 @@ describe('Reader Tab Pool & Lifecycle Cleanup', () => {
         expect(resolvedBlob.size).toBe(pdfBytes.byteLength);
         expect(upstreamSignalAborted).toBe(false);
       } finally {
-        globalThis.fetch = originalFetch;
+        fetchSpy.mockRestore();
         await invalidatePdfBlobCache(targetUrl, { spaceId: 'user' });
       }
     });

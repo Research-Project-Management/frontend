@@ -1,7 +1,7 @@
 import type { Item } from '@/features/library/types/core.types';
-import { isValidValue, stripLatexMarkup, foldDiacritics } from '@/features/library/domain/metadata/sanitizers';
-import { ALLOWED_ITEM_EXTRA_LINE_KEYS, SYSTEM_INTERNAL_METADATA_KEYS, INTERNAL_AND_DEDICATED_METADATA_KEYS, DEDICATED_FIELDS_BY_TYPE_MAP, EMPTY_DEDICATED_FIELDS_SET, EXTRA_KEY_ALIASES, getMatchingExtraKeyNorms, collectUnmappedFieldsSet, isDedicatedFieldForType, getPublicationVenue, getItemDisplayTitle, getItemDisplayDate } from './extra-rules';
-import { parseCreatorName } from '@/features/library/domain/creators';
+import { isValidValue, foldDiacritics } from '@/features/library/domain/metadata/sanitizers';
+import { isRecord, getStringField, toSafeString } from '../type-guards';
+import { ALLOWED_ITEM_EXTRA_LINE_KEYS, SYSTEM_INTERNAL_METADATA_KEYS, INTERNAL_AND_DEDICATED_METADATA_KEYS, DEDICATED_FIELDS_BY_TYPE_MAP, EMPTY_DEDICATED_FIELDS_SET, EXTRA_KEY_ALIASES, getMatchingExtraKeyNorms, collectUnmappedFieldsSet, isDedicatedFieldForType } from './extra-rules';
 
 export function isSystemInternalExtraKey(rawKey: string): boolean {
   const trimmed = rawKey.trim();
@@ -23,7 +23,7 @@ export function isAllowedItemExtraKey(rawKey: string): boolean {
 export function formatExtraDisplay(item: Item): string {
   const sanitized = formatAndSanitizeExtraMetadata(
     item.extra,
-    item.extraFields as Record<string, unknown> | undefined,
+    isRecord(item.extraFields) ? item.extraFields : undefined,
     item,
   );
   if (sanitized) {
@@ -45,7 +45,9 @@ export function formatAndSanitizeExtraMetadata(
 
   const effectiveExtraFields =
     additionalExtraFields ||
-    (associatedPaperItem?.extraFields as Record<string, unknown> | undefined);
+    (isRecord(associatedPaperItem?.extraFields)
+      ? associatedPaperItem.extraFields
+      : undefined);
 
   const resolvedItemType =
     (typeof associatedPaperItem?.itemType === 'string' &&
@@ -70,10 +72,7 @@ export function formatAndSanitizeExtraMetadata(
     );
   };
 
-  const canRenderExtraFieldKey = (
-    rawKey: string,
-    fromExplicitExtraText: boolean,
-  ): boolean => {
+  const canRenderExtraFieldKey = (rawKey: string): boolean => {
     const trimmedKey = rawKey.trim();
     if (!trimmedKey) return false;
     const normKey = trimmedKey.toLowerCase().replace(/[\s_-]+/g, '');
@@ -90,17 +89,17 @@ export function formatAndSanitizeExtraMetadata(
     return isAllowedItemExtraKey(trimmedKey);
   };
 
-  const pushUniqueLine = (rawLine: string, fromExplicitExtraText = true) => {
+  const pushUniqueLine = (rawLine: string) => {
     const trimmed = rawLine.trim();
     if (!trimmed) return;
     const kvMatch = trimmed.match(
       /^([A-Za-z_][A-Za-z0-9._\s-]{0,40}?)\s*:\s*(.+)$/,
     );
     if (kvMatch) {
-      const key = kvMatch[1]!.trim();
-      const val = kvMatch[2]!.trim();
+      const key = (kvMatch[1] ?? '').trim();
+      const val = (kvMatch[2] ?? '').trim();
       if (
-        !canRenderExtraFieldKey(key, fromExplicitExtraText) ||
+        !canRenderExtraFieldKey(key) ||
         (!isValidValue(val) && val !== '0') ||
         val === '[object Object]'
       ) {
@@ -121,51 +120,48 @@ export function formatAndSanitizeExtraMetadata(
     const trimmed = rawExtraMetadata.trim();
     if (trimmed.startsWith('{') && !trimmed.startsWith('{:')) {
       try {
-        const parsed = JSON.parse(trimmed);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const parsedObj = parsed as Record<string, unknown>;
-          if (
-            typeof parsedObj._rawExtra === 'string' &&
-            parsedObj._rawExtra.trim()
-          ) {
-            for (const l of parsedObj._rawExtra.split(/\r?\n/)) {
-              pushUniqueLine(l, true);
+        const parsed: unknown = JSON.parse(trimmed);
+        if (isRecord(parsed)) {
+          const rawExtraLineBlock = getStringField(parsed, '_rawExtra');
+          if (rawExtraLineBlock && rawExtraLineBlock.trim()) {
+            for (const l of rawExtraLineBlock.split(/\r?\n/)) {
+              pushUniqueLine(l);
             }
           }
-          for (const [k, v] of Object.entries(parsedObj)) {
-            if (k === '_rawExtra' || !canRenderExtraFieldKey(k, false)) {
+          for (const [k, v] of Object.entries(parsed)) {
+            if (k === '_rawExtra' || !canRenderExtraFieldKey(k)) {
               continue;
             }
             if (
               (typeof v === 'string' || typeof v === 'number') &&
               (isValidValue(v) || v === 0 || v === '0')
             ) {
-              pushUniqueLine(`${k}: ${String(v).trim()}`, false);
+              pushUniqueLine(`${k}: ${String(v).trim()}`);
             }
           }
         }
       } catch {
         for (const l of trimmed.split(/\r?\n/)) {
-          pushUniqueLine(l, true);
+          pushUniqueLine(l);
         }
       }
     } else {
       for (const l of trimmed.split(/\r?\n/)) {
-        pushUniqueLine(l, true);
+        pushUniqueLine(l);
       }
     }
   }
 
   if (effectiveExtraFields && typeof effectiveExtraFields === 'object') {
     for (const [k, v] of Object.entries(effectiveExtraFields)) {
-      if (!canRenderExtraFieldKey(k, false)) {
+      if (!canRenderExtraFieldKey(k)) {
         continue;
       }
       if (
         (typeof v === 'string' || typeof v === 'number') &&
         (isValidValue(v) || v === 0 || v === '0')
       ) {
-        pushUniqueLine(`${k}: ${String(v).trim()}`, false);
+        pushUniqueLine(`${k}: ${String(v).trim()}`);
       }
     }
   }
@@ -222,8 +218,8 @@ export function stripOrUpdateExtraKeyLine(
       /^([A-Za-z_][A-Za-z0-9._\s-]{0,40}?)\s*:\s*(.+)$/,
     );
     if (kvMatch) {
-      const lineKey = kvMatch[1]!.trim();
-      const lineVal = kvMatch[2]!.trim();
+      const lineKey = (kvMatch[1] ?? '').trim();
+      const lineVal = (kvMatch[2] ?? '').trim();
       const lineNorm = lineKey.toLowerCase().replace(/[\s_-]+/g, '');
       if (matchingNorms.has(lineNorm)) {
         if (!cleanNewVal) {
@@ -256,8 +252,8 @@ export function extractNormalizedExtraLines(
       /^([A-Za-z_][A-Za-z0-9._\s-]{0,40}?)\s*:\s*(.+)$/,
     );
     if (kvMatch) {
-      const rawKey = kvMatch[1]!.trim();
-      const value = kvMatch[2]!.trim();
+      const rawKey = (kvMatch[1] ?? '').trim();
+      const value = (kvMatch[2] ?? '').trim();
       const norm = rawKey.toLowerCase().replace(/[\s_-]+/g, '');
       if (norm && !isSystemInternalExtraKey(rawKey)) {
         map.set(norm, { rawKey, value });
@@ -311,10 +307,11 @@ export function parseItemExtraField(extra?: unknown): Record<string, string> {
     }
   };
 
-  if (typeof extra === 'object' && !Array.isArray(extra)) {
-    for (const [k, v] of Object.entries(extra as Record<string, unknown>)) {
+  if (isRecord(extra)) {
+    for (const [k, v] of Object.entries(extra)) {
       if (v !== null && v !== undefined && isValidValue(v)) {
-        setKey(k, String(v));
+        const strVal = toSafeString(v);
+        if (strVal) setKey(k, strVal);
       }
     }
     const frozen = Object.freeze(result);
@@ -340,13 +337,12 @@ export function parseItemExtraField(extra?: unknown): Record<string, string> {
 
   if (trimmed.startsWith('{') && !trimmed.startsWith('{:')) {
     try {
-      const parsed = JSON.parse(trimmed);
-      if (parsed && typeof parsed === 'object') {
-        for (const [k, v] of Object.entries(
-          parsed as Record<string, unknown>,
-        )) {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (isRecord(parsed)) {
+        for (const [k, v] of Object.entries(parsed)) {
           if (v !== null && v !== undefined && isValidValue(v)) {
-            setKey(k, String(v));
+            const strVal = toSafeString(v);
+            if (strVal) setKey(k, strVal);
           }
         }
         return cacheAndReturn(result);

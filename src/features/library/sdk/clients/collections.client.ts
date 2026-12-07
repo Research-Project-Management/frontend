@@ -6,10 +6,7 @@ import type {
 import {
   libraryClient,
   resolveLibraryUrl,
-  getBasePath,
-  getCatalogUrl,
   getExportsUrl,
-  isProjectSpace,
 } from './http.client';
 
 // 2. CollectionsService

@@ -1,5 +1,6 @@
 import type { Item, CslStyle } from '@/features/library/types/core.types';
 import { parseCreatorName, getItemAuthorsSummary } from './creators';
+import { isRecord, asRecord, getStringField, toSafeString } from './type-guards';
 import { stripLatexMarkup, isValidValue, parseItemExtraField, getItemDisplayTitle, getItemDisplayDate } from './metadata/mapper';
 import { foldDiacritics, cleanText } from './metadata/sanitizers';
 
@@ -77,26 +78,25 @@ export function generateCitationKey(
 ): string {
   if (!item) return 'ref';
 
-  const rec = item as Record<string, unknown>;
-  const ef = (rec.extraFields as Record<string, unknown> | undefined) || {};
-  const parsedExtra = parseItemExtraField(
-    (item as CitationKeyInput).extra || (item as CitationKeyInput).extraFields,
-  );
-  const extraCiteKey = parsedExtra.citationKey || parsedExtra.citekey || (ef.citationKey as string | undefined);
+  const rec: Record<string, unknown> = isRecord(item) ? item : {};
+  const ef = asRecord(rec.extraFields) ?? {};
+  const parsedExtra = parseItemExtraField(item.extra || item.extraFields);
+  const extraCiteKey = parsedExtra.citationKey || parsedExtra.citekey || getStringField(ef, 'citationKey');
 
   let baseKey = '';
 
   let authorPart = '';
+  const rawCreatorsField = item.creators;
   const rawAuthors =
-    Array.isArray((item as CitationKeyInput).creators) && (item as CitationKeyInput).creators!.length > 0
-      ? (item as CitationKeyInput).creators
+    Array.isArray(rawCreatorsField) && rawCreatorsField.length > 0
+      ? rawCreatorsField
       : Array.isArray(item.authors) && item.authors.length > 0
         ? item.authors
         : null;
 
   if (Array.isArray(rawAuthors) && rawAuthors.length > 0) {
     const firstAuthor = rawAuthors[0];
-    const authorObj = typeof firstAuthor === 'object' && firstAuthor ? (firstAuthor as Record<string, unknown>) : null;
+    const authorObj = asRecord(firstAuthor);
     let authorStr = '';
     if (typeof firstAuthor === 'string') {
       const parsed = parseCreatorName(firstAuthor);
@@ -107,7 +107,7 @@ export function generateCitationKey(
       } else if (typeof authorObj.family === 'string' && isValidValue(authorObj.family)) {
         authorStr = authorObj.family;
       } else {
-        const rawName = String(authorObj.name || authorObj.fullName || '');
+        const rawName = toSafeString(authorObj.name || authorObj.fullName || '');
         const parsed = parseCreatorName(rawName);
         authorStr = parsed.lastName || parsed.fullName;
       }
@@ -122,14 +122,14 @@ export function generateCitationKey(
     parsedExtra.originalDate ||
     parsedExtra.date;
   if (rawYear && isValidValue(rawYear)) {
-    const y = String(rawYear).match(/\b\d{4}\b/);
+    const y = toSafeString(rawYear).match(/\b\d{4}\b/);
     if (y) yearPart = y[0];
   }
 
   let titlePart = '';
   const effectiveTitle = getItemDisplayTitle(rec) || item.title;
   if (effectiveTitle && isValidValue(effectiveTitle)) {
-    const cleanTitle = stripLatexMarkup(String(effectiveTitle))
+    const cleanTitle = stripLatexMarkup(effectiveTitle)
       .replace(/[đĐ]/g, 'd')
       .normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -143,13 +143,13 @@ export function generateCitationKey(
   }
 
   if (item.citationKey && isValidValue(item.citationKey)) {
-    baseKey = String(item.citationKey).trim().replace(/\s+/g, '');
+    baseKey = item.citationKey.trim().replace(/\s+/g, '');
   } else if (extraCiteKey && isValidValue(extraCiteKey)) {
-    baseKey = String(extraCiteKey).trim().replace(/\s+/g, '');
+    baseKey = extraCiteKey.trim().replace(/\s+/g, '');
   } else if (authorPart || yearPart || titlePart) {
     baseKey = `${authorPart || 'anon'}${yearPart || 'nd'}${titlePart || 'work'}`;
   } else if (rec.key && isValidValue(rec.key)) {
-    baseKey = String(rec.key).trim().replace(/\s+/g, '');
+    baseKey = toSafeString(rec.key).trim().replace(/\s+/g, '');
   } else if (item.id) {
     baseKey = `item_${item.id.slice(0, 8)}`;
   } else {
@@ -349,8 +349,9 @@ export function formatCitationStyleLabel(style: {
 } | string): string {
   const rawId = typeof style === 'string' ? style : style.id;
   const canonical = normalizeCitationStyleId(rawId).toLowerCase();
-  if (canonical in STYLE_FULL_LABEL_MAP && canonical !== 'bibtex' && canonical !== 'ris') {
-    return STYLE_FULL_LABEL_MAP[canonical]!;
+  const mappedFull = STYLE_FULL_LABEL_MAP[canonical];
+  if (mappedFull && canonical !== 'bibtex' && canonical !== 'ris') {
+    return mappedFull;
   }
   if (typeof style === 'object' && style !== null) {
     return style.shortTitle || style.name || style.id;
@@ -566,7 +567,7 @@ export function formatAuthors(
   authors: unknown,
   maxAuthors = 3,
 ): string {
-  return getItemAuthorsSummary(authors as Partial<Item> | null | undefined, maxAuthors);
+  return getItemAuthorsSummary(authors, maxAuthors);
 }
 
 /**

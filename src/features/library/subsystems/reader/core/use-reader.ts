@@ -17,8 +17,8 @@ import { useAnnotationBatch } from '@/features/library/subsystems/reader/core/us
 import { useReaderStore } from '@/features/library/subsystems/reader/core/reader.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
+import { getStringField } from '@/features/library/domain/type-guards';
 import type {
-  ReaderDocument,
   ReaderAnnotation,
   AnnotationRect,
   ReaderNavigationTarget,
@@ -53,17 +53,19 @@ export {
 };
 
 export function useReader(overridePaperId?: string | null, onBackOverride?: () => void) {
-  const params = useParams() as { paperId?: string; projectId?: string };
+  const params = useParams<{ paperId?: string; projectId?: string }>();
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const searchParams = useSearchParams();
   const queryProjectId = searchParams?.get('projectId') || undefined;
+  const paramProjectId = typeof params?.projectId === 'string' ? params.projectId : undefined;
+  const paramPaperId = typeof params?.paperId === 'string' ? params.paperId : undefined;
   const isProject =
     (activeSpace.type === 'project' && Boolean(activeSpace.spaceId)) ||
-    Boolean(params?.projectId) ||
+    Boolean(paramProjectId) ||
     Boolean(queryProjectId);
   const rawProjectId =
-    (params?.projectId as string) ||
+    paramProjectId ||
     queryProjectId ||
     (activeSpace.type === 'project' ? activeSpace.spaceId : undefined);
   const projectId = rawProjectId || 'user';
@@ -72,7 +74,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const storeReadingId = useReaderStore((s) => s.readingPaperId);
   const closeReader = useReaderStore((s) => s.closeReader);
   const setActiveTab = useReaderStore((s) => s.setActiveTab);
-  const effectivePaperId = overridePaperId || params?.paperId || storeReadingId || '';
+  const effectivePaperId = overridePaperId || paramPaperId || storeReadingId || '';
 
   const requestedAttachmentId = searchParams?.get('attachmentId') || undefined;
   const activeTabAttachmentId = useReaderStore(
@@ -83,41 +85,42 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   useReaderBootstrap(spaceId, effectivePaperId, resolvedRequestedAttachmentId);
 
   const paperQuery = useReaderItem(spaceId, effectivePaperId);
-  const paper = (paperQuery.data ?? null) as ReaderDocument | null;
+  const paper = paperQuery.data ?? null;
   const isLoadingPapers = paperQuery.isLoading;
 
+  const paperProjectId = paper?.projectId;
   const effectiveSpaceId = useMemo(() => {
     if (isProjectSpace(spaceId)) return spaceId;
-    if (paper?.projectId && isProjectSpace(String(paper.projectId))) {
-      return String(paper.projectId);
+    if (paperProjectId && isProjectSpace(paperProjectId)) {
+      return paperProjectId;
     }
     return spaceId;
-  }, [spaceId, paper?.projectId]);
+  }, [spaceId, paperProjectId]);
 
   const fulltextQuery = useReaderFulltext(effectiveSpaceId, effectivePaperId);
   const fulltext = fulltextQuery.data ?? null;
   const isLoadingFulltext = fulltextQuery.isLoading;
 
+  const paperAttachments = paper?.attachments;
   const selectedAttachment = useMemo(() => {
-    if (!paper?.attachments || paper.attachments.length === 0) return null;
+    if (!paperAttachments || paperAttachments.length === 0) return null;
     if (resolvedRequestedAttachmentId) {
-      const found = paper.attachments.find((a) => a.id === resolvedRequestedAttachmentId);
+      const found = paperAttachments.find((a) => a.id === resolvedRequestedAttachmentId);
       if (found) return found;
     }
     return (
-      paper.attachments.find((a) => a.attachmentType === 'primary_pdf') ||
-      paper.attachments[0] ||
+      paperAttachments.find((a) => a.attachmentType === 'primary_pdf') ||
+      paperAttachments[0] ||
       null
     );
-  }, [paper?.attachments, resolvedRequestedAttachmentId]);
+  }, [paperAttachments, resolvedRequestedAttachmentId]);
 
   const effectiveAttachmentId = selectedAttachment?.id;
 
   const paperUrl = useMemo(() => {
     if (selectedAttachment) {
       const downloadUrl =
-        (selectedAttachment as { fileUrl?: string; url?: string }).fileUrl ||
-        selectedAttachment.url;
+        getStringField(selectedAttachment, 'fileUrl') || selectedAttachment.url;
       if (downloadUrl) return downloadUrl;
     }
     return getItemFileUrl(paper, effectiveSpaceId);
@@ -132,6 +135,11 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
 
   const [pendingNoteText, setPendingNoteText] = useState('');
   const [bibtexOpen, setBibtexOpen] = useState(false);
+  const [prevPaperIdForBibtex, setPrevPaperIdForBibtex] = useState<string | undefined>(paper?.id);
+  if (prevPaperIdForBibtex !== paper?.id) {
+    setPrevPaperIdForBibtex(paper?.id);
+    setBibtexOpen(false);
+  }
   const [targetPage, setTargetPage] = useState<ReaderNavigationTarget | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [visiblePage, setVisiblePage] = useState(1);
@@ -139,7 +147,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const [zoom, setZoom] = useState(1.0);
 
   const {
-    annotations = [],
+    annotations,
     isLoading: isLoadingAnnotations,
     isError: isAnnotationsError,
     refetch: refetchAnnotations,
@@ -155,7 +163,9 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   } = useAnnotations(effectiveSpaceId, effectiveAttachmentId);
 
   const annotationsRef = useRef<ReaderAnnotation[]>(annotations);
-  annotationsRef.current = annotations;
+  useEffect(() => {
+    annotationsRef.current = annotations;
+  }, [annotations]);
 
   useReadingProgress({
     spaceId: effectiveSpaceId,
@@ -226,7 +236,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
           attachmentId: effectiveAttachmentId,
           before,
           after: dto,
-          version: (res as { version?: number } | undefined)?.version ?? target.version,
+          version: res?.version ?? target.version,
         });
       }
       return res;
@@ -244,10 +254,6 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
     },
     [recordSingleDeleteAnnotation, rawDeleteAnnotation, pruneDeletedFromHistory],
   );
-
-  useEffect(() => {
-    setBibtexOpen(false);
-  }, [paper?.id]);
 
   const handleNavigateToAnnotation = useCallback(
     (pageNumber: number, annotationId?: string, coords?: AnnotationRect, yRatio?: number) => {
@@ -323,8 +329,8 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
       type: 'highlight' | 'underline' | 'note' | 'text' | 'rect' | 'area' | 'ink' = 'highlight',
       comment?: string,
       pageLabel?: string | null,
-    ) => {
-      if (!effectiveAttachmentId) return;
+    ): Promise<ReaderAnnotation | undefined> => {
+      if (!effectiveAttachmentId) return undefined;
       const quote = text?.trim();
       if (
         !quote &&
@@ -334,13 +340,13 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
         type !== 'note' &&
         type !== 'ink'
       ) {
-        return;
+        return undefined;
       }
 
       const pageIndex = pageNum !== undefined && pageNum > 0 ? pageNum - 1 : 0;
-      const effectiveType = type === 'area' ? 'rect' : type;
+      const effectiveType: AnnotationType = type === 'area' ? 'rect' : type;
       const payload = {
-        type: effectiveType as AnnotationType,
+        type: effectiveType,
         pageIndex,
         pageLabel: pageLabel ?? undefined,
         color: colorHex,
@@ -349,15 +355,15 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
         rects,
         tags: [] as string[],
       };
-      let created: unknown;
+      let created: ReaderAnnotation | undefined;
       try {
         created = await createAnnotation(payload);
       } catch (_err) {
         // Error toast is handled centrally by createMutation.onError
         return undefined;
       }
-      if (created && typeof created === 'object' && 'id' in created) {
-        recordCreateAnnotation(created as ReaderAnnotation, effectiveAttachmentId);
+      if (created && created.id) {
+        recordCreateAnnotation(created, effectiveAttachmentId);
       }
       return created;
     },

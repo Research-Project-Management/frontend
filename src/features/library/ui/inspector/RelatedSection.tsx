@@ -8,8 +8,6 @@ import { useCollectionsQuery } from '@/features/library/core/coordinator/collect
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { Input } from '@/shared/components/ui/input';
-import { Separator } from '@/shared/components/ui/separator';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
 import {
@@ -22,10 +20,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/shared/components/ui/dialog';
 import { toast } from 'sonner';
-import type { Item, RelatedItem, Collection, RelationType } from '@/features/library/types/core.types';
+import type { Item, RelatedItem, Collection } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
 import { cleanText, formatAuthors } from '@/features/library/core/view-models/library.view-model';
 
@@ -70,14 +67,15 @@ export default function RelatedSection(props: RelatedSectionProps) {
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
-      setDebouncedSearch('');
-      return;
+      return undefined;
     }
     const timerId = setTimeout(() => {
       setDebouncedSearch(trimmed);
     }, 200);
     return () => clearTimeout(timerId);
   }, [searchQuery]);
+
+  const effectiveDebouncedSearch = searchQuery.trim() ? debouncedSearch : '';
 
   const { relatedItems, isLoading, link, unlink, isLinking } = useRelations(
     activeSpaceId,
@@ -91,7 +89,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
   const { data: allItemsRes } = useViewItems(activeSpaceId, 'all', {
     enabled: isModalOpen,
     limit: 100,
-    search: debouncedSearch || undefined,
+    search: effectiveDebouncedSearch || undefined,
     collectionId: activeCollectionId,
   });
   const { data: collections = [] } = useCollectionsQuery(activeSpaceId);
@@ -173,7 +171,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
       setSearchQuery('');
       setSelectedCollectionFilter('all');
       setModalOpen(false);
-    } catch (err) {
+    } catch (_err) {
       toast.error('Failed to link items', { id: 'related-link-error' });
     } finally {
       isSubmittingRef.current = false;
@@ -186,7 +184,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
     unlinkingRef.current.add(targetItemId);
     try {
       await unlink({ targetItemId });
-    } catch (err) {
+    } catch (_err) {
       toast.error('Failed to unlink item', { id: 'related-unlink-error' });
     } finally {
       unlinkingRef.current.delete(targetItemId);
@@ -196,10 +194,9 @@ export default function RelatedSection(props: RelatedSectionProps) {
   // Keyboard shortcut listener inside the modal
   const handleDialogKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && selectedTargetIds.size > 0 && !isLinking) {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'TEXTAREA') return;
+      if (e.target instanceof Element && e.target.tagName === 'TEXTAREA') return;
       e.preventDefault();
-      handleLinkConfirm();
+      void handleLinkConfirm();
     }
   };
 
@@ -210,8 +207,6 @@ export default function RelatedSection(props: RelatedSectionProps) {
   if (!isLoading && relatedList.length === 0 && !isModalOpen && hideHeader) {
     return null;
   }
-
-  const currentPaperCleanTitle = cleanText(item.title) || 'Current Reference';
 
   return (
     <div className="flex flex-col gap-2 text-12 min-w-0 empty:hidden">

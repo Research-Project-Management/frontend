@@ -26,18 +26,23 @@ export interface ViewerSearchAnchor {
   highlightBoxes?: Array<{ x: number; y: number; width: number; height: number }>;
 }
 
+const EMPTY_SEARCH_ANCHORS: ViewerSearchAnchor[] = [];
+
 export function useViewerSearchAnchors(
   attachmentId: string | undefined,
   debouncedQuery: string,
   spaceId?: string,
 ): ViewerSearchAnchor[] {
-  const [matches, setMatches] = useState<ViewerSearchAnchor[]>([]);
+  const trimmed = debouncedQuery.trim();
+  const activeKey = attachmentId && trimmed.length >= 2 ? `${spaceId ?? ''}::${attachmentId}::${trimmed}` : null;
+  const [resultState, setResultState] = useState<{ key: string | null; items: ViewerSearchAnchor[] }>({
+    key: null,
+    items: EMPTY_SEARCH_ANCHORS,
+  });
 
   useEffect(() => {
-    const trimmed = debouncedQuery.trim();
-    if (!attachmentId || trimmed.length < 2) {
-      setMatches([]);
-      return;
+    if (!attachmentId || !activeKey || trimmed.length < 2) {
+      return undefined;
     }
     const controller = new AbortController();
     searchReaderAttachmentAnchors(attachmentId, trimmed, undefined, spaceId, {
@@ -45,21 +50,24 @@ export function useViewerSearchAnchors(
     })
       .then((anchors: ViewerSearchAnchor[]) => {
         if (!controller.signal.aborted) {
-          setMatches(Array.isArray(anchors) ? anchors : []);
+          setResultState({
+            key: activeKey,
+            items: Array.isArray(anchors) ? anchors : EMPTY_SEARCH_ANCHORS,
+          });
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setMatches([]);
+          setResultState({ key: activeKey, items: EMPTY_SEARCH_ANCHORS });
         }
       });
 
     return () => {
       controller.abort();
     };
-  }, [attachmentId, spaceId, debouncedQuery]);
+  }, [attachmentId, spaceId, trimmed, activeKey]);
 
-  return matches;
+  return activeKey && resultState.key === activeKey ? resultState.items : EMPTY_SEARCH_ANCHORS;
 }
 
 export function buildInkAnnotationRect(

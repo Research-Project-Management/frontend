@@ -33,8 +33,23 @@ import {
   waitForBootstrapCache,
 } from '@/features/library/sdk/query-keys';
 import { chunkUniqueIds } from './cache-patcher.queries';
+import { getErrorStatus, isRecord } from '@/features/library/domain/type-guards';
 
 export { collectionKeys, invalidateCollections };
+
+function isCollectionObject(val: unknown): val is Collection {
+  return isRecord(val) && typeof val.id === 'string' && typeof val.name === 'string';
+}
+
+function extractUpdatedCollection(raw: unknown): Collection | null {
+  if (isRecord(raw) && isCollectionObject(raw.collection)) {
+    return raw.collection;
+  }
+  if (isCollectionObject(raw)) {
+    return raw;
+  }
+  return null;
+}
 
 type UseCollectionsScopeInput =
   | string
@@ -114,7 +129,7 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
     },
     onSuccess: (_res, variables) => {
       const targetScope = normalizeSpaceId(variables.spaceId || spaceId);
-      invalidateCollections(queryClient, targetScope);
+      void invalidateCollections(queryClient, targetScope);
       toast.success('Collection created', { id: 'collection-mutation' });
     },
     onError: (err: Error) => {
@@ -205,7 +220,7 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
         );
       }
       const isConflict =
-        (err as { status?: number })?.status === 409 ||
+        getErrorStatus(err) === 409 ||
         err.message?.includes('409') ||
         err.message?.toLowerCase().includes('conflict') ||
         err.message?.toLowerCase().includes('version');
@@ -221,23 +236,17 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
     },
     onSettled: (_res, _err, variables) => {
       const targetScope = normalizeSpaceId(variables.spaceId || spaceId);
-      invalidateCollections(queryClient, targetScope);
+      void invalidateCollections(queryClient, targetScope);
     },
     onSuccess: (updatedCollection, variables) => {
       const targetScope = normalizeSpaceId(variables.spaceId || spaceId);
-      const serverCollection =
-        updatedCollection &&
-        typeof updatedCollection === 'object' &&
-        'collection' in updatedCollection &&
-        (updatedCollection as { collection?: Collection }).collection
-          ? (updatedCollection as { collection: Collection }).collection
-          : (updatedCollection as Partial<Collection> | undefined);
+      const serverCollection = extractUpdatedCollection(updatedCollection);
 
-      if (serverCollection && typeof serverCollection === 'object') {
+      if (serverCollection) {
         queryClient.setQueryData(
           collectionKeys.byId(targetScope, variables.collectionId),
           (old: Collection | undefined) =>
-            old ? { ...old, ...serverCollection } : (serverCollection as Collection),
+            old ? { ...old, ...serverCollection } : serverCollection,
         );
         queryClient.setQueryData<Collection[] | { collections: Collection[] }>(
           collectionKeys.all(targetScope),
@@ -304,8 +313,8 @@ export function useCollections(spaceIdOrOptions?: UseCollectionsScopeInput) {
       const strategy = typeof input === 'string' ? undefined : input.strategy;
       const targetScope = normalizeSpaceId(typeof input === 'object' ? input.spaceId : spaceId);
       queryClient.removeQueries({ queryKey: collectionKeys.byId(targetScope, collectionId) });
-      invalidateCollections(queryClient, targetScope);
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(targetScope) });
+      void invalidateCollections(queryClient, targetScope);
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(targetScope) });
       toast.success('Collection deleted', {
         description:
           strategy === 'cascade'
@@ -386,7 +395,7 @@ export function useCreateCollectionMutation(spaceId?: string) {
       return CollectionsService.create(effectiveSpaceId, payload);
     },
     onSuccess: () => {
-      invalidateCollections(queryClient, effectiveSpaceId);
+      void invalidateCollections(queryClient, effectiveSpaceId);
       toast.success('Collection created', { id: 'collection-create' });
     },
     onError: (err: Error) => {
@@ -425,8 +434,8 @@ export function useBatchDetachItemsMutation(spaceId?: string) {
       });
     },
     onSettled: () => {
-      invalidateCollections(queryClient, effectiveSpaceId);
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void invalidateCollections(queryClient, effectiveSpaceId);
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
     },
     onError: (err: Error) => {
       toast.error('Failed to remove items from collection', {
@@ -467,18 +476,18 @@ export function useMoveCollectionItemsMutation(spaceId?: string) {
     },
     onSettled: (_data, _err, variables) => {
       const targetScope = normalizeSpaceId(variables?.spaceId || effectiveSpaceId);
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(targetScope) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(targetScope) });
       if (variables?.targetCollectionId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byCollection(targetScope, variables.targetCollectionId),
         });
       }
       if (variables?.sourceCollectionId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byCollection(targetScope, variables.sourceCollectionId),
         });
       }
-      invalidateCollections(queryClient, targetScope);
+      void invalidateCollections(queryClient, targetScope);
     },
   });
 }
@@ -504,13 +513,13 @@ export function useAssignCollectionItemsMutation(spaceId?: string) {
       );
     },
     onSettled: (_data, _err, variables) => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
       if (variables?.collectionId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: itemKeys.byCollection(effectiveSpaceId, variables.collectionId),
         });
       }
-      invalidateCollections(queryClient, effectiveSpaceId);
+      void invalidateCollections(queryClient, effectiveSpaceId);
     },
   });
 }

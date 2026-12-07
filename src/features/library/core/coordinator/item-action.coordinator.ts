@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo, useCallback, useRef } from 'react';
+import { useMemo, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/shared/lib/utils';
+import { isRecord } from '@/features/library/domain/type-guards';
+import { mapBackendItem } from '@/features/library/domain/metadata/mapper';
 import {
   openInNewTab,
   buildReaderPaperUrl,
@@ -133,15 +135,15 @@ export function useItemActionHandlers(
   }, [serverStyles]);
 
   const isStarred =
-    Boolean(item.isStarred) ||
-    Boolean(typeof item.rating === 'number' && item.rating > 0);
+    item.isStarred ||
+    (typeof item.rating === 'number' && item.rating > 0);
 
   const handleOpen = useCallback(() => {
     onAfterAction?.();
     if (onOpenItem) {
       onOpenItem(item.id);
     } else {
-      const projectId = item.projectId ? String(item.projectId) : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
+      const projectId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
       router.push(buildReaderPaperUrl(item.id, { projectId }));
     }
   }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenItem, router]);
@@ -151,7 +153,7 @@ export function useItemActionHandlers(
     if (onOpenInNewTab) {
       onOpenInNewTab(item.id);
     } else {
-      const projectId = item.projectId ? String(item.projectId) : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
+      const projectId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
       openInNewTab(buildReaderPaperUrl(item.id, { projectId }));
     }
   }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
@@ -291,13 +293,14 @@ export function useDropToMyPublications(effectiveSpaceId: string = 'user') {
       if (!ids || ids.length === 0) return;
       const targetId = ids[0];
       try {
-        let item: Item | undefined = resolveCachedItemFromScope(
+        const cachedRaw = resolveCachedItemFromScope(
           queryClient,
           effectiveSpaceId,
           targetId,
-        ) as Item | undefined;
+        );
+        let item: Item | undefined = isRecord(cachedRaw) ? mapBackendItem(cachedRaw) : undefined;
         if (!item) {
-          item = ((await fetchLibraryItemById(effectiveSpaceId, targetId)) ?? undefined) as Item | undefined;
+          item = (await fetchLibraryItemById(effectiveSpaceId, targetId)) ?? undefined;
         }
         if (item) {
           openModal('MY_PUBLICATION_CONFIRM', { item, itemIds: ids });
@@ -355,7 +358,9 @@ interface UseLibraryItemOperationsOptions {
  */
 export function useLibraryItemOperations(options: UseLibraryItemOperationsOptions) {
   const optionsRef = useRef(options);
-  optionsRef.current = options;
+  useEffect(() => {
+    optionsRef.current = options;
+  });
 
   const openModal = useLibraryUIStore((s) => s.openModal);
 

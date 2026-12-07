@@ -3,25 +3,20 @@
 import { useState, useRef, useMemo, useCallback, type RefObject, useEffect } from 'react';
 import type { DocumentFulltext } from '@/features/library/subsystems/reader/types/reader.types';
 import {
-  extractPdfPageHoverGeometry,
-  normalizePageRotation,
-  rotateRectFromCanonical,
-  type PdfPageHoverGeometry,
-  type PdfPageProxyLike,
-} from '@/features/library/subsystems/reader/core/reader.view-model';
-import {
   AUTHOR_YEAR_CITATION_RE,
   buildSemanticLookupIndex,
   buildSemanticPageOverlays,
+  extractPdfPageHoverGeometry,
   hitTestSemanticOverlays,
+  normalizePageRotation,
   refineSemanticOverlaysWithTextLayer,
+  rotateRectFromCanonical,
+  type PdfPageHoverGeometry,
+  type PdfPageProxyLike,
   type SemanticPageOverlay,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
-import {
-  ViewerSmartHoverPopover,
-  type SmartHoverCardData,
-} from './SmartHoverPopover';
+import { ViewerSmartHoverPopover, type SmartHoverCardData } from './SmartHoverPopover';
 
 export { AUTHOR_YEAR_CITATION_RE, ViewerSmartHoverPopover };
 
@@ -49,19 +44,11 @@ function getAnchorRectForHit(
         normX <= r.x2 + tol &&
         normY >= r.y1 - tol &&
         normY <= r.y2 + tol,
-    ) ?? rotatedRects[0]!;
-
+    ) ?? rotatedRects[0];
+  if (!targetRect) return { left: 0, top: 0, width: 0, height: 0 };
   return {
-    left:
-      pageRect.left +
-      targetRect.x1 * pageRect.width -
-      containerRect.left +
-      container.scrollLeft,
-    top:
-      pageRect.top +
-      targetRect.y1 * pageRect.height -
-      containerRect.top +
-      container.scrollTop,
+    left: pageRect.left + targetRect.x1 * pageRect.width - containerRect.left + container.scrollLeft,
+    top: pageRect.top + targetRect.y1 * pageRect.height - containerRect.top + container.scrollTop,
     width: (targetRect.x2 - targetRect.x1) * pageRect.width,
     height: (targetRect.y2 - targetRect.y1) * pageRect.height,
   };
@@ -80,7 +67,9 @@ export function useViewerSmartHover({
   numPages: number;
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   pdfDocument?: {
-    getPage?: (pageNumber: number) => Promise<PdfPageProxyLike>;
+    getPage?: (
+      pageNumber: number,
+    ) => Promise<PdfPageProxyLike & { cleanup?: () => Promise<void> | void }>;
   } | null;
   rotation?: number;
   visiblePage?: number;
@@ -89,6 +78,13 @@ export function useViewerSmartHover({
   const [smartHoverCard, setSmartHoverCard] = useState<SmartHoverCardData | null>(null);
   const [overlaysByPage, setOverlaysByPage] = useState<Record<number, SemanticPageOverlay[]>>({});
   const [hoveredOverlayId, setHoveredOverlayId] = useState<string | null>(null);
+  const [prevPdfDocument, setPrevPdfDocument] = useState(pdfDocument);
+  if (prevPdfDocument !== pdfDocument) {
+    setPrevPdfDocument(pdfDocument);
+    setOverlaysByPage({});
+    setHoveredOverlayId(null);
+    setSmartHoverCard(null);
+  }
 
   const hoverOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -96,10 +92,14 @@ export function useViewerSmartHover({
   const isHoveringPopoverRef = useRef<boolean>(false);
 
   const overlaysByPageRef = useRef<Record<number, SemanticPageOverlay[]>>({});
-  overlaysByPageRef.current = overlaysByPage;
+  useEffect(() => {
+    overlaysByPageRef.current = overlaysByPage;
+  }, [overlaysByPage]);
 
   const smartHoverCardRef = useRef<SmartHoverCardData | null>(null);
-  smartHoverCardRef.current = smartHoverCard;
+  useEffect(() => {
+    smartHoverCardRef.current = smartHoverCard;
+  }, [smartHoverCard]);
 
   const canonicalGeometryCacheRef = useRef<Map<number, PdfPageHoverGeometry>>(new Map());
   const pendingPageLoadsRef = useRef<Set<number>>(new Set());
@@ -107,17 +107,16 @@ export function useViewerSmartHover({
   const textLayerRefineTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
   const lookupRevisionRef = useRef(0);
   const activePdfDocRef = useRef(pdfDocument);
-  activePdfDocRef.current = pdfDocument;
   const rotationRef = useRef(rotation);
-  rotationRef.current = rotation;
+  useEffect(() => {
+    rotationRef.current = rotation;
+  }, [rotation]);
 
   const hoverLookupIndex = useMemo(() => {
-    lookupRevisionRef.current += 1;
     return buildSemanticLookupIndex(fulltext, numPages);
   }, [fulltext, numPages]);
 
   const hoverLookupRef = useRef(hoverLookupIndex);
-  hoverLookupRef.current = hoverLookupIndex;
 
   const cancelHoverOpen = useCallback(() => {
     if (hoverOpenTimerRef.current) {
@@ -155,44 +154,47 @@ export function useViewerSmartHover({
 
   const scheduleTextLayerRefinement = useCallback(
     (pageNum: number, rev: number, attempt = 0) => {
-      const existingTimer = textLayerRefineTimersRef.current.get(pageNum);
-      if (existingTimer) {
-        clearTimeout(existingTimer);
-        textLayerRefineTimersRef.current.delete(pageNum);
-      }
-      const delayMs = attempt === 0 ? 250 : 600;
-      const timer = setTimeout(() => {
-        textLayerRefineTimersRef.current.delete(pageNum);
-        if (computedRevisionByPageRef.current.get(pageNum) !== rev) return;
-        const current = overlaysByPageRef.current[pageNum];
-        if (!current || current.length === 0) return;
+      const runRefinement = (currentAttempt: number) => {
+        const existingTimer = textLayerRefineTimersRef.current.get(pageNum);
+        if (existingTimer) {
+          clearTimeout(existingTimer);
+          textLayerRefineTimersRef.current.delete(pageNum);
+        }
+        const delayMs = currentAttempt === 0 ? 250 : 600;
+        const timer = setTimeout(() => {
+          textLayerRefineTimersRef.current.delete(pageNum);
+          if (computedRevisionByPageRef.current.get(pageNum) !== rev) return;
+          const current = overlaysByPageRef.current[pageNum];
+          if (!current || current.length === 0) return;
 
-        const pageEl =
-          scrollContainerRef.current?.querySelector<HTMLElement>(
-            `[data-page-num="${pageNum}"]`,
-          ) ?? null;
-        const hasSpans = Boolean(
-          pageEl?.querySelector(
-            '.react-pdf__Page__textLayer span, .react-pdf__Page__textContent span, .textLayer span',
-          ),
-        );
-        if (!pageEl || !hasSpans) {
-          if (attempt < 2) {
-            scheduleTextLayerRefinement(pageNum, rev, attempt + 1);
+          const pageEl =
+            scrollContainerRef.current?.querySelector<HTMLElement>(
+              `[data-page-num="${pageNum}"]`,
+            ) ?? null;
+          const hasSpans = Boolean(
+            pageEl?.querySelector(
+              '.react-pdf__Page__textLayer span, .react-pdf__Page__textContent span, .textLayer span',
+            ),
+          );
+          if (!pageEl || !hasSpans) {
+            if (currentAttempt < 2) {
+              runRefinement(currentAttempt + 1);
+            }
+            return;
           }
-          return;
-        }
 
-        const normRot = normalizePageRotation(rotationRef.current);
-        const refined = refineSemanticOverlaysWithTextLayer(pageEl, current, normRot);
-        if (refined !== current) {
-          setOverlaysByPage((prev) => {
-            if (prev[pageNum] !== current) return prev;
-            return { ...prev, [pageNum]: refined };
-          });
-        }
-      }, delayMs);
-      textLayerRefineTimersRef.current.set(pageNum, timer);
+          const normRot = normalizePageRotation(rotationRef.current);
+          const refined = refineSemanticOverlaysWithTextLayer(pageEl, current, normRot);
+          if (refined !== current) {
+            setOverlaysByPage((prev) => {
+              if (prev[pageNum] !== current) return prev;
+              return { ...prev, [pageNum]: refined };
+            });
+          }
+        }, delayMs);
+        textLayerRefineTimersRef.current.set(pageNum, timer);
+      };
+      runRefinement(attempt);
     },
     [scrollContainerRef],
   );
@@ -271,7 +273,7 @@ export function useViewerSmartHover({
             return extractPdfPageHoverGeometry(page, 0);
           } finally {
             try {
-              (page as { cleanup?: () => void })?.cleanup?.();
+              void page?.cleanup?.();
             } catch (_err) {
               // ignore cleanup errors
             }
@@ -301,20 +303,20 @@ export function useViewerSmartHover({
 
   // Reset caches when switching documents
   useEffect(() => {
+    activePdfDocRef.current = pdfDocument;
     canonicalGeometryCacheRef.current.clear();
     pendingPageLoadsRef.current.clear();
     computedRevisionByPageRef.current.clear();
     clearRefineTimers();
     overlaysByPageRef.current = {};
-    setOverlaysByPage({});
-    setHoveredOverlayId(null);
     cancelHoverOpen();
     cancelHoverDismiss();
-    setSmartHoverCard(null);
   }, [pdfDocument, cancelHoverOpen, cancelHoverDismiss, clearRefineTimers]);
 
   // When fulltext lookup index updates (e.g. bibliography finishes loading), recompute cached pages immediately
   useEffect(() => {
+    lookupRevisionRef.current += 1;
+    hoverLookupRef.current = hoverLookupIndex;
     if (!fulltext || !pdfDocument) return;
     const rev = lookupRevisionRef.current;
     computedRevisionByPageRef.current.clear();
@@ -343,7 +345,7 @@ export function useViewerSmartHover({
   }, [cancelHoverOpen, cancelHoverDismiss, clearRefineTimers]);
 
   useEffect(() => {
-    if (!smartHoverCard) return;
+    if (!smartHoverCard) return undefined;
     const handleKeyDown = (evt: KeyboardEvent) => {
       if (evt.key === 'Escape') {
         cancelHoverOpen();
@@ -372,7 +374,7 @@ export function useViewerSmartHover({
         return;
       }
 
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
       if (target.closest('[data-smart-hover-popover]')) {
         cancelHoverDismiss();
@@ -383,7 +385,7 @@ export function useViewerSmartHover({
         return;
       }
 
-      const pageEl = target.closest('[data-page-num]') as HTMLElement | null;
+      const pageEl = target.closest<HTMLElement>('[data-page-num]');
       const pageNum = pageEl ? Number(pageEl.dataset.pageNum) : NaN;
       const container = scrollContainerRef.current;
 
@@ -487,9 +489,9 @@ export function useViewerSmartHover({
   }, []);
 
   const handlePageOverlayClick = useCallback(
-    (e: React.MouseEvent, pageNum: number): boolean => {
+    (e: React.MouseEvent<HTMLElement>, pageNum: number): boolean => {
       if (e.defaultPrevented) return false;
-      const targetEl = e.target as HTMLElement | null;
+      const targetEl = e.target instanceof Element ? e.target : null;
       if (targetEl?.closest('[data-pdf-external-link], a')) {
         return false;
       }
@@ -502,7 +504,7 @@ export function useViewerSmartHover({
       const pageOverlays = overlaysByPageRef.current[pageNum];
       if (!pageOverlays || pageOverlays.length === 0) return false;
 
-      const pageRect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const pageRect = e.currentTarget.getBoundingClientRect();
       if (pageRect.width <= 0 || pageRect.height <= 0) return false;
 
       const normX = (e.clientX - pageRect.left) / pageRect.width;

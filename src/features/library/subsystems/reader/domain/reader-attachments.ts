@@ -3,6 +3,12 @@
  */
 
 import type { Item } from '@/features/library/types/core.types';
+import {
+  asRecord,
+  getArrayField,
+  getStringField,
+  isRecord,
+} from '@/features/library/domain/type-guards';
 
 export interface EpubOrSnapshotInfo {
   mode: 'epub' | 'snapshot';
@@ -20,7 +26,7 @@ export interface RawAttachmentItem {
   title?: string;
   attachmentType?: string;
   type?: string;
-  viewerFormat?: 'pdf' | 'epub' | 'snapshot' | string;
+  viewerFormat?: string;
   linkMode?: string;
 }
 
@@ -116,6 +122,24 @@ export function classifyAttachmentDescriptor(
   };
 }
 
+function toRawAttachmentItem(value: unknown): RawAttachmentItem | null {
+  if (!isRecord(value)) return null;
+  return {
+    id: getStringField(value, 'id'),
+    fileId: getStringField(value, 'fileId'),
+    url: getStringField(value, 'url'),
+    fileUrl: getStringField(value, 'fileUrl'),
+    mimeType: getStringField(value, 'mimeType'),
+    filename: getStringField(value, 'filename'),
+    name: getStringField(value, 'name'),
+    title: getStringField(value, 'title'),
+    attachmentType: getStringField(value, 'attachmentType'),
+    type: getStringField(value, 'type'),
+    viewerFormat: getStringField(value, 'viewerFormat'),
+    linkMode: getStringField(value, 'linkMode'),
+  };
+}
+
 export function resolveEpubOrSnapshot(
   paper?: Partial<Item> | Record<string, unknown> | null,
   paperUrl?: string | null,
@@ -123,30 +147,29 @@ export function resolveEpubOrSnapshot(
   selectedAttachment?: RawAttachmentItem | null,
 ): EpubOrSnapshotInfo | null {
   if (!paper) return null;
-  const itemLike = paper as Partial<Item>;
-  const rawAtts: RawAttachmentItem[] = Array.isArray(itemLike.attachments)
-    ? (itemLike.attachments as RawAttachmentItem[])
-    : [];
+  const rawAtts: RawAttachmentItem[] = (getArrayField(paper, 'attachments') ?? [])
+    .map(toRawAttachmentItem)
+    .filter((item): item is RawAttachmentItem => item !== null);
 
   const activeAtt = requestedAttId
-    ? rawAtts.find((a: RawAttachmentItem) => a.id === requestedAttId)
+    ? rawAtts.find((a) => a.id === requestedAttId)
     : selectedAttachment;
 
   if (activeAtt) {
     const desc = classifyAttachmentDescriptor(activeAtt);
     if (desc.isPdf) return null;
     if (desc.isEpub || desc.isSnapshot) {
-      const attUrl = (activeAtt.fileUrl || activeAtt.url || paperUrl || '') as string;
+      const attUrl = activeAtt.fileUrl || activeAtt.url || paperUrl || '';
       return attUrl ? { mode: desc.isEpub ? 'epub' : 'snapshot', url: attUrl } : null;
     }
   }
 
-  const primaryDesc = classifyAttachmentDescriptor(
-    itemLike.primaryFile as RawAttachmentItem | null,
-  );
+  const primaryFileRec = isRecord(paper) ? asRecord(paper.primaryFile) : null;
+  const primaryAtt = toRawAttachmentItem(primaryFileRec);
+  const primaryDesc = classifyAttachmentDescriptor(primaryAtt);
   if (primaryDesc.isPdf) return null;
   if (primaryDesc.isEpub || primaryDesc.isSnapshot) {
-    const primaryUrl = (paperUrl || itemLike.primaryFile?.url || '') as string;
+    const primaryUrl = paperUrl || primaryAtt?.url || '';
     if (primaryUrl) {
       return { mode: primaryDesc.isEpub ? 'epub' : 'snapshot', url: primaryUrl };
     }
@@ -155,7 +178,7 @@ export function resolveEpubOrSnapshot(
   for (const attachment of rawAtts) {
     const desc = classifyAttachmentDescriptor(attachment);
     if (desc.isEpub || desc.isSnapshot) {
-      const url = (attachment.fileUrl || attachment.url || '') as string;
+      const url = attachment.fileUrl || attachment.url || '';
       if (url) return { mode: desc.isEpub ? 'epub' : 'snapshot', url };
     }
   }
@@ -181,13 +204,13 @@ export function buildReaderPaperUrl(
     options.projectId !== 'global' &&
     options.projectId !== 'default'
   ) {
-    queryParts.push(`projectId=${encodeURIComponent(String(options.projectId))}`);
+    queryParts.push(`projectId=${encodeURIComponent(options.projectId)}`);
   }
   if (options?.query) {
-    queryParts.push(`q=${encodeURIComponent(String(options.query))}`);
+    queryParts.push(`q=${encodeURIComponent(options.query)}`);
   }
   if (options?.attachmentId) {
-    queryParts.push(`attachmentId=${encodeURIComponent(String(options.attachmentId))}`);
+    queryParts.push(`attachmentId=${encodeURIComponent(options.attachmentId)}`);
   }
   const qs = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
   return `/library/papers/${safeId}${qs}`;

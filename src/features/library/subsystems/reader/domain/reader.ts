@@ -6,6 +6,10 @@
 
 import type { ReaderDocument, ReaderAnnotation, AnnotationRect } from '@/features/library/subsystems/reader/types/reader.types';
 import {
+  getArrayField,
+  getStringField,
+} from '@/features/library/domain/type-guards';
+import {
   buildReaderPaperUrl,
   classifyAttachmentDescriptor,
   resolveEpubOrSnapshot,
@@ -80,6 +84,10 @@ const ANNOTATION_COLORS = {
 } as const;
 
 type AnnotationColorId = keyof typeof ANNOTATION_COLORS;
+
+function isAnnotationColorId(value: string): value is AnnotationColorId {
+  return Object.prototype.hasOwnProperty.call(ANNOTATION_COLORS, value);
+}
 
 /** Standard 8-Color Academic Annotation Palette */
 export const ANNOTATION_PALETTE_COLORS = Object.values(ANNOTATION_COLORS).map((c) => ({
@@ -170,14 +178,14 @@ export const PdfAnnotationEngine = {
             ? -1
             : 1
           : 0;
-      const rectA = (a.rects?.[0] || a.boundingRect) as (AnnotationRect & { x?: number; y?: number }) | undefined;
-      const rectB = (b.rects?.[0] || b.boundingRect) as (AnnotationRect & { x?: number; y?: number }) | undefined;
+      const rectA = a.rects?.[0] || a.boundingRect;
+      const rectB = b.rects?.[0] || b.boundingRect;
 
       return (
         pageA - pageB ||
         sortIdxCmp ||
-        epsDiff(rectA?.y1 ?? rectA?.y ?? 0, rectB?.y1 ?? rectB?.y ?? 0) ||
-        epsDiff(rectA?.x1 ?? rectA?.x ?? 0, rectB?.x1 ?? rectB?.x ?? 0) ||
+        epsDiff(rectA?.y1 ?? 0, rectB?.y1 ?? 0) ||
+        epsDiff(rectA?.x1 ?? 0, rectB?.x1 ?? 0) ||
         getTimestamp(a.createdAt) - getTimestamp(b.createdAt)
       );
     });
@@ -214,8 +222,8 @@ export const PdfAnnotationEngine = {
   resolveColorId(colorInput?: string | null): AnnotationColorId {
     if (!colorInput) return 'yellow';
     const lower = colorInput.trim().toLowerCase();
-    if (lower in ANNOTATION_COLORS) {
-      return lower as AnnotationColorId;
+    if (isAnnotationColorId(lower)) {
+      return lower;
     }
     return HEX_TO_COLOR_ID_MAP.get(lower) ?? 'yellow';
   },
@@ -307,9 +315,9 @@ export const PdfAnnotationEngine = {
     const rawColorSet = new Set<string>();
     for (const c of rawColors) {
       rawColorSet.add(c);
-      if (c in ANNOTATION_COLORS) {
-        resolvedColorIds.add(c as AnnotationColorId);
-        rawColorSet.add(ANNOTATION_COLORS[c as AnnotationColorId].border.toLowerCase());
+      if (isAnnotationColorId(c)) {
+        resolvedColorIds.add(c);
+        rawColorSet.add(ANNOTATION_COLORS[c].border.toLowerCase());
       } else {
         resolvedColorIds.add(this.resolveColorId(c));
       }
@@ -339,10 +347,11 @@ export const PdfAnnotationEngine = {
         if (!matchesColor) return false;
       }
 
-      const itemTagNames = needTags && Array.isArray((a as Record<string, unknown>).tags)
-        ? ((a as Record<string, unknown>).tags as unknown[])
+      const rawAnnotationTags = needTags ? getArrayField(a, 'tags') : undefined;
+      const itemTagNames = rawAnnotationTags
+        ? rawAnnotationTags
             .map((t) =>
-              (typeof t === 'string' ? t : (t as { name?: string })?.name || '')
+              (typeof t === 'string' ? t : getStringField(t, 'name') || '')
                 .trim()
                 .toLowerCase(),
             )
@@ -357,7 +366,7 @@ export const PdfAnnotationEngine = {
       }
 
       if (q) {
-        const selectedText = String((a as Record<string, unknown>).selectedText || '').toLowerCase();
+        const selectedText = (a.selectedText || '').toLowerCase();
         const pageNumStr = String(a.pageNumber ?? ((a.pageIndex ?? 0) + 1));
         const pageLabelStr = (a.pageLabel || '').toLowerCase();
         const textMatch =
@@ -381,7 +390,7 @@ export const PdfAnnotationEngine = {
       | (Omit<AnnotationRect, 'width' | 'height'> & { width?: number; height?: number })
       | { x: number; y: number; width: number; height: number },
   ): AnnotationRect {
-    return projectBox2D(rect as Box2DInput, 1);
+    return projectBox2D(rect, 1);
   },
 
   clampAreaSelectionBounds(

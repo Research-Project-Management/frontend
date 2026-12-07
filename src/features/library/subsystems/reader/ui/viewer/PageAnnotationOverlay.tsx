@@ -29,7 +29,7 @@ interface PageAnnotationOverlayProps {
   activeTool?: ReaderAnnotationTool;
   isEraser?: boolean;
   onSelectAnnotation: (ann: ReaderAnnotation, el: HTMLElement) => void;
-  onDeleteAnnotation?: (ann: ReaderAnnotation) => void;
+  onDeleteAnnotation?: (ann: ReaderAnnotation) => Promise<unknown> | void;
   onUpdateAnnotation?: (
     annotationId: string,
     expectedVersion: number | undefined,
@@ -94,7 +94,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
     if (!onDeleteAnnotation) return;
     if (deletingAnnotationIdsRef.current.has(ann.id)) return;
     deletingAnnotationIdsRef.current.add(ann.id);
-    const maybePromise = onDeleteAnnotation(ann) as Promise<unknown> | void;
+    const maybePromise = onDeleteAnnotation(ann);
     if (maybePromise && typeof maybePromise.catch === 'function') {
       maybePromise
         .catch(() => undefined)
@@ -219,7 +219,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
 
       // Recrop imageDataUrl if a page canvas exists inside parent container
       const pageContainer = container.parentElement;
-      const canvas = pageContainer?.querySelector('canvas') as HTMLCanvasElement | null;
+      const canvas = pageContainer?.querySelector<HTMLCanvasElement>('canvas') ?? null;
       const croppedDataUrl = cropCanvasSelectionToDataUrl(canvas, latestRect);
       if (croppedDataUrl) {
         latestRect = {
@@ -229,7 +229,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
       }
 
       const canonicalRect = rotateRectToCanonical(latestRect, normRot);
-      const existingRects = (Array.isArray(ann.rects) ? ann.rects : []) as AnnotationRect[];
+      const existingRects: AnnotationRect[] = Array.isArray(ann.rects) ? ann.rects : [];
       const nextRects = existingRects.map((item, idx) =>
         idx === rectIdx ? canonicalRect : item,
       );
@@ -246,7 +246,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
   return (
     <div ref={overlayRef} className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
       {annotations.map((ann: ReaderAnnotation) => {
-        const rects = (Array.isArray(ann.rects) ? ann.rects : []) as AnnotationRect[];
+        const rects: AnnotationRect[] = Array.isArray(ann.rects) ? ann.rects : [];
         const colorHex = ann.color || DEFAULT_ANNOTATION_COLOR;
         const isUnderline = ann.type === 'underline';
         const isStrike = ann.type === 'strike' || ann.type === 'strikethrough';

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ChevronRight, Plus, MoreVertical, Pencil, Copy, Trash2, Search, SlidersHorizontal } from 'lucide-react';
+import React from 'react';
+import { MoreVertical, Pencil, Copy, Trash2, Search, SlidersHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,15 +10,12 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import {
-  ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
-  ContextMenuTrigger,
 } from '@/shared/components/ui/context-menu';
 import { SidebarNavItem } from '@/features/library/ui/primitives/CollectionTree';
 import type { SavedSearch } from '@/features/library/types/ingestion.types';
-import { cn } from '@/shared/lib/utils';
 import { parseEmojiPrefix } from '@/features/library/core/view-models/library.view-model';
 
 interface SavedSearchContextMenuProps {

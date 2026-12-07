@@ -51,7 +51,7 @@ export function useTrash(
         description: 'Item has been returned to your library.',
         id: 'trash-mutation-toast',
       });
-      invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
+      void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
         itemsList: true,
         collections: true,
         tags: true,
@@ -132,9 +132,9 @@ export function useTrash(
       });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
-      queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
-      invalidateCollections(queryClient, effectiveSpaceId);
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all(effectiveSpaceId) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.trash(effectiveSpaceId) });
+      void invalidateCollections(queryClient, effectiveSpaceId);
     },
     onError: (err: Error) => {
       toast.error('Failed to empty trash', {

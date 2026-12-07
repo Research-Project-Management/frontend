@@ -1,9 +1,13 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Underline } from 'lucide-react';
 import type { AnnotationRect, ReaderDocument, ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
-import type { SelectionPageSegment } from '@/features/library/subsystems/reader/core/reader.view-model';
+import {
+  getNumberField,
+  getStringField,
+  type SelectionPageSegment,
+} from '@/features/library/subsystems/reader/core/reader.view-model';
 import { cn } from '@/shared/lib/utils';
 import type { ReaderAnnotationTool } from '@/features/library/subsystems/reader/core/reader.store';
 import {
@@ -61,13 +65,17 @@ export function TextSelectionToolbar({
   onAskAi,
   onClose,
 }: TextSelectionToolbarProps) {
-  const [activeTypeState, setActiveTypeState] = useState<'highlight' | 'underline' | null>(null);
-  const createdAnnsRef = useRef<Array<{ id: string; version?: number }>>([]);
-
-  useEffect(() => {
-    createdAnnsRef.current = [];
-    setActiveTypeState(null);
-  }, [selectedText, menuPosition.top, menuPosition.left]);
+  const selectionKey = `${selectedText}::${menuPosition.top}::${menuPosition.left}`;
+  const [activeSelectionState, setActiveSelectionState] = useState<{
+    key: string;
+    type: 'highlight' | 'underline' | null;
+  }>({ key: selectionKey, type: null });
+  const activeTypeState =
+    activeSelectionState.key === selectionKey ? activeSelectionState.type : null;
+  const createdAnnsRef = useRef<{
+    key: string;
+    anns: Array<{ id: string; version?: number }>;
+  }>({ key: selectionKey, anns: [] });
 
   const commitTextAnnotation = async (
     colorHex: string,
@@ -75,37 +83,33 @@ export function TextSelectionToolbar({
   ) => {
     if (!onAnnotate) return;
 
+    const existingAnns =
+      createdAnnsRef.current.key === selectionKey ? createdAnnsRef.current.anns : [];
     if (
-      createdAnnsRef.current.length > 0 &&
+      existingAnns.length > 0 &&
       activeTypeState === type &&
       onUpdateAnnotation
     ) {
-      for (const ann of createdAnnsRef.current) {
+      const updatedList: Array<{ id: string; version?: number }> = [];
+      for (const ann of existingAnns) {
         const updated = await onUpdateAnnotation(ann.id, ann.version, {
           color: colorHex,
         });
-        if (
-          updated &&
-          typeof updated === 'object' &&
-          'version' in updated &&
-          typeof (updated as { version?: unknown }).version === 'number'
-        ) {
-          ann.version = (updated as { version: number }).version;
-        }
+        const nextVersion = getNumberField(updated, 'version') ?? ann.version;
+        updatedList.push({ id: ann.id, version: nextVersion });
       }
+      createdAnnsRef.current = { key: selectionKey, anns: updatedList };
       return;
     }
 
     const createdList: Array<{ id: string; version?: number }> = [];
     const recordCreated = (res: unknown) => {
-      if (res && typeof res === 'object' && 'id' in res) {
-        const rec = res as { id?: unknown; version?: unknown };
-        if (typeof rec.id === 'string' && rec.id) {
-          createdList.push({
-            id: rec.id,
-            version: typeof rec.version === 'number' ? rec.version : undefined,
-          });
-        }
+      const createdId = getStringField(res, 'id');
+      if (createdId) {
+        createdList.push({
+          id: createdId,
+          version: getNumberField(res, 'version'),
+        });
       }
     };
 
@@ -128,8 +132,8 @@ export function TextSelectionToolbar({
       );
     }
 
-    createdAnnsRef.current = createdList;
-    setActiveTypeState(type);
+    createdAnnsRef.current = { key: selectionKey, anns: createdList };
+    setActiveSelectionState({ key: selectionKey, type });
     window.getSelection()?.removeAllRanges();
   };
 

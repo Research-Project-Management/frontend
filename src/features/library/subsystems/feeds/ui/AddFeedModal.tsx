@@ -13,10 +13,11 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/components/ui/select';
 import { cn } from '@/shared/lib/utils';
-import { useFetchFeed, useSubscribeFeedMutation, useUpdateFeedSubscriptionMutation } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
-import { resolveFeedTitleFromUrl, subscribeFeedAutoTitle } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
+import {
+  resolveFeedTitleFromUrl, subscribeFeedAutoTitle, toFeedRetentionDays, useFetchFeed, useSubscribeFeedMutation, useUpdateFeedSubscriptionMutation,
+} from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import { addFeedSchema, applyServerErrorToForm, type AddFeedFormValues, editFeedSchema, type EditFeedFormValues } from '@/features/library/types/core.types';
-import { READ_RETENTION_OPTIONS, UNREAD_RETENTION_OPTIONS, type FeedRetentionDays, type SavedFeedSubscription } from '@/features/library/types/ingestion.types';
+import { READ_RETENTION_OPTIONS, UNREAD_RETENTION_OPTIONS, type SavedFeedSubscription } from '@/features/library/types/ingestion.types';
 
 interface AddFeedModalProps {
   open: boolean;
@@ -26,45 +27,32 @@ interface AddFeedModalProps {
   spaceId?: string;
 }
 
-export function AddFeedModal({
-  open,
-  onOpenChange,
-  onSubmit,
-  isPending: externalPending,
-  spaceId,
-}: AddFeedModalProps) {
+export function AddFeedModal({ open, onOpenChange, onSubmit, isPending: externalPending, spaceId }: AddFeedModalProps) {
   const router = useRouter();
   const { mutateAsync: subscribeFeed } = useSubscribeFeedMutation(spaceId);
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
 
   const [internalSubmitting, setInternalSubmitting] = useState(false);
   const [isAutoFetchingTitle, setIsAutoFetchingTitle] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open) {
+      setInternalSubmitting(false);
+      setIsAutoFetchingTitle(false);
+    }
+  }
 
   const isSubmitting = externalPending ?? internalSubmitting;
 
   const form = useForm<AddFeedFormValues>({
     resolver: zodResolver(addFeedSchema),
-    defaultValues: {
-      url: '',
-      name: '',
-      retentionDays: 30,
-      cleanupReadAfter: 7,
-      cleanupUnreadAfter: 30,
-    },
+    defaultValues: { url: '', name: '', retentionDays: 30, cleanupReadAfter: 7, cleanupUnreadAfter: 30 },
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   });
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    control,
-    setValue,
-    getValues,
-    setError,
-    formState: { errors, isDirty },
-  } = form;
+  const { register, handleSubmit, reset, control, setValue, getValues, setError, formState: { errors, isDirty } } = form;
 
   useEffect(() => {
     if (open) {
@@ -75,8 +63,6 @@ export function AddFeedModal({
         cleanupReadAfter: 7,
         cleanupUnreadAfter: 30,
       });
-      setInternalSubmitting(false);
-      setIsAutoFetchingTitle(false);
     }
   }, [open, reset]);
 
@@ -243,7 +229,7 @@ export function AddFeedModal({
                     <Select
                       value={String(field.value ?? 30)}
                       onValueChange={(val) => {
-                        const num = Number(val) as FeedRetentionDays;
+                        const num = toFeedRetentionDays(val, 30);
                         field.onChange(num);
                         setValue('cleanupUnreadAfter', num);
                       }}
@@ -281,7 +267,7 @@ export function AddFeedModal({
                     <Select
                       value={String(field.value ?? 7)}
                       onValueChange={(val) =>
-                        field.onChange(Number(val) as FeedRetentionDays)
+                        field.onChange(toFeedRetentionDays(val, 7))
                       }
                     >
                       <SelectTrigger
@@ -347,15 +333,23 @@ interface EditFeedModalProps {
 export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedModalProps) {
   const { mutateAsync: updateFeedSubscription } = useUpdateFeedSubscriptionMutation(spaceId);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const openFeedKey = open && feed ? feed.id : null;
+  const [prevOpenFeedKey, setPrevOpenFeedKey] = useState(openFeedKey);
+  if (prevOpenFeedKey !== openFeedKey) {
+    setPrevOpenFeedKey(openFeedKey);
+    if (openFeedKey) {
+      setIsSubmitting(false);
+    }
+  }
 
   const form = useForm<EditFeedFormValues>({
     resolver: zodResolver(editFeedSchema),
     defaultValues: {
       url: feed?.url || '',
       name: feed?.name || '',
-      retentionDays: (feed?.cleanupUnreadAfter ?? feed?.retentionDays ?? 30) as FeedRetentionDays,
-      cleanupReadAfter: (feed?.cleanupReadAfter ?? 7) as FeedRetentionDays,
-      cleanupUnreadAfter: (feed?.cleanupUnreadAfter ?? feed?.retentionDays ?? 30) as FeedRetentionDays,
+      retentionDays: feed?.cleanupUnreadAfter ?? feed?.retentionDays ?? 30,
+      cleanupReadAfter: feed?.cleanupReadAfter ?? 7,
+      cleanupUnreadAfter: feed?.cleanupUnreadAfter ?? feed?.retentionDays ?? 30,
     },
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -376,11 +370,10 @@ export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedMod
       reset({
         url: feed.url || '',
         name: feed.name || '',
-        retentionDays: (feed.cleanupUnreadAfter ?? feed.retentionDays ?? 30) as FeedRetentionDays,
-        cleanupReadAfter: (feed.cleanupReadAfter ?? 7) as FeedRetentionDays,
-        cleanupUnreadAfter: (feed.cleanupUnreadAfter ?? feed.retentionDays ?? 30) as FeedRetentionDays,
+        retentionDays: feed.cleanupUnreadAfter ?? feed.retentionDays ?? 30,
+        cleanupReadAfter: feed.cleanupReadAfter ?? 7,
+        cleanupUnreadAfter: feed.cleanupUnreadAfter ?? feed.retentionDays ?? 30,
       });
-      setIsSubmitting(false);
     }
   }, [feed, open, reset]);
 
@@ -494,7 +487,7 @@ export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedMod
                     <Select
                       value={String(field.value ?? 30)}
                       onValueChange={(val) => {
-                        const num = Number(val) as FeedRetentionDays;
+                        const num = toFeedRetentionDays(val, 30);
                         field.onChange(num);
                         setValue('cleanupUnreadAfter', num);
                       }}
@@ -532,7 +525,7 @@ export function EditFeedModal({ open, onOpenChange, feed, spaceId }: EditFeedMod
                     <Select
                       value={String(field.value ?? 7)}
                       onValueChange={(val) =>
-                        field.onChange(Number(val) as FeedRetentionDays)
+                        field.onChange(toFeedRetentionDays(val, 7))
                       }
                     >
                       <SelectTrigger

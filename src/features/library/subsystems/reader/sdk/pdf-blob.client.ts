@@ -2,6 +2,7 @@ import * as api from '@/shared/lib/api';
 import { API_BASE_URL } from '@/config/env';
 import { getAuthToken } from '@/shared/lib/token-storage';
 import { isProjectSpace } from '@/features/library/domain/identifiers';
+import { getStringField, isRecord } from '@/features/library/domain/type-guards';
 import { getBinaryCachePort } from '@/features/library/sdk/ports';
 import {
   isTrustedOrigin,
@@ -30,7 +31,7 @@ const pdfBlobLruCache = new Map<string, CachedPdfBlobEntry>();
 export function buildPdfBlobCacheKey(url: string, spaceId?: string): string {
   const token = typeof api.getAuthToken === 'function' ? api.getAuthToken() : getAuthToken();
   const userNamespace = getBinaryCachePort().extractUserNamespace(token);
-  const normalizedScope = isProjectSpace(spaceId) ? spaceId!.trim() : 'user';
+  const normalizedScope = isProjectSpace(spaceId) && spaceId ? spaceId.trim() : 'user';
   return `${userNamespace}:${normalizedScope}:${url.trim()}`;
 }
 
@@ -124,9 +125,15 @@ async function extractResponseErrorDetail(response: Response, includeJsonRaw = f
   if (!trimmed) return '';
   if (trimmed.startsWith('{')) {
     try {
-      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
-      const msg = parsed?.message || parsed?.error || (includeJsonRaw ? trimmed : '');
-      return typeof msg === 'string' ? msg : '';
+      const parsed: unknown = JSON.parse(trimmed);
+      const msg = isRecord(parsed)
+        ? getStringField(parsed, 'message') ||
+          getStringField(parsed, 'error') ||
+          (includeJsonRaw ? trimmed : '')
+        : includeJsonRaw
+          ? trimmed
+          : '';
+      return msg;
     } catch (_err) {
       // Ignore malformed JSON error payload
       return includeJsonRaw ? trimmed.slice(0, 140) : '';
@@ -151,18 +158,14 @@ export const fetchPdfBlob = async (
 
   if (options?.forceRefresh) {
     pdfBlobLruCache.delete(cacheKey);
-    await safeDeleteDiskCache(cacheKey);
   } else {
     const cachedBlob = getCachedPdfBlob(cacheKey);
     if (cachedBlob) return cachedBlob;
-    const diskBlob = await safeReadDiskCache(cacheKey);
-    if (diskBlob) {
-      setCachedPdfBlob(cacheKey, diskBlob);
-      return diskBlob;
-    }
   }
 
-  const existingInFlight = inFlightPdfBlobRequests.get(cacheKey);
+  const existingInFlight = !options?.forceRefresh
+    ? inFlightPdfBlobRequests.get(cacheKey)
+    : undefined;
   if (existingInFlight) {
     existingInFlight.subscribers += 1;
     return awaitWithSignal(existingInFlight.promise, signal, () => {
@@ -173,6 +176,15 @@ export const fetchPdfBlob = async (
 
   const upstreamController = new AbortController();
   const executeFetch = async (): Promise<Blob> => {
+    if (options?.forceRefresh) {
+      await safeDeleteDiskCache(cacheKey);
+    } else {
+      const diskBlob = await safeReadDiskCache(cacheKey);
+      if (diskBlob) {
+        setCachedPdfBlob(cacheKey, diskBlob);
+        return diskBlob;
+      }
+    }
     let normalizedTarget = targetUrl.trim();
     if (normalizedTarget.includes('arxiv.org/pdf/') && normalizedTarget.endsWith('.pdf')) {
       normalizedTarget = normalizedTarget.replace(/\.pdf$/i, '');
@@ -282,6 +294,7 @@ export const fetchPdfBlob = async (
           const msg = networkErr instanceof Error ? networkErr.message : String(networkErr);
           throw new Error(
             `Unable to load PDF from external source due to browser security (CORS) or network error: ${msg}. You can open the original document directly in a new tab.`,
+            { cause: proxyErr },
           );
         }
         clearTimeout(proxyTimeoutId);
@@ -324,6 +337,8 @@ export const fetchPdfBlob = async (
   const promise = executeFetch().finally(() => {
     inFlightPdfBlobRequests.delete(cacheKey);
   });
+  // Prevent unhandled rejection when all subscribers abort and detach before settlement
+  promise.catch(() => undefined);
   const entry: InFlightPdfBlobEntry = {
     promise,
     controller: upstreamController,

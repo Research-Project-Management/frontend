@@ -3,7 +3,6 @@
 import React, { useMemo } from 'react';
 import { cn } from '@/shared/lib/utils';
 import {
-  FolderPlus,
   FolderMinus,
   Trash2,
   Folder,
@@ -43,7 +42,7 @@ interface BatchMoveCollectionPopoverProps {
 }
 
 export function BatchMoveCollectionPopover({
-  isUnfiledView = false,
+  isUnfiledView: _isUnfiledView = false,
   isAllProcessingSelected,
   canMoveToRootUnfiled = false,
   isProjectSpace = false,
@@ -141,7 +140,7 @@ interface BatchCitationExportPopoversProps {
   resolvedItems: Item[];
   effectiveSpaceId: string;
   retractedCount: number;
-  onCopyMultiCite: (style: CslStyle | 'latex') => void;
+  onCopyMultiCite: (style: CslStyle) => void;
   onCopyInTextCite: (style: CslStyle) => void;
   onExportAllBibtex: () => void;
   onDownloadBibFile: () => void;
@@ -184,7 +183,7 @@ export function BatchCitationExportPopovers({
           {citationStyles.map((style) => (
             <DropdownMenuItem
               key={style.id}
-              onClick={() => onCopyMultiCite(style.id as CslStyle)}
+              onClick={() => onCopyMultiCite(style.id)}
               className="h-8 gap-2 px-2.5 text-13 cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors whitespace-nowrap"
             >
               <span>{style.label}</span>
@@ -198,7 +197,7 @@ export function BatchCitationExportPopovers({
           {citationStyles.slice(0, 4).map((style) => (
             <DropdownMenuItem
               key={`in-text-${style.id}`}
-              onClick={() => onCopyInTextCite(style.id as CslStyle)}
+              onClick={() => onCopyInTextCite(style.id)}
               className="h-8 gap-2 px-2.5 text-13 cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors whitespace-nowrap"
             >
               <span>{style.label} (In-Text)</span>

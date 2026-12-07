@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { Plus, X, FileText, Loader2, Upload, Link2, FolderSync } from 'lucide-react';
@@ -11,6 +11,7 @@ import { cn } from '@/shared/lib/utils';
 import type { Item } from '@/features/library/types/core.types';
 import type { ReaderDocument } from '@/features/library/subsystems/reader/types/reader.types';
 import { openInNewTab, buildReaderPaperUrl } from '@/features/library/core/coordinator/citation.coordinator';
+import { mapBackendItem } from '@/features/library/core/view-models/library.view-model';
 import { useLibraryUIStore, type InspectorSectionId } from '@/features/library/core/store/ui.store';
 import { useRelations } from '@/features/library/core/coordinator/item-action.coordinator';
 import { useInspectorItemResolver } from '@/features/library/core/coordinator/inspector.coordinator';
@@ -41,6 +42,8 @@ interface LibraryInspectorProps {
   hideRailToggle?: boolean; defaultOpen?: boolean; isReader?: boolean; hideHeader?: boolean; hideTabs?: boolean;
 }
 
+const emptySubscribe = () => () => {};
+
 export function LibraryInspector(props: LibraryInspectorProps) {
   const storeIsInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
   const setIsInspectorOpen = useLibraryUIStore((s) => s.setIsInspectorOpen);
@@ -51,7 +54,7 @@ export function LibraryInspector(props: LibraryInspectorProps) {
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
+      return undefined;
     }
     const closeDrawer = () => {
       setIsInspectorOpen(false);
@@ -67,7 +70,7 @@ export function LibraryInspector(props: LibraryInspectorProps) {
     });
   }, [setIsInspectorOpen]);
 
-  const effectiveIsOpen = props.defaultOpen !== undefined ? Boolean(props.defaultOpen) : storeIsInspectorOpen;
+  const effectiveIsOpen = props.defaultOpen !== undefined ? props.defaultOpen : storeIsInspectorOpen;
   return effectiveIsOpen ? <LibraryInspectorContent {...props} /> : null;
 }
 
@@ -91,7 +94,7 @@ function LibraryInspectorContent({
   // Sidebar & View store state
   const storeIsInspectorOpen = useLibraryUIStore((s) => s.isInspectorOpen);
   const isInspectorOpen =
-    defaultOpen !== undefined ? Boolean(defaultOpen) : storeIsInspectorOpen;
+    defaultOpen !== undefined ? defaultOpen : storeIsInspectorOpen;
   const setIsInspectorOpen = useLibraryUIStore((s) => s.setIsInspectorOpen);
   const toggleInspector = useLibraryUIStore((s) => s.toggleInspector);
   const activeInspectorTab = useLibraryUIStore((s) => s.activeInspectorTab);
@@ -114,12 +117,12 @@ function LibraryInspectorContent({
   );
   const resetWidth = useCallback(() => setInspectorWidth(320), [setInspectorWidth]);
 
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const isTablet = useIsTablet();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   // Collapsible section state: All 8 sections expanded by default
   const [expandedSections, setExpandedSections] = useState<Record<InspectorSectionId, boolean>>({
@@ -147,12 +150,11 @@ function LibraryInspectorContent({
     return set;
   }, [activeLevelIndex]);
 
-  const needsFullDetail = Boolean(
+  const needsFullDetail =
     (visibleSections.has('info') && expandedSections.info) ||
-      (visibleSections.has('abstract') && expandedSections.abstract) ||
-      (visibleSections.has('files') && expandedSections.files) ||
-      (visibleSections.has('notes') && expandedSections.notes),
-  );
+    (visibleSections.has('abstract') && expandedSections.abstract) ||
+    (visibleSections.has('files') && expandedSections.files) ||
+    (visibleSections.has('notes') && expandedSections.notes);
 
   // Scope & Item resolution via Repository / Resolver Pattern
   const {
@@ -182,23 +184,31 @@ function LibraryInspectorContent({
   const attachmentsFindOaPdfRef = useRef<(() => void) | null>(null);
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [isAddingTag, setIsAddingTag] = useState(false);
-
-  useEffect(() => {
+  const [isAddRelatedOpen, setIsAddRelatedOpen] = useState(false);
+  const [prevEffectiveItemId, setPrevEffectiveItemId] = useState(effectiveItem?.id);
+  if (prevEffectiveItemId !== effectiveItem?.id) {
+    setPrevEffectiveItemId(effectiveItem?.id);
     setIsAddingNote(false);
     setIsAddingTag(false);
     setIsAddRelatedOpen(false);
-  }, [effectiveItem?.id]);
+  }
+
+  const [prevPendingNoteText, setPrevPendingNoteText] = useState(pendingNoteText);
+  if (prevPendingNoteText !== pendingNoteText) {
+    setPrevPendingNoteText(pendingNoteText);
+    if (pendingNoteText && !expandedSections.notes) {
+      setExpandedSections((prev) => ({ ...prev, notes: true }));
+    }
+  }
 
   // When pending text is passed from PDF viewer (e.g. "Add to Note"), open inspector and activate notes tab
   useEffect(() => {
     if (pendingNoteText) {
       setIsInspectorOpen(true);
       setActiveInspectorTab('notes');
-      setExpandedSections((prev) => ({ ...prev, notes: true }));
     }
   }, [pendingNoteText, setIsInspectorOpen, setActiveInspectorTab]);
 
-  const [isAddRelatedOpen, setIsAddRelatedOpen] = useState(false);
   const handleAddRelatedOpenChange = useCallback((open: boolean) => {
     setIsAddRelatedOpen(open);
     if (open) {
@@ -208,16 +218,16 @@ function LibraryInspectorContent({
 
   // Debounce secondary inspector queries so rapid keyboard/click switching
   // across rows does not fire a burst of cancelled HTTP requests.
-  const [debouncedItemId, setDebouncedItemId] = useState<string>(effectiveItem?.id || '');
+  const currentEffectiveItemId = effectiveItem?.id || '';
+  const [rawDebouncedItemId, setRawDebouncedItemId] = useState<string>(currentEffectiveItemId);
   useEffect(() => {
-    const nextId = effectiveItem?.id || '';
-    if (!nextId) {
-      setDebouncedItemId('');
-      return;
+    if (!currentEffectiveItemId) {
+      return undefined;
     }
-    const timer = window.setTimeout(() => setDebouncedItemId(nextId), 150);
+    const timer = window.setTimeout(() => setRawDebouncedItemId(currentEffectiveItemId), 150);
     return () => window.clearTimeout(timer);
-  }, [effectiveItem?.id]);
+  }, [currentEffectiveItemId]);
+  const debouncedItemId = currentEffectiveItemId ? rawDebouncedItemId : '';
 
   // Relations data
   const { relatedItems } = useRelations(targetScope, debouncedItemId, {
@@ -788,17 +798,21 @@ interface ReaderInspectorProps extends Omit<LibraryInspectorProps, 'item'> {
 export function ReaderInspector({ item, onSelectItem, ...rest }: ReaderInspectorProps) {
   const defaultSelectItem = useCallback(
     (itemId: string) => {
-      const projectId =
-        item && 'projectId' in item && item.projectId ? String(item.projectId) : rest.spaceId;
+      const projectId = item?.projectId || rest.spaceId;
       openInNewTab(buildReaderPaperUrl(itemId, { projectId }));
     },
     [item, rest.spaceId],
   );
 
+  const normalizedItem = useMemo(
+    () => (item ? mapBackendItem(item) : null),
+    [item],
+  );
+
   return (
     <LibraryInspector
       {...rest}
-      item={(item || null) as Item | null}
+      item={normalizedItem}
       onSelectItem={onSelectItem || defaultSelectItem}
       hideRailToggle={rest.hideRailToggle ?? false}
       defaultOpen={rest.defaultOpen}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
@@ -45,16 +45,19 @@ function formatIngestionError(rawError?: string): string {
   return clean || "Extraction failed";
 }
 
+const emptySubscribe = () => () => {};
+
 export default function ProcessModal({
   state,
   onClose,
   onMinimize,
   onRestore,
 }: ProcessModalProps) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const data = state.data;
   const total = data?.total || 1;
@@ -79,6 +82,7 @@ export default function ProcessModal({
       }, 3000);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [displayMode, batchPhase, onClose]);
 
   // Compute active item index: the first item that is not yet in a terminal stage

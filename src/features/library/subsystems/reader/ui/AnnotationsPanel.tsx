@@ -19,6 +19,7 @@ import {
   extractAnnotationFacets,
   computeAnnotationRangeIds,
   filterAndSortAnnotations,
+  getStringField,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 import {
   AnnotationsPanelCard,
@@ -112,7 +113,7 @@ export function AnnotationsPanel({
 }: AnnotationsPanelProps) {
   const effectiveAttachmentId =
     attachmentId ||
-    (paper.primaryFile as { attachmentId?: string } | null | undefined)?.attachmentId ||
+    getStringField(paper.primaryFile, 'attachmentId') ||
     paper.attachments?.find((a) => a.attachmentType === 'primary_pdf')?.id ||
     paper.attachments?.[0]?.id ||
     undefined;
@@ -133,7 +134,7 @@ export function AnnotationsPanel({
   const sortBy = propSortBy !== undefined ? propSortBy : internalSortBy;
   const setSortBy = onSortByChange ?? setInternalSortBy;
 
-  const [authorFilter, setAuthorFilter] = useState<'all' | string>('all');
+  const [authorFilter, setAuthorFilter] = useState<string>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [lastSelectedId, setLastSelectedId] = useState<string | null>(null);
@@ -301,7 +302,7 @@ export function AnnotationsPanel({
     ) {
       return;
     }
-    const target = e.target as HTMLElement | null;
+    const target = e.target instanceof HTMLElement ? e.target : null;
     const tag = target?.tagName?.toLowerCase();
     if (e.key === 'Escape') {
       if (editingId) {
@@ -318,7 +319,7 @@ export function AnnotationsPanel({
       onSelectIds?.(new Set(filteredAnnotations.map((a) => a.id)));
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIds.size > 0) {
       e.preventDefault();
-      onBatchDelete?.(Array.from(selectedIds));
+      void onBatchDelete?.(Array.from(selectedIds));
     }
   };
 
@@ -348,7 +349,7 @@ export function AnnotationsPanel({
         isPanelActiveRef.current = true;
       }}
       onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
           isPanelActiveRef.current = false;
         }
       }}

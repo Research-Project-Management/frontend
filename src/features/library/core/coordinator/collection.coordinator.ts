@@ -132,7 +132,7 @@ export function useCollectionCoordinator({
             targetSpaceId ||
             (cleanParentId ? findCollectionAndScope(cleanParentId).spaceId : effectiveSpaceId);
           await new Promise<void>((resolve, reject) => {
-            collectionService.createCollection(
+            void collectionService.createCollection(
               {
                 name: data.name?.trim() || 'Untitled',
                 description: data.description?.trim() || '',
@@ -187,7 +187,7 @@ export function useCollectionCoordinator({
         const trimmed = renameValue.trim();
         if (trimmed) {
           const { spaceId } = findCollectionAndScope(collectionId);
-          collectionService.updateCollection({
+          void collectionService.updateCollection({
             collectionId,
             name: trimmed,
             spaceId,
@@ -265,7 +265,7 @@ export function useCollectionCoordinator({
         return;
       }
       const { spaceId } = findCollectionAndScope(collectionId);
-      collectionService.updateCollection({
+      void collectionService.updateCollection({
         collectionId,
         parentId: newParentId,
         spaceId,
@@ -284,7 +284,7 @@ export function useCollectionCoordinator({
         await copyLibraryCollection(spaceId, collectionId, {
           parentId: targetParentId,
         });
-        invalidateCollections(queryClient, spaceId);
+        void invalidateCollections(queryClient, spaceId);
         toast.success(`Successfully copied "${target.name}"`, { id: toastId });
       } catch (err: unknown) {
         toast.error('Failed to copy collection', {

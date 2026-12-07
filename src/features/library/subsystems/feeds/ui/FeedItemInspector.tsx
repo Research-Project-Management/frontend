@@ -40,7 +40,7 @@ interface FeedItemInspectorProps {
 
 export function FeedItemInspector({
   entry,
-  feedTitle,
+  feedTitle: _feedTitle,
   collections = [],
   isRead = false,
   isSaving = false,

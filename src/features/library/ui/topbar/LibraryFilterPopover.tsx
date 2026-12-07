@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useMemo, useEffect } from "react";
+import { useState, useRef, useMemo } from "react";
 import { Search, X, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -95,14 +95,18 @@ function FilterFacetSections({
   const [yearOpen, setYearOpen] = useState(true);
   const [fromDraft, setFromDraft] = useState(fromYear ? String(fromYear) : "");
   const [toDraft, setToDraft] = useState(toYear ? String(toYear) : "");
+  const [prevFromYear, setPrevFromYear] = useState(fromYear);
+  const [prevToYear, setPrevToYear] = useState(toYear);
 
-  useEffect(() => {
+  if (prevFromYear !== fromYear) {
+    setPrevFromYear(fromYear);
     setFromDraft(fromYear ? String(fromYear) : "");
-  }, [fromYear]);
+  }
 
-  useEffect(() => {
+  if (prevToYear !== toYear) {
+    setPrevToYear(toYear);
     setToDraft(toYear ? String(toYear) : "");
-  }, [toYear]);
+  }
 
   const commitYearInputs = (rawFrom: string, rawTo: string) => {
     const parsedFrom = rawFrom.trim() ? parseInt(rawFrom.trim(), 10) : null;

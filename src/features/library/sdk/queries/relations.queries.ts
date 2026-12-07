@@ -5,7 +5,6 @@ import { sdkNotify as toast } from '@/features/library/sdk/ports';
 import { RelationsService } from '../clients/items.client';
 import {
   relationKeys,
-  normalizeSpaceId,
   waitForBootstrapCache,
   getReaderBootstrapScope,
 } from '@/features/library/sdk/query-keys';
@@ -71,14 +70,14 @@ export function useRelations(
       );
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: relationKeys.all(spaceId, effectiveItemId),
       });
       const targets =
         variables.targetItemIds ||
         (variables.targetItemId ? [variables.targetItemId] : []);
       for (const tId of targets) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: relationKeys.all(spaceId, tId),
         });
       }
@@ -105,11 +104,11 @@ export function useRelations(
         variables.relationType,
       ),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: relationKeys.all(spaceId, effectiveItemId),
       });
       if (variables.targetItemId) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: relationKeys.all(spaceId, variables.targetItemId),
         });
       }

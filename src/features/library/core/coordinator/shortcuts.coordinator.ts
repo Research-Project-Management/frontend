@@ -195,7 +195,8 @@ const LIBRARY_KEYBINDING_COMMANDS: readonly KeyboardShortcutCommand[] = [
           ids.forEach((id) => onDetachItem(id));
           clearSelection();
         } else if (deleteMutation?.mutateAsync && restoreMutation?.mutateAsync) {
-          const firstItem = ids.length === 1 ? itemsById.get(ids[0]!) : undefined;
+          const firstId = ids[0];
+          const firstItem = ids.length === 1 && firstId ? itemsById.get(firstId) : undefined;
           void executeCommand(
             createTrashCommand({
               itemIds: ids,
@@ -353,7 +354,7 @@ export function useLibraryKeyboardShortcuts({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof HTMLElement ? e.target : null;
       if (
         isInputOrModalFocused(target) ||
         (target &&

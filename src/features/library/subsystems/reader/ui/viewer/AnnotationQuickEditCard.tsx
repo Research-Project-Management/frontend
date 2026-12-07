@@ -26,6 +26,7 @@ import type {
 import {
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,
+  getNumberField,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 
 interface AnnotationQuickEditCardProps {
@@ -69,9 +70,20 @@ export function AnnotationQuickEditCard({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const tagsKey = (tooltip.ann.tags || []).join('\u0000');
+  const syncKey = `${tooltip.id}::${tooltip.comment ?? ''}::${tagsKey}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (prevSyncKey !== syncKey) {
+    setPrevSyncKey(syncKey);
+    setTooltipComment(tooltip.comment || '');
+    setTagsList(tooltip.ann.tags || []);
+    setIsEditingComment(Boolean(tooltip.comment));
+    setIsTagsExpanded(Boolean(tooltip.ann.tags && tooltip.ann.tags.length > 0));
+  }
+
   useEffect(() => {
     const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
       if (cardRef.current?.contains(target)) return;
       if (target.closest('[data-radix-popper-content-wrapper]')) return;
@@ -90,19 +102,10 @@ export function AnnotationQuickEditCard({
     };
   }, [onClose]);
 
-  const tagsKey = (tooltip.ann.tags || []).join('\u0000');
-  useEffect(() => {
-    setTooltipComment(tooltip.comment || '');
-    setTagsList(tooltip.ann.tags || []);
-    setIsEditingComment(Boolean(tooltip.comment));
-    setIsTagsExpanded(Boolean(tooltip.ann.tags && tooltip.ann.tags.length > 0));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync only when annotation id, comment, or serialized tags change
-  }, [tooltip.id, tooltip.comment, tagsKey]);
-
   const latestVersionRef = useRef<number | undefined>(tooltip.ann.version);
   useEffect(() => {
     latestVersionRef.current = tooltip.ann.version;
-  }, [tooltip.id, tooltip.ann.version]);
+  }, [tooltip.ann.version]);
 
   const persistChanges = async (commentVal: string, tagsVal: string[]) => {
     const targetAnn = tooltip.ann;
@@ -121,12 +124,13 @@ export function AnnotationQuickEditCard({
       typeof expectedVersion === 'number' ? expectedVersion + 1 : undefined;
     const runPersistUpdate = async (): Promise<void> => {
       if (onUpdateAnnotation) {
-        const updated = (await onUpdateAnnotation(
+        const updated = await onUpdateAnnotation(
           targetAnn.id,
           expectedVersion,
           { comment: trimmed, tags: tagsVal },
-        )) as Partial<ReaderAnnotation> | undefined;
-        if (typeof updated?.version === 'number') nextVersion = updated.version;
+        );
+        const updatedVer = getNumberField(updated, 'version');
+        if (updatedVer !== undefined) nextVersion = updatedVer;
       }
       if (nextVersion !== undefined) {
         latestVersionRef.current = nextVersion;
@@ -195,14 +199,15 @@ export function AnnotationQuickEditCard({
     if (onUpdateAnnotation) {
       const expectedVersion = latestVersionRef.current ?? targetAnn.version;
       try {
-        const updated = (await onUpdateAnnotation(
+        const updated = await onUpdateAnnotation(
           targetAnn.id,
           expectedVersion,
           { color: colorHex },
-        )) as Partial<ReaderAnnotation> | undefined;
+        );
+        const updatedVer = getNumberField(updated, 'version');
         const nextVersion =
-          typeof updated?.version === 'number'
-            ? updated.version
+          updatedVer !== undefined
+            ? updatedVer
             : typeof expectedVersion === 'number'
               ? expectedVersion + 1
               : undefined;
@@ -239,12 +244,13 @@ export function AnnotationQuickEditCard({
     if (onUpdateAnnotation) {
       const expectedVersion = latestVersionRef.current ?? targetAnn.version;
       const runToggleType = async (): Promise<void> => {
-        const updated = (await onUpdateAnnotation(targetAnn.id, expectedVersion, {
+        const updated = await onUpdateAnnotation(targetAnn.id, expectedVersion, {
           type: nextType,
-        })) as Partial<ReaderAnnotation> | undefined;
+        });
+        const updatedVer = getNumberField(updated, 'version');
         const nextVersion =
-          typeof updated?.version === 'number'
-            ? updated.version
+          updatedVer !== undefined
+            ? updatedVer
             : typeof expectedVersion === 'number'
               ? expectedVersion + 1
               : undefined;
@@ -420,7 +426,7 @@ export function AnnotationQuickEditCard({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
-                handleCardCommentSave();
+                void handleCardCommentSave();
               } else if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -508,7 +514,7 @@ export function AnnotationQuickEditCard({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
-                      handleAddTag();
+                      void handleAddTag();
                     } else if (e.key === 'Escape') {
                       e.preventDefault();
                       e.stopPropagation();
@@ -521,7 +527,7 @@ export function AnnotationQuickEditCard({
                   }}
                   onBlur={() => {
                     if (newTagInput.trim()) {
-                      handleAddTag();
+                      void handleAddTag();
                     } else {
                       setIsAddingTag(false);
                       if (tagsList.length === 0) {

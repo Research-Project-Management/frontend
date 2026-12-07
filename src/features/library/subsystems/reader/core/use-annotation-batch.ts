@@ -63,10 +63,12 @@ export function useAnnotationBatch({
   extractNotes,
 }: UseAnnotationBatchOptions) {
   const qc = useQueryClient();
+  const attKey = effectiveAttachmentId ? `${spaceId || 'user'}:${effectiveAttachmentId}` : null;
   const [selectedAnnotationIds, setSelectedAnnotationIds] = useState<Set<string>>(new Set());
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
   const [undoStack, setUndoStackState] = useState<UndoAction[]>([]);
   const [redoStack, setRedoStackState] = useState<UndoAction[]>([]);
+  const [prevAttKey, setPrevAttKey] = useState<string | null>(attKey);
   const undoStackRef = useRef<UndoAction[]>([]);
   const redoStackRef = useRef<UndoAction[]>([]);
   const historyByAttachmentRef = useRef<
@@ -76,18 +78,26 @@ export function useAnnotationBatch({
   const isProcessingRef = useRef(false);
   const attachmentEpochRef = useRef(0);
 
+  if (prevAttKey !== attKey) {
+    setPrevAttKey(attKey);
+    setIsBatchProcessing(false);
+    setSelectedAnnotationIds(new Set());
+    setUndoStackState([]);
+    setRedoStackState([]);
+  }
+
   const updateUndoStack = useCallback(
     (updater: UndoAction[] | ((prev: UndoAction[]) => UndoAction[])) => {
       const next =
         typeof updater === 'function' ? updater(undoStackRef.current) : updater;
       undoStackRef.current = next;
-      const attKey = currentAttachmentKeyRef.current;
-      if (attKey) {
-        const existing = historyByAttachmentRef.current.get(attKey) ?? {
+      const activeKey = currentAttachmentKeyRef.current;
+      if (activeKey) {
+        const existing = historyByAttachmentRef.current.get(activeKey) ?? {
           undoStack: [],
           redoStack: redoStackRef.current,
         };
-        historyByAttachmentRef.current.set(attKey, {
+        historyByAttachmentRef.current.set(activeKey, {
           ...existing,
           undoStack: next,
         });
@@ -102,13 +112,13 @@ export function useAnnotationBatch({
       const next =
         typeof updater === 'function' ? updater(redoStackRef.current) : updater;
       redoStackRef.current = next;
-      const attKey = currentAttachmentKeyRef.current;
-      if (attKey) {
-        const existing = historyByAttachmentRef.current.get(attKey) ?? {
+      const activeKey = currentAttachmentKeyRef.current;
+      if (activeKey) {
+        const existing = historyByAttachmentRef.current.get(activeKey) ?? {
           undoStack: undoStackRef.current,
           redoStack: [],
         };
-        historyByAttachmentRef.current.set(attKey, {
+        historyByAttachmentRef.current.set(activeKey, {
           ...existing,
           redoStack: next,
         });
@@ -121,18 +131,23 @@ export function useAnnotationBatch({
   useEffect(() => {
     attachmentEpochRef.current += 1;
     isProcessingRef.current = false;
-    setIsBatchProcessing(false);
-    setSelectedAnnotationIds(new Set());
-    const attKey = effectiveAttachmentId ? `${spaceId || 'user'}:${effectiveAttachmentId}` : null;
     currentAttachmentKeyRef.current = attKey;
     const saved = attKey ? historyByAttachmentRef.current.get(attKey) : undefined;
     const restoredUndo = saved?.undoStack ?? [];
     const restoredRedo = saved?.redoStack ?? [];
     undoStackRef.current = restoredUndo;
     redoStackRef.current = restoredRedo;
-    setUndoStackState(restoredUndo);
-    setRedoStackState(restoredRedo);
-  }, [spaceId, effectiveAttachmentId]);
+    if (restoredUndo.length > 0 || restoredRedo.length > 0) {
+      Promise.resolve()
+        .then(() => {
+          if (currentAttachmentKeyRef.current === attKey) {
+            setUndoStackState(restoredUndo);
+            setRedoStackState(restoredRedo);
+          }
+        })
+        .catch(() => undefined);
+    }
+  }, [attKey]);
 
   const handleToggleSelectAnnotation = useCallback((id: string) => {
     setSelectedAnnotationIds((prev) => {
@@ -239,7 +254,7 @@ export function useAnnotationBatch({
   // Keyboard shortcut for Undo (Ctrl+Z) / Redo (Ctrl+Y or Ctrl+Shift+Z)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof HTMLElement ? e.target : null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
 
@@ -449,16 +464,17 @@ export function useAnnotationBatch({
     [effectiveAttachmentId, updateUndoStack, updateRedoStack],
   );
 
+  const paperId = paper?.id;
   const handleBatchAddToNote = useCallback(
     async (targetIds?: string[]) => {
       const ids = targetIds && targetIds.length > 0 ? targetIds : Array.from(selectedAnnotationIds);
-      if (!effectiveAttachmentId || ids.length === 0 || !paper?.id) return;
+      if (!effectiveAttachmentId || ids.length === 0 || !paperId) return;
 
       useLibraryUIStore.getState().setIsInspectorOpen(true);
       useLibraryUIStore.getState().setActiveInspectorTab('notes');
 
       if (extractNotes) {
-        await extractNotes(paper.id, {
+        await extractNotes(paperId, {
           attachmentId: effectiveAttachmentId,
           annotationIds: ids,
           includeComments: true,
@@ -467,7 +483,7 @@ export function useAnnotationBatch({
       } else {
         await executeExtractAnnotationNotes(
           spaceId,
-          paper.id,
+          paperId,
           {
             attachmentId: effectiveAttachmentId,
             annotationIds: ids,
@@ -478,7 +494,7 @@ export function useAnnotationBatch({
         );
       }
     },
-    [effectiveAttachmentId, selectedAnnotationIds, spaceId, paper?.id, extractNotes, qc],
+    [effectiveAttachmentId, selectedAnnotationIds, spaceId, paperId, extractNotes, qc],
   );
 
   return {

@@ -86,7 +86,8 @@ function groupTextItemsIntoBlocks(textItems: PdfTextTokenGeometry[]): ColumnText
     let matchedRow: PdfTextTokenGeometry[] | undefined;
 
     for (const row of rows) {
-      const ref = row[0]!;
+      const ref = row[0];
+      if (!ref) continue;
       const refCy = (ref.y1 + ref.y2) / 2;
       const maxH = Math.max(itemH, ref.y2 - ref.y1);
       if (Math.abs(itemCy - refCy) <= maxH * 0.5) {
@@ -107,11 +108,13 @@ function groupTextItemsIntoBlocks(textItems: PdfTextTokenGeometry[]): ColumnText
 
   for (const row of rows) {
     row.sort((a, b) => a.x1 - b.x1);
-    let currentItems: PdfTextTokenGeometry[] = [row[0]!];
-    let segX1 = row[0]!.x1;
-    let segY1 = row[0]!.y1;
-    let segX2 = row[0]!.x2;
-    let segY2 = row[0]!.y2;
+    const firstRowItem = row[0];
+    if (!firstRowItem) continue;
+    let currentItems: PdfTextTokenGeometry[] = [firstRowItem];
+    let segX1 = firstRowItem.x1;
+    let segY1 = firstRowItem.y1;
+    let segX2 = firstRowItem.x2;
+    let segY2 = firstRowItem.y2;
 
     const flushSegment = () => {
       segments.push({
@@ -125,7 +128,8 @@ function groupTextItemsIntoBlocks(textItems: PdfTextTokenGeometry[]): ColumnText
     };
 
     for (let i = 1; i < row.length; i++) {
-      const item = row[i]!;
+      const item = row[i];
+      if (!item) continue;
       const avgH = Math.max(0.008, segY2 - segY1, item.y2 - item.y1);
       const horizontalGap = item.x1 - segX2;
       if (horizontalGap <= Math.max(0.035, avgH * 2.5)) {
@@ -155,8 +159,10 @@ function groupTextItemsIntoBlocks(textItems: PdfTextTokenGeometry[]): ColumnText
     let bestGroup: VisualSegment[] | undefined;
 
     for (let gIdx = stackedGroups.length - 1; gIdx >= 0; gIdx--) {
-      const group = stackedGroups[gIdx]!;
-      const prev = group[group.length - 1]!;
+      const group = stackedGroups[gIdx];
+      if (!group) continue;
+      const prev = group[group.length - 1];
+      if (!prev) continue;
       const prevH = Math.max(0.008, prev.y2 - prev.y1);
       const prevW = prev.x2 - prev.x1;
       const lineStepGap = seg.y1 - prev.y2;
@@ -187,18 +193,22 @@ function groupTextItemsIntoBlocks(textItems: PdfTextTokenGeometry[]): ColumnText
     const slices: BlockTextSlice[] = [];
 
     for (let sIdx = 0; sIdx < group.length; sIdx++) {
-      const seg = group[sIdx]!;
+      const seg = group[sIdx];
+      if (!seg) continue;
       if (sIdx > 0 && text.length > 0 && !/\s$/.test(text)) {
         text += ' ';
       }
 
       for (let iIdx = 0; iIdx < seg.items.length; iIdx++) {
-        const item = seg.items[iIdx]!;
+        const item = seg.items[iIdx];
+        if (!item) continue;
         if (iIdx > 0) {
-          const prevItem = seg.items[iIdx - 1]!;
-          const gap = item.x1 - prevItem.x2;
-          if (gap > 0.002 && text.length > 0 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
-            text += ' ';
+          const prevItem = seg.items[iIdx - 1];
+          if (prevItem) {
+            const gap = item.x1 - prevItem.x2;
+            if (gap > 0.002 && text.length > 0 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
+              text += ' ';
+            }
           }
         }
         const startChar = text.length;
@@ -234,10 +244,10 @@ function computeSliceRects(
 
     let subStart = Math.max(0, matchStart - slice.startChar);
     let subEnd = Math.min(totalLen, matchEnd - slice.startChar);
-    while (subStart < subEnd && /\s/.test(item.str[subStart]!)) {
+    while (subStart < subEnd && /\s/.test(item.str.charAt(subStart))) {
       subStart += 1;
     }
-    while (subEnd > subStart && /\s/.test(item.str[subEnd - 1]!)) {
+    while (subEnd > subStart && /\s/.test(item.str.charAt(subEnd - 1))) {
       subEnd -= 1;
     }
     if (subEnd <= subStart) continue;
@@ -382,9 +392,10 @@ export function buildSemanticPageOverlays(
       let m: RegExpExecArray | null;
       while ((m = regex.exec(block.text)) !== null) {
         if (
+          m[1] &&
           /^\[\s*\d{1,3}\s*\]$/.test(m[0].trim()) &&
           isMatchAtSegmentLineStart(block, m.index) &&
-          resolveBracketEntries(m[1]!, lookup).length === 1
+          resolveBracketEntries(m[1], lookup).length === 1
         ) {
           startOfLineCount += 1;
           if (startOfLineCount >= 3) break;
@@ -441,8 +452,9 @@ export function buildSemanticPageOverlays(
         const matchStart = m.index;
         const matchEnd = res.endOverride ?? matchStart + m[0].length;
         const rects = computeSliceRects(block, matchStart, matchEnd);
-        if (rects.length === 0) continue;
-        if (kind === 'Reference' && isInBibliographyRegion(rects[0]!)) continue;
+        const firstRect = rects[0];
+        if (!firstRect) continue;
+        if (kind === 'Reference' && isInBibliographyRegion(firstRect)) continue;
         if (
           skipStartOfLineBracketLabels &&
           kind === 'Reference' &&
@@ -469,21 +481,24 @@ export function buildSemanticPageOverlays(
 
   if (lookup.figureList.length > 0) {
     runBlockMatcher(FIGURE_CITATION_RE.source, 'gi', 'Figure', 'internal-link', (_b, m) => {
-      const entry = resolveFigureByNumber(m[1]!, lookup);
+      if (!m[1]) return null;
+      const entry = resolveFigureByNumber(m[1], lookup);
       return entry ? { entries: [entry] } : null;
     });
   }
 
   if (lookup.tableList.length > 0) {
     runBlockMatcher(TABLE_CITATION_RE.source, 'gi', 'Table', 'internal-link', (_b, m) => {
-      const entry = resolveTableByNumber(m[1]!, lookup);
+      if (!m[1]) return null;
+      const entry = resolveTableByNumber(m[1], lookup);
       return entry ? { entries: [entry] } : null;
     });
   }
 
   if (lookup.indexedReferences.length > 0 && !isFullBibliographyPage) {
     runBlockMatcher(BRACKET_CITATION_RE.source, 'g', 'Reference', 'citation', (_b, m) => {
-      const entries = resolveBracketEntries(m[1]!, lookup);
+      if (!m[1]) return null;
+      const entries = resolveBracketEntries(m[1], lookup);
       return entries.length > 0 ? { entries } : null;
     });
 

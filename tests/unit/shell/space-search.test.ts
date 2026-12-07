@@ -22,6 +22,7 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
       'work-items',
       'pages',
       'library',
+      'experiments',
     ]);
 
     const personalTabs = defaultSearchRegistry.getTabsForSpace({
@@ -34,6 +35,7 @@ describe('Space Search GoF Strategy & Big-O Primitives', () => {
       'work-items',
       'pages',
       'library',
+      'experiments',
       'projects',
     ]);
   });

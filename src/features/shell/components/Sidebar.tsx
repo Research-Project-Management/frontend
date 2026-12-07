@@ -12,7 +12,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { ProjectsIcon, LibraryIcon } from '@/shared/components/icons';
 import { cn } from '@/shared/lib/utils';
-import { useAiCompanionStore } from '@/features/ai';
+import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { useSpaceStore } from '../store/space.store';
 import { prefetchAppSection } from '@/features/shell/lib/navigation-prefetch';
 

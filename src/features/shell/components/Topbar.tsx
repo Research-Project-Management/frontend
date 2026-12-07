@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { Search } from 'lucide-react';
-import { useAiCompanionStore } from '@/features/ai';
+import { useAiCompanionStore } from '@/features/ai/engine/shell';
 import { usePathname } from 'next/navigation';
 import AccountDropdown from './AccountDropdown';
 import SpaceSwitcher from './SpaceSwitcher';

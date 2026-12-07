@@ -11,21 +11,38 @@ import AppLoading from './loading';
 import Topbar from '@/features/shell/components/Topbar';
 import Sidebar from '@/features/shell/components/Sidebar';
 import { GlobalOfflineBanner } from '@/features/shell/components/GlobalOfflineBanner';
-import { GlobalCommandPalette } from '@/features/shell/components/GlobalCommandPalette';
-import { ProductTourController } from '@/features/onboarding/tour/ProductTourController';
 import { useWebWorkspaceShell } from '@/features/shell/hooks/use-web-bff';
 import ProjectLayout from '@/features/projects/shell/components/ProjectLayout';
 
-import { useAiCompanionStore } from '@/features/ai';
+import { useAiCompanionStore } from '@/features/ai/engine/shell';
 
 const StickyDock = dynamic(() => import('@/features/shell/components/StickyDock'), {
   ssr: false,
   loading: () => null,
 });
 
+const GlobalCommandPalette = dynamic(
+  () =>
+    import('@/features/shell/components/GlobalCommandPalette').then(
+      (m) => m.GlobalCommandPalette,
+    ),
+  { ssr: false, loading: () => null },
+);
+
+const ProductTourController = dynamic(
+  () =>
+    import('@/features/onboarding/tour/ProductTourController').then(
+      (m) => m.ProductTourController,
+    ),
+  { ssr: false, loading: () => null },
+);
+
 const CompanionDrawer = dynamic(
-  () => import('@/features/ai').then((m) => m.CompanionDrawer),
-  { ssr: false, loading: () => null }
+  () =>
+    import('@/features/ai/ui/companion/CompanionDrawer').then(
+      (m) => m.CompanionDrawer,
+    ),
+  { ssr: false, loading: () => null },
 );
 
 const PROJECT_SHELL_PREFIXES = [

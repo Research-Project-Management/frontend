@@ -50,7 +50,8 @@ export function useProtocolsCoordinator(spaceId: string | null) {
     createProtocol: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
     updateSteps: stepsMutation.mutate,
-    deleteProtocol: deleteMutation.mutate,
+    deleteProtocol: deleteMutation.mutateAsync,
+    isDeleting: deleteMutation.isPending,
   };
 }
 
@@ -96,35 +97,41 @@ export function useCapsulesCoordinator(spaceId: string | null) {
       try {
         const bundle = await bundleMutation.mutateAsync(capsule.id);
         if (target === 'manifest') {
+          const targetFile = `${bundle.filenameSlug}-capsule.json`;
           triggerTextFileDownload(
-            `${bundle.filenameSlug}-capsule.json`,
+            targetFile,
             bundle.manifestJson,
             'application/json;charset=utf-8',
           );
-          sdkNotify.success('Capsule manifest exported', { id: 'exp-cap-dl-json' });
+          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         } else {
+          const targetFile = `${bundle.filenameSlug}-README.md`;
           triggerTextFileDownload(
-            `${bundle.filenameSlug}-README.md`,
+            targetFile,
             bundle.readmeMarkdown,
             'text/markdown;charset=utf-8',
           );
-          sdkNotify.success('Capsule README exported', { id: 'exp-cap-dl-md' });
+          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         }
       } catch (_err) {
         // Fallback to local capsule snapshot if bundle endpoint fails transiently
         const slug = slugifyCapsuleFilename(capsule.name);
         if (target === 'manifest') {
+          const targetFile = `${slug}-capsule.json`;
           triggerTextFileDownload(
-            `${slug}-capsule.json`,
+            targetFile,
             serializeCapsuleManifest(capsule),
             'application/json;charset=utf-8',
           );
+          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         } else {
+          const targetFile = `${slug}-README.md`;
           triggerTextFileDownload(
-            `${slug}-README.md`,
+            targetFile,
             buildCapsuleMarkdown(capsule, runName),
             'text/markdown;charset=utf-8',
           );
+          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         }
       }
     },
@@ -140,6 +147,7 @@ export function useCapsulesCoordinator(spaceId: string | null) {
     isCreating: createMutation.isPending,
     downloadCapsuleFile,
     isDownloadingBundle: bundleMutation.isPending || archiveMutation.isPending,
-    deleteCapsule: deleteMutation.mutate,
+    deleteCapsule: deleteMutation.mutateAsync,
+    isDeleting: deleteMutation.isPending,
   };
 }

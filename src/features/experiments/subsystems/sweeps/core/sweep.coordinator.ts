@@ -36,7 +36,7 @@ export function useSweepsCoordinator(
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
-    deleteSweep: deleteMutation.mutate,
+    deleteSweep: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
   };
 }

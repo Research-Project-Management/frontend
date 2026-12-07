@@ -54,7 +54,7 @@ interface ExperimentsTopbarProps {
   onExportCsv?: () => void;
   hasTrashItems?: boolean;
   isEmptyingTrash?: boolean;
-  onEmptyTrash?: () => void;
+  onEmptyTrash?: () => void | Promise<unknown>;
   toolbarSlot?: React.ReactNode;
 }
 

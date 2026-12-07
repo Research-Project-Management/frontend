@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,8 +38,18 @@ interface CapsuleViewProps {
 
 export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const { visibleCapsules, isLoading, isError, error, downloadCapsuleFile, deleteCapsule } =
-    useCapsulesCoordinator(spaceId);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+  const {
+    visibleCapsules,
+    isLoading,
+    isError,
+    error,
+    downloadCapsuleFile,
+    deleteCapsule,
+    isDeleting,
+  } = useCapsulesCoordinator(spaceId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
@@ -243,7 +254,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                           <>
                             <DropdownMenuSeparator className="my-1" />
                             <DropdownMenuItem
-                              onClick={() => deleteCapsule(cap.id)}
+                              onClick={() => setPendingDelete({ id: cap.id, name: cap.name })}
                               className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
                             >
                               <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
@@ -331,6 +342,25 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
           })}
         </tbody>
       </table>
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete capsule"
+        description="This permanently removes the packaged reproducibility manifest. The source run remains intact."
+        itemName={pendingDelete?.name}
+        confirmLabel="Delete capsule"
+        loadingLabel="Deleting..."
+        isLoading={isDeleting}
+        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await deleteCapsule(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

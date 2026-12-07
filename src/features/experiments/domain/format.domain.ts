@@ -1,3 +1,5 @@
+import { format, isValid, parseISO } from 'date-fns';
+
 export function formatDuration(durationMs: number | null | undefined): string {
   if (durationMs === null || durationMs === undefined || durationMs < 0) return '--';
   const totalSec = Math.floor(durationMs / 1000);
@@ -35,11 +37,16 @@ export function formatBytes(rawBytes: string | number | null | undefined): strin
 
 export function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return '--';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '--';
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const parsed = parseISO(iso);
+  const date = isValid(parsed) ? parsed : new Date(iso);
+  if (!isValid(date)) return '--';
+  return format(date, 'MMM d, yyyy');
+}
+
+export function formatClockTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const parsed = parseISO(iso);
+  const date = isValid(parsed) ? parsed : new Date(iso);
+  if (!isValid(date)) return '';
+  return format(date, 'HH:mm:ss');
 }

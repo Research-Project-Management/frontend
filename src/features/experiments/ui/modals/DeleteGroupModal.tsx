@@ -32,18 +32,26 @@ export function DeleteGroupModal({
 
   const warningParts: string[] = [];
   if (impact && impact.manuscriptSyncCount > 0) {
+    const syncNoun =
+      impact.manuscriptSyncCount === 1
+        ? 'synced manuscript item'
+        : 'synced manuscript items';
     warningParts.push(
-      `${impact.manuscriptSyncCount} synced manuscript item(s) (${impact.affectedPaths.slice(0, 2).join(', ')})`,
+      `${impact.manuscriptSyncCount} ${syncNoun} (${impact.affectedPaths.slice(0, 2).join(', ')})`,
     );
   }
   if (impact && impact.capsuleCount > 0) {
-    warningParts.push(`${impact.capsuleCount} reproducibility capsule(s)`);
+    const capsuleNoun =
+      impact.capsuleCount === 1
+        ? 'reproducibility capsule'
+        : 'reproducibility capsules';
+    warningParts.push(`${impact.capsuleCount} ${capsuleNoun}`);
   }
 
   const description =
     warningParts.length > 0
       ? `Runs inside this group will move to trash. Warning: this affects ${warningParts.join(' and ')}.`
-      : 'Runs recorded inside this group will be moved out of active views into trash.';
+      : 'Runs recorded inside this group will move to trash and can be restored later.';
 
   return (
     <ConfirmDeleteDialog
@@ -53,7 +61,7 @@ export function DeleteGroupModal({
       description={description}
       itemName={payload.name}
       confirmLabel="Delete group"
-      loadingLabel="Processing..."
+      loadingLabel="Deleting..."
       isLoading={isDeleting}
       icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
       onConfirm={async () => {

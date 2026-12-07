@@ -6,6 +6,7 @@ import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSk
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
+import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,9 +33,19 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftCmd, setDraftCmd] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(
+    null,
+  );
 
-  const { visibleProtocols, isLoading, isError, error, updateSteps, deleteProtocol } =
-    useProtocolsCoordinator(spaceId);
+  const {
+    visibleProtocols,
+    isLoading,
+    isError,
+    error,
+    updateSteps,
+    deleteProtocol,
+    isDeleting,
+  } = useProtocolsCoordinator(spaceId);
 
   const handleToggleStep = (protocol: ProtocolItem, stepIdx: number) => {
     if (!canEdit) return;
@@ -200,7 +211,7 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                           className="min-w-[11rem] w-max p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
                         >
                           <DropdownMenuItem
-                            onClick={() => deleteProtocol(p.id)}
+                            onClick={() => setPendingDelete({ id: p.id, title: p.title })}
                             className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
                           >
                             <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
@@ -315,6 +326,25 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
           })}
         </tbody>
       </table>
+
+      <ConfirmDeleteDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete protocol"
+        description="Linked experiment groups and runs will detach from this protocol."
+        itemName={pendingDelete?.title}
+        confirmLabel="Delete protocol"
+        loadingLabel="Deleting..."
+        isLoading={isDeleting}
+        icon={<Trash2 className="size-4 shrink-0" strokeWidth={1.5} />}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          await deleteProtocol(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

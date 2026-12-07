@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowUpRight, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import {
   DropdownMenu,
@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import {
   useExperimentLibraryPapersCoordinator,
@@ -108,13 +109,14 @@ export function GroupInspectorPanel({
 
   return (
     <>
-      <div className="sticky top-0 z-10 h-11 px-2.5 flex items-center justify-between gap-1.5 border-b border-border bg-background shrink-0 select-none">
-        <div className="min-w-0 flex-1">
-          {canEdit ? (
+      <div className="sticky top-0 z-10 h-11 px-1.5 flex items-center gap-0.5 w-full min-w-0 border-b border-border bg-background shrink-0 select-none">
+        <Tooltip>
+          <TooltipTrigger asChild>
             <input
               type="text"
               value={nameDraft}
               aria-label="Experiment group name"
+              readOnly={!canEdit}
               onChange={(e) => setNameDraft(e.target.value)}
               onBlur={commitName}
               onKeyDown={(e) => {
@@ -128,17 +130,18 @@ export function GroupInspectorPanel({
                   e.currentTarget.blur();
                 }
               }}
-              className="w-full h-7 px-1.5 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-13 font-semibold text-foreground tracking-tight outline-none truncate transition-colors"
+              className={cn(
+                'flex-1 min-w-0 h-8 px-1.5 text-13 font-semibold tracking-tight text-foreground rounded-md outline-none truncate border transition-colors',
+                canEdit
+                  ? 'border-transparent cursor-pointer hover:bg-muted hover:border-border focus:cursor-text focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring'
+                  : 'border-transparent cursor-default',
+              )}
             />
-          ) : (
-            <h2
-              title={group.name}
-              className="text-13 font-semibold text-foreground tracking-tight truncate px-1.5"
-            >
-              {group.name}
-            </h2>
-          )}
-        </div>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            {nameDraft}
+          </TooltipContent>
+        </Tooltip>
 
         <div className="flex items-center gap-0.5 shrink-0">
           {canEdit && (
@@ -147,9 +150,9 @@ export function GroupInspectorPanel({
                 <button
                   type="button"
                   aria-label="Group actions"
-                  className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+                  className="relative size-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors before:absolute before:-inset-1.5 md:before:hidden"
                 >
-                  <MoreHorizontal className="size-4 shrink-0" strokeWidth={1.5} />
+                  <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -195,14 +198,21 @@ export function GroupInspectorPanel({
           )}
 
           {isTablet && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close inspector"
-              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-foreground cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-            >
-              <X className="size-4 shrink-0" strokeWidth={1.5} />
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close inspector"
+                  className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                >
+                  <X className="size-4 shrink-0" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={6}>
+                Close inspector
+              </TooltipContent>
+            </Tooltip>
           )}
         </div>
       </div>

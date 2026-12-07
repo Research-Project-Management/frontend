@@ -30,6 +30,9 @@ export interface OnboardingPreferences {
   completed: boolean;
   completedAt?: string;
   skipped?: boolean;
+  tourPending?: boolean;
+  tourCompleted?: boolean;
+  tourCompletedAt?: string;
   role?: AcademicRoleId;
   customRole?: string;
   researchFields?: ArxivCsFieldCode[];
@@ -44,4 +47,5 @@ export interface SaveOnboardingPayload {
   researchFields: ArxivCsFieldCode[];
   citationStyle: CitationStyleId;
   startingSubsystem: StartingSubsystemId | 'home';
+  triggerTour?: boolean;
 }

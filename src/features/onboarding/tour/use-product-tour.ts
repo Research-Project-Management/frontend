@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { driver, type DriveStep } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import { completeProductTourSetup } from '../services/onboarding.service';
 
 const TOUR_COMPLETED_KEY = 'flux_product_tour_completed';
 const TOUR_PENDING_KEY = 'flux_product_tour_pending';
@@ -24,6 +25,16 @@ export function markProductTourPending(userId?: string) {
   }
 }
 
+export function isProductTourCompletedLocal(userId?: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(getCompletedKey(userId)) === '1';
+  } catch (_err) {
+    // Ignore storage errors in private mode
+    return false;
+  }
+}
+
 export function isProductTourPending(userId?: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -32,6 +43,7 @@ export function isProductTourPending(userId?: string): boolean {
       localStorage.getItem(getCompletedKey(userId)) !== '1'
     );
   } catch (_err) {
+    // Ignore storage errors in private mode
     return false;
   }
 }
@@ -133,10 +145,14 @@ function getVisibleSteps(): DriveStep[] {
   return resolved;
 }
 
-export function useProductTour(userId?: string) {
-  const startTour = useCallback(() => {
+export function useProductTour(
+  userId?: string,
+  options?: { onCompleted?: () => void },
+) {
+  const onCompleted = options?.onCompleted;
+  const startTour = useCallback((): boolean => {
     const steps = getVisibleSteps();
-    if (steps.length === 0) return;
+    if (steps.length === 0) return false;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -157,11 +173,23 @@ export function useProductTour(userId?: string) {
       steps,
       onDestroyed: () => {
         markProductTourCompleted(userId);
+        if (userId) {
+          void completeProductTourSetup()
+            .then(() => {
+              onCompleted?.();
+            })
+            .catch(() => {
+              onCompleted?.();
+            });
+        } else {
+          onCompleted?.();
+        }
       },
     });
 
     instance.drive();
-  }, [userId]);
+    return true;
+  }, [userId, onCompleted]);
 
   return { startTour };
 }

@@ -26,18 +26,18 @@
 }
 
 /* --------------------------------------------------------------------------
-   MANUSCRIPT LATEX EDITOR VIEW SPECIFIC STYLES
-   Scoped strictly to .manuscript-editor-view to prevent style leakage
+   PAGE LATEX EDITOR VIEW SPECIFIC STYLES
+   Scoped strictly to .page-editor-view to prevent style leakage
    into Stickies, AI Companion, inline diffs, or modal code editors.
    -------------------------------------------------------------------------- */
-.manuscript-editor-view .cm-editor {
+.page-editor-view .cm-editor {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   height: 100% !important;
   padding-top: 0 !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller {
+.page-editor-view .cm-editor .cm-scroller {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   height: 100% !important;
@@ -46,51 +46,51 @@
   scrollbar-gutter: auto !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-button {
+.page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-button {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller::-webkit-scrollbar {
+.page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-track {
+.page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-track {
   background: transparent !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-thumb {
+.page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-thumb {
   background-color: transparent !important;
   border-radius: 9999px !important;
   transition: background-color 0.2s ease;
 }
 
-.manuscript-editor-view .cm-editor:hover .cm-scroller::-webkit-scrollbar-thumb,
-.manuscript-editor-view .cm-editor .cm-scroller:hover::-webkit-scrollbar-thumb {
+.page-editor-view .cm-editor:hover .cm-scroller::-webkit-scrollbar-thumb,
+.page-editor-view .cm-editor .cm-scroller:hover::-webkit-scrollbar-thumb {
   background-color: var(--border) !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover {
+.page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover {
   background-color: var(--muted-foreground) !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-corner {
+.page-editor-view .cm-editor .cm-scroller::-webkit-scrollbar-corner {
   background: transparent !important;
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  .manuscript-editor-view .cm-editor .cm-scroller {
+  .page-editor-view .cm-editor .cm-scroller {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
-  .manuscript-editor-view .cm-editor:hover .cm-scroller {
+  .page-editor-view .cm-editor:hover .cm-scroller {
     scrollbar-color: var(--border) transparent;
   }
 }
 
-.manuscript-editor-view .cm-editor .cm-content {
+.page-editor-view .cm-editor .cm-content {
   flex-grow: 1 !important;
   min-width: 0 !important;
   box-sizing: border-box !important;
@@ -98,31 +98,31 @@
   padding-bottom: 32px !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-content.cm-lineWrapping {
+.page-editor-view .cm-editor .cm-content.cm-lineWrapping {
   flex-shrink: 1 !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-gutters {
+.page-editor-view .cm-editor .cm-gutters {
   padding-top: 0 !important;
   align-self: stretch !important;
   height: auto !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-line {
+.page-editor-view .cm-editor .cm-line {
   box-sizing: border-box !important;
   padding: 0 8px !important;
 }
 
-.manuscript-editor-view .cm-editor .cm-activeLine {
+.page-editor-view .cm-editor .cm-activeLine {
   box-sizing: border-box !important;
   padding: 0 8px !important;
 }
 
-:where(.manuscript-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLine {
+:where(.page-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLine {
   background-color: var(--editor-active-line);
 }
 
-:where(.manuscript-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLineGutter {
+:where(.page-editor-view .cm-editor:not(.cm-dark):not(.cm-visual-mode-root)) .cm-activeLineGutter {
   background-color: var(--editor-active-line-gutter);
   color: var(--foreground);
   font-weight: 600;

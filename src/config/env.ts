@@ -3,7 +3,7 @@ import { logger } from '@/shared/lib/logger';
 
 /**
  * Global Environment Schema & Validator
- * Enforces resilient configuration with fail-safe fallbacks for CI/CD and Vercel.
+ * Enforces resilient configuration with fail-safe fallbacks for CI/CD deployments.
  */
 const envSchema = z.object({
   // Client Environment (Accessible in browser & server, prefixed with NEXT_PUBLIC_)
@@ -186,13 +186,10 @@ export const LIBRARY_SERVICE_ENV = {
 };
 
 /**
- * Pages / Manuscript microservice base URL.
+ * Pages microservice base URL.
  */
 export const PAGES_SERVICE_BASE_URL =
-  process.env.NEXT_PUBLIC_PAGES_SERVICE_URL ||
-  process.env.NEXT_PUBLIC_MANUSCRIPTS_SERVICE_URL ||
-  process.env.NEXT_PUBLIC_MANUSCRIPT_SERVICE_URL ||
-  '/api/v1/pages';
+  process.env.NEXT_PUBLIC_PAGES_SERVICE_URL || '/api/v1/pages';
 
 /**
  * External LaTeX documentation URLs.

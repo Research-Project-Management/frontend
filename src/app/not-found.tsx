@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { BaseSlabs } from '@/shared/components/ui/PlaneEmptyState';
+import { BaseSlabs } from '@/shared/components/ui/WorkspaceEmptyState';
 import { ILLUSTRATION_TOKENS } from '@/shared/components/illustrations';
 
 interface IsoBoxSpec {

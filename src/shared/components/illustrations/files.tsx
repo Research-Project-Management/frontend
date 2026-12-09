@@ -2,7 +2,7 @@ import React from 'react';
 import { ILLUSTRATION_TOKENS as T, type IllustrationProps } from './tokens';
 
 /**
- * Style 3: Floating Folder, Sticky Pinboard & Tags (Files, Storage, Stickies, Labels, Search).
+ * Style 3: Floating Folder, Sticky Pinboard & Tags (Files, Stickies, Labels, Search).
  */
 export function FilesIllustration({ className }: IllustrationProps) {
   return (

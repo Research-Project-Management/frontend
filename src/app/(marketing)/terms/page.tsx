@@ -35,7 +35,7 @@ export default function TermsOfServicePage() {
             2. Your Research Content
           </h2>
           <p className="text-14 leading-relaxed text-muted-foreground">
-            You retain full ownership of all manuscripts, LaTeX source files, datasets, references, and project records you upload to Flux. You grant Flux only the limited technical license needed to host, compile, and display your content to authorized collaborators.
+            You retain full ownership of all pages, LaTeX source files, datasets, references, and project records you upload to Flux. You grant Flux only the limited technical license needed to host, compile, and display your content to authorized collaborators.
           </p>
         </section>
 

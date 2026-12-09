@@ -47,7 +47,7 @@ class StructuredLogger {
   private isProduction = process.env.NODE_ENV === 'production';
 
   /**
-   * Replace the primary active log sink (useful for unit tests, Sentry, Datadog).
+   * Replace the primary active log sink (e.g., for unit tests or external log transports).
    */
   public setSink(sink: LogSink): void {
     this.sink = sink;

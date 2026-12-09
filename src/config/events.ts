@@ -9,6 +9,7 @@ export const APP_EVENTS = {
   START_PRODUCT_TOUR: 'flux:start-product-tour',
   TOGGLE_PROJECT_SIDEBAR: 'toggle-project-sidebar',
   TOGGLE_PAGES_SIDEBAR: 'toggle-pages-sidebar',
+  TOGGLE_EXPERIMENTS_SIDEBAR: 'toggle-experiments-sidebar',
   FAVORITES_CHANGED: 'flux:favorites-changed',
   FILETREE_UPDATED: 'flux:filetree-updated',
   USER_COVER_CHANGED: 'flux_user_cover_changed',

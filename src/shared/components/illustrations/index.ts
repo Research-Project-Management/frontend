@@ -22,7 +22,7 @@ import {
   LabelsIllustration,
   SearchIllustration,
   StickiesIllustration,
-} from './storage';
+} from './files';
 import {
   AiIllustration,
   ChatIllustration,
@@ -32,7 +32,7 @@ import {
 export * from './tokens';
 export * from './projects';
 export * from './academic';
-export * from './storage';
+export * from './files';
 export * from './realtime';
 
 export type EmptyStateVariant =
@@ -53,7 +53,6 @@ export type EmptyStateVariant =
   | 'stickies'
   | 'archive'
   | 'library'
-  | 'storage'
   | 'ai'
   | 'experiments'
   | 'labels';
@@ -118,7 +117,7 @@ export const EMPTY_STATE_REGISTRY: Record<EmptyStateVariant, EmptyStatePreset> =
   projects: {
     illustration: ProjectsIllustration,
     title: 'No projects yet',
-    description: 'Create your first research project to organize manuscripts, work items, and collaborators.',
+    description: 'Create your first research project to organize pages, work items, and collaborators.',
   },
   drafts: {
     illustration: DraftsIllustration,
@@ -149,11 +148,6 @@ export const EMPTY_STATE_REGISTRY: Record<EmptyStateVariant, EmptyStatePreset> =
     illustration: LibraryIllustration,
     title: 'Your library is empty',
     description: 'Import PDFs, BibTeX files, or DOIs to build your research reference collection.',
-  },
-  storage: {
-    illustration: FilesIllustration,
-    title: 'No files in storage',
-    description: 'Upload datasets, figures, or documents to share across your workspace.',
   },
   ai: {
     illustration: AiIllustration,

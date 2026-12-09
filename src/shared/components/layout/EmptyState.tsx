@@ -8,7 +8,7 @@ import type { LucideProps } from 'lucide-react';
  * Standardised empty-state block. Replaces the ad-hoc inline empty divs
  * scattered across feature pages (LabelsPage, PagesView, DraftsPage, etc.).
  *
- * Design: centre-aligned, dashed border card. Matches the Plane.so / Linear
+ * Design: centre-aligned, dashed border card matching the
  * pattern of:
  *   icon  (muted, 32px)
  *   title (text-foreground, font-medium)

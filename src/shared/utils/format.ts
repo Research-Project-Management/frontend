@@ -3,19 +3,15 @@
  * Pure formatting utilities - no side effects, fully tree-shakeable.
  */
 
+import { STORAGE_KEYS, safeGetStorage } from '@/config/storage-keys';
+
 // ─── Date ─────────────────────────────────────────────────────────────────────
 
 export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
-export const TIMEZONE_STORAGE_KEY = 'flux-timezone';
+export const TIMEZONE_STORAGE_KEY = STORAGE_KEYS.TIMEZONE;
 
 export function getPreferredTimezone(): string {
-  if (typeof window === 'undefined') return DEFAULT_TIMEZONE;
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(TIMEZONE_STORAGE_KEY);
-  } catch (_err) {
-    // localStorage may be unavailable
-  }
+  const stored = safeGetStorage(TIMEZONE_STORAGE_KEY);
   if (stored && stored.trim().length > 0 && stored !== 'auto') {
     return stored;
   }

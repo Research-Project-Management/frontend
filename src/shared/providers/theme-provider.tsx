@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { STORAGE_KEYS, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
 
 export type Theme = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
@@ -44,12 +45,12 @@ interface ThemeContextValue {
   setReduceMotion: (reduceMotion: boolean) => void;
 }
 
-const STORAGE_KEY = 'flux-theme';
-const BRAND_HUE_KEY = 'flux-brand-hue';
-const UI_SCALE_KEY = 'flux-ui-scale';
-const WEEK_START_KEY = 'flux-week-start';
-const TIMEZONE_KEY = 'flux-timezone';
-const REDUCE_MOTION_KEY = 'flux-reduce-motion';
+const STORAGE_KEY = STORAGE_KEYS.THEME;
+const BRAND_HUE_KEY = STORAGE_KEYS.BRAND_HUE;
+const UI_SCALE_KEY = STORAGE_KEYS.UI_SCALE;
+const WEEK_START_KEY = STORAGE_KEYS.WEEK_START;
+const TIMEZONE_KEY = STORAGE_KEYS.TIMEZONE;
+const REDUCE_MOTION_KEY = STORAGE_KEYS.REDUCE_MOTION;
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -93,68 +94,42 @@ export function ThemeProvider({
   defaultTimezone?: string;
 }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return defaultTheme;
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      if (stored && ['system', 'light', 'dark'].includes(stored)) {
-        return stored;
-      }
-    } catch {
-      // localStorage may be unavailable
+    const stored = safeGetStorage(STORAGE_KEY) as Theme | null;
+    if (stored && ['system', 'light', 'dark'].includes(stored)) {
+      return stored;
     }
     return defaultTheme;
   });
 
   const [brandHue, setBrandHueState] = useState<number>(() => {
-    if (typeof window === 'undefined') return defaultBrandHue;
-    try {
-      const stored = localStorage.getItem(BRAND_HUE_KEY);
-      if (stored) {
-        const parsed = Number(stored);
-        if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 360) {
-          return parsed;
-        }
+    const stored = safeGetStorage(BRAND_HUE_KEY);
+    if (stored) {
+      const parsed = Number(stored);
+      if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 360) {
+        return parsed;
       }
-    } catch {
-      // localStorage may be unavailable
     }
     return defaultBrandHue;
   });
 
   const [uiScale, setUiScaleState] = useState<UiScale>(() => {
-    if (typeof window === 'undefined') return defaultUiScale;
-    try {
-      const stored = localStorage.getItem(UI_SCALE_KEY);
-      if (isUiScale(stored)) {
-        return stored;
-      }
-    } catch {
-      // localStorage may be unavailable
+    const stored = safeGetStorage(UI_SCALE_KEY);
+    if (isUiScale(stored)) {
+      return stored;
     }
     return defaultUiScale;
   });
 
   const [weekStart, setWeekStartState] = useState<WeekStart>(() => {
-    if (typeof window === 'undefined') return defaultWeekStart;
-    try {
-      const stored = parseWeekStart(localStorage.getItem(WEEK_START_KEY));
-      if (stored !== null) {
-        return stored;
-      }
-    } catch {
-      // localStorage may be unavailable
+    const stored = parseWeekStart(safeGetStorage(WEEK_START_KEY));
+    if (stored !== null) {
+      return stored;
     }
     return defaultWeekStart;
   });
 
   const [timezone, setTimezoneState] = useState<string>(() => {
-    if (typeof window === 'undefined') return defaultTimezone;
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(TIMEZONE_KEY);
-    } catch (_err) {
-      // localStorage may be unavailable
-    }
+    const stored = safeGetStorage(TIMEZONE_KEY);
     if (stored && stored.trim().length > 0 && stored !== 'auto') {
       return stored;
     }
@@ -162,13 +137,7 @@ export function ThemeProvider({
   });
 
   const [reduceMotion, setReduceMotionState] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return localStorage.getItem(REDUCE_MOTION_KEY) === 'true';
-    } catch {
-      // localStorage may be unavailable
-    }
-    return false;
+    return safeGetStorage(REDUCE_MOTION_KEY) === 'true';
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
@@ -245,11 +214,7 @@ export function ThemeProvider({
 
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState((prev) => (prev === newTheme ? prev : newTheme));
-    try {
-      localStorage.setItem(STORAGE_KEY, newTheme);
-    } catch {
-      // Storage access error handling
-    }
+    safeSetStorage(STORAGE_KEY, newTheme);
   }, []);
 
   const setBrandHue = useCallback((hue: number) => {
@@ -258,11 +223,7 @@ export function ThemeProvider({
     if (typeof window !== 'undefined') {
       document.documentElement.style.setProperty('--brand-hue', `${validHue}`);
     }
-    try {
-      localStorage.setItem(BRAND_HUE_KEY, `${validHue}`);
-    } catch (_err) {
-      // Storage access error handling
-    }
+    safeSetStorage(BRAND_HUE_KEY, `${validHue}`);
   }, []);
 
   const setBrandPreset = useCallback((preset: BrandPresetKey) => {
@@ -274,29 +235,17 @@ export function ThemeProvider({
 
   const setUiScale = useCallback((nextScale: UiScale) => {
     setUiScaleState((prev) => (prev === nextScale ? prev : nextScale));
-    try {
-      localStorage.setItem(UI_SCALE_KEY, nextScale);
-    } catch (_err) {
-      // Storage access error handling
-    }
+    safeSetStorage(UI_SCALE_KEY, nextScale);
   }, []);
 
   const setWeekStart = useCallback((nextWeekStart: WeekStart) => {
     setWeekStartState((prev) => (prev === nextWeekStart ? prev : nextWeekStart));
-    try {
-      localStorage.setItem(WEEK_START_KEY, `${nextWeekStart}`);
-    } catch (_err) {
-      // Storage access error handling
-    }
+    safeSetStorage(WEEK_START_KEY, `${nextWeekStart}`);
   }, []);
 
   const setTimezone = useCallback((nextTimezone: string) => {
     setTimezoneState((prev) => (prev === nextTimezone ? prev : nextTimezone));
-    try {
-      localStorage.setItem(TIMEZONE_KEY, nextTimezone);
-    } catch (_err) {
-      // Storage access error handling
-    }
+    safeSetStorage(TIMEZONE_KEY, nextTimezone);
   }, []);
 
   useEffect(() => {
@@ -310,11 +259,7 @@ export function ThemeProvider({
 
   const setReduceMotion = useCallback((nextReduceMotion: boolean) => {
     setReduceMotionState((prev) => (prev === nextReduceMotion ? prev : nextReduceMotion));
-    try {
-      localStorage.setItem(REDUCE_MOTION_KEY, String(nextReduceMotion));
-    } catch (_err) {
-      // Storage access error handling
-    }
+    safeSetStorage(REDUCE_MOTION_KEY, String(nextReduceMotion));
   }, []);
 
   const brandPreset = resolvePresetFromHue(brandHue);

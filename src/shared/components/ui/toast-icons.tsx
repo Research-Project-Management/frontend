@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Toast Icon System - Synchronized with Plane.so (@plane/propel) Design System
+ * Toast Icon System - Flux Design System
  * Features:
  * - Uniform 16x16px (size-4) circular badges with high-contrast white vector glyphs
  * - Mathematically centered SVG coordinate system (12x12 grid)
@@ -49,7 +49,7 @@ function ToastBadge({ bgClass, className, size = 16, children, ...props }: Toast
 }
 
 /**
- * Plane.so Success Icon (Circular green badge with crisp white checkmark)
+ * Success Icon (Circular green badge with crisp white checkmark)
  */
 export function ToastSuccessIcon(props: ToastIconProps) {
   return (
@@ -60,7 +60,7 @@ export function ToastSuccessIcon(props: ToastIconProps) {
 }
 
 /**
- * Plane.so Error / Danger Icon (Circular red badge with crisp white cross)
+ * Error / Danger Icon (Circular red badge with crisp white cross)
  */
 export function ToastErrorIcon(props: ToastIconProps) {
   return (
@@ -71,7 +71,7 @@ export function ToastErrorIcon(props: ToastIconProps) {
 }
 
 /**
- * Plane.so Warning Icon (Circular amber badge with crisp white exclamation)
+ * Warning Icon (Circular amber badge with crisp white exclamation)
  */
 export function ToastWarningIcon(props: ToastIconProps) {
   return (
@@ -83,7 +83,7 @@ export function ToastWarningIcon(props: ToastIconProps) {
 }
 
 /**
- * Plane.so Info Icon (Circular blue badge with crisp white info glyph)
+ * Info Icon (Circular blue badge with crisp white info glyph)
  */
 export function ToastInfoIcon(props: ToastIconProps) {
   return (
@@ -95,7 +95,7 @@ export function ToastInfoIcon(props: ToastIconProps) {
 }
 
 /**
- * Plane.so Circular Loading Spinner (Neutral circular bar spinner)
+ * Circular Loading Spinner (Neutral circular bar spinner)
  */
 export function ToastLoadingIcon({ className, size = 16, ...props }: ToastSvgProps) {
   return (
@@ -116,7 +116,7 @@ export function ToastLoadingIcon({ className, size = 16, ...props }: ToastSvgPro
 }
 
 /**
- * Plane.so Close Icon (Subtle neutral X icon with precise hover transition)
+ * Close Icon (Subtle neutral X icon with precise hover transition)
  */
 export function ToastCloseIcon({ className, size = 14, ...props }: ToastSvgProps) {
   return (
@@ -136,7 +136,7 @@ export function ToastCloseIcon({ className, size = 14, ...props }: ToastSvgProps
 }
 
 /**
- * Reusable Registry of Toast Icons matching Plane.so specs
+ * Reusable Registry of Toast Icons
  */
 export const TOAST_ICONS = {
   success: <ToastSuccessIcon />,

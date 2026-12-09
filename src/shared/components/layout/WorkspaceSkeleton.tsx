@@ -5,7 +5,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 /**
  * Unified Workspace Loading & Transition System (Single Source of Truth).
  *
- * Enforces DESIGN.md ("The Linear Lab Protocol"):
+ * Enforces DESIGN.md ("The Academic Precision Protocol"):
  * 1. Zero Layout Shift (CLS = 0): Strict 44px (`h-11`) header, 36px (`h-9`) filter strip,
  *    and 32px (`h-8`) row cadence across all workspace surfaces.
  * 2. Anti-Flicker Delayed Entrance: Skeletons wait 75ms (`delay-75 fill-mode-backwards`)
@@ -309,7 +309,7 @@ export function WorkspaceShellSkeleton() {
         </div>
       </div>
 
-      {/* Main body content skeleton: 32px (h-8) Linear Lab row cadence */}
+      {/* Main body content skeleton: 32px (h-8) academic row cadence */}
       <WorkspaceRowListSkeleton rows={10} variant="work-items" />
     </div>
   );

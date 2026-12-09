@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
             1. Information We Collect
           </h2>
           <p className="text-14 leading-relaxed text-muted-foreground">
-            When you create an account or sign in with Google or GitHub, we collect your name, email address, and profile avatar. When you use Flux, we store the projects, work items, manuscripts, references, and files you explicitly create or upload.
+            When you create an account or sign in with Google or GitHub, we collect your name, email address, and profile avatar. When you use Flux, we store the projects, work items, pages, references, and files you explicitly create or upload.
           </p>
         </section>
 

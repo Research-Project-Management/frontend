@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { logger } from '@/shared/lib/logger';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 
 export default function ProjectPagesRouteError({
   error,
@@ -16,7 +16,7 @@ export default function ProjectPagesRouteError({
   }, [error]);
 
   return (
-    <PlaneErrorState
+    <WorkspaceErrorState
       title="Project pages are currently unavailable"
       description="An issue occurred while loading documents for this project. Other project data and modules remain safe."
       error={error}

@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { logger } from '@/shared/lib/logger';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 
 export default function ExperimentsRouteError({
   error,
@@ -16,7 +16,7 @@ export default function ExperimentsRouteError({
   }, [error]);
 
   return (
-    <PlaneErrorState
+    <WorkspaceErrorState
       title="Experiments workspace is currently unavailable"
       description="An issue occurred while loading your experiment runs and research artifacts."
       error={error}

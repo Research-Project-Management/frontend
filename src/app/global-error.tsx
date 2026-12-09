@@ -2,7 +2,7 @@
 
 import React from 'react';
 import '@/shared/styles/globals.css';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 
 export default function GlobalError({
   error,
@@ -17,7 +17,7 @@ export default function GlobalError({
         className="font-sans antialiased bg-background text-foreground min-h-dvh flex flex-col"
         suppressHydrationWarning
       >
-        <PlaneErrorState
+        <WorkspaceErrorState
           isFullPage
           title="An unexpected error occurred"
           description="The application encountered an unexpected rendering error. Your saved data remains safe."

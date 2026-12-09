@@ -4,9 +4,10 @@ import React, { useMemo, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Check, ChevronDown, Hash, Plus } from 'lucide-react';
+import { getChatLastChannelKey, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,7 +80,7 @@ export default function ProjectMessagesPage() {
       if (matchedChannel) return matchedChannel;
     }
     if (typeof window !== 'undefined' && projectId) {
-      const savedId = window.localStorage.getItem(`flux:chat:last-channel:${projectId}`);
+      const savedId = safeGetStorage(getChatLastChannelKey(projectId));
       if (savedId) {
         const savedChannel = projectChannels.find((c) => c.id === savedId);
         if (savedChannel) return savedChannel;
@@ -92,7 +93,7 @@ export default function ProjectMessagesPage() {
   // Persist last opened channel per project & sync store
   useEffect(() => {
     if (currentConversation && currentConversation.type?.toLowerCase() !== 'direct' && projectId) {
-      window.localStorage.setItem(`flux:chat:last-channel:${projectId}`, currentConversation.id);
+      safeSetStorage(getChatLastChannelKey(projectId), currentConversation.id);
       if (activeConversationId !== currentConversation.id) {
         setActiveConversation(currentConversation);
       }
@@ -189,7 +190,7 @@ export default function ProjectMessagesPage() {
             }
           />
         ) : (
-          <PlaneEmptyState
+          <WorkspaceEmptyState
             variant="document"
             title="No discussions yet"
             description="Start conversations and share ideas with team members working on this project."

@@ -4,7 +4,7 @@ import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { logger } from '@/shared/lib/logger';
 import { cn } from '@/shared/lib/utils';
-import { PlaneErrorState } from './PlaneErrorState';
+import { WorkspaceErrorState } from './WorkspaceErrorState';
 
 export interface ErrorBoundaryFallbackProps {
   error: Error;
@@ -128,7 +128,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
     // ── Variant: Section (For sub-views, tabs, modular panels) ──
     if (variant === 'section') {
       return (
-        <PlaneErrorState
+        <WorkspaceErrorState
           title={featureName ? `Issue in ${featureName}` : 'Unable to render this module'}
           description={
             description ||
@@ -142,7 +142,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
 
     // ── Variant: Full (For main page content) ──
     return (
-      <PlaneErrorState
+      <WorkspaceErrorState
         title={featureName ? `Unable to load ${featureName}` : 'An unexpected error occurred'}
         description={
           description ||

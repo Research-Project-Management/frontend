@@ -17,11 +17,12 @@ const ILLUSTRATION_COLOR_TOKEN_MAP = {
   },
 };
 
-import type { TIllustrationAssetProps } from './PlaneEmptyState';
+import type { TIllustrationAssetProps } from './WorkspaceEmptyState';
+import { BaseSlabs } from './WorkspaceEmptyState';
 
 /**
  * ErrorVerticalStackIllustration
- * 3D isometric multi-layered illustration adhering strictly to Plane.so / Flux standards.
+ * Minimal 3D isometric multi-layered illustration adhering strictly to Flux standards.
  * Features 3 stacked isometric spatial base slabs, an upright 3D warning prism/monolith
  * with optical exclamation mark, and floating caution beacon badges.
  */
@@ -227,7 +228,7 @@ export function ErrorVerticalStackIllustration({ className }: TIllustrationAsset
   );
 }
 
-export interface PlaneErrorStateProps {
+export interface WorkspaceErrorStateProps {
   title?: string;
   description?: string;
   error?: Error | { message?: string; digest?: string; [key: string]: unknown } | string | null;
@@ -243,13 +244,13 @@ export interface PlaneErrorStateProps {
 }
 
 /**
- * PlaneErrorState
+ * WorkspaceErrorState
  * Flat Precision SaaS Error Screen:
  * - 3D Isometric spatial illustration
  * - Clean seamless default canvas (zero harsh red alert boxes)
  * - Restrained typography and direct technical error diagnostics without action buttons
  */
-export function PlaneErrorState({
+export function WorkspaceErrorState({
   title = 'An unexpected error occurred',
   description = 'This view encountered an issue while loading data. Navigation and other workspaces remain safe.',
   error,
@@ -257,7 +258,7 @@ export function PlaneErrorState({
   className,
   isFullPage = false,
   isCompact = false,
-}: PlaneErrorStateProps) {
+}: WorkspaceErrorStateProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   // Extract human-readable or technical error details robustly across Error, Axios, or API response objects
@@ -286,10 +287,13 @@ export function PlaneErrorState({
       if (typeof errObj.statusText === 'string') {
         return errObj.statusText;
       }
+      let serialized = '';
       try {
-        const json = JSON.stringify(error);
-        if (json && json !== '{}') return json;
-      } catch {}
+        serialized = JSON.stringify(error) ?? '';
+      } catch (_err) {
+        /* Ignore circular JSON serialization failure and fall back to String(error). */
+      }
+      if (serialized && serialized !== '{}') return serialized;
     }
     return String(error);
   })();
@@ -312,7 +316,7 @@ export function PlaneErrorState({
       {/* 3D Isometric Multi-Layer Error Illustration */}
       <div
         className={cn(
-          'plane-error-illustration flex items-center justify-center',
+          'workspace-error-illustration flex items-center justify-center',
           isCompact ? 'mb-3' : 'mb-6',
         )}
       >
@@ -389,4 +393,4 @@ export function PlaneErrorState({
   );
 }
 
-export default PlaneErrorState;
+export default WorkspaceErrorState;

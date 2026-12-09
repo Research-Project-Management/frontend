@@ -20,7 +20,7 @@ vi.mock('@/features/library/subsystems/reader/domain/epub-html', () => ({
   highlightReaderHtml: (html: string) => html,
 }));
 
-describe('Epub and Web Snapshot Parity (Zotero 7 Reader Standard)', () => {
+describe('Epub and Web Snapshot Reader Engine', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -64,7 +64,7 @@ describe('Epub and Web Snapshot Parity (Zotero 7 Reader Standard)', () => {
             filename: 'paper.pdf',
             mimeType: 'application/pdf',
             attachmentType: 'snapshot',
-            url: '/api/v1/storage/paper.pdf',
+            url: '/api/v1/files/paper.pdf',
           },
         ],
       } as any;

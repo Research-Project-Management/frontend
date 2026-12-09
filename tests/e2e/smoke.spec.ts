@@ -3,15 +3,15 @@ import { test, expect } from './fixtures/editor.fixture';
 /**
  * smoke.spec.ts
  *
- * Fast smoke test verifying the manuscript editor shell:
+ * Fast smoke test verifying the page editor shell:
  * - 3-pane layout mounts successfully
  * - CodeMirror 6 editor is rendered
  * - PDF viewer area is mounted
  * - SSOT verified: No redundant Share/Invitation button in editor topbar
  */
-test.describe('Manuscript Editor Smoke Suite', () => {
-  test('should load editor cockpit cleanly with Overleaf-aligned controls', async ({ page, editor }) => {
-    // Navigate to the mock manuscript route
+test.describe('Page Editor Smoke Suite', () => {
+  test('should load editor cockpit cleanly with LaTeX formatting and navigation controls', async ({ page, editor }) => {
+    // Navigate to the mock page route
     await page.goto('/editor/page-paper-001', { waitUntil: 'domcontentloaded' });
 
     // Wait for document tab to load
@@ -44,7 +44,7 @@ test.describe('Manuscript Editor Smoke Suite', () => {
     await expect(page.locator('button:has-text("Recompile"), button:has-text("Compile")').first()).toBeVisible();
     await expect(page.locator('button:has-text("File"), [role="menuitem"]:has-text("File")').first()).toBeVisible();
 
-    // 4. Verify SSOT: No redundant project-level share modal inside manuscript editor
+    // 4. Verify SSOT: No redundant project-level share modal inside page editor
     await editor.assertNoRedundantShareModal();
   });
 });

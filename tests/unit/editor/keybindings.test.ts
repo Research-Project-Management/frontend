@@ -192,7 +192,7 @@ describe('Editor Keybindings, Formatting Commands & Input Modes', () => {
       expect(useSettingsStore.getState().keybinding).toBe('standard');
     });
 
-    it('exposes canonical Overleaf-parity bindings in SHORTCUT_LIST', () => {
+    it('exposes canonical editor keybindings in SHORTCUT_LIST', () => {
       expect(SHORTCUT_LIST.find((s) => s.id === 'goto-line')?.keys).toEqual(['Ctrl', 'G']);
       expect(SHORTCUT_LIST.find((s) => s.id === 'fold-code')?.keys).toEqual(['Ctrl', 'Alt', '[']);
       expect(SHORTCUT_LIST.find((s) => s.id === 'unfold-code')?.keys).toEqual(['Ctrl', 'Alt', ']']);

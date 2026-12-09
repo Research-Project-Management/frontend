@@ -98,9 +98,10 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(curves[0].latest).toBe(0.32);
   });
 
-  it('builds valid multi-language SDK ingestion snippets across all 5 languages', () => {
+  it('builds valid multi-language SDK ingestion snippets across all 6 languages including Colab / Kaggle', () => {
     expect(SDK_SNIPPET_LANGUAGES.map((l) => l.id)).toEqual([
       'python',
+      'colab',
       'typescript',
       'go',
       'rust',
@@ -112,9 +113,12 @@ describe('Experiments Frontend Pure Domain', () => {
       experimentId: 'exp-1',
     };
     const py = buildPythonIngestionSnippet(params);
+    const colab = buildSdkIngestionSnippet('colab', params);
     const curl = buildCurlIngestionSnippet(params);
     expect(py).toContain('https://api.flux.local/api/v1/experiments/ingest');
     expect(py).toContain('/artifacts/upload');
+    expect(colab).toContain('google.colab');
+    expect(colab).toContain('kaggle_secrets');
     expect(curl).toContain('x-experiment-token: $TOKEN');
 
     for (const lang of SDK_SNIPPET_LANGUAGES) {

@@ -28,7 +28,7 @@ describe('Reader Chrome Controls (Toolbar, Thumbnails & Multi-Tab Topbar)', () =
   });
 
   describe('Annotation Palette & ReaderToolbar', () => {
-    it('matches the 8-color Zotero annotation palette and renders all 7 toolbar tools + lock', () => {
+    it('matches the 8-color annotation palette and renders all 7 toolbar tools + lock', () => {
       const expectedColors = [
         { id: 'yellow', hex: '#ffd400' },
         { id: 'red', hex: '#ff6666' },

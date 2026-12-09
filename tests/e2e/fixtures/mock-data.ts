@@ -1,8 +1,8 @@
 /**
  * mock-data.ts
  *
- * Deterministic mock data for Overleaf Parity E2E test suite.
- * Adheres strictly to Overleaf specifications and Flux Project-Manuscript architecture.
+ * Deterministic mock data for the Flux Editor E2E test suite.
+ * Adheres strictly to Flux Project-Page architecture.
  */
 
 export const MOCK_USER = {
@@ -15,7 +15,7 @@ export const MOCK_USER = {
 
 export const MOCK_PROJECT = {
   id: 'proj-academic-001',
-  name: 'Quantum Foundations Manuscript',
+  name: 'Quantum Foundations Page',
   slug: 'quantum-foundations',
   role: 'owner',
   modules: ['pages'],
@@ -104,7 +104,7 @@ export const MOCK_WORD_COUNT = {
   },
 };
 
-export function buildMockValidPdfBase64(lines: string[] = ['Quantum Foundations Manuscript']): string {
+export function buildMockValidPdfBase64(lines: string[] = ['Quantum Foundations Page']): string {
   const escapedLines = lines.map((l) => l.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'));
   const textOps = escapedLines
     .map((txt, idx) => `BT /F1 12 Tf 72 ${740 - idx * 24} Td (${txt}) Tj ET`)

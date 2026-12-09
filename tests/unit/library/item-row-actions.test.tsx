@@ -365,7 +365,7 @@ describe('ItemRowActions & Actions Column Parity', () => {
     expect(screen.getByText(/Clear flag/i)).toBeDefined();
     unmountRetracted();
 
-    // Unfiled view: consistently shows Add to (Zotero parity: items are added to collections)
+    // Unfiled view: consistently shows Add to (items are added to collections)
     const { unmount: unmountUnfiled } = renderWithProviders(
       <BatchBar
         items={[mockItem, mockItem2]}

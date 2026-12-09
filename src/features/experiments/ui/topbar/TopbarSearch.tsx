@@ -84,10 +84,10 @@ export function TopbarSearch({
         }
       }}
       className={cn(
-        'relative flex items-center transition-colors duration-150 h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring select-none',
+        'flex items-center transition-[width,background-color,border-color] duration-150 ease-out h-8 rounded-md overflow-hidden group focus-visible:ring-1 focus-visible:ring-ring select-none',
         active
-          ? 'w-48 sm:w-60 border border-border bg-background hover:border-border-hover'
-          : 'w-8 hover:bg-muted cursor-pointer',
+          ? 'max-sm:absolute max-sm:inset-y-1.5 max-sm:right-2.5 max-sm:left-[max(0.75rem,var(--header-offset,0px))] max-sm:z-20 max-sm:w-auto sm:relative sm:w-56 md:w-64 border border-border bg-background hover:border-border-hover'
+          : 'relative w-8 hover:bg-muted cursor-pointer',
       )}
     >
       {active && showModeSelector ? (

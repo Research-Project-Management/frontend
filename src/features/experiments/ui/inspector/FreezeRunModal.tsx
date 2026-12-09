@@ -113,8 +113,9 @@ export function FreezeRunModal({
             </Button>
             <Button
               type="submit"
+              variant="default"
               disabled={isLoading}
-              className="h-8 px-3 text-13 font-medium rounded-md bg-foreground text-background hover:bg-foreground/90 shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
             >
               <Lock className="size-3.5 shrink-0" strokeWidth={1.75} />
               <span>{isLoading ? 'Freezing...' : 'Freeze record'}</span>

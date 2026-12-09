@@ -2,21 +2,23 @@
 
 import { useMemo } from 'react';
 import {
-  buildManuscriptPageHref,
+  buildExperimentPageHref,
   openCompanionWithExperimentPrompt,
 } from '../../../core/adapters/ai.adapter';
+import { triggerTextFileDownload } from '../../../core/adapters/download.adapter';
 import { copyTextWithFeedback } from '../../../core/adapters/env.adapter';
 import { experimentsNotify } from '../../../core/adapters/notify.adapter';
 import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/ports.bootstrap';
+import { useExperimentRunStreamsRealtimeCoordinator } from '../../../core/coordinator/realtime.coordinator';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
-import { useExperimentManuscriptPagesQuery } from '../../../sdk/queries/group.queries';
+import { useExperimentPagesQuery } from '../../../sdk/queries/group.queries';
 import {
   useCompareMetricsMatrixQuery,
   useCompareRunsQuery,
   useExportFigureMutation,
   useExportLatexMutation,
   useExportMacrosMutation,
-  useManuscriptSyncsQuery,
+  usePageSyncsQuery,
   useSyncFigureToPageMutation,
   useSyncLatexToPageMutation,
   useSyncMacrosToPageMutation,
@@ -38,6 +40,12 @@ export function useCompareRunsCoordinator(
   const compareRunIds = useExperimentsUIStore((s) => s.compareRunIds);
   const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
 
+  useExperimentRunStreamsRealtimeCoordinator(
+    spaceId,
+    compareRunIds,
+    Boolean(spaceId && compareRunIds.length >= 2),
+  );
+
   const query = useCompareRunsQuery(spaceId, compareRunIds, {
     baselineRunId: options?.baselineRunId,
     metricDirections: options?.metricDirections,
@@ -48,7 +56,7 @@ export function useCompareRunsCoordinator(
     compareRunIds,
     options?.maxPoints ?? 500,
   );
-  const syncsQuery = useManuscriptSyncsQuery(spaceId, compareRunIds.length >= 2);
+  const syncsQuery = usePageSyncsQuery(spaceId, compareRunIds.length >= 2);
   const relevantSyncs = useMemo(() => {
     const all = syncsQuery.data ?? [];
     if (compareRunIds.length === 0) return all;
@@ -70,7 +78,7 @@ export function useCompareRunsCoordinator(
     searchQuery,
     data: query.data ?? null,
     metricsMatrix: matrixQuery.data ?? null,
-    manuscriptSyncs: relevantSyncs,
+    pageSyncs: relevantSyncs,
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
@@ -88,7 +96,7 @@ export function useLatexExportCoordinator(
   const syncMutation = useSyncLatexToPageMutation(spaceId);
   const syncMacrosMutation = useSyncMacrosToPageMutation(spaceId);
   const pageScope = isProject && spaceId ? spaceId : 'personal';
-  const pagesQuery = useExperimentManuscriptPagesQuery(spaceId ? pageScope : null, enabled);
+  const pagesQuery = useExperimentPagesQuery(spaceId ? pageScope : null, enabled);
 
   const copyLatex = async (latex: string) => {
     const ok = await copyTextWithFeedback(latex);
@@ -100,16 +108,7 @@ export function useLatexExportCoordinator(
   };
 
   const downloadTex = (latex: string, filename = 'experiment-results.tex') => {
-    if (typeof window === 'undefined') return;
-    const blob = new Blob([latex], { type: 'text/x-tex;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    triggerTextFileDownload(filename, latex, 'text/x-tex;charset=utf-8');
     experimentsNotify.success(`Exported ${filename}`, { id: 'exp-export-tex' });
   };
 
@@ -120,9 +119,9 @@ export function useLatexExportCoordinator(
     syncToPage: syncMutation.mutateAsync,
     syncMacrosToPage: syncMacrosMutation.mutateAsync,
     isSyncingToPage: syncMutation.isPending || syncMacrosMutation.isPending,
-    manuscriptPages: pagesQuery.data ?? [],
+    experimentPages: pagesQuery.data ?? [],
     buildPageHref: (pageId: string, fileId?: string | null) =>
-      buildManuscriptPageHref(pageId, spaceId, isProject, fileId),
+      buildExperimentPageHref(pageId, spaceId, isProject, fileId),
     copyLatex,
     downloadTex,
   };
@@ -136,25 +135,16 @@ export function useFigureExportCoordinator(
   const exportMutation = useExportFigureMutation(spaceId);
   const syncMutation = useSyncFigureToPageMutation(spaceId);
   const pageScope = isProject && spaceId ? spaceId : 'personal';
-  const pagesQuery = useExperimentManuscriptPagesQuery(spaceId ? pageScope : null, enabled);
+  const pagesQuery = useExperimentPagesQuery(spaceId ? pageScope : null, enabled);
 
   const downloadFigureFile = (
     content: string,
     filename: string,
     format: 'pgfplots' | 'svg',
   ) => {
-    if (typeof window === 'undefined') return;
     const mime =
       format === 'svg' ? 'image/svg+xml;charset=utf-8' : 'text/x-tex;charset=utf-8';
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    triggerTextFileDownload(filename, content, mime);
     experimentsNotify.success(`Exported ${filename}`, { id: 'exp-export-figure' });
   };
 
@@ -163,9 +153,9 @@ export function useFigureExportCoordinator(
     isExportingFigure: exportMutation.isPending,
     syncFigureToPage: syncMutation.mutateAsync,
     isSyncingFigure: syncMutation.isPending,
-    manuscriptPages: pagesQuery.data ?? [],
+    experimentPages: pagesQuery.data ?? [],
     buildPageHref: (pageId: string, fileId?: string | null) =>
-      buildManuscriptPageHref(pageId, spaceId, isProject, fileId),
+      buildExperimentPageHref(pageId, spaceId, isProject, fileId),
     downloadFigureFile,
   };
 }

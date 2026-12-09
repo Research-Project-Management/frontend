@@ -25,8 +25,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { cn } from '@/shared/lib/utils';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import {
@@ -105,7 +105,7 @@ export function ArtifactView({
 
   if (isError) {
     return (
-      <PlaneErrorState
+      <WorkspaceErrorState
         title="Unable to load artifacts"
         description="An error occurred while loading versioned datasets and checkpoints."
         error={error instanceof Error ? error : new Error('Failed to load artifacts')}
@@ -116,7 +116,7 @@ export function ArtifactView({
   if (visibleArtifacts.length === 0) {
     if (Boolean(searchQuery.trim()) || kind !== null || stage !== null) {
       return (
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           variant="search"
           title="No matching artifacts"
           description="No artifacts match your current search or filter criteria."
@@ -124,7 +124,7 @@ export function ArtifactView({
       );
     }
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="experiments"
         title="No versioned artifacts"
         description="Upload or register datasets, model checkpoints, or output bundles with content-addressed SHA-256 digests."

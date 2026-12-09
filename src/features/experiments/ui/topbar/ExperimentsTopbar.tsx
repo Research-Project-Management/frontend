@@ -95,7 +95,7 @@ export function ExperimentsTopbar({
 
   return (
     <header
-      className="flex items-center justify-between border-b border-border bg-transparent px-3 sm:px-4 h-11 sticky top-0 z-10 shrink-0 select-none overflow-hidden min-w-0"
+      className="relative flex items-center justify-between border-b border-border bg-background px-3 sm:px-4 h-11 sticky top-0 z-10 shrink-0 select-none overflow-hidden min-w-0"
       style={{ paddingLeft: 'max(0.75rem, var(--header-offset, 0px))' }}
     >
       {/* Left: Sidebar Toggle + Breadcrumbs / Title */}
@@ -148,18 +148,18 @@ export function ExperimentsTopbar({
             />
 
             <div className="flex items-center gap-2 h-7 px-1 min-w-0">
-              <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span className="text-13 font-medium tracking-tight text-foreground truncate">
+              <Folder className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
+              <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
                 {activeGroup.name}
-              </span>
+              </h1>
             </div>
           </nav>
         ) : (
           <div className="flex items-center gap-2 h-7 px-1 min-w-0">
-            <ViewIcon className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-            <span className="text-13 font-medium tracking-tight text-foreground truncate">
+            <ViewIcon className="size-4 text-foreground shrink-0" strokeWidth={1.75} />
+            <h1 className="text-sm font-semibold tracking-tight text-foreground truncate">
               {activeView === 'all-runs' ? spaceName : meta.title}
-            </span>
+            </h1>
           </div>
         )}
       </div>

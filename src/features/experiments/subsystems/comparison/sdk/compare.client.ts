@@ -6,8 +6,8 @@ import type {
   ExportFigureResponse,
   ExportLatexPayload,
   ExportLatexResponse,
-  ManuscriptSyncItem,
   MetricsMatrixResponse,
+  PageSyncItem,
   SyncFigureToPagePayload,
   SyncFigureToPageResponse,
   SyncLatexToPagePayload,
@@ -59,7 +59,7 @@ export const compareClient = {
       body,
     );
   },
-  listManuscriptSyncs(
+  listPageSyncs(
     spaceId: string,
     params?: { pageId?: string; experimentId?: string; runId?: string },
   ) {
@@ -68,8 +68,8 @@ export const compareClient = {
     if (params?.experimentId) qs.set('experimentId', params.experimentId);
     if (params?.runId) qs.set('runId', params.runId);
     const query = qs.toString();
-    return apiGet<ManuscriptSyncItem[]>(
-      `${basePath(spaceId)}/manuscript-syncs${query ? `?${query}` : ''}`,
+    return apiGet<PageSyncItem[]>(
+      `${basePath(spaceId)}/page-syncs${query ? `?${query}` : ''}`,
     );
   },
   syncMacrosToPage(

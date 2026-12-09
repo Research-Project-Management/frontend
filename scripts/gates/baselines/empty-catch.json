@@ -1,8 +1,4 @@
 {
-  "src/features/ai/context/use-context.ts": {
-    "07feee9faddb957c": 1,
-    "c17a2c57b5baf0e8": 1
-  },
   "src/features/auth/services/auth.service.ts": {
     "07feee9faddb957c": 1
   },
@@ -69,9 +65,6 @@
   "src/features/settings/utils/oauth-popup.util.ts": {
     "07feee9faddb957c": 1
   },
-  "src/shared/components/ui/PlaneErrorState.tsx": {
-    "415315b5acc0ce8d": 1
-  },
   "src/shared/lib/api.ts": {
     "07feee9faddb957c": 1,
     "c17a2c57b5baf0e8": 3
@@ -92,10 +85,6 @@
   "src/shared/lib/token-storage.ts": {
     "07feee9faddb957c": 2,
     "c17a2c57b5baf0e8": 1
-  },
-  "src/shared/providers/theme-provider.tsx": {
-    "07feee9faddb957c": 2,
-    "c17a2c57b5baf0e8": 4
   },
   "src/shared/realtime/socket-pool.ts": {
     "07feee9faddb957c": 1

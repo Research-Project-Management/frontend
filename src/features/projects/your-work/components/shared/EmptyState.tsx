@@ -3,7 +3,7 @@
 import React from 'react';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   YourWorkSummaryIllustration,
   YourWorkAssignedIllustration,
@@ -77,7 +77,7 @@ const EMPTY_CONFIGS: Record<EmptyVariant, EmptyConfig> = {
 /**
  * EmptyState
  * Pure Flat Precision empty state for Your Work views.
- * Adheres strictly to Plane.so / Flux standards with 3D isometric SVG illustrations.
+ * Adheres strictly to Flux standards with 3D isometric SVG illustrations.
  */
 export function EmptyState({
   variant = 'default',
@@ -122,11 +122,11 @@ export function EmptyState({
     ) : undefined;
 
   return (
-    <PlaneEmptyState
+    <WorkspaceEmptyState
       title={displayTitle}
       description={displayDescription}
       illustration={
-        <div className="plane-your-work-illustration flex items-center justify-center">
+        <div className="workspace-your-work-illustration flex items-center justify-center">
           <IllustrationComponent />
         </div>
       }

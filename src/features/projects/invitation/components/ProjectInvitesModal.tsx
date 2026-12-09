@@ -11,7 +11,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { ProjectAvatar } from '@/shared/components/icons';
 import {
   useMyProjectInvitations,
@@ -96,7 +96,7 @@ export function ProjectInvitesModal({
               ))}
             </div>
           ) : invitations.length === 0 ? (
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               isCompact
               variant="projects"
               title="No pending invitations"

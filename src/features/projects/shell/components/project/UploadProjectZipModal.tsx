@@ -230,7 +230,7 @@ export function UploadProjectZipModal({
                   Drag & drop a <span className="font-semibold text-primary">.zip</span> archive here
                 </p>
                 <p className="text-12 text-muted-foreground mt-1 max-w-xs">
-                  Supports archives from Overleaf, arXiv, GitHub, or local LaTeX bundles
+                  Supports standard LaTeX archives (.zip) from arXiv, GitHub, or local bundles
                 </p>
                 <Button
                   type="button"

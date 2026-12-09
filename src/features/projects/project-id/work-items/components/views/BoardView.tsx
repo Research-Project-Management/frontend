@@ -321,7 +321,7 @@ export const CardUI = React.memo(function CardUI({
         {card.title}
       </p>
 
-      {/* Row 3: Plane.so Unified Metadata Pills + Bottom-Right Assignee */}
+      {/* Row 3: Unified Metadata Pills + Bottom-Right Assignee */}
       <div className="mt-2.5 flex items-end justify-between gap-2 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
           {/* 0. State pill */}
@@ -378,7 +378,7 @@ export const CardUI = React.memo(function CardUI({
             </div>
           )}
 
-          {/* 3. Labels (Plane.so clean white bordered pill with colored dot) */}
+          {/* 3. Labels (clean bordered pill with colored dot) */}
           {displayOptions?.properties?.labels !== false && (labels.length > 0 || !isReadOnly) && (
             <div
               className={cn(
@@ -782,7 +782,7 @@ export const Column = React.memo(function Column({
   const handleColumnScroll = useScrollActivityAttribute();
   const isHighlightedColumn = isDropTarget || isOver;
 
-  // Collapsed Vertical Column Strip (Plane-style, e.g. "In Progress 2")
+  // Collapsed Vertical Column Strip (e.g. "In Progress 2")
   if (isCollapsed) {
     return (
       <div

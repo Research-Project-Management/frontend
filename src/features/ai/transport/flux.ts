@@ -1,3 +1,4 @@
+import { STORAGE_KEYS, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
 import { apiGet, apiPost, apiRawFetch, hasAuthToken } from '@/shared/lib/api';
 import { logger } from '@/shared/lib/logger';
 import type { AiStreamEvent } from '../types/event';
@@ -59,28 +60,16 @@ export interface UserAiSettingsEnvelope {
 
 export { hasAuthToken };
 
-export const AI_SELECTED_MODEL_KEY = 'flux:ai:selected-model';
+export const AI_SELECTED_MODEL_KEY = STORAGE_KEYS.AI_SELECTED_MODEL;
 const modelSubscribers = new Set<() => void>();
 
 export function getStoredModelId(): string {
-  if (typeof window === 'undefined') return 'auto';
-  try {
-    return window.localStorage.getItem(AI_SELECTED_MODEL_KEY)?.trim() || 'auto';
-  } catch (_err) {
-    // Fall back to default model when localStorage is unavailable
-    return 'auto';
-  }
+  return safeGetStorage(AI_SELECTED_MODEL_KEY)?.trim() || 'auto';
 }
 
 export function setStoredModelId(modelId: string): void {
   const clean = modelId.trim() || 'auto';
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(AI_SELECTED_MODEL_KEY, clean);
-    } catch (_err) {
-      // Ignore storage quota / private mode failures
-    }
-  }
+  safeSetStorage(AI_SELECTED_MODEL_KEY, clean);
   for (const listener of modelSubscribers) {
     listener();
   }

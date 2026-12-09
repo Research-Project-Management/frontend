@@ -34,7 +34,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 
 type ModalTab = 'search' | 'requests' | 'friends';
 
@@ -76,7 +76,7 @@ export function FriendManagerModal() {
     }
   }, [isFriendManagerModalOpen, friendRequests?.incoming]);
 
-  // Facebook-style: Load suggested connections immediately when modal opens on search tab
+  // Load suggested connections immediately when modal opens on search tab
   useEffect(() => {
     if (isFriendManagerModalOpen && activeTab === 'search' && !searchQuery.trim()) {
       executeSearch('');
@@ -180,7 +180,7 @@ export function FriendManagerModal() {
             <span>Friends & Connections</span>
           </DialogTitle>
 
-          {/* Navigation Tabs (Plane.so segmented control style) */}
+          {/* Navigation Tabs (segmented control) */}
           <div className="flex items-center gap-1 pt-2">
             <button
               onClick={() => setActiveTab('search')}
@@ -265,7 +265,7 @@ export function FriendManagerModal() {
                 </div>
               ) : searchResults.length === 0 ? (
                 <div className="py-6 px-4">
-                  <PlaneEmptyState
+                  <WorkspaceEmptyState
                     variant="search"
                     isCompact
                     title={searchQuery.trim() ? 'No users found' : 'No suggestions'}
@@ -377,7 +377,7 @@ export function FriendManagerModal() {
                 </div>
               ) : incomingCount === 0 ? (
                 <div className="py-4 px-2">
-                  <PlaneEmptyState
+                  <WorkspaceEmptyState
                     variant="default"
                     isCompact
                     title="No friend requests"

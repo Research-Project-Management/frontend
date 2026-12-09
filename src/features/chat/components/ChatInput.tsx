@@ -387,7 +387,7 @@ export function ChatInput({
                   />
                 </div>
               ) : item.attachment?.type === 'experiment_run' ? (
-                <FlaskConical className="size-4 text-primary shrink-0" />
+                <FlaskConical className="size-4 text-muted-foreground shrink-0" />
               ) : (
                 <FileText className="size-5 text-muted-foreground shrink-0" />
               )}
@@ -428,7 +428,7 @@ export function ChatInput({
         </div>
       )}
 
-      {/* 2-Tier Composer (Slack / Linear style) */}
+      {/* 2-Tier Composer */}
       <div className="flex flex-col rounded-md border border-border bg-card focus-within:border-ring/70 transition-colors">
         {/* Top Tier: Textarea */}
         <textarea

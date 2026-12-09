@@ -405,7 +405,7 @@ export default function SpaceSwitcher() {
             )}
           </div>
 
-          {/* ── 4. Sign Out Row (Plane.so style) ── */}
+          {/* ── 4. Sign Out Row ── */}
           <div className="border-t border-border p-1.5">
             <button
               type="button"

@@ -49,7 +49,11 @@ export function readActiveExperimentsTurnContext(
 ): ExperimentsTurnContext | undefined {
   if (!isExperimentsPathname(pathname)) return undefined;
   const ui = useExperimentsUIStore.getState();
-  const selectedIds = Array.from(ui.selectedRunIds).slice(0, 20);
+  const rawIds =
+    ui.activeView === 'compare-runs' && ui.compareRunIds.length > 0
+      ? ui.compareRunIds
+      : Array.from(ui.selectedRunIds);
+  const selectedIds = rawIds.slice(0, 20);
   const isProjectRoute = Boolean(pathname && /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname));
   return {
     scope: isProjectRoute || Boolean(spaceId?.trim()) ? 'project' : 'personal',

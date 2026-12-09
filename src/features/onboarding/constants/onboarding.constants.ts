@@ -114,7 +114,7 @@ export const CORE_SUBSYSTEMS: readonly StartingSubsystemOption[] = [
   {
     id: 'pages',
     label: 'Pages',
-    description: 'Write research notes and LaTeX manuscripts.',
+    description: 'Write research notes and LaTeX pages.',
     href: '/pages',
   },
 ] as const;

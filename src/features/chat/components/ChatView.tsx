@@ -4,7 +4,7 @@ import React, { useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { ChatSidebar } from './ChatSidebar';
 import { ChatWindow } from './ChatWindow';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { useConversations } from '../hooks/use-chat-queries';
 import { useChatStore } from '../store/chat.store';
 import { useIsMobile } from '@/shared/hooks/use-media-query';
@@ -126,7 +126,7 @@ export function ChatView() {
   if (isError) {
     return (
       <div className="size-full flex items-center justify-center p-8 bg-background">
-        <PlaneErrorState
+        <WorkspaceErrorState
           title="Unable to load conversations"
           description="We couldn't retrieve your channels and messages. Other workspaces remain safe."
           error={error}

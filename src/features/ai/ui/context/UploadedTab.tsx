@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import {
   Tooltip,
@@ -256,7 +256,7 @@ export function UploadedTab({
               ))}
             </div>
           ) : filteredUploaded.length === 0 ? (
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant="document"
               title="No uploaded documents"
               description="Upload PDFs, Word docs, spreadsheets, or code files to index into this space."

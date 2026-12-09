@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { STORAGE_KEYS, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
 import {
   getRagDocumentId,
   sourceEntryToAttachedPayload,
@@ -10,21 +11,20 @@ import {
 } from './source.port';
 import { useFileUpload } from './upload';
 
-const STORAGE_KEY_WEB_SITES = 'flux_web_search_sites';
+const STORAGE_KEY_WEB_SITES = STORAGE_KEYS.AI_WEB_SEARCH_SITES;
 const DEFAULT_WEB_SITES: string[] = [];
 
 function readSavedWebSites(): string[] {
-  if (typeof window === 'undefined') return DEFAULT_WEB_SITES;
+  const raw = safeGetStorage(STORAGE_KEY_WEB_SITES);
+  if (!raw) return DEFAULT_WEB_SITES;
+  let parsed: unknown = null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_WEB_SITES);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter((x): x is string => typeof x === 'string');
-      }
-    }
-  } catch {
-    // Ignore storage read errors
+    parsed = JSON.parse(raw);
+  } catch (_err) {
+    // Ignore malformed saved JSON
+  }
+  if (Array.isArray(parsed)) {
+    return parsed.filter((x): x is string => typeof x === 'string');
   }
   return DEFAULT_WEB_SITES;
 }
@@ -157,13 +157,7 @@ export function useTurnContext({
 
   const setWebSearchSites = useCallback((sites: string[]) => {
     setWebSearchSitesState(sites);
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(STORAGE_KEY_WEB_SITES, JSON.stringify(sites));
-      } catch {
-        // Ignore storage write errors
-      }
-    }
+    safeSetStorage(STORAGE_KEY_WEB_SITES, JSON.stringify(sites));
   }, []);
 
   const restoreAttachments = useCallback(

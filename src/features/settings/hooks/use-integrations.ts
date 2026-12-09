@@ -40,7 +40,7 @@ export const FALLBACK_INTEGRATIONS: IntegrationStatusItem[] = [
   {
     provider: 'github',
     name: 'GitHub',
-    description: 'Two-way sync manuscripts with GitHub repositories, branches, and commits.',
+    description: 'Two-way sync pages with GitHub repositories, branches, and commits.',
     category: 'git',
     status: 'revoked',
     needsReconnect: false,
@@ -145,7 +145,7 @@ export function useSyncCollection() {
         `Synced ${data.collectionName} to ${data.targetBibFile}`,
       );
       queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
+      queryClient.invalidateQueries({ queryKey: ['editor-tree-files'] });
       queryClient.invalidateQueries({ queryKey: ['pages'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['project-citation-validation'] });

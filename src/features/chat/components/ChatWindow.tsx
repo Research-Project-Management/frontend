@@ -29,8 +29,8 @@ import { ChatMessage, ConversationItem, ChatAttachment } from '../types/chat.typ
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import {
   DropdownMenu,
@@ -279,7 +279,7 @@ export function ChatWindow({
 
         {/* Empty State */}
         <div className="flex-1 flex items-center justify-center p-8 bg-background">
-          <PlaneEmptyState
+          <WorkspaceEmptyState
             variant="chat"
             title="Select a conversation to start"
             description="Choose a project channel, direct message, or group from the left panel to begin collaborating."
@@ -398,7 +398,7 @@ export function ChatWindow({
           </div>
         ) : isErrorMessages ? (
           <div className="h-full flex items-center justify-center p-6">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Unable to load messages"
               description="An error occurred while loading message history for this conversation."
               error={messagesError}
@@ -406,7 +406,7 @@ export function ChatWindow({
           </div>
         ) : flatMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center p-6 select-none">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant="chat"
               isCompact
               title={`Welcome to ${conversation.type === 'project_channel' ? `#${conversation.name}` : conversation.name}!`}

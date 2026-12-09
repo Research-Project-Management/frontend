@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { normalizeAuthors } from '@/features/library/core/view-models/library.view-model';
 import type { Item } from '@/features/library/types/core.types';
 
@@ -61,7 +61,7 @@ export function ImportPersonalDetailPane({ item }: ImportPersonalDetailPaneProps
   if (!item) {
     return (
       <aside className="hidden lg:flex lg:w-[300px] xl:w-[380px] max-w-[36%] shrink-0 min-w-0 flex-col items-center justify-center border-l border-border bg-muted/10 px-6 text-center select-none">
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           variant="citations"
           isCompact
           title="No reference selected"

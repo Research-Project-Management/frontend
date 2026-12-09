@@ -119,7 +119,7 @@ function mergeRawItemPartials(rec: Record<string, unknown>): {
     clearedOrTombstonedKeys.add('tags');
     clearedOrTombstonedKeys.add('keywords');
     clearedOrTombstonedKeys.add('labels');
-    clearedOrTombstonedKeys.add('zoteroTags');
+    clearedOrTombstonedKeys.add('typedTags');
     clearedOrTombstonedKeys.add('keywordsList');
   }
   for (const k of Object.keys(rawExtraFields)) {

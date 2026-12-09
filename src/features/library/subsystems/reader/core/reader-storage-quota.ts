@@ -6,7 +6,7 @@ import { isRecord } from '@/features/library/domain/type-guards';
 
 export const ARXIV_MEAN_PAPER_BYTES = 3 * 1024 * 1024; // 3 MB empirical mean
 export const MIN_READER_DISK_FLOOR_BYTES = 64 * 1024 * 1024; // 64 MB (~21 papers)
-export const MAX_READER_DISK_CEILING_BYTES = 300 * 1024 * 1024; // 300 MB (~100 papers, Zotero tier)
+export const MAX_READER_DISK_CEILING_BYTES = 300 * 1024 * 1024; // 300 MB (~100 papers)
 const READER_ORIGIN_QUOTA_SHARE = 0.2; // 20% of origin quota allocated to Reader PDFs
 
 export interface AdaptiveQuotaPolicy {

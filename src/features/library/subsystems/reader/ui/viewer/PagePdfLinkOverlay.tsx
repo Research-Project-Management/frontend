@@ -55,8 +55,8 @@ function isPdfJsDocument(doc: unknown): doc is PdfJsDocument {
 }
 
 /**
- * Zotero-style PDF link overlay extracted directly via `pdfPage.getAnnotations({ intent: 'display' })`
- * (mirrors `zotero/reader/src/pdf/pdf-page-data.mjs`).
+ * Interactive PDF link overlay extracted directly via `pdfPage.getAnnotations({ intent: 'display' })`
+ * using native PDF.js display annotation coordinates.
  * Supports both `external-link` (arXiv stamps, DOIs, URLs -> LinkPopup + open in new tab)
  * and `internal-link` (in-text citations, TOC, figures, tables -> jump to destination page).
  */

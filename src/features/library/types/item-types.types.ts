@@ -1,5 +1,5 @@
 /**
- * Pure TypeScript Contracts for Library Bibliographic Item-Type Schema (Zotero Schema v42).
+ * Pure TypeScript Contracts for Library Bibliographic Item-Type Schema (Schema v42).
  *
  * `types/` is the lowest contract layer and MUST stay 100% free of runtime imports
  * from `domain/`, `sdk/`, `core/`, or `ui/`.
@@ -13,7 +13,7 @@ export interface SchemaFieldDefinition {
   type: 'text' | 'textarea' | 'date' | 'number' | 'url';
   category?: 'core' | 'venue' | 'publication' | 'identifiers' | 'archive' | 'extra';
   mono?: boolean;
-  /** Canonical semantic field supplied by Zotero Schema v42 baseField mappings */
+  /** Canonical semantic field supplied by Schema v42 baseField mappings */
   baseField?: string;
   order?: number;
 }

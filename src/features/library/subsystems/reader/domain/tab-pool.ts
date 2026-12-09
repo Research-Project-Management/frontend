@@ -140,16 +140,16 @@ interface TabPoolEntry {
 }
 
 /**
- * Zotero 7 Baseline & Hardware-Adaptive Tab Pool Sizing:
+ * Adaptive Tab Pool Sizing:
  * - Each Standby (suspended) tab strips TextLayer spans and zeroes Canvas VRAM (0 MB VRAM),
  *   costing only ~35 placeholder DOM nodes and ~10-12 MB Worker AST RAM per paper.
- * - Zotero 7 (`Zotero.Reader._readers`) maintains 5 warm tabs by default on desktop.
+ * - Maintains 5 warm tabs by default on desktop.
  * - Using `navigator.deviceMemory` (W3C Device Memory API):
  *   - <= 2 GB RAM (low-end mobile/tablet): K = 3 tabs (1 Active + 2 Standby)
- *   - 4 GB RAM or default desktop (Zotero standard): K = 5 tabs (1 Active + 4 Standby)
+ *   - 4 GB RAM or default desktop: K = 5 tabs (1 Active + 4 Standby)
  *   - >= 8 GB RAM (modern laptop/workstation): K = 8 tabs (1 Active + 7 Standby, ~245 extra DOM nodes)
  */
-export const DEFAULT_ZOTERO_WARM_TAB_CAPACITY = 5;
+export const DEFAULT_WARM_TAB_CAPACITY = 5;
 
 export function calculateAdaptiveTabPoolCapacity(deviceMemoryGb?: number): number {
   return resolveHardwareBudget(deviceMemoryGb).warmTabPoolCapacity;
@@ -161,7 +161,7 @@ export class LruTabPool<T = TabPoolEntry> {
   private head: LruNode<T> | null = null;
   private tail: LruNode<T> | null = null;
 
-  constructor(capacity = DEFAULT_ZOTERO_WARM_TAB_CAPACITY) {
+  constructor(capacity = DEFAULT_WARM_TAB_CAPACITY) {
     if (capacity < 1) throw new Error('Capacity must be at least 1');
     this.maxCapacity = capacity;
   }

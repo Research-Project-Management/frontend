@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Document, pdfjs } from "react-pdf";
-import { PlaneEmptyState } from "@/shared/components/ui/PlaneEmptyState";
-import { PlaneErrorState } from "@/shared/components/ui/PlaneErrorState";
+import { WorkspaceEmptyState } from "@/shared/components/ui/WorkspaceEmptyState";
+import { WorkspaceErrorState } from "@/shared/components/ui/WorkspaceErrorState";
 import type {
   DocumentFulltext, ReaderDocument, ReaderAnnotation, AnnotationRect, ReaderNavigationTarget, PdfOutlineItem,
 } from "@/features/library/subsystems/reader/types/reader.types";
@@ -494,7 +494,7 @@ export default function Viewer({
 
         {error || docError ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 gap-4">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Unable to load document"
               error={error || docError || "An error occurred while loading this document."}
               action={
@@ -520,7 +520,7 @@ export default function Viewer({
                 <DocumentPageSkeleton width={effectivePageWidth} />
               </div>
             ) : (
-              <PlaneEmptyState variant="document" title="Document file not found" description="No valid PDF document path found for this entry." />
+              <WorkspaceEmptyState variant="document" title="Document file not found" description="No valid PDF document path found for this entry." />
             )}
           </div>
         ) : sharedPdfDocProxy && isPdfDocumentValid(sharedPdfDocProxy) ? (

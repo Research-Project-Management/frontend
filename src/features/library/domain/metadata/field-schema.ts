@@ -17,7 +17,7 @@ import {
 import { ALL_SCHEMA_PROMOTE_KEYS } from '@/features/library/domain/metadata/mapper';
 
 /**
- * Single Source of Truth for Zotero Schema v42 Field Resolution, Alias Fallback Chains,
+ * Single Source of Truth for Bibliographic Schema v42 Field Resolution, Alias Fallback Chains,
  * First-Class Column Mapping, and Atomic Inspector Patch Construction.
  */
 
@@ -216,7 +216,7 @@ export const EXTRA_FIELD_FALLBACKS: Record<string, readonly string[]> = {
 };
 
 /**
- * Pure helper to resolve the display value of any Zotero schema field from an Item.
+ * Pure helper to resolve the display value of any bibliographic schema field from an Item.
  */
 export function resolveInspectorFieldValue(
   item: Item | Partial<Item> | undefined,
@@ -260,8 +260,8 @@ export function resolveInspectorFieldValue(
 
 /**
  * Pure helper to construct an atomic update patch for an Item when a dynamic Inspector field is saved.
- * Synchronizes both top-level properties, coupled Zotero type-specific fields, and `extraFields`
- * so non-column Zotero fields and existing `extraFields` entries stay 100% consistent.
+ * Synchronizes both top-level properties, coupled type-specific fields, and `extraFields`
+ * so non-column bibliographic fields and existing `extraFields` entries stay 100% consistent.
  */
 export function buildInspectorFieldPatch(
   itemOrType: Item | Partial<Item> | Record<string, unknown> | string,

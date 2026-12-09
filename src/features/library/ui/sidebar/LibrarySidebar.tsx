@@ -301,7 +301,7 @@ export function LibrarySidebar() {
         projectCollections.find((c) => c.id === targetCollectionId);
       const targetCollectionName = targetCollection?.name ?? 'Unfiled Items';
 
-      // Zotero Drag & Drop Semantics:
+      // Drag & Drop Collection Semantics:
       // - When dragging from root "My Library" / Smart View (!activeId) into a collection,
       //   default to Add to Collection (preserving existing collections) unless Shift/Cmd explicitly requests Move.
       // - When holding Alt/Ctrl (`options?.copy`), always Add to Collection.

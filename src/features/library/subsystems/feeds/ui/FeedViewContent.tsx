@@ -24,8 +24,8 @@ import { safeHttpUrl } from '@/features/library/core/view-models/library.view-mo
 import { isInputOrModalFocused } from '@/features/library/core/coordinator/shortcuts.coordinator';
 import { useFeedsStore, isFeedEntryInLibrary } from '@/features/library/subsystems/feeds/core/feeds.store';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   ContentSkeleton,
   FeedStackIllustration,
@@ -367,7 +367,7 @@ export function FeedViewContent({
 
   if (!activeFeed) {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         illustration={FeedStackIllustration}
         title="No RSS feeds subscribed"
         description="Stay updated with preprints and peer-reviewed articles by subscribing to feeds."
@@ -394,7 +394,7 @@ export function FeedViewContent({
             <ContentSkeleton rowCount={8} />
           </div>
         ) : fetchError ? (
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Failed to load RSS feed"
             description="Unable to reach or parse the RSS feed URL. The remote server may be temporarily down or blocking external requests."
             error={fetchError}
@@ -402,28 +402,28 @@ export function FeedViewContent({
           />
         ) : filteredEntries.length === 0 ? (
           searchQuery ? (
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               illustration={SearchStackIllustration}
               title="No matching articles"
               description={`No feed articles matched "${searchQuery}". Try checking for spelling errors or searching with different keywords.`}
               className="h-full min-h-[400px]"
             />
           ) : readFilter === 'unread' ? (
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               illustration={FeedAllReadIllustration}
               title="All caught up!"
               description="You have read all articles in this feed."
               className="h-full min-h-[400px]"
             />
           ) : readFilter === 'read' ? (
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               illustration={FeedStackIllustration}
               title="No read articles"
               description="Articles you read in this feed will be listed here."
               className="h-full min-h-[400px]"
             />
           ) : (
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               illustration={FeedStackIllustration}
               title="No articles in this feed"
               description="The feed returned no articles or might be temporarily unavailable."

@@ -9,7 +9,7 @@ import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   Tooltip,
   TooltipTrigger,
@@ -348,7 +348,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
           onKeyDown={handleDialogKeyDown}
           className="sm:max-w-[760px] w-full sm:w-[92vw] h-[85vh] sm:h-[540px] max-h-[85vh] bg-background text-foreground p-0 gap-0 border border-border rounded-xl shadow-raised-200 overflow-hidden flex flex-col"
         >
-          {/* Header - Clean Zotero standard title */}
+          {/* Header - Clean section title */}
           <DialogHeader className="px-5 py-3 border-b border-border bg-background shrink-0 flex flex-row items-center justify-between">
             <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
               Select Items
@@ -460,7 +460,7 @@ export default function RelatedSection(props: RelatedSectionProps) {
                 className="flex-1 overflow-y-auto px-2.5 py-2 min-h-0 thin-scrollbar"
               >
                 {availableItems.length === 0 ? (
-                  <PlaneEmptyState
+                  <WorkspaceEmptyState
                     isCompact
                     variant="citations"
                     title="No references available"

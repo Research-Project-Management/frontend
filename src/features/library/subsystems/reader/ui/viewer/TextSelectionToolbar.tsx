@@ -149,7 +149,7 @@ export function TextSelectionToolbar({
       }}
       onMouseUp={(e) => e.stopPropagation()}
     >
-      {/* 1. All 8 Academic Colors (Zotero 7 standard: 1-click Highlight) */}
+      {/* 1. All 8 Academic Colors (1-click Highlight) */}
       {onAnnotate && (
         <div className="flex items-center gap-1 px-0.5 shrink-0">
           {ANNOTATION_PALETTE_COLORS.map((c) => {
@@ -180,7 +180,7 @@ export function TextSelectionToolbar({
         </div>
       )}
 
-      {/* 2. Underline (Zotero parity) */}
+      {/* 2. Underline */}
       {onAnnotate && (
         <Tooltip>
           <TooltipTrigger asChild>

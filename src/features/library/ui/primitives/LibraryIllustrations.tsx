@@ -6,7 +6,7 @@ import {
   ILLUSTRATION_COLOR_TOKEN_MAP,
   BaseSlabs,
   type TIllustrationAssetProps,
-} from "@/shared/components/ui/PlaneEmptyState";
+} from "@/shared/components/ui/WorkspaceEmptyState";
 import { WorkspaceRowListSkeleton } from "@/shared/components/layout/WorkspaceSkeleton";
 
 export function ContentSkeleton({ rowCount = 10 }: { rowCount?: number }) {
@@ -168,13 +168,13 @@ export function PublicationsStackIllustration({ className }: TIllustrationAssetP
         <circle cx="134.0" cy="34.0" r="7.0" stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.secondary} strokeWidth="0.4" strokeDasharray="1 1" />
         <path d="M134.0 44.0L131.0 52.0L134.0 50.0L137.0 52.0L134.0 44.0Z" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.quaternary} />
       </g>
-      {/* 3D Published Manuscript Stack */}
+      {/* 3D Published Paper Stack */}
       <g>
         {/* Paper Sheet 1 (Bottom) */}
         <path d="M38.0 82.0L80.0 60.0L122.0 82.0L80.0 104.0L38.0 82.0Z" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.tertiary} stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary} strokeWidth="0.4" />
         {/* Paper Sheet 2 (Middle) */}
         <path d="M38.0 76.0L80.0 54.0L122.0 76.0L80.0 98.0L38.0 76.0Z" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary} strokeWidth="0.4" />
-        {/* Paper Sheet 3 (Top Master Manuscript) */}
+        {/* Paper Sheet 3 (Top Master Paper) */}
         <path d="M38.0 70.0L80.0 48.0L122.0 70.0L80.0 92.0L38.0 70.0Z" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.primary} stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.primary} strokeWidth="0.5" />
         {/* Title Line */}
         <path d="M50.0 66.0L78.0 52.0" stroke={ILLUSTRATION_COLOR_TOKEN_MAP.stroke.secondary} strokeWidth="1.4" strokeLinecap="round" />
@@ -376,7 +376,7 @@ export function FeedAllReadIllustration({ className }: TIllustrationAssetProps) 
 
 /**
  * 12. RecentlyReadVerticalStackIllustration
- * 3D isometric multi-layered illustration adhering strictly to the Plane.so / Flux Flat Precision standard.
+ * 3D isometric multi-layered illustration adhering strictly to the Flux Flat Precision standard.
  */
 export function RecentlyReadVerticalStackIllustration({
   className,

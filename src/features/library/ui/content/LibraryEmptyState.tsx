@@ -18,7 +18,7 @@ import {
 
 /**
  * RecentlyReadEmptyState
- * Pure Flat Precision / Plane.so style empty state for Recently Read.
+ * Flat Precision empty state for Recently Read.
  * Strictly contains NO action buttons, seamless default background, and
  * authentic 3D isometric illustration.
  */
@@ -29,7 +29,7 @@ function RecentlyReadEmptyState() {
       className="flex-1 w-full h-full min-h-[440px] flex flex-col items-center justify-center p-8 text-center select-none"
     >
 
-      <div className="plane-library-illustration mb-6 flex items-center justify-center">
+      <div className="workspace-library-illustration mb-6 flex items-center justify-center">
         <RecentlyReadVerticalStackIllustration />
       </div>
 
@@ -240,7 +240,7 @@ function DefaultLibraryEmptyState({
       )}
     >
 
-      <IllustrationComponent className="plane-illustration mb-6 shrink-0" />
+      <IllustrationComponent className="workspace-illustration mb-6 shrink-0" />
 
       <h2 className="text-16 font-semibold text-foreground mb-2 tracking-tight">
         {config.title}

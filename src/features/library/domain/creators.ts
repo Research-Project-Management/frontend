@@ -381,7 +381,7 @@ function appendNormalizedCreatorEntries(entries: readonly unknown[], target: str
 
 /**
  * Extracts and normalizes authors array for UI presentation.
- * Supports string arrays and structured creator objects (Zotero, CSL-JSON, Mendeley).
+ * Supports string arrays and structured creator objects across imported bibliographic records.
  */
 export function normalizeAuthors(
   rawAuthors?: unknown,

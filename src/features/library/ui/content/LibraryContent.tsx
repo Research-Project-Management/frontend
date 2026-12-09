@@ -25,7 +25,7 @@ import { ItemTable } from './ItemTable';
 import { DuplicatesContent } from '@/features/library/subsystems/curation/ui/DuplicatesContent';
 import { FeedViewContent } from '@/features/library/subsystems/feeds/ui/FeedViewContent';
 import { LibraryEmptyState } from './LibraryEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
 import { BatchBar } from './BatchBar';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
@@ -232,7 +232,7 @@ export function LibraryContent({
     ],
   );
 
-  // Zotero Web Pattern: Ephemeral scroll-chunk page state (kept out of browser URL history
+  // Ephemeral scroll-chunk page state (kept out of browser URL history
   // so Back/Forward navigates between views/filters and F5 always starts cleanly at chunk 1).
   const [scrollChunkState, setScrollChunkState] = useState<{
     filterKey: string;
@@ -465,7 +465,7 @@ export function LibraryContent({
   const totalPages = Math.max(1, Math.ceil(baseTotalCount / PAGE_SIZE));
   const hasNextPage = serverHasNextPage || activePage < totalPages;
 
-  // Zotero Web Pattern: Lookahead background prefetch of next chunk (page + 1)
+  // Lookahead background prefetch of next chunk (page + 1)
   usePrefetchNextLibraryItemsPage({
     spaceId,
     queryParams,
@@ -516,7 +516,7 @@ export function LibraryContent({
     setActiveCollectionId,
   ]);
 
-  // Zotero 7 Quick Copy Coordinator (Ctrl+Shift+C: Bibliography, Ctrl+Shift+A: In-text Citation)
+  // Quick Copy Coordinator (Ctrl+Shift+C: Bibliography, Ctrl+Shift+A: In-text Citation)
   useQuickCopyCoordinator({
     spaceId,
     items: displayedItems,
@@ -639,7 +639,7 @@ export function LibraryContent({
 
   if (isError) {
     return (
-      <PlaneErrorState
+      <WorkspaceErrorState
         title="Unable to load references"
         description={
           isAccessDenied

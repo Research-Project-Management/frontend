@@ -11,7 +11,7 @@ import { parseValidYear } from './extra-rules';
 
 /**
  * Declarative Inspector Field Descriptors (`get`, `patch`, `formatDisplay`)
- * for Zotero Schema v42 Fields.
+ * for Bibliographic Schema v42 Fields.
  */
 
 export type { FieldLookupSource, InspectorFieldDescriptor };
@@ -381,9 +381,9 @@ export const INSPECTOR_FIELD_DESCRIPTORS: Record<
 };
 
 /**
- * Canonical Coupled-Field Synchronization Engine for Zotero Schema v42 Inspector Edits.
+ * Canonical Coupled-Field Synchronization Engine for Bibliographic Inspector Edits.
  *
- * Centralizes bidirectional synchronization between Zotero type-specific fields
+ * Centralizes bidirectional synchronization between type-specific bibliographic fields
  * (e.g., `caseName`, `nameOfAct`, `subject`, `reporter`, `code`, `blogTitle`,
  * `forumTitle`, `dictionaryTitle`, `encyclopediaTitle`, `programTitle`,
  * `proceedingsTitle`, `bookTitle`, `websiteTitle`, `sessionTitle`, `meetingName`,

@@ -2,7 +2,7 @@
  * Library Local Storage Adapter (`local-substitutable`)
  *
  * Centralizes browser `localStorage` persistence for:
- * 1. Zotero Schema v42 Client-Side Bootstrap Cache (`flux:library:schema-v42:cache`)
+ * 1. Bibliographic Schema v42 Client-Side Bootstrap Cache (`flux:library:schema-v42:cache`)
  * 2. Reader Tabs, Active Tab & Bookmarks (`flux_reader_tabs`, `flux_reader_active_tab`, `flux_reader_bookmarks`)
  * 3. Feed Read Entry IDs (`flux_feed_read_entry_ids_v1`)
  *
@@ -107,7 +107,7 @@ function safeSetStorageItem(key: string, value: string, storage = getActiveStora
   }
 }
 
-// ── 1. Zotero Schema v42 Bootstrap Cache ─────────────────────────────────────
+// ── 1. Bibliographic Schema v42 Bootstrap Cache ──────────────────────────────
 
 const SCHEMA_CACHE_KEY = 'flux:library:schema-v42:cache';
 export const SCHEMA_VERSION = 42;

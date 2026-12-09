@@ -296,7 +296,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
           });
         }
 
-        // 1. Sticky Note Pin (Zotero 7 official)
+        // 1. Sticky Note Pin
         if (isNote && rects.length > 0) {
           const r = rects[0];
           const pt = rotatePointFromCanonical({ x: r.x1, y: r.y1 }, normRot);

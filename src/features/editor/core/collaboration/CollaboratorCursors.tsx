@@ -1,7 +1,7 @@
 /**
  * CollaboratorCursors.tsx
  *
- * Real-time Collaborator Presence & Cursor Styles with Overleaf Parity (Block 6: UI Features Layer).
+ * Real-time Collaborator Presence & Cursor Styles (Block 6: UI Features Layer).
  * Location: `features/editor/core/collaboration/CollaboratorCursors.tsx`
  *
  * Features:

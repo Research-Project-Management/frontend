@@ -1,7 +1,7 @@
 /**
  * base.ts
  *
- * Base URL configuration for the Pages / Manuscript subsystem.
+ * Base URL configuration for the Pages subsystem.
  * Handles microservice URL resolution, relative fallback, and filestore route construction.
  */
 

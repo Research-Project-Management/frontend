@@ -4,8 +4,8 @@ import React from 'react';
 import { FileText } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import { cn } from '@/shared/lib/utils';
 
@@ -61,7 +61,7 @@ export function FileTreeSidebar({
             ))}
           </div>
         ) : error ? (
-          <PlaneErrorState
+          <WorkspaceErrorState
             isCompact
             title="Failed to load files"
             description="Could not load snapshot files."
@@ -75,7 +75,7 @@ export function FileTreeSidebar({
             }
           />
         ) : files.length === 0 ? (
-          <PlaneEmptyState
+          <WorkspaceEmptyState
             isCompact
             variant="document"
             title="No files in version"

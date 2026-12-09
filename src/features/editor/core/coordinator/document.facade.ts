@@ -151,7 +151,7 @@ export class DocumentFacade {
       return extractDocumentContentString(pageState.currentPage.content);
     }
 
-    // 4. Server Project Files Read Model (O(1) Map lookup; prioritize active manuscript workspace scope rootPageId before shared projectId)
+    // 4. Server Project Files Read Model (O(1) Map lookup; prioritize active page workspace scope rootPageId before shared projectId)
     for (const key of [rootPageId, projectId]) {
       if (!key) continue;
       const found = this.serverFileIndexByProject.get(key)?.get(targetId);

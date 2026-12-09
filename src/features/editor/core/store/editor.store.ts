@@ -82,7 +82,7 @@ export interface DocumentEditorState {
   }) => void;
   resetPageState: () => void;
 
-  // ── Canonical Manuscript & LaTeX Accessors (Overleaf Parity) ────────────
+  // ── Canonical Page & LaTeX Accessors ───────────────────────────────────
   getActiveDocument: () => Page | PageFile | null;
   getActiveDocumentId: () => string | null;
   getActiveDocumentTitle: () => string;
@@ -242,7 +242,7 @@ export const usePageStore = create<DocumentEditorState>((set, get) => ({
       pageBuildConfig: null,
     }),
 
-  // ── Canonical Manuscript Accessor Implementations ───────────────────────
+  // ── Canonical Page Accessor Implementations ────────────────────────────
   getActiveDocument: () => get().activeFilePage || get().currentPage,
   getActiveDocumentId: () => get().activeDocId || (get().activeFilePage || get().currentPage)?.id || null,
   getActiveDocumentTitle: () => (get().activeFilePage || get().currentPage)?.title || 'main.tex',

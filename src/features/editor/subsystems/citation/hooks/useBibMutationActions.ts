@@ -9,7 +9,7 @@
  *    and fetches authoritative server `.bib` via `pagesService.docs.getById(targetDocId)` so
  *    existing entries are NEVER overwritten with a 1-entry stub.
  * 2. When `references.bib` has a live Yjs realtime session (`sessionCoordinator.isRealtimeConnected`),
- *    relies on backend `manuscript.document.mutated` -> `YJS_SYNC_UPDATE` CRDT diff without
+ *    relies on backend `page.document.mutated` -> `YJS_SYNC_UPDATE` CRDT diff without
  *    calling `engine.setContent(...)` (preventing double-splicing or Y.Text clobbering).
  */
 
@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Item } from '@/features/library/types/core.types';
 import {
+  fileTreeKeys,
   invalidateFileTreeQueries,
   pageKeys,
 } from '@/features/editor/core/queries/document.queries';
@@ -219,7 +220,7 @@ export function useBibMutationActions({
         pageId: rootId || undefined,
       });
       void queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
+      void queryClient.invalidateQueries({ queryKey: fileTreeKeys.allFiles });
       void queryClient.invalidateQueries({
         queryKey: ['project-citation-validation', effectiveProjectId],
       });

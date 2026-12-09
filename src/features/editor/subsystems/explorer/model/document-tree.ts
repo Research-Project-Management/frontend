@@ -2,9 +2,9 @@
  * document-tree.ts
  *
  * Simple, deterministic 1:1 Path-Trie tree builder for the Editor File Explorer
- * following community-standard IDE patterns (Overleaf / VS Code):
+ * following standard IDE file-tree patterns:
  * - Zero synthetic folder hallucination: files appear at their exact virtual path
- * - Single-pass path-to-Trie assembly supporting both unified ManuscriptNode items
+ * - Single-pass path-to-Trie assembly supporting both unified PageNode items
  *   and explicit document/asset arrays
  * - Deterministic natural sorting (Root: Main doc -> Preamble -> Bib -> Natural;
  *   Containers: Folders first -> Files natural)
@@ -12,7 +12,7 @@
  * Domain: Layer 1 (Pure Domain Model & Document Hierarchy).
  */
 
-import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
 import {
   displayName,
@@ -30,7 +30,7 @@ export type FileTreeFolderNode = {
   pageId?: string | null;
   projectId?: string | null;
   children: FileTreeNode[];
-  storageData?: StorageItem;
+  nodeData?: EditorFileNode;
 };
 
 export type FileTreeFileNode = {
@@ -46,13 +46,13 @@ export type FileTreeFileNode = {
   updatedAt?: string;
   kind: 'tex' | 'asset';
   isRootDoc?: boolean;
-  storageData?: StorageItem;
+  nodeData?: EditorFileNode;
 };
 
 export type FileTreeNode = FileTreeFolderNode | FileTreeFileNode;
 
 export interface BuildFileTreeParams {
-  projectFiles?: StorageItem[] | null;
+  projectFiles?: EditorFileNode[] | null;
   files?: Array<{
     id: string;
     nodeId?: string;
@@ -87,7 +87,7 @@ function matchesFileTarget(node: FileTreeFileNode, rawTarget?: string | null): b
   return !cleanTarget.includes('/') && node.displayLabel.toLowerCase() === cleanTarget;
 }
 
-function mergeStorageMetadataIntoFileNode(node: FileTreeFileNode, item: StorageItem): void {
+function mergeNodeMetadataIntoFileNode(node: FileTreeFileNode, item: EditorFileNode): void {
   if (!node.nodeId || node.nodeId === node.id) {
     node.nodeId = item.nodeId || item.id;
   }
@@ -96,7 +96,7 @@ function mergeStorageMetadataIntoFileNode(node: FileTreeFileNode, item: StorageI
   if (!node.pageId && item.pageId) node.pageId = item.pageId;
   if (!node.projectId && item.projectId) node.projectId = item.projectId;
   if (item.isRootDoc) node.isRootDoc = true;
-  if (!node.storageData) node.storageData = item;
+  if (!node.nodeData) node.nodeData = item;
 }
 
 function sortFolderRecursively(folder: FileTreeFolderNode): void {
@@ -152,7 +152,7 @@ export function getRootFilePriority(
 }
 
 /**
- * Builds the 1:1 hierarchical file tree from virtual paths and storage nodes.
+ * Builds the 1:1 hierarchical file tree from virtual paths and structure nodes.
  */
 export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
   const {
@@ -193,7 +193,7 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
   const ensureFolder = (
     rawFolderPath: string,
     explicitId?: string,
-    storageData?: StorageItem,
+    nodeData?: EditorFileNode,
   ): FileTreeFolderNode | null => {
     const segments = splitVirtualPathSegments(rawFolderPath);
     if (segments.length === 0) return null;
@@ -214,10 +214,10 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
           name: segment,
           fullPath: currentPath,
           path: currentPath,
-          pageId: (isLeaf && storageData?.pageId) || resolvedPageId,
-          projectId: (isLeaf && storageData?.projectId) || resolvedProjectId,
+          pageId: (isLeaf && nodeData?.pageId) || resolvedPageId,
+          projectId: (isLeaf && nodeData?.projectId) || resolvedProjectId,
           children: [],
-          ...(isLeaf && storageData ? { storageData } : {}),
+          ...(isLeaf && nodeData ? { nodeData } : {}),
         };
         allFoldersByPath.set(currentPath, folder);
         if (parentFolder) {
@@ -229,14 +229,14 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
         if (explicitId && folder.id.startsWith('folder:')) {
           folder.id = explicitId;
         }
-        if (storageData && !folder.storageData) {
-          folder.storageData = storageData;
+        if (nodeData && !folder.nodeData) {
+          folder.nodeData = nodeData;
         }
-        if (!folder.pageId && (storageData?.pageId || resolvedPageId)) {
-          folder.pageId = storageData?.pageId || resolvedPageId;
+        if (!folder.pageId && (nodeData?.pageId || resolvedPageId)) {
+          folder.pageId = nodeData?.pageId || resolvedPageId;
         }
-        if (!folder.projectId && (storageData?.projectId || resolvedProjectId)) {
-          folder.projectId = storageData?.projectId || resolvedProjectId;
+        if (!folder.projectId && (nodeData?.projectId || resolvedProjectId)) {
+          folder.projectId = nodeData?.projectId || resolvedProjectId;
         }
       }
       parentFolder = folder;
@@ -246,11 +246,11 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
   };
 
   // Index explicit folder items and binary FILE assets in a single pass
-  const folderItemById = new Map<string, StorageItem>();
+  const folderItemById = new Map<string, EditorFileNode>();
   const assetIds = new Set<string>();
   const assetPaths = new Set<string>();
 
-  const resolveStoragePath = (item: StorageItem, visited = new Set<string>()): string => {
+  const resolveNodePath = (item: EditorFileNode, visited = new Set<string>()): string => {
     if (typeof item.path === 'string' && item.path.trim()) {
       return normalizeVirtualPath(item.path);
     }
@@ -261,7 +261,7 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
     if (item.parentId && !visited.has(item.parentId)) {
       visited.add(item.parentId);
       const parentFolder = folderItemById.get(item.parentId);
-      const parentPath = parentFolder ? resolveStoragePath(parentFolder, visited) : '';
+      const parentPath = parentFolder ? resolveNodePath(parentFolder, visited) : '';
       return parentPath ? `${parentPath}/${baseName}` : baseName;
     }
     return baseName;
@@ -275,14 +275,14 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
     }
     for (const f of projectFiles) {
       if (f.isFolder && !isWorkspaceRootId(f.id)) {
-        const folderPath = resolveStoragePath(f);
+        const folderPath = resolveNodePath(f);
         if (folderPath) {
           ensureFolder(folderPath, f.id, f);
         }
       } else if (!f.isFolder && f.nodeType !== 'DOC') {
         if (f.id) assetIds.add(f.id);
         if (f.fileId) assetIds.add(f.fileId);
-        const p = resolveStoragePath(f) || normalizeVirtualPath(f.filename);
+        const p = resolveNodePath(f) || normalizeVirtualPath(f.filename);
         if (p) assetPaths.add(p);
       }
     }
@@ -341,7 +341,7 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
       const nodeId = f.docId || f.id;
       const existingById = (nodeId ? fileNodeById.get(nodeId) : undefined) || (f.id ? fileNodeById.get(f.id) : undefined);
       if (existingById) {
-        mergeStorageMetadataIntoFileNode(existingById, f);
+        mergeNodeMetadataIntoFileNode(existingById, f);
         continue;
       }
 
@@ -355,15 +355,15 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
         continue;
       }
 
-      const rawPath = resolveStoragePath(f) || normalizeVirtualPath(fname);
+      const rawPath = resolveNodePath(f) || normalizeVirtualPath(fname);
       const existingByPath = fileNodeByPath.get(rawPath);
       if (existingByPath) {
-        mergeStorageMetadataIntoFileNode(existingByPath, f);
+        mergeNodeMetadataIntoFileNode(existingByPath, f);
         continue;
       }
 
       const { folderPath, leafName } = splitVirtualPath(rawPath);
-      const normalizedStorageData =
+      const normalizedNodeData =
         f.filename === leafName && f.path === rawPath
           ? f
           : { ...f, filename: leafName, path: rawPath };
@@ -381,7 +381,7 @@ export function buildFileTree(params: BuildFileTreeParams): FileTreeNode[] {
         updatedAt: f.updatedAt,
         kind: isDocNode ? 'tex' : 'asset',
         isRootDoc: Boolean(f.isRootDoc),
-        storageData: normalizedStorageData,
+        nodeData: normalizedNodeData,
       });
     }
   }

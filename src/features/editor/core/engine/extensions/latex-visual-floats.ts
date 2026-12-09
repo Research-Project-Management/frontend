@@ -1,7 +1,7 @@
 /**
  * latex-visual-floats.ts
  *
- * CodeMirror 6 Visual Mode Floats Extension (Overleaf Visual Editor Parity).
+ * CodeMirror 6 Visual Mode Floats Extension.
  * - Renders unfocused `figure`, `table`, and `tabular` blocks as clean interactive cards.
  * - Caps inline `<td contenteditable>` DOM cells at `MAX_INLINE_TABLE_CELLS = 600`
  *   so large benchmark tables (e.g. 2,000×15) render a fast read-only preview + source banner.

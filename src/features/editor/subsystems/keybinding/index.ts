@@ -4,7 +4,7 @@
  * Keybinding Subsystem Public Seam & Facade Port (Matt Pocock Deep Module).
  *
  * Responsibilities:
- * - Scoped Keyboard Shortcut Registry & Router (VS Code / Overleaf parity).
+ * - Scoped Keyboard Shortcut Registry & Router.
  * - Keybinding customization and keymap configuration.
  */
 

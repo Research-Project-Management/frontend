@@ -1,7 +1,7 @@
 /**
  * EditorArea.tsx
  *
- * Canonical VS Code-Style Editor Area Container (Block 4: UI Features Layer).
+ * Canonical Editor Area Container (Block 4: UI Features Layer).
  * Location: `features/editor/core/surface/EditorArea.tsx`
  *
  * Replaces legacy EditorColumn.
@@ -18,7 +18,7 @@
 import React from 'react';
 import { FileCode2 } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { Button } from '@/shared/components/ui/button';
 import {
   ResizablePanelGroup,
@@ -60,7 +60,7 @@ interface EmptyEditorStateProps {
 
 function EmptyEditorState({ onOpenDefaultFile, fileName = DEFAULT_MAIN_FILE }: EmptyEditorStateProps) {
   return (
-    <PlaneEmptyState
+    <WorkspaceEmptyState
       variant="document"
       title="No file open"
       description="Select a document from the Files explorer or reopen the default document to start writing."
@@ -389,7 +389,7 @@ export function EditorArea() {
         )}
       </div>
 
-      {/* ── Bottom-Docked Symbol Palette (Overleaf Parity) ────────────────── */}
+      {/* ── Bottom-Docked Symbol Palette ─────────────────────────────────── */}
       {symbolPaletteOpen && (
         <SymbolPalette
           open={symbolPaletteOpen}

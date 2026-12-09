@@ -55,7 +55,7 @@ export interface ResetEditorWorkspaceOptions {
   /**
    * When `true` (e.g. on user sign-out / `memoryGovernor.reclaim('logout')`),
    * deletes 100% of cached `flux-yjs:*` IndexedDB databases so zero plaintext
-   * CRDT manuscript data survives logout.
+   * CRDT page data survives logout.
    */
   wipeOfflineStorage?: boolean;
 }

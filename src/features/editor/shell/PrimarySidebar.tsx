@@ -1,7 +1,7 @@
 /**
  * PrimarySidebar.tsx
  *
- * Canonical VS Code-Style Primary Sidebar Viewlet Container (Core Workbench Shell).
+ * Canonical Primary Sidebar Viewlet Container (Core Workbench Shell).
  *
  * Switches content dynamically based on `activeSidebarTab`:
  * - Files: Project file tree, upload, folder creation.

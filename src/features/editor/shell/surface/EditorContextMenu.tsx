@@ -3,10 +3,10 @@
 /**
  * EditorContextMenu.tsx
  *
- * Tailored Contextual Menu for CodeMirror 6 Source Editor (Overleaf Parity).
+ * Tailored Contextual Menu for CodeMirror 6 Source Editor.
  * Location: `features/editor/core/surface/EditorContextMenu.tsx`
  *
- * Implements Overleaf Redesigned Editor Contextual Menu specification:
+ * Implements the LaTeX Source Editor Contextual Menu specification:
  * - Common Actions: Cut, Copy, Paste, Delete, Toggle Comment.
  * - Review: Add inline review comment thread on current selection/line.
  * - Navigation: Jump to location in PDF (forward SyncTeX).
@@ -92,7 +92,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
   }, []);
 
   const handleContextMenuCapture = useCallback((e: React.MouseEvent) => {
-    // Overleaf specification: Holding Shift while right-clicking triggers native browser context menu
+    // Holding Shift while right-clicking triggers native browser context menu
     setShiftBypass(e.shiftKey);
   }, []);
 
@@ -204,7 +204,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
           {children}
         </ContextMenuTrigger>
         <ContextMenuContent className="w-56 text-xs">
-          {/* Back to Editing (Overleaf standard) */}
+          {/* Back to Editing */}
           <ContextMenuItem onClick={handleBackToEditing} className="gap-2 font-medium">
             <FileEdit className="size-3.5 text-foreground" />
             <span>Back to Editing</span>
@@ -239,7 +239,7 @@ export function EditorContextMenu({ children, disabled = false }: EditorContextM
 
           <ContextMenuSeparator />
 
-          {/* SyncTeX & Comments Group (Overleaf Parity) */}
+          {/* SyncTeX & Comments Group */}
           <ContextMenuItem onClick={handleJumpToPdf} className="gap-2">
             <LocateFixed className="size-3.5 text-foreground" />
             <span>Go to PDF location</span>

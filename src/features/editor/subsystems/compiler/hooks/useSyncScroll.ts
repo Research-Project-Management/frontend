@@ -3,7 +3,7 @@
 /**
  * use-synchronized-scroll.ts
  *
- * Split-View Synchronized Dual Scrolling Hook with Overleaf Parity.
+ * Split-View Synchronized Dual Scrolling Hook.
  * Location: `features/editor/subsystems/compiler/ui/hooks/useSynchronizedScroll.ts`
  *
  * Capabilities:
@@ -142,7 +142,7 @@ export function useSynchronizedScroll({
           if (page) {
             pdfSurfaceRef.current?.scrollToCoords?.(page, 0, 'auto');
           } else if (numPages > 0) {
-            // Proportional scrolling fallback from Editor to Viewer (Overleaf parity)
+            // Proportional scrolling fallback from Editor to Viewer
             const fraction =
               cmd.fraction !== undefined
                 ? cmd.fraction
@@ -208,7 +208,7 @@ export function useSynchronizedScroll({
 
           const effectiveMap = synctexMapRef.current || compilerCoordinator.getSynctexMap();
           if (!effectiveMap) {
-            // Proportional scrolling fallback from Viewer to Editor (Overleaf parity)
+            // Proportional scrolling fallback from Viewer to Editor
             const activeEngine = getActiveEditorEngine();
             const totalLines = activeEngine?.getLineCount?.() || 100;
             if (numPages > 0) {

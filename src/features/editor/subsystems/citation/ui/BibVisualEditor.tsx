@@ -3,7 +3,7 @@
 /**
  * BibVisualEditor.tsx
  *
- * Overleaf-parity Visual Editor (Form View) for `.bib` files.
+ * Visual Form Editor for `.bib` files.
  *
  * Collaboration & Typing Invariants:
  * 1. Local draft map (`draft`) preserves spaces (`"Deep "`), `--`, `{...}`, and caret position

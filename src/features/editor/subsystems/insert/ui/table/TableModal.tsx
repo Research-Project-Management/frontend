@@ -3,7 +3,7 @@
 /**
  * TableModal.tsx
  *
- * Overleaf-aligned Table Insertion & Customization Modal:
+ * Academic Table Insertion & Customization Modal:
  * - Table tab: interactive grid, column alignments, horizontal merge/unmerge,
  *   border toggles (Booktabs / Outer / Horizontal / Vertical), Caption and Label
  * - Import tab: paste Excel/TSV, CSV, or LaTeX tabular snippet
@@ -16,11 +16,8 @@ import {
   AlignLeft,
   AlignRight,
   ListFilter,
-  Table as TableIcon,
   Plus,
   Trash2,
-  FileSpreadsheet,
-  FlaskConical,
   Merge,
   Split,
 } from 'lucide-react';
@@ -258,17 +255,17 @@ export function TableModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-3xl max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border rounded-lg">
-        <DialogHeader className="px-5 pt-4 pb-2 shrink-0 space-y-0">
-          <div className="flex items-center justify-between gap-3">
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-2xl max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border shadow-raised-200 rounded-md">
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0 space-y-0">
+          <div className="flex items-center justify-between gap-3 pr-6">
             <div>
-              <DialogTitle className="text-15 font-semibold text-foreground tracking-tight">
+              <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
                 {isEditMode ? 'Edit table' : 'Insert table'}
               </DialogTitle>
               <DialogDescription className="sr-only">
                 {isEditMode
                   ? 'Modify table cells, alignment, borders, and caption.'
-                  : 'Build a table, import spreadsheet data, or generate one with AI.'}
+                  : 'Build a table, import spreadsheet data, insert from experiments, or generate one with AI.'}
               </DialogDescription>
             </div>
 
@@ -278,36 +275,33 @@ export function TableModal({
                 onValueChange={(v) => {
                   if (v === 'table' || v === 'import' || v === 'experiments' || v === 'ai') setTab(v);
                 }}
-                className="shrink-0 mr-7"
+                className="shrink-0"
               >
-                <TabsList className="h-7 bg-muted p-0.5 border border-border rounded-md">
+                <TabsList aria-label="Insert table mode" className="h-7 p-0.5 rounded-md">
                   <TabsTrigger
                     value="table"
-                    className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                    className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
                   >
-                    <TableIcon className="size-3.5" />
-                    <span>Table</span>
+                    Table
                   </TabsTrigger>
                   <TabsTrigger
                     value="import"
-                    className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                    className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
                   >
-                    <FileSpreadsheet className="size-3.5" />
-                    <span>Import</span>
+                    Import
                   </TabsTrigger>
                   <TabsTrigger
                     value="experiments"
-                    className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                    className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
                   >
-                    <FlaskConical className="size-3.5" />
-                    <span>Experiments</span>
+                    Experiments
                   </TabsTrigger>
                   {aiEnabled && (
                     <TabsTrigger
                       value="ai"
-                      className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer text-ai"
+                      className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
                     >
-                      <span>Create with AI</span>
+                      Create with AI
                     </TabsTrigger>
                   )}
                 </TabsList>
@@ -319,7 +313,7 @@ export function TableModal({
         {activeTab === 'table' && (
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {/* 1. Clean Toolbar: all controls grouped together on the left */}
-            <div className="px-5 pt-1 pb-2.5 flex items-center gap-1.5 shrink-0 bg-background">
+            <div className="px-5 pt-3 pb-2.5 flex items-center gap-1.5 shrink-0 bg-background">
               <Button
                 type="button"
                 variant="outline"
@@ -587,73 +581,72 @@ export function TableModal({
         )}
 
         {activeTab === 'import' && (
-          <div className="p-5 flex-1 min-h-0 overflow-y-auto">
-            <TableImportTab
-              importText={importText}
-              onChangeText={setImportText}
-              onImport={() => {
-                if (importFromText()) {
-                  setTab('table');
-                }
-              }}
-            />
-          </div>
+          <TableImportTab
+            importText={importText}
+            onChangeText={setImportText}
+            onCancel={() => onOpenChange(false)}
+            onImport={() => {
+              if (importFromText()) {
+                setTab('table');
+              }
+            }}
+          />
         )}
 
         {activeTab === 'experiments' && (
-          <div className="p-5 flex-1 min-h-0 overflow-y-auto">
-            <TableExperimentsTab
-              pageId={pageId}
-              spaceId={spaceId}
-              onApplyRaw={(output) => {
-                const ok = importFromText(output);
-                if (!ok) setImportText(output);
-                return ok;
-              }}
-              onDirectInsert={(latexCode) => {
-                onInsert(latexCode);
-                onOpenChange(false);
-              }}
-              onSwitchToGrid={() => setTab('table')}
-            />
-          </div>
+          <TableExperimentsTab
+            pageId={pageId}
+            spaceId={spaceId}
+            onCancel={() => onOpenChange(false)}
+            onApplyRaw={(output) => {
+              const ok = importFromText(output);
+              if (!ok) setImportText(output);
+              return ok;
+            }}
+            onDirectInsert={(latexCode) => {
+              onInsert(latexCode);
+              onOpenChange(false);
+            }}
+            onSwitchToGrid={() => setTab('table')}
+          />
         )}
 
         {activeTab === 'ai' && aiEnabled && (
-          <div className="p-5 flex-1 min-h-0 overflow-y-auto">
-            <TableAiTab
-              pageId={pageId}
-              spaceId={spaceId}
-              onApplyRaw={(output) => {
-                const ok = importFromText(output);
-                if (!ok) setImportText(output);
-                return ok;
-              }}
-              onSuccess={() => setTab('table')}
-            />
-          </div>
+          <TableAiTab
+            pageId={pageId}
+            spaceId={spaceId}
+            onCancel={() => onOpenChange(false)}
+            onApplyRaw={(output) => {
+              const ok = importFromText(output);
+              if (!ok) setImportText(output);
+              return ok;
+            }}
+            onSuccess={() => setTab('table')}
+          />
         )}
 
-        <DialogFooter className="px-5 pt-2 pb-4 bg-background flex items-center justify-end gap-2 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            className="h-8 text-12 cursor-pointer"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={insertTable}
-            className="h-8 text-12 font-medium bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
-          >
-            {isEditMode ? 'Update table' : 'Insert table'}
-          </Button>
-        </DialogFooter>
+        {activeTab === 'table' && (
+          <DialogFooter className="px-5 py-3 border-t border-border bg-background flex items-center justify-end gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+              className="h-8 px-3 text-12 cursor-pointer shadow-none"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={insertTable}
+              className="h-8 px-3 text-12 font-medium bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none"
+            >
+              {isEditMode ? 'Update table' : 'Insert table'}
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );

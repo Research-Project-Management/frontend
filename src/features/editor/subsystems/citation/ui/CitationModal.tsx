@@ -3,7 +3,7 @@
 /**
  * CitationModal.tsx
  *
- * Add-from-Library Modal for the Flux Editor (Overleaf <-> Zotero flow).
+ * Add-from-Library Modal for the Flux Editor (LaTeX <-> Library flow).
  * Selects references or collections from Library and writes them to the configured `.bib` file.
  */
 

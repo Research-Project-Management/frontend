@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { pagesService, historyKeys } from '@/features/editor/core/sdk';
 import { exportVersionZip } from '@/features/editor/core/sdk';
+import { fileTreeKeys } from '@/features/editor/core/queries/document.queries';
 import {
   documentFacade,
   editorCommandBus,
@@ -79,7 +80,7 @@ export function useHistoryActions({
     void queryClient.invalidateQueries({ queryKey: ['project-history-diff'] });
     void queryClient.invalidateQueries({ queryKey: ['project-snapshot'] });
     void queryClient.invalidateQueries({ queryKey: ['pages'] });
-    void queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
+    void queryClient.invalidateQueries({ queryKey: fileTreeKeys.allFiles });
     void queryClient.invalidateQueries({ queryKey: ['projects'] });
   }, [queryClient]);
 

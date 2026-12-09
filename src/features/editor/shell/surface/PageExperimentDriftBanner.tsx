@@ -2,11 +2,12 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { resolveEditorScope } from '@/features/editor/core/coordinator/editor-scope';
+import { useEditorScope } from '@/features/editor/core/hooks/useEditorScope';
 import { compareClient } from '@/features/experiments/subsystems/comparison/sdk/compare.client';
-import type { ManuscriptSyncItem } from '@/features/experiments/subsystems/comparison/types/compare.types';
+import type { PageSyncItem } from '@/features/experiments/subsystems/comparison/types/compare.types';
+import { Button } from '@/shared/components/ui/button';
 
 function normalizeTexRefPath(raw: string): string {
   return raw.trim().replace(/^\.?\//, '');
@@ -31,7 +32,7 @@ function extractReferencedPaths(texContent: string): Set<string> {
   return refs;
 }
 
-export interface ManuscriptExperimentDriftBannerProps {
+export interface PageExperimentDriftBannerProps {
   rootPageId?: string;
   projectId?: string;
   filePath: string;
@@ -39,35 +40,37 @@ export interface ManuscriptExperimentDriftBannerProps {
   readOnly?: boolean;
 }
 
-export function ManuscriptExperimentDriftBanner({
+export function PageExperimentDriftBanner({
   rootPageId,
   projectId,
   filePath,
   rawContent,
   readOnly = false,
-}: ManuscriptExperimentDriftBannerProps) {
+}: PageExperimentDriftBannerProps) {
   const qc = useQueryClient();
   const [resyncingId, setResyncingId] = useState<string | null>(null);
 
   const isTexOrSyncedFile =
     filePath.endsWith('.tex') || filePath.endsWith('.svg');
 
-  const editorScope = useMemo(
-    () => resolveEditorScope({ pageId: rootPageId ?? null, spaceId: projectId ?? null }),
-    [rootPageId, projectId],
-  );
+  const editorScope = useEditorScope({
+    pageId: rootPageId || undefined,
+    projectId: projectId || undefined,
+    spaceId: projectId || undefined,
+  });
+  const effectiveRootPageId = rootPageId || editorScope.rootPageId;
   const targetSpaceId =
     editorScope.spaceKind === 'project' && editorScope.projectId
       ? editorScope.projectId
       : 'personal';
 
   const syncsQuery = useQuery({
-    queryKey: ['editor-exp-manuscript-syncs', targetSpaceId, rootPageId ?? ''],
+    queryKey: ['editor-exp-page-syncs', targetSpaceId, effectiveRootPageId],
     queryFn: () =>
-      compareClient.listManuscriptSyncs(targetSpaceId, {
-        pageId: rootPageId,
+      compareClient.listPageSyncs(targetSpaceId, {
+        pageId: effectiveRootPageId,
       }),
-    enabled: Boolean(rootPageId) && isTexOrSyncedFile,
+    enabled: Boolean(effectiveRootPageId) && isTexOrSyncedFile,
     staleTime: 30_000,
   });
 
@@ -92,22 +95,22 @@ export function ManuscriptExperimentDriftBanner({
     });
   }, [syncsQuery.data, filePath, rawContent]);
 
-  if (driftedItems.length === 0 || !rootPageId) return null;
+  if (driftedItems.length === 0 || !effectiveRootPageId) return null;
 
-  const handleResync = async (item: ManuscriptSyncItem) => {
+  const handleResync = async (item: PageSyncItem) => {
     if (resyncingId || readOnly) return;
     setResyncingId(item.id);
     try {
       if (item.artifactType === 'macros') {
         await compareClient.syncMacrosToPage(targetSpaceId, {
-          pageId: rootPageId,
+          pageId: effectiveRootPageId,
           targetFilePath: item.targetPath,
           runIds: item.runIds,
           metricKeys: item.metricKeys,
         });
       } else if (item.artifactType === 'figure') {
         await compareClient.syncFigureToPage(targetSpaceId, {
-          pageId: rootPageId,
+          pageId: effectiveRootPageId,
           targetFilePath: item.targetPath,
           runIds: item.runIds,
           metricKey: item.metricKeys[0] ?? 'val_loss',
@@ -117,7 +120,7 @@ export function ManuscriptExperimentDriftBanner({
         });
       } else {
         await compareClient.syncToPage(targetSpaceId, {
-          pageId: rootPageId,
+          pageId: effectiveRootPageId,
           targetFilePath: item.targetPath,
           runIds: item.runIds,
           metricKeys: item.metricKeys,
@@ -129,7 +132,7 @@ export function ManuscriptExperimentDriftBanner({
         });
       }
       await qc.invalidateQueries({
-        queryKey: ['editor-exp-manuscript-syncs', targetSpaceId, rootPageId],
+        queryKey: ['editor-exp-page-syncs', targetSpaceId, effectiveRootPageId],
       });
       toast.success(`Re-synced ${item.targetPath} with latest experiment runs`, {
         id: 'editor-inline-drift-resync-ok',
@@ -150,12 +153,12 @@ export function ManuscriptExperimentDriftBanner({
     try {
       const res = await compareClient.syncAllPageArtifacts(
         targetSpaceId,
-        rootPageId,
+        effectiveRootPageId,
       );
       await qc.invalidateQueries({
-        queryKey: ['editor-exp-manuscript-syncs', targetSpaceId, rootPageId],
+        queryKey: ['editor-exp-page-syncs', targetSpaceId, effectiveRootPageId],
       });
-      toast.success(`Synced ${res.syncedCount} stale manuscript artifacts`, {
+      toast.success(`Synced ${res.syncedCount} stale page artifacts`, {
         id: 'editor-inline-drift-resync-ok',
       });
     } catch (err) {
@@ -169,21 +172,23 @@ export function ManuscriptExperimentDriftBanner({
   };
 
   return (
-    <div className="shrink-0 border-b border-warning/30 bg-warning/10 px-3 py-1.5 flex flex-col gap-1">
+    <div className="shrink-0 border-b border-border bg-muted/40 px-3 py-1.5 flex flex-col gap-1">
       {!readOnly && driftedItems.length > 1 && (
-        <div className="flex items-center justify-between gap-2 pb-1 border-b border-warning/20 text-11">
+        <div className="flex items-center justify-between gap-2 pb-1 border-b border-border/60 text-11">
           <span className="font-medium text-foreground">
             {`${driftedItems.length} experiment tables/figures/macros out of date`}
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="xs"
             disabled={resyncingId !== null}
             onClick={() => void handleSyncAll()}
-            className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
+            className="h-6 px-2 text-11 gap-1 shadow-none cursor-pointer shrink-0"
           >
             <RefreshCw className="size-3" strokeWidth={1.5} />
             <span>{resyncingId === '__all__' ? 'Syncing all...' : 'Sync all'}</span>
-          </button>
+          </Button>
         </div>
       )}
       {driftedItems.map((item) => (
@@ -191,25 +196,27 @@ export function ManuscriptExperimentDriftBanner({
           key={item.id}
           className="flex items-center justify-between gap-2 text-11"
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <AlertTriangle className="size-3.5 text-warning shrink-0" strokeWidth={1.5} />
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="size-1.5 rounded-full bg-warning shrink-0" />
             <span className="font-mono font-medium text-foreground truncate">
               {item.targetPath}
             </span>
             <span className="text-muted-foreground truncate">
-              — {item.driftSummary}
+              {item.driftSummary}
             </span>
           </div>
           {!readOnly && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="xs"
               disabled={resyncingId === item.id}
               onClick={() => void handleResync(item)}
-              className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 text-11 font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
+              className="h-6 px-2 text-11 gap-1 shadow-none cursor-pointer shrink-0"
             >
               <RefreshCw className="size-3" strokeWidth={1.5} />
               <span>{resyncingId === item.id ? 'Syncing...' : 'Re-sync'}</span>
-            </button>
+            </Button>
           )}
         </div>
       ))}

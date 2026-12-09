@@ -18,20 +18,20 @@ import type {
   ProjectOutlineResponseDto,
   ProjectSymbolsResponseDto,
 } from './types/structure.types';
-import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import type { PageFile } from '@/features/editor/domain/types/core.types';
 
 export type {
-  EditorStorageItem,
+  EditorFileNode,
   StructureNodeDto,
   ProjectOutlineResponseDto,
   ProjectSymbolsResponseDto,
 };
 
-export function mapStructureNodesToStorageItems(
+export function mapStructureNodesToFileNodes(
   nodes: StructureNodeDto[],
   targetId: string,
-): EditorStorageItem[] {
+): EditorFileNode[] {
   if (!Array.isArray(nodes)) return [];
   const pageState = getSdkPageScopeState();
   const storeContext = {
@@ -275,7 +275,7 @@ export const structure = {
     );
   },
 
-  getProjectFiles: async (pageId: string, parentId?: string | null): Promise<EditorStorageItem[]> => {
+  getProjectFiles: async (pageId: string, parentId?: string | null): Promise<EditorFileNode[]> => {
     if (!pageId) return [];
     const { base, pageId: resolvedPageId } = resolveStructureRoute(pageId);
     try {
@@ -285,7 +285,7 @@ export const structure = {
       const endpoint = withPageQuery(baseEndpoint, resolvedPageId);
       const nodes = await apiGet<StructureNodeDto[]>(endpoint, { silent: true });
       if (Array.isArray(nodes)) {
-        return mapStructureNodesToStorageItems(nodes, pageId);
+        return mapStructureNodesToFileNodes(nodes, pageId);
       }
     } catch {
       return [];
@@ -293,7 +293,7 @@ export const structure = {
     return [];
   },
 
-  getPageFiles: async (pageId: string, parentId?: string | null): Promise<EditorStorageItem[]> => {
+  getPageFiles: async (pageId: string, parentId?: string | null): Promise<EditorFileNode[]> => {
     return structure.getProjectFiles(pageId, parentId);
   },
 

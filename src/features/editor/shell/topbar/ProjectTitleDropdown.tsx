@@ -6,10 +6,10 @@ import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions
 /**
  * ProjectTitleDropdown.tsx
  *
- * Canonical Overleaf Project Title & Actions Dropdown (Block 7: UI Shell Layer).
+ * Canonical Project Title & Actions Dropdown (Block 7: UI Shell Layer).
  * Location: `features/editor/core/shell/topbar/ProjectTitleDropdown.tsx`
  *
- * Features (1:1 Overleaf Parity):
+ * Features:
  * - Project title display with subtle dropdown indicator.
  * - Dropdown menu containing: Rename, Make a copy, Download Source (.zip),
  *   Download PDF, Template Gallery, and Project Settings.

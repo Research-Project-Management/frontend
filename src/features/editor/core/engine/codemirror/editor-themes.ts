@@ -2,7 +2,7 @@
  * editor-themes.ts
  *
  * Theme definitions and CodeMirror 6 theme extensions for workspace settings.
- * Supports 0ms live reconfiguration across all standard themes with Overleaf parity.
+ * Supports 0ms live reconfiguration across all standard editor themes.
  */
 
 import { EditorView } from '@codemirror/view';
@@ -10,7 +10,7 @@ import { type Extension } from '@codemirror/state';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
-// ── 1. Auto (Adapts to Workspace CSS Variables — Overleaf Parity + Flux Tokens) ─
+// ── 1. Auto (Adapts to Workspace CSS Variables + Flux Tokens) ──────────────────
 const autoThemeStyle = EditorView.theme({
   '&': {
     color: 'var(--foreground, #212121)',
@@ -64,7 +64,7 @@ const autoTheme: Extension = [
   syntaxHighlighting(autoHighlightStyle),
 ];
 
-// ── 2. Overleaf Light (Default LaTeX Light) ──────────────────────────────────
+// ── 2. Flux LaTeX Light (Default LaTeX Light) ────────────────────────────────
 const latexLightStyle = EditorView.theme({
   '&': {
     color: '#212121',
@@ -115,7 +115,7 @@ const latexLightTheme: Extension = [
   syntaxHighlighting(latexLightHighlight),
 ];
 
-// ── 3. Overleaf Dark ─────────────────────────────────────────────────────────
+// ── 3. Flux LaTeX Dark ───────────────────────────────────────────────────────
 const latexDarkStyle = EditorView.theme({
   '&': {
     color: '#E6EDF3',
@@ -326,7 +326,7 @@ const solarizedDarkTheme: Extension = [
   syntaxHighlighting(solarizedDarkHighlight),
 ];
 
-// ── 8. GitHub Light (Primer Light) ───────────────────────────────────────────
+// ── 8. GitHub Light ──────────────────────────────────────────────────────────
 const githubLightStyle = EditorView.theme({
   '&': {
     color: '#24292f',

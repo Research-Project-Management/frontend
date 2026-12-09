@@ -1,7 +1,7 @@
 /**
  * latex-visual-document-shell.ts
  *
- * CodeMirror 6 Visual Mode Document Shell Extension (Overleaf Visual Editor Parity).
+ * CodeMirror 6 Visual Mode Document Shell Extension.
  * - Collapses the LaTeX preamble (`0 .. \begin{document}`) via a `StateField` multi-line block
  *   widget (`PreambleHeaderWidget`) displaying the clean Document Header (`\title`, `\author`, `\date`).
  * - Hides `\maketitle` and `\end{document}` lines in Visual Mode.

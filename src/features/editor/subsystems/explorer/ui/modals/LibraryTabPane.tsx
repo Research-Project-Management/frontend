@@ -10,7 +10,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { cn } from '@/shared/lib/utils';
 import {
   extractDocumentContentString,
@@ -331,7 +331,7 @@ export function LibraryTabPane({
                 ))}
               </div>
             ) : libraryItems.length === 0 ? (
-              <PlaneEmptyState
+              <WorkspaceEmptyState
                 isCompact
                 variant="citations"
                 title="No references found"

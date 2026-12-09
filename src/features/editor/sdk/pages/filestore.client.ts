@@ -17,7 +17,7 @@ import { structure } from './structure.client';
 import { normalizeVirtualPath, parseVirtualFolderId } from '@/features/editor/domain/document/document-naming';
 import { getSdkPageScopeState } from './scope-port';
 import type { FileMetadataDto, ImportFromProjectPayload } from './types/structure.types';
-import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 
 export type { FileMetadataDto, ImportFromProjectPayload };
 
@@ -88,7 +88,7 @@ export const filestore = {
     parentId?: string | null,
     onProgress?: (progress: number) => void,
     projectId?: string,
-  ): Promise<EditorStorageItem> => {
+  ): Promise<EditorFileNode> => {
     const targetPageId = pageId || projectId || '';
     const storeSpaceId =
       getSdkPageScopeState()?.spaceId?.trim() || '';

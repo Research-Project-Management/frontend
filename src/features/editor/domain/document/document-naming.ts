@@ -10,7 +10,7 @@ export function getExportFilename(title: string, extension: string): string {
   return `${clean}.${extension}`;
 }
 
-/** Pure display name formatter for LaTeX and manuscript project files */
+/** Pure display name formatter for LaTeX and page project files */
 export function displayName(title: string): string {
   const trimmed = (title || '').trim();
   if (!trimmed) {

@@ -17,16 +17,16 @@ export const pageKeys = {
   deletedFiles: (pageId: string) => ['pages', 'detail', pageId, 'deleted-files'] as const,
 };
 
-export const storageKeys = {
-  allFiles: ['editor-storage-files'] as const,
-  storageAll: (projectId?: string | null) =>
+export const fileTreeKeys = {
+  allFiles: ['editor-tree-files'] as const,
+  bySpace: (projectId?: string | null) =>
     projectId
-      ? (['editor-storage-files', projectId] as const)
-      : (['editor-storage-files'] as const),
+      ? (['editor-tree-files', projectId] as const)
+      : (['editor-tree-files'] as const),
   files: (projectId?: string | null, pageIdOrProjectId?: string | null, parentId?: string | null) =>
     parentId !== undefined
-      ? (['editor-storage-files', projectId, pageIdOrProjectId, parentId] as const)
-      : (['editor-storage-files', projectId, pageIdOrProjectId] as const),
+      ? (['editor-tree-files', projectId, pageIdOrProjectId, parentId] as const)
+      : (['editor-tree-files', projectId, pageIdOrProjectId] as const),
   rootDoc: (projectId?: string | null) =>
     projectId ? (['editor-root-doc', projectId] as const) : (['editor-root-doc'] as const),
   projects: ['projects'] as const,
@@ -49,7 +49,7 @@ const recentInvalidationTimestamps = new WeakMap<QueryClient, Map<string, number
 
 /**
  * Single authority for invalidating all TanStack Query keys related to the
- * Editor & Manuscript Virtual File Tree (DRY + Hollywood Principle).
+ * Editor & Pages Virtual File Tree (DRY + Hollywood Principle).
  */
 export function invalidateFileTreeQueries(
   queryClient: QueryClient,
@@ -76,13 +76,13 @@ export function invalidateFileTreeQueries(
   }
   clientMap.set(dedupKey, now);
 
-  void queryClient.invalidateQueries({ queryKey: storageKeys.allFiles });
+  void queryClient.invalidateQueries({ queryKey: fileTreeKeys.allFiles });
 
   if (includeProjects) {
-    void queryClient.invalidateQueries({ queryKey: storageKeys.projects });
+    void queryClient.invalidateQueries({ queryKey: fileTreeKeys.projects });
   }
   if (includeRootDoc) {
-    void queryClient.invalidateQueries({ queryKey: storageKeys.rootDoc() });
+    void queryClient.invalidateQueries({ queryKey: fileTreeKeys.rootDoc() });
     void queryClient.invalidateQueries({ queryKey: ['pages', 'bootstrap'] });
   }
   if (pageId) {

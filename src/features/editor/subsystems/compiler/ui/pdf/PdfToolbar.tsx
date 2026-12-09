@@ -6,7 +6,7 @@
  * Scoped Viewer Toolbar for PDF Preview (Block 6: UI Features Layer).
  * Location: `features/editor/subsystems/compiler/ui/PdfToolbar.tsx`
  *
- * Unified PDF viewer header toolbar (Overleaf parity):
+ * Unified PDF viewer header toolbar:
  * - Left: Compile Button (with options dropdown), Logs and output files, Download PDF
  * - Right: Page Pagination, Zoom Controls
  */
@@ -150,7 +150,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
               onStopCompilation={onStopCompilation}
             />
 
-            {/* Overleaf Logs and output files */}
+            {/* Logs and output files */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -201,7 +201,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
           </>
         )}
 
-        {/* Overleaf Download PDF (Pure icon button with tooltip) */}
+        {/* Download PDF (Pure icon button with tooltip) */}
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -220,7 +220,7 @@ export const PdfToolbar = React.memo(function PdfToolbar({
         </Tooltip>
       </div>
 
-      {/* 2. Right section (Overleaf Order): Pagination -> Zoom */}
+      {/* 2. Right section: Pagination -> Zoom */}
       <div className="flex items-center gap-1 shrink-0 select-none">
         {/* 2.1 Pagination Controls (^ v [ 1 ] / N) */}
         <PdfPaginationControls

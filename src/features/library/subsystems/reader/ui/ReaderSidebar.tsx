@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
-import { PlaneEmptyState } from "@/shared/components/ui/PlaneEmptyState";
+import { WorkspaceEmptyState } from "@/shared/components/ui/WorkspaceEmptyState";
 import type {
   DocumentFulltext,
   ReaderDocument,
@@ -358,7 +358,7 @@ export function ReaderSidebar({
                 onExtractNotes={onExtractNotes}
               />
             ) : (
-              <PlaneEmptyState variant="document" title="No document loaded" description="Load a document to view annotations and highlights." isCompact />
+              <WorkspaceEmptyState variant="document" title="No document loaded" description="Load a document to view annotations and highlights." isCompact />
             )
           ) : (
             <ThumbnailsView

@@ -352,7 +352,7 @@ export function AnnotationQuickEditCard({
               </>
             )}
 
-            {/* Color Palette (8 Zotero Colors with Checkmark on Active) */}
+            {/* Color Palette (8 Academic Highlight Colors with Checkmark on Active) */}
             {ANNOTATION_PALETTE_COLORS.map((c) => {
               const isSelected =
                 (tooltip.color || DEFAULT_ANNOTATION_COLOR).toLowerCase() ===

@@ -190,7 +190,7 @@ export function InfoSection({
         onUpdateItem={onUpdateItem}
       />
 
-      {/* Dynamic Schema Fields for Selected Item Type in Canonical Zotero Order */}
+      {/* Dynamic Schema Fields for Selected Item Type in Canonical Schema Order */}
       {dynamicFields.map((fieldDef: SchemaFieldDefinition) => (
         <DynamicInspectorField
           key={`${item.id}-${fieldDef.field}`}

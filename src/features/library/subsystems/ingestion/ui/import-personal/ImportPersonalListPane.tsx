@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import type { Item } from '@/features/library/types/core.types';
@@ -176,7 +176,7 @@ export function ImportPersonalListPane({
 
         {!isLoading && items.length === 0 && (
           <div className="h-full flex-1 flex items-center justify-center px-4">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant={search.trim() ? 'search' : 'citations'}
               isCompact
               title="No references found"

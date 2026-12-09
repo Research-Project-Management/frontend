@@ -3,7 +3,7 @@ import { isRecord } from "@/features/library/domain/type-guards";
 
 /**
  * Centralized TanStack Query Keys for features/library
- * Following Supabase Studio pattern for strict key isolation and single source of truth.
+ * Enforces strict query-key isolation and a single source of truth.
  */
 const DEFAULT_SCOPE = "user";
 

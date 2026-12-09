@@ -5,7 +5,7 @@ import type {
 import { isRecord, getStringField, getNumberField } from '../type-guards';
 /**
  * Library Item-Type Registry — Dynamic Backend Schema Consumer & Lightweight Definitions
- * Standardized 100% against Official Zotero Schema v42 (https://api.zotero.org/schema).
+ * Canonical Bibliographic Item-Type Registry (Schema v42).
  * Single Source of Truth is owned by backend (/api/v1/spaces/:spaceId/library/types).
  */
 import {
@@ -61,7 +61,7 @@ export type {
 } from '@/features/library/types/item-types.types';
 
 /**
- * Returns the primary creator role for an item type per Zotero Schema v42.
+ * Returns the primary creator role for an item type per Bibliographic Schema v42.
  */
 export function getPrimaryCreatorType(itemType?: string | null): string {
   if (!itemType) return 'author';
@@ -235,7 +235,7 @@ export function buildStaticFieldsForType(itemType: string): SchemaFieldDefinitio
 export const LIBRARY_ITEM_TYPES: Record<string, SchemaItemTypeDefinition> = {};
 export const FIELD_DEFINITIONS: Record<string, SchemaFieldDefinition> = {};
 
-// Pre-populate statically with all official Zotero Schema v42 fields & creator roles
+// Pre-populate statically with all Bibliographic Schema v42 fields & creator roles
 for (const t of ALL_ITEM_TYPES_FLAT) {
   const roleKeys = ITEM_TYPE_CREATOR_ROLES_MAP[t.value] || ['author', 'contributor', 'editor', 'translator'];
   const primaryRole = roleKeys[0] || 'author';
@@ -409,7 +409,7 @@ export function updateLibrarySchemaRegistry(
   notifySchemaRegistryUpdated();
 }
 
-const CSL_TO_ZOTERO_TYPE_ALIASES: Record<string, string> = {
+const CSL_TO_CANONICAL_TYPE_ALIASES: Record<string, string> = {
   'article-journal': 'journalArticle',
   'paper-conference': 'conferencePaper',
   'chapter': 'bookSection',
@@ -429,9 +429,9 @@ export function normalizeCanonicalItemType(itemType?: string | null): string {
   if (!itemType) return 'journalArticle';
   const trimmed = itemType.trim();
   if (LIBRARY_ITEM_TYPES[trimmed]) return trimmed;
-  if (CSL_TO_ZOTERO_TYPE_ALIASES[trimmed]) return CSL_TO_ZOTERO_TYPE_ALIASES[trimmed];
+  if (CSL_TO_CANONICAL_TYPE_ALIASES[trimmed]) return CSL_TO_CANONICAL_TYPE_ALIASES[trimmed];
   const lower = trimmed.toLowerCase();
-  if (CSL_TO_ZOTERO_TYPE_ALIASES[lower]) return CSL_TO_ZOTERO_TYPE_ALIASES[lower];
+  if (CSL_TO_CANONICAL_TYPE_ALIASES[lower]) return CSL_TO_CANONICAL_TYPE_ALIASES[lower];
   return trimmed;
 }
 

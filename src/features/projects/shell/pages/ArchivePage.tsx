@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Archive, Search } from 'lucide-react';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import {
   useProjects,
   useRestoreProject,
@@ -15,7 +15,7 @@ import {
 } from '../utils/archive-page.util';
 import { ArchiveCard } from '../components/archived/ArchiveCard';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import type { Project } from '../types/project.types';
 
 export function ArchivePage() {
@@ -111,7 +111,7 @@ export function ArchivePage() {
           <WorkspaceCardGridSkeleton variant="projects" count={4} />
         ) : isProjectsError ? (
           <div className="h-full min-h-[340px] flex items-center justify-center">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Failed to load archived projects"
               description="Could not retrieve the list of archived projects from the server."
               error={projectsError as Error}
@@ -131,7 +131,7 @@ export function ArchivePage() {
           </div>
         ) : (
           <div className="h-full min-h-[340px] flex items-center justify-center">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant="archive"
               title="No archived projects yet"
               description="Archived projects move out of the active projects list but aren't deleted. You'll find them here."

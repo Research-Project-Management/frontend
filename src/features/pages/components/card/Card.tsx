@@ -136,15 +136,19 @@ export const Card = React.memo(function Card({
             className="w-full h-full object-cover rounded-sm"
           />
         ) : (
-          /* Academic Manuscript Sheet Surface (No nested card border or shadow) */
+          /* Academic Page Sheet Surface (No nested card border or shadow) */
           <div className="w-full h-full flex flex-col justify-between select-none">
             {/* Paper Header: LaTeX badge & title bar */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between pr-6">
                 <div className="flex items-center gap-1.5 text-11 font-mono font-medium text-muted-foreground">
                   <FileText className="size-3 text-muted-foreground" strokeWidth={1.5} />
                   <span>LaTeX</span>
                 </div>
+                <ExperimentSyncBadge
+                  pageId={page.id}
+                  spaceId={params?.projectId || page.spaceId || 'personal'}
+                />
               </div>
               <div className="h-1.5 w-3/4 bg-foreground/15 rounded-full" />
               <div className="h-1 w-1/2 bg-foreground/10 rounded-full" />
@@ -341,15 +345,9 @@ export const Card = React.memo(function Card({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <ExperimentSyncBadge
-              pageId={page.id}
-              spaceId={params?.projectId || page.spaceId || 'personal'}
-            />
-            <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
-              {page.updatedAt ? formatDate(page.updatedAt) : '—'}
-            </span>
-          </div>
+          <span className="font-mono text-11 tabular-nums text-muted-foreground shrink-0">
+            {page.updatedAt ? formatDate(page.updatedAt) : '—'}
+          </span>
         </div>
       </div>
     </div>

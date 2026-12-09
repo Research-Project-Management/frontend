@@ -3,7 +3,7 @@
 import React from 'react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useYourWorkContext } from '../context/your-work.context';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { EmptyState } from '../components/shared/EmptyState';
 import dynamic from 'next/dynamic';
 import { OverviewCards } from '../components/summary/OverviewCards';
@@ -72,7 +72,7 @@ export function SummaryPage() {
   if (isError) {
     return (
       <div className="max-w-6xl mx-auto p-4 sm:p-6">
-        <PlaneErrorState
+        <WorkspaceErrorState
           title="Unable to load summary workload"
           description="An issue occurred while loading your work summary. Other features remain unaffected."
           error={error || new Error('Internal Server Error')}

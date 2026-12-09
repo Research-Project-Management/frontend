@@ -7,7 +7,7 @@ import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialo
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { SmilePlus } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
@@ -397,7 +397,7 @@ export function Activities({
         ) : null}
 
         {activityError ? (
-          <PlaneErrorState
+          <WorkspaceErrorState
             isCompact
             title="Unable to load activity"
             description="Could not load activity for this work item."

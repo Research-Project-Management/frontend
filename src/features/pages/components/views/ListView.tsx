@@ -209,28 +209,30 @@ export const ListView = React.memo(function ListView({
                     <span className="truncate text-13 font-medium text-foreground">
                       {page.title}
                     </span>
-                    <ExperimentSyncBadge
-                      pageId={page.id}
-                      spaceId={params?.projectId || page.spaceId || 'personal'}
-                    />
                   </div>
                 </td>
 
                 {/* 2. Status Column */}
                 <td className="px-3 h-10 py-0 align-middle">
-                  <span className="inline-flex items-center gap-1.5 text-12 text-muted-foreground">
-                    <span
-                      className={cn(
-                        'size-1.5 rounded-full shrink-0',
-                        isArchived
-                          ? 'bg-muted-foreground/60'
-                          : isPublished
-                            ? 'bg-success'
-                            : 'bg-warning',
-                      )}
+                  <div className="inline-flex items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-12 text-muted-foreground">
+                      <span
+                        className={cn(
+                          'size-1.5 rounded-full shrink-0',
+                          isArchived
+                            ? 'bg-muted-foreground/60'
+                            : isPublished
+                              ? 'bg-success'
+                              : 'bg-warning',
+                        )}
+                      />
+                      <span className="truncate">{displayStatus}</span>
+                    </span>
+                    <ExperimentSyncBadge
+                      pageId={page.id}
+                      spaceId={params?.projectId || page.spaceId || 'personal'}
                     />
-                    <span className="truncate">{displayStatus}</span>
-                  </span>
+                  </div>
                 </td>
 
                 {/* 3. Author Column */}

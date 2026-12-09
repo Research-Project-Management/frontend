@@ -2,9 +2,9 @@
 
 import React from 'react';
 import {
-  PlaneEmptyState,
+  WorkspaceEmptyState,
   type TIllustrationAssetProps,
-} from '@/shared/components/ui/PlaneEmptyState';
+} from '@/shared/components/ui/WorkspaceEmptyState';
 import { WorkItemsIllustration } from '@/shared/components/illustrations';
 import type { EmptyStateProps } from '@/features/projects/project-id/work-items/types/item.types';
 
@@ -19,7 +19,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   if (hasFilters) {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="search"
         title="No matching work items"
         description="No work items match the current filter criteria."
@@ -29,7 +29,7 @@ export function EmptyState({
   }
 
   return (
-    <PlaneEmptyState
+    <WorkspaceEmptyState
       variant="work-items"
       title="Start with your first work item"
       description="Create work items, assign team members, link literature references, and track project milestones."

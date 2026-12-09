@@ -10,7 +10,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Assignee } from '../components/member/Assignee';
 import { Item } from '../components/member/Item';
 import { Filter } from '../components/member/Filter';
@@ -185,7 +185,7 @@ export default function MemberPage() {
       <PageLayout>
         <PageHeader title="Members" icon={Users} />
         <PageContent maxWidth="lg">
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Unable to load project members"
             description="Could not fetch team members for this project."
           />

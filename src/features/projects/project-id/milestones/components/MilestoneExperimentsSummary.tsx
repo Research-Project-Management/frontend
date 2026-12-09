@@ -3,8 +3,8 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, FlaskConical } from 'lucide-react';
 import { apiGet } from '@/shared/lib/api';
+import { cn } from '@/shared/lib/utils';
 
 interface MilestoneLinkedRunRecord {
   id: string;
@@ -56,56 +56,59 @@ export function MilestoneExperimentsSummary({
 
   if (matchingRuns.length === 0) return null;
 
-  const completedCount = matchingRuns.filter(
-    (r) => r.linkedRun?.status === 'completed',
-  ).length;
-
   return (
-    <div className="mt-2.5 pt-2 border-t border-border/60 space-y-1.5">
-      <div className="flex items-center justify-between gap-2 text-11 text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-          <FlaskConical className="size-3.5 text-muted-foreground" strokeWidth={1.5} />
-          <span>Empirical Runs</span>
-        </span>
-        <span className="font-mono tabular-nums">
-          {`${completedCount}/${matchingRuns.length} completed`}
-        </span>
+    <div className="mt-2.5 pt-2 border-t border-border/50">
+      <div className="pb-1 text-11 font-medium text-muted-foreground">
+        Experiments
       </div>
-
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="divide-y divide-border/50">
         {matchingRuns.slice(0, 6).map((rec) => {
           const run = rec.linkedRun;
           const href = run
             ? `/projects/${encodeURIComponent(projectId)}/experiments?runId=${encodeURIComponent(run.id)}`
             : `/projects/${encodeURIComponent(projectId)}/experiments?groupId=${encodeURIComponent(rec.entityId)}`;
           const label = run?.name ?? rec.title ?? rec.entityId.slice(0, 8);
-          const firstMetric = run?.summaryMetrics
-            ? Object.entries(run.summaryMetrics)[0]
-            : undefined;
+          const status = run?.status ?? 'completed';
 
           return (
             <Link
               key={rec.id}
               href={href}
-              className="group/exp inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-border bg-muted/25 hover:bg-muted text-11 transition-colors"
+              className="flex items-center justify-between gap-3 py-1.5 px-2 -mx-2 rounded-md hover:bg-muted/50 transition-colors text-12"
             >
-              {run?.experiment?.code && (
-                <span className="font-mono text-10 text-muted-foreground">
-                  {run.experiment.code}
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                {run?.experiment?.code && (
+                  <span className="font-mono text-11 text-muted-foreground tabular-nums shrink-0">
+                    {run.experiment.code}
+                  </span>
+                )}
+                <span
+                  className={cn(
+                    'truncate',
+                    status === 'cancelled'
+                      ? 'line-through text-muted-foreground'
+                      : 'text-foreground',
+                  )}
+                >
+                  {label}
                 </span>
-              )}
-              <span className="font-medium text-foreground truncate max-w-[140px]">
-                {label}
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 text-11 text-muted-foreground shrink-0 capitalize">
+                <span
+                  className={cn(
+                    'size-1.5 rounded-full shrink-0',
+                    status === 'completed'
+                      ? 'bg-success'
+                      : status === 'failed'
+                        ? 'bg-destructive'
+                        : status === 'running'
+                          ? 'bg-warning'
+                          : 'bg-muted-foreground/60',
+                  )}
+                />
+                {status}
               </span>
-              {firstMetric && typeof firstMetric[1] === 'number' && (
-                <span className="font-mono text-10 text-muted-foreground tabular-nums">
-                  {`${firstMetric[0]}=${firstMetric[1].toFixed(3)}`}
-                </span>
-              )}
-              <ArrowUpRight
-                className="size-3 text-muted-foreground group-hover/exp:text-foreground shrink-0"
-                strokeWidth={1.5}
-              />
             </Link>
           );
         })}

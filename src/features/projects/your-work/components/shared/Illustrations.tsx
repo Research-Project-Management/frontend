@@ -4,7 +4,7 @@ import React from 'react';
 import {
   BaseSlabs as IsometricBaseSlabs,
   ILLUSTRATION_COLOR_TOKEN_MAP,
-} from '@/shared/components/ui/PlaneEmptyState';
+} from '@/shared/components/ui/WorkspaceEmptyState';
 
 export interface TIllustrationAssetProps {
   className?: string;

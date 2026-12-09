@@ -17,10 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import { APP_EVENTS, emitAppEvent } from '@/config/events';
 import {
-  DraftsIcon,
   WorkItemsIcon,
   StickiesIcon,
-  StorageIcon,
 } from '@/shared/components/icons';
 import { useProjectsQuery } from '../hooks/use-project';
 import { useQueryClient } from '@tanstack/react-query';

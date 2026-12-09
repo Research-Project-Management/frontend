@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -284,7 +284,7 @@ export function MilestonesPage() {
             </div>
           ) : (
             <div className="flex h-full min-h-[360px] items-center justify-center">
-              <PlaneEmptyState variant="milestones" />
+              <WorkspaceEmptyState variant="milestones" />
             </div>
           )
         ) : (

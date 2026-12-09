@@ -69,7 +69,7 @@ export const ListView = React.memo(function ListView({
   // ── Grouping definition (Guaranteed top-of-component scope) ─────────────────
   const effectiveGroupBy = displayOptions?.groupBy ?? 'state';
 
-  // Groups with items are expanded by default (matching Plane.so behavior)
+  // Groups with items are expanded by default
   const itemsByColumnId = useMemo(
     () => propItemsByColumnId || new Map(),
     [propItemsByColumnId]

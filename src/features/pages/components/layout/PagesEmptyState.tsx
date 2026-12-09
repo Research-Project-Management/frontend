@@ -87,7 +87,7 @@ export function PagesEmptyState({
           illustration: PagesStarredStackIllustration,
           title: 'No starred pages',
           description:
-            'Star important manuscripts to pin them to your sidebar for one-click access.',
+            'Star important pages to pin them to your sidebar for one-click access.',
         };
       case 'needs-review':
         return {
@@ -142,7 +142,7 @@ export function PagesEmptyState({
       )}
     >
       {/* 3D Isometric Multi-Layer Pages Illustration */}
-      <div className="plane-pages-illustration mb-6 flex items-center justify-center">
+      <div className="workspace-pages-illustration mb-6 flex items-center justify-center">
         <IllustrationComponent />
       </div>
 

@@ -32,7 +32,7 @@ import {
 } from '@/shared/components/ui/select';
 import { getErrorMessage } from '@/shared/lib/utils';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Topbar } from '@/features/projects/project-id/work-items/components/layout/Topbar';
 import { ViewContainer } from '@/features/projects/project-id/work-items/components/layout/ViewContainer';
 import {
@@ -419,7 +419,7 @@ export default function PersonalWorkItemsPage() {
           <WorkspaceRowListSkeleton variant="work-items" rows={10} />
         ) : isError ? (
           <div className="p-6">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Unable to load work items"
               description="An error occurred while loading work items across your projects."
               error={

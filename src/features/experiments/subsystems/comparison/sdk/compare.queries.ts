@@ -73,22 +73,22 @@ export function useSyncLatexToPageMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.manuscriptSyncs(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.pageSyncs(spaceId) });
       }
       sdkNotify.success(`Synced table to ${res.filePath}`, {
-        id: 'exp-sync-manuscript',
+        id: 'exp-sync-page',
       });
     },
     onError: (err) => {
-      sdkNotifyError('Failed to sync table to manuscript', err, 'exp-sync-manuscript-err');
+      sdkNotifyError('Failed to sync table to page', err, 'exp-sync-page-err');
     },
   });
 }
 
-export function useManuscriptSyncsQuery(spaceId: string | null, enabled = true) {
+export function usePageSyncsQuery(spaceId: string | null, enabled = true) {
   return useQuery({
-    queryKey: experimentKeys.manuscriptSyncs(spaceId ?? '', 'all'),
-    queryFn: () => compareClient.listManuscriptSyncs(spaceId ?? ''),
+    queryKey: experimentKeys.pageSyncs(spaceId ?? '', 'all'),
+    queryFn: () => compareClient.listPageSyncs(spaceId ?? ''),
     enabled: Boolean(spaceId && enabled),
   });
 }
@@ -114,14 +114,14 @@ export function useSyncFigureToPageMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.manuscriptSyncs(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.pageSyncs(spaceId) });
       }
       sdkNotify.success(`Synced figure to ${res.filePath}`, {
-        id: 'exp-sync-manuscript',
+        id: 'exp-sync-page',
       });
     },
     onError: (err) => {
-      sdkNotifyError('Failed to sync figure to manuscript', err, 'exp-sync-manuscript-err');
+      sdkNotifyError('Failed to sync figure to page', err, 'exp-sync-page-err');
     },
   });
 }
@@ -152,14 +152,14 @@ export function useSyncMacrosToPageMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.manuscriptSyncs(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.pageSyncs(spaceId) });
       }
       sdkNotify.success(`Synced prose macros to ${res.filePath}`, {
-        id: 'exp-sync-manuscript',
+        id: 'exp-sync-page',
       });
     },
     onError: (err) => {
-      sdkNotifyError('Failed to sync prose macros', err, 'exp-sync-manuscript-err');
+      sdkNotifyError('Failed to sync prose macros', err, 'exp-sync-page-err');
     },
   });
 }

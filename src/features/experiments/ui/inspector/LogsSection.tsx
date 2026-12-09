@@ -5,6 +5,13 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { Maximize2, Minimize2, Search, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
@@ -113,42 +120,53 @@ export function LogsSection({
   return (
     <div className="space-y-2">
       {isAddingLog && onAppendLogEntry && (
-        <div className="rounded-md border border-border bg-muted/20 p-2 space-y-2">
-          <div className="flex items-center gap-1.5">
-            {(['info', 'warn', 'error'] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setNewLevel(lvl)}
-                className={cn(
-                  'h-6 px-2 rounded text-11 font-mono uppercase cursor-pointer border',
-                  newLevel === lvl
-                    ? 'border-primary bg-primary/10 text-foreground font-medium'
-                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                )}
+        <div className="rounded-md border border-border bg-muted/20 p-2 space-y-1.5">
+          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-1.5">
+            <Select
+              value={newLevel}
+              onValueChange={(v) => setNewLevel(v as 'info' | 'warn' | 'error')}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Console log level"
+                className="h-7 text-11 bg-background border-border rounded-md"
               >
-                {lvl}
-              </button>
-            ))}
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                position="popper"
+                className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+              >
+                <SelectItem value="info" className="text-11 rounded-md py-1 px-2">
+                  Info
+                </SelectItem>
+                <SelectItem value="warn" className="text-11 rounded-md py-1 px-2">
+                  Warn
+                </SelectItem>
+                <SelectItem value="error" className="text-11 rounded-md py-1 px-2">
+                  Error
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              type="text"
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void submitManualLog();
+                }
+              }}
+              placeholder="Enter console log note..."
+              aria-label="Manual console log message"
+              className="h-7 text-12 font-mono bg-background border-border rounded-md"
+            />
           </div>
-          <Input
-            type="text"
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void submitManualLog();
-              }
-            }}
-            placeholder="Enter console log note..."
-            aria-label="Manual console log message"
-            className="h-7 text-12 font-mono bg-background border-border rounded-md"
-          />
           <div className="flex items-center justify-end gap-1.5">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="xs"
               onClick={() => onAddingLogChange?.(false)}
               className="text-11 cursor-pointer"

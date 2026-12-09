@@ -50,3 +50,20 @@ export function sdkNotifyError(title: string, err: unknown, id: string): void {
     description: extractToastErrorReason(err, title),
   });
 }
+
+let isExperimentsRealtimeActive: () => boolean = () => false;
+
+export function registerExperimentsRealtimeStatusPort(
+  checkActive: () => boolean,
+): () => void {
+  isExperimentsRealtimeActive = checkActive;
+  return () => {
+    if (isExperimentsRealtimeActive === checkActive) {
+      isExperimentsRealtimeActive = () => false;
+    }
+  };
+}
+
+export function isExperimentsRealtimeConnected(): boolean {
+  return isExperimentsRealtimeActive();
+}

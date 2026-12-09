@@ -4,8 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { Award, Flag } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { Checkbox } from '@/shared/components/ui/checkbox';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import {
   Select,
   SelectContent,
@@ -29,7 +29,7 @@ import { CompareMetricMatrixTable } from './CompareMetricMatrixTable';
 import { CompareRunTray } from './CompareRunTray';
 import { CompareSampleDiffPanel } from './CompareSampleDiffPanel';
 import {
-  CompareManuscriptProvenanceBanner,
+  ComparePageProvenanceBanner,
   CompareParamMatrixTable,
   CompareSeedGroupsTable,
 } from './CompareSupplementalTables';
@@ -84,7 +84,7 @@ export function CompareView({
     searchQuery,
     data,
     metricsMatrix,
-    manuscriptSyncs,
+    pageSyncs,
     isLoading,
     isError,
     error,
@@ -124,7 +124,7 @@ export function CompareView({
   if (selectedRunIds.length < 2) {
     if (availableRuns.length < 2) {
       return (
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           variant="experiments"
           title="Need at least two runs to compare"
           description="Log at least two experiment runs to evaluate metric deltas and hyperparameter diffs."
@@ -230,7 +230,7 @@ export function CompareView({
 
   if (isError || !data || !filtered) {
     return (
-      <PlaneErrorState
+      <WorkspaceErrorState
         title="Unable to compute comparison"
         description="Failed to calculate metric deltas across selected runs."
         error={error instanceof Error ? error : new Error('Comparison failed')}
@@ -317,8 +317,8 @@ export function CompareView({
           )}
         </section>
 
-        <CompareManuscriptProvenanceBanner
-          syncs={manuscriptSyncs}
+        <ComparePageProvenanceBanner
+          syncs={pageSyncs}
           onOpenExportModal={() => openModal('export-latex', { runIds: selectedRunIds })}
           onOpenExportFigureModal={() =>
             openModal('export-figure', {

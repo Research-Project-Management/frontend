@@ -63,7 +63,7 @@ export function ExportFigureModal({
     isExportingFigure,
     syncFigureToPage,
     isSyncingFigure,
-    manuscriptPages,
+    experimentPages,
     downloadFigureFile,
   } = useFigureExportCoordinator(spaceId, isProject, open);
 
@@ -115,17 +115,17 @@ export function ExportFigureModal({
       groupBySeed: true,
       caption: `Convergence curve for ${initialMetric}.`,
       label: `fig:${slug}`,
-      selectedPageId: manuscriptPages[0]?.id ?? '',
+      selectedPageId: experimentPages[0]?.id ?? '',
       targetPath: `figures/${slug}.tex`,
     });
-  }, [open, defaultMetricKey, availableMetrics, manuscriptPages, reset]);
+  }, [open, defaultMetricKey, availableMetrics, experimentPages, reset]);
 
   const watchedMetricKey = useWatch({ control, name: 'metricKey' });
   const watchedFormat = useWatch({ control, name: 'format' });
   const watchedGroupBySeed = useWatch({ control, name: 'groupBySeed' });
   const watchedPageId = useWatch({ control, name: 'selectedPageId' });
   const watchedTargetPath = useWatch({ control, name: 'targetPath' });
-  const effectivePageId = watchedPageId || manuscriptPages[0]?.id || '';
+  const effectivePageId = watchedPageId || experimentPages[0]?.id || '';
 
   const handleFormatChange = (next: FigureExportFormat) => {
     setValue('format', next);
@@ -262,7 +262,7 @@ export function ExportFigureModal({
             <span>Aggregate seeds (±1σ band)</span>
           </label>
 
-          {manuscriptPages.length > 0 && (
+          {experimentPages.length > 0 && (
             <div className="rounded-md border border-border bg-muted/25 p-3 space-y-2">
               <span className="text-12 font-medium text-foreground">
                 Sync to LaTeX Page
@@ -278,22 +278,22 @@ export function ExportFigureModal({
                     >
                       <SelectTrigger
                         size="sm"
-                        aria-label="Target manuscript page"
+                        aria-label="Target page"
                         className="w-full min-w-0 text-12 bg-background border-border rounded-md cursor-pointer"
                       >
-                        <SelectValue placeholder="Select manuscript" />
+                        <SelectValue placeholder="Select page" />
                       </SelectTrigger>
                       <SelectContent
                         position="popper"
                         className="w-[var(--radix-select-trigger-width)] max-w-[min(24rem,calc(100vw-2rem))] max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                       >
-                        {manuscriptPages.map((pg) => (
+                        {experimentPages.map((pg) => (
                           <SelectItem
                             key={pg.id}
                             value={pg.id}
                             className="text-12 rounded-md py-1.5 px-2"
                           >
-                            {pg.title || 'Untitled Manuscript'}
+                            {pg.title || 'Untitled'}
                           </SelectItem>
                         ))}
                       </SelectContent>

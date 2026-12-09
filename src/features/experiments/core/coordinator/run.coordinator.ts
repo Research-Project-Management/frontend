@@ -35,6 +35,7 @@ import type {
 import { triggerTextFileDownload } from '../adapters/download.adapter';
 import { useExperimentsUIStore } from '../store/ui.store';
 import { ensureExperimentsPortsRegistered } from './ports.bootstrap';
+import { useExperimentRunStreamsRealtimeCoordinator } from './realtime.coordinator';
 
 ensureExperimentsPortsRegistered();
 
@@ -306,10 +307,23 @@ export function useRunInspectorCoordinator(
   options: {
     fetchMetrics: boolean;
     fetchLogs: boolean;
+    fetchEvaluations?: boolean;
     isLive?: boolean;
     logParams?: ListLogsParams;
   },
 ) {
+  useExperimentRunStreamsRealtimeCoordinator(
+    spaceId,
+    runId ? [runId] : [],
+    Boolean(
+      runId &&
+        (options.isLive ||
+          options.fetchMetrics ||
+          options.fetchLogs ||
+          options.fetchEvaluations),
+    ),
+  );
+
   const metricsQuery = useRunMetricsQuery(
     spaceId,
     runId,

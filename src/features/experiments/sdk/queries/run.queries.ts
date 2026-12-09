@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { runClient } from '../clients/run.client';
 import { experimentKeys } from '../keys';
-import { sdkNotify, sdkNotifyError } from '../ports';
+import {
+  isExperimentsRealtimeConnected,
+  sdkNotify,
+  sdkNotifyError,
+} from '../ports';
 import type {
   CreateRunPayload,
   ListLogsParams,
@@ -34,6 +38,7 @@ export function useRunsQuery(spaceId: string | null, params?: ListRunsParams, en
     queryFn: () => runClient.list(spaceId ?? '', params),
     enabled: Boolean(spaceId && enabled),
     refetchInterval: (query) => {
+      if (isExperimentsRealtimeConnected()) return false;
       const hasRunning = query.state.data?.items?.some((r) => r.status === 'running');
       return hasRunning ? LIVE_POLL_INTERVAL_MS : false;
     },
@@ -102,7 +107,8 @@ export function useRunMetricsQuery(
     queryKey: experimentKeys.runMetrics(spaceId ?? '', runId ?? '', maxPoints),
     queryFn: () => runClient.listMetrics(spaceId ?? '', runId ?? '', maxPoints),
     enabled: Boolean(spaceId && runId && enabled),
-    refetchInterval: isLive ? LIVE_POLL_INTERVAL_MS : false,
+    refetchInterval: () =>
+      isLive && !isExperimentsRealtimeConnected() ? LIVE_POLL_INTERVAL_MS : false,
   });
 }
 
@@ -154,7 +160,8 @@ export function useRunLogsQuery(
     queryKey: experimentKeys.runLogs(spaceId ?? '', runId ?? '', filterKey),
     queryFn: () => runClient.listLogs(spaceId ?? '', runId ?? '', params),
     enabled: Boolean(spaceId && runId && enabled),
-    refetchInterval: isLive ? LIVE_POLL_INTERVAL_MS : false,
+    refetchInterval: () =>
+      isLive && !isExperimentsRealtimeConnected() ? LIVE_POLL_INTERVAL_MS : false,
   });
 }
 

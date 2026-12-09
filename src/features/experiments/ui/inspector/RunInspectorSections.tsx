@@ -83,6 +83,7 @@ export function RunInspectorSections({
   } = useRunInspectorCoordinator(spaceId, run.id, {
     fetchMetrics: Boolean(isInspectorOpen && expanded.metrics),
     fetchLogs: Boolean(isInspectorOpen && expanded.logs),
+    fetchEvaluations: Boolean(isInspectorOpen && expanded.diagnostics),
     isLive: run.status === 'running',
     logParams: logFilter,
   });

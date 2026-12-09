@@ -37,7 +37,7 @@ export function buildWorkItemHref(spaceId: string, itemKey: string): string {
   return `/projects/${encodeURIComponent(spaceId)}/work-items?itemId=${encodeURIComponent(itemKey)}`;
 }
 
-export function buildManuscriptPageHref(
+export function buildExperimentPageHref(
   pageId: string,
   spaceId: string | null,
   isProject: boolean,

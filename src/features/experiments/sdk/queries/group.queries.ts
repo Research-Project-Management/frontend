@@ -209,10 +209,10 @@ export function useUnlinkExperimentWorkItemMutation(
   });
 }
 
-export function useExperimentManuscriptPagesQuery(spaceScope: string | null, enabled = true) {
+export function useExperimentPagesQuery(spaceScope: string | null, enabled = true) {
   return useQuery({
-    queryKey: experimentKeys.manuscriptPages(spaceScope ?? ''),
-    queryFn: () => groupClient.listManuscriptPages(spaceScope ?? ''),
+    queryKey: experimentKeys.experimentPages(spaceScope ?? ''),
+    queryFn: () => groupClient.listExperimentPages(spaceScope ?? ''),
     enabled: Boolean(spaceScope && enabled),
   });
 }

@@ -3,9 +3,9 @@ import type {
   CreateGroupPayload,
   DeletionImpactInfo,
   ExperimentItem,
+  ExperimentPageOption,
   ExperimentWorkItemLink,
   LibraryPaperOption,
-  ManuscriptPageOption,
   ProjectWorkItemOption,
   UpdateGroupPayload,
 } from '../../types/group.types';
@@ -68,8 +68,8 @@ export const groupClient = {
     const qs = `?workItemId=${encodeURIComponent(workItemId)}&entityId=${encodeURIComponent(entityId)}`;
     return apiDelete<{ deleted: boolean }>(`${basePath(spaceId)}/work-item-links${qs}`);
   },
-  async listManuscriptPages(spaceScope: string): Promise<ManuscriptPageOption[]> {
-    const res = await apiGet<{ pages?: ManuscriptPageOption[] }>(
+  async listExperimentPages(spaceScope: string): Promise<ExperimentPageOption[]> {
+    const res = await apiGet<{ pages?: ExperimentPageOption[] }>(
       `/api/v1/pages/spaces/${encodeURIComponent(spaceScope)}/docs`,
     );
     return Array.isArray(res?.pages) ? res.pages : [];

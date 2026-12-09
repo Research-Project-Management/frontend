@@ -116,10 +116,11 @@ export function ExperimentsSidebar({
     isTablet && isMounted && typeof document !== 'undefined'
       ? createPortal(
           <div className="lg:hidden">
-            <div
-              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
+            <button
+              type="button"
+              aria-label="Close experiments sidebar"
+              className="fixed inset-0 z-40 bg-black/50 cursor-pointer animate-in fade-in duration-200"
               onClick={() => setSidebarOpen(false)}
-              aria-hidden="true"
             />
             <aside
               aria-label="Experiments navigation"
@@ -128,7 +129,7 @@ export function ExperimentsSidebar({
                 minWidth: '200px',
                 maxWidth: '380px',
               }}
-              className="fixed inset-y-0 left-0 z-50 h-full border-r border-border bg-background flex flex-col select-none shrink-0 shadow-raised-200"
+              className="fixed inset-y-0 left-0 z-50 h-full border-r border-border bg-background flex flex-col select-none shrink-0 shadow-raised-200 animate-in slide-in-from-left duration-200"
             >
               {sidebarContent}
             </aside>

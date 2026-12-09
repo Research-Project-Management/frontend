@@ -131,7 +131,7 @@ export interface SyncLatexToPageResponse {
   action: 'created' | 'updated';
 }
 
-export interface ManuscriptSyncItem {
+export interface PageSyncItem {
   id: string;
   spaceId: string;
   experimentId: string | null;

@@ -12,6 +12,39 @@ interface OverviewGitAndBenchmarkFieldsProps {
   onPatchRun: (patch: UpdateRunPayload) => void;
 }
 
+interface ComputePlatformMeta {
+  label: string;
+  detail: string;
+}
+
+function extractComputePlatform(
+  metadata: Record<string, unknown> | null | undefined,
+): ComputePlatformMeta | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  const raw = metadata.computePlatform;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+  const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+  if (!label) return null;
+
+  const extra =
+    (typeof rec.runtime === 'string' && rec.runtime.trim()) ||
+    (typeof rec.runType === 'string' && rec.runType.trim()) ||
+    (typeof rec.jobId === 'string' && `#${rec.jobId.trim()}`) ||
+    (typeof rec.instance === 'string' && rec.instance.trim()) ||
+    '';
+
+  const parts = [label];
+  if (extra) parts.push(extra);
+  if (typeof rec.partition === 'string' && rec.partition.trim()) {
+    parts.push(rec.partition.trim());
+  }
+  return {
+    label,
+    detail: parts.join(' · '),
+  };
+}
+
 export function OverviewGitAndBenchmarkFields({
   run,
   editable,
@@ -22,6 +55,8 @@ export function OverviewGitAndBenchmarkFields({
   const [isEditingGit, setIsEditingGit] = useState(false);
   const [branchDraft, setBranchDraft] = useState(run.gitBranch ?? '');
   const [commitDraft, setCommitDraft] = useState(run.gitCommit ?? '');
+
+  const runtimeInfo = extractComputePlatform(run.systemMetadata);
 
   const commitBenchmark = () => {
     if (!editable) return;
@@ -84,6 +119,18 @@ export function OverviewGitAndBenchmarkFields({
           <dd className="px-2 h-7 leading-7 font-mono text-11 tabular-nums truncate text-foreground">
             {`Rank ${run.nodeRank ?? 0}/${run.worldSize ?? 1}`}
             {run.distributedGroup ? ` · ${run.distributedGroup}` : ''}
+          </dd>
+        </div>
+      )}
+
+      {runtimeInfo && (
+        <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
+          <dt className={labelClass}>Runtime</dt>
+          <dd
+            className="px-2 h-7 leading-7 truncate text-foreground"
+            title={runtimeInfo.detail}
+          >
+            {runtimeInfo.detail}
           </dd>
         </div>
       )}

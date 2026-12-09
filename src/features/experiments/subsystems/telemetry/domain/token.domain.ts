@@ -1,12 +1,13 @@
 import type { IngestionTokenItem } from '../types/token.types';
 
-export type SdkSnippetLanguage = 'python' | 'typescript' | 'go' | 'rust' | 'curl';
+export type SdkSnippetLanguage = 'python' | 'colab' | 'typescript' | 'go' | 'rust' | 'curl';
 
 export const SDK_SNIPPET_LANGUAGES: ReadonlyArray<{
   readonly id: SdkSnippetLanguage;
   readonly label: string;
 }> = [
   { id: 'python', label: 'Python' },
+  { id: 'colab', label: 'Colab / Kaggle' },
   { id: 'typescript', label: 'TypeScript' },
   { id: 'go', label: 'Go' },
   { id: 'rust', label: 'Rust' },
@@ -145,11 +146,44 @@ export function buildCurlIngestionSnippet(params: SdkSnippetParams): string {
   ].join('\n');
 }
 
+export function buildColabKaggleIngestionSnippet(params: SdkSnippetParams): string {
+  const base = params.apiBaseUrl.replace(/\/$/, '') || 'http://localhost:3001';
+  return [
+    `# Run inside Google Colab or Kaggle Notebook cell`,
+    `!curl -fsSLO "${base}/api/v1/experiments/ingest/sdk/flux_exp.py"`,
+    'import os, flux_exp',
+    '',
+    'try:',
+    '    from google.colab import userdata  # Colab Secrets',
+    '    FLUX_TOKEN = userdata.get("FLUX_EXPERIMENT_TOKEN")',
+    'except Exception:',
+    '    try:',
+    '        from kaggle_secrets import UserSecretsClient  # Kaggle Secrets',
+    '        FLUX_TOKEN = UserSecretsClient().get_secret("FLUX_EXPERIMENT_TOKEN")',
+    '    except Exception:',
+    `        FLUX_TOKEN = os.environ.get("FLUX_EXPERIMENT_TOKEN", "${params.token}")`,
+    '',
+    '# Auto-detects Colab / Kaggle GPU runtime & streams telemetry to Flux',
+    'with flux_exp.init(',
+    `    experiment_id="${params.experimentId}",`,
+    '    name="notebook-training-run",',
+    '    token=FLUX_TOKEN,',
+    `    base_url="${base}",`,
+    '    benchmark_name="LCBench-OpenML",',
+    '    hyperparameters={"lr": 3e-4, "epochs": 20, "seed": 42},',
+    ') as run:',
+    '    for epoch in range(1, 21):',
+    '        run.log({"val_acc": 0.72 + 0.01 * epoch, "val_loss": 0.9 / epoch}, step=epoch)',
+  ].join('\n');
+}
+
 export function buildSdkIngestionSnippet(
   lang: SdkSnippetLanguage,
   params: SdkSnippetParams,
 ): string {
   switch (lang) {
+    case 'colab':
+      return buildColabKaggleIngestionSnippet(params);
     case 'typescript':
       return buildTypeScriptIngestionSnippet(params);
     case 'go':

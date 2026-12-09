@@ -12,10 +12,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
-import type { ManuscriptPageOption } from '../../../types/group.types';
+import type { ExperimentPageOption } from '../../../types/group.types';
 
-interface LatexManuscriptSyncBoxProps {
-  manuscriptPages: ManuscriptPageOption[];
+interface LatexPageSyncBoxProps {
+  pages: ExperimentPageOption[];
   selectedPageId: string;
   onSelectPageId: (pageId: string) => void;
   targetFilePath: string;
@@ -28,8 +28,8 @@ interface LatexManuscriptSyncBoxProps {
   onNavigateAway: () => void;
 }
 
-export function LatexManuscriptSyncBox({
-  manuscriptPages,
+export function LatexPageSyncBox({
+  pages,
   selectedPageId,
   onSelectPageId,
   targetFilePath,
@@ -40,8 +40,8 @@ export function LatexManuscriptSyncBox({
   syncedPageLink,
   onSync,
   onNavigateAway,
-}: LatexManuscriptSyncBoxProps) {
-  if (manuscriptPages.length === 0) return null;
+}: LatexPageSyncBoxProps) {
+  if (pages.length === 0) return null;
 
   return (
     <div className="rounded-md border border-border bg-muted/25 p-3 space-y-2">
@@ -67,22 +67,22 @@ export function LatexManuscriptSyncBox({
         <Select value={selectedPageId} onValueChange={onSelectPageId}>
           <SelectTrigger
             size="sm"
-            aria-label="Target manuscript page"
+            aria-label="Target page"
             className="w-full min-w-0 text-12 bg-background border-border rounded-md cursor-pointer"
           >
-            <SelectValue placeholder="Select manuscript page" />
+            <SelectValue placeholder="Select page" />
           </SelectTrigger>
           <SelectContent
             position="popper"
             className="w-[var(--radix-select-trigger-width)] max-w-[min(24rem,calc(100vw-2rem))] max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
           >
-            {manuscriptPages.map((pg) => (
+            {pages.map((pg) => (
               <SelectItem
                 key={pg.id}
                 value={pg.id}
                 className="text-12 rounded-md py-1.5 px-2"
               >
-                {pg.title || 'Untitled Manuscript'}
+                {pg.title || 'Untitled'}
               </SelectItem>
             ))}
           </SelectContent>

@@ -268,17 +268,67 @@ export function MediaStepCard({ item }: { item: RunEvaluationRecord }) {
   );
 }
 
+function toSampleText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value);
+}
+
+function normalizeEvalSampleRows(payload: Record<string, unknown>): EvalSampleRow[] {
+  const rawList = Array.isArray(payload.rows)
+    ? payload.rows
+    : Array.isArray(payload.samples)
+      ? payload.samples
+      : [];
+  const seenIds = new Set<string>();
+  const normalized: EvalSampleRow[] = [];
+
+  for (let idx = 0; idx < rawList.length; idx += 1) {
+    const entry = rawList[idx];
+    if (!entry || typeof entry !== 'object') continue;
+    const raw = entry as Record<string, unknown>;
+    const rawId = raw.sampleId ?? raw.id ?? raw.sample_id ?? raw.sampleKey;
+    const fallbackId = `sample_${idx + 1}`;
+    const baseId =
+      typeof rawId === 'string' || typeof rawId === 'number'
+        ? String(rawId).trim() || fallbackId
+        : fallbackId;
+    let sampleId = baseId;
+    if (seenIds.has(sampleId)) {
+      sampleId = `${baseId}#${idx + 1}`;
+      while (seenIds.has(sampleId)) {
+        sampleId = `${sampleId}_`;
+      }
+    }
+    seenIds.add(sampleId);
+
+    normalized.push({
+      sampleId,
+      input: toSampleText(raw.input ?? raw.prompt ?? raw.question),
+      target: toSampleText(raw.target ?? raw.groundTruth ?? raw.expected),
+      prediction: toSampleText(raw.prediction ?? raw.output ?? raw.predicted),
+      score: typeof raw.score === 'number' && Number.isFinite(raw.score) ? raw.score : undefined,
+      loss: typeof raw.loss === 'number' && Number.isFinite(raw.loss) ? raw.loss : undefined,
+      correct: typeof raw.correct === 'boolean' ? raw.correct : undefined,
+      slice: typeof raw.slice === 'string' && raw.slice.trim() ? raw.slice.trim() : undefined,
+    });
+  }
+
+  return normalized;
+}
+
+function isSampleCorrect(row: EvalSampleRow): boolean {
+  return typeof row.correct === 'boolean'
+    ? row.correct
+    : row.prediction.trim() === row.target.trim();
+}
+
 export function EvalSamplesCard({ item }: { item: RunEvaluationRecord }) {
-  const rows = (item.payload.rows as EvalSampleRow[] | undefined) ?? [];
+  const rows = normalizeEvalSampleRows(item.payload);
   const [onlyErrors, setOnlyErrors] = useState(false);
   const [expandedSampleId, setExpandedSampleId] = useState<string | null>(null);
   if (rows.length === 0) return null;
 
-  const visible = onlyErrors
-    ? rows.filter((r) =>
-        typeof r.correct === 'boolean' ? !r.correct : r.prediction.trim() !== r.target.trim(),
-      )
-    : rows;
+  const visible = onlyErrors ? rows.filter((r) => !isSampleCorrect(r)) : rows;
 
   return (
     <div className="rounded-md border border-border bg-card p-2.5 space-y-2">
@@ -303,10 +353,7 @@ export function EvalSamplesCard({ item }: { item: RunEvaluationRecord }) {
 
       <div className="max-h-80 overflow-y-auto divide-y divide-border/60 text-11">
         {visible.slice(0, 30).map((r) => {
-          const ok =
-            typeof r.correct === 'boolean'
-              ? r.correct
-              : r.prediction.trim() === r.target.trim();
+          const ok = isSampleCorrect(r);
           const isOpen = expandedSampleId === r.sampleId;
           return (
             <button

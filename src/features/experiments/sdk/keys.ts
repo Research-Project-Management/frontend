@@ -4,6 +4,7 @@ export const experimentKeys = {
     ['experiments', spaceId, 'groups', { includeDeleted }] as const,
   groupImpact: (spaceId: string, groupId: string) =>
     ['experiments', spaceId, 'group-impact', groupId] as const,
+  runsPrefix: (spaceId: string) => ['experiments', spaceId, 'runs'] as const,
   runs: (spaceId: string, filterKey: string | Record<string, unknown>) =>
     [
       'experiments',
@@ -20,14 +21,19 @@ export const experimentKeys = {
               }, {}),
           ),
     ] as const,
+  runFacetsPrefix: (spaceId: string) => ['experiments', spaceId, 'run-facets'] as const,
   runFacets: (spaceId: string, experimentId = 'all') =>
     ['experiments', spaceId, 'run-facets', experimentId] as const,
   runsImpact: (spaceId: string, runIdsKey: string) =>
     ['experiments', spaceId, 'runs-impact', runIdsKey] as const,
   runById: (spaceId: string, runId: string) =>
     ['experiments', spaceId, 'run', runId] as const,
+  runMetricsPrefix: (spaceId: string, runId: string) =>
+    ['experiments', spaceId, 'runs', runId, 'metrics'] as const,
   runMetrics: (spaceId: string, runId: string, maxPoints = 500) =>
     ['experiments', spaceId, 'runs', runId, 'metrics', { maxPoints }] as const,
+  runLogsPrefix: (spaceId: string, runId: string) =>
+    ['experiments', spaceId, 'runs', runId, 'logs'] as const,
   runLogs: (spaceId: string, runId: string, filterKey = 'all') =>
     ['experiments', spaceId, 'runs', runId, 'logs', filterKey] as const,
   runEvaluations: (spaceId: string, runId: string, kind = 'all') =>
@@ -88,8 +94,8 @@ export const experimentKeys = {
     ['experiments', spaceId, 'work-items', search] as const,
   workItemLinks: (spaceId: string, entityId: string) =>
     ['experiments', spaceId, 'work-item-links', entityId] as const,
-  manuscriptPages: (spaceId: string) =>
-    ['experiments', spaceId, 'manuscript-pages'] as const,
-  manuscriptSyncs: (spaceId: string, scopeKey = 'all') =>
-    ['experiments', spaceId, 'manuscript-syncs', scopeKey] as const,
+  experimentPages: (spaceId: string) =>
+    ['experiments', spaceId, 'pages'] as const,
+  pageSyncs: (spaceId: string, scopeKey = 'all') =>
+    ['experiments', spaceId, 'page-syncs', scopeKey] as const,
 };

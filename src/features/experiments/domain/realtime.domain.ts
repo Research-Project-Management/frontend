@@ -1,0 +1,244 @@
+import type {
+  ExperimentRunItem,
+  MetricPointItem,
+  RunListResponse,
+  RunLogItem,
+} from '../types/run.types';
+
+export interface IncomingRealtimeMetricPoint {
+  readonly key: string;
+  readonly step: number;
+  readonly value: number;
+  readonly recordedAt?: string;
+}
+
+export interface IncomingRealtimeLogEntry {
+  readonly seq: number;
+  readonly level: string;
+  readonly message: string;
+  readonly createdAt?: string;
+}
+
+export interface RealtimeMetricsMatrixCache {
+  runIds: string[];
+  metricKeys: string[];
+  steps: Array<{
+    step: number;
+    values: Record<string, Record<string, number>>;
+  }>;
+  summaries: Record<
+    string,
+    Record<
+      string,
+      {
+        min: number;
+        max: number;
+        lastValue: number;
+        lastStep: number;
+        count: number;
+      }
+    >
+  >;
+}
+
+const DEFAULT_MAX_LOG_ENTRIES = 1000;
+const DEFAULT_MAX_SERIES_POINTS = 1500;
+
+export function patchRunInListResponse(
+  current: RunListResponse | undefined,
+  runId: string,
+  updater: (existing: ExperimentRunItem) => ExperimentRunItem,
+): RunListResponse | undefined {
+  if (!current || !Array.isArray(current.items)) {
+    return current;
+  }
+  let changed = false;
+  const nextItems = current.items.map((item) => {
+    if (item.id !== runId) return item;
+    changed = true;
+    return updater(item);
+  });
+  return changed ? { ...current, items: nextItems } : current;
+}
+
+export function removeRunFromListResponse(
+  current: RunListResponse | undefined,
+  runId: string,
+): RunListResponse | undefined {
+  if (!current || !Array.isArray(current.items)) {
+    return current;
+  }
+  const filtered = current.items.filter((item) => item.id !== runId);
+  if (filtered.length === current.items.length) {
+    return current;
+  }
+  return {
+    ...current,
+    items: filtered,
+    total: Math.max(0, current.total - (current.items.length - filtered.length)),
+  };
+}
+
+export function mergeStreamMetricPoints(
+  current: readonly MetricPointItem[] | undefined,
+  runId: string,
+  incoming: readonly IncomingRealtimeMetricPoint[],
+  maxPointsPerKey = DEFAULT_MAX_SERIES_POINTS,
+): MetricPointItem[] {
+  const base = current ? [...current] : [];
+  if (incoming.length === 0) return base;
+
+  const byKeyAndStep = new Map<string, MetricPointItem>();
+  for (const pt of base) {
+    byKeyAndStep.set(`${pt.key}\u0000${pt.step}`, pt);
+  }
+
+  const nowIso = new Date().toISOString();
+  for (const pt of incoming) {
+    if (!pt || typeof pt.key !== 'string' || !Number.isFinite(pt.value)) {
+      continue;
+    }
+    const composite = `${pt.key}\u0000${pt.step}`;
+    const existing = byKeyAndStep.get(composite);
+    byKeyAndStep.set(composite, {
+      id: existing?.id ?? `rt:${runId}:${pt.key}:${pt.step}`,
+      runId,
+      key: pt.key,
+      step: pt.step,
+      value: pt.value,
+      recordedAt: pt.recordedAt ?? existing?.recordedAt ?? nowIso,
+    });
+  }
+
+  const grouped = new Map<string, MetricPointItem[]>();
+  for (const pt of byKeyAndStep.values()) {
+    const bucket = grouped.get(pt.key);
+    if (bucket) bucket.push(pt);
+    else grouped.set(pt.key, [pt]);
+  }
+
+  const merged: MetricPointItem[] = [];
+  for (const series of grouped.values()) {
+    series.sort((a, b) => a.step - b.step);
+    const trimmed =
+      maxPointsPerKey > 0 && series.length > maxPointsPerKey
+        ? series.slice(series.length - maxPointsPerKey)
+        : series;
+    merged.push(...trimmed);
+  }
+
+  merged.sort((a, b) => a.step - b.step || a.key.localeCompare(b.key));
+  return merged;
+}
+
+export function mergeStreamLogEntries(
+  current: readonly RunLogItem[] | undefined,
+  runId: string,
+  incoming: readonly IncomingRealtimeLogEntry[],
+  maxEntries = DEFAULT_MAX_LOG_ENTRIES,
+): RunLogItem[] {
+  const base = current ? [...current] : [];
+  if (incoming.length === 0) return base;
+
+  const bySeq = new Map<number, RunLogItem>();
+  for (const row of base) {
+    bySeq.set(row.seq, row);
+  }
+
+  const nowIso = new Date().toISOString();
+  for (const entry of incoming) {
+    if (!entry || typeof entry.seq !== 'number' || typeof entry.message !== 'string') {
+      continue;
+    }
+    const prev = bySeq.get(entry.seq);
+    bySeq.set(entry.seq, {
+      id: prev?.id ?? `rt-log:${runId}:${entry.seq}`,
+      runId,
+      seq: entry.seq,
+      level: entry.level || 'info',
+      message: entry.message,
+      createdAt: entry.createdAt ?? prev?.createdAt ?? nowIso,
+    });
+  }
+
+  const sorted = Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
+  return maxEntries > 0 && sorted.length > maxEntries
+    ? sorted.slice(sorted.length - maxEntries)
+    : sorted;
+}
+
+export function mergePointsIntoMetricsMatrix(
+  current: RealtimeMetricsMatrixCache | undefined,
+  runId: string,
+  incoming: readonly IncomingRealtimeMetricPoint[],
+): RealtimeMetricsMatrixCache | undefined {
+  if (!current || !current.runIds.includes(runId) || incoming.length === 0) {
+    return current;
+  }
+
+  const valid = incoming.filter(
+    (p) => p && typeof p.key === 'string' && Number.isFinite(p.value),
+  );
+  if (valid.length === 0) return current;
+
+  const metricKeySet = new Set(current.metricKeys);
+  const stepMap = new Map<number, Record<string, Record<string, number>>>();
+  for (const row of current.steps) {
+    const clonedValues: Record<string, Record<string, number>> = {};
+    for (const [rId, cells] of Object.entries(row.values)) {
+      clonedValues[rId] = { ...cells };
+    }
+    stepMap.set(row.step, clonedValues);
+  }
+
+  const nextSummaries: RealtimeMetricsMatrixCache['summaries'] = {
+    ...current.summaries,
+    [runId]: { ...(current.summaries[runId] ?? {}) },
+  };
+  const runSummary = nextSummaries[runId];
+
+  for (const pt of valid) {
+    metricKeySet.add(pt.key);
+    let stepBucket = stepMap.get(pt.step);
+    if (!stepBucket) {
+      stepBucket = {};
+      stepMap.set(pt.step, stepBucket);
+    }
+    let runBucket = stepBucket[runId];
+    if (!runBucket) {
+      runBucket = {};
+      stepBucket[runId] = runBucket;
+    }
+    runBucket[pt.key] = pt.value;
+
+    const prevSummary = runSummary[pt.key];
+    if (!prevSummary) {
+      runSummary[pt.key] = {
+        min: pt.value,
+        max: pt.value,
+        lastValue: pt.value,
+        lastStep: pt.step,
+        count: 1,
+      };
+    } else {
+      runSummary[pt.key] = {
+        min: Math.min(prevSummary.min, pt.value),
+        max: Math.max(prevSummary.max, pt.value),
+        lastValue: pt.step >= prevSummary.lastStep ? pt.value : prevSummary.lastValue,
+        lastStep: Math.max(prevSummary.lastStep, pt.step),
+        count: prevSummary.count + 1,
+      };
+    }
+  }
+
+  const nextSteps = Array.from(stepMap.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([step, values]) => ({ step, values }));
+
+  return {
+    ...current,
+    metricKeys: Array.from(metricKeySet),
+    steps: nextSteps,
+    summaries: nextSummaries,
+  };
+}

@@ -21,7 +21,7 @@ import type { ExperimentRunItem } from '../../../types/run.types';
 import { useLatexExportCoordinator } from '../core/compare.coordinator';
 import { collectMetricKeys } from '../core/compare.vm';
 import type { LatexFormatStyle } from '../types/compare.types';
-import { LatexManuscriptSyncBox } from './LatexManuscriptSyncBox';
+import { LatexPageSyncBox } from './LatexPageSyncBox';
 
 type LatexExportMode = LatexFormatStyle | 'macros';
 
@@ -84,7 +84,7 @@ export function ExportLatexModal({
     syncToPage,
     syncMacrosToPage,
     isSyncingToPage,
-    manuscriptPages,
+    experimentPages,
     buildPageHref,
     copyLatex,
     downloadTex,
@@ -125,9 +125,9 @@ export function ExportLatexModal({
     reset({
       ...BASE_LATEX_DEFAULTS,
       chosenKeys: allMetricKeys,
-      selectedPageId: manuscriptPages[0]?.id ?? '',
+      selectedPageId: experimentPages[0]?.id ?? '',
     });
-  }, [open, allMetricKeys, manuscriptPages, reset]);
+  }, [open, allMetricKeys, experimentPages, reset]);
 
   const watched = useWatch({ control });
   const mode = watched.mode ?? 'booktabs';
@@ -140,7 +140,7 @@ export function ExportLatexModal({
   const includeSignificance = watched.includeSignificance ?? true;
   const useSiunitx = watched.useSiunitx ?? false;
   const targetFilePath = watched.targetFilePath ?? 'tables/results.tex';
-  const effectivePageId = watched.selectedPageId || manuscriptPages[0]?.id || '';
+  const effectivePageId = watched.selectedPageId || experimentPages[0]?.id || '';
 
   useEffect(() => {
     if (!open || targetRunIds.length === 0) return;
@@ -247,7 +247,7 @@ export function ExportLatexModal({
                 Export LaTeX
               </DialogTitle>
               <DialogDescription className="sr-only">
-                Configure LaTeX table style, inline prose macros, and manuscript synchronization.
+                Configure LaTeX table style, inline prose macros, and page synchronization.
               </DialogDescription>
             </div>
 
@@ -312,7 +312,7 @@ export function ExportLatexModal({
 
               {isMacros ? (
                 <p className="text-12 text-muted-foreground leading-relaxed">
-                  Generates deterministic <code className="font-mono text-11">\providecommand</code> macros for inline manuscript prose so numbers stay synchronized with empirical runs.
+                  Generates deterministic <code className="font-mono text-11">\providecommand</code> macros for inline prose so numbers stay synchronized with empirical runs.
                 </p>
               ) : (
                 <>
@@ -362,8 +362,8 @@ export function ExportLatexModal({
                 </>
               )}
 
-              <LatexManuscriptSyncBox
-                manuscriptPages={manuscriptPages}
+              <LatexPageSyncBox
+                pages={experimentPages}
                 selectedPageId={effectivePageId}
                 onSelectPageId={(id) => setValue('selectedPageId', id)}
                 targetFilePath={targetFilePath}

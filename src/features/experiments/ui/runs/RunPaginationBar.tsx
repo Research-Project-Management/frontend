@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -79,24 +80,26 @@ export function RunPaginationBar({
           Page {pageIndex + 1} / {totalPages}
         </span>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon-sm"
           disabled={!canPrev}
           onClick={() => onPageIndexChange(pageIndex - 1)}
           aria-label="Previous page"
-          className="size-7 inline-flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted disabled:opacity-40 cursor-pointer disabled:cursor-default"
         >
           <ChevronLeft className="size-3.5" strokeWidth={1.5} />
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="outline"
+          size="icon-sm"
           disabled={!canNext}
           onClick={() => onPageIndexChange(pageIndex + 1)}
           aria-label="Next page"
-          className="size-7 inline-flex items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted disabled:opacity-40 cursor-pointer disabled:cursor-default"
         >
           <ChevronRight className="size-3.5" strokeWidth={1.5} />
-        </button>
+        </Button>
       </div>
     </div>
   );

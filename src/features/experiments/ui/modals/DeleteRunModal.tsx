@@ -36,11 +36,11 @@ export function DeleteRunModal({
   const targetNoun = isPlural ? 'selected runs' : 'selected run';
 
   const warningParts: string[] = [];
-  if (impact && impact.manuscriptSyncCount > 0) {
+  if (impact && impact.pageSyncCount > 0) {
     const syncNoun =
-      impact.manuscriptSyncCount === 1 ? 'manuscript item' : 'manuscript items';
+      impact.pageSyncCount === 1 ? 'page artifact' : 'page artifacts';
     warningParts.push(
-      `${impact.manuscriptSyncCount} ${syncNoun} (${impact.affectedPaths.slice(0, 2).join(', ')})`,
+      `${impact.pageSyncCount} ${syncNoun} (${impact.affectedPaths.slice(0, 2).join(', ')})`,
     );
   }
   if (impact && impact.capsuleCount > 0) {

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import type { ExperimentsViewId } from '../../types/common.types';
 import type { ExperimentItem } from '../../types/group.types';
 import { TrashedGroupsBanner } from './TrashedGroupsBanner';
@@ -27,7 +27,7 @@ export function RunTableEmptyState({
 }: RunTableEmptyStateProps) {
   if (hasActiveFilters) {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="search"
         title="No matching experiment runs"
         description="No runs match your current search or filter criteria."
@@ -48,7 +48,7 @@ export function RunTableEmptyState({
       );
     }
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="archive"
         title="Trash is empty"
         description="Deleted experiment groups and runs appear here before permanent removal."
@@ -58,7 +58,7 @@ export function RunTableEmptyState({
 
   if (activeView === 'starred') {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="experiments"
         title="No starred runs"
         description="Star key runs to keep important milestones within quick reach."
@@ -68,7 +68,7 @@ export function RunTableEmptyState({
 
   if (activeView === 'benchmarks') {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="experiments"
         title="No benchmark runs"
         description="Mark reference runs as Baseline or SOTA to anchor metric comparisons."
@@ -77,7 +77,7 @@ export function RunTableEmptyState({
   }
 
   return (
-    <PlaneEmptyState
+    <WorkspaceEmptyState
       variant="experiments"
       title="No experiment runs recorded"
       description="Use New in the top toolbar to log a run manually or stream metrics from Python."

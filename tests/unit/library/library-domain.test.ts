@@ -637,7 +637,7 @@ describe("Library Domain Layer — Pure Functional Logic", () => {
       expect(getPublisherFieldForType("patent")).toBe("issuingAuthority");
       expect(getPublisherFieldForType("computerProgram")).toBe("company");
 
-      // Ensure buildStaticFieldsForType maps all Zotero Schema v42 fields declaratively
+      // Ensure buildStaticFieldsForType maps all Bibliographic Schema v42 fields declaratively
       const patentFields = buildStaticFieldsForType("patent").map(
         (f) => f.field,
       );

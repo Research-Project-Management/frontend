@@ -120,7 +120,7 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     cleanup();
   });
 
-  it('renders ReaderInspector with title and standard inspector tabs without AI copilot', () => {
+  it('renders ReaderInspector with title and standard inspector tabs without AI companion', () => {
     const testItem = {
       id: 'test-paper-1',
       title: 'Attention Is All You Need',
@@ -149,9 +149,9 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     const panelBar = screen.getByRole('complementary', { name: /inspector panel bar/i });
     expect(panelBar).toBeDefined();
 
-    // Paper AI Copilot has been removed from Reader inspector
-    const aiCopilotButtons = screen.queryAllByRole('button', { name: /paper ai copilot/i });
-    expect(aiCopilotButtons.length).toBe(0);
+    // Paper AI assistant tab has been removed from Reader inspector
+    const aiAssistantButtons = screen.queryAllByRole('button', { name: /paper ai/i });
+    expect(aiAssistantButtons.length).toBe(0);
   });
 
   it('progressively discloses sections based on activeInspectorTab level', async () => {

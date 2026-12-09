@@ -17,7 +17,7 @@ import { setActiveEditorEngine } from '@/features/editor/core';
 import { usePageStore } from '@/features/editor/core';
 import type { DiffProposal } from '@/features/editor/domain/types/ports/editor-engine.port';
 
-describe('AI Inline Ghost Diff & 1-Click Error Assist (Cursor / Overleaf Parity)', () => {
+describe('AI Inline Ghost Diff & 1-Click Error Assist', () => {
   let view: EditorView;
   let container: HTMLDivElement;
 

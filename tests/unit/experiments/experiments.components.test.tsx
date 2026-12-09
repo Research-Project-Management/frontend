@@ -7,6 +7,7 @@ import { CompareRunTray } from '@/features/experiments/subsystems/comparison/ui/
 import { useExperimentsUIStore } from '@/features/experiments/core/store/ui.store';
 import { RunPaginationBar } from '@/features/experiments/ui/runs/RunPaginationBar';
 import { RunTableHeader } from '@/features/experiments/ui/runs/RunTableHeader';
+import { EvalSamplesCard } from '@/features/experiments/ui/inspector/DiagnosticsCards';
 import { LogsSection } from '@/features/experiments/ui/inspector/LogsSection';
 import { OverviewGitAndBenchmarkFields } from '@/features/experiments/ui/inspector/OverviewGitAndBenchmarkFields';
 import { defaultSearchRegistry } from '@/features/shell/search/search.strategies';
@@ -262,6 +263,13 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
             durationMs: 2500,
             hyperparameters: {},
             summaryMetrics: {},
+            systemMetadata: {
+              computePlatform: {
+                provider: 'google_colab',
+                label: 'Google Colab',
+                runtime: 'release-colab-20261208',
+              },
+            },
             notes: null,
             isStarred: false,
             isBaseline: false,
@@ -281,6 +289,7 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
     );
 
     expect(screen.getByText(/Rank 0\/4 · ddp-node-01/i)).toBeTruthy();
+    expect(screen.getByText('Google Colab · release-colab-20261208')).toBeTruthy();
     const benchInput = screen.getByLabelText('Run benchmark dataset');
     fireEvent.change(benchInput, { target: { value: 'imagenet1k' } });
     fireEvent.blur(benchInput);
@@ -302,5 +311,49 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
       level: 'info',
       message: 'Epoch 10 checkpoint verified',
     });
+  });
+
+  it('normalizes EvalSamplesCard alias keys, numeric target/prediction values, duplicate ids, and Errors only toggle', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(
+      <EvalSamplesCard
+        item={{
+          id: 'eval-edge-1',
+          spaceId: 's1',
+          runId: 'r1',
+          kind: 'eval_samples',
+          key: 'gsm8k_edge_cases',
+          step: 10,
+          recordedAt: '2026-12-08T00:00:00Z',
+          payload: {
+            samples: [
+              { id: 'gsm_01', prompt: 'What is 6*7?', target: 42, prediction: 42, slice: 'arithmetic' },
+              { id: 'gsm_01', question: 'What is 10+9?', expected: 19, output: 17, slice: 'unit_conv' },
+              { sample_id: 'gsm_03', input: 'Empty pred test', groundTruth: 'yes', predicted: null },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('gsm8k_edge_cases (3 samples)')).toBeTruthy();
+
+    const buttons = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'));
+    expect(buttons).toHaveLength(3);
+    expect(buttons[0]?.getAttribute('aria-expanded')).toBe('false');
+    expect(buttons[1]?.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(buttons[0]!);
+    expect(buttons[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(buttons[1]?.getAttribute('aria-expanded')).toBe('false');
+    expect(buttons[2]?.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Errors only' }));
+    const errorButtons = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'));
+    expect(errorButtons).toHaveLength(2);
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+
+    consoleErrorSpy.mockRestore();
   });
 });

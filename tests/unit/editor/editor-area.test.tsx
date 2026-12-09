@@ -29,7 +29,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/editor/test-project-123',
 }));
 
-// Mock useActiveDocument to supply test manuscript document
+// Mock useActiveDocument to supply test page document
 vi.mock('@/features/editor/core/queries/useActiveDocument', () => ({
   useActiveDocument: () => ({
     isLoading: false,

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   LruTabPool,
   calculateAdaptiveTabPoolCapacity,
-  DEFAULT_ZOTERO_WARM_TAB_CAPACITY,
+  DEFAULT_WARM_TAB_CAPACITY,
   warmViewerPool,
 } from '@/features/library/subsystems/reader/domain/tab-pool';
 import { normalizeReaderTab } from '@/features/library/core/adapters/local-storage.adapter';
@@ -12,9 +12,9 @@ import { fetchPdfBlob, invalidatePdfBlobCache } from '@/features/library/subsyst
 
 describe('Reader Tab Pool & Lifecycle Cleanup', () => {
   describe('LruTabPool Capacity & Protected Eviction', () => {
-    it('scales warm tab pool capacity from Zotero 5-tab baseline based on device RAM', () => {
+    it('scales warm tab pool capacity from 5-tab baseline based on device RAM', () => {
       const defaultPool = new LruTabPool();
-      expect(defaultPool.capacity).toBe(DEFAULT_ZOTERO_WARM_TAB_CAPACITY);
+      expect(defaultPool.capacity).toBe(DEFAULT_WARM_TAB_CAPACITY);
       expect(calculateAdaptiveTabPoolCapacity(undefined)).toBe(5);
       expect(calculateAdaptiveTabPoolCapacity(4)).toBe(5);
       expect(calculateAdaptiveTabPoolCapacity(2)).toBe(3);

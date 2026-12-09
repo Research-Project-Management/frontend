@@ -410,7 +410,7 @@ describe('ReviewCoordinator, Track Changes SDK & Realtime Review Sync', () => {
 
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['page-suggestions', 'doc-sync-1'] });
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['review-overview'] });
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['manuscript-review-status'] });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['page-review-status'] });
 
       unmount();
       client.clear();

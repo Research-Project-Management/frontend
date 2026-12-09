@@ -3,13 +3,13 @@ import { Page, Locator, expect } from '@playwright/test';
 /**
  * editor.po.ts
  *
- * Page Object Model for Flux Manuscript Editor.
- * Models official Overleaf layout:
+ * Page Object Model for Flux Page Editor.
+ * Models the Flux Page Editor layout:
  * - 3-pane cockpit (Sidebar, Code/Visual Editor, PDF Viewer)
  * - Topbar action controls (Compile, Review, File menu)
  * - Modal dialogues (Word Count, Shortcuts, Project Settings)
  *
- * Citation: Overleaf UI Architecture (https://www.overleaf.com/learn)
+ * Structured around the 3-pane workbench, File Outline, PDF preview, and Review drawer.
  */
 export class EditorPageObject {
   readonly page: Page;
@@ -97,7 +97,7 @@ export class EditorPageObject {
   }
 
   /**
-   * Navigate to the manuscript editor route
+   * Navigate to the page editor route
    */
   async goto(projectId: string, pageId: string) {
     await this.page.goto(`/editor/${pageId}`, { waitUntil: 'domcontentloaded' });
@@ -106,8 +106,8 @@ export class EditorPageObject {
   }
 
   /**
-   * Verify that manuscript editor does NOT have a redundant project-sharing/invitation modal
-   * SSOT Constraint: Manuscript belongs to project; member management is strictly at /projects/:id/settings/members.
+   * Verify that page editor does NOT have a redundant project-sharing/invitation modal
+   * SSOT Constraint: Page belongs to project; member management is strictly at /projects/:id/settings/members.
    */
   async assertNoRedundantShareModal() {
     const shareButton = this.topbar.locator('button:has-text("Share"), [aria-label="Share project"]');

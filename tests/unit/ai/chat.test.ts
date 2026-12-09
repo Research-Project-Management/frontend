@@ -220,7 +220,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
     });
   });
 
-  describe('3. VercelThreadEngine, HITL, Cooperative Stop & ThreadPool LRU', () => {
+  describe('3. FluxThreadEngine, HITL, Cooperative Stop & ThreadPool LRU', () => {
     it('tracks streaming parts, handles HITL approve -> resume, and rebinds draft key atomically', async () => {
       const cancelSpy = vi.fn().mockResolvedValue(undefined);
       const mockTransport: AiTransportPort = {
@@ -364,7 +364,7 @@ describe('AI SSE Protocol, Transport, FluxThreadEngine & ThreadPool', () => {
         streaming: false,
       });
 
-      // 2. End-to-end VercelThreadEngine streaming delta snapshot identity check
+      // 2. End-to-end thread engine streaming delta snapshot identity check
       let turnCount = 0;
       const mockTransport: AiTransportPort = {
         async stream() {

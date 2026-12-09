@@ -411,7 +411,7 @@ describe('Clusters 1 & 2 — Capability Policy, Command Bus Seam Guard & Realtim
       staleLocalDoc.getText('latex').insert(0, 'Stale Unmerged Offline Draft');
 
       const serverDoc = new Y.Doc();
-      serverDoc.getText('latex').insert(0, 'Authoritative Restored Manuscript');
+      serverDoc.getText('latex').insert(0, 'Authoritative Restored Page');
       const serverStep1Frame = (() => {
         const enc = encoding.createEncoder();
         syncProtocol.writeSyncStep2(enc, serverDoc, Y.encodeStateVector(new Y.Doc()));
@@ -457,7 +457,7 @@ describe('Clusters 1 & 2 — Capability Policy, Command Bus Seam Guard & Realtim
           callOrder.push('apply-rebuild-frame');
           const dec = new Uint8Array(data);
           expect(dec.byteLength).toBeGreaterThan(0);
-          targetDoc.getText('latex').insert(0, 'Authoritative Restored Manuscript');
+          targetDoc.getText('latex').insert(0, 'Authoritative Restored Page');
         },
         completeRebuild: (freshDoc) => {
           callOrder.push('complete-rebuild');

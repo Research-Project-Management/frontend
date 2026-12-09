@@ -8,6 +8,18 @@ import {
   isExperimentRunAttachment,
 } from '@/features/chat/components/ExperimentRunAttachmentCard';
 import { ExperimentSyncBadge } from '@/features/pages/components/ExperimentSyncBadge';
+import { APP_EVENTS, emitAppEvent } from '@/config/events';
+import { readActiveExperimentsTurnContext } from '@/features/ai/context/experiments';
+import {
+  persistExperimentsPreferences,
+  readPersistedExperimentsPreferences,
+  subscribeGlobalExperimentsSidebarToggle,
+  syncExperimentsUrlState,
+} from '@/features/experiments/core/adapters/env.adapter';
+import {
+  INITIAL_RUN_DISPLAY_OPTIONS,
+  useExperimentsUIStore,
+} from '@/features/experiments/core/store/ui.store';
 
 describe('Experiments Cross-Webapp Frontend Connections', () => {
   it('renders the 5th Experiments KPI card with verified capsule count in Project Analytics HealthKpiStrip', () => {
@@ -78,13 +90,10 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
     const card = screen.getByTestId('chat-experiment-run-card');
     expect(card.getAttribute('href')).toBe('/projects/proj-123/experiments?runId=r42');
     expect(screen.getByText('DeiT-Base-CosineLR')).toBeTruthy();
-    expect(screen.getByText('EXP-7')).toBeTruthy();
-    expect(screen.getByText('SOTA')).toBeTruthy();
-    expect(screen.getByText('Frozen')).toBeTruthy();
-    expect(screen.getByText('0.9482')).toBeTruthy();
+    expect(screen.getByText('EXP-7 · val_acc 0.9482')).toBeTruthy();
   });
 
-  it('renders synced and drift status pills in Pages ExperimentSyncBadge from cached space manuscript syncs', () => {
+  it('renders synced and drift status pills in Pages ExperimentSyncBadge from cached space page syncs', () => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -122,5 +131,67 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
     expect(badges).toHaveLength(2);
     expect(screen.getByText('1 exp')).toBeTruthy();
     expect(screen.getByText('1 drift')).toBeTruthy();
+  });
+
+  it('synchronizes Experiments preferences via global STORAGE_KEYS, URL state, APP_EVENTS, and AI Companion compare context', () => {
+    localStorage.clear();
+
+    persistExperimentsPreferences({
+      isSidebarOpen: false,
+      sidebarWidth: 310,
+      inspectorWidth: 420,
+      runPageSize: 50,
+      displayOptions: {
+        ...INITIAL_RUN_DISPLAY_OPTIONS,
+        orderBy: 'durationMs',
+        orderDirection: 'asc',
+      },
+    });
+
+    expect(readPersistedExperimentsPreferences()).toMatchObject({
+      isSidebarOpen: false,
+      sidebarWidth: 310,
+      inspectorWidth: 420,
+      runPageSize: 50,
+      displayOptions: {
+        orderBy: 'durationMs',
+        orderDirection: 'asc',
+      },
+    });
+
+    window.history.replaceState({}, '', '/experiments');
+    syncExperimentsUrlState({
+      view: 'sweeps',
+      groupId: null,
+      runId: 'run-99',
+    });
+    expect(window.location.search).toBe('?view=sweeps&runId=run-99');
+
+    syncExperimentsUrlState({
+      view: 'all-runs',
+      groupId: 'grp-7',
+      runId: null,
+    });
+    expect(window.location.search).toBe('?groupId=grp-7');
+
+    let toggled = 0;
+    const unsub = subscribeGlobalExperimentsSidebarToggle(() => {
+      toggled += 1;
+    });
+    emitAppEvent(APP_EVENTS.TOGGLE_EXPERIMENTS_SIDEBAR);
+    unsub();
+    expect(toggled).toBe(1);
+
+    useExperimentsUIStore.setState({
+      activeView: 'compare-runs',
+      compareRunIds: ['r-base', 'r-cand'],
+      selectedRunIds: new Set<string>(),
+    });
+    const aiCtx = readActiveExperimentsTurnContext('/projects/proj-1/experiments', 'proj-1');
+    expect(aiCtx).toMatchObject({
+      scope: 'project',
+      active_view: 'compare-runs',
+      selected_run_ids: ['r-base', 'r-cand'],
+    });
   });
 });

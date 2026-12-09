@@ -21,7 +21,7 @@ import {
   CommandList,
   CommandShortcut,
 } from '@/shared/components/ui/command';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   Dialog,
   DialogContent,
@@ -167,7 +167,7 @@ export function GlobalCommandPalette() {
           <CommandList className="min-h-[220px]">
             {!hasQuery ? (
               <>
-                <PlaneEmptyState
+                <WorkspaceEmptyState
                   variant="search"
                   isCompact
                   title="Search"
@@ -203,7 +203,7 @@ export function GlobalCommandPalette() {
               </>
             ) : groups.length === 0 && !isFetching ? (
               <CommandEmpty className="py-0">
-                <PlaneEmptyState
+                <WorkspaceEmptyState
                   variant="search"
                   isCompact
                   title="No matching results"

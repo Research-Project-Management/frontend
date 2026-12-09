@@ -29,6 +29,11 @@ import {
 } from '@/features/library/sdk/query-keys';
 import { CollectionsService } from '@/features/library/sdk/clients/collections.client';
 import { ItemsService } from '@/features/library/sdk/clients/items.client';
+import { experimentKeys } from '@/features/experiments/sdk/keys';
+import { groupClient } from '@/features/experiments/sdk/clients/group.client';
+import { runClient } from '@/features/experiments/sdk/clients/run.client';
+import { serializeRunParamsKey } from '@/features/experiments/sdk/queries/run.queries';
+import { STORAGE_KEYS, safeGetStorage } from '@/config/storage-keys';
 
 /**
  * Centralized Navigation Intent & Prefetch Budget Controller (Deep Module).
@@ -151,6 +156,46 @@ export function prefetchAppSection(
           ItemsService.getAll('user', { limit: 200 }, { signal }),
         staleTime: 30_000,
       });
+      return;
+    }
+
+    if (section === 'Labs' || section === 'Experiments') {
+      const activeProjectId = safeGetStorage(STORAGE_KEYS.ACTIVE_PROJECT_ID);
+      const cachedUserRaw = safeGetStorage(STORAGE_KEYS.CACHED_USER);
+      let personalId = 'personal';
+      if (cachedUserRaw) {
+        let parsed: { id?: unknown } | null = null;
+        try {
+          parsed = JSON.parse(cachedUserRaw) as { id?: unknown };
+        } catch (_err) {
+          // Fallback to 'personal' alias when cached user JSON is absent
+        }
+        if (typeof parsed?.id === 'string' && parsed.id) {
+          personalId = parsed.id;
+        }
+      }
+      const targetSpaceId = activeProjectId || personalId;
+      const catalogParams = {
+        trashed: false,
+        limit: 200,
+        sortBy: 'createdAt' as const,
+        sortDir: 'desc' as const,
+      };
+      void queryClient.prefetchQuery({
+        queryKey: experimentKeys.groups(targetSpaceId, false),
+        queryFn: () => groupClient.list(targetSpaceId, false),
+        staleTime: 30_000,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: experimentKeys.runFacets(targetSpaceId, 'all'),
+        queryFn: () => runClient.getFacets(targetSpaceId),
+        staleTime: 30_000,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: experimentKeys.runs(targetSpaceId, serializeRunParamsKey(catalogParams)),
+        queryFn: () => runClient.list(targetSpaceId, catalogParams),
+        staleTime: 20_000,
+      });
     }
   });
 }
@@ -236,6 +281,20 @@ export function prefetchProjectSubmodule(
           return PageService.list(projectId);
         },
         staleTime: 60_000,
+      });
+      return;
+    }
+
+    if (moduleKey === 'experiments' || moduleKey === 'labs') {
+      void queryClient.prefetchQuery({
+        queryKey: experimentKeys.groups(projectId, false),
+        queryFn: () => groupClient.list(projectId, false),
+        staleTime: 30_000,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: experimentKeys.runFacets(projectId, 'all'),
+        queryFn: () => runClient.getFacets(projectId),
+        staleTime: 30_000,
       });
       return;
     }

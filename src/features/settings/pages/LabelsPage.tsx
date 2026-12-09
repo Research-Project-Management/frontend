@@ -18,7 +18,7 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import {
   Tag,
   Search,
@@ -363,7 +363,7 @@ export default function LabelsPage() {
       <PageLayout>
         <PageHeader title="Labels" icon={Tag} />
         <PageContent maxWidth="lg">
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Unable to load labels"
             description="An error occurred while fetching your labels. Please try again."
           />

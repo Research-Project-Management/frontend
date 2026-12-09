@@ -23,8 +23,8 @@ import { useChatSocket } from '../realtime/useChatRealtime';
 import { ConversationItem, FilterTab } from '../types/chat.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useChatStore } from '../store/chat.store';
 import { ConversationCallActions } from '@/features/call';
@@ -339,7 +339,7 @@ export default function FloatingChatWidget() {
               <div className="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-0.5 sidebar-scrollbar">
                 {filteredList.length === 0 ? (
                   <div className="py-8 px-2">
-                    <PlaneEmptyState
+                    <WorkspaceEmptyState
                       variant="search"
                       isCompact
                       title="No conversations"
@@ -499,7 +499,7 @@ function FloatingConversationView({
           </div>
         ) : isError ? (
           <div className="h-full flex items-center justify-center p-4">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Unable to load messages"
               description="Could not load message history."
               error={error}
@@ -507,7 +507,7 @@ function FloatingConversationView({
           </div>
         ) : flatMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center p-4">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant="chat"
               isCompact
               title="No messages yet"

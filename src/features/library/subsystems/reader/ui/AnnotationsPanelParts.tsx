@@ -334,7 +334,7 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
                 />
               ) : (
                 <>
-                  {/* Comment field (Zotero 7 parity: visible when selected or when comment exists) */}
+                  {/* Comment field (visible when selected or when comment exists) */}
                   {annotation.comment ? (
                     <div
                       role="button" tabIndex={0}

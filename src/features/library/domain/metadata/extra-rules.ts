@@ -20,9 +20,9 @@ import { isRecord, asRecord, getStringField, toSafeString } from '../type-guards
 import type { Item } from '@/features/library/types/core.types';
 
 /**
- * Genuine Zotero 7 `Extra` keys that are also valid schema fields on specific item types
+ * Standard `Extra` keys that are also valid schema fields on specific item types
  * (`PMID`/`PMCID` on `journalArticle`, `originalDate` on `book`/`bookSection`) and must remain
- * allowed as explicit `Key: Value` lines in the Zotero `Extra` textarea.
+ * allowed as explicit `Key: Value` lines in the `Extra` textarea.
  */
 export const ALLOWED_ITEM_EXTRA_LINE_KEYS = new Set<string>([
   'pmid',
@@ -117,7 +117,7 @@ export const SYSTEM_INTERNAL_METADATA_KEYS = new Set<string>([
   'seealso',
   'identifiers',
   'itemtags',
-  'zoterotags',
+  'typedtags',
   'collectionitems',
   'noteslist',
   'ingestionruns',
@@ -425,7 +425,7 @@ export const FIRST_CLASS_ITEM_COLUMNS: ReadonlySet<string> = new Set([
   'citationCount', 'referenceCount',
 ]);
 
-/** Universal bidirectional field aliases between Zotero Schema v42 field keys and canonical `Item` columns. */
+/** Universal bidirectional field aliases between bibliographic schema v42 field keys and canonical `Item` columns. */
 export const CANONICAL_FIELD_ALIASES: Record<string, readonly string[]> = {
   abstractNote: ['abstractNote', 'abstract'],
   abstract: ['abstractNote', 'abstract'],
@@ -581,7 +581,7 @@ export function parseValidYear(val: string): number | undefined {
 }
 
 /**
- * Extracts canonical display title from an Item across Zotero Schema v42 BASE_FIELD_MAPPINGS
+ * Extracts canonical display title from an Item across Schema v42 BASE_FIELD_MAPPINGS
  * (`title`, `caseName` for `case`, `nameOfAct` for `statute`, `subject` for `email`).
  */
 export function getItemDisplayTitle(
@@ -615,7 +615,7 @@ export function getItemDisplayTitle(
 
 /**
  * Extracts publication venue (journal, conference, court, issuingAuthority, repository, publisher)
- * for UI cards, tables, citations, and exports across all 37 Zotero Schema v42 item types.
+ * for UI cards, tables, citations, and exports across all 37 bibliographic item types.
  */
 export function getPublicationVenue(
   item?: Partial<Item> | Record<string, unknown> | null,
@@ -681,7 +681,7 @@ export function formatItemTypeLabel(rawType?: string | null): string {
 }
 
 /**
- * Extracts a canonical display year (number) or date string from an Item across Zotero Schema v42.
+ * Extracts a canonical display year (number) or date string from an Item across Schema v42.
  */
 export function getItemDisplayDate(
   item?: Partial<Item> | Record<string, unknown> | null,

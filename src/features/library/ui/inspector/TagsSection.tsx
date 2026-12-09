@@ -32,7 +32,7 @@ interface TagsSectionProps {
   canEdit?: boolean;
 }
 
-/** Individual Tag Item matching Zotero's exact clean tag list interaction style */
+/** Individual Tag Item with inline color/edit controls */
 function TagItemInput({
   tagMeta,
   onCommit,

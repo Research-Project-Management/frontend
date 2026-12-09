@@ -441,7 +441,7 @@ const baseItemSchema = z.object({
   silent: z.boolean().optional(),
   alreadyInProject: z.boolean().optional(),
 
-  // Zotero item-type specific fields (complete Schema v42 coverage)
+  // Item-type specific fields (complete Schema v42 coverage)
   DOI: z.string().optional(),
   ISBN: z.string().optional(),
   ISSN: z.string().optional(),

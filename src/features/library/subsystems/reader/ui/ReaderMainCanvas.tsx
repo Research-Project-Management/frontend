@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { cn } from "@/shared/lib/utils";
-import { PlaneEmptyState } from "@/shared/components/ui/PlaneEmptyState";
+import { WorkspaceEmptyState } from "@/shared/components/ui/WorkspaceEmptyState";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import type { ReaderTab } from "@/features/library/subsystems/reader/core/reader.store";
 import type {
@@ -134,7 +134,7 @@ export function ReaderMainCanvas({
           </div>
         </div>
       ) : !paper ? (
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           variant="document"
           title="Document not found"
           description="The document could not be found or you do not have permission."
@@ -218,7 +218,7 @@ export function ReaderMainCanvas({
           </div>
         )
       ) : (
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           variant="document"
           title={paper.title || "Paper Reference"}
           description="No local PDF, EPUB, or Web Snapshot attached to this entry. You can review metadata and notes in the inspector panel, or upload a PDF file."

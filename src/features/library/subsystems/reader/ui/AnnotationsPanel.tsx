@@ -8,7 +8,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import type {
   ReaderDocument,
   ReaderAnnotation,
@@ -401,7 +401,7 @@ export function AnnotationsPanel({
             <Loader2 className="size-4 animate-spin text-foreground" strokeWidth={1.5} />
           </div>
         ) : isError ? (
-          <PlaneErrorState
+          <WorkspaceErrorState
             isCompact
             title="Unable to load annotations"
             description="Failed to load annotations for this document."
@@ -492,7 +492,7 @@ export function AnnotationsPanel({
         )}
       </div>
 
-      {/* ── ZOTERO BOTTOM SELECTOR DOCK (#selector) ── */}
+      {/* ── BOTTOM ANNOTATION SELECTOR DOCK (#selector) ── */}
       <AnnotationsBottomSelectorDock
         existingColors={existingColors}
         existingTags={existingTags}

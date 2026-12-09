@@ -22,7 +22,7 @@ import {
 import { RefreshCw, Plus, Rss, Trash2, Loader2, ExternalLink, Check, BookPlus, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { safeHttpUrl } from '@/features/library/core/view-models/library.view-model';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { FeedStackIllustration } from '@/features/library/ui/primitives/LibraryIllustrations';
 import {
   useFetchFeed,
@@ -454,7 +454,7 @@ export default function FeedsManagerModal({
           {/* Right Pane: Feed Entries */}
           <div className="flex-1 min-w-0 flex flex-col overflow-hidden bg-background">
             {!activeFeed ? (
-              <PlaneEmptyState
+              <WorkspaceEmptyState
                 illustration={FeedStackIllustration}
                 title="No feed selected"
                 description="Select a feed from the list or subscribe to a new feed."
@@ -466,7 +466,7 @@ export default function FeedsManagerModal({
                 <span className="text-12">Fetching latest articles from feed...</span>
               </div>
             ) : entries.length === 0 ? (
-              <PlaneEmptyState
+              <WorkspaceEmptyState
                 illustration={FeedStackIllustration}
                 title="No articles found"
                 description="Check the RSS/Atom URL or click Refresh to try loading the feed again."

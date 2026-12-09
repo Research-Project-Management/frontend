@@ -3,7 +3,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import type { FlattenedOutlineSection } from '@/features/library/subsystems/reader/core/reader.view-model';
 
 export interface OutlineNodeItemProps {
@@ -116,7 +116,7 @@ export function OutlineTreeView({
 
   if (outlineFilter) {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="search"
         title="No matching headings"
         description={`No headings match "${outlineFilter}".`}
@@ -126,7 +126,7 @@ export function OutlineTreeView({
   }
 
   return (
-    <PlaneEmptyState
+    <WorkspaceEmptyState
       variant="document"
       title="No document outline"
       description="This PDF does not contain an embedded outline or table of contents."

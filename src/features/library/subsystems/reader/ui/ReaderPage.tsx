@@ -336,7 +336,7 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
     [isReadingMode, setQuotedPassage, visiblePage, paper?.id, paper?.title],
   );
 
-  // Zotero 7 behavior: If tool is not locked and is not 'select', revert back to 'select' after creating annotation
+  // If tool is not locked and is not 'select', revert back to 'select' after creating annotation
   const handleAnnotateWithLock = useCallback(
     async (
       text: string, pageNum?: number, colorHex?: string, rects?: AnnotationRect[],

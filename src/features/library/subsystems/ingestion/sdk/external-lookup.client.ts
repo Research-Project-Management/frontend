@@ -178,7 +178,7 @@ function mapDataCiteDoiToOverrides(payload: unknown, cleanDoiStr: string): Recor
 }
 
 /**
- * Direct-from-User-IP Academic Identifier Virtualizer (Zotero RA-Aware Strategy):
+ * Direct-from-User-IP Academic Identifier Virtualizer (RA-Aware Strategy):
  * Queries CORS-enabled academic APIs (OpenAlex, CrossRef, DataCite, EuropePMC, OpenLibrary, OpenReview)
  * directly from the user's browser to pre-enrich metadata before server ingestion.
  */

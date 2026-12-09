@@ -1,5 +1,5 @@
 /**
- * Static Bootstrap Constants, Field Labels & Mappings for Zotero Schema v42 Item Types
+ * Static Bootstrap Constants, Field Labels & Mappings for Bibliographic Schema v42 Item Types
  * Sourced dynamically from Backend Single Source of Truth (/api/v1/spaces/:spaceId/library/types).
  * Provides 0ms instant bootstrap with persistent client-side cache and runtime reactivity.
  */
@@ -168,7 +168,7 @@ export const FIELD_LABELS: Record<string, string> = {
 };
 
 /**
- * Seed mappings for all 37 Zotero Schema v42 bibliographic item types.
+ * Seed mappings for all 37 bibliographic schema v42 item types.
  * Dynamically updated from backend schema at runtime.
  */
 export const INITIAL_ITEM_TYPE_FIELDS_MAP: Record<string, string[]> = {
@@ -294,7 +294,7 @@ export const ITEM_TYPE_FIELDS_MAP: Record<string, string[]> = {
 };
 
 /**
- * All canonical Zotero Schema v42 field names derived automatically from the
+ * All canonical bibliographic schema v42 field names derived automatically from the
  * bibliographic item types in `ITEM_TYPE_FIELDS_MAP`.
  * Mutated in place by `updateCachedFields` whenever the dynamic schema registry hydrates.
  */
@@ -361,9 +361,9 @@ export function updateCachedFields(types: unknown[]): void {
 }
 
 /**
- * Standard 37 Zotero bibliographic item types for immediate UI rendering.
- * Labels are sourced from the official Zotero API (en-US locale, schema v42).
- * Note: computerProgram is officially labeled "Software" by Zotero.
+ * Standard 37 bibliographic item types for immediate UI rendering.
+ * Canonical English display labels (schema v42).
+ * Note: computerProgram is displayed with label "Software".
  */
 export const ALL_ITEM_TYPES_FLAT: { value: string; label: string }[] = [
   { value: 'artwork', label: 'Artwork' },
@@ -491,7 +491,7 @@ export const ITEM_TYPE_GROUPS: ItemTypeCategoryGroup[] = [
 export const ITEM_TYPE_CATEGORIES = ITEM_TYPE_GROUPS;
 
 /**
- * baseField -> concrete field mappings per item type, derived from Zotero Schema v42.
+ * baseField -> concrete field mappings per item type, defined in Schema v42.
  * Updated at runtime by updateLibrarySchemaRegistry() via Object.assign.
  */
 export const BASE_FIELD_MAPPINGS: Record<string, Record<string, string>> = {
@@ -556,7 +556,7 @@ export const REVERSE_BASE_FIELD_MAPPINGS: Record<string, Record<string, string>>
   deriveReverseBaseFieldMappings(BASE_FIELD_MAPPINGS);
 
 /**
- * All 37 Zotero creator roles (en-US, schema v42).
+ * All 37 creator roles (en-US, schema v42).
  * Updated at runtime by updateLibrarySchemaRegistry() via Object.assign.
  */
 export const ALL_CREATOR_TYPES: Record<string, string> = {
@@ -600,7 +600,7 @@ export const ALL_CREATOR_TYPES: Record<string, string> = {
 };
 
 /**
- * Full CSL type map for all 37 Zotero bibliographic item types.
+ * Full CSL type map for all 37 bibliographic item types.
  * Updated at runtime by updateLibrarySchemaRegistry() via Object.assign.
  */
 export const CSL_TYPE_MAP: Record<string, string> = {
@@ -661,8 +661,8 @@ export const DEFAULT_BIBLIOGRAPHIC_FIELDS: SchemaFieldDefinition[] = [
 ];
 
 /**
- * Exact creator role lists for all 37 Zotero Schema v42 bibliographic item types,
- * in canonical Zotero schema order (index 0 is always the primary creator role).
+ * Exact creator role lists for all 37 bibliographic item types,
+ * in canonical schema order (index 0 is always the primary creator role).
  */
 export const ITEM_TYPE_CREATOR_ROLES_MAP: Record<string, readonly string[]> = {
   artwork: ['artist', 'contributor'],

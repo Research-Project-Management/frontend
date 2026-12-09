@@ -311,7 +311,7 @@ export const ViewerPageCanvas = React.memo(function ViewerPageCanvas({
         </svg>
       )}
 
-      {/* ZOTERO-STYLE PDF LINK OVERLAY (getAnnotations external + internal links) */}
+      {/* PDF LINK OVERLAY (getAnnotations external + internal links) */}
       {inWindow && Boolean(pdfDocument) && (
         <PagePdfLinkOverlay
           pdfDocument={pdfDocument}

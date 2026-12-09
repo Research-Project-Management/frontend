@@ -1,5 +1,5 @@
 /**
- * BibliographicSchema Deep Domain Module (Zotero Schema v42)
+ * BibliographicSchema Deep Domain Module (Schema v42)
  *
  * Consolidates the Bibliographic Schema registry, Base Field mappings,
  * derived fallback chains, multi-key write synchronizers, and Extra-field
@@ -138,7 +138,7 @@ registerSchemaRegistryUpdateListener(() => {
 });
 
 /**
- * Returns an immutable, versioned snapshot of the active Zotero v42 Bibliographic Schema,
+ * Returns an immutable, versioned snapshot of the active Schema v42 Bibliographic Registry,
  * including Base Field mappings, derived fallback chains, and dedicated per-type field sets.
  */
 export function getBibliographicSchema(): BibliographicSchemaSnapshot {
@@ -153,7 +153,7 @@ export function getBibliographicSchema(): BibliographicSchemaSnapshot {
 }
 
 /**
- * Atomically hydrates the Zotero v42 Bibliographic Schema from a backend `/library/item-types`
+ * Atomically hydrates the Bibliographic Schema from a backend `/library/item-types`
  * payload or cached snapshot, refreshing all derived field mappings and returning the new
  * immutable `BibliographicSchemaSnapshot`.
  */
@@ -170,7 +170,7 @@ export function hydrateBibliographicSchema(
  * Subscribes to live schema hydration updates.
  */
 /**
- * Resolves the display value of any Zotero Schema v42 field on a `BibliographicRecord` (`Item`),
+ * Resolves the display value of any Schema v42 field on a `BibliographicRecord` (`Item`),
  * respecting Base Field aliases, type-specific fallback chains, and `Extra` key-value lines.
  */
 export const resolveBibliographicField = resolveInspectorFieldValue;

@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { cn } from '@/shared/lib/utils';
 import { getPersonalMilestones } from '../services/personal-work.service';
 
@@ -183,7 +183,7 @@ export default function PersonalMilestonesPage() {
         {isLoading ? (
           <WorkspaceRowListSkeleton rows={6} variant="your-work" className="p-0" />
         ) : isError ? (
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Unable to load milestones"
             description="An error occurred while loading milestones across your projects."
             error={error instanceof Error ? error : new Error('Failed to load milestones')}

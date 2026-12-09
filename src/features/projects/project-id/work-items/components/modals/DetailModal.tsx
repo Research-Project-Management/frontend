@@ -1551,7 +1551,7 @@ export function DetailModal({
             />
           </div>
 
-          {/* RIGHT COLUMN: Trello-style Comments & Activity Sidebar */}
+          {/* RIGHT COLUMN: Comments & Activity Sidebar */}
           <aside className="w-full lg:w-[380px] xl:w-[412px] shrink-0 bg-muted/15 lg:overflow-y-auto p-4 sm:p-5">
             <Activities
               commentText={commentText}

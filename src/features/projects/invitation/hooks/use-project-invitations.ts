@@ -151,7 +151,7 @@ export function useRevokeProjectInvitation(projectId?: string) {
 }
 
 /**
- * Hook to manage link sharing (Overleaf Parity).
+ * Hook to manage project link sharing.
  */
 export function useProjectLinkSharing(projectId?: string) {
   const queryClient = useQueryClient();

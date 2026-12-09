@@ -89,7 +89,7 @@ export const revokeProjectInvitation = async (
   );
 };
 
-// ── Link Sharing API (Overleaf Parity) ────────────────────────────────────────
+// ── Link Sharing API ────────────────────────────────────────────────────────
 
 export interface ProjectLinkSharingConfig {
   enabled: boolean;

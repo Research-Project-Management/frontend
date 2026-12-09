@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { ActivityFeedItem } from './ActivityFeedItem';
 import type { YourWorkActivityEvent } from '../../schemas/your-work.schema';
 
@@ -50,7 +50,7 @@ export const ActivityFeedList = React.memo<ActivityFeedListProps>(function Activ
           ))}
         </div>
       ) : displayItems.length === 0 ? (
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           isCompact
           variant="document"
           title="No activity yet"

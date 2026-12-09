@@ -14,7 +14,7 @@ import { buildPageEditorHref } from '@/features/pages/utils/page-url';
 import { PagesEmptyState } from '@/features/pages/components/layout/PagesEmptyState';
 import { EditTemplateModal } from '@/features/pages/components/modals/EditTemplateModal';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { cn } from '@/shared/lib/utils';
 
 type TemplateScopeTab = 'custom' | 'system';
@@ -29,7 +29,7 @@ interface TemplatesViewProps {
 
 /**
  * Miniature geometric document sheet preview tailored to each academic category
- * (Overleaf / Google Docs gallery style — real paper proportions, zero emoji/clipart).
+ * (Academic document gallery — real paper proportions, zero emoji/clipart).
  */
 function TemplatePaperPreview({ tpl }: { tpl: TemplateSummary }) {
   if (tpl.thumbnail) {
@@ -260,7 +260,7 @@ export function TemplatesView({
 
   if (isError) {
     return (
-      <PlaneErrorState
+      <WorkspaceErrorState
         title="Unable to load templates"
         description="An issue occurred while loading templates. Please try again."
         error={error}

@@ -13,7 +13,7 @@ import {
   useDeleteDraft,
 } from '../hooks/use-drafts';
 import { EmptyState } from '../components/layout/EmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { ListView } from '../components/views/ListView';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
@@ -177,7 +177,7 @@ export default function DraftsPage() {
         {isLoading ? (
           <WorkspaceRowListSkeleton variant="drafts" rows={8} />
         ) : isError ? (
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Failed to load drafts"
             description="We encountered an issue fetching your drafts. Please check your network connection."
             error={error}

@@ -8,7 +8,7 @@ import {
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
 import { Button } from '@/shared/components/ui/button';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { ProjectBriefCard } from '../components/ProjectBriefCard';
 import { ProjectSidebarCard } from '../components/ProjectSidebarCard';
@@ -65,7 +65,7 @@ export function ProjectOverviewPage() {
       {isLoading ? (
         <WorkspaceOverviewSkeleton />
       ) : isError || !overview || !overview.project ? (
-        <PlaneErrorState
+        <WorkspaceErrorState
           title="Unable to load project overview"
           description={error?.message ?? 'Please try again.'}
           action={

@@ -365,7 +365,7 @@ export function GeneralDetails({
           </Popover>
         </div>
 
-        {/* Priority (left column, matching Plane single-column trailing field rhythm) */}
+        {/* Priority (left column, single-column trailing field rhythm) */}
         <div className="space-y-1.5 min-w-0">
           <Label className="text-12 font-medium text-foreground">Priority</Label>
           <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>

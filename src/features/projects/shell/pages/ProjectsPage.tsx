@@ -25,8 +25,8 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { WorkspaceCardGridSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 const CreateProjectModal = dynamic(
   () => import('../components/project/CreateProjectModal').then((m) => m.CreateProjectModal),
@@ -42,7 +42,7 @@ const ManageProjectTagsModal = dynamic(
   { ssr: false }
 );
 
-// Preload modal chunks on user hover/focus intent (Vercel Performance Rule 2.2)
+// Preload modal chunks on user hover/focus intent
 const preloadCreateModal = () => import('../components/project/CreateProjectModal');
 const preloadUploadZipModal = () => import('../components/project/UploadProjectZipModal');
 const preloadTagModal = () => import('../components/project/ManageProjectTagsModal');
@@ -371,7 +371,7 @@ export function ProjectsPage() {
         </div>
       )}
 
-      {/* Tags & Folders Bar (Overleaf Parity) */}
+      {/* Tags & Folders Bar */}
       {activeProjects.length > 0 && (
         <ProjectTagsBar
           labels={userLabels}
@@ -393,7 +393,7 @@ export function ProjectsPage() {
         {/* Error state */}
         {!isLoading && isError && (
           <div className="h-full min-h-[380px] flex items-center justify-center">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Failed to load projects"
               description="There was a problem communicating with the server. Please check your connection and try again."
               error={error}
@@ -605,7 +605,7 @@ export function ProjectsPage() {
         {/* Empty state: 0 active projects in workspace */}
         {!isLoading && !isError && activeProjects.length === 0 && (
           <div className="h-full min-h-[380px] flex items-center justify-center">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant="projects"
               title="No projects yet"
               description="Projects organize research work items and collaborative notes in your workspace."
@@ -620,7 +620,7 @@ export function ProjectsPage() {
         {/* Empty state: Search / Filter query matched 0 projects */}
         {!isLoading && !isError && activeProjects.length > 0 && filteredProjects.length === 0 && (
           <div className="h-full min-h-[380px] flex items-center justify-center">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant="search"
               title="No matching projects"
               description="No projects matched your active search query or filter."
@@ -662,7 +662,7 @@ export function ProjectsPage() {
         />
       )}
 
-      {/* Upload Project ZIP Modal (Overleaf Parity) */}
+      {/* Upload Project ZIP Modal */}
       {isUploadZipOpen && (
         <UploadProjectZipModal
           open={isUploadZipOpen}
@@ -671,7 +671,7 @@ export function ProjectsPage() {
         />
       )}
 
-      {/* Manage Project Tags & Folders Modal (Overleaf Parity) */}
+      {/* Manage Project Tags & Folders Modal */}
       {isTagModalOpen && (
         <ManageProjectTagsModal
           project={tagModalProject}

@@ -21,7 +21,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { cn } from '@/shared/lib/utils';
 import {
   useUserProjectLabels,
@@ -128,7 +128,7 @@ export function ManageProjectTagsModal({
         <DialogDescription className="text-13 text-muted-foreground mt-1">
           {project
             ? `Organize "${project.name}" by tagging it with topics, labs, or folders.`
-            : 'Create tags to organize your manuscripts and research projects.'}
+            : 'Create tags to organize your research projects and pages.'}
         </DialogDescription>
 
         <div className="mt-4 space-y-4">
@@ -148,7 +148,7 @@ export function ManageProjectTagsModal({
                 ))}
               </div>
             ) : labels.length === 0 ? (
-              <PlaneEmptyState
+              <WorkspaceEmptyState
                 isCompact
                 variant="labels"
                 title="No tags created yet"

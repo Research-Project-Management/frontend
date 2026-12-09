@@ -2,11 +2,10 @@
 
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FlaskConical } from 'lucide-react';
 import { apiGet } from '@/shared/lib/api';
 import { cn } from '@/shared/lib/utils';
 
-interface ManuscriptSyncSummaryItem {
+interface PageSyncSummaryItem {
   id: string;
   pageId: string;
   targetPath: string;
@@ -21,12 +20,12 @@ interface ExperimentSyncBadgeProps {
   className?: string;
 }
 
-export function useSpaceManuscriptSyncs(spaceId: string) {
+export function useSpacePageSyncs(spaceId: string) {
   return useQuery({
     queryKey: ['pages', 'experiment-syncs', spaceId],
     queryFn: () =>
-      apiGet<ManuscriptSyncSummaryItem[]>(
-        `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs/manuscript-syncs`,
+      apiGet<PageSyncSummaryItem[]>(
+        `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs/page-syncs`,
       ),
     enabled: Boolean(spaceId),
     staleTime: 30_000,
@@ -40,7 +39,7 @@ export const ExperimentSyncBadge = React.memo(function ExperimentSyncBadge({
   className,
 }: ExperimentSyncBadgeProps) {
   const effectiveSpaceId = spaceId?.trim() || 'personal';
-  const { data } = useSpaceManuscriptSyncs(effectiveSpaceId);
+  const { data } = useSpacePageSyncs(effectiveSpaceId);
 
   const summary = useMemo(() => {
     if (!Array.isArray(data) || data.length === 0) return null;
@@ -71,17 +70,18 @@ export const ExperimentSyncBadge = React.memo(function ExperimentSyncBadge({
       title={summary.tooltip}
       data-testid="page-experiment-sync-badge"
       className={cn(
-        'inline-flex items-center gap-1 h-5 px-1.5 rounded-sm border text-10 font-mono font-medium tabular-nums shrink-0 select-none',
-        hasDrift
-          ? 'bg-warning/10 text-warning border-warning/25'
-          : 'bg-muted/70 text-muted-foreground border-border/70',
+        'inline-flex items-center gap-1.5 text-11 font-mono tabular-nums shrink-0 select-none',
+        hasDrift ? 'text-warning' : 'text-muted-foreground',
         className,
       )}
     >
-      <FlaskConical className="size-2.5 shrink-0" strokeWidth={1.6} />
-      <span>
-        {hasDrift ? `${summary.driftedCount} drift` : `${summary.total} exp`}
-      </span>
+      <span
+        className={cn(
+          'size-1.5 rounded-full shrink-0',
+          hasDrift ? 'bg-warning' : 'bg-muted-foreground/50',
+        )}
+      />
+      <span>{hasDrift ? `${summary.driftedCount} drift` : `${summary.total} exp`}</span>
     </span>
   );
 });

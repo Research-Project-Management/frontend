@@ -170,7 +170,7 @@ export const TimelineView = memo(function TimelineView({
     return map;
   }, [columns, projectStates]);
 
-  // Plane.so rule: only items with at least a startDate or dueDate appear on the timeline
+  // Only items with at least a startDate or dueDate appear on the timeline
   const scheduledItems = useMemo(
     () => items.filter((item) => Boolean(item.startDate || item.dueDate)),
     [items],

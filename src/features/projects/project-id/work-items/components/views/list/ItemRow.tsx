@@ -301,7 +301,7 @@ export const ItemRow = memo(function ItemRow({
         className="flex items-center gap-2 shrink-0"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 1. State (Plane.so all-properties.tsx order) */}
+        {/* 1. State */}
         {showState && (
           <StatePicker
             open={stateOpen}
@@ -488,7 +488,7 @@ export const ItemRow = memo(function ItemRow({
           </button>
         )}
 
-        {/* 7. Labels (last property in Plane.so all-properties.tsx) */}
+        {/* 7. Labels */}
         {showLabels && (labelsList.length > 0 || !isReadOnly) && (
           <div className="hidden md:flex items-center gap-1.5 shrink-0">
             <LabelPicker

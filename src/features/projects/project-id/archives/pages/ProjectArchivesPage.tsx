@@ -8,8 +8,8 @@ import { Loader2 } from 'lucide-react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { itemKeys } from '@/features/projects/project-id/work-items/hooks/use-query';
 import { workItemApi } from '@/features/projects/project-id/work-items/services/item.service';
 import { ArchiveHeaderToolbar } from '../components/ArchiveHeaderToolbar';
@@ -226,14 +226,14 @@ export function ProjectArchivesPage() {
           </div>
         ) : isError ? (
           <div className="p-8">
-            <PlaneErrorState
+            <WorkspaceErrorState
               title="Failed to load project archives"
               description={error?.message || 'An unexpected error occurred.'}
             />
           </div>
         ) : activeRows.length === 0 ? (
           <div className="p-12">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               title={
                 debouncedSearch
                   ? 'No matching archived items'

@@ -41,7 +41,7 @@ export function ProjectTagsBar({
         style={{ paddingLeft: 'max(1rem, var(--header-offset, 0px))' }}
       >
         <Tag className="size-3 shrink-0 text-muted-foreground" />
-        <span>Organize your manuscripts with tags &amp; folders:</span>
+        <span>Organize your projects with tags &amp; folders:</span>
         <button
           type="button"
           onClick={onNewTagClick}

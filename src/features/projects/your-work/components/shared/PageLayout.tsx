@@ -5,7 +5,7 @@ import {
   WorkspaceRowListSkeleton,
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { useOptionalYourWorkContext } from '../../context/your-work.context';
 
 export interface PageLayoutProps {
@@ -41,7 +41,7 @@ export function PageLayout({
   if (isError) {
     return (
       <div className="max-w-6xl mx-auto p-6">
-        <PlaneErrorState
+        <WorkspaceErrorState
           title="Unable to load your work"
           description="An issue occurred while retrieving your work items and activities. Other features remain unaffected."
           error={error || new Error('Internal Server Error')}

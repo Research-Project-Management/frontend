@@ -2,7 +2,7 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { EmptyState } from '@/features/projects/project-id/work-items/components/views/EmptyState';
 import { BoardView } from '@/features/projects/project-id/work-items/components/views/BoardView';
 import {
@@ -72,7 +72,7 @@ export function ViewContainer({
 }: ViewContainerProps) {
   if (isArchivedEmpty) {
     return (
-      <PlaneEmptyState
+      <WorkspaceEmptyState
         variant="archive"
         title="No archived work items"
         description="Archived work items appear here so active views stay focused."

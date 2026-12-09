@@ -685,7 +685,7 @@ export function Attachments({
               Attach Editor Page
             </DialogTitle>
             <DialogDescription className="text-12 text-foreground/70">
-              Select a LaTeX manuscript or document from this project.
+              Select a LaTeX page or document from this project.
             </DialogDescription>
           </DialogHeader>
 

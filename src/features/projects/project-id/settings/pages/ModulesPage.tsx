@@ -7,7 +7,7 @@ import { Archive, Flag, FlaskConical, LayoutGrid, MessageSquare } from 'lucide-r
 import { WorkItemsIcon } from '@/shared/components/icons';
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Item } from '../components/module/Item';
 import { useModules } from '../hooks/use-module';
 import type { ModuleDef } from '../types/module.types';
@@ -71,7 +71,7 @@ export default function ModulesPage() {
       <PageLayout>
         <PageHeader title="Modules" icon={LayoutGrid} />
         <PageContent maxWidth="lg">
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Unable to load project modules"
             description="Could not fetch project modules."
           />

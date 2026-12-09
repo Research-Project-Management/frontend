@@ -47,7 +47,7 @@ const ConfirmDeleteDialog = dynamic(
 );
 import { PageLayout, PageContent } from '@/shared/components/layout/PageLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import {
   Tag,
   Search,
@@ -116,7 +116,7 @@ const TAB_CONFIGS: Record<SubsystemTab, TabConfig> = {
     label: 'Pages',
     emptyTitle: 'No page labels yet',
     emptyDescription:
-      'Create labels to tag manuscript drafts, publication chapters, and milestone revisions.',
+      'Create labels to tag pages, milestone revisions, and work items.',
   },
 };
 
@@ -614,7 +614,7 @@ export default function LabelPage() {
       <PageLayout>
         <PageHeader title="Labels" icon={Tag} />
         <PageContent maxWidth="lg">
-          <PlaneErrorState
+          <WorkspaceErrorState
             title="Unable to load project labels"
             description="Could not fetch project labels."
           />

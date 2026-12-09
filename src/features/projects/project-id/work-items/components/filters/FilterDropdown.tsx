@@ -816,7 +816,7 @@ export function FilterDropdown({
               {(
                 [
                   { id: 'has:attach', label: 'Has Attachments', icon: Layers },
-                  { id: 'attach:pages', label: 'Pages (Manuscripts)', icon: FileText },
+                  { id: 'attach:pages', label: 'Pages', icon: FileText },
                   { id: 'attach:papers', label: 'Papers (Literature)', icon: BookOpen },
                   { id: 'attach:files', label: 'Files', icon: Paperclip },
                   { id: 'attach:links', label: 'Links', icon: Link2 },

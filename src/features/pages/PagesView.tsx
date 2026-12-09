@@ -35,7 +35,7 @@ import {
   WorkspaceRowListSkeleton,
   WorkspaceViewTransition,
 } from '@/shared/components/layout/WorkspaceSkeleton';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { useIsTablet } from '@/shared/hooks/use-media-query';
 import { cn } from '@/shared/lib/utils';
 
@@ -432,7 +432,7 @@ export function PagesView({ spaceId: propSpaceId }: { spaceId?: string } = {}) {
                 <WorkspaceRowListSkeleton variant="pages" rows={8} />
               )
             ) : isError ? (
-              <PlaneErrorState
+              <WorkspaceErrorState
                 title="Unable to load pages"
                 description="An issue occurred while loading pages. Please try again."
                 error={error}

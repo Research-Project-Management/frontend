@@ -499,7 +499,7 @@ export function PagesReviewStackIllustration({ className }: TIllustrationAssetPr
 
 /**
  * 7. PagesTemplatesStackIllustration
- * 3D isometric Academic Manuscript Blueprint Grid (2-column layout wireframe).
+ * 3D isometric Academic Page Blueprint Grid (2-column layout wireframe).
  */
 export function PagesTemplatesStackIllustration({ className }: TIllustrationAssetProps) {
   return (
@@ -527,7 +527,7 @@ export function PagesTemplatesStackIllustration({ className }: TIllustrationAsse
         />
         {/* Header block */}
         <rect x="55.0" y="31.0" width="50.0" height="7.0" rx="2.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} />
-        {/* 2-Column Manuscript Wireframe */}
+        {/* 2-Column Page Wireframe */}
         <rect x="55.0" y="42.0" width="23.0" height="21.0" rx="2.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} opacity="0.85" />
         <rect x="82.0" y="42.0" width="23.0" height="21.0" rx="2.0" fill={ILLUSTRATION_COLOR_TOKEN_MAP.fill.secondary} opacity="0.6" />
       </g>

@@ -5,7 +5,7 @@ const SIDEBAR_SKELETON_WIDTHS = ['w-28', 'w-36', 'w-24', 'w-32', 'w-20', 'w-28']
 const EDITOR_LINE_WIDTHS = ['65%', '45%', '80%', '30%', '55%', '85%', '40%', '70%', '25%', '75%', '50%', '35%'];
 
 /**
- * Instant Shell Loading State for Overleaf-Grade LaTeX Workbench.
+ * Instant Shell Loading State for the Flux LaTeX Workbench.
  * Matches Topbar, ActivityBar, PrimarySidebar, EditorArea, and PreviewPane tokens.
  */
 export default function EditorSkeleton() {

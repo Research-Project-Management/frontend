@@ -42,7 +42,7 @@ const BibVisualEditor = dynamic(
 
 import { EditorToolbar } from './EditorToolbar';
 import { EditorContextMenu } from './EditorContextMenu';
-import { ManuscriptExperimentDriftBanner } from './ManuscriptExperimentDriftBanner';
+import { PageExperimentDriftBanner } from './PageExperimentDriftBanner';
 import {
   useSettingsStore,
   sessionCoordinator,
@@ -368,7 +368,7 @@ export function EditorPane({
         ) : fileId ? (
           <div onMouseDown={handleSyncFocus} className="flex-1 min-h-0 min-w-0 w-full flex flex-col bg-canvas overflow-hidden">
             <EditorToolbar readOnly={effectiveReadOnly} />
-            <ManuscriptExperimentDriftBanner
+            <PageExperimentDriftBanner
               rootPageId={rootPageId}
               projectId={projectId}
               filePath={filePath}

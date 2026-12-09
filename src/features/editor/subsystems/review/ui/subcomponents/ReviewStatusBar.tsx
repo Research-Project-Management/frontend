@@ -72,7 +72,7 @@ export const ReviewStatusBar = React.memo(function ReviewStatusBar({
   const targetSpaceId = spaceId?.trim() || 'personal';
 
   const { data, isLoading } = useQuery({
-    queryKey: ['manuscript-review-status', targetDocId],
+    queryKey: ['page-review-status', targetDocId],
     queryFn: () => pagesService.review.getReviewStatus(targetSpaceId, targetDocId),
     enabled: Boolean(targetDocId),
     staleTime: 30_000,
@@ -93,8 +93,8 @@ export const ReviewStatusBar = React.memo(function ReviewStatusBar({
         status: nextStatus,
       }),
     onSuccess: (res) => {
-      queryClient.setQueryData(['manuscript-review-status', targetDocId], res);
-      void queryClient.invalidateQueries({ queryKey: ['manuscript-review-status'] });
+      queryClient.setQueryData(['page-review-status', targetDocId], res);
+      void queryClient.invalidateQueries({ queryKey: ['page-review-status'] });
       void queryClient.invalidateQueries({ queryKey: ['review-overview'] });
       const label = REVIEW_STATUS_META[res.review.status]?.label ?? res.review.status;
       toast.success(`Review status set to ${label.toLowerCase()}`, {
@@ -136,7 +136,7 @@ export const ReviewStatusBar = React.memo(function ReviewStatusBar({
         }}
       >
         <SelectTrigger
-          aria-label="Manuscript review status"
+          aria-label="Page review status"
           className="h-7 w-auto min-w-[144px] max-w-[180px] gap-1.5 rounded-md border-border bg-background px-2 text-12 font-medium text-foreground shadow-none focus:ring-1 focus:ring-ring"
         >
           <span className="flex items-center gap-1.5 truncate">

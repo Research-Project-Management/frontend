@@ -4,7 +4,7 @@
  * CodeMirror 6 LaTeX & BibTeX Code Folding Pipeline (Engines Layer).
  *
  * Evaluates foldable constructs in priority order:
- * 1. Overleaf `% { ... % }` explicit comment fold regions
+ * 1. Explicit `% { ... % }` comment fold regions
  * 2. LaTeX Preamble (`\documentclass` -> line before `\begin{document}`)
  * 3. BibTeX `@entry{...}` / `@entry(...)` blocks
  * 4. Display Math `\[ ... \]`

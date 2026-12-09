@@ -4,7 +4,7 @@
  * Badges.tsx
  *
  * Cohesive badge and icon presentations for the Review sidebar:
- * - Overleaf review and resolved comment icons
+ * - Review and resolved comment badges/icons
  * - Mention badges and mention text tokens renderer
  */
 

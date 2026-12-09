@@ -3,13 +3,13 @@
  *
  * CodeMirror 6 Smart Paste Extension (Engines Layer).
  *
- * Implements Overleaf 1:1 Parity for:
+ * Implements smart paste transforms for:
  * 1. Image pasting: Automatically extracts pasted screenshots / image blobs,
  *    generates `\begin{figure} \includegraphics ... \end{figure}`, and initiates
  *    background asset upload to the project's filestore.
  * 2. Table pasting: Detects HTML <table> elements or TSV spreadsheets (Excel, Google Sheets)
  *    and converts them to formatted LaTeX `\begin{table} \begin{tabular} ... \end{tabular} \end{table}`.
- * 3. Rich text pasting: Converts headings, bold, italic, lists, and links from Word/Google Docs
+ * 3. Rich text pasting: Converts headings, bold, italic, lists, and links from HTML/rich text
  *    into corresponding semantic LaTeX syntax.
  */
 
@@ -101,7 +101,7 @@ export function createLatexSmartPasteExtension(options: LatexSmartPasteOptions =
         }
       }
 
-      // 3. Paste Formatted Rich Text (Word, Google Docs, Apple Pages, Web)
+      // 3. Paste Formatted Rich Text (Word, Rich Text Editors, HTML, Web)
       if (isRichTextHtml(clipboard)) {
         const html = clipboard.getData('text/html');
         const richLatex = parseHtmlToLatex(html);

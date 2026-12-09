@@ -8,7 +8,7 @@ import { invalidateFileTreeQueries } from '@/features/editor/core/queries/docume
 import { editorCommandBus, resolveEditorScope } from '@/features/editor/core';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { navigationCoordinator } from '@/features/editor/core/navigation';
-import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import { TEX_EXTS, type PendingUploadItem as PendingItem } from '../ui/modals/UploadConflictDialog';
 import { pagesService } from '@/features/editor/core/sdk';
 import { extractProjectId } from '@/features/editor/domain/types/core.types';
@@ -39,7 +39,7 @@ export interface UseFileUploadOptions {
   projectId: string;
   parentPage: Parameters<typeof extractProjectId>[0];
   files: Array<{ id: string; title: string }> | undefined;
-  projectFiles: StorageItem[] | undefined;
+  projectFiles: EditorFileNode[] | undefined;
   createFileMutation: {
     mutate: (vars: CreateFileVars, opts?: MutationCallbacks) => void;
     mutateAsync: (vars: CreateFileVars) => Promise<{ id: string }>;

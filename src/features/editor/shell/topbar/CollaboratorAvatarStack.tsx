@@ -6,7 +6,7 @@
  * Real-Time Collaborator Presence Avatar Stack for Topbar (Block 7: UI Shell Layer).
  * Location: `features/editor/core/shell/topbar/CollaboratorAvatarStack.tsx`
  *
- * Overleaf & Figma parity:
+ * Collaborator avatar stack behavior:
  * - Overlapping circular avatars with distinct collaborator colors matching cursors.
  * - Profile image or user initials with live connection pulse indicator.
  * - Rich hover tooltip displaying user details, status, active file, and cursor line/column.

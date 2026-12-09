@@ -20,7 +20,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import type { BibEntry } from '@/features/editor/domain/latex/bib-parser';
 import { CitationPickerCard } from './CitationCard';
 
@@ -219,7 +219,7 @@ export function CitationPickerListPane({
 
         {!isSearchingServer && filteredItems.length === 0 && (
           <div className="h-full flex-1 flex items-center justify-center px-4">
-            <PlaneEmptyState
+            <WorkspaceEmptyState
               variant={search ? 'search' : 'citations'}
               isCompact
               title="No citations found"

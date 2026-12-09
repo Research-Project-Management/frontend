@@ -342,19 +342,21 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
           syncReadOnlyFromJoinAccess(cb.spaceId, res.access);
           cb.onReadOnlyAccess?.();
         }
-      },
-    );
+        if (cb.isDestroyed() || !socket.connected || !cb.canJoinDocRoom()) return;
+        if (res?.success === false) return;
 
-    socket.emit(
-      'doc:join',
-      { spaceId: cb.spaceId, docId: cb.pageId },
-      (res?: { success?: boolean; docPresence?: RemotePresencePayload[]; access?: SocketJoinAccessPayload }) => {
-        if (res?.access?.canWrite === false) {
-          syncReadOnlyFromJoinAccess(cb.spaceId, res.access);
-          cb.onReadOnlyAccess?.();
-        }
-        if (res?.success && Array.isArray(res.docPresence)) cb.onInitialDocPresence(res.docPresence);
-        if (res?.success !== false) cb.onInitiateYjsSync();
+        socket.emit(
+          'doc:join',
+          { spaceId: cb.spaceId, docId: cb.pageId },
+          (docRes?: { success?: boolean; docPresence?: RemotePresencePayload[]; access?: SocketJoinAccessPayload }) => {
+            if (docRes?.access?.canWrite === false) {
+              syncReadOnlyFromJoinAccess(cb.spaceId, docRes.access);
+              cb.onReadOnlyAccess?.();
+            }
+            if (docRes?.success && Array.isArray(docRes.docPresence)) cb.onInitialDocPresence(docRes.docPresence);
+            if (docRes?.success !== false) cb.onInitiateYjsSync();
+          },
+        );
       },
     );
   });

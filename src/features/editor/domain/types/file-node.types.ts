@@ -1,11 +1,11 @@
 /**
- * storage-item.types.ts
+ * file-node.types.ts
  *
- * Domain-owned shape of a storage file/folder node. The SDK layer imports and
- * re-exports this type so that `domain/` never depends on `sdk/`.
+ * Domain-owned shape of an Editor virtual file/folder tree node. The SDK layer
+ * imports and re-exports this type so that `domain/` never depends on `sdk/`.
  */
 
-export interface EditorStorageItem {
+export interface EditorFileNode {
   id: string;
   nodeId?: string;
   filename: string;
@@ -25,5 +25,4 @@ export interface EditorStorageItem {
   url?: string;
   createdAt?: string;
   updatedAt?: string;
-  [key: string]: unknown;
 }

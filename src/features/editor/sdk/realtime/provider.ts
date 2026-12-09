@@ -1,7 +1,7 @@
 /**
  * provider.ts
  *
- * Real-Time Socket.IO & Yjs Collaboration Provider for Flux (Overleaf Parity).
+ * Real-Time Socket.IO & Yjs Collaboration Provider for Flux.
  * Powered by `SyncSessionMachine` (GoF State) and `OutboxBatcher` (Deep Module).
  */
 

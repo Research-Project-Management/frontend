@@ -9,7 +9,7 @@
  * 3. Decorator (`createFoldAwareMarkerFilter` / `projectLineThroughFolds`): Composable fold-rollup
  *    projection wrapping `@codemirror/lint` `DiagnosticFilter` and Review gutter line mappers.
  * 4. State (`attachLineDragSelection`): Encapsulates `Idle -> Dragging -> Disposed` pointer state
- *    for Overleaf-style click, Shift+click, and vertical drag multi-line selection on `lineNumbers`.
+ *    for click, Shift+click, and vertical drag multi-line selection on `lineNumbers`.
  */
 
 import { foldedRanges } from '@codemirror/language';

@@ -1,11 +1,11 @@
 /**
  * latex-formatting.commands.ts
  *
- * CodeMirror 6 text transformation commands and Overleaf-parity keybindings:
+ * CodeMirror 6 text transformation commands and LaTeX formatting keybindings:
  * - Wrap selected text with LaTeX format tags (\textbf, \textit, \underline, etc.)
  * - Auto-close \begin{<env>} on Enter with proper LaTeX indentation
  * - Auto-close inline math ($...$) and Backspace between $$
- * - Case conversion (Mod-u / Mod-Shift-u) and Overleaf keymap bindings
+ * - Case conversion (Mod-u / Mod-Shift-u) and LaTeX keymap bindings
  */
 
 import { EditorSelection } from '@codemirror/state';
@@ -28,7 +28,7 @@ import { useDocumentCollaborationStore } from '@/features/editor/core/store/coll
 import { useSettingsStore } from '@/features/editor/core/store/settings.store';
 
 /**
- * Wraps selection with LaTeX formatting command (Overleaf parity).
+ * Wraps selection with a LaTeX formatting command.
  * If selection is non-empty: wraps selection and places cursor at the end.
  * If selection is empty: inserts command with empty braces and places cursor inside.
  */
@@ -68,7 +68,7 @@ export function changeCase(view: EditorView, toUpper: boolean): boolean {
 }
 
 /**
- * Automatically closes LaTeX environments on Enter (Overleaf parity).
+ * Automatically closes LaTeX environments on Enter.
  * E.g. when pressing Enter right after `\begin{equation}`, automatically inserts
  * the indented body and matching `\end{equation}`.
  */
@@ -97,7 +97,7 @@ export function handleAutoCloseEnvironment(view: EditorView): boolean {
 }
 
 /**
- * Automatically handles LaTeX inline & display math ($...$ and $$...$$) typing (Overleaf parity).
+ * Automatically handles LaTeX inline & display math ($...$ and $$...$$) typing.
  * - If text is selected: wraps selection in $...$
  * - If cursor is immediately after an unescaped '\': lets normal '$' insert for literal '\$'
  * - If cursor is between '$|$' (not already '$$'): expands to '$$|$$' display math
@@ -163,7 +163,7 @@ export function handleAutoCloseMath(view: EditorView): boolean {
 }
 
 /**
- * Handles Backspace when cursor is directly between a '$' and '$' (Overleaf parity).
+ * Handles Backspace when cursor is directly between a '$' and '$'.
  * Deletes both '$' characters simultaneously.
  */
 export function handleBackspaceBetweenMath(view: EditorView): boolean {
@@ -187,7 +187,7 @@ export function handleBackspaceBetweenMath(view: EditorView): boolean {
 }
 
 /**
- * Overleaf-parity LaTeX formatting and editor navigation keybindings.
+ * LaTeX formatting and editor navigation keybindings.
  */
 export const latexFormattingKeymap: readonly KeyBinding[] = [
   {

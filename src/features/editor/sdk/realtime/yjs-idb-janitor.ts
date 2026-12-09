@@ -127,7 +127,7 @@ export function getTrackedYjsIdbCount(): number {
 }
 
 /**
- * Deletes 100% of cached `flux-yjs:*` manuscript IndexedDB databases across both
+ * Deletes 100% of cached `flux-yjs:*` page IndexedDB databases across both
  * the persisted LRU manifest and `indexedDB.databases?.()`, clearing the manifest.
  */
 export async function wipeAllOfflineYjsDatabases(): Promise<number> {

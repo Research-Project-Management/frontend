@@ -23,6 +23,7 @@ const ALLOWED_TABLE_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/web
 export interface TableAiTabProps {
   pageId?: string | null;
   spaceId?: string | null;
+  onCancel: () => void;
   onApplyRaw: (latexOutput: string) => boolean;
   onSuccess: () => void;
 }
@@ -30,6 +31,7 @@ export interface TableAiTabProps {
 export function TableAiTab({
   pageId,
   spaceId,
+  onCancel,
   onApplyRaw,
   onSuccess,
 }: TableAiTabProps) {
@@ -102,107 +104,118 @@ export function TableAiTab({
   }, [prompt, image, isGenerating, pageId, spaceId, onApplyRaw, clearImage, onSuccess]);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-0.5">
-      <div className="space-y-1.5">
-        <label htmlFor="ai-table-prompt" className="text-11 font-medium text-foreground block">
-          Describe the table
-        </label>
-        <textarea
-          id="ai-table-prompt"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              void handleGenerate();
-            }
-          }}
-          placeholder="Describe columns, rows, or paste unformatted text (Ctrl+Enter to generate)..."
-          rows={4}
-          className="w-full p-2.5 text-xs rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ai focus:border-ai/40"
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <span className="text-11 font-medium text-foreground block">
-          Table image (optional)
-        </span>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          className="hidden"
-          onChange={(e) => handleImagePick(e.target.files?.[0])}
-        />
-        {image ? (
-          <div className="flex items-center justify-between gap-3 p-2.5 border border-border rounded-md bg-muted/20">
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={image.previewUrl}
-                alt={image.file.name}
-                className="size-12 rounded-sm object-cover border border-border shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">
-                  {image.file.name}
-                </p>
-                <p className="text-11 text-muted-foreground">
-                  {Math.max(1, Math.round(image.file.size / 1024))} KB
-                </p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={clearImage}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive cursor-pointer shrink-0"
-              aria-label="Remove uploaded image"
-            >
-              <X className="size-3.5" />
-            </Button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragOver(true);
-            }}
-            onDragLeave={(e) => {
-              if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
-                setIsDragOver(false);
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto px-5 py-4">
+        <div className="space-y-1.5">
+          <label htmlFor="ai-table-prompt" className="text-12 font-medium text-foreground block">
+            Describe the table
+          </label>
+          <textarea
+            id="ai-table-prompt"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                void handleGenerate();
               }
             }}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragOver(false);
-              handleImagePick(e.dataTransfer.files?.[0]);
-            }}
-            className={cn(
-              'w-full flex flex-col items-center justify-center gap-1.5 p-4 rounded-md border border-dashed transition-colors cursor-pointer text-center',
-              isDragOver
-                ? 'border-ai bg-ai/10'
-                : 'border-border bg-muted/15 hover:bg-muted/30',
-            )}
-          >
-            <Upload className="size-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground">
-              Drop a screenshot of a table or click to upload
-            </span>
-            <span className="text-11 text-muted-foreground">PNG, JPG, WebP</span>
-          </button>
-        )}
+            placeholder="Describe columns, rows, or paste unformatted text (Ctrl+Enter to generate)..."
+            rows={4}
+            className="w-full p-2.5 text-12 rounded-md border border-border bg-background resize-none outline-none focus:ring-1 focus:ring-ai focus:border-ai/40"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-12 font-medium text-foreground block">
+            Table image (optional)
+          </span>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={(e) => handleImagePick(e.target.files?.[0])}
+          />
+          {image ? (
+            <div className="flex items-center justify-between gap-3 p-2.5 border border-border rounded-md bg-muted/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={image.previewUrl}
+                  alt={image.file.name}
+                  className="size-12 rounded-sm object-cover border border-border shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-12 font-medium text-foreground truncate">
+                    {image.file.name}
+                  </p>
+                  <p className="text-11 text-muted-foreground tabular-nums">
+                    {Math.max(1, Math.round(image.file.size / 1024))} KB
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearImage}
+                className="h-7 px-2 text-12 text-muted-foreground hover:text-destructive cursor-pointer shrink-0"
+                aria-label="Remove uploaded image"
+              >
+                <X className="size-3.5" />
+              </Button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+              }}
+              onDragLeave={(e) => {
+                if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
+                  setIsDragOver(false);
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragOver(false);
+                handleImagePick(e.dataTransfer.files?.[0]);
+              }}
+              className={cn(
+                'w-full flex flex-col items-center justify-center gap-1.5 p-4 rounded-md border border-dashed transition-colors cursor-pointer text-center',
+                isDragOver
+                  ? 'border-ai bg-ai/10'
+                  : 'border-border bg-muted/15 hover:bg-muted/30',
+              )}
+            >
+              <Upload className="size-4 text-muted-foreground" />
+              <span className="text-12 font-medium text-foreground">
+                Drop a screenshot of a table or click to upload
+              </span>
+              <span className="text-11 text-muted-foreground">PNG, JPG, WebP</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center justify-end">
+      <div className="px-5 py-3 border-t border-border bg-background flex items-center justify-end gap-2 shrink-0">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onCancel}
+          className="h-8 px-3 text-12 cursor-pointer shadow-none"
+        >
+          Cancel
+        </Button>
         <Button
           type="button"
           size="sm"
           onClick={() => void handleGenerate()}
           disabled={isGenerating || (!prompt.trim() && !image)}
-          className="h-8 px-3 text-xs bg-ai text-ai-foreground hover:bg-ai-hover font-medium cursor-pointer gap-1.5 shadow-none"
+          className="h-8 px-3 text-12 bg-ai text-ai-foreground hover:bg-ai-hover font-medium cursor-pointer gap-1.5 shadow-none"
         >
           {isGenerating && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />}
           <span>{isGenerating ? 'Generating...' : 'Generate table'}</span>

@@ -3,8 +3,8 @@ import { useElementVirtualizer } from '@/features/editor/core';
 import { Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { toErrorProp } from '@/features/editor/domain/utils/type-guards';
 import type { ProjectSnapshotDetail } from '@/features/editor/domain/types/history.types';
 
@@ -108,7 +108,7 @@ export function SnapshotFileView({
   if (error) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <PlaneErrorState
+        <WorkspaceErrorState
           title="Failed to load snapshot"
           description={
             versionLabel
@@ -131,7 +131,7 @@ export function SnapshotFileView({
   if (!activeFile || !fileEntry) {
     return (
       <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
-        <PlaneEmptyState
+        <WorkspaceEmptyState
           variant="document"
           title="Select a file to inspect"
           description={

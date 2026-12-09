@@ -566,12 +566,12 @@ export class NavigationCoordinator {
     });
   }
 
-  /** Jumps to the next diagnostic error across the project (Overleaf Parity: F8). */
+  /** Jumps to the next diagnostic error across the project (F8). */
   public jumpToNextDiagnostic(severity: 'error' | 'warning' = 'error'): void {
     this.stepDiagnostic(1, severity);
   }
 
-  /** Jumps to the previous diagnostic error across the project (Overleaf Parity: Shift+F8). */
+  /** Jumps to the previous diagnostic error across the project (Shift+F8). */
   public jumpToPrevDiagnostic(severity: 'error' | 'warning' = 'error'): void {
     this.stepDiagnostic(-1, severity);
   }

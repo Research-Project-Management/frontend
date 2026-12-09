@@ -3,7 +3,7 @@
 /**
  * SymbolPalette.tsx
  *
- * Non-blocking bottom-docked math symbol palette aligned with Overleaf:
+ * Non-blocking bottom-docked LaTeX math symbol palette:
  * - Toggled by Ω toolbar button or closed with ×
  * - Category tabs (including Delimiters) + command/name/keyword search
  * - Package tooltip hint when hover requires amsmath/amssymb

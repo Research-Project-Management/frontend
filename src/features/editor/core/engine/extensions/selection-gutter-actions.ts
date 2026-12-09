@@ -1,7 +1,7 @@
 /**
  * selection-gutter-actions.ts
  *
- * Overleaf-parity floating 2-button gutter pill shown alongside non-empty text selections
+ * Floating 2-button gutter pill shown alongside non-empty text selections
  * for quick Comment creation and AI Writing Tools actions.
  */
 

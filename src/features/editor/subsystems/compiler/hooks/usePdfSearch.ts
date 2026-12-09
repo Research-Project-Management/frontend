@@ -3,7 +3,7 @@
 /**
  * use-pdf-search.ts
  *
- * In-document PDF Search Engine with Overleaf Parity (Block 6: UI Features Layer).
+ * In-document PDF Search Engine (Block 6: UI Features Layer).
  * Location: `features/editor/subsystems/compiler/ui/hooks/usePdfSearch.ts`
  *
  * Features:

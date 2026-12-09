@@ -8,7 +8,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
   pagesService,
   mapStructureNodesToPageFiles,
-  mapStructureNodesToStorageItems,
+  mapStructureNodesToFileNodes,
   type EditorBootstrapResponseDto,
 } from '@/features/editor/sdk/pages.service';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
@@ -28,7 +28,7 @@ import {
 } from '@/features/editor/domain/types/core.types';
 import {
   pageKeys,
-  storageKeys,
+  fileTreeKeys,
   DOCUMENT_QUERY_STALE_TIME,
   DOCUMENT_QUERY_GC_TIME,
 } from './query-keys';
@@ -158,23 +158,23 @@ export function hydrateEditorBootstrap(
     queryClient.setQueryData(pageKeys.files(id), pageFiles);
   }
 
-  const storageItems = mapStructureNodesToStorageItems(tree, workspace.spaceId);
-  const storageKeysToSeed = [
-    storageKeys.files(workspace.pageId, workspace.pageId),
-    storageKeys.files(workspace.spaceId, workspace.pageId),
+  const fileNodes = mapStructureNodesToFileNodes(tree, workspace.spaceId);
+  const treeKeysToSeed = [
+    fileTreeKeys.files(workspace.pageId, workspace.pageId),
+    fileTreeKeys.files(workspace.spaceId, workspace.pageId),
     ...(workspace.rootDocId !== workspace.pageId
-      ? [storageKeys.files(workspace.rootDocId, workspace.rootDocId)]
+      ? [fileTreeKeys.files(workspace.rootDocId, workspace.rootDocId)]
       : []),
     ...(requestedTargetId &&
     (requestedTargetId === workspace.pageId ||
       requestedTargetId === workspace.rootDocId)
-      ? [storageKeys.files(requestedTargetId, requestedTargetId)]
+      ? [fileTreeKeys.files(requestedTargetId, requestedTargetId)]
       : []),
   ];
-  for (const key of storageKeysToSeed) {
-    queryClient.setQueryData(key, storageItems);
+  for (const key of treeKeysToSeed) {
+    queryClient.setQueryData(key, fileNodes);
   }
-  workspaceCoordinator.syncStructureItems(storageItems, workspace.pageId);
+  workspaceCoordinator.syncStructureItems(fileNodes, workspace.pageId);
 
   // 2. Warm RAM LRU Cache for ONLY the active file (never overwrite dirty buffers)
   const filePath = activePage.path || activePage.title || workspace.mainFilePath || 'main.tex';
@@ -256,7 +256,7 @@ export function hydrateEditorBootstrap(
     });
   }
 
-  // 4. Hydrate manuscript-page LaTeX symbol catalog if symbols branch succeeded
+  // 4. Hydrate page LaTeX symbol catalog if symbols branch succeeded
   if (symbols && !degradedBranches.includes('symbols')) {
     latexSymbolsIndex.hydrateFromDto(symbols, workspace.pageId);
   }

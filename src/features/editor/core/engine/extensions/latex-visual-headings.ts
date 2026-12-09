@@ -4,7 +4,7 @@
  * CodeMirror 6 Visual Mode Headings & Typography Extension.
  * Location: `frontend/src/features/editor/engines/extensions/latex-visual-headings.ts`
  *
- * Replaces lossy contentEditable conversions with Overleaf-style non-destructive
+ * Replaces lossy contentEditable conversions with non-destructive
  * AST/regex decorations. The underlying LaTeX buffer remains 100% untouched.
  *
  * Supported Elements:
@@ -440,7 +440,7 @@ class VisualHeadingsPlugin {
           });
         }
 
-        // 3. Render inline \label{...} as Overleaf-style label tag badge (except inside equation blocks)
+        // 3. Render inline \label{...} as label tag badge (except inside equation blocks)
         if (!/\\begin\{(?:equation|align|gather|multline)/.test(lineText)) {
           INLINE_LABEL_REGEX.lastIndex = 0;
           let labelMatch: RegExpExecArray | null;
@@ -455,7 +455,7 @@ class VisualHeadingsPlugin {
           }
         }
 
-        // 3b. Render \input{...} / \include{...} as Overleaf-style file chip
+        // 3b. Render \input{...} / \include{...} as file reference chip
         INLINE_INPUT_REGEX.lastIndex = 0;
         let inputMatch: RegExpExecArray | null;
         while ((inputMatch = INLINE_INPUT_REGEX.exec(lineText)) !== null) {

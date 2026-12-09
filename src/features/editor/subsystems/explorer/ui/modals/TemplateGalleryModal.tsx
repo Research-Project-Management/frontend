@@ -3,7 +3,7 @@
 /**
  * TemplateGalleryModal.tsx
  *
- * Unified Academic & Custom LaTeX Page Template Gallery (Overleaf parity).
+ * Unified Academic & Custom LaTeX Page Template Gallery.
  */
 
 import React, { useState } from 'react';
@@ -32,7 +32,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
 import { Button } from '@/shared/components/ui/button';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { cn } from '@/shared/lib/utils';
 import { useTemplateGallery } from '../../hooks/useTemplateGallery';
@@ -262,7 +262,7 @@ export function TemplateGalleryModal(props: TemplateGalleryModalProps = {}) {
                   </div>
                 ) : g.items.length === 0 ? (
                   <div className="h-full flex items-center justify-center">
-                    <PlaneEmptyState
+                    <WorkspaceEmptyState
                       isCompact
                       variant="search"
                       title="No templates found"

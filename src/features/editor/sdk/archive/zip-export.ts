@@ -62,7 +62,7 @@ const ZIP_PRESETS: Record<'standard' | 'arxiv', ZipPreset> = {
     mode: 'arxiv',
     cleanArxiv: true,
     includePdf: false,
-    defaultTitle: 'manuscript',
+    defaultTitle: 'page',
     prefix: 'arxiv-',
   },
 };

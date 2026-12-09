@@ -1,7 +1,7 @@
 /**
  * latex-visual-environments.ts
  *
- * CodeMirror 6 Visual Mode Environments & Comments Extension (Overleaf Visual Editor Parity).
+ * CodeMirror 6 Visual Mode Environments & Comments Extension.
  *
  * Scalability guarantees:
  * - Incremental 256-line environment-stack checkpoint `StateField` invalidated only from

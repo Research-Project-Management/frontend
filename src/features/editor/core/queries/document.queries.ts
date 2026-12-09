@@ -19,7 +19,7 @@ import {
 } from '@/features/editor/domain/types/core.types';
 import {
   pageKeys,
-  storageKeys,
+  fileTreeKeys,
   invalidateFileTreeQueries,
   DOCUMENT_QUERY_STALE_TIME,
   DOCUMENT_PAGE_LOCAL_FIRST_STALE_TIME,
@@ -36,7 +36,7 @@ import {
 
 export {
   pageKeys,
-  storageKeys,
+  fileTreeKeys,
   invalidateFileTreeQueries,
   registerEditorBootstrapPromise,
   waitForEditorBootstrap,

@@ -1,7 +1,7 @@
 ﻿/**
  * PdfViewer.tsx
  *
- * Full PDF Preview Container with Overleaf Parity (Block 6: UI Features Layer).
+ * Full PDF Preview Container (Block 6: UI Features Layer).
  * Location: `features/editor/subsystems/compiler/ui/PdfViewer.tsx`
  *
  * Orchestrates:
@@ -43,7 +43,7 @@ import {
 import type { CompilerLogFocusTarget } from '@/features/editor/domain/types/compiler.types';
 
 import { cn } from '@/shared/lib/utils';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 
 import { PdfToolbar } from './PdfToolbar';
 import { PdfFindBar } from './PdfFindBar';
@@ -409,7 +409,7 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
 
         <a ref={downloadRef} className="hidden" aria-hidden="true" />
 
-        {/* PDF Viewer Surface (Overleaf 1:1 Parity) */}
+        {/* PDF Viewer Surface */}
         <div ref={pdfContainerRef} className="flex-1 min-h-0 relative flex flex-col">
           <PdfFindBar
             isOpen={isSearchOpen}
@@ -438,10 +438,10 @@ export function PdfViewer({ isDetached = false }: PdfViewerProps = {}) {
                   aria-label="Native Browser PDF Viewer"
                   className="w-full h-full border-0"
                 >
-                  <PlaneEmptyState variant="preview" />
+                  <WorkspaceEmptyState variant="preview" />
                 </object>
               ) : (
-                <PlaneEmptyState variant="preview" />
+                <WorkspaceEmptyState variant="preview" />
               )}
             </div>
           ) : (

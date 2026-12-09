@@ -97,7 +97,7 @@ export function shouldRenderRemoteCursor(params: ShouldRenderCursorParams): bool
 /**
  * Aggregates a flat list of individual tab/socket presences into deduplicated user entities.
  *
- * Overleaf & Figma parity:
+ * Presence aggregation rules:
  * - When Alice has 10 tabs open and Bob has 15 tabs open, the topbar renders exactly
  *   2 user avatars (Alice with `tabCount: 10` and Bob with `tabCount: 15`).
  * - Keeps the most recently active cursor and file location across a user's open tabs.

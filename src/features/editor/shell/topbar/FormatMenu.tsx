@@ -3,7 +3,7 @@
 /**
  * FormatMenu.tsx
  *
- * Overleaf-parity Topbar Format Menu (Block 7: UI Shell Layer):
+ * Topbar LaTeX Format Menu (Block 7: UI Shell Layer):
  * - Bold (Ctrl B)
  * - Italics (Ctrl I)
  * --- Separator ---

@@ -4,7 +4,7 @@
  * Utilities to detect and convert clipboard data into LaTeX structures:
  * 1. Tabular data (Excel, Google Sheets, LibreOffice Calc, HTML tables, TSV/CSV)
  * 2. Image data (Screenshots, copied image files)
- * 3. Rich text HTML (Word, Google Docs, web) with safe LaTeX escaping
+ * 3. Rich text HTML (Word, rich text editors, web) with safe LaTeX escaping
  */
 
 import { computePreambleInsertion } from './latex-preamble-patch';

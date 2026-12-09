@@ -106,7 +106,7 @@ export function Topbar() {
             </TooltipContent>
           </Tooltip>
 
-          {/* Desktop Menubar (Overleaf Parity: File, Edit, Insert, View, Format, Help) */}
+          {/* Desktop Menubar (File, Edit, Insert, View, Format, Help) */}
           <Menubar className="h-7 border-none bg-transparent p-0 gap-0.5 shadow-none hidden lg:flex text-12">
             <FileMenu />
             <EditMenu />
@@ -124,10 +124,10 @@ export function Topbar() {
 
         {/* ── Right: Collaborators, History, Layout ── */}
         <div className="col-start-3 flex items-center gap-1 sm:gap-1.5 shrink-0 justify-self-end">
-          {/* Collaborator Presence Avatar Stack (Overleaf Parity: Before Action Buttons) */}
+          {/* Collaborator Presence Avatar Stack (Before Action Buttons) */}
           <CollaboratorAvatarStack />
 
-          {/* History Button (Overleaf Parity: Top Right) */}
+          {/* History Button (Top Right) */}
           <button
             type="button"
             onClick={handleToggleHistory}
@@ -163,7 +163,7 @@ export function Topbar() {
             </Tooltip>
           )}
 
-          {/* Layout Switcher (Overleaf Parity: Top Right) */}
+          {/* Layout Switcher (Top Right) */}
           <LayoutSwitcher />
         </div>
       </nav>

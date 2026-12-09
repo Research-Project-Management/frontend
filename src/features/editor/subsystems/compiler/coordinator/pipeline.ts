@@ -165,7 +165,7 @@ export const CompilePipeline = {
     const currentSignal = controller.signal;
 
     // 2. Pre-compile dirty-file sync: await non-realtime dirty file flushes if not already flushed
-    //    by FlushBarrier so POST /manuscripts/compile never races against in-flight PUTs.
+    //    by FlushBarrier so POST /pages/compile never races against in-flight PUTs.
     const flushedFileIds: string[] = [];
     const flushErrors: Array<{ fileId: string; error: unknown }> = [];
 

@@ -1,7 +1,7 @@
 /**
  * warning-filter.ts
  *
- * Domain layer: TeX/LaTeX Compiler Warning & Noise Suppression Filter (Overleaf Parity).
+ * Domain layer: TeX/LaTeX Compiler Warning & Noise Suppression Filter.
  *
  * Capabilities:
  * - Detects and filters noisy TeX warnings: Overfull/Underfull bad boxes, LaTeX font warnings, package warnings.

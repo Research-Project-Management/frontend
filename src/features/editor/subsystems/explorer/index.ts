@@ -36,9 +36,9 @@ export {
 
 // 2. Hooks
 export {
-  useEditorStorage,
-  type UseEditorStorageFilesOptions,
-} from './hooks/useStorage';
+  useExplorerFiles,
+  type UseExplorerFilesOptions,
+} from './hooks/useExplorerFiles';
 
 // 3. UI Presentation Layer & Modals
 export { FilesTab, type FilesTabProps } from './ui/FilesTab';

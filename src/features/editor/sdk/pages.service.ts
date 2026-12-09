@@ -13,7 +13,7 @@
  * - history: Snapshots, revisions, visual diffing, and audit logs
  * - search: Full-text search and atomic batch replace across project files
  * - export: Multi-format compilation export (PDF, TeX, arXiv, DOCX, MD)
- * - structure: Project hierarchy, folders, file tree nodes, storage operations
+ * - structure: Project hierarchy, folders, file tree nodes, root document management
  * - filestore: Binary file upload, streaming, signed URLs, presigned upload
  * - diagnostics: Error explanation, linter
  * - citations: BibTeX entry resolution, validation, and search

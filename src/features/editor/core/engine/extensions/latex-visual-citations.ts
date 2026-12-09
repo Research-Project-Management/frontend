@@ -512,7 +512,7 @@ const visualCitationsPlugin = createViewportDecorationPlugin(
 );
 
 /**
- * Overleaf Visual Editor parity: typing `@` at the start of a line or after whitespace/opening
+ * Visual Editor trigger: typing `@` at the start of a line or after whitespace/opening
  * punctuation opens the Citation Picker modal without leaving a stray `@` in the LaTeX source.
  * Emails (e.g. `user@domain.com`), escaped `\@`, and `%` comment lines pass through untouched.
  */

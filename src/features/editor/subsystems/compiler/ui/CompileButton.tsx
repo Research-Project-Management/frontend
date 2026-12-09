@@ -3,7 +3,7 @@
 /**
  * CompileButton.tsx
  *
- * Dedicated Overleaf-parity recompile button with integrated options dropdown (Block 6: UI Features Layer).
+ * Recompile button with integrated options dropdown (Block 6: UI Features Layer).
  * Location: `features/editor/subsystems/compiler/ui/CompileButton.tsx`
  */
 

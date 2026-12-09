@@ -1,14 +1,14 @@
-﻿'use client';
+'use client';
 
 /**
- * use-storage.ts
+ * useExplorerFiles.ts
  *
- * Real-time storage hooks for Editor Files Explorer wired to:
- * - Manuscript Structure Service (`/api/v1/manuscripts/projects/:projectId/structure`)
- * - Manuscript Filestore Service (`/api/v1/manuscripts/projects/:projectId/files`)
+ * File-tree query and asset mutation hooks for Editor Files Explorer wired to:
+ * - Page Structure Service (`/api/v1/pages/spaces/:spaceId/structure`)
+ * - Page Filestore Service (`/api/v1/pages/spaces/:spaceId/files`)
  *
  * Architectural Optimization:
- * - Decoupled query and mutation lifecycles (useEditorStorageFiles, useEditorStorageMutations)
+ * - Decoupled query and mutation lifecycles (useExplorerFileQuery, useExplorerFileMutations)
  * - Conditional query execution (enabled flag on folder expansion)
  * - Zero redundant root queries from child file/folder rows
  */
@@ -18,9 +18,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   pagesService,
-  mapStructureNodesToStorageItems,
+  mapStructureNodesToFileNodes,
 } from '@/features/editor/core/sdk';
-import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import {
   usePageStore,
   workspaceCoordinator,
@@ -30,11 +30,11 @@ import {
 } from '@/features/editor/core';
 import {
   invalidateFileTreeQueries,
-  storageKeys,
+  fileTreeKeys,
   waitForEditorBootstrap,
 } from '@/features/editor/core/queries/document.queries';
 
-function useResolvedStorageScope(
+function useResolvedExplorerScope(
   pageIdOrProjectId?: string | null,
   explicitProjectId?: string | null,
 ): { effectiveProjectId: string; effectivePageId: string } {
@@ -60,21 +60,21 @@ function useResolvedStorageScope(
   return { effectiveProjectId, effectivePageId };
 }
 
-export interface UseEditorStorageFilesOptions {
+export interface UseExplorerFilesOptions {
   enabled?: boolean;
 }
 
-const STORAGE_QUERY_STALE_TIME = 30_000;
-const STORAGE_QUERY_GC_TIME = 5 * 60_000;
-const EMPTY_STORAGE_ITEMS: EditorStorageItem[] = [];
+const EXPLORER_QUERY_STALE_TIME = 30_000;
+const EXPLORER_QUERY_GC_TIME = 5 * 60_000;
+const EMPTY_FILE_NODES: EditorFileNode[] = [];
 
-function useEditorStorageFiles(
+function useExplorerFileQuery(
   pageIdOrProjectId?: string | null,
   parentId?: string | null,
   explicitProjectId?: string | null,
-  options?: UseEditorStorageFilesOptions,
+  options?: UseExplorerFilesOptions,
 ) {
-  const { effectiveProjectId, effectivePageId } = useResolvedStorageScope(
+  const { effectiveProjectId, effectivePageId } = useResolvedExplorerScope(
     pageIdOrProjectId,
     explicitProjectId,
   );
@@ -88,8 +88,8 @@ function useEditorStorageFiles(
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: storageKeys.files(effectivePageId || effectiveProjectId, pageIdOrProjectId),
-    queryFn: async (): Promise<EditorStorageItem[]> => {
+    queryKey: fileTreeKeys.files(effectivePageId || effectiveProjectId, pageIdOrProjectId),
+    queryFn: async (): Promise<EditorFileNode[]> => {
       const targetPageId = effectivePageId || pageIdOrProjectId || effectiveProjectId || '';
       if (!targetPageId) return [];
       const pendingBoot =
@@ -99,7 +99,7 @@ function useEditorStorageFiles(
       if (pendingBoot) {
         const boot = await pendingBoot;
         if (boot?.tree) {
-          const itemsFromBoot = mapStructureNodesToStorageItems(
+          const itemsFromBoot = mapStructureNodesToFileNodes(
             boot.tree,
             boot.workspace.spaceId,
           );
@@ -117,12 +117,12 @@ function useEditorStorageFiles(
       return result || [];
     },
     enabled: isEnabled,
-    staleTime: STORAGE_QUERY_STALE_TIME,
-    gcTime: STORAGE_QUERY_GC_TIME,
+    staleTime: EXPLORER_QUERY_STALE_TIME,
+    gcTime: EXPLORER_QUERY_GC_TIME,
   });
 
   const items = useMemo(() => {
-    const allItems = itemsData ?? EMPTY_STORAGE_ITEMS;
+    const allItems = itemsData ?? EMPTY_FILE_NODES;
     const trimmedParentId = parentId?.trim();
     if (!trimmedParentId) {
       return allItems;
@@ -142,7 +142,7 @@ function useEditorStorageFiles(
     if (isFolderInTree) {
       return allItems.filter((item) => item.parentId === trimmedParentId);
     }
-    return EMPTY_STORAGE_ITEMS;
+    return EMPTY_FILE_NODES;
   }, [itemsData, parentId, effectivePageId, effectiveProjectId, pageIdOrProjectId]);
 
   return {
@@ -152,18 +152,18 @@ function useEditorStorageFiles(
   };
 }
 
-function useEditorStorageMutations(
+function useExplorerFileMutations(
   pageIdOrProjectId?: string | null,
   explicitProjectId?: string | null,
   defaultParentId?: string | null,
 ) {
   const queryClient = useQueryClient();
-  const { effectiveProjectId, effectivePageId } = useResolvedStorageScope(
+  const { effectiveProjectId, effectivePageId } = useResolvedExplorerScope(
     pageIdOrProjectId,
     explicitProjectId,
   );
 
-  const invalidateStorageState = (options?: { emitBusEvent?: boolean; includeRootDoc?: boolean }) => {
+  const invalidateExplorerState = (options?: { emitBusEvent?: boolean; includeRootDoc?: boolean }) => {
     const scope = resolveEditorScope({
       pageId: pageIdOrProjectId,
       projectId: explicitProjectId,
@@ -191,7 +191,7 @@ function useEditorStorageMutations(
       parentId?: string | null;
       skipInvalidation?: boolean;
       silent?: boolean;
-    }): Promise<EditorStorageItem> => {
+    }): Promise<EditorFileNode> => {
       const scope = resolveEditorScope({
         projectId: projectId || explicitProjectId,
         pageId: targetPageId || pageIdOrProjectId,
@@ -208,7 +208,7 @@ function useEditorStorageMutations(
     },
     onSuccess: (newItem, variables) => {
       if (!variables?.skipInvalidation) {
-        invalidateStorageState({ emitBusEvent: true });
+        invalidateExplorerState({ emitBusEvent: true });
       }
       if (!variables?.silent) {
         toast.success(`Uploaded "${newItem.filename}"`, { id: `upload-${newItem.filename}` });
@@ -236,7 +236,7 @@ function useEditorStorageMutations(
       return await pagesService.structure.createFolder(targetId, name, targetParentId ?? defaultParentId);
     },
     onSuccess: () => {
-      invalidateStorageState({ emitBusEvent: true });
+      invalidateExplorerState({ emitBusEvent: true });
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : 'Failed to create folder';
@@ -259,7 +259,7 @@ function useEditorStorageMutations(
       return { success: true };
     },
     onSuccess: () => {
-      invalidateStorageState();
+      invalidateExplorerState();
     },
     onError: () => {
       // Handled by workspaceCoordinator.notificationPort
@@ -273,14 +273,14 @@ function useEditorStorageMutations(
   };
 }
 
-export function useEditorStorage(
+export function useExplorerFiles(
   pageIdOrProjectId?: string | null,
   parentId?: string | null,
   explicitProjectId?: string | null,
-  options?: UseEditorStorageFilesOptions,
+  options?: UseExplorerFilesOptions,
 ) {
-  const filesState = useEditorStorageFiles(pageIdOrProjectId, parentId, explicitProjectId, options);
-  const mutations = useEditorStorageMutations(pageIdOrProjectId, explicitProjectId, parentId);
+  const filesState = useExplorerFileQuery(pageIdOrProjectId, parentId, explicitProjectId, options);
+  const mutations = useExplorerFileMutations(pageIdOrProjectId, explicitProjectId, parentId);
 
   return {
     items: filesState.items,

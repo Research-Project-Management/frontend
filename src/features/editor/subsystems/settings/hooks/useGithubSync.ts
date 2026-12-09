@@ -3,7 +3,7 @@
 /**
  * use-github-sync.ts
  *
- * Dedicated hook for manuscript GitHub integration & sync.
+ * Dedicated hook for page GitHub integration & sync.
  * Encapsulates link, create & link, push, and pull mutations and notifications.
  */
 
@@ -12,7 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { integrationService } from '@/features/settings/services/integration.service';
 import type { GitHubPageStatus } from '@/features/settings/types/integration.types';
-import { pageKeys } from '@/features/editor/core/queries/document.queries';
+import { fileTreeKeys, pageKeys } from '@/features/editor/core/queries/document.queries';
 import {
   resolveEditorScopeFromState,
   sessionCoordinator,
@@ -128,7 +128,7 @@ export function useGithubSync({
       const created = await integrationService.createGithubRepo({
         name,
         private: isPrivate,
-        description: `LaTeX manuscript: ${pageTitle || 'Manuscript'}`,
+        description: `LaTeX page: ${pageTitle || 'Page'}`,
       });
       return await integrationService.linkPageGithub({
         pageId: effectivePageId,
@@ -177,7 +177,7 @@ export function useGithubSync({
       await sessionCoordinator.flushAllPending();
       return await integrationService.pushPageGithub({
         pageId: effectivePageId,
-        commitMessage: commitMessage?.trim() || 'Update manuscript from Flux',
+        commitMessage: commitMessage?.trim() || 'Update page from Flux',
         branch,
       });
     },
@@ -223,7 +223,7 @@ export function useGithubSync({
       void linkQuery.refetch();
       sessionCoordinator.resetForExternalTreeSync(effectivePageId);
       void queryClient.invalidateQueries({ queryKey: pageKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['editor-storage-files'] });
+      void queryClient.invalidateQueries({ queryKey: fileTreeKeys.allFiles });
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: (err: unknown) => {

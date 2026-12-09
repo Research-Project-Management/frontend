@@ -13,8 +13,8 @@ import dynamic from 'next/dynamic';
 
 import { normalizeVirtualPath } from '@/features/editor/domain/document/document-naming';
 import { DEFAULT_MAIN_FILE } from '@/features/editor/domain/constants/editor.constants';
-import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
-import { StorageFileRow } from './subcomponents/FileTreeNodes';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
+import { AssetFileRow } from './subcomponents/FileTreeNodes';
 import { UploadConflictDialog } from './modals/UploadConflictDialog';
 import { FileOutlineSection } from './subcomponents/FileOutlineSection';
 import { FileTreeToolbar } from './subcomponents/FileTreeToolbar';
@@ -135,7 +135,7 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
       }
 
       if (node.kind === 'asset') {
-        const storageItem: StorageItem = node.storageData || {
+        const assetNode: EditorFileNode = node.nodeData || {
           id: node.id,
           filename: node.displayLabel,
           path: node.title,
@@ -143,15 +143,15 @@ export const FilesTab = React.memo<FilesTabProps>(function FilesTab() {
           size: 0,
         };
         return (
-          <StorageFileRow
+          <AssetFileRow
             key={node.id}
-            item={storageItem}
+            item={assetNode}
             depth={depth}
             onInsertAsset={c.insertAsset}
             onPreview={c.handleOpenPreview}
             onRequestDelete={c.handleDelete}
             onStartRename={c.handleStartRename}
-            isRenaming={c.renamingId === storageItem.id}
+            isRenaming={c.renamingId === assetNode.id}
             renameValue={c.renameValue}
             isRenamePending={c.isRenamePending}
             onRenameChange={c.setRenameValue}

@@ -4,7 +4,7 @@
  * Pure title sanitization, item lookup, and tree sorting utilities for the File Explorer.
  */
 
-import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import type { FileTreeNode } from './document-tree';
 
 const FILE_EXTENSION_REGEX = /\.[a-z]+$/i;
@@ -28,7 +28,7 @@ export function sanitizeTitle(raw: string): string {
 export function resolveExplorerItemById(
   fileId: string,
   files?: Array<{ id: string; title: string }> | null,
-  projectFiles?: StorageItem[] | null,
+  projectFiles?: EditorFileNode[] | null,
   parentPage?: { id: string; title?: string } | null,
   parentPageId?: string | null,
   mainFileId?: string | null,
@@ -37,14 +37,14 @@ export function resolveExplorerItemById(
   if (matchedDoc) {
     return { id: matchedDoc.id, title: matchedDoc.title };
   }
-  const matchedStorage = projectFiles?.find(
+  const matchedNode = projectFiles?.find(
     (pf) => pf.id === fileId || pf.docId === fileId || pf.fileId === fileId,
   );
-  if (matchedStorage) {
+  if (matchedNode) {
     return {
-      id: matchedStorage.id,
-      title: matchedStorage.path || matchedStorage.filename,
-      isFolder: matchedStorage.isFolder,
+      id: matchedNode.id,
+      title: matchedNode.path || matchedNode.filename,
+      isFolder: matchedNode.isFolder,
     };
   }
   if (fileId === parentPageId || fileId === mainFileId) {

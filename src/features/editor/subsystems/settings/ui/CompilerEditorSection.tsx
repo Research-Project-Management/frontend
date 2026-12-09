@@ -337,7 +337,7 @@ export function CompilerEditorSection({
             <Select
               value={pdfViewer}
               onValueChange={(val) => {
-                if (val === 'overleaf' || val === 'browser') setPdfViewer(val);
+                if (val === 'builtin' || val === 'browser') setPdfViewer(val);
               }}
             >
               <SelectTrigger
@@ -347,7 +347,7 @@ export function CompilerEditorSection({
                 <SelectValue placeholder="Viewer" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="overleaf" className="cursor-pointer text-xs">
+                <SelectItem value="builtin" className="cursor-pointer text-xs">
                   Built-in
                 </SelectItem>
                 <SelectItem value="browser" className="cursor-pointer text-xs">

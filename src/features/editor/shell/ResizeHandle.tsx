@@ -27,7 +27,7 @@ export interface ResizeHandleProps {
   className?: string;
   children?: React.ReactNode;
 
-  // Overleaf Separator Features
+  // Split-Pane Separator Features
   showCollapseButton?: boolean;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;

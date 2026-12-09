@@ -5,7 +5,7 @@
  * Location: `features/editor/domain/latex/latex-symbols-core.ts`
  *
  * Responsibilities:
- * - Holds the in-memory symbol catalog hydrated from backend `GET /api/v1/manuscripts/projects/:projectId/structure/symbols`.
+ * - Holds the in-memory symbol catalog hydrated from backend `GET /api/v1/pages/projects/:projectId/structure/symbols`.
  * - Provides lightweight single-file incremental updates when local buffers are edited prior to flush.
  * - Serializes snapshot state for 0ms synchronous CodeMirror autocompletion & outline queries.
  */

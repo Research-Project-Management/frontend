@@ -7,8 +7,8 @@ import {
   Loader2,
   Upload,
 } from 'lucide-react';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { InlineInput } from './subcomponents/FileTreePrimitives';
 import { useElementVirtualizer } from '@/features/editor/core';
@@ -380,7 +380,7 @@ export function FileTreeContainer({
       {/* ── UNIFIED FILE TREE ITEMS ─────────────────────────────────────── */}
       {isFilesError ? (
         <div className="py-6 px-2">
-          <PlaneErrorState
+          <WorkspaceErrorState
             isCompact
             title="Unable to load files"
             description="An issue occurred while loading project files."
@@ -391,7 +391,7 @@ export function FileTreeContainer({
         <>
           {treeItemsLength > 0 && displayTree.length === 0 ? (
             <div className="py-6 px-2">
-              <PlaneEmptyState
+              <WorkspaceEmptyState
                 variant="search"
                 isCompact
                 title="No files match"
@@ -409,7 +409,7 @@ export function FileTreeContainer({
             </div>
           ) : treeItemsLength === 0 && !isCreatingFile && !isCreatingFolder ? (
             <div className="py-6 px-2">
-              <PlaneEmptyState
+              <WorkspaceEmptyState
                 variant="files"
                 isCompact
                 title="No files yet"

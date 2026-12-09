@@ -3,7 +3,7 @@
  *
  * Utilities for @mention parsing, tokenization, autocomplete detection,
  * and collaborator filtering in editor comments and review discussions.
- * Follows Overleaf collaboration standards with Unicode & Vietnamese support.
+ * Collaborative @mention parser with Unicode & Vietnamese support.
  */
 
 export interface MentionMember {

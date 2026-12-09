@@ -9,7 +9,6 @@ import * as PriorityIcons from "./PriorityIcons";
 import * as ViewIcons from "./ViewIcons";
 export { PriorityIcons, ViewIcons };
 export * from "./LibraryIcon";
-export * from "./StorageIcon";
 export * from "./ProjectsIcon";
 export * from "./AIIcon";
 export * from "./WikiIcon";

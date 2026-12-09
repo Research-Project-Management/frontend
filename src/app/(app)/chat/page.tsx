@@ -3,7 +3,7 @@ import { ChatView } from '@/features/chat/components/ChatView';
 
 export const metadata: Metadata = {
   title: 'Messages',
-  description: 'Unified Messenger, Discord-style Project Channels, and Collaborative Discussions',
+  description: 'Unified Messenger, Project Channels, and Collaborative Discussions',
 };
 
 export default function ChatPage() {

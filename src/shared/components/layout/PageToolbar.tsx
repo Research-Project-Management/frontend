@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/utils';
  * hierarchy.
  *
  * Design decision: PageToolbar sits INSIDE PageContent's scroll container so
- * it scrolls away on long list pages (consistent with Linear / Plane.so).
+ * it scrolls away on long list pages.
  * Pass `sticky` if you want it to remain fixed while content scrolls.
  *
  * Slots:

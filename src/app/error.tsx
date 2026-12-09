@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { attemptChunkLoadRecovery } from '@/shared/lib/chunk-reload';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 
 export default function GlobalError({
   error,
@@ -16,7 +16,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <PlaneErrorState
+    <WorkspaceErrorState
       isFullPage
       title="An unexpected error occurred"
       description="The application encountered an unexpected rendering error. Your saved data remains safe."

@@ -86,43 +86,18 @@ export function GitHubIcon({ className = 'size-6' }: IconProps) {
   );
 }
 
-export function SlackIcon({ className = 'size-6' }: IconProps) {
+export function ExperimentSdkIcon({ className = 'size-6' }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none">
-      <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A" />
-      <path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0" />
-      <path d="M18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312z" fill="#2EB67D" />
-      <path d="M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.528 2.528 0 0 1 2.52-2.52h6.313A2.528 2.528 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" fill="#ECB22E" />
-    </svg>
-  );
-}
-
-export function GitLabIcon({ className = 'size-6' }: IconProps) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none">
-      <path d="m23.6 9.87-1.07-3.29a.86.86 0 0 0-.33-.42.88.88 0 0 0-.54-.15.89.89 0 0 0-.52.2.86.86 0 0 0-.29.44l-1.46 4.49H4.61L3.15 6.65a.86.86 0 0 0-.29-.44.89.89 0 0 0-.52-.2.88.88 0 0 0-.54.15.86.86 0 0 0-.33.42L.4 9.87a1.28 1.28 0 0 0 .46 1.44L12 19.33l11.14-8.02a1.28 1.28 0 0 0 .46-1.44Z" fill="#E24329" />
-      <path d="M12 19.33 4.61 11.14h14.78L12 19.33Z" fill="#E24329" />
-      <path d="M12 19.33 4.61 11.14H.86L12 19.33Z" fill="#FC6D26" />
-      <path d="m19.39 11.14 7.47.01-11.14 8.18 3.67-8.19Z" fill="#FC6D26" />
-      <path d="m.86 11.14 3.75-8.19 1.46 4.49L.86 11.14Z" fill="#FCA326" />
-      <path d="m23.14 11.14-3.75-8.19-1.46 4.49 5.21 3.7Z" fill="#FCA326" />
-    </svg>
-  );
-}
-
-export function SentryIcon({ className = 'size-6' }: IconProps) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M13.23 2.11a1.2 1.2 0 0 0-1.87-.21L.36 12.9a1.2 1.2 0 0 0 .82 2.06h3.4a1.2 1.2 0 0 0 1.15-.84l2.42-7.85 4.31 15.02a1.2 1.2 0 0 0 1.15.87h7.24a1.2 1.2 0 0 0 1.17-1.46l-8.62-18.59zm-1.8 14.16a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
-    </svg>
-  );
-}
-
-export function OverleafIcon({ className = 'size-6' }: IconProps) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none">
-      <rect width="24" height="24" rx="5" fill="#4CA846" />
-      <path d="M12 4.5c-4.14 0-7.5 3.36-7.5 7.5 0 3.2 2.02 5.94 4.88 7 1.88-3.5 1.12-6.5-.88-8 3 1.5 4 4.5 3.5 7.5 3.5-.5 6.5-3.5 6.5-6.5 0-4.14-3.36-7.5-6.5-7.5z" fill="#FFFFFF" />
+      <rect width="24" height="24" rx="5" fill="#212121" />
+      <path
+        d="M9.5 6h5M10.5 6v4.2L6.8 16.4A1.2 1.2 0 0 0 7.83 18h8.34a1.2 1.2 0 0 0 1.03-1.6L13.5 10.2V6"
+        stroke="#FFFFFF"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M8.4 14.5h7.2" stroke="#FFFFFF" strokeWidth={1.4} strokeLinecap="round" />
     </svg>
   );
 }

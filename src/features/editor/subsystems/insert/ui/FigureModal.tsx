@@ -3,18 +3,19 @@
 /**
  * FigureModal.tsx
  *
- * Minimal figure insertion dialog aligned with Overleaf + Living Manuscript Figures:
+ * Minimal figure insertion dialog aligned with Flux DESIGN.md + Synced Page Figures:
  * - Project image picker, folder-targeted upload, drag-and-drop, clipboard paste, and path input
  * - Width presets/custom input, Center toggle, Caption, and Label
  * - "Experiments" tab for live PGFPlots (.tex) and Vector SVG (.svg) curve synchronization
  */
 
 import React, { useState, useRef, useMemo, useCallback } from 'react';
-import { Upload, Check, FileImage, FlaskConical, Loader2 } from 'lucide-react';
+import { Upload, Check, FileImage, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -30,10 +31,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
-import { useEditorStorage } from '@/features/editor/subsystems/explorer';
+import { useExplorerFiles } from '@/features/editor/subsystems/explorer';
 import { resolveEditorScopeFromState } from '@/features/editor/core/coordinator/editor-scope';
 import { useAuthorizedImageSrc } from '@/features/editor/core/hooks/useAuthorizedImageSrc';
-import type { EditorStorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import { IMAGE_EXTENSIONS, usePageStore } from '@/features/editor/core';
 import { FigureDisplaySettings } from './FigureDisplaySettings';
 import { FigureExperimentsTab } from './FigureExperimentsTab';
@@ -49,8 +50,8 @@ function FigureThumb({ url, alt }: { url?: string | null; alt: string }) {
 }
 
 function resolveRelativePath(
-  item: EditorStorageItem,
-  folderMap: Map<string, EditorStorageItem>,
+  item: EditorFileNode,
+  folderMap: Map<string, EditorFileNode>,
 ): string {
   if (typeof item.path === 'string' && item.path.trim()) {
     return item.path.trim().replace(/^\/+/, '');
@@ -96,7 +97,7 @@ export function FigureModal({
     return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
   });
 
-  const { items: files, isLoading, uploadFile } = useEditorStorage(
+  const { items: files, isLoading, uploadFile } = useExplorerFiles(
     canonicalPageId || null,
     undefined,
     canonicalSpaceId || undefined,
@@ -109,7 +110,7 @@ export function FigureModal({
   );
 
   const folderMap = useMemo(() => {
-    const map = new Map<string, EditorStorageItem>();
+    const map = new Map<string, EditorFileNode>();
     for (const folder of folders) {
       map.set(folder.id, folder);
     }
@@ -291,13 +292,18 @@ export function FigureModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onPaste={handlePaste}
-        className="w-[95vw] sm:max-w-2xl max-h-[90vh] flex flex-col p-5 gap-3 text-xs bg-background border border-border shadow-raised-200 rounded-md"
+        className="w-[calc(100vw-1.5rem)] sm:max-w-2xl max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader className="shrink-0 pb-1">
-          <div className="flex items-center justify-between gap-3 mr-6">
-            <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-              Insert figure
-            </DialogTitle>
+        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0 space-y-0">
+          <div className="flex items-center justify-between gap-3 pr-6">
+            <div>
+              <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
+                Insert figure
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Select an uploaded figure asset or synchronize an experiment learning curve.
+              </DialogDescription>
+            </div>
             <Tabs
               value={activeTab}
               onValueChange={(v) => {
@@ -305,20 +311,18 @@ export function FigureModal({
               }}
               className="shrink-0"
             >
-              <TabsList className="h-7 bg-muted p-0.5 border border-border rounded-md">
+              <TabsList aria-label="Insert figure source" className="h-7 p-0.5 rounded-md">
                 <TabsTrigger
                   value="assets"
-                  className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                  className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
                 >
-                  <FileImage className="size-3.5" />
-                  <span>Assets</span>
+                  Assets
                 </TabsTrigger>
                 <TabsTrigger
                   value="experiments"
-                  className="text-12 min-h-[26px] h-6 px-2.5 rounded-sm flex items-center gap-1.5 cursor-pointer"
+                  className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
                 >
-                  <FlaskConical className="size-3.5" />
-                  <span>Experiments</span>
+                  Experiments
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -326,19 +330,18 @@ export function FigureModal({
         </DialogHeader>
 
         {activeTab === 'experiments' ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
-            <FigureExperimentsTab
-              pageId={canonicalPageId || null}
-              spaceId={canonicalSpaceId || spaceId || null}
-              onDirectInsert={(snippet) => {
-                onInsert(snippet);
-                onOpenChange(false);
-              }}
-            />
-          </div>
+          <FigureExperimentsTab
+            pageId={canonicalPageId || null}
+            spaceId={canonicalSpaceId || spaceId || null}
+            onCancel={() => onOpenChange(false)}
+            onDirectInsert={(snippet) => {
+              onInsert(snippet);
+              onOpenChange(false);
+            }}
+          />
         ) : (
           <>
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -510,13 +513,13 @@ export function FigureModal({
               />
             </div>
 
-            <DialogFooter className="flex items-center justify-end gap-2 pt-1 shrink-0">
+            <DialogFooter className="px-5 py-3 border-t border-border bg-background flex items-center justify-end gap-2 shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => onOpenChange(false)}
-                className="h-8 text-xs cursor-pointer"
+                className="h-8 px-3 text-12 cursor-pointer shadow-none"
               >
                 Cancel
               </Button>
@@ -526,9 +529,9 @@ export function FigureModal({
                 size="sm"
                 onClick={handleInsert}
                 disabled={!hasValidPath}
-                className="h-8 text-xs font-medium cursor-pointer"
+                className="h-8 px-3 text-12 font-medium bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-none"
               >
-                Insert
+                Insert figure
               </Button>
             </DialogFooter>
           </>

@@ -41,7 +41,7 @@ export function useSettingsModal() {
     });
     return scope.spaceId || (scope.rootPageId ? scope.routeSpaceParam : '');
   });
-  const projectTitle = currentPage?.title || 'manuscript';
+  const projectTitle = currentPage?.title || 'page';
 
   const open = useSettingsStore((s) => s.settingsPanelOpen);
   const setOpen = useSettingsStore((s) => s.setSettingsPanelOpen);

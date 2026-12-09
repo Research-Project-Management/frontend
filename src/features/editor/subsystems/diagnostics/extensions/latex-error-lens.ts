@@ -1,7 +1,7 @@
 ﻿/**
  * latex-error-lens.ts
  *
- * VS Code-style Inline Error Lens Extension (Block 4: Engines Layer).
+ * Inline Error Lens Extension (Block 4: Engines Layer).
  * Location: `features/editor/engines/extensions/latex-error-lens.ts`
  *
  * Capabilities:

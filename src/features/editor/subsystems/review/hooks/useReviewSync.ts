@@ -306,7 +306,7 @@ export function useReviewSync(
           }
           void contextClient.invalidateQueries({ queryKey: ['review-overview'] });
         } else if (event === 'review:status-changed') {
-          void contextClient.invalidateQueries({ queryKey: ['manuscript-review-status'] });
+          void contextClient.invalidateQueries({ queryKey: ['page-review-status'] });
           void contextClient.invalidateQueries({ queryKey: ['review-overview'] });
         }
       },

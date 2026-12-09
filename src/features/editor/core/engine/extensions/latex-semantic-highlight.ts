@@ -1,7 +1,7 @@
 /**
  * latex-semantic-highlight.ts
  *
- * Viewport-scoped semantic syntax decorations for LaTeX (Overleaf parity).
+ * Viewport-scoped semantic syntax decorations for LaTeX.
  * Supplements `@codemirror/legacy-modes/mode/stex` by distinguishing:
  *  - Environment names: `\begin{env}`, `\end{env}` -> `.cm-latex-env-name`
  *  - Reference/citation/label keys: `\cite{...}`, `\label{...}`, `\ref{...}` -> `.cm-latex-ref-key`

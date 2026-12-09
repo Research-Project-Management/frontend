@@ -81,7 +81,7 @@ export function usePdfZoom({
       applyDimensions(rect.width, rect.height);
     });
 
-    // Ctrl + Mouse Wheel / Pinch-to-zoom support (Overleaf Parity)
+    // Ctrl + Mouse Wheel / Pinch-to-zoom support
     const handleWheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
@@ -93,7 +93,7 @@ export function usePdfZoom({
       }
     };
 
-    // Overleaf Parity: Keyboard shortcuts (Ctrl+0 fit width, Ctrl+9 fit height, Ctrl +/- zoom)
+    // Keyboard shortcuts (Ctrl+0 fit width, Ctrl+9 fit height, Ctrl +/- zoom)
     let isHovered = el.matches(':hover');
     const onMouseEnter = () => {
       isHovered = true;

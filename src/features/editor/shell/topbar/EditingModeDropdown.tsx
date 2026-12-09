@@ -3,8 +3,8 @@
 /**
  * EditingModeDropdown.tsx
  *
- * Canonical Overleaf-parity Editing Mode Switcher in Top-Right Corner.
- * Citation: Overleaf Learn - Track Changes & Reviewing mode in Overleaf.
+ * Canonical Editing Mode Switcher in Top-Right Corner.
+ * Supports Editing, Reviewing (track changes), and Viewing session modes.
  * Location: `features/editor/core/shell/topbar/EditingModeDropdown.tsx`
  */
 

@@ -3,7 +3,7 @@
 /**
  * DetachedPdfViewer.tsx
  *
- * Detached PDF Preview Component (Overleaf Parity: Pop-out Window).
+ * Detached PDF Preview Component (Pop-out Window).
  * Runs full-screen PDF.js viewer in an independent tab/window,
  * linked with the main editor via `detached-preview.bridge.ts`.
  */

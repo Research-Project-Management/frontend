@@ -3,7 +3,7 @@
 /**
  * HistoryPage.tsx
  *
- * Overleaf-style 3-Column Version History:
+ * 3-Column Page Version History:
  * - Left: Full file tree of the selected version with inline diff indicators (+ / - / new / del).
  * - Center: Auto-diff view for changed files; full read-only file content for unchanged files.
  * - Right: Chronological timeline (All history / Labels) with Shift+click range comparison.

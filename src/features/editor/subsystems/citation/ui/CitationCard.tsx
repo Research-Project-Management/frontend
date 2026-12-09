@@ -85,7 +85,7 @@ export const CitationPickerCard = memo(function CitationPickerCard({
             )}
           </div>
 
-          {/* Author + Year + Journal (Overleaf Advanced Reference Search parity) */}
+          {/* Author + Year + Journal */}
           <p className="text-12 text-muted-foreground truncate leading-normal pt-0.5">
             {authorSummary}
             {entry.year ? ` · ${entry.year}` : ''}

@@ -167,14 +167,14 @@ export function useFileExplorerActions(options?: UseFileExplorerActionsOptions) 
   };
 }
 
-export function useStorageItemActions() {
-  const copyStorageSnippet = useCallback((filename: string) => {
+export function useAssetNodeActions() {
+  const copyAssetSnippet = useCallback((filename: string) => {
     const snippet = formatLatexIncludeSnippet(filename, 'asset');
     void navigator.clipboard.writeText(snippet);
     toast.success('Copied', { id: 'copy-tex-snippet' });
   }, []);
 
-  const downloadStorageItem = useCallback((url?: string, filename?: string) => {
+  const downloadAssetFile = useCallback((url?: string, filename?: string) => {
     if (url && filename) {
       void downloadFileAuthorized(url, filename).catch((err: unknown) => {
         const msg = err instanceof Error ? err.message : 'Failed to download file';
@@ -184,7 +184,7 @@ export function useStorageItemActions() {
   }, []);
 
   return {
-    copyStorageSnippet,
-    downloadStorageItem,
+    copyAssetSnippet,
+    downloadAssetFile,
   };
 }

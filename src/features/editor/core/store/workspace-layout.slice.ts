@@ -17,20 +17,20 @@ export interface LayoutState {
   sidebarLeftWidth: number;
   activeSidebarTab: ActivityBarTab;
 
-  // File Outline (Overleaf Parity: Integrated accordion inside Files tab)
+  // File Outline (Integrated accordion inside Files tab)
   fileOutlineOpen: boolean;
 
   // Center Splitter (Editor vs Preview)
   splitRatio: number;
   isPreviewCollapsed: boolean;
 
-  // Editor Multi-Pane Split (Overleaf Parity: Side-by-side editing)
+  // Editor Multi-Pane Split (Side-by-side editing)
   editorSplitMode: EditorSplitMode;
   editorSplitRatio: number;
   activeEditorPane: ActiveEditorPane;
   secondaryFileId: string | null;
 
-  // Detached PDF Window (Overleaf Parity: Separate screen preview)
+  // Detached PDF Window (Separate screen preview)
   isPdfDetached: boolean;
 
   // Layout Actions

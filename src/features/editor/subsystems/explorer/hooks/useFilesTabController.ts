@@ -9,7 +9,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useEditorStorage } from './useStorage';
+import { useExplorerFiles } from './useExplorerFiles';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import {
   createFileSchema,
@@ -39,7 +39,7 @@ import {
   invalidateFileTreeQueries,
 } from '@/features/editor/core/queries/document.queries';
 import { usePageActions } from '@/features/editor/core/queries/usePageActions';
-import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import { useFileUpload } from './useFileUpload';
 import { useFileTree } from './useFileTree';
 import { flattenVisibleTree, findAncestorFolderPaths } from '../model/document-tree';
@@ -131,7 +131,7 @@ export function useFilesTabController() {
   } = useQuery({ ...filesQuery(parentPageId ?? ''), enabled: !!parentPageId });
 
   const { createFile: createFileMutation, setMainFile: setMainFileMutation, deletePage: deletePageMutation, updateContent: updateContentMutation } = usePageActions();
-  const { items: projectFiles, isLoading: projectFilesLoading, uploadFile, createFolder, moveItem } = useEditorStorage(parentPageId || null, undefined, projectId || null);
+  const { items: projectFiles, isLoading: projectFilesLoading, uploadFile, createFolder, moveItem } = useExplorerFiles(parentPageId || null, undefined, projectId || null);
   const queryClient = useQueryClient();
   const moveItemMutate = moveItem.mutate;
   const handleMoveItem = useCallback(async (itemId: string, targetFolderId: string | null) => {
@@ -157,7 +157,7 @@ export function useFilesTabController() {
   });
 
   const handleOpenPreview = useCallback(
-    (item: StorageItem) => {
+    (item: EditorFileNode) => {
       const assetTabId = item.id.startsWith('asset:') ? item.id : `asset:${item.id}`;
       const fullAssetPath = normalizeVirtualPath(item.path || item.filename) || item.filename;
       const asset: AssetInfo = { id: item.id, filename: item.filename, url: item.url, mimeType: item.mimeType, size: item.size };
@@ -410,10 +410,10 @@ export function useFilesTabController() {
         if (!VALID_MAIN_TEX_EXT_REGEX.test(cleanTitle)) return;
         const { mainFilePath: prevMainFilePath, rootDocId: prevRootDocId } =
           usePageStore.getState();
-        const matchedStorage = snap.projectFiles?.find(
+        const matchedNode = snap.projectFiles?.find(
           (pf) => pf.id === fileId || pf.docId === fileId || pf.fileId === fileId,
         );
-        const nextRootDocId = matchedStorage?.docId || fileId || targetFile.id || prevRootDocId;
+        const nextRootDocId = matchedNode?.docId || fileId || targetFile.id || prevRootDocId;
         setMainDocument({ rootDocId: nextRootDocId, mainFilePath: cleanTitle });
         setMainFileMutation.mutate(
           { pageId: snap.parentPageId, fileId, projectId: effectiveProjectId },

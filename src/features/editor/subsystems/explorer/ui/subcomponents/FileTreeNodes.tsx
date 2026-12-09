@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React, { useCallback } from 'react';
-import { useStorageItemActions } from '../../hooks/useFileExplorerActions';
+import { useAssetNodeActions } from '../../hooks/useFileExplorerActions';
 import {
   BookText,
   Braces,
@@ -31,7 +31,7 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
-import type { EditorStorageItem as StorageItem } from '@/features/editor/domain/types/storage-item.types';
+import type { EditorFileNode } from '@/features/editor/domain/types/file-node.types';
 import {
   RASTER_AND_VECTOR_IMAGE_EXTENSIONS,
   CODE_EXTENSIONS,
@@ -47,7 +47,7 @@ const ICON_ATTACHMENT = { icon: Paperclip, color: 'text-foreground' };
 const IMAGE_EXT_SET = RASTER_AND_VECTOR_IMAGE_EXTENSIONS;
 const CODE_EXT_SET = CODE_EXTENSIONS;
 
-function getStorageIcon(item: StorageItem) {
+function getFileNodeIcon(item: EditorFileNode) {
   const mime = item.mimeType ?? '';
   const ext = item.filename.split('.').pop()?.toLowerCase() ?? '';
   if (mime.startsWith('image/') || IMAGE_EXT_SET.has(ext)) {
@@ -74,7 +74,7 @@ import {
   RowActions,
 } from './FileTreePrimitives';
 
-export const StorageFileRow = React.memo(function StorageFileRow({
+export const AssetFileRow = React.memo(function AssetFileRow({
   item,
   depth,
   onInsertAsset,
@@ -88,10 +88,10 @@ export const StorageFileRow = React.memo(function StorageFileRow({
   onCommitRename,
   onCancelRename,
 }: {
-  item: StorageItem;
+  item: EditorFileNode;
   depth: number;
   onInsertAsset: (name: string) => void;
-  onPreview: (item: StorageItem) => void;
+  onPreview: (item: EditorFileNode) => void;
   onRequestDelete?: (id: string) => void;
   onStartRename?: (file: { id: string; title: string; isFolder?: boolean }) => void;
   isRenaming?: boolean;
@@ -102,25 +102,25 @@ export const StorageFileRow = React.memo(function StorageFileRow({
   onCancelRename?: () => void;
 }) {
   const isImage = item.mimeType?.startsWith('image/');
-  const { icon: Icon, color } = getStorageIcon(item);
-  const { copyStorageSnippet, downloadStorageItem } = useStorageItemActions();
+  const { icon: Icon, color } = getFileNodeIcon(item);
+  const { copyAssetSnippet, downloadAssetFile } = useAssetNodeActions();
 
   const fullAssetPath = item.path || item.filename;
 
   const handleCopySnippet = useCallback(
     (e?: React.MouseEvent) => {
       e?.stopPropagation();
-      copyStorageSnippet(fullAssetPath);
+      copyAssetSnippet(fullAssetPath);
     },
-    [fullAssetPath, copyStorageSnippet],
+    [fullAssetPath, copyAssetSnippet],
   );
 
   const handleDownload = useCallback(
     (e?: React.MouseEvent) => {
       e?.stopPropagation();
-      downloadStorageItem(item.url, item.filename);
+      downloadAssetFile(item.url, item.filename);
     },
-    [item.url, item.filename, downloadStorageItem],
+    [item.url, item.filename, downloadAssetFile],
   );
 
   if (isRenaming && onRenameChange && onCommitRename && onCancelRename) {

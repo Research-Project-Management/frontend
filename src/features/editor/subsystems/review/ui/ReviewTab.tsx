@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { PlaneErrorState } from '@/shared/components/ui/PlaneErrorState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useEffectiveSessionMode } from '@/features/editor/core/store/editor.store';
 import { isEffectiveSessionReadOnly } from '@/features/editor/domain/permissions/editing-capability.policy';
@@ -183,7 +183,7 @@ export const ReviewTab = React.memo(function ReviewTab({ onClose }: { onClose?: 
       {/* ── Content View Area ── */}
       {isCommentsError || isSuggestionsError ? (
         <div className="flex-1 overflow-y-auto p-4 flex flex-col items-center justify-center">
-          <PlaneErrorState
+          <WorkspaceErrorState
             isCompact
             title="Unable to load reviews"
             description="An issue occurred while loading comments and suggestions."

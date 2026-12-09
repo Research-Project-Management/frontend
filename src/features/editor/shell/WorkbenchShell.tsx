@@ -1,7 +1,7 @@
 /**
  * WorkbenchShell.tsx
  *
- * Canonical Overleaf-Parity Workbench Shell (Block 7: UI Shell Layer).
+ * Canonical Page Editor Workbench Shell (Block 7: UI Shell Layer).
  * Location: `features/editor/core/shell/WorkbenchShell.tsx`
  *
  * Slots & Anatomy:

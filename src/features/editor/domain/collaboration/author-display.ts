@@ -2,7 +2,7 @@
  * author-display.ts
  *
  * Pure domain logic for Review & Collaboration author presentation:
- * - Overleaf date formatting and relative time calculation
+ * - Author date formatting and relative time calculation
  * - Deterministic author color palette & color hashing
  * - Author display resolution across local comments, suggestions, and member rosters
  *

@@ -24,7 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { SidebarPanelHeader } from '@/features/editor/core/surface/SidebarPanelHeader';
 import { MentionRenderer, ResolvedCommentsIcon } from './Badges';
 
@@ -82,7 +82,7 @@ export function ReviewHeader({
       closeAriaLabel="Close review panel"
       onClose={onClose}
     >
-      {/* Overleaf-style Resolved comments popover */}
+      {/* Resolved comments popover */}
       <Popover open={popoverOpen} onOpenChange={handlePopoverOpenChange}>
         <Tooltip>
           <PopoverTrigger asChild>
@@ -298,7 +298,7 @@ export function EmptyReviewState({
   action,
 }: EmptyReviewStateProps) {
   return (
-    <PlaneEmptyState
+    <WorkspaceEmptyState
       variant="review"
       isCompact
       title={title}

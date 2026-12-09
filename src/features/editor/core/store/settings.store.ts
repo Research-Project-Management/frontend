@@ -80,7 +80,7 @@ export interface DocumentSettingsState {
   aiAssistEnabled: boolean;
   autoComplete: boolean;
   previewEditorTabs: boolean;
-  pdfViewer: 'overleaf' | 'browser';
+  pdfViewer: 'builtin' | 'browser';
   showEditorTabs: boolean;
   showEquationPreview: boolean;
   pdfSpreadView: boolean;
@@ -96,7 +96,7 @@ export interface DocumentSettingsState {
   setIsLocked: (isLocked: boolean) => void;
   setAutoComplete: (autoComplete: boolean) => void;
   setPreviewEditorTabs: (previewEditorTabs: boolean) => void;
-  setPdfViewer: (pdfViewer: 'overleaf' | 'browser') => void;
+  setPdfViewer: (pdfViewer: 'builtin' | 'browser') => void;
   setEngine: (engine: CompilerEngine) => void;
   setCompileMode: (compileMode: CompileMode) => void;
   setAutoCompile: (autoCompile: boolean) => void;
@@ -235,7 +235,7 @@ export const useSettingsStore = create<DocumentSettingsState>()(
       aiAssistEnabled: true,
       autoComplete: true,
       previewEditorTabs: false,
-      pdfViewer: 'overleaf',
+      pdfViewer: 'builtin',
       showEditorTabs: true,
       showEquationPreview: true,
       stopOnFirstError: false,
@@ -393,11 +393,11 @@ export const useSettingsStore = create<DocumentSettingsState>()(
     }),
     {
       name: EDITOR_STORAGE_KEYS.SETTINGS,
-      version: 6,
+      version: 7,
       migrate: (persistedState: unknown, version: number) => {
         if (!persistedState || typeof persistedState !== 'object' || Array.isArray(persistedState)) {
           return version < 3
-            ? { wordWrap: true, errorLensEnabled: false, spellCheckLanguage: 'en-US' }
+            ? { wordWrap: true, errorLensEnabled: false, spellCheckLanguage: 'en-US', pdfViewer: 'builtin' }
             : persistedState;
         }
         const next: Record<string, unknown> = { ...persistedState };
@@ -409,6 +409,9 @@ export const useSettingsStore = create<DocumentSettingsState>()(
           if (next.settingsActiveTab === 'notifications') next.settingsActiveTab = 'editor';
         }
         if (version < 5) next.errorLensEnabled = false;
+        if (version < 7) {
+          next.pdfViewer = next.pdfViewer === 'browser' ? 'browser' : 'builtin';
+        }
         next.spellCheckLanguage =
           typeof next.spellCheckLanguage === 'string'
             ? normalizeSpellCheckLanguage(next.spellCheckLanguage)
@@ -422,6 +425,7 @@ export const useSettingsStore = create<DocumentSettingsState>()(
             : {};
         const merged = { ...currentState, ...raw };
         merged.spellCheckLanguage = normalizeSpellCheckLanguage(merged.spellCheckLanguage);
+        merged.pdfViewer = raw.pdfViewer === 'browser' ? 'browser' : 'builtin';
         const persistedIntent: UserModeIntent =
           raw.userModeIntent === 'reviewing' || (raw.userModeIntent === undefined && raw.reviewMode === true)
             ? 'reviewing'

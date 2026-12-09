@@ -488,7 +488,7 @@ function latexAutocompleteSource(context: CompletionContext): CompletionResult |
     };
   }
 
-  // ── G2. Image Inclusions (\includegraphics[...]{...} - Overleaf 1:1 Parity) ──
+  // ── G2. Image Inclusions (\includegraphics[...]{...}) ──────────────────────
   const imageMatch = context.matchBefore(IMAGE_MATCH_REGEX);
   if (imageMatch) {
     const lastBrace = imageMatch.text.lastIndexOf('{');

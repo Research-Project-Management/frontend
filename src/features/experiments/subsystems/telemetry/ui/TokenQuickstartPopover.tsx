@@ -52,7 +52,7 @@ export function TokenQuickstartPopover({
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-[480px] max-w-[calc(100vw-2rem)] p-3 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay space-y-2.5"
+        className="w-[520px] max-w-[calc(100vw-2rem)] p-3 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2 select-none">
           <Tabs

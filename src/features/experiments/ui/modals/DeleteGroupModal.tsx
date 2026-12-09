@@ -31,13 +31,13 @@ export function DeleteGroupModal({
   if (!payload) return null;
 
   const warningParts: string[] = [];
-  if (impact && impact.manuscriptSyncCount > 0) {
+  if (impact && impact.pageSyncCount > 0) {
     const syncNoun =
-      impact.manuscriptSyncCount === 1
-        ? 'synced manuscript item'
-        : 'synced manuscript items';
+      impact.pageSyncCount === 1
+        ? 'synced page artifact'
+        : 'synced page artifacts';
     warningParts.push(
-      `${impact.manuscriptSyncCount} ${syncNoun} (${impact.affectedPaths.slice(0, 2).join(', ')})`,
+      `${impact.pageSyncCount} ${syncNoun} (${impact.affectedPaths.slice(0, 2).join(', ')})`,
     );
   }
   if (impact && impact.capsuleCount > 0) {

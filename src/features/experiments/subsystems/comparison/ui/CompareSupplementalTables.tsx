@@ -13,7 +13,7 @@ import { cn } from '@/shared/lib/utils';
 import { formatMetricValue } from '../core/compare.vm';
 import type {
   CompareRunRow,
-  ManuscriptSyncItem,
+  PageSyncItem,
   ParamDiffRow,
   SeedGroupItem,
 } from '../types/compare.types';
@@ -26,12 +26,12 @@ interface CompareSupplementalTablesProps {
   diffsOnly: boolean;
 }
 
-export function CompareManuscriptProvenanceBanner({
+export function ComparePageProvenanceBanner({
   syncs,
   onOpenExportModal,
   onOpenExportFigureModal,
 }: {
-  syncs: ManuscriptSyncItem[];
+  syncs: PageSyncItem[];
   onOpenExportModal?: () => void;
   onOpenExportFigureModal?: () => void;
 }) {
@@ -41,7 +41,7 @@ export function CompareManuscriptProvenanceBanner({
     <section className="rounded-md border border-border bg-muted/20 p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-12 font-semibold text-foreground">
-          Manuscript Tables &amp; Figures
+          Synced Page Tables &amp; Figures
         </span>
         <div className="flex items-center gap-1.5">
           {onOpenExportFigureModal && (

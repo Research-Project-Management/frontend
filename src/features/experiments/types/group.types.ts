@@ -5,7 +5,7 @@ export type { ConclusionStatus };
 export interface DeletionImpactInfo {
   runCount: number;
   capsuleCount: number;
-  manuscriptSyncCount: number;
+  pageSyncCount: number;
   affectedPaths: string[];
 }
 
@@ -74,7 +74,7 @@ export interface ExperimentWorkItemLink {
   workItem: ProjectWorkItemOption;
 }
 
-export interface ManuscriptPageOption {
+export interface ExperimentPageOption {
   id: string;
   title: string;
   updatedAt?: string;

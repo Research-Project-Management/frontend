@@ -74,7 +74,7 @@ describe('Tier 4 Client Storage: Persistent Document Binary Engine', () => {
     const stats = await documentStorage.getStorageStats();
     expect(stats.count).toBeGreaterThanOrEqual(2);
     expect(stats.totalBytes).toBeGreaterThanOrEqual(1200);
-    expect(stats.maxBytes).toBe(MAX_READER_DISK_CEILING_BYTES); // 300 MB Zotero/Firefox safe ceiling
+    expect(stats.maxBytes).toBe(MAX_READER_DISK_CEILING_BYTES); // 300 MB offline storage ceiling
     expect(stats.maxCachedDocs).toBe(100); // 300 MB / 3 MB arXiv mean = 100 papers
 
     // Low-storage device (e.g., 200 MB total origin quota -> 20% = 40 MB -> clamped to 64 MB floor)

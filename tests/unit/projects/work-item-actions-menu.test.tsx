@@ -170,7 +170,7 @@ describe('Work Item Actions Menu & Your Work Academic Scope', () => {
     }
   });
 
-  it('organizes General settings in a frameless Plane-style flow with concise titles and bottom Archive/Delete card', () => {
+  it('organizes General settings in a frameless single-column flow with concise titles and bottom Archive/Delete card', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });

@@ -220,7 +220,7 @@ describe('LaTeX Error Lens & Diagnostic Gutter Parity', () => {
     });
   });
 
-  describe('4. Overleaf Diagnostic Stepping (F8 / Shift-F8 Parity)', () => {
+  describe('4. Diagnostic Error Stepping (F8 / Shift-F8)', () => {
     it('steps forward and backward through multi-file project errors', () => {
       const errors: CompileError[] = [
         { line: 5, message: 'Missing documentenv', file: 'main.tex', severity: 'error' },
@@ -279,7 +279,7 @@ describe('LaTeX Error Lens & Diagnostic Gutter Parity', () => {
   });
 
   describe('5. Settings Store Integration', () => {
-    it('defaults errorLensEnabled to false (Overleaf parity) and allows toggling via settings store', () => {
+    it('defaults errorLensEnabled to false and allows toggling via settings store', () => {
       expect(useSettingsStore.getInitialState().errorLensEnabled).toBe(false);
 
       useSettingsStore.getState().setErrorLensEnabled(false);

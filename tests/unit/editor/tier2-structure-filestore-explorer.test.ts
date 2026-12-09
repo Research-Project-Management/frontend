@@ -5,7 +5,7 @@ import {
   filestore,
   structure,
   pagesService,
-  mapStructureNodesToStorageItems,
+  mapStructureNodesToFileNodes,
 } from '@/features/editor/sdk/pages.service';
 import { hydrateEditorBootstrap } from '@/features/editor/core/queries/document.queries';
 import {
@@ -104,7 +104,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
     usePageStore.getState().setWorkspaceContext({ spaceId: 'space-1' });
     usePageStore.getState().setRootPageId('page-1');
 
-    const storageItems = mapStructureNodesToStorageItems(
+    const fileNodes = mapStructureNodesToFileNodes(
       [
         {
           id: 'node-main',
@@ -149,7 +149,7 @@ describe('Khối 2 / Tầng 2 — Virtual Tree SDK, Explorer Seam & Filestore Ha
     );
 
     const tree = buildFileTree({
-      projectFiles: storageItems,
+      projectFiles: fileNodes,
       parentPageId: 'page-1',
       projectId: 'space-1',
       mainFileId: 'doc-main',

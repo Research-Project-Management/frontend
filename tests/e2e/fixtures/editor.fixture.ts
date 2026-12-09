@@ -12,7 +12,7 @@ import {
 } from './mock-data';
 
 /**
- * Configure comprehensive API interception for the manuscript editor.
+ * Configure comprehensive API interception for the page editor.
  * Ensures hermetic, zero-flakiness execution in both CI and local browser tests.
  */
 export async function setupEditorApiMocks(page: Page) {
@@ -119,7 +119,7 @@ export async function setupEditorApiMocks(page: Page) {
     });
   });
 
-  // 3. Precise API mock router for manuscript editor dependencies
+  // 3. Precise API mock router for page editor dependencies
   await page.route(/\/auth\/refresh/, async (route) => {
     if (isStaticAsset(route.request().url())) return route.continue();
     await route.fulfill({

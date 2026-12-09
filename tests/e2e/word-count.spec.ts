@@ -3,7 +3,7 @@ import { test, expect } from './fixtures/editor.fixture';
 /**
  * word-count.spec.ts
  *
- * Full E2E Playwright validation of the Overleaf 1:1 Parity Word Count dialog:
+ * Full E2E Playwright validation of the LaTeX Word Count dialog:
  * - Dialog opens from File menu or command event
  * - Displays 7 disjoint TeXcount categories
  * - Scope switcher (Current Document, Project, Selection)
@@ -11,7 +11,7 @@ import { test, expect } from './fixtures/editor.fixture';
  * - TeXcount directives guidance (%TC:ignore, %TC:endignore)
  * - Journal submission summary copy action
  */
-test.describe('Word Count Dialog (Overleaf TeXcount Parity)', () => {
+test.describe('Word Count Dialog (TeXcount Metrics)', () => {
   test('should open Word Count dialog and display accurate TeXcount statistics', async ({ page, editor }) => {
     // 1. Navigate to editor route
     await page.goto('/editor/page-paper-001', { waitUntil: 'domcontentloaded' });

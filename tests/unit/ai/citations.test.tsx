@@ -187,7 +187,7 @@ describe('formatSourceOrigin & buildCitationCatalog', () => {
 });
 
 describe('MessageParts interactive inline citations', () => {
-  it('renders DeepSeek-style header pill above prose and numbered inline badge for [[cite:6]]', () => {
+  it('renders source attribution header pill above prose and numbered inline badge for [[cite:6]]', () => {
     const sources: SourceItem[] = [
       {
         index: 6,

@@ -21,7 +21,7 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
   describe('filter-matcher.domain', () => {
     it('normalizes accents and whitespace correctly', () => {
       expect(normalizeSearchStr('Báo cáo khoa học & công nghệ!')).toBe('bao cao khoa hoc cong nghe');
-      expect(normalizeSearchStr('  Zotero   7   Reader  ')).toBe('zotero 7 reader');
+      expect(normalizeSearchStr('  Flux   Paper   Reader  ')).toBe('flux paper reader');
     });
 
     it('matches exact tokens and aliases with scoring', () => {

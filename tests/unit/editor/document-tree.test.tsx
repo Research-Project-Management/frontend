@@ -110,7 +110,7 @@ describe('Explorer Document Tree (Path-Trie Builder, Virtual Windowing & Tree Ro
           isFolder: false,
           nodeType: 'DOC' as const,
           isRootDoc: true,
-          parentId: 'page-manuscript-1',
+          parentId: 'page-doc-1',
         },
         {
           id: 'folder-figs',
@@ -135,15 +135,15 @@ describe('Explorer Document Tree (Path-Trie Builder, Virtual Windowing & Tree Ro
       const tree = buildFileTree({
         projectFiles,
         projectId: 'proj-group-1',
-        parentPageId: 'page-manuscript-1',
-        parentPage: { id: 'page-manuscript-1', title: 'main.tex', projectId: 'proj-group-1' },
+        parentPageId: 'page-doc-1',
+        parentPage: { id: 'page-doc-1', title: 'main.tex', projectId: 'proj-group-1' },
       });
 
       const rootDoc = tree.find((n) => n.type === 'file' && n.id === 'doc-main-1') as
         | FileTreeFileNode
         | undefined;
       expect(rootDoc).toMatchObject({
-        pageId: 'page-manuscript-1',
+        pageId: 'page-doc-1',
         projectId: 'proj-group-1',
         nodeId: 'node-root-doc',
         isRootDoc: true,
@@ -153,11 +153,11 @@ describe('Explorer Document Tree (Path-Trie Builder, Virtual Windowing & Tree Ro
       expect(figsFolder).toBeDefined();
       if (figsFolder && figsFolder.type === 'folder') {
         expect(figsFolder.fullPath).toBe('figures');
-        expect(figsFolder.pageId).toBe('page-manuscript-1');
+        expect(figsFolder.pageId).toBe('page-doc-1');
         expect(figsFolder.children[0]).toMatchObject({
           title: 'figures/plot.png',
           kind: 'asset',
-          pageId: 'page-manuscript-1',
+          pageId: 'page-doc-1',
           projectId: 'proj-group-1',
         });
       }

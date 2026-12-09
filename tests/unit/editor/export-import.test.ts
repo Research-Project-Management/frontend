@@ -85,17 +85,17 @@ describe('Editor Archive Export & Import Pipeline', () => {
 
       const filename = await exportArxivZip({
         pageId: 'doc-arxiv',
-        title: 'arXiv_Manuscript',
+        title: 'arXiv_Page',
       });
 
       expect(exportZipSpy).toHaveBeenCalledWith('doc-arxiv', {
         cleanArxiv: true,
         includePdf: false,
         mode: 'arxiv',
-        projectName: 'arXiv_Manuscript',
+        projectName: 'arXiv_Page',
         pageId: 'doc-arxiv',
       });
-      expect(filename).toBe('arxiv-arXiv_Manuscript.zip');
+      expect(filename).toBe('arxiv-arXiv_Page.zip');
     });
 
     it('exports historical version ZIP with sanitized title and revision label suffix', async () => {
@@ -166,7 +166,7 @@ describe('Editor Archive Export & Import Pipeline', () => {
       expect(
         await exportMarkdown({
           docId: 'doc-draft-1',
-          title: 'Draft Manuscript',
+          title: 'Draft Page',
         }),
       ).toBe('draft.md');
 
@@ -240,18 +240,18 @@ describe('Editor Archive Export & Import Pipeline', () => {
           rootDocId: 'doc-root-2',
         });
 
-      const zipFile = new File(['PK-bytes'], 'manuscript.zip', { type: 'application/zip' });
+      const zipFile = new File(['PK-bytes'], 'page-archive.zip', { type: 'application/zip' });
       const progressPhases: string[] = [];
 
       const res = await importZip({
         spaceId: 'space-1',
-        pageId: 'page-manuscript-99',
+        pageId: 'page-export-99',
         file: zipFile,
         onProgress: (p) => progressPhases.push(p.phase),
       });
 
       expect(importSpy).toHaveBeenNthCalledWith(1, 'space-1', zipFile, {
-        pageId: 'page-manuscript-99',
+        pageId: 'page-export-99',
       });
       expect(res.spaceId).toBe('space-1');
       expect(res.rootPageId).toBe('doc-root-1');

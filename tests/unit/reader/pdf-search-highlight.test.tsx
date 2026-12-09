@@ -13,7 +13,7 @@ import {
   setActiveEditorEngine,
 } from '@/features/editor/core';
 
-describe('Phase 11: In-Document PDF Text Search & Selection Layer Sync (Overleaf Parity)', () => {
+describe('Phase 11: In-Document PDF Text Search & Selection Layer Sync', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     Element.prototype.scrollIntoView = vi.fn();

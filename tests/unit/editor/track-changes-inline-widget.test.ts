@@ -1,7 +1,7 @@
 /**
  * track-changes-inline-widget.test.ts
  *
- * Comprehensive Test Suite for Overleaf-Parity Track Changes & Inline Suggestion Widget:
+ * Comprehensive Test Suite for Track Changes & Inline Suggestion Widget:
  * - CodeMirror 6 ViewModes ('changes' | 'clean' | 'original')
  * - Range decorations for insertions, deletions, and replacements
  * - Defensive overlap handling for clean/original mode replace decorations

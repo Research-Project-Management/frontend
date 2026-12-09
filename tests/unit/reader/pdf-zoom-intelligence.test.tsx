@@ -7,7 +7,7 @@ import { PdfZoomControls } from '@/features/editor/subsystems/compiler';
 import { editorCommandBus } from '@/features/editor/core';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 
-describe('Phase 10: PDF Zoom Presets & Auto-Fit Resizing Intelligence (Overleaf Parity)', () => {
+describe('Phase 10: PDF Zoom Presets & Auto-Fit Resizing Intelligence', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     useViewerStore.getState().resetViewerState();

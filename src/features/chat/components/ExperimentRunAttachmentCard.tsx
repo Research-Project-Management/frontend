@@ -2,8 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, FlaskConical, Lock, Trophy } from 'lucide-react';
-import { cn } from '@/shared/lib/utils';
+import { ArrowUpRight, FlaskConical } from 'lucide-react';
 import type { ChatAttachment } from '../types/chat.types';
 
 export function isExperimentRunAttachment(att: ChatAttachment): boolean {
@@ -29,79 +28,38 @@ export function ExperimentRunAttachmentCard({
   attachment,
 }: ExperimentRunAttachmentCardProps) {
   const meta = attachment.experimentRun;
-  const metricEntries = meta?.metrics ? Object.entries(meta.metrics).slice(0, 4) : [];
-  const status = meta?.status || 'completed';
+  const firstMetric = meta?.metrics ? Object.entries(meta.metrics)[0] : undefined;
+
+  const subtitleParts: string[] = [];
+  if (meta?.groupCode) subtitleParts.push(meta.groupCode);
+  if (firstMetric && typeof firstMetric[1] === 'number') {
+    subtitleParts.push(`${firstMetric[0]} ${formatMetricScalar(firstMetric[1])}`);
+  } else if (meta?.status) {
+    subtitleParts.push(meta.status);
+  }
+  const subtitle = subtitleParts.join(' · ') || 'Experiment run';
 
   return (
     <Link
       href={attachment.url || '/experiments'}
       data-testid="chat-experiment-run-card"
-      className="group/exprun flex flex-col gap-1.5 px-3 py-2.5 rounded-md border border-border bg-background hover:bg-muted/50 transition-colors max-w-sm min-w-[220px]"
+      className="flex items-center gap-2.5 px-3 py-2 rounded-md border border-border bg-background hover:bg-muted text-12 transition-colors max-w-xs group/file"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="size-7 rounded bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-            <FlaskConical className="size-3.5 text-primary" strokeWidth={1.6} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate font-medium text-12 text-foreground">
-                {attachment.name}
-              </span>
-              {meta?.groupCode && (
-                <span className="font-mono text-10 px-1 py-0.2 rounded-sm bg-muted text-muted-foreground border border-border/60 shrink-0">
-                  {meta.groupCode}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 text-10 text-muted-foreground">
-              <span
-                className={cn(
-                  'size-1.5 rounded-full shrink-0',
-                  status === 'completed'
-                    ? 'bg-success'
-                    : status === 'failed'
-                      ? 'bg-destructive'
-                      : 'bg-warning',
-                )}
-              />
-              <span className="capitalize">{status}</span>
-              {meta?.isSota && (
-                <span className="inline-flex items-center gap-0.5 text-warning font-medium">
-                  <Trophy className="size-2.5" />
-                  SOTA
-                </span>
-              )}
-              {meta?.isBaseline && (
-                <span className="text-primary font-medium">Baseline</span>
-              )}
-              {meta?.isFrozen && (
-                <span className="inline-flex items-center gap-0.5 text-muted-foreground">
-                  <Lock className="size-2.5" />
-                  Frozen
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-        <ArrowUpRight className="size-3.5 text-muted-foreground group-hover/exprun:text-foreground shrink-0 transition-colors" />
+      <div className="size-8 rounded-md bg-muted flex items-center justify-center shrink-0 border border-border">
+        <FlaskConical className="size-4 text-foreground" strokeWidth={1.5} />
       </div>
-
-      {metricEntries.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-border/50">
-          {metricEntries.map(([key, value]) => (
-            <span
-              key={key}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-muted/70 border border-border/60 font-mono text-10 tabular-nums"
-            >
-              <span className="text-muted-foreground">{key}</span>
-              <span className="font-medium text-foreground">
-                {formatMetricScalar(value)}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="flex flex-col min-w-0 pr-1">
+        <span className="truncate font-medium text-foreground text-12">
+          {attachment.name}
+        </span>
+        <span className="truncate text-11 text-muted-foreground font-mono tabular-nums">
+          {subtitle}
+        </span>
+      </div>
+      <ArrowUpRight
+        className="size-3.5 text-muted-foreground group-hover/file:text-foreground shrink-0 ml-auto transition-colors"
+        strokeWidth={1.5}
+      />
     </Link>
   );
 }

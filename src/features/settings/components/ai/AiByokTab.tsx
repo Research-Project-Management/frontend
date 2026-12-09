@@ -27,7 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
-import { PlaneEmptyState } from '@/shared/components/ui/PlaneEmptyState';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import {
   Select,
   SelectContent,
@@ -306,7 +306,7 @@ export function AiByokTab() {
         </div>
 
         {savedList.length === 0 ? (
-          <PlaneEmptyState
+          <WorkspaceEmptyState
             variant="ai"
             title="No API keys added"
             description="Using the default AI service. Add a personal key to route requests through your own provider account."

@@ -118,7 +118,7 @@ const RAW_TOUR_STEPS: DriveStep[] = [
     popover: {
       title: 'Pages',
       description:
-        'Write research notes and collaborative LaTeX manuscripts with live PDF preview.',
+        'Write research notes and collaborative LaTeX pages with live PDF preview.',
       side: 'right',
       align: 'start',
     },

@@ -1,249 +1,220 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import {
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Download,
-  ExternalLink,
-  FlaskConical,
-  KeyRound,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { ArrowRight, ChevronLeft, MoreVertical, Trash2 } from 'lucide-react';
+import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
-import { ArchivalTag } from '@/shared/components/ui/archival-tag';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
+import { ExperimentSdkIcon } from '@/shared/components/icons';
 import { useTokensCoordinator } from '@/features/experiments/subsystems/telemetry/core/token.coordinator';
 import { formatShortDate } from '@/features/experiments/subsystems/telemetry/core/token.vm';
-import type { IssuedTokenResponse } from '@/features/experiments/subsystems/telemetry/types/token.types';
+import { IssueTokenModal } from '@/features/experiments/subsystems/telemetry/ui/IssueTokenModal';
+import { RevokeTokenModal } from '@/features/experiments/subsystems/telemetry/ui/RevokeTokenModal';
+import { TokenQuickstartPopover } from '@/features/experiments/subsystems/telemetry/ui/TokenQuickstartPopover';
 
-export function ExperimentSdkIntegrationSection() {
-  const [expanded, setExpanded] = useState(false);
-  const [tokenLabel, setTokenLabel] = useState('');
-  const [newlyIssued, setNewlyIssued] = useState<IssuedTokenResponse | null>(null);
+interface ExperimentSdkCardProps {
+  onConfigure: () => void;
+}
 
-  const {
-    visibleTokens,
-    isLoading,
-    issueToken,
-    isIssuing,
-    revokeToken,
-    isRevoking,
-    copyWithToast,
-    downloadSdkBundle,
-  } = useTokensCoordinator('personal');
-
-  const activeCount = visibleTokens.length;
-
-  const handleIssue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = tokenLabel.trim() || 'Personal Training Runner';
-    const created = await issueToken(trimmed);
-    setNewlyIssued(created);
-    setTokenLabel('');
-  };
+export const ExperimentSdkIntegrationCard = React.memo(function ExperimentSdkIntegrationCard({
+  onConfigure,
+}: ExperimentSdkCardProps) {
+  const { visibleTokens } = useTokensCoordinator('personal');
+  const isConnected = visibleTokens.length > 0;
 
   return (
     <div
       data-testid="experiment-sdk-integration-card"
-      className="rounded-lg border border-border bg-background transition-colors"
+      className="flex flex-col items-stretch sm:flex-row sm:items-center justify-between p-4 py-3.5 gap-3 sm:gap-4 rounded-lg border border-border bg-background hover:bg-muted/30 transition-colors"
     >
-      <div className="flex flex-col items-stretch sm:flex-row sm:items-center justify-between p-4 py-3.5 gap-3 sm:gap-4">
-        <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-          <div className="size-10 sm:size-11 rounded-md border border-border bg-muted/40 flex items-center justify-center shrink-0">
-            <FlaskConical className="size-5 text-primary" strokeWidth={1.6} />
-          </div>
+      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+        <ExperimentSdkIcon className="size-10 sm:size-11 shrink-0" />
 
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-14 font-semibold text-foreground truncate">
+              Experiment Tracking SDK
+            </h3>
+            {isConnected && (
+              <Badge
+                variant="outline"
+                className="bg-success/10 text-success border-success/20 gap-1.5 shrink-0"
+              >
+                <span className="size-1.5 rounded-full bg-success" />
+                Connected
+              </Badge>
+            )}
+          </div>
+          <p className="text-13 text-muted-foreground font-normal mt-0.5 sm:truncate">
+            Stream training runs, step metrics, and console logs from external Python or TypeScript scripts.
+          </p>
+        </div>
+      </div>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onConfigure}
+        className="h-8 px-2.5 text-13 font-medium text-foreground hover:text-foreground hover:bg-muted shrink-0 self-end sm:self-center cursor-pointer relative before:absolute before:-inset-1.5 [@media(pointer:fine)]:before:hidden"
+      >
+        <span>Configure</span>
+        <ArrowRight className="size-3.5" />
+      </Button>
+    </div>
+  );
+});
+
+interface ExperimentSdkDetailViewProps {
+  onBack: () => void;
+}
+
+export function ExperimentSdkDetailView({ onBack }: ExperimentSdkDetailViewProps) {
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<{
+    tokenId: string;
+    tokenName: string;
+  } | null>(null);
+
+  const { visibleTokens, isLoading } = useTokensCoordinator('personal');
+
+  return (
+    <div className="w-full max-w-5xl mx-auto p-6 md:p-8 space-y-5">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onBack}
+        className="h-8 px-2 text-13 font-medium text-muted-foreground hover:text-foreground hover:bg-muted -ml-2 gap-1.5 cursor-pointer relative before:absolute before:-inset-1.5 md:before:hidden"
+      >
+        <ChevronLeft className="size-4" />
+        <span>Back to integrations</span>
+      </Button>
+
+      <div className="rounded-lg bg-background border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="size-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
+            <ExperimentSdkIcon className="size-7 shrink-0" />
+          </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-14 font-semibold text-foreground truncate">
-                Flux Experiment Tracking SDK
-              </h3>
-              {activeCount > 0 ? (
-                <Badge
-                  variant="outline"
-                  className="bg-success/10 text-success border-success/20 gap-1.5 shrink-0 font-mono tabular-nums"
-                >
-                  <span className="size-1.5 rounded-full bg-success" />
-                  {activeCount} active {activeCount === 1 ? 'token' : 'tokens'}
-                </Badge>
-              ) : (
-                <Badge
-                  variant="outline"
-                  className="bg-muted text-muted-foreground border-border shrink-0"
-                >
-                  Built-in SDK
-                </Badge>
-              )}
-            </div>
-            <p className="text-13 text-muted-foreground font-normal mt-0.5 sm:truncate">
-              Stream training runs, chunked step metrics, sweep trials, and reproducibility capsules from Python or TypeScript.
+            <h2 className="text-16 font-semibold text-foreground">
+              Experiment Tracking SDK
+            </h2>
+            <p className="text-13 font-normal text-muted-foreground mt-0.5">
+              Personal Space ingestion tokens for streaming runs, step metrics, and console logs.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="h-8 px-2.5 text-12 font-medium text-muted-foreground hover:text-foreground"
-          >
-            <Link href="/experiments">
-              <span>Open</span>
-              <ExternalLink className="size-3" />
-            </Link>
-          </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <TokenQuickstartPopover spaceId="personal" groups={[]} />
           <Button
             type="button"
-            variant="ghost"
             size="sm"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="h-8 px-2.5 text-13 font-medium text-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+            onClick={() => setIssueOpen(true)}
+            className="h-8 px-3.5 text-12 font-medium shadow-none cursor-pointer"
           >
-            <span>{expanded ? 'Hide' : 'Configure'}</span>
-            {expanded ? (
-              <ChevronUp className="size-3.5" />
-            ) : (
-              <ChevronDown className="size-3.5" />
-            )}
+            Issue Token
           </Button>
         </div>
       </div>
 
-      {expanded && (
-        <div className="border-t border-border/70 px-4 py-3.5 space-y-3.5 bg-muted/20">
-          <form onSubmit={handleIssue} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <Input
-              value={tokenLabel}
-              onChange={(e) => setTokenLabel(e.target.value)}
-              placeholder="Personal Space token label (e.g. A100 Workstation)"
-              aria-label="Personal Space SDK token label"
-              className="h-8 text-12 bg-background flex-1"
-            />
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isIssuing}
-              className="h-8 px-3 text-12 font-medium shrink-0 cursor-pointer"
-            >
-              <Plus className="size-3.5" />
-              <span>{isIssuing ? 'Issuing...' : 'Issue Personal Token'}</span>
-            </Button>
-          </form>
-
-          {newlyIssued && (
-            <div className="rounded-md border border-success/30 bg-success/10 p-2.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-11 font-medium text-success">
-                  Copy your new token now — it will not be shown again:
-                </div>
-                <code className="block truncate font-mono text-12 text-foreground mt-0.5 select-all">
-                  {newlyIssued.token}
-                </code>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void copyWithToast(newlyIssued.token, 'Copied SDK token')}
-                className="h-7 px-2.5 text-11 shrink-0 bg-background cursor-pointer"
-              >
-                <Copy className="size-3" />
-                <span>Copy</span>
-              </Button>
-            </div>
-          )}
-
-          <div className="rounded-md border border-border bg-background divide-y divide-border/60">
-            {isLoading ? (
-              <div className="px-3 py-2.5 text-12 text-muted-foreground">
-                Loading personal SDK tokens...
-              </div>
-            ) : visibleTokens.length === 0 ? (
-              <div className="px-3 py-2.5 text-12 text-muted-foreground flex items-center gap-2">
-                <KeyRound className="size-3.5 shrink-0" />
-                <span>No Personal Space SDK tokens issued yet. Project-scoped tokens are managed inside each project&apos;s Experiments tab.</span>
-              </div>
-            ) : (
-              visibleTokens.map((token) => (
-                <div
-                  key={token.id}
-                  className="px-3 py-2 flex items-center justify-between gap-2 text-12"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-medium text-foreground truncate max-w-[180px]">
-                      {token.name}
-                    </span>
-                    <ArchivalTag value={`${token.prefix}...`} borderless={false} copyable={false} />
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-11 text-muted-foreground tabular-nums hidden sm:inline">
-                      {token.lastUsedAt
-                        ? `Used ${formatShortDate(token.lastUsedAt)}`
-                        : `Created ${formatShortDate(token.createdAt)}`}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={isRevoking}
-                      onClick={() => void revokeToken(token.id)}
-                      aria-label={`Revoke ${token.name}`}
-                      className="h-7 px-2 text-11 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                    >
-                      <Trash2 className="size-3" />
-                      <span>Revoke</span>
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
+      <div className="rounded-lg border border-border bg-background overflow-hidden">
+        {isLoading ? (
+          <WorkspaceRowListSkeleton rows={4} variant="work-items" />
+        ) : visibleTokens.length === 0 ? (
+          <WorkspaceEmptyState
+            variant="experiments"
+            title="No active SDK tokens"
+            description="Issue a scoped ingestion token to push runs, step metrics, and console logs from external Python scripts."
+            isCompact
+            className="py-10"
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] border-collapse text-left text-13">
+              <thead className="border-b border-border bg-background text-12 font-medium text-foreground select-none">
+                <tr className="h-8">
+                  <th scope="col" className="px-4 font-medium">Token Label</th>
+                  <th scope="col" className="px-3 font-medium">Prefix</th>
+                  <th scope="col" className="px-3 font-medium">Last Used</th>
+                  <th scope="col" className="px-3 text-right font-medium">Created</th>
+                  <th scope="col" className="w-11 px-2" aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {visibleTokens.map((t) => (
+                  <tr key={t.id} className="group h-9 hover:bg-muted/50">
+                    <td title={t.name} className="px-4 font-medium text-foreground truncate max-w-[240px]">
+                      {t.name}
+                    </td>
+                    <td className="px-3">
+                      <ArchivalTag value={`${t.prefix}...`} borderless={false} copyable={false} />
+                    </td>
+                    <td className="px-3 tabular-nums text-12 text-muted-foreground">
+                      {t.lastUsedAt ? formatShortDate(t.lastUsedAt) : 'Never'}
+                    </td>
+                    <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
+                      {formatShortDate(t.createdAt)}
+                    </td>
+                    <td className="w-11 px-2 text-right">
+                      <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`Actions for ${t.name}`}
+                            className="relative inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background border border-transparent hover:border-border data-[state=open]:bg-background data-[state=open]:border-border data-[state=open]:text-foreground opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 transition-all cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
+                          >
+                            <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          sideOffset={4}
+                          collisionPadding={12}
+                          onCloseAutoFocus={(e) => e.preventDefault()}
+                          className="min-w-[11rem] w-max p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
+                        >
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setRevokeTarget({ tokenId: t.id, tokenName: t.name })
+                            }
+                            className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
+                          >
+                            <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+                            <span>Revoke token</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        )}
+      </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span className="text-11 text-muted-foreground">
-              Zero-dependency client packages (offline spooling, PyTorch / Lightning callbacks, CLI runner):
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => downloadSdkBundle('flux-exp-pkg.zip')}
-                className="h-7 px-2.5 text-11 font-mono bg-background cursor-pointer"
-              >
-                <Download className="size-3" />
-                <span>flux-exp-pkg.zip</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => downloadSdkBundle('flux_exp.py')}
-                className="h-7 px-2.5 text-11 font-mono bg-background cursor-pointer"
-              >
-                <Download className="size-3" />
-                <span>flux_exp.py</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => downloadSdkBundle('flux_exp.ts')}
-                className="h-7 px-2.5 text-11 font-mono bg-background cursor-pointer"
-              >
-                <Download className="size-3" />
-                <span>flux_exp.ts</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <IssueTokenModal
+        open={issueOpen}
+        onOpenChange={setIssueOpen}
+        spaceId="personal"
+        groups={[]}
+      />
+      <RevokeTokenModal
+        open={Boolean(revokeTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRevokeTarget(null);
+        }}
+        spaceId="personal"
+        payload={revokeTarget}
+      />
     </div>
   );
 }

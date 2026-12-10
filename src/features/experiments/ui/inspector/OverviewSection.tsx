@@ -16,7 +16,6 @@ import type { SweepItem } from '../../subsystems/sweeps/types/sweep.types';
 import type { ExperimentRunItem, RunStatus, UpdateRunPayload } from '../../types/run.types';
 import { RunStatusGlyph } from '../runs/RunStatusGlyph';
 import { OverviewGitAndBenchmarkFields } from './OverviewGitAndBenchmarkFields';
-import { RunTagsField } from './RunTagsField';
 import { WorkItemLinksBlock } from './WorkItemLinksBlock';
 
 const NONE_VALUE = '__none__';
@@ -69,9 +68,9 @@ export function OverviewSection({
   };
 
   const labelClass =
-    'text-11 font-medium text-muted-foreground text-right pr-1 select-none whitespace-nowrap truncate';
+    'text-12 font-normal text-muted-foreground text-left pl-1.5 select-none whitespace-nowrap truncate';
   const triggerClass =
-    'w-full min-w-0 overflow-hidden px-2 text-12 border-transparent bg-transparent hover:bg-muted focus:border-primary shadow-none rounded-md cursor-pointer justify-between data-[size=sm]:h-7';
+    'w-full min-w-0 overflow-hidden px-2 text-12 border-transparent bg-transparent hover:bg-muted focus:border-primary shadow-none rounded-md cursor-pointer justify-between data-[size=sm]:h-7 [&>svg]:opacity-0 hover:[&>svg]:opacity-100 focus-visible:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 [&>svg]:transition-opacity';
 
   return (
     <div className="space-y-2.5 text-12">
@@ -184,12 +183,6 @@ export function OverviewSection({
             )}
           </dd>
         </div>
-
-        <RunTagsField
-          tags={run.tags ?? []}
-          editable={editable}
-          onChangeTags={(nextTags) => onPatchRun({ tags: nextTags })}
-        />
 
         {!hideGroup && (
           <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">

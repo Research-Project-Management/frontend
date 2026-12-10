@@ -33,6 +33,9 @@ export function useCreateSweepMutation(spaceId: string | null) {
       }
       sdkNotify.success(`Sweep "${res.name}" created`, { id: 'exp-sweep-mutation' });
     },
+    onError: (err) => {
+      sdkNotifyError('Failed to create sweep', err, 'exp-sweep-create-err');
+    },
   });
 }
 

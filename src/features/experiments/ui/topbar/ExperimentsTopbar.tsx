@@ -166,10 +166,7 @@ export function ExperimentsTopbar({
 
       {/* Right: Search -> Filter -> Display -> Primary Action -> Inspector Toggle */}
       <div className="flex items-center gap-2.5 shrink-0">
-        <TopbarSearch
-          placeholder={meta.searchPlaceholder}
-          showModeSelector={meta.isRunsCatalog}
-        />
+        <TopbarSearch placeholder={meta.searchPlaceholder} />
 
         {meta.isRunsCatalog && activeView !== 'trash' && (
           <RunFilterPopover

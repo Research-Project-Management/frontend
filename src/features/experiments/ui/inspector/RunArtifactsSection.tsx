@@ -58,7 +58,7 @@ export function RunArtifactsSection({
   return (
     <div className="space-y-2 text-12">
       {isAdding && editable && (
-        <div className="space-y-2 rounded-md border border-border bg-muted/20 p-2">
+        <div className="space-y-1.5 pb-1">
           {visibleArtifacts.length === 0 ? (
             <>
               <p className="text-11 text-muted-foreground leading-relaxed">
@@ -67,10 +67,10 @@ export function RunArtifactsSection({
               <div className="flex items-center justify-end gap-1.5">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="xs"
                   onClick={() => onAddingChange?.(false)}
-                  className="text-11 cursor-pointer"
+                  className="text-11 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   Cancel
                 </Button>
@@ -134,10 +134,10 @@ export function RunArtifactsSection({
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="xs"
                     onClick={() => onAddingChange?.(false)}
-                    className="text-11 cursor-pointer"
+                    className="text-11 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     Cancel
                   </Button>
@@ -146,7 +146,7 @@ export function RunArtifactsSection({
                     size="xs"
                     disabled={!effectiveArtId || isLinking}
                     onClick={() => void handleLink()}
-                    className="text-11 cursor-pointer"
+                    className="text-11 shadow-none cursor-pointer"
                   >
                     Link
                   </Button>

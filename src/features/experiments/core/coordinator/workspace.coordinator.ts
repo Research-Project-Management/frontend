@@ -14,6 +14,11 @@ import { useExperimentsUIStore } from '../store/ui.store';
 import { ensureExperimentsPortsRegistered } from './ports.bootstrap';
 import { useExperimentsSpaceRealtimeCoordinator } from './realtime.coordinator';
 
+export {
+  persistSidebarAdvancedOpen,
+  readSidebarAdvancedOpen,
+} from '../adapters/env.adapter';
+
 ensureExperimentsPortsRegistered();
 
 export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {

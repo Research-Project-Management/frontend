@@ -22,6 +22,10 @@ export function useIssueTokenMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.tokens(spaceId) });
       }
+      sdkNotify.success('SDK token issued', { id: 'exp-token-mutation' });
+    },
+    onError: (err) => {
+      sdkNotifyError('Failed to issue SDK token', err, 'exp-token-mutation-err');
     },
   });
 }

@@ -178,6 +178,9 @@ export function useCreateRunMutation(spaceId: string | null) {
       }
       sdkNotify.success(`Run "${res.name}" logged`, { id: 'exp-run-mutation' });
     },
+    onError: (err) => {
+      sdkNotifyError('Failed to log run', err, 'exp-run-create-err');
+    },
   });
 }
 

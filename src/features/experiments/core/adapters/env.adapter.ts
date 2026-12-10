@@ -118,6 +118,14 @@ export function subscribeGlobalExperimentsSidebarToggle(onToggle: () => void): (
   return onAppEvent(APP_EVENTS.TOGGLE_EXPERIMENTS_SIDEBAR, onToggle);
 }
 
+export function readSidebarAdvancedOpen(): boolean {
+  return safeGetStorage(STORAGE_KEYS.EXPERIMENTS_SIDEBAR_ADVANCED_OPEN) === 'true';
+}
+
+export function persistSidebarAdvancedOpen(open: boolean): void {
+  safeSetStorage(STORAGE_KEYS.EXPERIMENTS_SIDEBAR_ADVANCED_OPEN, String(open));
+}
+
 export interface PersistedExperimentsPreferences {
   isSidebarOpen?: boolean;
   sidebarWidth?: number;

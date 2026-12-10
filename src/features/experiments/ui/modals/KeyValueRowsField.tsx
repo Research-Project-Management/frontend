@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -79,7 +79,15 @@ export function KeyValueRowsField({
   rows,
   onChange,
 }: KeyValueRowsFieldProps) {
-  const appendRow = () => onChange([...rows, { key: '', value: '' }]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const appendRow = () => {
+    onChange([...rows, { key: '', value: '' }]);
+    requestAnimationFrame(() => {
+      const inputs = listRef.current?.querySelectorAll<HTMLInputElement>('[data-kv-key]');
+      inputs?.[inputs.length - 1]?.focus();
+    });
+  };
 
   return (
     <div className="space-y-1.5">
@@ -87,52 +95,52 @@ export function KeyValueRowsField({
         <Label className={cn('font-medium text-foreground', compact ? 'text-11' : 'text-12')}>
           {label}
         </Label>
-        {rows.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={appendRow}
-            className="text-11 cursor-pointer"
-          >
-            <Plus className="size-3" strokeWidth={1.75} />
-            {addLabel}
-          </Button>
-        )}
-      </div>
-
-      {rows.length === 0 ? (
         <Button
           type="button"
           variant="ghost"
+          size="xs"
+          aria-label={addLabel}
           onClick={appendRow}
           className={cn(
-            'w-full justify-center gap-1.5 rounded-md border border-dashed border-border bg-muted/20 text-muted-foreground hover:bg-muted/50 hover:text-foreground cursor-pointer font-normal',
-            compact ? 'h-7 text-11' : 'h-8 text-12',
+            'h-6 px-1.5 gap-1 font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer',
+            compact ? 'text-11' : 'text-12',
           )}
         >
           <Plus className="size-3.5" strokeWidth={1.75} />
-          {addLabel}
+          <span>Add</span>
         </Button>
-      ) : (
-        <div className="space-y-1.5">
+      </div>
+
+      {rows.length > 0 && (
+        <div ref={listRef} className="space-y-1.5">
           {rows.map((row, idx) => (
             <div
               key={idx}
               className={cn(
-                'grid items-center gap-1.5',
+                'group grid items-center gap-1.5',
                 compact
                   ? 'grid-cols-[minmax(0,1fr)_82px_24px]'
                   : 'grid-cols-[minmax(0,1fr)_120px_28px]',
               )}
             >
               <Input
+                data-kv-key=""
                 value={row.key}
                 onChange={(e) =>
                   onChange(
                     rows.map((item, i) => (i === idx ? { ...item, key: e.target.value } : item)),
                   )
                 }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const next = e.currentTarget.nextElementSibling;
+                    if (next instanceof HTMLInputElement) {
+                      next.focus();
+                    }
+                  }
+                }}
                 placeholder={keyPlaceholder}
                 aria-label={`${label} key ${idx + 1}`}
                 className={cn(
@@ -147,6 +155,13 @@ export function KeyValueRowsField({
                     rows.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)),
                   )
                 }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    appendRow();
+                  }
+                }}
                 placeholder={valuePlaceholder}
                 inputMode={numericValues ? 'decimal' : undefined}
                 aria-label={`${label} value ${idx + 1}`}
@@ -161,7 +176,7 @@ export function KeyValueRowsField({
                 size={compact ? 'icon-xs' : 'icon-sm'}
                 aria-label={`Remove ${label} row ${idx + 1}`}
                 onClick={() => onChange(rows.filter((_, i) => i !== idx))}
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                className="text-muted-foreground/60 opacity-70 group-hover:opacity-100 group-focus-within:opacity-100 hover:text-foreground cursor-pointer transition-opacity"
               >
                 <X className="size-3.5" strokeWidth={1.5} />
               </Button>

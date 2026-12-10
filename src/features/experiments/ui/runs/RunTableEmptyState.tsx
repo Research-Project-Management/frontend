@@ -23,7 +23,6 @@ export function RunTableEmptyState({
   deletedGroups,
   canEdit,
   hasActiveFilters,
-  emptyAction,
 }: RunTableEmptyStateProps) {
   if (hasActiveFilters) {
     return (
@@ -79,9 +78,8 @@ export function RunTableEmptyState({
   return (
     <WorkspaceEmptyState
       variant="experiments"
-      title="No experiment runs recorded"
-      description="Use New in the top toolbar to log a run manually or stream metrics from Python."
-      action={emptyAction}
+      title="No experiment runs yet"
+      description="Use New above to log a run, or stream metrics from Python via SDK Tokens."
     />
   );
 }

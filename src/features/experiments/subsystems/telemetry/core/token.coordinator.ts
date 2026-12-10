@@ -5,8 +5,8 @@ import {
   copyTextWithFeedback,
   resolveApiBaseUrl,
 } from '../../../core/adapters/env.adapter';
-import { experimentsNotify } from '../../../core/adapters/notify.adapter';
 import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/ports.bootstrap';
+import { sdkNotify } from '../../../sdk/ports';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { filterTokens } from '../domain/token.domain';
 import {
@@ -31,9 +31,9 @@ export function useTokensCoordinator(spaceId: string | null) {
   const copyWithToast = async (text: string, label = 'Copied to clipboard') => {
     const ok = await copyTextWithFeedback(text);
     if (ok) {
-      experimentsNotify.success(label, { id: 'exp-clipboard' });
+      sdkNotify.success(label, { id: 'exp-clipboard' });
     } else {
-      experimentsNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
+      sdkNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
     }
   };
 
@@ -52,7 +52,7 @@ export function useTokensCoordinator(spaceId: string | null) {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    experimentsNotify.success(`Downloaded ${filename}`, { id: 'exp-sdk-download' });
+    sdkNotify.success(`Downloaded ${filename}`, { id: 'exp-sdk-download' });
   };
 
   return {

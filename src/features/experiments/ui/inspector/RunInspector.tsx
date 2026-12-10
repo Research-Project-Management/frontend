@@ -74,6 +74,7 @@ function RunInspectorContent({
 
   const [expanded, setExpanded] = useState<Record<InspectorSectionId, boolean>>({
     overview: true,
+    tags: true,
     notes: true,
     params: true,
     metrics: true,

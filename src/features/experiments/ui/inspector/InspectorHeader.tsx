@@ -1,15 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Lock, MoreVertical, RotateCcw, Star, X } from 'lucide-react';
+import { Copy, Lock, RotateCcw, Star, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import { useFreezeRunCoordinator } from '../../core/coordinator/evaluation.coordinator';
@@ -135,46 +128,40 @@ export function InspectorHeader({
         </Tooltip>
       )}
 
-      {canManageRun && (onClone || !isFrozen) && (
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
+      {canManageRun && onClone && (
+        <Tooltip>
+          <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="More run actions"
+              onClick={onClone}
+              aria-label="Clone run"
               className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
             >
-              <MoreVertical className="size-3.5 shrink-0" strokeWidth={1.5} />
+              <Copy className="size-3.5 shrink-0" strokeWidth={1.5} />
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            sideOffset={4}
-            onCloseAutoFocus={(e) => e.preventDefault()}
-            className="min-w-[11.5rem] p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5"
-          >
-            {onClone && (
-              <DropdownMenuItem
-                onClick={onClone}
-                className="h-8 gap-2.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
-              >
-                <Copy className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                <span>Clone run</span>
-              </DropdownMenuItem>
-            )}
-            {!isFrozen && spaceId && (
-              <>
-                {onClone && <DropdownMenuSeparator className="my-1" />}
-                <DropdownMenuItem
-                  onClick={() => setConfirmFreezeOpen(true)}
-                  className="h-8 gap-2.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
-                >
-                  <Lock className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                  <span>Freeze run...</span>
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            Clone run
+          </TooltipContent>
+        </Tooltip>
+      )}
+
+      {canManageRun && !isFrozen && spaceId && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={() => setConfirmFreezeOpen(true)}
+              aria-label="Freeze run"
+              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
+            >
+              <Lock className="size-3.5 shrink-0" strokeWidth={1.5} />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            Freeze run
+          </TooltipContent>
+        </Tooltip>
       )}
 
       {isTrash && canEdit && onRestore && (

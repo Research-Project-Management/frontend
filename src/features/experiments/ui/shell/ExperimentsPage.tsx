@@ -156,11 +156,6 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
                 isTrashView={catalog.isTrashView}
                 canEdit={space.canEdit}
                 hasActiveFilters={hasActiveRunFilters}
-                emptyAction={
-                  activeView === 'all-runs' ? (
-                    <TokenQuickstartPopover spaceId={space.spaceId} groups={groups} />
-                  ) : undefined
-                }
               />
             )}
 

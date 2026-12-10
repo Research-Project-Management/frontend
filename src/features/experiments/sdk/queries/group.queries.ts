@@ -93,6 +93,9 @@ export function useCreateGroupMutation(spaceId: string | null) {
         sdkNotify.success(`Group "${res.name}" created`, { id: 'exp-group-mutation' });
       }
     },
+    onError: (err) => {
+      sdkNotifyError('Failed to create group', err, 'exp-group-create-err');
+    },
   });
 }
 
@@ -114,6 +117,7 @@ export function useUpdateGroupMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
+      sdkNotify.success('Group updated', { id: 'exp-group-update' });
     },
     onError: (err, variables) => {
       if (!variables.silentError) {
@@ -181,6 +185,7 @@ export function useLinkExperimentWorkItemMutation(spaceId: string | null, entity
       if (spaceId && entityId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.workItemLinks(spaceId, entityId) });
       }
+      sdkNotify.success('Work item linked', { id: 'exp-wi-link' });
     },
     onError: (err) => {
       sdkNotifyError('Failed to link work item', err, 'exp-wi-link-err');
@@ -202,6 +207,7 @@ export function useUnlinkExperimentWorkItemMutation(
       if (spaceId && entityId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.workItemLinks(spaceId, entityId) });
       }
+      sdkNotify.success('Work item unlinked', { id: 'exp-wi-unlink' });
     },
     onError: (err) => {
       sdkNotifyError('Failed to unlink work item', err, 'exp-wi-unlink-err');

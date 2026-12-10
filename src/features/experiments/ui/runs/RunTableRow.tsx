@@ -68,7 +68,6 @@ export const RunTableRow = React.memo(function RunTableRow({
   const isActive = useIsActiveRun(run.id);
 
   const vm = useMemo(() => toRunRowPresentation(run), [run]);
-  const tags = Array.isArray(run.tags) ? run.tags : [];
 
   return (
     <RunContextMenu
@@ -229,25 +228,6 @@ export const RunTableRow = React.memo(function RunTableRow({
                 {`DDP R${run.nodeRank ?? 0}/${run.worldSize ?? '?'}`}
               </span>
             ) : null}
-
-            {tags.length > 0 && (
-              <div className="hidden xl:flex items-center gap-1 shrink-0">
-                {tags.slice(0, 2).map((tag) => (
-                  <span
-                    key={tag}
-                    title={tag}
-                    className="inline-flex items-center h-4 max-w-[96px] truncate px-1.5 rounded-sm border border-border bg-muted/40 text-10 text-muted-foreground"
-                  >
-                    {tag}
-                  </span>
-                ))}
-                {tags.length > 2 && (
-                  <span className="tabular-nums text-10 text-muted-foreground">
-                    +{tags.length - 2}
-                  </span>
-                )}
-              </div>
-            )}
           </div>
         </td>
 

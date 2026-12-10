@@ -27,8 +27,15 @@ import {
   deleteDocument,
   fetchDocumentContent,
   fetchDocuments,
+  fetchKnowledgeQuota,
+  promoteDocumentToKb,
+  removeDocumentFromKb,
 } from '../transport/docs';
-import type { ChatSession, DocumentItem } from '../types/session';
+import type {
+  ChatSession,
+  DocumentItem,
+  KnowledgeQuotaSummary,
+} from '../types/session';
 
 const DEFAULT_SCOPE = 'personal';
 
@@ -44,6 +51,8 @@ export const aiKeys = {
   session: (chatId: string) => [...aiKeys.all, 'session', chatId] as const,
   documents: (spaceId?: string | null) =>
     [...aiKeys.all, 'documents', keyScope(spaceId)] as const,
+  quota: (spaceId?: string | null) =>
+    [...aiKeys.documents(spaceId), 'quota'] as const,
   documentContent: (docId: string, spaceId?: string | null) =>
     [...aiKeys.documents(spaceId), 'content', docId] as const,
 };
@@ -185,6 +194,60 @@ export function useDeleteAiDocument(spaceId?: string | null) {
     },
     onError: (err) => {
       aiNotify.error('Could not delete document', err, 'ai-delete-doc');
+    },
+  });
+}
+
+export function useAiKnowledgeQuota(spaceId?: string | null, enabled = true) {
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+  return useQuery<KnowledgeQuotaSummary>({
+    queryKey: aiKeys.quota(normalized),
+    queryFn: () => fetchKnowledgeQuota(normalized ?? undefined),
+    enabled,
+    staleTime: 15_000,
+  });
+}
+
+export function usePromoteAiDocument(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+
+  return useMutation({
+    mutationFn: (docId: string) =>
+      promoteDocumentToKb(docId, normalized ?? undefined),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: aiKeys.documents(normalized),
+      });
+    },
+    onError: (err) => {
+      aiNotify.error(
+        'Could not add document to Knowledge Base',
+        err,
+        'ai-promote-kb',
+      );
+    },
+  });
+}
+
+export function useDemoteAiDocument(spaceId?: string | null) {
+  const queryClient = useQueryClient();
+  const normalized = normalizeSpaceId(spaceId) ?? null;
+
+  return useMutation({
+    mutationFn: (docId: string) =>
+      removeDocumentFromKb(docId, normalized ?? undefined),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: aiKeys.documents(normalized),
+      });
+    },
+    onError: (err) => {
+      aiNotify.error(
+        'Could not remove document from Knowledge Base',
+        err,
+        'ai-demote-kb',
+      );
     },
   });
 }

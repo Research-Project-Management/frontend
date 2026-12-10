@@ -1,10 +1,11 @@
 import {
   apiDelete,
   apiGet,
+  apiPost,
   getAuthToken,
   getEffectiveBaseUrl,
 } from '@/shared/lib/api';
-import type { DocumentItem } from '../types/session';
+import type { DocumentItem, KnowledgeQuotaSummary } from '../types/session';
 import { normalizeSpaceId } from './flux';
 
 export interface UploadDocumentProgress {
@@ -14,17 +15,38 @@ export interface UploadDocumentProgress {
   stage: 'uploading' | 'processing';
 }
 
+export interface UploadDocumentOptions {
+  chatId?: string | null;
+  promoteToKb?: boolean;
+}
+
+export interface UploadDocumentResponse {
+  id: string;
+  fileId?: string;
+  kbIndexed?: boolean;
+  kind?: 'document' | 'image';
+  name: string;
+  size: number;
+}
+
 export function uploadDocument(
   spaceId: string | null | undefined,
   file: File,
   onProgress?: (progress: UploadDocumentProgress) => void,
-): Promise<{ id: string; name: string; size: number }> {
+  options?: UploadDocumentOptions,
+): Promise<UploadDocumentResponse> {
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     formData.append('file', file);
     const cleanSpaceId = normalizeSpaceId(spaceId);
     if (cleanSpaceId) {
       formData.append('spaceId', cleanSpaceId);
+    }
+    if (options?.chatId) {
+      formData.append('chatId', options.chatId);
+    }
+    if (options?.promoteToKb !== undefined) {
+      formData.append('promoteToKb', String(options.promoteToKb));
     }
 
     const xhr = new XMLHttpRequest();
@@ -63,19 +85,36 @@ export function uploadDocument(
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const json = JSON.parse(xhr.responseText) as {
-            data?: { id: string; name: string; size: number };
+            data?: {
+              id: string;
+              file_id?: string;
+              kb_indexed?: boolean;
+              kind?: 'document' | 'image';
+              name: string;
+              size: number;
+            };
             id?: string;
+            file_id?: string;
+            kb_indexed?: boolean;
+            kind?: 'document' | 'image';
             name?: string;
             size?: number;
           };
           const payload = json?.data || json;
           resolve({
             id: payload.id || '',
+            fileId: payload.file_id,
+            kbIndexed: payload.kb_indexed,
+            kind: payload.kind,
             name: payload.name || file.name,
             size: payload.size ?? file.size,
           });
-        } catch {
-          reject(new Error('Invalid response from server'));
+        } catch (err) {
+          reject(
+            err instanceof Error
+              ? err
+              : new Error('Invalid response from server'),
+          );
         }
       } else {
         try {
@@ -83,8 +122,14 @@ export function uploadDocument(
           reject(
             new Error(errJson?.message || `Upload failed with status ${xhr.status}`),
           );
-        } catch {
-          reject(new Error(`Failed to upload document: ${xhr.status}`));
+        } catch (err) {
+          reject(
+            new Error(
+              err instanceof Error
+                ? `Failed to upload document: ${xhr.status} (${err.message})`
+                : `Failed to upload document: ${xhr.status}`,
+            ),
+          );
         }
       }
     };
@@ -94,6 +139,36 @@ export function uploadDocument(
 
     xhr.send(formData);
   });
+}
+
+export async function fetchKnowledgeQuota(
+  spaceId?: string | null,
+): Promise<KnowledgeQuotaSummary> {
+  const cleanId = normalizeSpaceId(spaceId);
+  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
+  return apiGet<KnowledgeQuotaSummary>(`/api/v1/ai/documents/quota${qs}`);
+}
+
+export async function promoteDocumentToKb(
+  docId: string,
+  spaceId?: string | null,
+): Promise<DocumentItem> {
+  const cleanId = normalizeSpaceId(spaceId);
+  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
+  return apiPost<DocumentItem>(
+    `/api/v1/ai/documents/${encodeURIComponent(docId)}/index${qs}`,
+  );
+}
+
+export async function removeDocumentFromKb(
+  docId: string,
+  spaceId?: string | null,
+): Promise<DocumentItem> {
+  const cleanId = normalizeSpaceId(spaceId);
+  const qs = cleanId ? `?spaceId=${encodeURIComponent(cleanId)}` : '';
+  return apiDelete<DocumentItem>(
+    `/api/v1/ai/documents/${encodeURIComponent(docId)}/index${qs}`,
+  );
 }
 
 export async function fetchDocuments(

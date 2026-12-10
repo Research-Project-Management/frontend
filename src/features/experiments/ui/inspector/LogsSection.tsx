@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
 import { formatClockTime } from '../../core/view-models/run.vm';
 import type { ListLogsParams, RunLogItem } from '../../types/run.types';
@@ -32,6 +31,7 @@ interface LogsSectionProps {
   logs: RunLogItem[];
   isLoading: boolean;
   isLive?: boolean;
+  showFilter?: boolean;
   logFilter?: ListLogsParams;
   onLogFilterChange?: (next: ListLogsParams) => void;
   isAddingLog?: boolean;
@@ -44,6 +44,7 @@ export function LogsSection({
   logs,
   isLoading,
   isLive = false,
+  showFilter = false,
   logFilter,
   onLogFilterChange,
   isAddingLog = false,
@@ -67,6 +68,8 @@ export function LogsSection({
 
   const activeLevel = logFilter?.level ?? 'all';
   const searchVal = logFilter?.search ?? '';
+  const hasActiveFilter = Boolean(logFilter?.level || logFilter?.search);
+  const shouldShowFilterBar = Boolean(onLogFilterChange && (showFilter || hasActiveFilter));
   const logCount = logs.length;
   const isVirtualized = logCount >= VIRTUAL_LOG_THRESHOLD;
 
@@ -120,8 +123,8 @@ export function LogsSection({
   return (
     <div className="space-y-2">
       {isAddingLog && onAppendLogEntry && (
-        <div className="rounded-md border border-border bg-muted/20 p-2 space-y-1.5">
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-1.5">
+        <div className="pb-1">
+          <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-1.5">
             <Select
               value={newLevel}
               onValueChange={(v) => setNewLevel(v as 'info' | 'warn' | 'error')}
@@ -150,114 +153,106 @@ export function LogsSection({
             </Select>
             <Input
               type="text"
+              autoFocus
+              disabled={isAppendingLog}
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   void submitManualLog();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onAddingLogChange?.(false);
                 }
               }}
-              placeholder="Enter console log note..."
+              placeholder="Add console log... (Enter)"
               aria-label="Manual console log message"
               className="h-7 text-12 font-mono bg-background border-border rounded-md"
             />
           </div>
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => onAddingLogChange?.(false)}
-              className="text-11 cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              disabled={!newMessage.trim() || isAppendingLog}
-              onClick={() => void submitManualLog()}
-              className="text-11 cursor-pointer"
-            >
-              {isAppendingLog ? 'Saving...' : 'Append log'}
-            </Button>
-          </div>
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <Tabs
-          value={activeLevel}
-          onValueChange={(val) =>
-            onLogFilterChange?.({
-              ...logFilter,
-              level: val === 'all' ? undefined : (val as ListLogsParams['level']),
-            })
-          }
-        >
-          <TabsList aria-label="Console log level filter" className="h-7 p-0.5 rounded-md">
-            {LEVEL_OPTIONS.map((opt) => (
-              <TabsTrigger
-                key={opt.value}
-                value={opt.value}
-                className="h-6 px-2.5 text-11 rounded-sm shadow-none cursor-pointer"
+      {shouldShowFilterBar && onLogFilterChange && (
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1 min-w-0 flex items-center">
+            <Search
+              className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
+              strokeWidth={1.5}
+            />
+            <Input
+              type="text"
+              autoFocus={showFilter && !hasActiveFilter}
+              value={searchVal}
+              onChange={(e) =>
+                onLogFilterChange({
+                  ...logFilter,
+                  search: e.target.value || undefined,
+                })
+              }
+              placeholder="Filter logs..."
+              aria-label="Filter console logs"
+              className="h-7 w-full pl-7 pr-6 font-sans text-12 bg-background border-border rounded-md"
+            />
+            {searchVal && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => onLogFilterChange({ ...logFilter, search: undefined })}
+                aria-label="Clear log filter"
+                className="absolute right-1 size-5 text-muted-foreground hover:text-foreground cursor-pointer"
               >
-                {opt.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        {logCount > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-pressed={isTall}
-            aria-label={isTall ? 'Compact console logs' : 'Expand console logs'}
-            title={isTall ? 'Compact height' : 'Expand height'}
-            onClick={() => setIsTall((v) => !v)}
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            {isTall ? (
-              <Minimize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
-            ) : (
-              <Maximize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
+                <X className="size-3.5" strokeWidth={1.5} />
+              </Button>
             )}
-          </Button>
-        )}
-      </div>
+          </div>
 
-      {onLogFilterChange && (
-        <div className="relative flex items-center">
-          <Search
-            className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
-            strokeWidth={1.5}
-          />
-          <Input
-            type="text"
-            value={searchVal}
-            onChange={(e) =>
+          <Select
+            value={activeLevel}
+            onValueChange={(val) =>
               onLogFilterChange({
                 ...logFilter,
-                search: e.target.value || undefined,
+                level: val === 'all' ? undefined : (val as ListLogsParams['level']),
               })
             }
-            placeholder="Filter logs..."
-            aria-label="Filter console logs"
-            className="h-7 w-full pl-7 pr-6 font-sans text-12 bg-background border-border rounded-md"
-          />
-          {searchVal && (
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="Console log level filter"
+              className="w-[72px] shrink-0 data-[size=sm]:h-7 h-7 text-11 bg-background border-border rounded-md cursor-pointer"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+              position="popper"
+              className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+            >
+              {LEVEL_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value} className="text-11 rounded-md py-1 px-2">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {logCount > 0 && (
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              onClick={() => onLogFilterChange({ ...logFilter, search: undefined })}
-              aria-label="Clear log filter"
-              className="absolute right-1 size-5 text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-pressed={isTall}
+              aria-label={isTall ? 'Compact console logs' : 'Expand console logs'}
+              title={isTall ? 'Compact height' : 'Expand height'}
+              onClick={() => setIsTall((v) => !v)}
+              className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <X className="size-3.5" strokeWidth={1.5} />
+              {isTall ? (
+                <Minimize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
+              ) : (
+                <Maximize2 className="size-3.5 shrink-0" strokeWidth={1.5} />
+              )}
             </Button>
           )}
         </div>
@@ -270,7 +265,9 @@ export function LogsSection({
           <Skeleton className="h-3.5 w-4/6 rounded-sm" />
         </div>
       ) : logCount === 0 ? (
-        <p className="text-12 text-muted-foreground">No matching console logs.</p>
+        <p className="text-12 text-muted-foreground">
+          {hasActiveFilter ? 'No matching console logs.' : 'No console logs recorded.'}
+        </p>
       ) : (
         <div
           ref={scrollBoxRef}

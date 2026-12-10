@@ -26,6 +26,7 @@ export type ExperimentsViewId =
 
 export type InspectorSectionId =
   | 'overview'
+  | 'tags'
   | 'metrics'
   | 'diagnostics'
   | 'params'

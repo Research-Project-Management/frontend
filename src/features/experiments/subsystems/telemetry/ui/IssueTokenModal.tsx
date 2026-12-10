@@ -105,7 +105,7 @@ export function IssueTokenModal({
         }}
         className="sm:max-w-[480px] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
       >
-        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
+        <DialogHeader className="px-5 pt-4 pb-2 bg-background shrink-0">
           <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
             {secret ? 'SDK Token Issued' : 'Issue SDK Token'}
           </DialogTitle>
@@ -137,7 +137,7 @@ export function IssueTokenModal({
               )}
             </div>
 
-            <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-end gap-2">
+            <DialogFooter className="px-5 pt-2 pb-4 bg-background shrink-0 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -215,7 +215,7 @@ export function IssueTokenModal({
               </div>
             </div>
 
-            <DialogFooter className="px-5 py-3 border-t border-border bg-background shrink-0 flex items-center justify-between gap-2">
+            <DialogFooter className="px-5 pt-2 pb-4 bg-background shrink-0 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"

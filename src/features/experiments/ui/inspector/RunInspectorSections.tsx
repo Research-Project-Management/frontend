@@ -1,13 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MoreHorizontal, Pencil, Plus } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+import { Search } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import {
   useRunInspectorCoordinator,
@@ -30,6 +24,7 @@ import { NotesSection } from './NotesSection';
 import { OverviewSection } from './OverviewSection';
 import { ParamsSection } from './ParamsSection';
 import { RunArtifactsSection } from './RunArtifactsSection';
+import { RunTagsField } from './RunTagsField';
 
 interface RunInspectorSectionsProps {
   spaceId: string | null;
@@ -62,20 +57,22 @@ export function RunInspectorSections({
   scrollRef,
   onClose,
 }: RunInspectorSectionsProps) {
-  const [loggingStepRunId, setLoggingStepRunId] = useState<string | null>(null);
-  const [editingMetricsRunId, setEditingMetricsRunId] = useState<string | null>(null);
-  const [editingParamsRunId, setEditingParamsRunId] = useState<string | null>(null);
+  const [addingMetricRunId, setAddingMetricRunId] = useState<string | null>(null);
+  const [addingParamRunId, setAddingParamRunId] = useState<string | null>(null);
   const [addingArtifactRunId, setAddingArtifactRunId] = useState<string | null>(null);
   const [addingDiagRunId, setAddingDiagRunId] = useState<string | null>(null);
   const [addingLogRunId, setAddingLogRunId] = useState<string | null>(null);
+  const [addingTagRunId, setAddingTagRunId] = useState<string | null>(null);
+  const [showLogFilterRunId, setShowLogFilterRunId] = useState<string | null>(null);
   const [logFilter, setLogFilter] = useState<ListLogsParams>({});
+
+  const hasActiveLogFilter = Boolean(logFilter.level || logFilter.search);
+  const isLogFilterOpen = showLogFilterRunId === run.id || hasActiveLogFilter;
 
   const { updateRun, restoreRuns, cloneRun } = useRunMutationsCoordinator(spaceId);
   const {
     metricPoints,
     isLoadingMetrics,
-    appendMetricPoint,
-    isAppendingMetric,
     logs,
     isLoadingLogs,
     appendLogEntry,
@@ -134,6 +131,31 @@ export function RunInspectorSections({
         </InspectorSection>
 
         <InspectorSection
+          id="tags"
+          title="Tags"
+          isExpanded={expanded.tags}
+          onToggle={() => onToggleSection('tags')}
+          onAdd={
+            editableRun
+              ? () => {
+                  onExpandSection('tags');
+                  setAddingTagRunId((prev) => (expanded.tags && prev === run.id ? null : run.id));
+                }
+              : undefined
+          }
+          addLabel="Add tag"
+        >
+          <RunTagsField
+            key={`${run.id}:tags`}
+            tags={run.tags ?? []}
+            editable={editableRun}
+            isAdding={addingTagRunId === run.id}
+            onAddingChange={(open) => setAddingTagRunId(open ? run.id : null)}
+            onChangeTags={(tags) => updateRun({ runId: run.id, body: { tags } })}
+          />
+        </InspectorSection>
+
+        <InspectorSection
           id="notes"
           title="Notes"
           isExpanded={expanded.notes}
@@ -152,37 +174,23 @@ export function RunInspectorSections({
           title="Hyperparameters"
           isExpanded={expanded.params}
           onToggle={() => onToggleSection('params')}
-          actionSlot={
-            editableRun ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onExpandSection('params');
-                      setEditingParamsRunId((prev) => (prev === run.id ? null : run.id));
-                    }}
-                    aria-label="Edit hyperparameters"
-                    className="relative size-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-                  >
-                    <Pencil className="size-3 shrink-0" strokeWidth={1.5} />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  Edit hyperparameters...
-                </TooltipContent>
-              </Tooltip>
-            ) : undefined
+          onAdd={
+            editableRun
+              ? () => {
+                  onExpandSection('params');
+                  setAddingParamRunId((prev) => (expanded.params && prev === run.id ? null : run.id));
+                }
+              : undefined
           }
+          addLabel="Add parameter"
         >
           <ParamsSection
             key={`${run.id}:params`}
             hyperparameters={run.hyperparameters}
             editedParamKeys={provenance.editedParamKeys}
             editable={editableRun}
-            isEditing={editingParamsRunId === run.id}
-            onEditingChange={(open) => setEditingParamsRunId(open ? run.id : null)}
+            isAdding={addingParamRunId === run.id}
+            onAddingChange={(open) => setAddingParamRunId(open ? run.id : null)}
             onSaveHyperparameters={(hyperparameters) =>
               updateRun({
                 runId: run.id,
@@ -205,49 +213,15 @@ export function RunInspectorSections({
           title="Metrics"
           isExpanded={expanded.metrics}
           onToggle={() => onToggleSection('metrics')}
-          actionSlot={
-            editableRun ? (
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="Metrics actions"
-                    onClick={(e) => e.stopPropagation()}
-                    className="relative size-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden"
-                  >
-                    <MoreHorizontal className="size-3.5 shrink-0" strokeWidth={1.5} />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={4}
-                  onCloseAutoFocus={(e) => e.preventDefault()}
-                  className="min-w-[11rem] p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5"
-                >
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onExpandSection('metrics');
-                      setEditingMetricsRunId(run.id);
-                    }}
-                    className="h-8 gap-2 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
-                  >
-                    <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    <span>Edit summary...</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onExpandSection('metrics');
-                      setLoggingStepRunId((prev) => (prev === run.id ? null : run.id));
-                    }}
-                    className="h-8 gap-2 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
-                  >
-                    <Plus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                    <span>Log step metric...</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : undefined
+          onAdd={
+            editableRun
+              ? () => {
+                  onExpandSection('metrics');
+                  setAddingMetricRunId((prev) => (expanded.metrics && prev === run.id ? null : run.id));
+                }
+              : undefined
           }
+          addLabel="Add metric"
         >
           <MetricsSection
             key={`${run.id}:metrics`}
@@ -256,10 +230,8 @@ export function RunInspectorSections({
             metricPoints={metricPoints}
             isLoadingSeries={isLoadingMetrics}
             editable={editableRun}
-            isEditingSummary={editingMetricsRunId === run.id}
-            onEditingSummaryChange={(open) => setEditingMetricsRunId(open ? run.id : null)}
-            isLoggingStep={loggingStepRunId === run.id}
-            onLoggingStepChange={(open) => setLoggingStepRunId(open ? run.id : null)}
+            isAdding={addingMetricRunId === run.id}
+            onAddingChange={(open) => setAddingMetricRunId(open ? run.id : null)}
             onSaveSummaryMetrics={(summaryMetrics) =>
               updateRun({
                 runId: run.id,
@@ -274,14 +246,12 @@ export function RunInspectorSections({
                 },
               })
             }
-            onAppendMetricPoint={(pt) => appendMetricPoint([pt])}
-            isAppendingPoint={isAppendingMetric}
           />
         </InspectorSection>
 
         <InspectorSection
           id="diagnostics"
-          title="Diagnostics & Media"
+          title="Diagnostics"
           isExpanded={expanded.diagnostics}
           onToggle={() => onToggleSection('diagnostics')}
           onAdd={
@@ -332,6 +302,39 @@ export function RunInspectorSections({
           title="Console Logs"
           isExpanded={expanded.logs}
           onToggle={() => onToggleSection('logs')}
+          actionSlot={
+            logs.length > 0 || hasActiveLogFilter ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onExpandSection('logs');
+                      if (isLogFilterOpen) {
+                        setShowLogFilterRunId(null);
+                        if (hasActiveLogFilter) setLogFilter({});
+                      } else {
+                        setShowLogFilterRunId(run.id);
+                      }
+                    }}
+                    aria-label={isLogFilterOpen ? 'Hide log filters' : 'Filter console logs'}
+                    aria-pressed={isLogFilterOpen}
+                    className={`relative size-5 rounded flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-2 md:before:hidden ${
+                      isLogFilterOpen
+                        ? 'bg-muted text-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <Search className="size-3.5 shrink-0" strokeWidth={1.5} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={6}>
+                  {isLogFilterOpen ? 'Hide log filters' : 'Filter console logs'}
+                </TooltipContent>
+              </Tooltip>
+            ) : undefined
+          }
           onAdd={
             editableRun
               ? () => {
@@ -346,6 +349,7 @@ export function RunInspectorSections({
             logs={logs}
             isLoading={isLoadingLogs}
             isLive={run.status === 'running'}
+            showFilter={isLogFilterOpen}
             logFilter={logFilter}
             onLogFilterChange={setLogFilter}
             isAddingLog={addingLogRunId === run.id}

@@ -1,7 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from '@/shared/components/ui/sheet';
 import {
   MEDIA_QUERY_TABLET,
   subscribeMediaQuery,
@@ -34,12 +38,7 @@ export function ExperimentsSidebar({
   const openModal = useExperimentsUIStore((s) => s.openModal);
 
   const [groupSearch, setGroupSearch] = useState('');
-  const [isMounted, setIsMounted] = useState(false);
   const isTablet = useIsTablet();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -62,8 +61,6 @@ export function ExperimentsSidebar({
     minWidth: 200,
     maxWidth: 400,
   });
-
-  if (!isSidebarOpen) return null;
 
   const handleMobileItemClick = () => {
     if (
@@ -103,57 +100,45 @@ export function ExperimentsSidebar({
         </nav>
       </div>
 
-      <SidebarResizer
-        width={sidebarWidth}
-        setWidth={setSidebarWidth}
-        isDragging={isDragging}
-        onMouseDown={handleMouseDown}
-      />
+      {!isTablet && (
+        <SidebarResizer
+          width={sidebarWidth}
+          setWidth={setSidebarWidth}
+          isDragging={isDragging}
+          onMouseDown={handleMouseDown}
+        />
+      )}
     </>
   );
 
-  const mobileDrawer =
-    isTablet && isMounted && typeof document !== 'undefined'
-      ? createPortal(
-          <div className="lg:hidden">
-            <button
-              type="button"
-              aria-label="Close experiments sidebar"
-              className="fixed inset-0 z-40 bg-black/50 cursor-pointer animate-in fade-in duration-200"
-              onClick={() => setSidebarOpen(false)}
-            />
-            <aside
-              aria-label="Experiments navigation"
-              style={{
-                width: `min(${sidebarWidth}px, calc(100vw - 3rem))`,
-                minWidth: '200px',
-                maxWidth: '380px',
-              }}
-              className="fixed inset-y-0 left-0 z-50 h-full border-r border-border bg-background flex flex-col select-none shrink-0 shadow-raised-200 animate-in slide-in-from-left duration-200"
-            >
-              {sidebarContent}
-            </aside>
-          </div>,
-          document.body,
-        )
-      : null;
+  if (isTablet) {
+    return (
+      <Sheet open={isSidebarOpen} onOpenChange={setSidebarOpen}>
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          className="p-0 w-[min(280px,calc(100vw-3rem))] max-w-[380px] flex flex-col select-none bg-background border-r border-border"
+        >
+          <SheetTitle className="sr-only">Experiments navigation</SheetTitle>
+          {sidebarContent}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  if (!isSidebarOpen) return null;
 
   return (
-    <>
-      {mobileDrawer}
-      {!isTablet && (
-        <aside
-          aria-label="Experiments navigation"
-          style={{
-            width: `${sidebarWidth}px`,
-            minWidth: '200px',
-            maxWidth: '380px',
-          }}
-          className="hidden lg:flex relative z-20 h-full border-r border-border bg-transparent flex-col select-none shrink-0"
-        >
-          {sidebarContent}
-        </aside>
-      )}
-    </>
+    <aside
+      aria-label="Experiments navigation"
+      style={{
+        width: `${sidebarWidth}px`,
+        minWidth: '200px',
+        maxWidth: '380px',
+      }}
+      className="hidden lg:flex relative z-20 h-full border-r border-border bg-transparent flex-col select-none shrink-0"
+    >
+      {sidebarContent}
+    </aside>
   );
 }

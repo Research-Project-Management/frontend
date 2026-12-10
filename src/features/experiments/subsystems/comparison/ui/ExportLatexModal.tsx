@@ -3,9 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
+import { Check, Copy, Download, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -13,52 +12,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { Input } from '@/shared/components/ui/input';
-import { Label } from '@/shared/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useLatexExportCoordinator } from '../core/compare.coordinator';
 import { collectMetricKeys } from '../core/compare.vm';
-import type { LatexFormatStyle } from '../types/compare.types';
+import {
+  BASE_LATEX_DEFAULTS,
+  EXPORT_MODES,
+  exportLatexSchema,
+  ExportLatexOptionsPanel,
+  type ExportLatexFormValues,
+  type LatexExportMode,
+} from './ExportLatexOptionsPanel';
 import { LatexPageSyncBox } from './LatexPageSyncBox';
-
-type LatexExportMode = LatexFormatStyle | 'macros';
-
-const STYLES: ReadonlyArray<{ id: LatexExportMode; label: string }> = [
-  { id: 'booktabs', label: 'Booktabs' },
-  { id: 'ieee', label: 'IEEEtran' },
-  { id: 'plain', label: 'Plain' },
-  { id: 'macros', label: 'Prose Macros' },
-];
-
-const exportLatexSchema = z.object({
-  mode: z.enum(['booktabs', 'ieee', 'plain', 'macros']),
-  chosenKeys: z.array(z.string()),
-  caption: z.string(),
-  tableLabel: z.string(),
-  highlightBest: z.boolean(),
-  groupBySeed: z.boolean(),
-  includeSignificance: z.boolean(),
-  useSiunitx: z.boolean(),
-  selectedPageId: z.string(),
-  targetFilePath: z.string(),
-});
-
-type ExportLatexFormValues = z.infer<typeof exportLatexSchema>;
-
-const BASE_LATEX_DEFAULTS: ExportLatexFormValues = {
-  mode: 'booktabs',
-  chosenKeys: [],
-  caption: '',
-  tableLabel: '',
-  highlightBest: true,
-  groupBySeed: false,
-  includeSignificance: true,
-  useSiunitx: false,
-  selectedPageId: '',
-  targetFilePath: 'tables/results.tex',
-};
 
 interface ExportLatexModalProps {
   open: boolean;
@@ -104,6 +78,7 @@ export function ExportLatexModal({
 
   const [latex, setLatex] = useState('');
   const [copied, setCopied] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const [syncedPageLink, setSyncedPageLink] = useState<{ href: string; filePath: string } | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
 
@@ -111,6 +86,7 @@ export function ExportLatexModal({
     setPrevOpen(open);
     if (!open) {
       setCopied(false);
+      setShowOptions(false);
       setSyncedPageLink(null);
     }
   }
@@ -222,36 +198,27 @@ export function ExportLatexModal({
     });
   };
 
-  const toggleItems: ReadonlyArray<{
-    field: 'groupBySeed' | 'includeSignificance' | 'useSiunitx' | 'highlightBest';
-    label: string;
-    checked: boolean;
-    visible: boolean;
-  }> = [
-    { field: 'groupBySeed', label: 'Aggregate seeds', checked: groupBySeed, visible: !isMacros },
-    { field: 'includeSignificance', label: 'p-value markers', checked: includeSignificance, visible: !isMacros && groupBySeed },
-    { field: 'useSiunitx', label: 'siunitx', checked: useSiunitx, visible: !isMacros },
-    { field: 'highlightBest', label: 'Highlight best', checked: highlightBest, visible: !isMacros },
-  ];
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="w-[calc(100vw-1.5rem)] sm:w-[820px] sm:max-w-[820px] max-h-[85dvh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-md font-sans"
+        className="w-[calc(100vw-1.5rem)] sm:w-[600px] sm:max-w-[600px] max-h-[86dvh] flex flex-col p-0 gap-0 overflow-hidden border border-border bg-background shadow-raised-200 rounded-md font-sans"
       >
-        <DialogHeader className="px-5 pt-4 pb-3 border-b border-border bg-background shrink-0">
-          <div className="flex items-center justify-between flex-wrap gap-2 pr-6">
-            <div className="min-w-0">
-              <DialogTitle className="text-14 font-semibold text-foreground tracking-tight">
-                Export LaTeX
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                Configure LaTeX table style, inline prose macros, and page synchronization.
-              </DialogDescription>
-            </div>
+        <DialogHeader className="px-5 pt-4 pb-2 bg-background shrink-0">
+          <DialogTitle className="flex items-center gap-2 text-14 font-semibold text-foreground tracking-tight">
+            <span>Export LaTeX</span>
+            <span className="text-12 font-normal text-muted-foreground">
+              {targetRunIds.length} {targetRunIds.length === 1 ? 'run' : 'runs'}
+            </span>
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Configure LaTeX table style, inline prose macros, and page synchronization.
+          </DialogDescription>
+        </DialogHeader>
 
-            <Tabs
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-2 pb-5 space-y-3 bg-background">
+          <div className="flex items-center justify-between gap-2">
+            <Select
               value={mode}
               onValueChange={(val) => {
                 const next = val as LatexExportMode;
@@ -264,164 +231,139 @@ export function ExportLatexModal({
                 }
               }}
             >
-              <TabsList aria-label="LaTeX export mode" className="h-7 p-0.5 rounded-md">
-                {STYLES.map((s) => (
-                  <TabsTrigger
-                    key={s.id}
-                    value={s.id}
-                    className="h-6 px-2.5 text-12 rounded-sm shadow-none cursor-pointer"
+              <SelectTrigger
+                aria-label="Export format"
+                size="sm"
+                className="w-[160px] h-7 data-[size=sm]:h-7 text-12 bg-background border-border rounded-md cursor-pointer"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                position="popper"
+                className="bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
+              >
+                {EXPORT_MODES.map((m) => (
+                  <SelectItem
+                    key={m.id}
+                    value={m.id}
+                    className="text-12 rounded-md py-1.5 px-2"
                   >
-                    {s.label}
-                  </TabsTrigger>
+                    {m.label}
+                  </SelectItem>
                 ))}
-              </TabsList>
-            </Tabs>
-          </div>
-        </DialogHeader>
+              </SelectContent>
+            </Select>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-background">
-          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4 items-start">
-            <div className="space-y-3.5 min-w-0">
-              <div className="space-y-1.5">
-                <Label className="text-12 font-medium text-foreground">Metrics</Label>
-                {allMetricKeys.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {allMetricKeys.map((key) => {
-                      const active = chosenKeys.includes(key);
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => toggleMetricKey(key)}
-                          className={cn(
-                            'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',
-                            active
-                              ? 'border-foreground/30 bg-muted text-foreground font-medium'
-                              : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {key}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-12 text-muted-foreground">No scalar metrics recorded</p>
-                )}
-              </div>
+            <div className="flex items-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => setShowOptions((v) => !v)}
+                    aria-label="Options"
+                    aria-expanded={showOptions}
+                    className={cn(
+                      'size-6 cursor-pointer',
+                      showOptions
+                        ? 'bg-muted text-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <SlidersHorizontal className="size-3.5" strokeWidth={1.5} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={6}>
+                  Options
+                </TooltipContent>
+              </Tooltip>
 
-              {isMacros ? (
-                <p className="text-12 text-muted-foreground leading-relaxed">
-                  Generates deterministic <code className="font-mono text-11">\providecommand</code> macros for inline prose so numbers stay synchronized with empirical runs.
-                </p>
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {toggleItems
-                      .filter((item) => item.visible)
-                      .map((item) => (
-                        <label
-                          key={item.field}
-                          className="inline-flex items-center gap-1.5 text-12 text-foreground cursor-pointer select-none"
-                        >
-                          <Checkbox
-                            checked={item.checked}
-                            onCheckedChange={(v) => setValue(item.field, Boolean(v))}
-                            className="size-3.5 border-border data-[state=checked]:border-primary"
-                          />
-                          <span>{item.label}</span>
-                        </label>
-                      ))}
-                  </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={!latex || isGenerating}
+                    onClick={() => void handleCopy()}
+                    aria-label={copied ? 'Copied' : 'Copy LaTeX'}
+                    className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    {copied ? (
+                      <Check className="size-3.5 text-primary" strokeWidth={1.75} />
+                    ) : (
+                      <Copy className="size-3.5" strokeWidth={1.5} />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={6}>
+                  {copied ? 'Copied' : 'Copy LaTeX'}
+                </TooltipContent>
+              </Tooltip>
 
-                  <div className="space-y-2.5">
-                    <div className="space-y-1">
-                      <Label htmlFor="latex-caption" className="text-12 font-medium text-foreground">
-                        Caption
-                      </Label>
-                      <Input
-                        id="latex-caption"
-                        placeholder="Enter table caption"
-                        className="h-8 text-12 bg-background border-border rounded-md placeholder:text-muted-foreground"
-                        {...register('caption')}
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="latex-label" className="text-12 font-medium text-foreground">
-                        Label
-                      </Label>
-                      <Input
-                        id="latex-label"
-                        placeholder="tab:results"
-                        className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-                        {...register('tableLabel')}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <LatexPageSyncBox
-                pages={experimentPages}
-                selectedPageId={effectivePageId}
-                onSelectPageId={(id) => setValue('selectedPageId', id)}
-                targetFilePath={targetFilePath}
-                onTargetFilePathChange={(p) => setValue('targetFilePath', p)}
-                placeholderPath={defaultPath}
-                hasSource={Boolean(latex)}
-                isSyncing={isSyncingToPage}
-                syncedPageLink={syncedPageLink}
-                onSync={() => void handleSyncToPage()}
-                onNavigateAway={() => onOpenChange(false)}
-              />
-            </div>
-
-            <div className="space-y-1.5 min-w-0">
-              <Label className="text-12 font-medium text-foreground">Generated Source</Label>
-              <pre className="min-h-[240px] max-h-[52dvh] p-3.5 bg-muted border border-border rounded-md font-mono text-11 overflow-auto text-foreground leading-relaxed select-all">
-                {targetRunIds.length === 0
-                  ? '% Select runs to export LaTeX source.'
-                  : latex || (isGenerating ? '% Generating LaTeX source...' : '% Ready.')}
-              </pre>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={!latex || isGenerating}
+                    onClick={() =>
+                      downloadTex(
+                        latex,
+                        isMacros
+                          ? 'experiments_macros.tex'
+                          : `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`,
+                      )
+                    }
+                    aria-label="Download .tex"
+                    className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Download className="size-3.5" strokeWidth={1.5} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={6}>
+                  Download .tex
+                </TooltipContent>
+              </Tooltip>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center justify-between flex-wrap gap-2 px-5 py-3 border-t border-border bg-background shrink-0">
-          <span className="text-11 text-muted-foreground font-mono">
-            {isMacros ? `\\input{${defaultPath}}` : `\\ref{${activeLabelRef}}`}
-          </span>
+          {showOptions && (
+            <ExportLatexOptionsPanel
+              allMetricKeys={allMetricKeys}
+              chosenKeys={chosenKeys}
+              onToggleMetricKey={toggleMetricKey}
+              isMacros={isMacros}
+              groupBySeed={groupBySeed}
+              includeSignificance={includeSignificance}
+              useSiunitx={useSiunitx}
+              highlightBest={highlightBest}
+              onToggleOption={(field, value) => setValue(field, value)}
+              register={register}
+            />
+          )}
 
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!latex || isGenerating}
-              onClick={() => void handleCopy()}
-              className="h-8 px-3 text-12 font-medium border-border bg-background text-foreground hover:bg-muted cursor-pointer rounded-md shadow-none"
-            >
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
+          <pre className="min-h-[210px] max-h-[40dvh] p-3.5 bg-muted/50 border border-border rounded-md font-mono text-11 overflow-auto text-foreground leading-relaxed select-all">
+            {targetRunIds.length === 0
+              ? '% Select runs to export LaTeX source.'
+              : latex || (isGenerating ? '% Generating LaTeX source...' : '% Ready.')}
+          </pre>
 
-            <Button
-              type="button"
-              size="sm"
-              disabled={!latex || isGenerating}
-              onClick={() =>
-                downloadTex(
-                  latex,
-                  isMacros
-                    ? 'experiments_macros.tex'
-                    : `${activeLabelRef.replace(/[^a-z0-9_-]/gi, '-')}.tex`,
-                )
-              }
-              className="h-8 px-3 text-12 font-medium cursor-pointer rounded-md shadow-none"
-            >
-              Download .tex
-            </Button>
-          </div>
+          <LatexPageSyncBox
+            pages={experimentPages}
+            selectedPageId={effectivePageId}
+            onSelectPageId={(id) => setValue('selectedPageId', id)}
+            targetFilePath={targetFilePath}
+            onTargetFilePathChange={(p) => setValue('targetFilePath', p)}
+            placeholderPath={defaultPath}
+            hasSource={Boolean(latex && !isGenerating)}
+            isSyncing={isSyncingToPage}
+            syncedPageLink={syncedPageLink}
+            onSync={() => void handleSyncToPage()}
+            onNavigateAway={() => onOpenChange(false)}
+          />
         </div>
       </DialogContent>
     </Dialog>

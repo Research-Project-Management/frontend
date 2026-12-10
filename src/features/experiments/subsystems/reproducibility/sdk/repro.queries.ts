@@ -32,6 +32,9 @@ export function useCreateProtocolMutation(spaceId: string | null) {
         id: 'exp-protocol-mutation',
       });
     },
+    onError: (err) => {
+      sdkNotifyError('Failed to create protocol', err, 'exp-protocol-create-err');
+    },
   });
 }
 
@@ -75,6 +78,9 @@ export function useCreateCapsuleMutation(spaceId: string | null) {
       sdkNotify.success(`Capsule "${res.name}" packaged`, {
         id: 'exp-capsule-mutation',
       });
+    },
+    onError: (err) => {
+      sdkNotifyError('Failed to package capsule', err, 'exp-capsule-create-err');
     },
   });
 }

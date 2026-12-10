@@ -16,14 +16,29 @@ export interface AdaptiveQuotaPolicy {
 }
 
 /**
- * Computes the Reader's disk quota dynamically from `navigator.storage.estimate()`
- * rather than relying on a single static magic number.
+ * Computes proportional bounded disk quota + cached document count from W3C origin estimate bounds.
  */
-export function calculateAdaptiveReaderQuota(
-  originQuotaBytes?: number,
-  originUsageBytes?: number,
-): AdaptiveQuotaPolicy {
-  let maxDiskBytes = MAX_READER_DISK_CEILING_BYTES;
+export function computeAdaptiveDiskBudget(options: {
+  originQuotaBytes?: number;
+  originUsageBytes?: number;
+  originShare: number;
+  minDiskBytes: number;
+  maxDiskBytes: number;
+  meanDocBytes: number;
+  minDocs: number;
+  maxDocs: number;
+}): { maxDiskBytes: number; maxCachedDocs: number } {
+  const {
+    originQuotaBytes,
+    originUsageBytes,
+    originShare,
+    minDiskBytes,
+    maxDiskBytes,
+    meanDocBytes,
+    minDocs,
+    maxDocs,
+  } = options;
+  let resolvedDiskBytes = maxDiskBytes;
 
   if (
     typeof originQuotaBytes === 'number' &&
@@ -37,17 +52,35 @@ export function calculateAdaptiveReaderQuota(
         ? originUsageBytes
         : 0;
     const proportionalShare = Math.floor(
-      Math.max(0, originQuotaBytes - usedBytes) * READER_ORIGIN_QUOTA_SHARE,
+      Math.max(0, originQuotaBytes - usedBytes) * originShare,
     );
-    maxDiskBytes = Math.max(
-      MIN_READER_DISK_FLOOR_BYTES,
-      Math.min(MAX_READER_DISK_CEILING_BYTES, proportionalShare),
-    );
+    resolvedDiskBytes = Math.max(minDiskBytes, Math.min(maxDiskBytes, proportionalShare));
   }
   const maxCachedDocs = Math.max(
-    20,
-    Math.min(100, Math.floor(maxDiskBytes / ARXIV_MEAN_PAPER_BYTES)),
+    minDocs,
+    Math.min(maxDocs, Math.floor(resolvedDiskBytes / meanDocBytes)),
   );
+  return { maxDiskBytes: resolvedDiskBytes, maxCachedDocs };
+}
+
+/**
+ * Computes the Reader's disk quota dynamically from `navigator.storage.estimate()`
+ * rather than relying on a single static magic number.
+ */
+export function calculateAdaptiveReaderQuota(
+  originQuotaBytes?: number,
+  originUsageBytes?: number,
+): AdaptiveQuotaPolicy {
+  const { maxDiskBytes, maxCachedDocs } = computeAdaptiveDiskBudget({
+    originQuotaBytes,
+    originUsageBytes,
+    originShare: READER_ORIGIN_QUOTA_SHARE,
+    minDiskBytes: MIN_READER_DISK_FLOOR_BYTES,
+    maxDiskBytes: MAX_READER_DISK_CEILING_BYTES,
+    meanDocBytes: ARXIV_MEAN_PAPER_BYTES,
+    minDocs: 20,
+    maxDocs: 100,
+  });
   return { maxDiskBytes, maxCachedDocs, originQuotaBytes };
 }
 

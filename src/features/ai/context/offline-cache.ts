@@ -6,7 +6,10 @@ import {
   type MemoryReclaimContext,
 } from '@/shared/lib/memory-governor';
 import { isQuotaExceededError } from '@/shared/utils/storage-error.util';
-import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage-quota';
+import {
+  computeAdaptiveDiskBudget,
+  extractStableUserNamespace,
+} from '@/features/library/subsystems/reader/core/reader-storage-quota';
 
 export const AI_OFFLINE_DB_NAME = 'flux:ai:doc_context:v1';
 export const AI_OFFLINE_STORE = 'doc_contexts';
@@ -66,34 +69,16 @@ export function calculateAdaptiveAiOfflineQuota(
   originUsageBytes?: number,
   overrideDeviceMemoryGb?: number,
 ): AiOfflineQuotaPolicy {
-  let maxDiskBytes = AI_OFFLINE_MAX_DISK_BYTES;
-
-  if (
-    typeof originQuotaBytes === 'number' &&
-    Number.isFinite(originQuotaBytes) &&
-    originQuotaBytes > 0
-  ) {
-    const usedBytes =
-      typeof originUsageBytes === 'number' &&
-      Number.isFinite(originUsageBytes) &&
-      originUsageBytes > 0
-        ? originUsageBytes
-        : 0;
-    const proportionalShare = Math.floor(
-      Math.max(0, originQuotaBytes - usedBytes) * AI_OFFLINE_ORIGIN_SHARE,
-    );
-    maxDiskBytes = clamp(
-      proportionalShare,
-      AI_OFFLINE_MIN_DISK_BYTES,
-      AI_OFFLINE_MAX_DISK_BYTES,
-    );
-  }
-
-  const maxCachedDocs = clamp(
-    Math.floor(maxDiskBytes / MEAN_TEXT_DOC_BYTES),
-    64,
-    800,
-  );
+  const { maxDiskBytes, maxCachedDocs } = computeAdaptiveDiskBudget({
+    originQuotaBytes,
+    originUsageBytes,
+    originShare: AI_OFFLINE_ORIGIN_SHARE,
+    minDiskBytes: AI_OFFLINE_MIN_DISK_BYTES,
+    maxDiskBytes: AI_OFFLINE_MAX_DISK_BYTES,
+    meanDocBytes: MEAN_TEXT_DOC_BYTES,
+    minDocs: 64,
+    maxDocs: 800,
+  });
   const ramGb = memoryGovernor.getBudget(overrideDeviceMemoryGb).deviceMemoryGb;
   const l1MaxBytes = clamp(
     Math.floor(ramGb * 3 * 1024 * 1024),

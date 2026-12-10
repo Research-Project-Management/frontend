@@ -306,7 +306,7 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
     );
     const logInput = screen.getByLabelText('Manual console log message');
     fireEvent.change(logInput, { target: { value: 'Epoch 10 checkpoint verified' } });
-    fireEvent.click(screen.getByText('Append log'));
+    fireEvent.keyDown(logInput, { key: 'Enter' });
     expect(onAppendLogEntry).toHaveBeenCalledWith({
       level: 'info',
       message: 'Epoch 10 checkpoint verified',

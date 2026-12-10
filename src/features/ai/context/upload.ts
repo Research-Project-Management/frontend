@@ -6,6 +6,23 @@ import { uploadDocument } from '../transport/docs';
 import type { SourceEntry, UploadingFile } from './source.port';
 
 const MAX_IMAGE_EDGE = 1600;
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MiB single-file limit
+const MAX_UPLOAD_BATCH_FILES = 20;
+
+function dataUrlToFile(dataUrl: string, originalName: string): File | null {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const header = dataUrl.slice(0, commaIdx);
+  const b64 = dataUrl.slice(commaIdx + 1);
+  const mimeMatch = /^data:([^;]+);base64$/i.exec(header);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new File([bytes], originalName || 'image.jpg', { type: mime });
+}
 
 function isImageFile(file: File): boolean {
   if (file.type.startsWith('image/')) return true;
@@ -71,7 +88,8 @@ export function useFileUpload(spaceId?: string | null) {
       const targetSpaceId =
         overrideSpaceId !== undefined ? overrideSpaceId : spaceId;
 
-      const placeholders: UploadingFile[] = files.map((file, idx) => ({
+      const boundedFiles = files.slice(0, MAX_UPLOAD_BATCH_FILES);
+      const placeholders: UploadingFile[] = boundedFiles.map((file, idx) => ({
         id: `upload-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
         name: file.name,
         size: file.size,
@@ -82,20 +100,32 @@ export function useFileUpload(spaceId?: string | null) {
       setUploadingFiles((prev) => [...prev, ...placeholders]);
 
       const uploaded: SourceEntry[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+      for (let i = 0; i < boundedFiles.length; i++) {
+        const file = boundedFiles[i];
         const tempId = placeholders[i].id;
         try {
+          if (file.size > MAX_UPLOAD_BYTES) {
+            throw new Error(
+              `File "${file.name}" exceeds the 20 MiB single-file limit`,
+            );
+          }
           if (isImageFile(file)) {
             const imageDataUrl = await prepareImageDataUrl(file);
+            const preparedFile =
+              dataUrlToFile(imageDataUrl, file.name) ?? file;
+            const res = await uploadDocument(targetSpaceId, preparedFile);
             if (imageDataUrl && !cancelledIdsRef.current.has(tempId)) {
               uploaded.push({
-                id: `img-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-                name: file.name || 'Image',
-                size: file.size,
+                id:
+                  res.id ||
+                  `img-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+                fileId: res.fileId,
+                name: res.name || file.name || 'Image',
+                size: res.size ?? file.size,
                 enabled: true,
                 sourceType: 'image',
                 imageDataUrl,
+                ephemeral: true,
               });
             }
             continue;
@@ -116,10 +146,13 @@ export function useFileUpload(spaceId?: string | null) {
           if (res.id && !cancelledIdsRef.current.has(tempId)) {
             uploaded.push({
               id: res.id,
+              fileId: res.fileId,
               name: res.name || file.name || 'Document',
               size: res.size ?? file.size,
               enabled: true,
               sourceType: 'upload',
+              indexed: res.kbIndexed === true,
+              ephemeral: res.kbIndexed !== true,
             });
           }
         } catch (err) {

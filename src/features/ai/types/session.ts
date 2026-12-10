@@ -47,14 +47,36 @@ export interface ChatSessionDetail extends ChatSession {
 
 export interface DocumentItem {
   id: string;
+  file_id?: string;
   title: string;
   chunk_count: number;
   tags: string[];
   type?: string;
   size?: number;
+  status?: string;
+  kb_indexed?: boolean;
+  kind?: 'document' | 'image';
   created_at?: string;
   user_id?: string;
   chat_id?: string;
+}
+
+export interface KnowledgeQuotaSummary {
+  spaceId: string;
+  scope: 'personal' | 'project';
+  storageUsedBytes: number;
+  storageMaxBytes: number;
+  storageUsagePercent: number;
+  kbDocsUsed: number;
+  kbDocsMax: number;
+  kbChunksUsed: number;
+  kbChunksMax: number;
+  kbVectorRamUsedBytes: number;
+  kbVectorRamMaxBytes: number;
+  kbUsagePercent: number;
+  maxSingleUploadBytes: number;
+  maxChatSessionFiles: number;
+  maxActiveTurnFiles: number;
 }
 
 export type KnownAgentId =

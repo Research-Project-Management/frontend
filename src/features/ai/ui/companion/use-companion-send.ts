@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { readActiveExperimentsTurnContext } from '../../context/experiments';
+import { buildActiveReaderTurnContext } from '../../context/reader-context';
 import type { SourceEntry, SourceType } from '../../context/source.port';
 import { buildTurnPayload } from '../../context/turn-payload';
 import type { PendingPromptData, QuotedPassageData } from '../../engine/shell';
@@ -154,6 +155,10 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       }
 
       const experimentsCtx = readActiveExperimentsTurnContext(pathname, effectiveSpaceId);
+      const readerContext = await buildActiveReaderTurnContext({
+        spaceId: effectiveSpaceId,
+        sources: cappedSources,
+      });
 
       const sendOptions = buildTurnPayload({
         mode: usePaperEndpoint ? 'paper' : 'chat',
@@ -167,6 +172,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
         webSearchSitesOverride: overrides?.webSearchSites,
         activeModule: experimentsCtx ? 'experiments' : undefined,
         experiments: experimentsCtx,
+        readerContext,
         paper:
           usePaperEndpoint && readerPaper
             ? {

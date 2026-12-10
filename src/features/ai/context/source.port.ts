@@ -27,6 +27,7 @@ export interface SourceEntry {
   ragDocId?: string;
   hasPdf?: boolean;
   indexed?: boolean;
+  ephemeral?: boolean;
 }
 
 export interface UploadingFile {
@@ -286,12 +287,29 @@ export function sourceEntryToAttachedPayload(
   src: SourceEntry,
 ): AttachedSourcePayload {
   if (src.sourceType === 'upload') {
+    const fileId = src.fileId?.trim() || null;
+    const isTrackedStorageUpload =
+      Boolean(fileId) || src.ephemeral !== undefined;
+    if (!isTrackedStorageUpload) {
+      return {
+        kind: 'upload',
+        title: src.name,
+        source_id: src.id || null,
+        source_type: 'upload',
+        indexed: true,
+      };
+    }
+    const sourceId =
+      (src.ragDocId || fileId || src.id || '').trim() || null;
+    const isIndexed = Boolean(src.indexed && !src.ephemeral);
     return {
       kind: 'upload',
       title: src.name,
-      source_id: src.id || null,
-      source_type: 'upload',
-      indexed: true,
+      source_id: sourceId,
+      source_type: fileId ? 'file' : 'upload',
+      ...(fileId ? { file_id: fileId, has_pdf: true } : {}),
+      indexed: isIndexed,
+      ...(src.ephemeral ? { ephemeral: true } : {}),
     };
   }
   const itemId = (src.itemId || src.id || '').trim() || null;
@@ -308,6 +326,7 @@ export function sourceEntryToAttachedPayload(
     file_id: fileId,
     has_pdf: hasPdf,
     indexed,
+    ...(src.ephemeral ? { ephemeral: true } : {}),
   };
 }
 

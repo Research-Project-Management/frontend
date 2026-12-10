@@ -9,6 +9,7 @@ export interface AttachedSourcePayload {
   file_id?: string | null;
   has_pdf?: boolean;
   indexed?: boolean;
+  ephemeral?: boolean;
 }
 
 export type TurnMode = 'chat' | 'editor' | 'paper';
@@ -58,6 +59,38 @@ export interface ImageAttachmentPayload {
   data_url: string;
 }
 
+export interface ReaderViewportPageSnippet {
+  page: number;
+  section?: string | null;
+  text: string;
+}
+
+export interface ReaderHighlightSnippet {
+  page?: number | null;
+  text: string;
+  note?: string | null;
+  color_label?: string | null;
+}
+
+export interface ReaderTabTurnContext {
+  item_id?: string | null;
+  paper_id?: string | null;
+  source_id?: string | null;
+  file_id?: string | null;
+  title?: string | null;
+  current_page?: number | null;
+  ephemeral?: boolean;
+  visible_pages?: ReaderViewportPageSnippet[];
+  pages?: ReaderViewportPageSnippet[];
+  highlights?: ReaderHighlightSnippet[];
+}
+
+export interface ReaderTurnContext {
+  active_paper_id?: string | null;
+  active_page?: number | null;
+  tabs?: ReaderTabTurnContext[];
+}
+
 export interface TurnContext {
   mode?: TurnMode;
   spaceId?: string | null;
@@ -74,4 +107,5 @@ export interface TurnContext {
   experiments?: ExperimentsTurnContext;
   editor?: EditorTurnContext;
   paper?: PaperTurnContext;
+  readerContext?: ReaderTurnContext;
 }

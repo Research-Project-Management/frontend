@@ -1,7 +1,16 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, Eye, ListFilter, Loader2, Search, Trash2, Upload } from 'lucide-react';
+import {
+  Check,
+  Database,
+  Eye,
+  ListFilter,
+  Loader2,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
@@ -20,6 +29,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import {
   ACCEPTED_FILE_TYPES,
+  formatBytes,
   getFileCategoryMeta,
   type SourceEntry,
 } from '../../context/source.port';
@@ -27,7 +37,10 @@ import { useFileUpload } from '../../context/upload';
 import {
   useAiDocumentContent,
   useAiDocuments,
+  useAiKnowledgeQuota,
   useDeleteAiDocument,
+  useDemoteAiDocument,
+  usePromoteAiDocument,
 } from '../../engine/queries';
 
 export interface UploadedTabProps {
@@ -78,7 +91,13 @@ export function UploadedTab({
     previewTarget?.id ?? null,
     spaceId,
   );
+  const { data: quotaSummary, refetch: refetchQuota } = useAiKnowledgeQuota(
+    spaceId,
+    true,
+  );
   const deleteDocMutation = useDeleteAiDocument(spaceId);
+  const promoteKbMutation = usePromoteAiDocument(spaceId);
+  const demoteKbMutation = useDemoteAiDocument(spaceId);
   const { uploadingFiles, isUploading, uploadFiles } = useFileUpload(spaceId);
 
   const filteredUploaded = useMemo(() => {
@@ -115,6 +134,7 @@ export function UploadedTab({
     if (entries.length > 0) {
       onUploadedEntries(entries);
       void refetchUploaded();
+      void refetchQuota();
     }
   };
 
@@ -210,6 +230,47 @@ export function UploadedTab({
         </Tooltip>
       </div>
 
+      {quotaSummary && !previewTarget && (
+        <div className="mx-5 mb-2 rounded-md border border-border bg-muted/25 px-3 py-2 space-y-1.5">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-11 text-muted-foreground">
+              <span className="font-medium text-foreground">File Storage</span>
+              <span>
+                {formatBytes(quotaSummary.storageUsedBytes) || '0 B'} /{' '}
+                {formatBytes(quotaSummary.storageMaxBytes) || '500 MB'}
+              </span>
+            </div>
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-full bg-primary transition-all"
+                style={{
+                  width: `${Math.min(100, quotaSummary.storageUsagePercent)}%`,
+                }}
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-11 text-muted-foreground">
+              <span className="font-medium text-foreground">
+                Knowledge Base Vectors
+              </span>
+              <span>
+                {quotaSummary.kbDocsUsed}/{quotaSummary.kbDocsMax} docs •{' '}
+                {quotaSummary.kbChunksUsed}/{quotaSummary.kbChunksMax} chunks
+              </span>
+            </div>
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-full bg-[#8250DF] transition-all"
+                style={{
+                  width: `${Math.min(100, quotaSummary.kbUsagePercent)}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {previewTarget ? (
         <div className="flex-1 flex flex-col min-h-0 p-3 space-y-2 overflow-hidden">
           <div className="flex items-center justify-between gap-2">
@@ -264,18 +325,28 @@ export function UploadedTab({
             />
           ) : (
             filteredUploaded.map((doc) => {
+              const isKbIndexed = doc.kb_indexed === true;
+              const isImage = doc.kind === 'image';
               const entry: SourceEntry = {
                 id: doc.id,
+                fileId: doc.file_id,
                 name: doc.title || 'Untitled Document',
                 size: doc.size,
                 enabled: true,
-                sourceType: 'upload',
+                sourceType: isImage ? 'image' : 'upload',
+                indexed: isKbIndexed,
+                ephemeral: !isKbIndexed,
               };
               const meta = getFileCategoryMeta(entry);
               const IconComp = meta.icon;
               const isChecked =
                 pending.has(entry.id) || Boolean(selectedIds?.has(entry.id));
               const isConfirming = confirmDeleteId === doc.id;
+              const isTogglingKb =
+                (promoteKbMutation.isPending &&
+                  promoteKbMutation.variables === doc.id) ||
+                (demoteKbMutation.isPending &&
+                  demoteKbMutation.variables === doc.id);
               return (
                 <div
                   key={doc.id}
@@ -298,9 +369,23 @@ export function UploadedTab({
                     aria-hidden="true"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-12 font-medium text-foreground truncate">
-                      {entry.name}
-                    </p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-12 font-medium text-foreground truncate">
+                        {entry.name}
+                      </p>
+                      {!isImage && (
+                        <span
+                          className={cn(
+                            'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium leading-none',
+                            isKbIndexed
+                              ? 'bg-[#8250DF]/10 text-[#8250DF]'
+                              : 'bg-muted text-muted-foreground',
+                          )}
+                        >
+                          {isKbIndexed ? 'In KB' : 'Session RAM'}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-11 text-muted-foreground">
                       {meta.typeLabel}
                       {meta.sizeText ? ` • ${meta.sizeText}` : ''}
@@ -339,6 +424,43 @@ export function UploadedTab({
                       </>
                     ) : (
                       <>
+                        {!isImage && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                disabled={isTogglingKb}
+                                onClick={() =>
+                                  isKbIndexed
+                                    ? demoteKbMutation.mutate(doc.id)
+                                    : promoteKbMutation.mutate(doc.id)
+                                }
+                                className={cn(
+                                  'p-1.5 rounded hover:bg-muted cursor-pointer',
+                                  isKbIndexed
+                                    ? 'text-[#8250DF]'
+                                    : 'text-muted-foreground hover:text-foreground',
+                                )}
+                                aria-label={
+                                  isKbIndexed
+                                    ? `Remove ${entry.name} from Knowledge Base`
+                                    : `Add ${entry.name} to Knowledge Base`
+                                }
+                              >
+                                {isTogglingKb ? (
+                                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                                ) : (
+                                  <Database className="size-3.5" />
+                                )}
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" sideOffset={4}>
+                              {isKbIndexed
+                                ? 'Remove from Knowledge Base (keep file)'
+                                : 'Add to Knowledge Base (index vectors)'}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <button

@@ -2,6 +2,7 @@ import type {
   EditorTurnContext,
   ExperimentsTurnContext,
   PaperTurnContext,
+  ReaderTurnContext,
   SearchMode,
   TurnContext,
   TurnMode,
@@ -31,6 +32,7 @@ export interface BuildTurnPayloadInput {
   editor?: EditorTurnContext;
   activeModule?: string | null;
   experiments?: ExperimentsTurnContext;
+  readerContext?: ReaderTurnContext;
   intentHint?: string | null;
   modelId?: string | null;
 }
@@ -135,6 +137,7 @@ export function buildTurnPayload(input: BuildTurnPayloadInput): TurnContext {
     ...(input.editor ? { editor: input.editor } : {}),
     ...(input.activeModule ? { activeModule: input.activeModule } : {}),
     ...(input.experiments ? { experiments: input.experiments } : {}),
+    ...(input.readerContext ? { readerContext: input.readerContext } : {}),
     ...(input.intentHint !== undefined ? { intentHint: input.intentHint } : {}),
     ...(input.modelId !== undefined ? { modelId: input.modelId } : {}),
   };

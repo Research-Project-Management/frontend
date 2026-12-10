@@ -43,6 +43,7 @@ export const STORAGE_KEYS = {
   // Experiments
   EXPERIMENTS_SIDEBAR_VISIBLE: 'flux:experiments-sidebar-visible',
   EXPERIMENTS_SIDEBAR_WIDTH: 'flux:experiments-sidebar-width',
+  EXPERIMENTS_SIDEBAR_ADVANCED_OPEN: 'flux:experiments:sidebar-advanced-open',
   EXPERIMENTS_INSPECTOR_WIDTH: 'flux:experiments-inspector-width',
   EXPERIMENTS_DISPLAY_OPTIONS: 'flux:experiments-display-options',
   EXPERIMENTS_PAGE_SIZE: 'flux:experiments-page-size',

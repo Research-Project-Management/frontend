@@ -8,8 +8,14 @@ import {
   useLibraryUIStore,
   type LibraryModalType,
 } from '@/features/library/core/store/ui.store';
-import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
-import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
+import {
+  useActiveLibrarySpace,
+  useLibraryPermissions,
+} from '@/features/library/core/coordinator/navigation.coordinator';
+import {
+  useProcessModalStore,
+  syncProcessModalUserNamespace,
+} from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import { useResumeBatchPolling } from '@/features/library/subsystems/ingestion/core/ingestion.coordinator';
 import { subscribeFeedAutoTitle } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import {
@@ -96,6 +102,7 @@ function CurationModalsHost({
   closeModal,
 }: ModalHostProps) {
   const clearSelection = useLibraryUIStore((s) => s.clearSelection);
+  const { canEditItem } = useLibraryPermissions();
   const {
     invalidateScopeItemsAndCounts,
     resolveCachedItem,
@@ -199,10 +206,13 @@ function CurationModalsHost({
                 targetTypeLabel,
                 retainUnmappedInExtra: retainUnmapped ?? true,
                 convertType: convertAsync,
-                applyMetadataPatch: (itemId, patch) =>
+                applyMetadataPatch: (itemId, patch, expectedVersion) =>
                   updateItemMutation.mutateAsync({
                     itemId,
-                    data: patch,
+                    data:
+                      expectedVersion !== undefined && patch.version === undefined
+                        ? { ...patch, version: expectedVersion }
+                        : patch,
                     silent: true,
                   }),
                 onStateSynced: (syncedItem) => {
@@ -234,6 +244,7 @@ function CurationModalsHost({
         onOpenChange={(open) => !open && closeModal()}
         duplicates={mergeDuplicates}
         recommendedMasterId={payload?.recommendedMasterId}
+        canEdit={canEditItem}
         onMerge={handleMergeDuplicates}
         onDismissDuplicate={handleDismissDuplicates}
       />
@@ -286,11 +297,7 @@ function IngestionAndUtilityModalsHost({
       await invalidateScopeItemsAndCounts(effectiveSpaceId);
       closeModal();
       if (newFeed.id) {
-        const feedBasePath =
-          effectiveSpaceId && effectiveSpaceId !== 'user'
-            ? `/projects/${encodeURIComponent(effectiveSpaceId)}/library`
-            : '/library';
-        router.push(`${feedBasePath}/feeds/${newFeed.id}`);
+        router.push(`/library/feeds/${encodeURIComponent(newFeed.id)}`);
       }
     } catch (err: unknown) {
       toast.error('Failed to subscribe to feed', { id: 'feed-subscribe' });
@@ -513,6 +520,10 @@ export function LibraryModals({ spaceId }: { spaceId?: string }) {
   const closeProcessModal = useProcessModalStore((s) => s.closeModal);
   const minimizeProcessModal = useProcessModalStore((s) => s.minimizeModal);
   const restoreProcessModal = useProcessModalStore((s) => s.restoreModal);
+
+  React.useEffect(() => {
+    syncProcessModalUserNamespace();
+  }, []);
 
   // Resume polling on reload if there is an in-progress batch run
   useResumeBatchPolling(

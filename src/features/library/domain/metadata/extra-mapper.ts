@@ -336,19 +336,20 @@ export function parseItemExtraField(extra?: unknown): Record<string, string> {
   };
 
   if (trimmed.startsWith('{') && !trimmed.startsWith('{:')) {
+    let parsed: unknown = null;
     try {
-      const parsed: unknown = JSON.parse(trimmed);
-      if (isRecord(parsed)) {
-        for (const [k, v] of Object.entries(parsed)) {
-          if (v !== null && v !== undefined && isValidValue(v)) {
-            const strVal = toSafeString(v);
-            if (strVal) setKey(k, strVal);
-          }
-        }
-        return cacheAndReturn(result);
-      }
-    } catch {
+      parsed = JSON.parse(trimmed);
+    } catch (_err) {
       // Fall through to line-by-line Extra field parsing
+    }
+    if (isRecord(parsed)) {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v !== null && v !== undefined && isValidValue(v)) {
+          const strVal = toSafeString(v);
+          if (strVal) setKey(k, strVal);
+        }
+      }
+      return cacheAndReturn(result);
     }
   }
 
@@ -447,7 +448,7 @@ export function calculateFilterMatchScore(
 
   for (let i = 0; i < aliases.length; i++) {
     const normAlias = normalizeSearchStr(aliases[i]);
-    if (normAlias && (normText.includes(normAlias) || normAlias.includes(normQuery))) {
+    if (normAlias && normAlias.includes(normQuery)) {
       return { matches: true, score: 85 };
     }
   }

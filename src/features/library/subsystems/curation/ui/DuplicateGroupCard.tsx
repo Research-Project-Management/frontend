@@ -74,8 +74,8 @@ export function InlineDiffView({
                       )}
                     </div>
                   </td>
-                  {field.options.map((opt) => (
-                    <td key={opt.itemId} className="px-3 py-2 align-top text-foreground">
+                  {field.options.map((opt, optIdx) => (
+                    <td key={`${opt.itemId || 'opt'}-${optIdx}`} className="px-3 py-2 align-top text-foreground">
                       <div className="line-clamp-3 leading-relaxed text-11">
                         {opt.isEmpty ? <span className="italic text-muted-foreground">(Empty)</span> : opt.displayValue}
                       </div>
@@ -169,18 +169,20 @@ export function DuplicateGroupCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-background border-b border-border">
         <div className="flex items-center gap-2.5">
-          <div
-            role="presentation"
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-center"
-          >
-            <Checkbox
-              checked={isChecked}
-              onCheckedChange={() => onToggleChecked(groupKey)}
-              aria-label={`Select duplicate group #${groupIdx + 1}`}
-              className="cursor-pointer"
-            />
-          </div>
+          {canEdit && (
+            <div
+              role="presentation"
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center"
+            >
+              <Checkbox
+                checked={isChecked}
+                onCheckedChange={() => onToggleChecked(groupKey)}
+                aria-label={`Select duplicate group #${groupIdx + 1}`}
+                className="cursor-pointer"
+              />
+            </div>
+          )}
           <span className="text-12 font-semibold text-foreground">Group #{groupIdx + 1}</span>
           <Badge variant={isHighConfidence ? 'default' : 'secondary'} className="text-11 font-normal h-5 rounded-md">
             {getMatchReasonLabel(group)}
@@ -214,23 +216,25 @@ export function DuplicateGroupCard({
             <span>{isDiffExpanded ? 'Hide Diff' : 'Inline Diff'}</span>
           </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(e) => { e.stopPropagation(); onDismissGroup(groupKey); }}
-            className="h-8 px-2.5 text-12 text-foreground hover:bg-muted cursor-pointer"
-          >
-            Dismiss
-          </Button>
           {canEdit && (
-            <Button
-              size="sm"
-              onClick={(e) => { e.stopPropagation(); onOpenMerge(group, groupKey); }}
-              className="h-8 px-3 text-12 gap-1.5 font-medium shadow-none cursor-pointer"
-            >
-              <GitMerge className="h-3.5 w-3.5" />
-              Merge this group
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={(e) => { e.stopPropagation(); onDismissGroup(groupKey); }}
+                className="h-8 px-2.5 text-12 text-foreground hover:bg-muted cursor-pointer"
+              >
+                Dismiss
+              </Button>
+              <Button
+                size="sm"
+                onClick={(e) => { e.stopPropagation(); onOpenMerge(group, groupKey); }}
+                className="h-8 px-3 text-12 gap-1.5 font-medium shadow-none cursor-pointer"
+              >
+                <GitMerge className="h-3.5 w-3.5" />
+                Merge this group
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -248,7 +252,7 @@ export function DuplicateGroupCard({
                 e.stopPropagation();
                 onSelectItem(groupKey, item.id);
               }}
-              onDoubleClick={() => openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId || spaceId }))}
+              onDoubleClick={() => openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }))}
               className={cn(
                 'flex items-center justify-between gap-4 px-5 py-3 cursor-pointer transition-colors text-13',
                 isSelected ? 'bg-muted' : 'hover:bg-muted',
@@ -286,7 +290,7 @@ export function DuplicateGroupCard({
                       size="icon"
                       onClick={(e) => {
                         e.stopPropagation();
-                        openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId || spaceId }));
+                        openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }));
                       }}
                       className="size-7 text-foreground hover:bg-muted cursor-pointer"
                       aria-label="Open in Reader"

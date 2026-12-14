@@ -235,7 +235,7 @@ export async function subscribeFeedAutoTitle(params: {
   const readDays: FeedRetentionDays = data.cleanupReadAfter ?? 7;
 
   return subscribeFeed({
-    name: finalName || 'Academic Feed',
+    name: finalName,
     url: data.url.trim(),
     retentionDays: unreadDays,
     cleanupReadAfter: readDays,

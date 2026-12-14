@@ -19,6 +19,66 @@ import {
 
 // ── Trash & Bulk Item Lifecycle Queries ──────────────────────────────────────
 
+interface BulkMutationOutcome {
+  succeededIds: string[];
+  failedIds: string[];
+  requestedCount: number;
+}
+
+function collectChunkOutcome(
+  chunk: string[],
+  res: { succeededIds?: unknown; failedIds?: unknown; count?: number } | null | undefined,
+): { succeededIds: string[]; failedIds: string[] } {
+  const explicitFailed = Array.isArray(res?.failedIds)
+    ? res.failedIds.filter((id): id is string => typeof id === 'string' && Boolean(id))
+    : [];
+  const explicitSucceeded = Array.isArray(res?.succeededIds)
+    ? res.succeededIds.filter((id): id is string => typeof id === 'string' && Boolean(id))
+    : null;
+  if (explicitSucceeded) {
+    return { succeededIds: explicitSucceeded, failedIds: explicitFailed };
+  }
+  if (explicitFailed.length > 0) {
+    const failedSet = new Set(explicitFailed);
+    return {
+      succeededIds: chunk.filter((id) => !failedSet.has(id)),
+      failedIds: explicitFailed,
+    };
+  }
+  return { succeededIds: chunk, failedIds: [] };
+}
+
+async function runChunkedBulkItemMutation(
+  rawIdsInput: string[] | string,
+  mutateSingle: (id: string) => Promise<unknown>,
+  mutateBulk: (ids: string[]) => Promise<{ succeededIds?: unknown; failedIds?: unknown; count?: number } | undefined>,
+): Promise<BulkMutationOutcome> {
+  const rawIds = Array.isArray(rawIdsInput) ? rawIdsInput : [rawIdsInput];
+  const uniqueIds = Array.from(new Set(rawIds.filter(Boolean)));
+  const chunks = chunkUniqueIds(uniqueIds, 100);
+  if (chunks.length === 0) {
+    return { succeededIds: [], failedIds: [], requestedCount: 0 };
+  }
+  const succeededIds: string[] = [];
+  const failedIds: string[] = [];
+  if (chunks.length === 1 && chunks[0].length === 1) {
+    await mutateSingle(chunks[0][0]);
+    succeededIds.push(chunks[0][0]);
+    return { succeededIds, failedIds, requestedCount: 1 };
+  }
+  const results = await Promise.all(chunks.map((chunk) => mutateBulk(chunk)));
+  chunks.forEach((chunk, idx) => {
+    const outcome = collectChunkOutcome(chunk, results[idx]);
+    succeededIds.push(...outcome.succeededIds);
+    failedIds.push(...outcome.failedIds);
+  });
+  return {
+    succeededIds: Array.from(new Set(succeededIds)),
+    failedIds: Array.from(new Set(failedIds)),
+    requestedCount: uniqueIds.length,
+  };
+}
+
 export function useTrash(
   spaceId: string = 'user',
   options?: { enabled?: boolean },
@@ -67,37 +127,60 @@ export function useTrash(
   });
 
   const emptyTrashMutation = useMutation({
-    mutationFn: async (items: Item[]) => {
+    mutationFn: async (items: Item[]): Promise<{ count: number; purgedIds: string[] }> => {
       const purgeIdsBatch = async (ids: string[]) => {
         const chunks = chunkUniqueIds(ids, 100);
-        if (chunks.length === 0) return 0;
+        if (chunks.length === 0) return { count: 0, purgedIds: [] as string[] };
         const results = await Promise.all(
           chunks.map((chunk) => ItemsService.bulkPurge(effectiveSpaceId, chunk)),
         );
-        return results.reduce(
-          (sum, res, idx) => sum + (res?.count ?? chunks[idx].length),
-          0,
-        );
+        const purgedIds: string[] = [];
+        const count = results.reduce((sum, res, idx) => {
+          const outcome = collectChunkOutcome(chunks[idx], res);
+          purgedIds.push(...outcome.succeededIds);
+          return sum + (res?.count ?? outcome.succeededIds.length);
+        }, 0);
+        return { count, purgedIds: Array.from(new Set(purgedIds)) };
       };
 
-      const initialIds = items.map((item) => item.id).filter(Boolean);
+      const initialIds = Array.from(new Set(items.map((item) => item.id).filter(Boolean)));
 
       if (typeof ItemsService.emptyTrash === 'function') {
+        const readStringArrayProp = (obj: object | undefined | null, key: string): string[] | null => {
+          if (!obj) return null;
+          const entry = Object.entries(obj).find(([k]) => k === key);
+          if (!entry || !Array.isArray(entry[1])) return null;
+          return entry[1].filter((id): id is string => typeof id === 'string' && Boolean(id));
+        };
+
+        let atomicRes: Awaited<ReturnType<typeof ItemsService.emptyTrash>> | null = null;
         try {
-          const atomicRes = await ItemsService.emptyTrash(effectiveSpaceId);
-          const purgedCount = atomicRes?.purgedCount ?? atomicRes?.count ?? 0;
-          const failedIds = Array.isArray(atomicRes?.failedIds)
+          atomicRes = await ItemsService.emptyTrash(effectiveSpaceId);
+        } catch (_err) {
+          // Fallback to paginated bulkPurge pass if backend /items/trash is unavailable
+        }
+        if (atomicRes) {
+          const purgedCount = atomicRes.purgedCount ?? atomicRes.count ?? 0;
+          const atomicPurgedIds =
+            readStringArrayProp(atomicRes, 'purgedIds') ??
+            readStringArrayProp(atomicRes, 'succeededIds') ??
+            initialIds;
+          const failedIds = Array.isArray(atomicRes.failedIds)
             ? atomicRes.failedIds.filter(Boolean)
             : [];
           if (failedIds.length > 0) {
-            const fallbackPurged = await purgeIdsBatch(failedIds);
-            return purgedCount + fallbackPurged;
+            const fallback = await purgeIdsBatch(failedIds);
+            return {
+              count: purgedCount + fallback.count,
+              purgedIds: Array.from(new Set([...atomicPurgedIds, ...fallback.purgedIds])),
+            };
           }
-          if (atomicRes && typeof atomicRes.purgedCount === 'number') {
-            return purgedCount || initialIds.length;
+          if (typeof atomicRes.purgedCount === 'number') {
+            return {
+              count: purgedCount || initialIds.length,
+              purgedIds: atomicPurgedIds,
+            };
           }
-        } catch {
-          // Fallback to single bulkPurge pass if backend /items/trash is unavailable
         }
       }
 
@@ -105,24 +188,30 @@ export function useTrash(
         return purgeIdsBatch(initialIds);
       }
 
-      const res = await ItemsService.getAll(effectiveSpaceId, {
-        view: 'trash',
-        limit: 200,
-      });
-      const remainingItems = Array.isArray(res?.items)
-        ? res.items
-        : Array.isArray(res)
-          ? (res as Item[])
-          : [];
-      const remainingIds = remainingItems
-        .map((item) => item.id)
-        .filter((id): id is string => Boolean(id));
-      return purgeIdsBatch(remainingIds);
+      const collectedIds: string[] = [];
+      const seen = new Set<string>();
+      for (let page = 1; page <= 50; page += 1) {
+        const res = await ItemsService.getAll(effectiveSpaceId, {
+          view: 'trash',
+          limit: 200,
+          page,
+        });
+        const pageItems = Array.isArray(res?.items)
+          ? res.items
+          : Array.isArray(res)
+            ? (res as Item[])
+            : [];
+        const newIds = pageItems
+          .map((item) => item.id)
+          .filter((id): id is string => Boolean(id) && !seen.has(id));
+        if (newIds.length === 0) break;
+        for (const id of newIds) seen.add(id);
+        collectedIds.push(...newIds);
+        if (pageItems.length < 200) break;
+      }
+      return purgeIdsBatch(collectedIds);
     },
-    onSuccess: (count, items) => {
-      const purgedIds = Array.isArray(items)
-        ? items.map((item) => item.id).filter((id): id is string => Boolean(id))
-        : [];
+    onSuccess: ({ count, purgedIds }) => {
       if (purgedIds.length > 0) {
         removeItemsFromScopeCaches(queryClient, effectiveSpaceId, purgedIds, { permanent: true });
       }
@@ -161,25 +250,31 @@ export function useDeleteLibraryItemsMutation(spaceId?: string) {
   const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
-    mutationFn: async (itemIds: string[] | string) => {
-      const rawIds = Array.isArray(itemIds) ? itemIds : [itemIds];
-      const chunks = chunkUniqueIds(rawIds, 100);
-      if (chunks.length === 0) return [];
-      await Promise.all(
-        chunks.map((chunk) =>
-          chunk.length === 1 && chunks.length === 1
-            ? ItemsService.delete(effectiveSpaceId, chunk[0])
-            : ItemsService.bulkTrash(effectiveSpaceId, chunk),
-        ),
-      );
-      return rawIds;
-    },
-    onSuccess: (ids) => {
-      removeItemsFromScopeCaches(queryClient, effectiveSpaceId, ids);
-      toast.success(
-        ids.length === 1 ? 'Item moved to trash' : `Moved ${ids.length} items to trash`,
-        { id: 'item-delete' },
-      );
+    mutationFn: (itemIds: string[] | string) =>
+      runChunkedBulkItemMutation(
+        itemIds,
+        (id) => ItemsService.delete(effectiveSpaceId, id),
+        (chunk) => ItemsService.bulkTrash(effectiveSpaceId, chunk),
+      ),
+    onSuccess: ({ succeededIds, failedIds }) => {
+      if (succeededIds.length > 0) {
+        removeItemsFromScopeCaches(queryClient, effectiveSpaceId, succeededIds);
+      }
+      if (failedIds.length > 0 && succeededIds.length === 0) {
+        toast.error(`Failed to move ${failedIds.length} item(s) to trash`, { id: 'item-delete' });
+      } else if (failedIds.length > 0) {
+        toast.warning(
+          `Moved ${succeededIds.length} item(s) to trash; ${failedIds.length} could not be moved`,
+          { id: 'item-delete' },
+        );
+      } else {
+        toast.success(
+          succeededIds.length === 1
+            ? 'Item moved to trash'
+            : `Moved ${succeededIds.length} items to trash`,
+          { id: 'item-delete' },
+        );
+      }
     },
     onSettled: () => {
       void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
@@ -207,24 +302,26 @@ export function useBatchRestoreItemsMutation(spaceId?: string) {
   const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
-    mutationFn: async (itemIds: string[] | string) => {
-      const rawIds = Array.isArray(itemIds) ? itemIds : [itemIds];
-      const chunks = chunkUniqueIds(rawIds, 100);
-      if (chunks.length === 0) return [];
-      await Promise.all(
-        chunks.map((chunk) =>
-          chunk.length === 1 && chunks.length === 1
-            ? ItemsService.restore(effectiveSpaceId, chunk[0])
-            : ItemsService.bulkRestore(effectiveSpaceId, chunk),
-        ),
-      );
-      return rawIds;
-    },
-    onSuccess: (ids) => {
-      toast.success(
-        `Restored ${ids.length} ${ids.length === 1 ? 'item' : 'items'}`,
-        { id: 'item-restore' },
-      );
+    mutationFn: (itemIds: string[] | string) =>
+      runChunkedBulkItemMutation(
+        itemIds,
+        (id) => ItemsService.restore(effectiveSpaceId, id),
+        (chunk) => ItemsService.bulkRestore(effectiveSpaceId, chunk),
+      ),
+    onSuccess: ({ succeededIds, failedIds }) => {
+      if (failedIds.length > 0 && succeededIds.length === 0) {
+        toast.error(`Failed to restore ${failedIds.length} item(s)`, { id: 'item-restore' });
+      } else if (failedIds.length > 0) {
+        toast.warning(
+          `Restored ${succeededIds.length} item(s); ${failedIds.length} could not be restored`,
+          { id: 'item-restore' },
+        );
+      } else {
+        toast.success(
+          `Restored ${succeededIds.length} ${succeededIds.length === 1 ? 'item' : 'items'}`,
+          { id: 'item-restore' },
+        );
+      }
     },
     onSettled: () => {
       void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {
@@ -252,21 +349,44 @@ export function useBatchPurgeItemsMutation(spaceId?: string) {
   const effectiveSpaceId = normalizeSpaceId(spaceId);
 
   return useMutation({
-    mutationFn: async (itemIds: string[] | string) => {
+    mutationFn: async (itemIds: string[] | string): Promise<BulkMutationOutcome> => {
       const rawIds = Array.isArray(itemIds) ? itemIds : [itemIds];
-      const chunks = chunkUniqueIds(rawIds, 100);
-      if (chunks.length === 0) return [];
-      await Promise.all(
+      const uniqueIds = Array.from(new Set(rawIds.filter(Boolean)));
+      const chunks = chunkUniqueIds(uniqueIds, 100);
+      if (chunks.length === 0) return { succeededIds: [], failedIds: [], requestedCount: 0 };
+      const results = await Promise.all(
         chunks.map((chunk) => ItemsService.bulkPurge(effectiveSpaceId, chunk)),
       );
-      return rawIds;
+      const succeededIds: string[] = [];
+      const failedIds: string[] = [];
+      chunks.forEach((chunk, idx) => {
+        const outcome = collectChunkOutcome(chunk, results[idx]);
+        succeededIds.push(...outcome.succeededIds);
+        failedIds.push(...outcome.failedIds);
+      });
+      return {
+        succeededIds: Array.from(new Set(succeededIds)),
+        failedIds: Array.from(new Set(failedIds)),
+        requestedCount: uniqueIds.length,
+      };
     },
-    onSuccess: (ids) => {
-      removeItemsFromScopeCaches(queryClient, effectiveSpaceId, ids, { permanent: true });
-      toast.success(
-        `Permanently deleted ${ids.length} ${ids.length === 1 ? 'item' : 'items'}`,
-        { id: 'item-purge' },
-      );
+    onSuccess: ({ succeededIds, failedIds }) => {
+      if (succeededIds.length > 0) {
+        removeItemsFromScopeCaches(queryClient, effectiveSpaceId, succeededIds, { permanent: true });
+      }
+      if (failedIds.length > 0 && succeededIds.length === 0) {
+        toast.error(`Failed to permanently delete ${failedIds.length} item(s)`, { id: 'item-purge' });
+      } else if (failedIds.length > 0) {
+        toast.warning(
+          `Permanently deleted ${succeededIds.length} item(s); ${failedIds.length} failed`,
+          { id: 'item-purge' },
+        );
+      } else {
+        toast.success(
+          `Permanently deleted ${succeededIds.length} ${succeededIds.length === 1 ? 'item' : 'items'}`,
+          { id: 'item-purge' },
+        );
+      }
     },
     onSettled: () => {
       void invalidateLibraryCatalogDependencies(queryClient, effectiveSpaceId, {

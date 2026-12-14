@@ -126,7 +126,7 @@ export function DuplicateMergeInspector({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {onOpenModal && (
+          {onOpenModal && canEdit && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -196,7 +196,7 @@ export function DuplicateMergeInspector({
 
               return (
                 <div
-                  key={item.id}
+                  key={`${item.id || 'item'}-${idx}`}
                   role="button"
                   tabIndex={0}
                   onClick={() => handleSelectMaster(item.id)}
@@ -345,7 +345,7 @@ export function DuplicateMergeInspector({
                   </div>
 
                   <div className="space-y-1">
-                    {field.options.map((opt) => {
+                    {field.options.map((opt, optIdx) => {
                       const { isSelected, isRecommended } =
                         resolveMergeFieldOptionState(
                           field,
@@ -355,7 +355,7 @@ export function DuplicateMergeInspector({
 
                       return (
                         <div
-                          key={opt.itemId}
+                          key={`${opt.itemId || 'opt'}-${optIdx}`}
                           role="button"
                           tabIndex={0}
                           onClick={() => handleSelectFieldValue(field.key, opt)}
@@ -413,13 +413,13 @@ export function DuplicateMergeInspector({
       {/* ── Inspector Action Footer ── */}
       <div className="p-3 border-t border-border flex items-center justify-between gap-2 shrink-0 bg-muted/20">
         <div>
-          {onDismiss && (
+          {onDismiss && canEdit && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={handleDismiss}
-              disabled={isBusy}
+              disabled={isBusy || !canEdit}
               className="h-8 px-2.5 text-11 font-medium text-muted-foreground hover:text-foreground"
             >
               {isDismissing ? "Dismissing..." : "Not Duplicates"}

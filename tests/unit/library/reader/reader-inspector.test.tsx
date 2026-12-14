@@ -165,22 +165,24 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     });
 
     const { useLibraryUIStore } = await import('@/features/library/core/store/ui.store');
+    type LibraryUIState = ReturnType<typeof useLibraryUIStore.getState>;
     const mockedStore = vi.mocked(useLibraryUIStore);
 
     // Level 1: 'cite' -> only Citation section visible (1 bar)
-    mockedStore.mockImplementation((selector: any) =>
-      selector({
-        isInspectorOpen: true,
-        toggleInspector: vi.fn(),
-        activeInspectorTab: 'cite',
-        setActiveInspectorTab: vi.fn(),
-        setIsInspectorOpen: vi.fn(),
-        inspectorWidth: 360,
-        setInspectorWidth: vi.fn(),
-        activeItemId: 'test-paper-1',
-        selectOnly: vi.fn(),
-        openModal: vi.fn(),
-      })
+    const citeState = fromPartial<LibraryUIState>({
+      isInspectorOpen: true,
+      toggleInspector: vi.fn(),
+      activeInspectorTab: 'cite',
+      setActiveInspectorTab: vi.fn(),
+      setIsInspectorOpen: vi.fn(),
+      inspectorWidth: 360,
+      setInspectorWidth: vi.fn(),
+      activeItemId: 'test-paper-1',
+      selectOnly: vi.fn(),
+      openModal: vi.fn(),
+    });
+    mockedStore.mockImplementation(<U,>(selector: (state: LibraryUIState) => U): U =>
+      selector(citeState)
     );
 
     render(
@@ -204,19 +206,20 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     cleanup();
 
     // Level 2: 'relations' -> 2 bars (relations + cite)
-    mockedStore.mockImplementation((selector: any) =>
-      selector({
-        isInspectorOpen: true,
-        toggleInspector: vi.fn(),
-        activeInspectorTab: 'relations',
-        setActiveInspectorTab: vi.fn(),
-        setIsInspectorOpen: vi.fn(),
-        inspectorWidth: 360,
-        setInspectorWidth: vi.fn(),
-        activeItemId: 'test-paper-1',
-        selectOnly: vi.fn(),
-        openModal: vi.fn(),
-      })
+    const relationsState = fromPartial<LibraryUIState>({
+      isInspectorOpen: true,
+      toggleInspector: vi.fn(),
+      activeInspectorTab: 'relations',
+      setActiveInspectorTab: vi.fn(),
+      setIsInspectorOpen: vi.fn(),
+      inspectorWidth: 360,
+      setInspectorWidth: vi.fn(),
+      activeItemId: 'test-paper-1',
+      selectOnly: vi.fn(),
+      openModal: vi.fn(),
+    });
+    mockedStore.mockImplementation(<U,>(selector: (state: LibraryUIState) => U): U =>
+      selector(relationsState)
     );
 
     render(
@@ -246,24 +249,26 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
     });
 
     const { useLibraryUIStore } = await import('@/features/library/core/store/ui.store');
+    type LibraryUIState = ReturnType<typeof useLibraryUIStore.getState>;
     const mockedStore = vi.mocked(useLibraryUIStore);
     const mockSetIsInspectorOpen = vi.fn();
     const mockSetActiveInspectorTab = vi.fn();
     const mockClearPendingText = vi.fn();
 
-    mockedStore.mockImplementation((selector: any) =>
-      selector({
-        isInspectorOpen: true,
-        toggleInspector: vi.fn(),
-        activeInspectorTab: 'info',
-        setActiveInspectorTab: mockSetActiveInspectorTab,
-        setIsInspectorOpen: mockSetIsInspectorOpen,
-        inspectorWidth: 360,
-        setInspectorWidth: vi.fn(),
-        activeItemId: 'test-paper-1',
-        selectOnly: vi.fn(),
-        openModal: vi.fn(),
-      })
+    const notesState = fromPartial<LibraryUIState>({
+      isInspectorOpen: true,
+      toggleInspector: vi.fn(),
+      activeInspectorTab: 'info',
+      setActiveInspectorTab: mockSetActiveInspectorTab,
+      setIsInspectorOpen: mockSetIsInspectorOpen,
+      inspectorWidth: 360,
+      setInspectorWidth: vi.fn(),
+      activeItemId: 'test-paper-1',
+      selectOnly: vi.fn(),
+      openModal: vi.fn(),
+    });
+    mockedStore.mockImplementation(<U,>(selector: (state: LibraryUIState) => U): U =>
+      selector(notesState)
     );
 
     render(

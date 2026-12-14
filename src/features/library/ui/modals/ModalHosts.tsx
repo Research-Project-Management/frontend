@@ -7,7 +7,10 @@ import {
   useLibraryUIStore,
   type LibraryModalType,
 } from '@/features/library/core/store/ui.store';
-import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navigation.coordinator';
+import {
+  useActiveLibrarySpace,
+  useLibraryPermissions,
+} from '@/features/library/core/coordinator/navigation.coordinator';
 import {
   useCreateCollectionMutation,
   useCollections,
@@ -116,6 +119,7 @@ export function WorkspaceIntegrationsModalsHost({
 }: ModalHostProps) {
   const isExternalSyncOpen = activeModal === 'EXPORT_LIBRARY';
   const isFeedsManagerOpen = activeModal === 'FEEDS_MANAGER';
+  const { canEditItem } = useLibraryPermissions();
 
   const collectionsController = useCollections({
     spaceId: effectiveSpaceId,
@@ -144,6 +148,7 @@ export function WorkspaceIntegrationsModalsHost({
         spaceId={effectiveSpaceId}
         collections={collections}
         defaultCollectionId={payload?.collectionId || null}
+        canEdit={canEditItem}
       />
     );
   }
@@ -290,7 +295,7 @@ export function DestructiveItemModalsHost({
     enabled: isEmptyTrashMode && !customConfirmCallback,
   });
 
-  const handleConfirm = async () => {
+  const runConfirmAction = async () => {
     if (customConfirmCallback) {
       setIsCustomSubmitting(true);
       try {
@@ -343,6 +348,14 @@ export function DestructiveItemModalsHost({
     }
 
     closeModal();
+  };
+
+  const handleConfirm = async () => {
+    try {
+      await runConfirmAction();
+    } catch (_err) {
+      // Mutation hooks / command engine already present error toast notifications
+    }
   };
 
   return (
@@ -407,8 +420,17 @@ export function SavedSearchModalHost({
       spaceId={effectiveSpaceId}
       onSubmit={async (data: CreateSavedSearchInput) => {
         if (payload?.savedSearch?.id) {
+          const editing = payload.savedSearch;
+          const creatorId =
+            (editing as { createdById?: string }).createdById || editing.userId;
+          const existingSourceSpaceId = editing.projectId
+            ? editing.projectId
+            : editing.spaceId && editing.spaceId !== creatorId
+              ? editing.spaceId
+              : 'user';
           await updateSavedSearch({
-            id: payload.savedSearch.id,
+            id: editing.id,
+            sourceSpaceId: existingSourceSpaceId,
             data: {
               name: data.name,
               conjunction: data.conjunction,

@@ -165,6 +165,25 @@ interface BundledTextFileBatch {
 
 const TEXT_BUNDLE_MAX_BYTES = 384 * 1024; // 384 KB byte budget per HTTP request
 const TEXT_BUNDLE_MAX_FILES = 150; // Cap files per bundle
+const BUNDLED_TEXT_FORMATS = new Set<string>(['csv', 'bibtex', 'ris', 'medline', 'csl_json']);
+
+function splitCsvHeaderAndBody(csvInput: string): { header: string; body: string } | null {
+  const cleaned = csvInput.replace(/^\uFEFF/, '').replace(/^(?:[ \t]*\r?\n)+/, '');
+  let inQuotes = false;
+  for (let i = 0; i < cleaned.length; i += 1) {
+    const ch = cleaned[i];
+    if (ch === '"') {
+      if (inQuotes && cleaned[i + 1] === '"') i += 1;
+      else inQuotes = !inQuotes;
+    } else if (!inQuotes && (ch === '\n' || ch === '\r')) {
+      const header = cleaned.slice(0, i).trim();
+      const bodyStart = ch === '\r' && cleaned[i + 1] === '\n' ? i + 2 : i + 1;
+      const body = cleaned.slice(bodyStart).replace(/[\r\n]+$/, '');
+      return header && body.trim() ? { header, body } : null;
+    }
+  }
+  return null;
+}
 
 /**
  * Coalesces lightweight text bibliography files (.csv, .bib, .ris, .medline, .txt)
@@ -237,13 +256,7 @@ export async function bundleLightweightTextFiles(
     }
 
     const format = detectBibliographyFileFormat(file, rawText);
-    if (
-      format !== 'csv' &&
-      format !== 'bibtex' &&
-      format !== 'ris' &&
-      format !== 'medline' &&
-      format !== 'csl_json'
-    ) {
+    if (!format || !BUNDLED_TEXT_FORMATS.has(format)) {
       passthroughEntries.push(entry);
       continue;
     }
@@ -269,13 +282,13 @@ export async function bundleLightweightTextFiles(
       }
       payloadChunk = validObjs.map((o) => JSON.stringify(o)).join(',');
     } else if (format === 'csv') {
-      const lines = rawText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-      if (lines.length < 2) {
+      const csvParts = splitCsvHeaderAndBody(rawText);
+      if (!csvParts) {
         passthroughEntries.push(entry);
         continue;
       }
-      csvHeader = lines[0].trim();
-      payloadChunk = lines.slice(1).join('\n');
+      csvHeader = csvParts.header;
+      payloadChunk = csvParts.body;
       bucketKey = `csv:${csvHeader.toLowerCase()}`;
     }
 
@@ -543,26 +556,31 @@ export async function executeBundledTextBatch(
         markFileFailed: ctx.markFileFailed,
       },
     );
-    let progressItems: Array<{ title?: string; status?: string; itemId?: string; error?: string }> = [];
-    if (runId) {
-      const pr = await fetchIngestionRunProgress(ctx.spaceId, runId).catch(() => null);
-      if (Array.isArray(pr?.items)) progressItems = pr.items;
+    const pr = runId ? await fetchIngestionRunProgress(ctx.spaceId, runId).catch(() => null) : null;
+    const progressItems = Array.isArray(pr?.items) ? pr.items : [];
+    const runStatus = (pr?.status || '').toUpperCase();
+    const firstFailed = progressItems.find((it) => (it.status || '').toUpperCase() === 'FAILED');
+    const failedCount =
+      typeof pr?.failed === 'number'
+        ? pr.failed
+        : progressItems.filter((it) => (it.status || '').toUpperCase() === 'FAILED').length;
+    if (failedCount > 0 || runStatus === 'FAILED' || runStatus === 'FAILED_FINAL') {
+      const failMsg = firstFailed?.error || `${failedCount || bundle.entries.length} record(s) failed during bundled import`;
+      for (const entry of bundle.entries) ctx.markFileFailed(entry.file, entry.index, entry.provisionalId, failMsg);
+      return;
     }
-    bundle.entries.forEach((entry, idx) => {
-      const itemOutcome = progressItems.length === bundle.entries.length ? progressItems[idx] : undefined;
-      if (itemOutcome?.status === 'FAILED') {
-        ctx.markFileFailed(entry.file, entry.index, entry.provisionalId, itemOutcome.error || 'Record import failed');
-      } else {
-        ctx.markFileSucceeded(
-          entry.file,
-          entry.index,
-          entry.provisionalId,
-          itemOutcome?.title || entry.file.name || extractedTitle,
-          itemOutcome?.itemId || resolvedItemId,
-          true,
-        );
-      }
-    });
+    const isSingleOneToOne = bundle.entries.length === 1 && progressItems.length <= 1;
+    const singleOutcome = isSingleOneToOne ? progressItems[0] : undefined;
+    for (const entry of bundle.entries) {
+      ctx.markFileSucceeded(
+        entry.file,
+        entry.index,
+        entry.provisionalId,
+        singleOutcome?.title || entry.file.name || (isSingleOneToOne ? extractedTitle : entry.file.name),
+        isSingleOneToOne ? (singleOutcome?.itemId || resolvedItemId) : undefined,
+        true,
+      );
+    }
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Bundled import failed';
     for (const entry of bundle.entries) {

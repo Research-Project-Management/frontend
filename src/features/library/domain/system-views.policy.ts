@@ -440,23 +440,72 @@ export function doesItemMatchQueryFilter(
       .split(',')
       .map((t) => t.trim().toLowerCase())
       .filter(Boolean);
-    if (requiredTags.length > 0 && Array.isArray(item.tags)) {
+    if (requiredTags.length > 0) {
+      const itemTagSet = new Set(extractNormalizedItemTags(item));
+      if (!requiredTags.every((req) => itemTagSet.has(req))) return false;
+    }
+  } else if (Array.isArray(params.tag) && params.tag.length > 0) {
+    const requiredTags = toStringArray(params.tag).map((t) => t.trim().toLowerCase()).filter(Boolean);
+    if (requiredTags.length > 0) {
       const itemTagSet = new Set(extractNormalizedItemTags(item));
       if (!requiredTags.every((req) => itemTagSet.has(req))) return false;
     }
   }
 
-  if (typeof params.itemType === 'string' && params.itemType.trim()) {
-    const targetType = params.itemType.trim();
-    const currentType = (item.itemType || getStringField(rec, 'type') || '').trim();
-    if (currentType && currentType !== targetType) return false;
+  const rawTypeParam = params.itemType ?? params.type;
+  const targetTypes = Array.isArray(rawTypeParam)
+    ? toStringArray(rawTypeParam).flatMap((v) => v.split(',')).map((t) => t.trim().toLowerCase()).filter(Boolean)
+    : typeof rawTypeParam === 'string' && rawTypeParam.trim()
+      ? rawTypeParam.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
+      : [];
+  if (targetTypes.length > 0) {
+    const currentType = (item.itemType || getStringField(rec, 'type') || '').trim().toLowerCase();
+    if (!currentType || !targetTypes.includes(currentType)) return false;
   }
 
-  if (typeof params.readStatus === 'string' && params.readStatus.trim()) {
-    const targetStatus = params.readStatus.trim().toLowerCase();
-    const mappedTarget = targetStatus === 'read' ? 'completed' : targetStatus;
-    const currentStatus = (item.readStatus || (item.isRead ? 'completed' : 'unread')).toLowerCase();
-    if (currentStatus !== mappedTarget) return false;
+  const rawReadStatus = params.readStatus;
+  const targetStatuses = Array.isArray(rawReadStatus)
+    ? toStringArray(rawReadStatus).flatMap((v) => v.split(','))
+    : typeof rawReadStatus === 'string' && rawReadStatus.trim()
+      ? rawReadStatus.split(',')
+      : [];
+  const normalizedTargetStatuses = targetStatuses
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+    .map((s) => (s === 'read' ? 'completed' : s));
+  if (normalizedTargetStatuses.length > 0) {
+    const currentStatus = (item.readStatus || (item.isRead ? 'completed' : 'unread')).trim().toLowerCase();
+    if (!normalizedTargetStatuses.includes(currentStatus)) return false;
+  }
+
+  if (params.hasFile !== undefined && params.hasFile !== '') {
+    const wantFile =
+      params.hasFile === true || (typeof params.hasFile === 'string' && params.hasFile.toLowerCase() === 'true');
+    const wantNoFile =
+      params.hasFile === false || (typeof params.hasFile === 'string' && params.hasFile.toLowerCase() === 'false');
+    if (wantFile && !doesItemHavePdf(rec)) return false;
+    if (wantNoFile && doesItemHavePdf(rec)) return false;
+  }
+
+  if (params.hasNotes !== undefined && params.hasNotes !== '') {
+    const wantNotes =
+      params.hasNotes === true || (typeof params.hasNotes === 'string' && params.hasNotes.toLowerCase() === 'true');
+    const wantNoNotes =
+      params.hasNotes === false || (typeof params.hasNotes === 'string' && params.hasNotes.toLowerCase() === 'false');
+    const hasNotes =
+      Number(rec.notesCount ?? rec.noteCount ?? 0) > 0 ||
+      (Array.isArray(item.notes) && item.notes.length > 0);
+    if (wantNotes && !hasNotes) return false;
+    if (wantNoNotes && hasNotes) return false;
+  }
+
+  const fromYearNum = params.fromYear !== undefined && params.fromYear !== '' ? Number(params.fromYear) : NaN;
+  const toYearNum = params.toYear !== undefined && params.toYear !== '' ? Number(params.toYear) : NaN;
+  if (Number.isFinite(fromYearNum) || Number.isFinite(toYearNum)) {
+    const itemYear = typeof item.year === 'number' ? item.year : Number(rec.year);
+    if (!Number.isFinite(itemYear) || itemYear <= 0) return false;
+    if (Number.isFinite(fromYearNum) && itemYear < fromYearNum) return false;
+    if (Number.isFinite(toYearNum) && itemYear > toYearNum) return false;
   }
 
   return true;
@@ -466,7 +515,7 @@ export const MEMBERSHIP_MUTATION_KEYS = new Set([
   'isStarred', 'starred', 'deletedAt', 'trashed', 'isTrashed', 'status',
   'readStatus', 'isRead', 'collectionId', 'collectionIds', 'collections',
   'isMyPublication', 'isInMyPublications', 'inPublications',
-  'isRetracted', 'retractionStatus', 'itemType', 'hasFile', 'attachments',
+  'isRetracted', 'retractionStatus', 'itemType', 'type', 'hasFile', 'attachments',
 ]);
 
 export function doesPatchAffectMembership(patch?: Record<string, unknown> | null): boolean {
@@ -489,9 +538,11 @@ const MEMBERSHIP_STATE_EXTRACTORS: ReadonlyArray<(it: Record<string, unknown>) =
   isItemTrashed,
   isItemInMyPublications,
   isItemRetracted,
+  doesItemHavePdf,
   (it) => (it as { status?: string }).status ?? null,
   (it) => (it as { readStatus?: string }).readStatus ?? null,
   (it) => (it as { itemType?: string }).itemType ?? null,
+  (it) => (it as { type?: string }).type ?? null,
   (it) => (it as { collectionId?: string }).collectionId ?? null,
 ];
 
@@ -500,7 +551,12 @@ export function hasMembershipFieldsChanged(
   updatedItem: Item,
   membershipPatch?: Record<string, unknown>,
 ): boolean {
-  if (membershipPatch && !doesPatchAffectMembership(membershipPatch)) {
+  if (
+    membershipPatch &&
+    !doesPatchAffectMembership(membershipPatch) &&
+    !('tags' in membershipPatch) &&
+    !('itemTags' in membershipPatch)
+  ) {
     return false;
   }
   const nextRec = updatedItem as Record<string, unknown>;
@@ -512,7 +568,8 @@ export function hasMembershipFieldsChanged(
       isItemStarred(nextRec) ||
       isItemTrashed(nextRec) ||
       isItemInMyPublications(nextRec) ||
-      isItemRetracted(nextRec)
+      isItemRetracted(nextRec) ||
+      doesItemHavePdf(nextRec)
     );
   }
   const oldRec = oldItem as Record<string, unknown>;

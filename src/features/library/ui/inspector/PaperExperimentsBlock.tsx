@@ -55,7 +55,7 @@ export function PaperExperimentsBlock({
     <div className="flex flex-col gap-0.5 pt-0.5">
       {groups.map((exp) => {
         const href = buildExperimentsHref({
-          projectId: isProjectScope ? resolvedSpace : null,
+          spaceId: isProjectScope ? resolvedSpace : null,
           groupId: exp.id,
         });
 

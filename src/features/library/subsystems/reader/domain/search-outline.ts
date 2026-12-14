@@ -394,17 +394,17 @@ export function buildOutlineSections(
 export function filterVisibleOutlineSections(
   sections: ReadonlyArray<FlattenedOutlineSection>,
   outlineFilter: string,
-  hasFulltextSections: boolean,
+  isUsingFallbackFulltextOutline: boolean,
   collapsedOutlineIds: ReadonlySet<string>,
 ): FlattenedOutlineSection[] {
   const isSearching = Boolean(outlineFilter.trim());
   if (isSearching) {
-    if (!hasFulltextSections) return [...sections];
-    const q = outlineFilter.toLowerCase().trim();
+    if (!isUsingFallbackFulltextOutline) return [...sections];
+    const q = foldDiacritics(outlineFilter.trim());
     return sections.filter(
       (s) =>
-        (s.title && s.title.toLowerCase().includes(q)) ||
-        (s.num && s.num.toLowerCase().includes(q)),
+        (s.title && foldDiacritics(s.title).includes(q)) ||
+        (s.num && foldDiacritics(s.num).includes(q)),
     );
   }
   if (collapsedOutlineIds.size === 0) return [...sections];
@@ -507,11 +507,11 @@ export function formatAnnotationCitation(
     : paper?.projectId && isProjectSpace(paper.projectId)
       ? paper.projectId
       : undefined;
-  const projParam = effectiveProjectId ? `projectId=${encodeURIComponent(effectiveProjectId)}` : '';
+  const spaceParam = effectiveProjectId ? `spaceId=${encodeURIComponent(effectiveProjectId)}` : '';
   const attParam = attachmentId ? `attachmentId=${encodeURIComponent(attachmentId)}` : '';
   const pageParam = pageNumber ? `page=${pageNumber}` : '';
   const annotParam = annotationId ? `annotation=${encodeURIComponent(annotationId)}` : '';
-  const queryStr = [projParam, attParam, pageParam, annotParam].filter(Boolean).join('&');
+  const queryStr = [spaceParam, attParam, pageParam, annotParam].filter(Boolean).join('&');
   const qs = queryStr ? `?${queryStr}` : '';
 
   const basePath = `/library/papers`;

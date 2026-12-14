@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { memoryGovernor } from '@/shared/lib/memory-governor';
+import { documentStorage } from './reader-storage.adapter';
 import { getErrorMessage } from '@/shared/lib/utils';
 import { logger } from '@/shared/lib/logger';
 import {
@@ -257,6 +258,7 @@ if (typeof window !== 'undefined') {
       if (level === 'logout') {
         const count = warmObjectUrlPool.size + warmViewerPool.size;
         clearAllWarmReaderPools();
+        void documentStorage.clearAll();
         return count;
       }
       if (level === 'route-handover' && activeReaderMountCount === 0) {

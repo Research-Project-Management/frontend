@@ -39,6 +39,7 @@ interface MergeModalProps {
   onOpenChange: (open: boolean) => void;
   duplicates: Item[];
   recommendedMasterId?: string;
+  canEdit?: boolean;
   onMerge: (
     masterPaper: Item,
     mergedFields: Partial<Item>,
@@ -52,6 +53,7 @@ export function MergeModal({
   onOpenChange,
   duplicates,
   recommendedMasterId,
+  canEdit = true,
   onMerge,
   onDismissDuplicate,
 }: MergeModalProps) {
@@ -163,7 +165,7 @@ export function MergeModal({
 
                 return (
                   <div
-                    key={item.id}
+                    key={`${item.id || 'item'}-${idx}`}
                     role="button"
                     tabIndex={0}
                     onClick={() => handleSelectMaster(item.id)}
@@ -327,7 +329,7 @@ export function MergeModal({
                       const isMaster = item.id === selectedMasterId;
                       return (
                         <th
-                          key={item.id}
+                          key={`${item.id || 'item'}-${idx}`}
                           className="px-3.5 py-2 font-medium min-w-[200px]"
                         >
                           <div className="flex items-center gap-1.5">
@@ -384,7 +386,7 @@ export function MergeModal({
 
                         {/* Value Cells for each Duplicate Version */}
                         {field.options.map(
-                          (opt: ItemFieldDiff["options"][number]) => {
+                          (opt: ItemFieldDiff["options"][number], optIdx: number) => {
                             const { isSelected, isRecommended } =
                               resolveMergeFieldOptionState(
                                 field,
@@ -394,7 +396,7 @@ export function MergeModal({
 
                             return (
                               <td
-                                key={opt.itemId}
+                                key={`${opt.itemId || 'opt'}-${optIdx}`}
                                 role="button"
                                 tabIndex={0}
                                 onClick={() =>
@@ -460,7 +462,7 @@ export function MergeModal({
         {/* ── Footer: Clean action layout with optional Not Duplicates dismissal ── */}
         <DialogFooter className="px-4 sm:px-6 pt-3 pb-4 sm:pb-6 flex flex-row flex-wrap items-center justify-between shrink-0 gap-2 sm:justify-between">
           <div>
-            {onDismissDuplicate && (
+            {onDismissDuplicate && canEdit && (
               <Button
                 type="button"
                 variant="ghost"
@@ -475,7 +477,7 @@ export function MergeModal({
                     setIsDismissing(false);
                   }
                 }}
-                disabled={isBusy}
+                disabled={isBusy || !canEdit}
                 className="h-8 px-3 text-12 font-medium text-foreground rounded-md hover:bg-muted cursor-pointer"
               >
                 {isDismissing ? "Dismissing..." : "Not Duplicates"}
@@ -499,7 +501,7 @@ export function MergeModal({
               type="button"
               size="sm"
               onClick={handleConfirmMerge}
-              disabled={isBusy || !masterPaper}
+              disabled={isBusy || !masterPaper || !canEdit}
               className="h-8 px-3 text-12 font-medium gap-1.5 rounded-md bg-primary text-primary-foreground shadow-none hover:bg-primary/90 disabled:opacity-50"
             >
               {isMerging ? (

@@ -301,29 +301,35 @@ export function useAnnotationBatch({
           previousData: ReaderAnnotation;
         }[] = [];
 
-        const upserts = ids.map((id) => {
+        const upserts = ids.flatMap((id) => {
           const found = existingMap.get(id);
-          if (found) {
-            historyItems.push({
-              id,
-              prevColor: found.color || DEFAULT_ANNOTATION_COLOR,
-              newColor: colorHex,
-              version: found.version ?? 1,
-              previousData: { ...found },
-            });
-          }
-          return {
+          if (!found) return [];
+          historyItems.push({
             id,
-            pageIndex: found?.pageIndex ?? 0,
-            type: found?.type,
-            rects: found?.rects,
-            quoteText: found?.quoteText,
-            comment: found?.comment,
-            color: colorHex,
-            tags: found?.tags,
-            expectedVersion: found?.version ?? 1,
-          };
+            prevColor: found.color || DEFAULT_ANNOTATION_COLOR,
+            newColor: colorHex,
+            version: found.version ?? 1,
+            previousData: { ...found },
+          });
+          return [
+            {
+              id,
+              pageIndex: found.pageIndex,
+              pageLabel: found.pageLabel ?? undefined,
+              annotationSortIndex: found.annotationSortIndex ?? undefined,
+              boundingRect: found.boundingRect,
+              type: found.type,
+              rects: found.rects,
+              quoteText: found.quoteText,
+              comment: found.comment,
+              color: colorHex,
+              tags: found.tags,
+              expectedVersion: found.version ?? 1,
+            },
+          ];
         });
+
+        if (upserts.length === 0) return;
 
         await executeAnnotationBatchSync(qc, spaceId, effectiveAttachmentId, {
           upserts,

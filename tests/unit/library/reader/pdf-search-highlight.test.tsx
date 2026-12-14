@@ -259,7 +259,9 @@ describe('Phase 11: In-Document PDF Text Search & Selection Layer Sync', () => {
       initialOpen?: boolean;
       onScrollToPage?: (p: number) => void;
     }) {
-      const mockPdf = useRef<any>(createMockPdfDoc());
+      const mockPdf = useRef<Parameters<typeof usePdfSearch>[0]['pdfDocRef']['current']>(
+        createMockPdfDoc(),
+      );
       const containerRef = useRef<HTMLDivElement | null>(null);
 
       const search = usePdfSearch({

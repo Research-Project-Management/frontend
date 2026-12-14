@@ -137,7 +137,12 @@ export function LibrarySidebar() {
 
   const isLibraryActive = pathname === basePath && !currentFilter && !activeId;
 
-  const { canManageCollections } = useLibraryPermissions();
+  const {
+    canManageCollections,
+    canEditItem,
+    canDeleteItem,
+    canPurgeItem,
+  } = useLibraryPermissions();
 
   const {
     savedSearches: userSavedSearches,
@@ -217,22 +222,30 @@ export function LibrarySidebar() {
       (isInProjectContext && ss.spaceId === projectId);
     const targetCreate =
       isProjectSearch && projectId ? createProjectSavedSearch : createUserSavedSearch;
-    await targetCreate({
-      name: `${ss.name} (Copy)`,
-      conjunction: ss.conjunction || 'AND',
-      conditions: ss.conditions,
-      sortBy: ss.sortBy,
-      sortOrder: ss.sortOrder,
-      scopeOptions: ss.scopeOptions,
-    });
+    try {
+      await targetCreate({
+        name: `${ss.name} (Copy)`,
+        conjunction: ss.conjunction || 'AND',
+        conditions: ss.conditions,
+        sortBy: ss.sortBy,
+        sortOrder: ss.sortOrder,
+        scopeOptions: ss.scopeOptions,
+      });
+    } catch (_err) {
+      // Error toast is surfaced by useSavedSearches mutation hook
+    }
   };
 
   const handleDeleteSavedSearch = async (savedSearchId: string) => {
     const inUser = userSavedSearches.some((s) => s.id === savedSearchId);
-    if (inUser) {
-      await deleteUserSavedSearch(savedSearchId);
-    } else {
-      await deleteProjectSavedSearch(savedSearchId);
+    try {
+      if (inUser) {
+        await deleteUserSavedSearch(savedSearchId);
+      } else {
+        await deleteProjectSavedSearch(savedSearchId);
+      }
+    } catch (_err) {
+      // Error toast is surfaced by useSavedSearches mutation hook
     }
   };
 
@@ -246,16 +259,20 @@ export function LibrarySidebar() {
       const trimmed = renameSavedSearchValue.trim();
       if (trimmed) {
         const inUser = userSavedSearches.some((s) => s.id === savedSearchId);
-        if (inUser) {
-          await updateUserSavedSearch({
-            id: savedSearchId,
-            data: { name: trimmed },
-          });
-        } else {
-          await updateProjectSavedSearch({
-            id: savedSearchId,
-            data: { name: trimmed },
-          });
+        try {
+          if (inUser) {
+            await updateUserSavedSearch({
+              id: savedSearchId,
+              data: { name: trimmed },
+            });
+          } else {
+            await updateProjectSavedSearch({
+              id: savedSearchId,
+              data: { name: trimmed },
+            });
+          }
+        } catch (_err) {
+          // Error toast is surfaced by useSavedSearches mutation hook
         }
       }
     }
@@ -420,7 +437,11 @@ export function LibrarySidebar() {
   const [isRootDragOver, setIsRootDragOver] = useState(false);
 
   const handleRootDragOver = useCallback((e: React.DragEvent) => {
-    if (e.dataTransfer.types.includes('application/json') || e.dataTransfer.types.includes('text/plain')) {
+    if (
+      e.dataTransfer.types.includes('application/x-flux-items') ||
+      e.dataTransfer.types.includes('application/json') ||
+      e.dataTransfer.types.includes('text/plain')
+    ) {
       e.preventDefault();
       e.stopPropagation();
       e.dataTransfer.dropEffect = 'move';
@@ -438,21 +459,25 @@ export function LibrarySidebar() {
     e.preventDefault();
     e.stopPropagation();
     setIsRootDragOver(false);
-    try {
-      const raw = e.dataTransfer.getData('application/json') || e.dataTransfer.getData('text/plain');
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        const ids = Array.isArray(parsed)
-          ? toStringArray(parsed)
-          : isRecord(parsed) && Array.isArray(parsed.ids)
-            ? toStringArray(parsed.ids)
-            : [];
-        if (ids.length > 0) {
-          void handleBatchMoveItems(ids, null);
-        }
+    const raw =
+      e.dataTransfer.getData('application/x-flux-items') ||
+      e.dataTransfer.getData('application/json') ||
+      e.dataTransfer.getData('text/plain');
+    if (raw) {
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (_err) {
+        // Ignore parse error from external drag payloads
       }
-    } catch {
-      // Ignore parse error
+      const ids = Array.isArray(parsed)
+        ? toStringArray(parsed)
+        : isRecord(parsed) && Array.isArray(parsed.ids)
+          ? toStringArray(parsed.ids)
+          : [];
+      if (ids.length > 0) {
+        void handleBatchMoveItems(ids, null);
+      }
     }
   }, [handleBatchMoveItems]);
 
@@ -644,11 +669,12 @@ export function LibrarySidebar() {
                     onSubmitRenameSavedSearch={handleSubmitRenameSavedSearch}
                     onRenameSavedSearchValueChange={setRenameSavedSearchValue}
                     onDuplicateSavedSearch={handleDuplicateSavedSearch}
+                    canManageSavedSearches={canEditItem && canManageCollections}
                     onEmptyTrash={handleEmptyTrash}
                     trashCount={effectiveTrashCount}
-                    canEmptyTrash={canManageCollections}
-                    onDropToTrash={handleDropToTrash}
-                    onDropToMyPublications={handleDropToMyPublications}
+                    canEmptyTrash={canPurgeItem}
+                    onDropToTrash={canDeleteItem ? handleDropToTrash : undefined}
+                    onDropToMyPublications={canEditItem ? handleDropToMyPublications : undefined}
                     renamingSavedSearchId={renamingSavedSearchId}
                     renameSavedSearchValue={renameSavedSearchValue}
                   >
@@ -689,6 +715,7 @@ export function LibrarySidebar() {
                 currentFeedId={currentFeedId}
                 spaceId={effectiveSpaceId}
                 isActiveScope={true}
+                canEdit={canEditItem}
                 onItemClick={handleMobileLinkClick}
               />
             </nav>

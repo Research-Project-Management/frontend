@@ -427,6 +427,7 @@ export async function ingestByIdentifier({
       slowPollThresholdMs: 3500,
       onSlowPollThreshold: () => {
         handedOffToBackground = true;
+        progressPort.dismissNotification?.(toastId);
         if (!modalClosed) {
           modalClosed = true;
           onCloseModal();
@@ -512,6 +513,7 @@ export async function ingestByIdentifier({
     }
     if (progressPort.hasBackgroundItem(provisionalId)) {
       const errorMessage = err instanceof Error ? err.message : 'Could not import reference.';
+      progressPort.dismissNotification?.(toastId);
       progressPort.updateBackgroundItem(provisionalId, {
         status: 'FAILED',
         error: errorMessage,

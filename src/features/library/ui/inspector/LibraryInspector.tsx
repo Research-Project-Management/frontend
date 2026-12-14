@@ -798,8 +798,8 @@ interface ReaderInspectorProps extends Omit<LibraryInspectorProps, 'item'> {
 export function ReaderInspector({ item, onSelectItem, ...rest }: ReaderInspectorProps) {
   const defaultSelectItem = useCallback(
     (itemId: string) => {
-      const projectId = item?.projectId || rest.spaceId;
-      openInNewTab(buildReaderPaperUrl(itemId, { projectId }));
+      const targetSpaceId = item?.projectId || rest.spaceId;
+      openInNewTab(buildReaderPaperUrl(itemId, { spaceId: targetSpaceId }));
     },
     [item, rest.spaceId],
   );

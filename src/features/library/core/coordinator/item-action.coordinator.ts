@@ -15,6 +15,7 @@ import {
   executeExportAllBibtex,
 } from '@/features/library/core/coordinator/citation.coordinator';
 import { isProjectSpace } from '@/features/library/domain/identifiers';
+import { isItemRetracted } from '@/features/library/domain/system-views.policy';
 import {
   isPersistedItemId,
   isPersistedLibraryItem,
@@ -154,8 +155,8 @@ export function useItemActionHandlers(
     if (onOpenItem) {
       onOpenItem(item.id);
     } else {
-      const projectId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
-      router.push(buildReaderPaperUrl(item.id, { projectId }));
+      const targetSpaceId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
+      router.push(buildReaderPaperUrl(item.id, { spaceId: targetSpaceId }));
     }
   }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenItem, router]);
 
@@ -164,19 +165,20 @@ export function useItemActionHandlers(
     if (onOpenInNewTab) {
       onOpenInNewTab(item.id);
     } else {
-      const projectId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
-      openInNewTab(buildReaderPaperUrl(item.id, { projectId }));
+      const targetSpaceId = item.projectId ? item.projectId : (isProjectSpace(effectiveSpaceId) ? effectiveSpaceId : undefined);
+      openInNewTab(buildReaderPaperUrl(item.id, { spaceId: targetSpaceId }));
     }
   }, [item.id, item.projectId, effectiveSpaceId, onAfterAction, onOpenInNewTab]);
 
   const handleCopyBibliography = useCallback(
     async (style: CslStyle = preferredCslStyle) => {
       onAfterAction?.();
+      const retractedCount = isItemRetracted(item) ? 1 : 0;
       if (style === 'bibtex') {
-        await executeExportAllBibtex([item], effectiveSpaceId, 1);
+        await executeExportAllBibtex([item], effectiveSpaceId, 1, retractedCount);
         return;
       }
-      await executeCopyMultiCite([item], effectiveSpaceId, style);
+      await executeCopyMultiCite([item], effectiveSpaceId, style, retractedCount);
     },
     [effectiveSpaceId, item, onAfterAction, preferredCslStyle],
   );
@@ -184,7 +186,8 @@ export function useItemActionHandlers(
   const handleCopyInTextCitation = useCallback(
     async (style: CslStyle = 'apa-7th') => {
       onAfterAction?.();
-      await executeCopyInTextCite([item], effectiveSpaceId, style);
+      const retractedCount = isItemRetracted(item) ? 1 : 0;
+      await executeCopyInTextCite([item], effectiveSpaceId, style, retractedCount);
     },
     [effectiveSpaceId, item, onAfterAction],
   );
@@ -380,15 +383,18 @@ export function useLibraryItemOperations(options: UseLibraryItemOperationsOption
       if (!isPersistedLibraryItem(item)) return;
       const toggleStarMutation = optionsRef.current.toggleStarMutation;
       if (toggleStarMutation.mutateAsync) {
-        void useLibraryCommandStore.getState().executeCommand(
-          createToggleStarCommand({
-            itemId: item.id,
-            itemTitle: item.title,
-            newStarred: !isStarred,
-            toggleStarMutation: { mutateAsync: toggleStarMutation.mutateAsync },
-          }),
-          { silentToast: true },
-        );
+        void useLibraryCommandStore
+          .getState()
+          .executeCommand(
+            createToggleStarCommand({
+              itemId: item.id,
+              itemTitle: item.title,
+              newStarred: !isStarred,
+              toggleStarMutation: { mutateAsync: toggleStarMutation.mutateAsync },
+            }),
+            { silentToast: true },
+          )
+          .catch(() => undefined);
         return;
       }
       toggleStarMutation.mutate({
@@ -421,18 +427,21 @@ export function useLibraryItemOperations(options: UseLibraryItemOperationsOption
       if (opts.isTrash) {
         openModal('DELETE_CONFIRM', { itemIds: [id], permanent: true });
       } else if (opts.deleteMutation.mutateAsync && opts.restoreMutation.mutateAsync) {
-        void useLibraryCommandStore.getState().executeCommand(
-          createTrashCommand({
-            itemIds: [id],
-            itemTitle: targetItem?.title,
-            deleteMutation: { mutateAsync: opts.deleteMutation.mutateAsync },
-            restoreMutation: { mutateAsync: opts.restoreMutation.mutateAsync },
-            onExecuted: () => {
-              clearSelectionIfAffected();
-            },
-          }),
-          { silentToast: true },
-        );
+        void useLibraryCommandStore
+          .getState()
+          .executeCommand(
+            createTrashCommand({
+              itemIds: [id],
+              itemTitle: targetItem?.title,
+              deleteMutation: { mutateAsync: opts.deleteMutation.mutateAsync },
+              restoreMutation: { mutateAsync: opts.restoreMutation.mutateAsync },
+              onExecuted: () => {
+                clearSelectionIfAffected();
+              },
+            }),
+            { silentToast: true },
+          )
+          .catch(() => undefined);
       } else {
         opts.deleteMutation.mutate([id], {
           onSuccess: () => {
@@ -449,16 +458,19 @@ export function useLibraryItemOperations(options: UseLibraryItemOperationsOption
       const opts = optionsRef.current;
       const targetItem = opts.itemsById.get(id);
       if (opts.restoreMutation.mutateAsync && opts.deleteMutation.mutateAsync) {
-        void useLibraryCommandStore.getState().executeCommand(
-          createRestoreCommand({
-            itemIds: [id],
-            itemTitle: targetItem?.title,
-            restoreMutation: { mutateAsync: opts.restoreMutation.mutateAsync },
-            deleteMutation: { mutateAsync: opts.deleteMutation.mutateAsync },
-            onExecuted: () => opts.onRestoreItems?.([id]),
-          }),
-          { silentToast: true },
-        );
+        void useLibraryCommandStore
+          .getState()
+          .executeCommand(
+            createRestoreCommand({
+              itemIds: [id],
+              itemTitle: targetItem?.title,
+              restoreMutation: { mutateAsync: opts.restoreMutation.mutateAsync },
+              deleteMutation: { mutateAsync: opts.deleteMutation.mutateAsync },
+              onExecuted: () => opts.onRestoreItems?.([id]),
+            }),
+            { silentToast: true },
+          )
+          .catch(() => undefined);
       } else if (opts.onRestoreItems) {
         opts.onRestoreItems([id]);
       } else {
@@ -510,17 +522,20 @@ export function useLibraryItemOperations(options: UseLibraryItemOperationsOption
           previousCollectionsByItem.set(itemId, assigned);
         }
       }
-      void useLibraryCommandStore.getState().executeCommand(
-        createMoveItemsCommand({
-          itemIds: [itemId],
-          sourceCollectionId: opts.collectionId || null,
-          targetCollectionId,
-          previousCollectionsByItem,
-          moveMutation: opts.moveMutation,
-          detachMutation: opts.detachMutation,
-          assignMutation: opts.assignMutation,
-        }),
-      );
+      void useLibraryCommandStore
+        .getState()
+        .executeCommand(
+          createMoveItemsCommand({
+            itemIds: [itemId],
+            sourceCollectionId: opts.collectionId || null,
+            targetCollectionId,
+            previousCollectionsByItem,
+            moveMutation: opts.moveMutation,
+            detachMutation: opts.detachMutation,
+            assignMutation: opts.assignMutation,
+          }),
+        )
+        .catch(() => undefined);
     },
     [],
   );

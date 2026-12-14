@@ -203,15 +203,18 @@ export function ReaderSidebar({
   const hasAnyOutline =
     (fulltext?.sections?.length ?? 0) > 0 || (pdfOutline?.length ?? 0) > 0;
 
+  const isFulltextFallbackOutline =
+    !(pdfOutline && pdfOutline.length > 0) && (fulltext?.sections?.length ?? 0) > 0;
+
   const filteredSections = useMemo(
     () =>
       filterVisibleOutlineSections(
         sections,
         outlineFilter,
-        (fulltext?.sections?.length ?? 0) > 0,
+        isFulltextFallbackOutline,
         collapsedOutlineIds,
       ),
-    [sections, outlineFilter, fulltext?.sections, collapsedOutlineIds],
+    [sections, outlineFilter, isFulltextFallbackOutline, collapsedOutlineIds],
   );
 
   const activeOutlineSectionId = useMemo(

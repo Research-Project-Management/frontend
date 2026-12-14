@@ -101,6 +101,7 @@ interface SavedSearchListSectionProps {
   currentFilter: string | null;
   currentSavedSearchId?: string | null;
   isActiveScope?: boolean;
+  canManageSavedSearches?: boolean;
   onItemClick?: () => void;
   onEditSavedSearch?: (savedSearch: SavedSearch) => void;
   onStartRenameSavedSearch?: (id: string, currentName: string) => void;
@@ -119,6 +120,7 @@ export function SavedSearchListSection({
   currentFilter,
   currentSavedSearchId,
   isActiveScope = true,
+  canManageSavedSearches = true,
   onItemClick,
   onEditSavedSearch,
   onStartRenameSavedSearch,
@@ -218,15 +220,17 @@ export function SavedSearchListSection({
             isActive={isSSActive}
             navId={navId}
             onClick={onItemClick}
-            contextMenu={savedSearchContextMenu}
+            contextMenu={canManageSavedSearches ? savedSearchContextMenu : undefined}
             action={
-              <SavedSearchContextMenu
-                savedSearch={ss}
-                onEdit={onEditSavedSearch || (() => {})}
-                onRename={(id, name) => onStartRenameSavedSearch?.(id, name)}
-                onDuplicate={onDuplicateSavedSearch || (() => {})}
-                onDelete={onDeleteSavedSearch || (() => {})}
-              />
+              canManageSavedSearches ? (
+                <SavedSearchContextMenu
+                  savedSearch={ss}
+                  onEdit={onEditSavedSearch || (() => {})}
+                  onRename={(id, name) => onStartRenameSavedSearch?.(id, name)}
+                  onDuplicate={onDuplicateSavedSearch || (() => {})}
+                  onDelete={onDeleteSavedSearch || (() => {})}
+                />
+              ) : undefined
             }
           />
         );

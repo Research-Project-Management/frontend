@@ -56,7 +56,17 @@ function normalizeServiceHost(raw: string): string {
   if (!trimmed || trimmed === '/api/v1/library' || trimmed === '/api/v1' || trimmed === '/') {
     return '';
   }
-  return trimmed.replace(/\/api\/v1\/library$/i, '').replace(/\/api\/v1$/i, '');
+  const normalized = trimmed.replace(/\/api\/v1\/library$/i, '').replace(/\/api\/v1$/i, '');
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.protocol === 'https:' &&
+    normalized.startsWith('http://') &&
+    !normalized.startsWith('http://localhost') &&
+    !normalized.startsWith('http://127.0.0.1')
+  ) {
+    return normalized.replace(/^http:\/\//i, 'https://');
+  }
+  return normalized;
 }
 
 export function getLibraryServiceHost(domain?: LibrarySubdomain): string {
@@ -82,12 +92,13 @@ export function isTrustedOrigin(targetOrigin: string, fallbackBaseUrl?: string):
   ].filter(Boolean);
 
   for (const candidate of candidateHosts) {
+    let origin: string | null = null;
     try {
-      const origin = baseOrigin ? new URL(candidate, baseOrigin).origin : new URL(candidate).origin;
-      if (origin === targetOrigin) return true;
-    } catch {
+      origin = (baseOrigin ? new URL(candidate, baseOrigin) : new URL(candidate)).origin;
+    } catch (_err) {
       // Ignore malformed candidate URL
     }
+    if (origin === targetOrigin) return true;
   }
   return false;
 }
@@ -135,15 +146,50 @@ function extractPlainHeaders(headers?: HeadersInit): Record<string, string> {
   return { ...headers };
 }
 
+function isSameOriginOrDefaultApi(resolvedUrl: string): boolean {
+  if (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://')) {
+    return true;
+  }
+  if (typeof window !== 'undefined' && window.location?.origin && resolvedUrl.startsWith(window.location.origin)) {
+    return true;
+  }
+  const normalizedDefault = normalizeServiceHost(
+    typeof API_BASE_URL === 'string' && API_BASE_URL !== 'undefined' && API_BASE_URL !== 'null'
+      ? API_BASE_URL
+      : '',
+  );
+  return Boolean(normalizedDefault) && resolvedUrl.startsWith(normalizedDefault);
+}
+
+function isMixedContentHttpUrl(resolvedUrl: string): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.location?.protocol === 'https:' &&
+    resolvedUrl.startsWith('http://')
+  );
+}
+
 function withLibraryServiceOptions(
-  _url: string,
+  url: string,
   options?: RequestOptions,
   spaceId?: string,
 ): RequestOptions | undefined {
-  const token = !options?.skipAuth ? getAuthToken() : null;
   const extraHeaders: Record<string, string> = extractPlainHeaders(options?.headers);
-  if (token && !extraHeaders['Authorization']) {
-    extraHeaders['Authorization'] = `Bearer ${token}`;
+  const token = !options?.skipAuth ? getAuthToken() : null;
+  if (token && !extraHeaders['Authorization'] && !isMixedContentHttpUrl(url)) {
+    let targetOrigin = '';
+    try {
+      const base = typeof window !== 'undefined' ? window.location?.origin : 'https://localhost';
+      targetOrigin = new URL(url, base).origin;
+    } catch {
+      targetOrigin = '';
+    }
+    // Only attach Authorization manually for trusted microservice hosts distinct from
+    // API_BASE_URL/same-origin; standard hosts let rawFetch read fresh getAuthToken()
+    // so 401 refresh retries automatically use the newly refreshed token.
+    if (targetOrigin && isTrustedOrigin(targetOrigin) && !isSameOriginOrDefaultApi(url)) {
+      extraHeaders['Authorization'] = `Bearer ${token}`;
+    }
   }
   if (isProjectSpace(spaceId) && !extraHeaders['X-Space-Id']) {
     extraHeaders['X-Space-Id'] = spaceId;

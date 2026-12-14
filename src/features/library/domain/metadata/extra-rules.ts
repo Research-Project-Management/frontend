@@ -553,18 +553,18 @@ export function buildDerivedFieldMappings(): {
 
   addChain('booktitle', [['p', 'bookTitle'], ['p', 'publicationTitle'], ['p', 'containerTitle'], ['p', 'proceedingsTitle'], ['ef', 'bookTitle']]);
   addChain('proceedingstitle', [['p', 'proceedingsTitle'], ['p', 'publicationTitle'], ['p', 'containerTitle'], ['p', 'bookTitle'], ['ef', 'proceedingsTitle']]);
-  addChain('sessiontitle', [['p', 'sessionTitle'], ['ef', 'sessionTitle'], ['p', 'meetingName'], ['ef', 'meetingName'], ['p', 'publicationTitle']]);
-  addChain('meetingname', [['p', 'meetingName'], ['ef', 'meetingName'], ['p', 'conferenceName'], ['ef', 'conferenceName'], ['p', 'sessionTitle'], ['ef', 'sessionTitle'], ['p', 'publicationTitle']]);
+  addChain('sessiontitle', [['p', 'sessionTitle'], ['ef', 'sessionTitle'], ['p', 'publicationTitle']]);
+  addChain('meetingname', [['p', 'meetingName'], ['ef', 'meetingName'], ['p', 'conferenceName'], ['ef', 'conferenceName']]);
   addChain('codenumber', [['p', 'codeNumber'], ['ef', 'codeNumber'], ['p', 'volume'], ['ef', 'volume'], ['p', 'codeVolume'], ['ef', 'codeVolume']]);
   addChain('volume', [['p', 'volume'], ['ef', 'volume'], ['p', 'reporterVolume'], ['ef', 'reporterVolume'], ['p', 'codeNumber'], ['ef', 'codeNumber'], ['p', 'codeVolume'], ['ef', 'codeVolume']]);
   addChain('publisher', [['p', 'publisher'], ['p', 'university'], ['p', 'institution'], ['ef', 'publisher']]);
   addChain('university', [['p', 'university'], ['p', 'publisher'], ['p', 'institution'], ['ef', 'university']]);
   addChain('institution', [['p', 'institution'], ['p', 'publisher'], ['p', 'university'], ['ef', 'institution']]);
   addChain('authority', [['p', 'issuingAuthority'], ['ef', 'issuingAuthority'], ['p', 'authority'], ['p', 'publisher']]);
-  addChain('place', [['p', 'place'], ['ef', 'place'], ['p', 'eventPlace'], ['ef', 'eventPlace'], ['ef', 'address'], ['ef', 'location'], ['p', 'repositoryLocation'], ['ef', 'repositoryLocation'], ['p', 'country'], ['ef', 'country']]);
-  addChain('eventplace', [['p', 'eventPlace'], ['ef', 'eventPlace'], ['p', 'place']]);
-  addChain('country', [['p', 'country'], ['ef', 'country'], ['p', 'place']]);
-  addChain('filingdate', [['p', 'filingDate'], ['ef', 'filingDate'], ['p', 'date']]);
+  addChain('place', [['p', 'place'], ['ef', 'place'], ['ef', 'address'], ['ef', 'location'], ['p', 'repositoryLocation'], ['ef', 'repositoryLocation']]);
+  addChain('eventplace', [['p', 'eventPlace'], ['ef', 'eventPlace']]);
+  addChain('country', [['p', 'country'], ['ef', 'country']]);
+  addChain('filingdate', [['p', 'filingDate'], ['ef', 'filingDate']]);
   addChain('prioritydate', [['p', 'priorityDate'], ['ef', 'priorityDate']]);
 
   return { syncSetters, fallbackChains };

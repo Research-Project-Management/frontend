@@ -85,12 +85,14 @@ export function useIngestMutation(spaceId?: string) {
       ).toUpperCase();
       const isAlreadyDone =
         initialStatus === 'COMPLETED' ||
+        initialStatus === 'SUCCEEDED' ||
         initialStatus === 'READY' ||
         initialStatus === 'PARTIAL' ||
-        initialStatus === 'DUPLICATE';
+        initialStatus === 'DUPLICATE' ||
+        Boolean(dataRec?.deduplicated);
       if (runId && !isAlreadyDone) {
         const outcome = await pollIngestionRunCompletion(effectiveSpaceId, runId);
-        if (outcome.kind === 'failed') {
+        if (!outcome.ok) {
           throw new Error(outcome.error || 'Ingestion run failed to complete');
         }
         if (res && typeof res === 'object') {

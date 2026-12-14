@@ -119,7 +119,7 @@ export function useLibraryFacetCounts({
     if (!raw.length) return [];
     return raw
       .flatMap((t: string) => t.split(','))
-      .map((t: string) => decodeURIComponent(t.trim()))
+      .map((t: string) => t.trim())
       .filter(Boolean);
   }, [searchParams]);
 
@@ -132,7 +132,7 @@ export function useLibraryFacetCounts({
     const raw = searchParams.getAll('tag');
     if (!raw.length) return [];
     return raw
-      .map((t: string) => decodeURIComponent(t.trim()))
+      .map((t: string) => t.trim())
       .filter(Boolean);
   }, [searchParams]);
 

@@ -193,6 +193,7 @@ export interface TopbarProps {
   showInspectorToggle?: boolean;
   onToggleInspector?: () => void;
   canEdit?: boolean;
+  canPurge?: boolean;
   isTrash?: boolean;
   onEmptyTrash?: () => void;
   isFeed?: boolean;
@@ -235,6 +236,7 @@ export function LibraryTopbar({
   showInspectorToggle = true,
   onToggleInspector,
   canEdit = true,
+  canPurge,
   isTrash = false,
   onEmptyTrash,
   isFeed = false,
@@ -250,8 +252,9 @@ export function LibraryTopbar({
   const isTablet = useIsTablet();
   const { spaceId: activeSpaceId, isProject, name: spaceName } = useActiveLibrarySpace();
   const handleToggleSidebar = onToggleSidebar || toggleSidebar;
-  const { canEditItem } = useLibraryPermissions();
+  const { canEditItem, canPurgeItem } = useLibraryPermissions();
   const isEffectiveCanEdit = canEdit && canEditItem;
+  const isEffectiveCanPurge = canPurge ?? (canEdit && canPurgeItem);
   const openModal = useLibraryUIStore((s) => s.openModal);
   const storeDisplayOptions = useLibraryUIStore((s) => s.displayOptions);
   const setStoreDisplayOptions = useLibraryUIStore((s) => s.setDisplayOptions);
@@ -565,7 +568,7 @@ export function LibraryTopbar({
         {children}
 
         {/* Empty Trash Button, Feed Refresh Button, or New Item Dropdown Menu */}
-        {isTrash && isEffectiveCanEdit && onEmptyTrash ? (
+        {isTrash && isEffectiveCanPurge && onEmptyTrash ? (
           <Button
             size="sm"
             variant="outline"
@@ -587,6 +590,7 @@ export function LibraryTopbar({
             {isEffectiveCanEdit && (
               <TopbarNewFeedDropdown
                 spaceId={effectiveSpaceId}
+                canEdit={isEffectiveCanEdit}
                 onRefreshFeed={onRefreshFeed}
                 onMarkAllFeedRead={onMarkAllFeedRead}
               />

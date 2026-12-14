@@ -29,6 +29,8 @@ import {
   useIngestMutation,
   useSubscribeFeedMutation,
   useUnsubscribeFeedMutation,
+  subscribeFeedAutoTitle,
+  saveFeedEntry,
 } from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import { useCreateLibraryItemMutation } from '@/features/library/core/coordinator/item-action.coordinator';
 import {
@@ -36,10 +38,6 @@ import {
   type ParsedFeedEntry,
   type FeedFetchApiResponse,
 } from '@/features/library/subsystems/feeds/core/feeds.view-model';
-import {
-  saveFeedEntry,
-  resolveFeedTitleFromUrl,
-} from '@/features/library/subsystems/feeds/core/feeds.coordinator';
 import {
   addFeedSchema,
   applyServerErrorToForm,
@@ -58,6 +56,7 @@ interface FeedsManagerModalProps {
   spaceId: string;
   collections?: Collection[];
   defaultCollectionId?: string | null;
+  canEdit?: boolean;
 }
 
 export default function FeedsManagerModal({
@@ -66,6 +65,7 @@ export default function FeedsManagerModal({
   spaceId,
   collections = [],
   defaultCollectionId = null,
+  canEdit = true,
 }: FeedsManagerModalProps) {
   const { mutateAsync: fetchAcademicFeed } = useFetchFeed();
   const { mutateAsync: createItem } = useCreateLibraryItemMutation(spaceId);
@@ -200,20 +200,13 @@ export default function FeedsManagerModal({
   }, [open, activeFeed, loadFeedEntries]);
 
   const onValidInlineAddFeed = async (data: AddFeedFormValues) => {
-    if (isSubmittingNewFeed) return;
+    if (!canEdit || isSubmittingNewFeed) return;
     setIsSubmittingNewFeed(true);
     try {
-      let resolvedName = (data.name || '').trim();
-      if (!resolvedName) {
-        resolvedName =
-          (await resolveFeedTitleFromUrl(data.url, fetchAcademicFeed)) || '';
-      }
-      const newFeed = await subscribeFeedMutation({
-        name: resolvedName,
-        url: data.url,
-        retentionDays: data.retentionDays,
-        cleanupReadAfter: data.cleanupReadAfter ?? 7,
-        cleanupUnreadAfter: data.cleanupUnreadAfter ?? data.retentionDays,
+      const newFeed = await subscribeFeedAutoTitle({
+        data,
+        fetchAcademicFeed,
+        subscribeFeed: subscribeFeedMutation,
       });
       resetInlineFeedForm({
         url: '',
@@ -277,7 +270,7 @@ export default function FeedsManagerModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {collections.length > 0 && (
+            {canEdit && collections.length > 0 && (
               <div className="flex items-center gap-1.5 text-11">
                 <span className="text-muted-foreground hidden sm:inline">
                   Save to:
@@ -332,17 +325,19 @@ export default function FeedsManagerModal({
               <span className="text-12 font-medium text-foreground">
                 Subscribed Feeds ({feeds.length})
               </span>
-              <button
-                type="button"
-                onClick={() => setIsAddingFeed((v) => !v)}
-                className="h-6 px-1.5 rounded text-11 font-medium text-primary hover:bg-primary/10 flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <Plus className="size-3" />
-                <span>New Feed</span>
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddingFeed((v) => !v)}
+                  className="h-6 px-1.5 rounded text-11 font-medium text-primary hover:bg-primary/10 flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Plus className="size-3" />
+                  <span>New Feed</span>
+                </button>
+              )}
             </div>
 
-            {isAddingFeed && (
+            {canEdit && isAddingFeed && (
               <form
                 onSubmit={handleSubmitInlineFeed(onValidInlineAddFeed)}
                 onKeyDown={(e) => {
@@ -434,17 +429,19 @@ export default function FeedsManagerModal({
                       <Rss className="size-3.5 shrink-0" />
                       <span className="truncate">{f.name}</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleRemoveFeed(f.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-6 sm:size-5 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
-                      aria-label={`Remove feed ${f.name}`}
-                    >
-                      <Trash2 className="size-3" />
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleRemoveFeed(f.id);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-6 sm:size-5 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
+                        aria-label={`Remove feed ${f.name}`}
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -505,7 +502,10 @@ export default function FeedsManagerModal({
                               size="sm"
                               onClick={() => {
                                 const safe = safeHttpUrl(entry.url);
-                                if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
+                                if (safe) {
+                                  markEntryAsRead(entry.id, spaceId);
+                                  window.open(safe, '_blank', 'noopener,noreferrer');
+                                }
                               }}
                               className="h-7 px-2 text-11 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
                             >
@@ -514,31 +514,33 @@ export default function FeedsManagerModal({
                             </Button>
                           )}
 
-                          <Button
-                            type="button"
-                            variant={isSaved ? 'outline' : 'default'}
-                            size="sm"
-                            disabled={isSaving || isSaved}
-                            onClick={() => handleSaveEntryToLibrary(entry)}
-                            className="h-7 px-2.5 text-11 gap-1.5 cursor-pointer"
-                          >
-                            {isSaving ? (
-                              <>
-                                <Loader2 className="size-3 animate-spin" />
-                                <span>Saving...</span>
-                              </>
-                            ) : isSaved ? (
-                              <>
-                                <Check className="size-3 text-foreground" />
-                                <span>Saved</span>
-                              </>
-                            ) : (
-                              <>
-                                <BookPlus className="size-3" />
-                                <span>Save to Library</span>
-                              </>
-                            )}
-                          </Button>
+                          {canEdit && (
+                            <Button
+                              type="button"
+                              variant={isSaved ? 'outline' : 'default'}
+                              size="sm"
+                              disabled={isSaving || isSaved}
+                              onClick={() => handleSaveEntryToLibrary(entry)}
+                              className="h-7 px-2.5 text-11 gap-1.5 cursor-pointer"
+                            >
+                              {isSaving ? (
+                                <>
+                                  <Loader2 className="size-3 animate-spin" />
+                                  <span>Saving...</span>
+                                </>
+                              ) : isSaved ? (
+                                <>
+                                  <Check className="size-3 text-foreground" />
+                                  <span>Saved</span>
+                                </>
+                              ) : (
+                                <>
+                                  <BookPlus className="size-3" />
+                                  <span>Save to Library</span>
+                                </>
+                              )}
+                            </Button>
+                          )}
                         </div>
                       </div>
 

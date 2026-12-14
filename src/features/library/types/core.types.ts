@@ -327,12 +327,13 @@ const isValidSingleIdentifierToken = (token: string): boolean => {
   const trimmed = token.trim().replace(/^[([\s<"']+/, '').replace(/[.,;:\s"')\]>]+$/, '');
   if (!trimmed) return false;
 
+  let url: URL | null = null;
   try {
-    const url = new URL(trimmed);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return true;
-  } catch {
+    url = new URL(trimmed);
+  } catch (_err) {
     // not a standard web URL
   }
+  if (url && (url.protocol === 'http:' || url.protocol === 'https:')) return true;
 
   if (/\b10\.\d{4,9}\/[-._;()/:A-Za-z0-9<>+=[\]~]+\b/i.test(trimmed) || /^(?:doi:\s*)?10\.\d{4,9}\//i.test(trimmed)) {
     return true;

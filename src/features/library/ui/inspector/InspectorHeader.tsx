@@ -491,14 +491,19 @@ export function InspectorHeader({
           icon={<RotateCcw className="size-4 shrink-0 text-primary" strokeWidth={1.5} />}
           isDeleting={restoreMutation.isPending}
           onConfirm={async () => {
-            await executeCommand(
-              createRestoreCommand({
-                itemIds: [item.id],
-                restoreMutation: { mutateAsync: restoreMutation.mutateAsync },
-                deleteMutation: { mutateAsync: deleteMutation.mutateAsync },
-              }),
-              { silentToast: true },
-            );
+            try {
+              await executeCommand(
+                createRestoreCommand({
+                  itemIds: [item.id],
+                  restoreMutation: { mutateAsync: restoreMutation.mutateAsync },
+                  deleteMutation: { mutateAsync: deleteMutation.mutateAsync },
+                }),
+                { silentToast: true },
+              );
+            } catch (_err) {
+              // Error toast is surfaced by the restore mutation / command engine
+              return;
+            }
             setIsRestoreModalOpen(false);
           }}
         />
@@ -511,7 +516,11 @@ export function InspectorHeader({
           item={item}
           canEdit={effectiveCanEdit}
           onDismiss={async () => {
-            await unflagItem(item.id);
+            try {
+              await unflagItem(item.id);
+            } catch (_err) {
+              // Error toast is surfaced by the unflag mutation
+            }
           }}
           isDismissing={isUnflagging}
         />

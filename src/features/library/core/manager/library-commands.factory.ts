@@ -224,6 +224,9 @@ export function createConvertItemTypeCommand(params: ConvertItemTypeCommandParam
           itemType: previousItemType,
         };
         const currentVersion = typeof restoredItem?.version === 'number' ? restoredItem.version : undefined;
+        if (currentVersion !== undefined) {
+          restorePatch.version = currentVersion;
+        }
         const patched = await params.applyMetadataPatch(params.itemId, restorePatch, currentVersion);
         restoredItem = extractResultItem(patched) ?? restoredItem;
       }
@@ -382,13 +385,26 @@ export function createAddNoteCommand(options: AddNoteCommandOptions): LibraryCom
     'Added note',
     async () => {
       const created = await options.createNote({ itemId: options.itemId, contentMd: options.contentMd, title: options.title });
-      activeNoteId = created?.id;
-      activeNoteVersion = created?.version;
+      if (created?.id) {
+        if (activeNoteId && activeNoteId !== created.id) {
+          registerRecreatedNoteIdRemap(activeNoteId, created.id, created.version);
+        }
+        activeNoteId = created.id;
+        activeNoteVersion = created.version;
+        if (typeof activeNoteVersion === 'number') {
+          noteVersionRemapRegistry.set(activeNoteId, activeNoteVersion);
+        }
+      } else {
+        activeNoteId = created?.id;
+        activeNoteVersion = created?.version;
+      }
       options.onExecuted?.(activeNoteId);
     },
     async () => {
       if (activeNoteId) {
-        await options.deleteNote(activeNoteId, activeNoteVersion);
+        const targetId = resolveRemappedNoteId(activeNoteId);
+        const effectiveVersion = noteVersionRemapRegistry.get(targetId) ?? activeNoteVersion;
+        await options.deleteNote(targetId, effectiveVersion);
         options.onUndone?.();
       }
     },

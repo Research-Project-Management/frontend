@@ -339,6 +339,7 @@ interface SidebarSystemNavProps {
   onSubmitRenameSavedSearch?: (id: string) => void;
   onRenameSavedSearchValueChange?: (value: string) => void;
   onDuplicateSavedSearch?: (savedSearch: SavedSearch) => void;
+  canManageSavedSearches?: boolean;
   onEmptyTrash?: () => void;
   trashCount?: number;
   canEmptyTrash?: boolean;
@@ -365,6 +366,7 @@ export function SidebarSystemNav({
   onSubmitRenameSavedSearch,
   onRenameSavedSearchValueChange,
   onDuplicateSavedSearch,
+  canManageSavedSearches = true,
   onDropToTrash,
   onDropToMyPublications,
   onEmptyTrash,
@@ -427,6 +429,7 @@ export function SidebarSystemNav({
         onRenameSavedSearchValueChange={onRenameSavedSearchValueChange}
         onDuplicateSavedSearch={onDuplicateSavedSearch}
         onDeleteSavedSearch={onDeleteSavedSearch}
+        canManageSavedSearches={canManageSavedSearches}
         renamingSavedSearchId={renamingSavedSearchId}
         renameSavedSearchValue={renameSavedSearchValue}
       />

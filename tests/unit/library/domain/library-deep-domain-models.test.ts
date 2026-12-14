@@ -392,7 +392,7 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
       const { buildRetractedCitationMap } = await import(
         '@/features/editor/subsystems/citation/model/retraction'
       );
-      const { runLatexLinter } = await import(
+      const { scanRetractedCitations } = await import(
         '@/features/editor/subsystems/diagnostics/model/latex-linter-core'
       );
       const {
@@ -440,9 +440,7 @@ describe('Library Deep Domain Models (Pure In-Process)', () => {
       ]);
       expect(concernMap.size).toBe(0);
 
-      const diags = runLatexLinter('See \\cite{wakefield1998}.', {
-        retractedCitationsMap: map,
-      });
+      const diags = scanRetractedCitations('See \\cite{wakefield1998}.', map);
       expect(
         diags.some(
           (d) =>

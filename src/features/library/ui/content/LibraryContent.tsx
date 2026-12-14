@@ -112,6 +112,8 @@ interface LibraryContentProps {
   feedId?: string;
   view?: string;
   canEdit?: boolean;
+  canDelete?: boolean;
+  canPurge?: boolean;
   onDirectFilesUpload?: (files: File[]) => void;
   onAddLink?: () => void;
   onMergeDuplicateGroup?: (group: DuplicateGroup, groupKey: string) => Promise<void> | void;
@@ -130,6 +132,8 @@ export function LibraryContent({
   feedId,
   view,
   canEdit = true,
+  canDelete = canEdit,
+  canPurge = canEdit,
   onDirectFilesUpload,
   onMergeDuplicateGroup,
   onSelectedDuplicateGroupChange,
@@ -562,28 +566,36 @@ export function LibraryContent({
     displayedItemsRef.current = displayedItems;
   }, [displayedItems]);
 
-  const handleDetachItem = useCallback(
-    (itemId: string) => {
-      if (!collectionId) return;
-      const targetItem = displayedItemsRef.current.find((it) => it.id === itemId);
-      if (isItemProcessing(targetItem)) {
+  const handleDetachItems = useCallback(
+    (itemIds: string[]) => {
+      if (!collectionId || !itemIds.length) return;
+      const validIds = itemIds.filter((itemId) => {
+        const targetItem = displayedItemsRef.current.find((it) => it.id === itemId);
+        return !isItemProcessing(targetItem);
+      });
+      if (validIds.length < itemIds.length) {
         toast.warning('Cannot remove files that are currently uploading or processing', {
           id: 'library-item-guard',
         });
-        return;
       }
+      if (validIds.length === 0) return;
       const targetCol = collections.find((c) => c.id === collectionId);
       void executeCommand(
         createBatchDetachCommand({
           collectionId,
           collectionName: targetCol?.name,
-          itemIds: [itemId],
+          itemIds: validIds,
           detachMutation,
           assignMutation,
         }),
-      );
+      ).catch(() => undefined);
     },
     [collectionId, collections, detachMutation, assignMutation, executeCommand],
+  );
+
+  const handleDetachItem = useCallback(
+    (itemId: string) => handleDetachItems([itemId]),
+    [handleDetachItems],
   );
 
   const { setSorting } = nav;
@@ -706,8 +718,11 @@ export function LibraryContent({
             spaceId={spaceId}
             collectionId={collectionId}
             onDetachItem={canEdit && !isTrash && collectionId ? handleDetachItem : undefined}
+            onDetachItems={canEdit && !isTrash && collectionId ? handleDetachItems : undefined}
             isTrash={isTrash}
             canEdit={canEdit}
+            canDelete={canDelete}
+            canPurge={canPurge}
           />
         </ErrorBoundary>
       </div>
@@ -721,6 +736,8 @@ export function LibraryContent({
         isTrash={isTrash}
         spaceId={spaceId}
         canEdit={canEdit}
+        canDelete={canDelete}
+        canPurge={canPurge}
       />
     </div>
   );

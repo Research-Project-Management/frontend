@@ -419,6 +419,8 @@ export function BatchSmartViewActions({
 interface BatchLifecycleActionsProps {
   effectiveIsTrash: boolean;
   canEdit: boolean;
+  canDelete?: boolean;
+  canPurge?: boolean;
   isAllProcessingSelected: boolean;
   onBatchRestore?: () => void;
   onBatchDelete?: () => void;
@@ -428,17 +430,19 @@ interface BatchLifecycleActionsProps {
 export function BatchLifecycleActions({
   effectiveIsTrash,
   canEdit,
+  canDelete = canEdit,
+  canPurge = canEdit,
   isAllProcessingSelected,
   onBatchRestore,
   onBatchDelete,
   onBatchDetach,
 }: BatchLifecycleActionsProps) {
-  if (!canEdit) return null;
+  if (!canEdit && !canDelete && !canPurge) return null;
 
   if (effectiveIsTrash) {
     return (
       <>
-        {onBatchRestore && (
+        {canEdit && onBatchRestore && (
           <Button
             variant="ghost"
             size="sm"
@@ -450,7 +454,7 @@ export function BatchLifecycleActions({
             <span>Restore</span>
           </Button>
         )}
-        {onBatchDelete && (
+        {canPurge && onBatchDelete && (
           <Button
             variant="ghost"
             size="sm"
@@ -468,7 +472,7 @@ export function BatchLifecycleActions({
 
   return (
     <>
-      {onBatchDetach && (
+      {canEdit && onBatchDetach && (
         <Button
           variant="ghost"
           size="sm"
@@ -480,7 +484,7 @@ export function BatchLifecycleActions({
           <span>Remove from collection</span>
         </Button>
       )}
-      {onBatchDelete && (
+      {canDelete && onBatchDelete && (
         <Button
           variant="ghost"
           size="sm"

@@ -485,6 +485,7 @@ export function EpubAndSnapshotViewer({
               visiblePage={currentPageNum}
               onUpdateAnnotation={onUpdateAnnotation}
               onDeleteAnnotation={onDeleteAnnotation}
+              onAddToNote={onAddToNote}
               onAskAi={onAskAi}
               onUpdateTooltip={setActiveHighlightTooltip}
               onClose={() => setActiveHighlightTooltip(null)}

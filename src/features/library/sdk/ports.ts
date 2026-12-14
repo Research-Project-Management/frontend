@@ -67,6 +67,7 @@ interface IngestionProgressPort {
   notifyLoading: (message: string, id?: string) => void;
   notifySuccess: (title: string, description: string, id?: string) => void;
   notifyError: (title: string, description: string, id?: string) => void;
+  dismissNotification?: (id?: string) => void;
 }
 
 const defaultIngestionProgressPort: IngestionProgressPort = {
@@ -77,6 +78,7 @@ const defaultIngestionProgressPort: IngestionProgressPort = {
   notifyLoading: () => {},
   notifySuccess: () => {},
   notifyError: () => {},
+  dismissNotification: () => {},
 };
 
 let activeIngestionProgressPort: IngestionProgressPort = defaultIngestionProgressPort;
@@ -125,7 +127,7 @@ interface FeedHydrationObserver {
 }
 
 let activeFeedObserver: FeedHydrationObserver | null = null;
-let lastHydratedFeedsKey = '';
+const lastHydratedFeedsBySpace = new Map<string, string>();
 let fallbackFeeds: SavedFeedSubscription[] = [];
 
 const defaultFeedHydrationObserver: FeedHydrationObserver = {
@@ -169,9 +171,18 @@ export function registerFeedHydrationObserver(observer: FeedHydrationObserver): 
   return () => {
     if (activeFeedObserver === observer) {
       activeFeedObserver = null;
-      lastHydratedFeedsKey = '';
+      lastHydratedFeedsBySpace.clear();
     }
   };
+}
+
+function buildFeedSnapshotSignature(feeds: SavedFeedSubscription[]): string {
+  return feeds
+    .map(
+      (f) =>
+        `${f.id}|${f.name}|${f.url}|${f.retentionDays ?? ''}|${f.cleanupReadAfter ?? ''}|${f.cleanupUnreadAfter ?? ''}`,
+    )
+    .join(';;');
 }
 
 export function notifyServerFeedsHydrated(
@@ -181,19 +192,15 @@ export function notifyServerFeedsHydrated(
   const observer = getEffectiveFeedObserver();
   if (!Array.isArray(feeds)) return;
   const scopePrefix = spaceId ?? 'user';
-  const nextKey = `${scopePrefix}::${feeds
-    .map(
-      (f) =>
-        `${f.id}|${f.name}|${f.url}|${f.retentionDays ?? ''}|${f.cleanupReadAfter ?? ''}|${f.cleanupUnreadAfter ?? ''}`,
-    )
-    .join(';;')}`;
+  const nextSignature = buildFeedSnapshotSignature(feeds);
+  const currentScopedFeeds = observer.getFeeds?.(spaceId) ?? [];
   if (
-    nextKey === lastHydratedFeedsKey &&
-    (observer.getFeeds?.(spaceId)?.length ?? 0) === feeds.length
+    nextSignature === lastHydratedFeedsBySpace.get(scopePrefix) &&
+    buildFeedSnapshotSignature(currentScopedFeeds) === nextSignature
   ) {
     return;
   }
-  lastHydratedFeedsKey = nextKey;
+  lastHydratedFeedsBySpace.set(scopePrefix, nextSignature);
   observer.onServerFeedsHydrated(feeds, spaceId);
 }
 
@@ -274,12 +281,12 @@ interface NavigationPrefetchPort {
     projectId: string | undefined,
     collectionId: string,
   ) => void;
-  prefetchLibraryProjectScope: (queryClient: unknown, projectId: string) => void;
+  prefetchLibrarySpaceScope: (queryClient: unknown, spaceId: string) => void;
 }
 
 const defaultNavigationPrefetchPort: NavigationPrefetchPort = {
   prefetchLibraryCollection: () => {},
-  prefetchLibraryProjectScope: () => {},
+  prefetchLibrarySpaceScope: () => {},
 };
 
 let activeNavigationPrefetchPort: NavigationPrefetchPort = defaultNavigationPrefetchPort;

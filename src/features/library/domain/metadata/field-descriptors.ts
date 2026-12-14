@@ -70,7 +70,7 @@ const buildMappedDateGetter =
           ef.date ||
           ef.publicationDate ||
           (p.year && Number(p.year) > 0 ? toSafeString(p.year) : "")
-        : p.date || ef.date);
+        : "");
     return stripIsoDateSuffix(raw);
   };
 
@@ -506,6 +506,21 @@ const FIELD_COUPLING_RULES: readonly FieldCouplingRule[] = [
       );
     },
     apply: ({ itemType, fieldKey, setCoupled, setCoupledIfSynced }) => {
+      if (itemType === "presentation") {
+        // meetingName and sessionTitle are distinct co-displayed fields on presentation;
+        // never copy meetingName -> sessionTitle or publicationTitle -> meetingName.
+        if (fieldKey === "meetingName") {
+          setCoupled("meetingName");
+          return;
+        }
+        setCoupled("publicationTitle");
+        if (fieldKey !== "publicationTitle") {
+          setCoupled(fieldKey);
+        } else {
+          setCoupledIfSynced("sessionTitle");
+        }
+        return;
+      }
       const typePubField = PUBLICATION_TITLE_COUPLED_BY_TYPE[itemType];
       setCoupled("publicationTitle");
       if (fieldKey !== "publicationTitle") {
@@ -514,27 +529,27 @@ const FIELD_COUPLING_RULES: readonly FieldCouplingRule[] = [
       if (typePubField && typePubField !== fieldKey) {
         setCoupledIfSynced(typePubField);
       }
-      if (itemType === "presentation") {
-        if (fieldKey !== "meetingName") setCoupledIfSynced("meetingName");
-        if (fieldKey !== "sessionTitle") setCoupledIfSynced("sessionTitle");
-      }
     },
   },
   {
     id: "place-coupling",
     matches: ({ fieldKey }) => PLACE_COUPLING_KEYS.has(fieldKey),
     apply: ({ itemType, fieldKey, setCoupled, setCoupledIfSynced }) => {
+      const hasIndependentCoDisplayedPlace =
+        itemType === "conferencePaper" || itemType === "patent";
       const typePlaceField = PLACE_COUPLED_BY_TYPE[itemType];
       if (fieldKey === "place") {
         setCoupled("place");
-        if (typePlaceField) {
+        if (typePlaceField && !hasIndependentCoDisplayedPlace) {
           setCoupledIfSynced(typePlaceField);
         }
       } else {
         setCoupled(fieldKey);
-        setCoupledIfSynced("place");
-        if (typePlaceField && typePlaceField !== fieldKey) {
-          setCoupledIfSynced(typePlaceField);
+        if (!hasIndependentCoDisplayedPlace) {
+          setCoupledIfSynced("place");
+          if (typePlaceField && typePlaceField !== fieldKey) {
+            setCoupledIfSynced(typePlaceField);
+          }
         }
       }
     },
@@ -544,7 +559,6 @@ const FIELD_COUPLING_RULES: readonly FieldCouplingRule[] = [
     matches: ({ fieldKey }) => DATE_COUPLED_FIELDS.has(fieldKey),
     apply: ({
       rec,
-      currentEf,
       nextEf,
       patch,
       itemType,
@@ -553,9 +567,7 @@ const FIELD_COUPLING_RULES: readonly FieldCouplingRule[] = [
       isClearing,
       setCoupled,
     }) => {
-      const isFilingDateOnly =
-        fieldKey === "filingDate" &&
-        (isValidValue(rec.issueDate) || isValidValue(currentEf.issueDate));
+      const isFilingDateOnly = fieldKey === "filingDate";
 
       if (!isFilingDateOnly) {
         setCoupled("date");
@@ -653,17 +665,16 @@ export function applyCoupledFieldSynchronization(
     nextEf[targetKey] = isClearing ? null : cleanVal;
   };
 
-  const hasIndependentValue = (targetKey: string, sourceKey: string): boolean => {
+  const areFieldsPreviouslySynced = (targetKey: string, sourceKey: string): boolean => {
     if (targetKey === sourceKey) return false;
     const rawTarget = rec[targetKey] ?? currentEf[targetKey];
-    if (!isValidValue(rawTarget)) return false;
     const rawSource = rec[sourceKey] ?? currentEf[sourceKey];
-    if (!isValidValue(rawSource)) return false;
-    return toSafeString(rawTarget).trim() !== toSafeString(rawSource).trim();
+    if (!isValidValue(rawTarget) || !isValidValue(rawSource)) return false;
+    return toSafeString(rawTarget).trim() === toSafeString(rawSource).trim();
   };
 
   const setCoupledIfSynced = (targetKey: string) => {
-    if (isClearing || !hasIndependentValue(targetKey, fieldKey)) {
+    if (areFieldsPreviouslySynced(targetKey, fieldKey)) {
       setCoupled(targetKey);
     }
   };

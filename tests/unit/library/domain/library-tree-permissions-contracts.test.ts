@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { fromAny, fromPartial } from "@total-typescript/shoehorn";
+import type { Collection, CollectionHierarchyNode, Item } from "@/features/library/types/core.types";
 import { normalizeAuthors, parseAuthorName } from "@/features/library/domain/creators";
 import { getCleanStyleLabel, formatCitationStyleLabel } from "@/features/library/domain/citations";
 import { getLibraryPermissions, getScopeTarget } from "@/features/library/domain/permissions.policy";
@@ -30,20 +31,23 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
       const { buildCollectionTree } =
         await import("@/features/library/domain/collection-tree");
       // Create a circular dependency: A -> B -> A and self-reference: C -> C
-      const collections: any[] = [
+      const collections: Collection[] = fromPartial([
         { id: "cA", name: "Cyclic A", parentId: "cB" },
         { id: "cB", name: "Cyclic B", parentId: "cA" },
         { id: "cC", name: "Self Cyclic C", parentId: "cC" },
-      ];
+      ]);
 
       const tree = buildCollectionTree(collections);
       // All cyclic nodes must be safely converted to root nodes to prevent infinite recursion
       expect(tree.length).toBeGreaterThanOrEqual(2);
       // Ensure children do not reference their ancestor
-      const findCycle = (node: any, seen = new Set<string>()): boolean => {
+      const findCycle = (
+        node: CollectionHierarchyNode,
+        seen = new Set<string>(),
+      ): boolean => {
         if (seen.has(node.id)) return true;
         seen.add(node.id);
-        return node.children.some((child: any) =>
+        return node.children.some((child) =>
           findCycle(child, new Set(seen)),
         );
       };
@@ -53,12 +57,12 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should accurately compute valid move targets excluding self and all descendants", async () => {
       const { getValidMoveTargets } =
         await import("@/features/library/domain/collection-tree");
-      const collections: any[] = [
+      const collections: Collection[] = fromPartial([
         { id: "root", name: "Root", parentId: null },
         { id: "child", name: "Child", parentId: "root" },
         { id: "grandchild", name: "Grandchild", parentId: "child" },
         { id: "other", name: "Other Root", parentId: null },
-      ];
+      ]);
 
       const validForChild = getValidMoveTargets(collections, "child");
       const validIds = validForChild.map((c) => c.id);
@@ -71,11 +75,11 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should filter collections preserving ancestor chain", async () => {
       const { filterCollections } =
         await import("@/features/library/domain/collection-tree");
-      const collections: any[] = [
+      const collections: Collection[] = fromPartial([
         { id: "root", name: "Physics Department", parentId: null },
         { id: "child", name: "Quantum Optics Lab", parentId: "root" },
         { id: "unrelated", name: "Computer Science", parentId: null },
-      ];
+      ]);
 
       const filtered = filterCollections(collections, "Quantum");
       const ids = filtered.map((c) => c.id);
@@ -89,11 +93,11 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should pin processing items to the top regardless of sort direction", async () => {
       const { sortLibraryItems } =
         await import("@/features/library/domain/item-sort");
-      const items: any[] = [
+      const items: Item[] = fromPartial([
         { id: "1", title: "Beta", year: 2020 },
         { id: "2", title: "Alpha", year: 2024, _isProcessing: true },
         { id: "3", title: "Gamma", year: 2022 },
-      ];
+      ]);
       const res = sortLibraryItems(items, "title", "asc", false);
       expect(res[0].id).toBe("2");
       expect(res[1].id).toBe("1");
@@ -103,11 +107,11 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should sort regular items alphabetically and numerically", async () => {
       const { sortLibraryItems } =
         await import("@/features/library/domain/item-sort");
-      const items: any[] = [
+      const items: Item[] = fromPartial([
         { id: "1", title: "Charlie", year: 2020 },
         { id: "2", title: "Alpha", year: 2024 },
         { id: "3", title: "Bravo", year: 2022 },
-      ];
+      ]);
       const asc = sortLibraryItems(items, "title", "asc", false);
       expect(asc.map((i) => i.title)).toEqual(["Alpha", "Bravo", "Charlie"]);
 
@@ -118,10 +122,10 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should correctly handle author and date aliases", async () => {
       const { sortLibraryItems } =
         await import("@/features/library/domain/item-sort");
-      const items: any[] = [
+      const items: Item[] = fromPartial([
         { id: "1", authors: ["Knuth"], createdAt: "2024-01-01" },
         { id: "2", authors: ["Einstein"], createdAt: "2024-05-01" },
-      ];
+      ]);
       const sortedByAuthor = sortLibraryItems(items, "authors", "asc", false);
       expect(sortedByAuthor[0].id).toBe("2");
 
@@ -132,7 +136,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
     it("should correctly handle publication and dateDeleted aliases", async () => {
       const { sortLibraryItems } =
         await import("@/features/library/domain/item-sort");
-      const items: any[] = [
+      const items: Item[] = fromPartial([
         {
           id: "1",
           title: "Paper 1",
@@ -145,7 +149,7 @@ describe("Library Domain Layer — Tree, Sorting, Permissions & Metadata Contrac
           publicationTitle: "ACM Computing",
           deletedAt: "2026-05-01",
         },
-      ];
+      ]);
 
       const sortedByPub = sortLibraryItems(items, "publication", "asc", false);
       expect(sortedByPub[0].id).toBe("2"); // 'ACM Computing' < 'Nature'

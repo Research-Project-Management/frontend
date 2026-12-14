@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import {
   ANNOTATION_PALETTE_COLORS,
+  safeHttpUrl,
   type EpubChapter,
 } from '@/features/library/subsystems/reader/core/reader.view-model';
 
@@ -57,6 +58,7 @@ export function EpubViewerTopBar({
 }: EpubViewerTopBarProps) {
   const currentChapter = chapters[currentChapterIndex];
   const pageNum = mode === 'epub' ? currentChapterIndex + 1 : 1;
+  const safeSourceUrl = sourceUrl ? safeHttpUrl(sourceUrl) : null;
 
   return (
     <div className="h-9 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between gap-2 shrink-0 select-none bg-background/80 backdrop-blur-xs overflow-x-auto no-scrollbar scrollbar-none">
@@ -85,9 +87,9 @@ export function EpubViewerTopBar({
             <span className="font-medium text-foreground truncate">
               {title || 'Archived Web Snapshot'}
             </span>
-            {sourceUrl && (
+            {safeSourceUrl && (
               <a
-                href={sourceUrl}
+                href={safeSourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-11 text-primary hover:underline ml-2 shrink-0"

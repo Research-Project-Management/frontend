@@ -18,9 +18,13 @@ interface UseLibraryKeyboardShortcutsOptions {
   sortedItems: Item[];
   itemsById: Map<string, Item>;
   isTrash?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canPurge?: boolean;
   collectionId?: string;
   scopeTags?: Array<{ id: string; name: string; shortcut?: number | null }>;
   onDetachItem?: (id: string) => void;
+  onDetachItems?: (ids: string[]) => void;
   handleOpenItem: (itemId: string) => void;
   deleteItems: (ids: string[]) => void;
   deleteMutation?: { mutateAsync?: (ids: string[]) => Promise<unknown> };
@@ -37,9 +41,13 @@ interface KeyboardShortcutCommandContext {
   sortedItems: Item[];
   itemsById: Map<string, Item>;
   isTrash?: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canPurge: boolean;
   collectionId?: string;
   scopeTags: Array<{ id: string; name: string; shortcut?: number | null }>;
   onDetachItem?: (id: string) => void;
+  onDetachItems?: (ids: string[]) => void;
   handleOpenItem: (itemId: string) => void;
   deleteItems: (ids: string[]) => void;
   deleteMutation?: { mutateAsync?: (ids: string[]) => Promise<unknown> };
@@ -160,8 +168,12 @@ const LIBRARY_KEYBINDING_COMMANDS: readonly KeyboardShortcutCommand[] = [
       currentActiveId,
       itemsById,
       isTrash,
+      canEdit,
+      canDelete,
+      canPurge,
       openModal,
       onDetachItem,
+      onDetachItems,
       collectionId,
       clearSelection,
       deleteMutation,
@@ -170,6 +182,11 @@ const LIBRARY_KEYBINDING_COMMANDS: readonly KeyboardShortcutCommand[] = [
       deleteItems,
     }) => {
       e.preventDefault();
+      if (isTrash && !canPurge) return;
+      const isDetaching = !isTrash && Boolean(onDetachItems || onDetachItem) && Boolean(collectionId) && !e.shiftKey;
+      if (isDetaching && !canEdit) return;
+      if (!isTrash && !isDetaching && !canDelete) return;
+
       const rawIds =
         currentSelectedIds.size > 0
           ? Array.from(currentSelectedIds)
@@ -191,8 +208,12 @@ const LIBRARY_KEYBINDING_COMMANDS: readonly KeyboardShortcutCommand[] = [
       if (ids.length > 0) {
         if (isTrash) {
           openModal("DELETE_CONFIRM", { itemIds: ids, permanent: true });
-        } else if (onDetachItem && collectionId && !e.shiftKey) {
-          ids.forEach((id) => onDetachItem(id));
+        } else if (isDetaching) {
+          if (onDetachItems) {
+            onDetachItems(ids);
+          } else if (onDetachItem) {
+            ids.forEach((id) => onDetachItem(id));
+          }
           clearSelection();
         } else if (deleteMutation?.mutateAsync && restoreMutation?.mutateAsync) {
           const firstId = ids[0];
@@ -207,7 +228,7 @@ const LIBRARY_KEYBINDING_COMMANDS: readonly KeyboardShortcutCommand[] = [
                 clearSelection();
               },
             }),
-          );
+          ).catch(() => undefined);
         } else {
           deleteItems(ids);
           clearSelection();
@@ -225,7 +246,8 @@ const LIBRARY_KEYBINDING_COMMANDS: readonly KeyboardShortcutCommand[] = [
   },
   {
     id: "numeric-tag-shortcut",
-    matches: ({ e, isTrash }) =>
+    matches: ({ e, isTrash, canEdit }) =>
+      canEdit &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey &&
@@ -305,9 +327,13 @@ export function useLibraryKeyboardShortcuts({
   sortedItems,
   itemsById,
   isTrash,
+  canEdit = true,
+  canDelete = canEdit,
+  canPurge = canDelete,
   collectionId,
   scopeTags = [],
   onDetachItem,
+  onDetachItems,
   handleOpenItem,
   deleteItems,
   deleteMutation,
@@ -373,9 +399,13 @@ export function useLibraryKeyboardShortcuts({
         sortedItems,
         itemsById,
         isTrash,
+        canEdit,
+        canDelete,
+        canPurge,
         collectionId,
         scopeTags,
         onDetachItem,
+        onDetachItems,
         handleOpenItem,
         deleteItems,
         deleteMutation,
@@ -407,9 +437,13 @@ export function useLibraryKeyboardShortcuts({
       items,
       itemsById,
       isTrash,
+      canEdit,
+      canDelete,
+      canPurge,
       collectionId,
       scopeTags,
       onDetachItem,
+      onDetachItems,
       handleOpenItem,
       deleteItems,
       deleteMutation,

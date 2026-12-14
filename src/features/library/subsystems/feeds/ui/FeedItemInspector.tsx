@@ -30,6 +30,7 @@ interface FeedItemInspectorProps {
   entry: ParsedFeedEntry | null;
   feedTitle?: string;
   collections?: Collection[];
+  canEdit?: boolean;
   isRead?: boolean;
   isSaving?: boolean;
   isSaved?: boolean;
@@ -42,6 +43,7 @@ export function FeedItemInspector({
   entry,
   feedTitle: _feedTitle,
   collections = [],
+  canEdit = true,
   isRead = false,
   isSaving = false,
   isSaved = false,
@@ -144,7 +146,8 @@ export function FeedItemInspector({
       {/* ── Scrollable Body: Clean, Top-to-Bottom Logical Flow ── */}
       <div className="flex-1 overflow-y-auto min-h-0 p-4 space-y-4 scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {/* 1. Primary Action: Save / Add to Collection */}
-        <div className="flex items-center -space-x-px w-full">
+        {canEdit && (
+          <div className="flex items-center -space-x-px w-full">
           <Button
             type="button"
             variant={isSaved ? 'secondary' : 'default'}
@@ -242,7 +245,8 @@ export function FeedItemInspector({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-        </div>
+          </div>
+        )}
 
         {/* 2. Article Title */}
         <div className="pt-1">

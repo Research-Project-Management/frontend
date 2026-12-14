@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fromPartial, fromAny } from '@total-typescript/shoehorn';
+import type { Item } from '@/features/library/types/core.types';
 import { CurationService as QualityService } from '@/features/library/sdk';
 import * as api from '@/shared/lib/api';
 
@@ -88,9 +89,9 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
     });
 
     it('eliminates N+1 getById calls in CurationService.getDuplicates by hydrating from cachedItemsById or batch getAll', async () => {
-      const cachedMap = new Map<string, any>([
-        ['item-a', { id: 'item-a', title: 'Cached Paper A', itemType: 'journalArticle' }],
-        ['item-b', { id: 'item-b', title: 'Cached Paper B', itemType: 'journalArticle' }],
+      const cachedMap = new Map<string, Item>([
+        ['item-a', fromPartial<Item>({ id: 'item-a', title: 'Cached Paper A', itemType: 'journalArticle' })],
+        ['item-b', fromPartial<Item>({ id: 'item-b', title: 'Cached Paper B', itemType: 'journalArticle' })],
       ]);
 
       vi.mocked(api.apiGet).mockResolvedValueOnce({
@@ -122,10 +123,10 @@ describe('Library Store, Architectural Invariants & Cache Patcher', () => {
 
       expect(buildReaderPaperUrl('paper-1')).toBe('/library/papers/paper-1');
       expect(
-        buildReaderPaperUrl('paper-1', { projectId: 'proj-42', query: 'transformer' }),
-      ).toBe('/library/papers/paper-1?projectId=proj-42&q=transformer');
+        buildReaderPaperUrl('paper-1', { spaceId: 'proj-42', query: 'transformer' }),
+      ).toBe('/library/papers/paper-1?spaceId=proj-42&q=transformer');
       expect(
-        buildReaderPaperUrl('paper-1', { projectId: 'user' }),
+        buildReaderPaperUrl('paper-1', { spaceId: 'user' }),
       ).toBe('/library/papers/paper-1');
 
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);

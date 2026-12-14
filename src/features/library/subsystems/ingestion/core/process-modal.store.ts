@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { getAuthToken } from '@/shared/lib/api';
+import { getAuthToken, onSessionExpired } from '@/shared/lib/api';
+import { multiTabBus } from '@/shared/lib/multi-tab';
 import { extractStableUserNamespace } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type {
@@ -53,12 +54,14 @@ type ProcessModalDisplayMode = 'HIDDEN' | 'EXPANDED' | 'MINIMIZED_PILL';
 
 type ProcessItemStage = 'PENDING' | 'ACTIVE' | 'SUCCEEDED' | 'FAILED';
 
-const TERMINAL_SUCCESS_ITEM_STATUSES = new Set<string>(['SUCCEEDED', 'COMPLETED', 'READY']);
+const TERMINAL_SUCCESS_ITEM_STATUSES = new Set<string>(['SUCCEEDED', 'COMPLETED', 'READY', 'DUPLICATE']);
 const TERMINAL_FAILED_ITEM_STATUSES = new Set<string>([
   'FAILED',
   'FAILED_FINAL',
   'FAILED_RETRYABLE',
   'CANCELLED',
+  'STALLED',
+  'BLOCKED',
 ]);
 const ACTIVE_ITEM_STATUSES = new Set<string>(['PROCESSING', 'RUNNING', 'UPLOADING']);
 
@@ -213,6 +216,18 @@ const initialModalState: ProcessModalState = {
  */
 let activeBatchAbortController: AbortController | null = null;
 let activeBatchUploadsCount = 0;
+let activeProcessNamespace =
+  typeof window !== 'undefined' ? extractStableUserNamespace(getAuthToken()) : 'anon';
+
+export function syncProcessModalUserNamespace(forceReset = false): void {
+  if (typeof window === 'undefined') return;
+  const currentNs = extractStableUserNamespace(getAuthToken());
+  if (!forceReset && activeProcessNamespace === currentNs) return;
+  activeProcessNamespace = currentNs;
+  if (activeBatchAbortController) activeBatchAbortController.abort();
+  useProcessModalStore.setState({ state: initialModalState, processingItems: [] });
+  try { localStorage.removeItem('flux_process_modal_storage'); } catch (_err) { /* ignore storage cleanup errors */ }
+}
 
 export const useProcessModalStore = create<ProcessModalStore>()(
   persist(
@@ -221,6 +236,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
   processingItems: [],
 
   addProcessingItem: (item: ProcessingFileItem) => {
+    if (typeof window !== 'undefined') activeProcessNamespace = extractStableUserNamespace(getAuthToken());
     set((s) => ({
       processingItems: [
         ...s.processingItems.filter((p) => p.id !== item.id),
@@ -252,6 +268,7 @@ export const useProcessModalStore = create<ProcessModalStore>()(
   },
 
   initializeBatchRun: (runId, fileName, items, autoMinimizeOrOptions) => {
+    if (typeof window !== 'undefined') activeProcessNamespace = extractStableUserNamespace(getAuthToken());
     const opts =
       typeof autoMinimizeOrOptions === 'boolean'
         ? { autoMinimize: autoMinimizeOrOptions }
@@ -530,56 +547,45 @@ export const useProcessModalStore = create<ProcessModalStore>()(
         const currentNamespace = extractStableUserNamespace(
           typeof window !== 'undefined' ? getAuthToken() : null,
         );
-        // Isolate persisted upload modal state across user accounts on shared devices
-        if (savedNamespace && currentNamespace !== 'anon' && savedNamespace !== currentNamespace) {
+        // Isolate persisted upload modal state across user accounts (including logged-out 'anon')
+        if (savedNamespace && savedNamespace !== currentNamespace) {
           return currentState;
         }
-
         let nextModalState = persisted.state ?? currentState.state;
         let nextProcessingItems = Array.isArray(persisted.processingItems)
           ? persisted.processingItems
           : currentState.processingItems;
-
         if (nextModalState && !nextModalState.isComplete && !activeBatchAbortController) {
           const currentData = nextModalState.data;
           const nextDataStatus =
-            currentData &&
-            ACTIVE_ITEM_STATUSES.has((currentData.status || '').toUpperCase())
+            currentData && ACTIVE_ITEM_STATUSES.has((currentData.status || '').toUpperCase())
               ? 'FAILED'
               : (currentData?.status ?? 'FAILED');
           nextModalState = {
             ...nextModalState,
             isComplete: true,
             error: 'Upload interrupted by page reload.',
-            ...(currentData
-              ? {
-                  data: {
-                    ...currentData,
-                    status: nextDataStatus,
-                  },
-                }
-              : {}),
+            ...(currentData ? { data: { ...currentData, status: nextDataStatus } } : {}),
           };
           nextProcessingItems = nextProcessingItems.map((item) => {
             const upperStatus = (item.status || '').toUpperCase();
             if (upperStatus === 'UPLOADING' || upperStatus === 'PENDING') {
-              return {
-                ...item,
-                status: 'FAILED',
-                error: 'Upload interrupted by page reload.',
-              };
+              return { ...item, status: 'FAILED', error: 'Upload interrupted by page reload.' };
             }
             return item;
           });
         }
-
-        return {
-          ...currentState,
-          state: nextModalState,
-          processingItems: nextProcessingItems,
-        };
+        return { ...currentState, state: nextModalState, processingItems: nextProcessingItems };
       },
     },
   ),
 );
+
+if (typeof window !== 'undefined') {
+  onSessionExpired(() => syncProcessModalUserNamespace(true));
+  multiTabBus.subscribe((event) => {
+    if (event.type === 'AUTH_LOGOUT') syncProcessModalUserNamespace(true);
+    else if (event.type === 'AUTH_TOKEN_UPDATED') syncProcessModalUserNamespace(false);
+  });
+}
 

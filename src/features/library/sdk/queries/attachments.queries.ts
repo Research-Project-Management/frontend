@@ -154,12 +154,37 @@ export function useAttachments(
     onMutate: async (attachmentId: string) => {
       const key = attachmentKeys.byItem(spaceId, itemId);
       await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<Array<{ id: string; isPrimary?: boolean }>>(key);
-      queryClient.setQueryData<Array<{ id: string; isPrimary?: boolean }>>(key, (old) =>
-        Array.isArray(old)
-          ? old.map((a) => ({ ...a, isPrimary: a.id === attachmentId }))
-          : old,
+      const previous =
+        queryClient.getQueryData<Array<{ id: string; isPrimary?: boolean; attachmentType?: string }>>(
+          key,
+        );
+      const mapAttachmentList = <T extends { id?: string; isPrimary?: boolean; attachmentType?: string }>(
+        list: T[],
+      ): T[] =>
+        list.map((a) => ({
+          ...a,
+          isPrimary: a.id === attachmentId,
+          attachmentType:
+            a.id === attachmentId
+              ? 'primary_pdf'
+              : a.attachmentType === 'primary_pdf'
+                ? 'supplementary'
+                : a.attachmentType,
+        }));
+
+      queryClient.setQueryData<Array<{ id: string; isPrimary?: boolean; attachmentType?: string }>>(
+        key,
+        (old) => (Array.isArray(old) ? mapAttachmentList(old) : old),
       );
+
+      if (itemId) {
+        queryClient.setQueryData(itemKeys.byId(spaceId, itemId), (old: unknown) => {
+          if (!old || typeof old !== 'object') return old;
+          const rec = old as { attachments?: Array<{ id?: string; isPrimary?: boolean; attachmentType?: string }> };
+          if (!Array.isArray(rec.attachments)) return old;
+          return { ...rec, attachments: mapAttachmentList(rec.attachments) };
+        });
+      }
       return { previous, key };
     },
     onSuccess: () => {
@@ -171,6 +196,9 @@ export function useAttachments(
           queryKey: readerQueryKeys.item(spaceId, itemId),
         });
       }
+      void queryClient.invalidateQueries({
+        queryKey: libraryKeys.readerBootstrap(spaceId),
+      });
       void invalidateLibraryCatalogDependencies(queryClient, spaceId, {
         itemId,
         itemsList: true,

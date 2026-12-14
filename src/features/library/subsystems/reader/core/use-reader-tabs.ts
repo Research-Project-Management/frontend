@@ -6,7 +6,6 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   fetchReaderItemState,
   updateReaderItemState,
-  markReaderItemAsRead,
   type ItemStateData,
 } from '@/features/library/subsystems/reader/sdk/reader.queries';
 import { itemKeys, normalizeSpaceId } from '@/features/library/sdk/query-keys';
@@ -281,31 +280,46 @@ export function useReadingProgress({
     };
   }, [queryClient]);
 
-  const markedPaperIdRef = useRef<string | null>(null);
+  const openedPaperIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (paper?.id && markedPaperIdRef.current !== paper.id) {
+    if (paper?.id && openedPaperIdRef.current !== paper.id) {
       const paperId = paper.id;
-      markedPaperIdRef.current = paperId;
-      markReaderItemAsRead(effectiveSpaceId, paperId)
+      openedPaperIdRef.current = paperId;
+      const cachedState = queryClient.getQueryData<ItemStateData | null>(
+        itemKeys.state(effectiveSpaceId, paperId),
+      );
+      const currentStatus = cachedState?.readStatus ?? paper.readingState?.readStatus;
+      const openPatch: Partial<ItemStateData> =
+        currentStatus === 'unread' ? { readStatus: 'reading' } : {};
+      updateReaderItemState(effectiveSpaceId, paperId, openPatch)
         .then((updatedState) => {
-          const nextReadStatus = updatedState?.readStatus || 'reading';
-          const lastReadAt = updatedState?.lastReadAt || new Date().toISOString();
+          const nextReadStatus =
+            updatedState?.readStatus ||
+            (currentStatus === 'unread' ? 'reading' : currentStatus) ||
+            'unread';
+          const lastReadAt = updatedState?.lastReadAt ?? cachedState?.lastReadAt ?? null;
           syncPaperStateQueryCache(queryClient, effectiveSpaceId, paperId, {
             ...(updatedState ?? {}),
             readStatus: nextReadStatus,
             lastReadAt,
           });
-          patchItemAcrossScopeCaches(queryClient, effectiveSpaceId, paperId, {
-            isRead: nextReadStatus === 'completed',
-            readStatus: nextReadStatus,
-            lastReadAt,
-          });
+          patchItemAcrossScopeCaches(
+            queryClient,
+            effectiveSpaceId,
+            paperId,
+            {
+              isRead: nextReadStatus === 'completed',
+              readStatus: nextReadStatus,
+              ...(lastReadAt ? { lastReadAt } : {}),
+            },
+            { forceSkipMembershipInvalidation: true },
+          );
         })
         .catch(() => {
-          if (markedPaperIdRef.current === paperId) markedPaperIdRef.current = null;
+          if (openedPaperIdRef.current === paperId) openedPaperIdRef.current = null;
         });
     }
-  }, [effectiveSpaceId, paper?.id, queryClient]);
+  }, [effectiveSpaceId, paper?.id, paper?.readingState?.readStatus, queryClient]);
 }
 
 interface UseReaderTabHistoryOptions {

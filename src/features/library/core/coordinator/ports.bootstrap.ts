@@ -20,7 +20,7 @@ import {
 } from '@/features/library/subsystems/reader/core/reader-storage.adapter';
 import {
   prefetchLibraryCollection,
-  prefetchLibraryProjectScope,
+  prefetchLibrarySpaceScope,
   integrationService,
 } from '@/features/library/core/adapters/external-features.adapter';
 import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
@@ -90,6 +90,9 @@ export function ensureLibraryPortsRegistered(): void {
     notifyError: (title, description, id) => {
       libraryNotify.error(title, { description, ...(id ? { id } : {}) });
     },
+    dismissNotification: (id) => {
+      libraryNotify.dismiss(id);
+    },
   });
 
   // 3. SDK Queries -> Core Feeds Store Hydration Port
@@ -108,8 +111,8 @@ export function ensureLibraryPortsRegistered(): void {
     onRemoveFeed: (id, spaceId) => useFeedsStore.getState().removeFeed(id, spaceId),
     getFeeds: (spaceId) => {
       const state = useFeedsStore.getState();
-      if (spaceId && state.feedsBySpace[spaceId]) {
-        return state.feedsBySpace[spaceId];
+      if (spaceId) {
+        return state.feedsBySpace[spaceId] ?? (state.activeSpaceId === spaceId ? state.feeds : []);
       }
       return state.feeds;
     },
@@ -135,9 +138,9 @@ export function ensureLibraryPortsRegistered(): void {
         prefetchLibraryCollection(queryClient, projectId, collectionId);
       }
     },
-    prefetchLibraryProjectScope: (queryClient, projectId) => {
+    prefetchLibrarySpaceScope: (queryClient, spaceId) => {
       if (queryClient instanceof QueryClient) {
-        prefetchLibraryProjectScope(queryClient, projectId);
+        prefetchLibrarySpaceScope(queryClient, spaceId);
       }
     },
   });

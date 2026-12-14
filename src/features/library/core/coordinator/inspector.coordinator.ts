@@ -299,11 +299,7 @@ export function useInspectorItemResolver({
       const itemId = effectiveItem.id;
       const fallbackVersion = payload.version ?? effectiveItem.version;
       const isSilent =
-        options?.silent !== undefined
-          ? options.silent
-          : payload.silent !== undefined
-            ? payload.silent
-            : true;
+        options?.silent !== undefined ? options.silent : payload.silent;
       const skipHistory = Boolean(options?.skipHistory);
 
       if (!latestItemSnapshotRef.current.has(itemId)) {

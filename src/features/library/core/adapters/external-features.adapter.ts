@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useSpaceStore, type ActiveSpace } from '@/features/shell/store/space.store';
 import {
   prefetchLibraryCollection,
-  prefetchLibraryProjectScope,
+  prefetchLibrarySpaceScope,
 } from '@/features/shell/lib/navigation-prefetch';
 import { useProjects } from '@/features/projects/shell/hooks/use-project';
 import {
@@ -25,7 +25,7 @@ export {
   useSpaceStore,
   type ActiveSpace,
   prefetchLibraryCollection,
-  prefetchLibraryProjectScope,
+  prefetchLibrarySpaceScope,
   useProjects,
   useIntegrations,
   useRemoteCollections,

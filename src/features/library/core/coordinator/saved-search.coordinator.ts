@@ -41,6 +41,35 @@ interface UseSavedSearchBuilderParams {
   onOpenChange: (open: boolean) => void;
 }
 
+function resolveSavedSearchScope(
+  search?: SavedSearch | null,
+  rawSpaceId?: string,
+): string {
+  if (search) {
+    if (search.projectId) {
+      return search.projectId;
+    }
+    if (search.scope === 'user' || search.scope === 'personal') {
+      return 'user';
+    }
+    const creatorId =
+      (search as { createdById?: string }).createdById || search.userId;
+    if (
+      search.spaceId &&
+      search.spaceId !== creatorId &&
+      !['all', 'trash', 'duplicates', 'unfiled', 'user', 'personal'].includes(search.spaceId)
+    ) {
+      return search.spaceId;
+    }
+    if (search.spaceId && creatorId && search.spaceId === creatorId) {
+      return 'user';
+    }
+  }
+  return rawSpaceId && !['all', 'trash', 'duplicates', 'unfiled'].includes(rawSpaceId)
+    ? rawSpaceId
+    : 'user';
+}
+
 export function useSavedSearchBuilder({
   open,
   savedSearch,
@@ -48,18 +77,8 @@ export function useSavedSearchBuilder({
   onSubmit,
   onOpenChange,
 }: UseSavedSearchBuilderParams) {
-  const resolveDefaultScope = (
-    search?: SavedSearch | null,
-    rawSpaceId?: string,
-  ): string =>
-    search?.scope ||
-    search?.spaceId ||
-    (rawSpaceId && !['all', 'trash', 'duplicates', 'unfiled'].includes(rawSpaceId)
-      ? rawSpaceId
-      : 'user');
-
   const [targetScope, setTargetScope] = useState<string>(() =>
-    resolveDefaultScope(savedSearch, spaceId),
+    resolveSavedSearchScope(savedSearch, spaceId),
   );
 
   const { types: registryItemTypes } = useItemTypes(targetScope);
@@ -130,13 +149,7 @@ export function useSavedSearchBuilder({
     if (!open) {
       setIsPreviewLoading(false);
     } else {
-      setTargetScope(
-        savedSearch?.scope ||
-          savedSearch?.spaceId ||
-          (spaceId && !['all', 'trash', 'duplicates', 'unfiled'].includes(spaceId)
-            ? spaceId
-            : 'user'),
-      );
+      setTargetScope(resolveSavedSearchScope(savedSearch, spaceId));
 
       if (savedSearch) {
         setName(savedSearch.name || '');
@@ -244,6 +257,8 @@ export function useSavedSearchBuilder({
         sortBy,
         sortOrder,
         scopeOptions: activePreviewValidation.payload.scopeOptions,
+        spaceId: targetScope,
+        targetScope,
       })
         .then((res) => {
           if (!cancelled && seq === previewRequestSeqRef.current) {
@@ -271,6 +286,7 @@ export function useSavedSearchBuilder({
     sortBy,
     sortOrder,
     previewConditions,
+    targetScope,
   ]);
 
   const handleAddCondition = (afterIndex?: number) => {
@@ -362,6 +378,9 @@ export function useSavedSearchBuilder({
       name: resolvedName,
       conjunction,
       conditions: validation.payload,
+      ...(validation.payload.scopeOptions
+        ? { scopeOptions: validation.payload.scopeOptions }
+        : {}),
       sortBy,
       sortOrder,
       targetScope,

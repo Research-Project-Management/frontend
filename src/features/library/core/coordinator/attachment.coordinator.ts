@@ -5,7 +5,11 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getItemFileUrl, isProjectSpace } from '@/features/library/domain/identifiers';
 import { classifyAttachmentDescriptor } from '@/features/library/subsystems/reader/domain/reader';
-import { triggerBrowserUrlDownload, openInNewTab } from '@/features/library/core/coordinator/citation.coordinator';
+import {
+  triggerBrowserUrlDownload,
+  openInNewTab,
+  buildReaderPaperUrl,
+} from '@/features/library/core/coordinator/citation.coordinator';
 import {
   useAttachments,
   useRenameAttachment,
@@ -182,8 +186,9 @@ export function useAttachmentCoordinator({
         setIsUploadingFile(true);
         const uploaded = await uploadAttachmentMutation.mutateAsync(file);
         if (!isMountedRef.current || activeItemIdRef.current !== targetItemId) return;
+        const resolvedMime = (uploaded.mimeType || file.type || '').toLowerCase();
         const isFirstPdf =
-          file.type === 'application/pdf' &&
+          (resolvedMime === 'application/pdf' || resolvedMime === 'application/x-pdf') &&
           !allAttachments.some((a) => classifyAttachmentDescriptor(a).isPdf);
         await addAttachment({
           itemId: targetItemId,
@@ -276,21 +281,18 @@ export function useAttachmentCoordinator({
   const handleOpenReader = useCallback(
     (attachmentId?: string) => {
       if (!paper.id) return;
-      const urlParams = new URLSearchParams(searchParams.toString());
-      if (attachmentId && allAttachments.length > 1) {
-        urlParams.set('attachmentId', attachmentId);
-      } else {
-        urlParams.delete('attachmentId');
-      }
-      const projectParam =
-        urlParams.get('projectId') ||
+      const spaceParam =
+        searchParams.get('spaceId') ||
         (paper.projectId ? paper.projectId : undefined) ||
         (rawSpaceId && isProjectSpace(rawSpaceId) ? rawSpaceId : undefined);
-      if (projectParam && !urlParams.has('projectId')) {
-        urlParams.set('projectId', projectParam);
-      }
-      const qs = urlParams.toString();
-      openInNewTab(`/library/papers/${paper.id}${qs ? `?${qs}` : ''}`);
+      openInNewTab(
+        buildReaderPaperUrl(paper.id, {
+          spaceId: spaceParam,
+          query: searchParams.get('q'),
+          attachmentId:
+            attachmentId && allAttachments.length > 1 ? attachmentId : undefined,
+        }),
+      );
     },
     [paper.id, paper.projectId, rawSpaceId, allAttachments.length, searchParams],
   );
@@ -304,10 +306,11 @@ export function useAttachmentCoordinator({
       if (!paper.id || !attachmentId) return;
       try {
         await setPrimary(attachmentId);
-        setSelectedAttachmentId(attachmentId);
-      } catch {
+      } catch (_err) {
         // Notification handled inside useAttachments
+        return;
       }
+      setSelectedAttachmentId(attachmentId);
     },
     [paper.id, setPrimary],
   );
@@ -319,25 +322,26 @@ export function useAttachmentCoordinator({
       const targetUrl = targetAtt ? resolveAttachmentUrl(targetAtt, rawSpaceId) : '';
       try {
         await removeAttachment({ attachmentId, itemId: paper.id });
-        if (targetUrl) {
-          evictWarmObjectUrl(targetUrl, rawSpaceId);
-          evictWarmObjectUrl(targetUrl, undefined);
-          void invalidateReaderDocumentBlob(targetUrl, { spaceId: rawSpaceId });
-        }
-        const readerStore = useReaderStore.getState();
-        const openTab = readerStore.tabs.find((t) => t.id === paper.id);
-        if (openTab && (openTab.attachmentId === attachmentId || openTab.fileUrl === targetUrl)) {
-          readerStore.updateTabState(paper.id, { attachmentId: null, fileUrl: undefined });
-        }
-        const warmEntry = warmViewerPool.peek(paper.id);
-        if (warmEntry && (warmEntry.attachmentId === attachmentId || warmEntry.fileUrl === targetUrl)) {
-          warmViewerPool.delete(paper.id);
-        }
-        if (selectedAttachmentId === attachmentId) {
-          setSelectedAttachmentId(null);
-        }
-      } catch {
+      } catch (_err) {
         // Notification handled inside useAttachments
+        return;
+      }
+      if (targetUrl) {
+        evictWarmObjectUrl(targetUrl, rawSpaceId);
+        evictWarmObjectUrl(targetUrl, undefined);
+        void invalidateReaderDocumentBlob(targetUrl, { spaceId: rawSpaceId });
+      }
+      const readerStore = useReaderStore.getState();
+      const openTab = readerStore.tabs.find((t) => t.id === paper.id);
+      if (openTab && (openTab.attachmentId === attachmentId || openTab.fileUrl === targetUrl)) {
+        readerStore.updateTabState(paper.id, { attachmentId: null, fileUrl: undefined });
+      }
+      const warmEntry = warmViewerPool.peek(paper.id);
+      if (warmEntry && (warmEntry.attachmentId === attachmentId || warmEntry.fileUrl === targetUrl)) {
+        warmViewerPool.delete(paper.id);
+      }
+      if (selectedAttachmentId === attachmentId) {
+        setSelectedAttachmentId(null);
       }
     },
     [paper.id, allAttachments, rawSpaceId, removeAttachment, selectedAttachmentId],

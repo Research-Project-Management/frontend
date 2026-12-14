@@ -19,7 +19,7 @@ export {
   useCreateCollectionMutation,
 } from '@/features/library/sdk/queries/collections.queries';
 import { triggerBrowserTextDownload } from '@/features/library/core/coordinator/citation.coordinator';
-import { canMoveCollection } from '@/features/library/domain/collection-tree';
+import { canMoveCollection, getDescendantCollectionIds } from '@/features/library/domain/collection-tree';
 import { useLibraryUIStore } from '@/features/library/core/store/ui.store';
 import { useSpaceStore } from '@/features/library/core/adapters/space.adapter';
 import type {
@@ -212,12 +212,20 @@ export function useCollectionCoordinator({
           : `Are you sure you want to delete collection "${collectionTitle}"? Items inside this collection will not be deleted and will remain in your library.`,
         confirmLabel: 'Move to Trash',
         onConfirm: async () => {
+          const targetScope = spaceId || effectiveSpaceId;
           await collectionService.deleteCollection({
             collectionId,
             strategy: withItems ? 'cascade' : 'orphan',
-            spaceId: spaceId || effectiveSpaceId,
+            spaceId: targetScope,
           });
-          if (resolvedActiveCollectionId === collectionId) {
+          const scopedCols =
+            targetScope === 'user'
+              ? (allCollectionsByScope?.user ?? collections)
+              : (allCollectionsByScope?.project ?? collections);
+          const removedIds = withItems
+            ? new Set(getDescendantCollectionIds(scopedCols, collectionId))
+            : new Set([collectionId]);
+          if (resolvedActiveCollectionId && removedIds.has(resolvedActiveCollectionId)) {
             setActiveCollectionId(null);
             if (onNavigate) {
               onNavigate('/library');
@@ -229,7 +237,9 @@ export function useCollectionCoordinator({
       });
     },
     [
+      allCollectionsByScope,
       collectionService,
+      collections,
       effectiveSpaceId,
       findCollectionAndScope,
       onNavigate,

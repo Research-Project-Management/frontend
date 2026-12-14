@@ -34,7 +34,11 @@ import {
   type LibraryDisplayOptions,
 } from "@/features/library/types/ingestion.types";
 import { sortLibraryItems } from "@/features/library/core/view-models/library.view-model";
-import { ItemTableHeader } from "./ItemTableHeader";
+import {
+  ItemTableHeader,
+  ItemTableColGroup,
+  computeItemTableLayout,
+} from "./ItemTableHeader";
 import { ItemTableRow } from "./ItemTableRow";
 import { useLibraryKeyboardShortcuts } from "@/features/library/core/coordinator/shortcuts.coordinator";
 import type { Item, Collection } from "@/features/library/types/core.types";
@@ -51,10 +55,13 @@ interface ItemTableProps {
   spaceId?: string;
   collectionId?: string;
   canEdit?: boolean;
+  canDelete?: boolean;
+  canPurge?: boolean;
   onRestoreItems?: (ids: string[]) => void;
   onPermanentDeleteItems?: (ids: string[]) => void;
   onMoveToCollection?: (itemId: string, collectionId: string) => void;
   onDetachItem?: (id: string) => void;
+  onDetachItems?: (ids: string[]) => void;
   onSortChange?: (columnKey: string, direction: "asc" | "desc") => void;
 }
 
@@ -77,12 +84,15 @@ export const ItemTable = React.memo(function ItemTable({
   displayOptions: propDisplayOptions,
   isTrash = false,
   canEdit = true,
+  canDelete = canEdit,
+  canPurge = canEdit,
   spaceId,
   collectionId,
   onRestoreItems,
   onPermanentDeleteItems,
   onMoveToCollection: propOnMoveToCollection,
   onDetachItem,
+  onDetachItems,
   onSortChange,
 }: ItemTableProps) {
   // Store actions
@@ -222,21 +232,10 @@ export const ItemTable = React.memo(function ItemTable({
   const columns: Partial<Record<LibraryColumnKey, boolean>> =
     displayOptions?.columns || DEFAULT_LIBRARY_DISPLAY_OPTIONS.columns;
 
-  // Active column count for proper colSpan on virtual spacer rows
-  const activeColumnCount = useMemo(() => {
-    let count = 1;
-    if (columns.authors !== false) count++;
-    if (columns.year !== false) count++;
-    if (columns.publication !== false) count++;
-    if (columns.itemType) count++;
-    if (columns.doi) count++;
-    if (columns.citationKey) count++;
-    if (columns.createdAt) count++;
-    if (columns.citations) count++;
-    if (isTrash) count++;
-    count++; // Dedicated Actions column
-    return count;
-  }, [columns, isTrash]);
+  const { activeColumnCount, tableMinWidth, colWidths } = useMemo(
+    () => computeItemTableLayout(columns, isTrash),
+    [columns, isTrash],
+  );
 
   // Select all handler
   const handleSelectAll = () => {
@@ -296,7 +295,7 @@ export const ItemTable = React.memo(function ItemTable({
         (isProjectSpace ? activeSpaceId : null);
 
       return buildReaderPaperUrl(itemId, {
-        projectId: effectiveProjectId,
+        spaceId: effectiveProjectId,
         query: currentQuery,
       });
     },
@@ -327,9 +326,13 @@ export const ItemTable = React.memo(function ItemTable({
     sortedItems,
     itemsById,
     isTrash,
+    canEdit,
+    canDelete,
+    canPurge,
     collectionId,
     scopeTags,
     onDetachItem,
+    onDetachItems,
     handleOpenItem,
     deleteItems: (ids) => deleteMutation.mutate(ids),
     deleteMutation,
@@ -383,80 +386,12 @@ export const ItemTable = React.memo(function ItemTable({
             detachMutation: batchDetachMutation,
           }),
         );
-      } catch {
+      } catch (_err) {
         // Error toast handled by useLibraryCommandStore
       }
     },
     [assignMutation, batchDetachMutation, collections, executeCommand, itemsById],
   );
-
-  // Dynamically compute table minimum width to prevent column squashing when fields are toggled
-  const tableMinWidth = useMemo(() => {
-    let width = 280; // Baseline Title column (Checkbox + status badges + title text)
-    if (columns.authors !== false) width += 180;
-    if (columns.year !== false) width += 72;
-    if (columns.publication !== false) width += 180;
-    if (columns.itemType) width += 130;
-    if (columns.doi) width += 180;
-    if (columns.citationKey) width += 160;
-    if (columns.createdAt) width += 110;
-    if (columns.citations) width += 84;
-    if (isTrash) width += 140;
-    width += 44; // Dedicated Actions column
-    return Math.max(640, width);
-  }, [
-    columns.authors,
-    columns.year,
-    columns.publication,
-    columns.itemType,
-    columns.doi,
-    columns.citationKey,
-    columns.createdAt,
-    columns.citations,
-    isTrash,
-  ]);
-
-  // Dynamically balance proportional column widths using Golden Ratio
-  const colWidths = useMemo(() => {
-    const showAuthors = columns.authors !== false;
-    const showPub = columns.publication !== false;
-
-    let fixedPx = 44; // Actions column
-    if (columns.year !== false) fixedPx += 72;
-    if (columns.itemType) fixedPx += 130;
-    if (columns.doi) fixedPx += 180;
-    if (columns.citationKey) fixedPx += 160;
-    if (columns.createdAt) fixedPx += 110;
-    if (columns.citations) fixedPx += 84;
-    if (isTrash) fixedPx += 140;
-
-    let authorsWidth: string | undefined = undefined;
-    let pubWidth: string | undefined = undefined;
-
-    if (showAuthors && showPub) {
-      authorsWidth = fixedPx > 200 ? "22%" : "30.9%";
-      pubWidth = fixedPx > 200 ? "16%" : "19.1%";
-    } else if (showAuthors) {
-      authorsWidth = fixedPx > 200 ? "28%" : "38.2%";
-    } else if (showPub) {
-      pubWidth = fixedPx > 200 ? "24%" : "38.2%";
-    }
-
-    return {
-      authors: authorsWidth,
-      publication: pubWidth,
-    };
-  }, [
-    columns.authors,
-    columns.publication,
-    columns.year,
-    columns.itemType,
-    columns.doi,
-    columns.citationKey,
-    columns.createdAt,
-    columns.citations,
-    isTrash,
-  ]);
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">
@@ -481,23 +416,11 @@ export const ItemTable = React.memo(function ItemTable({
           style={{ minWidth: `${tableMinWidth}px` }}
           className="w-full table-fixed text-left border-collapse"
         >
-          <colgroup>
-            <col style={{ minWidth: "260px" }} />
-            {columns.authors !== false && (
-              <col style={{ width: colWidths.authors, minWidth: "160px" }} />
-            )}
-            {columns.year !== false && <col style={{ width: "72px" }} />}
-            {columns.publication !== false && (
-              <col style={{ width: colWidths.publication, minWidth: "160px" }} />
-            )}
-            {columns.itemType && <col style={{ width: "130px" }} />}
-            {columns.doi && <col style={{ width: "180px" }} />}
-            {columns.citationKey && <col style={{ width: "160px" }} />}
-            {columns.createdAt && <col style={{ width: "110px" }} />}
-            {columns.citations && <col style={{ width: "84px" }} />}
-            {isTrash && <col style={{ width: "140px" }} />}
-            <col style={{ width: "44px" }} />
-          </colgroup>
+          <ItemTableColGroup
+            columns={columns}
+            isTrash={isTrash}
+            colWidths={colWidths}
+          />
           <ItemTableHeader
             columns={columns}
             isTrash={isTrash}
@@ -542,9 +465,9 @@ export const ItemTable = React.memo(function ItemTable({
                   onRowClick={handleRowClick}
                   onToggleSelect={handleToggleSelect}
                   onToggleStar={canEdit ? handleToggleStar : undefined}
-                  onDelete={canEdit ? handleDelete : undefined}
+                  onDelete={canDelete ? handleDelete : undefined}
                   onRestore={canEdit ? handleRestore : undefined}
-                  onPurge={canEdit ? handlePurge : undefined}
+                  onPurge={canPurge ? handlePurge : undefined}
                   onAddToCollection={canEdit ? handleAddToCollection : undefined}
                   onMoveToCollection={canEdit ? handleMoveToCollection : undefined}
                   onDetachFromCollection={canEdit ? onDetachItem : undefined}

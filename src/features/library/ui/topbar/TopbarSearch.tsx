@@ -237,6 +237,16 @@ export function TopbarSearch({
               propOnChange?.('');
             } else {
               setInternalValue('');
+              setEphemeralFilters((prev) => {
+                const next = { ...prev };
+                delete next.q;
+                delete next.page;
+                if (next.orderBy === 'relevance') {
+                  delete next.orderBy;
+                  delete next.orderDirection;
+                }
+                return next;
+              });
             }
             setIsExpanded(false);
           }

@@ -1,10 +1,11 @@
-import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import ProjectGeneralPage from '@/features/projects/project-id/settings/pages/GeneralPage';
 
-export default async function ProjectGeneralSettingsRedirect({
-  params,
-}: {
-  params: Promise<{ projectId: string }>;
-}) {
-  const { projectId } = await params;
-  redirect(`/projects/${encodeURIComponent(projectId)}/settings`);
+export const metadata: Metadata = {
+  title: 'General Settings',
+  description: 'Manage project general settings, identifier, and details.',
+};
+
+export default function ProjectGeneralSettingsPage() {
+  return <ProjectGeneralPage />;
 }

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
+import { sanitizeExternalHref } from '@/shared/utils/format';
 import {
   FileText,
   File,
@@ -307,22 +308,25 @@ export function Attachments({
 
   const handleConfirmAttachLink = () => {
     if (!linkUrl.trim()) return;
-    let url = linkUrl.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      url = `https://${url}`;
+    let candidate = linkUrl.trim();
+    if (/^(javascript|data|vbscript):/i.test(candidate)) return;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) {
+      candidate = `https://${candidate}`;
     }
+    const safeUrl = sanitizeExternalHref(candidate);
+    if (!safeUrl) return;
     let title = linkTitle.trim();
     if (!title) {
       try {
-        title = new URL(url).hostname.replace(/^www\./, '');
+        title = new URL(safeUrl).hostname.replace(/^www\./, '');
       } catch (_err) {
         // Fallback to raw URL when hostname parsing fails
-        title = url;
+        title = safeUrl;
       }
     }
     onAttachLink?.({
       title,
-      url,
+      url: safeUrl,
     });
     setOpenLinkDialog(false);
     setLinkTitle('');
@@ -576,34 +580,46 @@ export function Attachments({
                 ? `${Math.max(1, Math.round(item.size / 1024))} KB`
                 : item.size || typeLabel;
             const subtitleParts = [sizeLabel, metaText].filter(Boolean);
+            const safeFileUrl = sanitizeExternalHref(item.url);
             return (
               <div key={item.id || item.url} className={cardClass}>
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <div className={iconTileClass}>
                     {renderFileTypeIcon(item.name, item.type ?? undefined)}
                   </div>
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block min-w-0 flex-1 truncate text-12 font-medium text-foreground leading-snug"
-                    title={item.name}
-                  >
-                    {item.name}
-                  </a>
+                  {safeFileUrl ? (
+                    <a
+                      href={safeFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block min-w-0 flex-1 truncate text-12 font-medium text-foreground leading-snug"
+                      title={item.name}
+                    >
+                      {item.name}
+                    </a>
+                  ) : (
+                    <span
+                      className="block min-w-0 flex-1 truncate text-12 font-medium text-foreground leading-snug"
+                      title={item.name}
+                    >
+                      {item.name}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                    title="Open file"
-                    aria-label={`Open file ${item.name}`}
-                  >
-                    <ExternalLink className="size-3.5 shrink-0" />
-                  </a>
+                  {safeFileUrl && (
+                    <a
+                      href={safeFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      title="Open file"
+                      aria-label={`Open file ${item.name}`}
+                    >
+                      <ExternalLink className="size-3.5 shrink-0" />
+                    </a>
+                  )}
                   {!isReadOnly && (
                     <button
                       type="button"
@@ -625,21 +641,29 @@ export function Attachments({
             );
           })}
 
-          {normalized.links?.map((link, idx) => (
+          {normalized.links?.map((link, idx) => {
+            const safeLinkHref = sanitizeExternalHref(link.url);
+            return (
             <div key={`${link.url}-${idx}`} className={cardClass}>
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <div className={iconTileClass}>
                   <Link2 className="size-3.5 shrink-0" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
-                  >
-                    {link.title}
-                  </a>
+                  {safeLinkHref ? (
+                    <a
+                      href={safeLinkHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block truncate text-12 font-medium text-foreground hover:underline leading-snug"
+                    >
+                      {link.title}
+                    </a>
+                  ) : (
+                    <span className="block truncate text-12 font-medium text-muted-foreground leading-snug">
+                      {link.title}
+                    </span>
+                  )}
                   <p className="truncate text-11 text-muted-foreground leading-tight mt-0.5">
                     {formatLinkDomain(link.url)}
                   </p>
@@ -647,16 +671,18 @@ export function Attachments({
               </div>
 
               <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  title="Open Link"
-                  aria-label={`Open link ${link.title}`}
-                >
-                  <ExternalLink className="size-3.5 shrink-0" />
-                </a>
+                {safeLinkHref && (
+                  <a
+                    href={safeLinkHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    title="Open Link"
+                    aria-label={`Open link ${link.title}`}
+                  >
+                    <ExternalLink className="size-3.5 shrink-0" />
+                  </a>
+                )}
                 {!isReadOnly && (
                   <button
                     type="button"
@@ -670,7 +696,8 @@ export function Attachments({
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
             </div>
           )}
         </div>

@@ -32,9 +32,8 @@ export function useStateSettings(projectId: string) {
   const invalidateWorkflowCache = () => {
     qc.invalidateQueries({ queryKey: stateKeys.all(projectId) });
     qc.invalidateQueries({ queryKey: stateKeys.counts(projectId) });
-    qc.invalidateQueries({ queryKey: ['work-items'] });
-    qc.invalidateQueries({ queryKey: ['work-items'] });
-    qc.invalidateQueries({ queryKey: ['project-details', projectId] });
+    qc.invalidateQueries({ queryKey: ['work-items', projectId] });
+    qc.invalidateQueries({ queryKey: ['project', projectId] });
     qc.invalidateQueries({ queryKey: ['projects'] });
   };
 

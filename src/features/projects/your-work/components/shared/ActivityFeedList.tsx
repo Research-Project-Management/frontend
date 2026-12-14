@@ -10,7 +10,7 @@ import type { YourWorkActivityEvent } from '../../schemas/your-work.schema';
 export interface ActivityFeedListProps {
   items: YourWorkActivityEvent[];
   isLoading?: boolean;
-  onWorkItemClick?: (workItemId: string) => void;
+  onWorkItemClick?: (workItemId: string, fallbackProjectId?: string) => void;
   workItemProjectMap?: Record<string, { id: string; name: string }>;
   emptyPadding?: string;
   title?: string;

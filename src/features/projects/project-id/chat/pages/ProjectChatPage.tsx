@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Check, ChevronDown, Hash, Plus } from 'lucide-react';
@@ -8,6 +8,7 @@ import { getChatLastChannelKey, safeGetStorage, safeSetStorage } from '@/config/
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
+import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,11 +29,7 @@ const CreateChannelModal = dynamic(
   { ssr: false }
 );
 
-export default function ProjectMessagesPage() {
-  useEffect(() => {
-    document.title = 'Chat · Flux';
-  }, []);
-
+export function ProjectChatPage() {
   const params = useParams<{ projectId: string }>();
   const projectId = params?.projectId || '';
   const { user: currentUser } = useAuth();
@@ -58,6 +55,9 @@ export default function ProjectMessagesPage() {
   const {
     data: projectChannels = [],
     isLoading: isChannelsLoading,
+    isError: isChannelsError,
+    error: channelsError,
+    refetch: refetchChannels,
   } = useProjectChannels(projectId);
 
   const {
@@ -68,15 +68,30 @@ export default function ProjectMessagesPage() {
     isCreateChannelModalOpen,
   } = useChatStore();
 
+  const prevProjectIdRef = useRef(projectId);
+  useEffect(() => {
+    if (prevProjectIdRef.current !== projectId) {
+      prevProjectIdRef.current = projectId;
+      if (activeConversation && activeConversation.type?.toLowerCase() !== 'direct') {
+        setActiveConversation(null);
+      }
+    }
+  }, [projectId, activeConversation, setActiveConversation]);
+
   const isDirect = activeConversation?.type?.toLowerCase() === 'direct';
 
-  // Resolve active conversation: selected DM -> active channel -> last opened channel -> default #general
+  // Resolve active conversation: project-scoped DM/channel -> active channel in projectChannels -> last opened channel -> default #general
   const currentConversation = useMemo<ConversationItem | null>(() => {
     if (isDirect && activeConversation) {
-      return activeConversation;
+      const convProjId = (activeConversation as { projectId?: string | null }).projectId;
+      if (!convProjId || convProjId === projectId) {
+        return activeConversation;
+      }
     }
     if (activeConversationId) {
-      const matchedChannel = projectChannels.find((c) => c.id === activeConversationId);
+      const matchedChannel = projectChannels.find(
+        (c) => c.id === activeConversationId && (!c.projectId || c.projectId === projectId),
+      );
       if (matchedChannel) return matchedChannel;
     }
     if (typeof window !== 'undefined' && projectId) {
@@ -135,7 +150,7 @@ export default function ProjectMessagesPage() {
                     aria-label="Switch project channel"
                     className="lg:hidden relative inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-border bg-background hover:bg-muted text-13 font-semibold text-foreground min-w-0 max-w-[220px] sm:max-w-[280px] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1 [@media(pointer:fine)]:before:hidden"
                   >
-                    {currentConversation.type === 'project_channel' ? (
+                    {currentConversation.type?.toLowerCase() === 'project_channel' ? (
                       <Hash className="size-3.5 text-muted-foreground shrink-0" />
                     ) : (
                       <Avatar className="size-4 shrink-0">
@@ -189,6 +204,16 @@ export default function ProjectMessagesPage() {
               </DropdownMenu>
             }
           />
+        ) : isChannelsError ? (
+          <WorkspaceErrorState
+            title="Unable to load discussions"
+            error={channelsError}
+            action={
+              <Button size="sm" variant="outline" onClick={() => void refetchChannels()}>
+                Retry
+              </Button>
+            }
+          />
         ) : (
           <WorkspaceEmptyState
             variant="document"
@@ -214,3 +239,5 @@ export default function ProjectMessagesPage() {
     </div>
   );
 }
+
+export default ProjectChatPage;

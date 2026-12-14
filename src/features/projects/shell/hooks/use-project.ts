@@ -77,6 +77,31 @@ export interface TransferProjectOwnershipVariables {
 export interface ProjectMutationContext {
   previousProject?: unknown;
   previousOverview?: unknown;
+  previousProjects?: unknown;
+}
+
+function updateProjectListFavorite(
+  old: unknown,
+  projectId: string,
+  isFavorite: boolean,
+): unknown {
+  const toggleItem = (p: Project) => (p.id === projectId ? { ...p, isFavorite } : p);
+  if (Array.isArray(old)) {
+    return (old as Project[]).map(toggleItem);
+  }
+  if (old && typeof old === 'object') {
+    const obj = old as Record<string, unknown>;
+    if (Array.isArray(obj.projects)) {
+      return { ...obj, projects: (obj.projects as Project[]).map(toggleItem) };
+    }
+    if (obj.data && typeof obj.data === 'object') {
+      const inner = obj.data as Record<string, unknown>;
+      if (Array.isArray(inner.projects)) {
+        return { ...obj, data: { ...inner, projects: (inner.projects as Project[]).map(toggleItem) } };
+      }
+    }
+  }
+  return old;
 }
 
 // ── 1. Mutation Hooks (Individual Granular Operations) ─────────────────────────
@@ -234,6 +259,7 @@ export const useToggleProjectFavorite = () => {
       await queryClient.cancelQueries({ queryKey: projectKeys.all() });
       await queryClient.cancelQueries({ queryKey: projectKeys.byId(projectId) });
       const previousProject = queryClient.getQueryData(projectKeys.byId(projectId));
+      const previousProjects = queryClient.getQueryData(projectKeys.all());
 
       queryClient.setQueryData(projectKeys.byId(projectId), (old: ProjectCacheEntry | undefined) => {
         if (!old) return old;
@@ -243,12 +269,18 @@ export const useToggleProjectFavorite = () => {
           project: old.project ? { ...old.project, isFavorite } : undefined,
         };
       });
+      queryClient.setQueryData(projectKeys.all(), (old: unknown) =>
+        updateProjectListFavorite(old, projectId, isFavorite),
+      );
 
-      return { previousProject };
+      return { previousProject, previousProjects };
     },
     onError: (error: Error, { projectId }: ToggleProjectFavoriteVariables, context?: ProjectMutationContext) => {
       if (context?.previousProject) {
         queryClient.setQueryData(projectKeys.byId(projectId), context.previousProject);
+      }
+      if (context?.previousProjects !== undefined) {
+        queryClient.setQueryData(projectKeys.all(), context.previousProjects);
       }
       toast.error(error.message || 'Failed to update favorite', { id: 'project-favorite-error' });
     },
@@ -271,10 +303,11 @@ export const useDeleteProject = () => {
       queryClient.removeQueries({ queryKey: projectKeys.overview(variables.projectId) });
 
       queryClient.invalidateQueries({ queryKey: projectKeys.all() });
+      queryClient.invalidateQueries({ queryKey: trashProjectKeys.all() });
       queryClient.invalidateQueries({ queryKey: projectKeys.projectsHeader() });
       queryClient.invalidateQueries({ queryKey: projectKeys.header(variables.projectId) });
       queryClient.invalidateQueries({ queryKey: ['workspace'] });
-      toast.success('Project permanently deleted', { id: 'project-action' });
+      toast.success('Project moved to trash', { id: 'project-action' });
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to delete project', { id: 'project-error' });

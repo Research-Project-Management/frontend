@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { buildExperimentsHref } from '@/shared/lib/experiments-routes';
 import type {
   MilestoneReadinessItem,
   ProjectHealthMetrics,
@@ -78,7 +79,7 @@ export function HealthKpiStrip({
     },
     {
       label: 'Experiments',
-      href: `/projects/${projectId}/experiments`,
+      href: buildExperimentsHref({ projectId }),
       value: String(assets?.experimentRunsCount ?? 0),
       meta:
         (assets?.verifiedCapsulesCount ?? 0) > 0

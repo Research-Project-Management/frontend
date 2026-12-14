@@ -33,6 +33,7 @@ import {
   Paperclip,
   Network,
   FileText,
+  FlaskConical,
   BookOpen,
   Upload,
 } from 'lucide-react';
@@ -199,6 +200,7 @@ export function DetailModal({
   const [openLabelPopover, setOpenLabelPopover] = useState(false);
   const [openDatePopover, setOpenDatePopover] = useState(false);
   const [openParentPopover, setOpenParentPopover] = useState(false);
+  const [isExperimentPickerOpen, setIsExperimentPickerOpen] = useState(false);
 
   const workItemId = card?.id || null;
   const currentUserId = currentUser?.id || null;
@@ -992,6 +994,7 @@ export function DetailModal({
                     setAssigneeIds(ids);
                     setAssigneeId(ids[0] ?? null);
                     safeSave({
+                      ...currentPayload,
                       assigneeIds: ids,
                       assigneeId: ids[0] ?? null,
                     });
@@ -1098,6 +1101,17 @@ export function DetailModal({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                {Boolean(currentProjectId && workItemId) && (
+                  <button
+                    type="button"
+                    onClick={() => setIsExperimentPickerOpen(true)}
+                    className={pillBtnClass}
+                  >
+                    <FlaskConical className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span>Experiment</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -1548,6 +1562,8 @@ export function DetailModal({
               itemId={workItemId}
               isReadOnly={isContentReadOnly}
               onNavigate={handleClose}
+              pickerOpen={isExperimentPickerOpen}
+              onPickerOpenChange={setIsExperimentPickerOpen}
             />
           </div>
 

@@ -8,6 +8,14 @@ export function HorizontalScrollbar({
   scrollRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
   const [scrollState, setScrollState] = useState({
     scrollLeft: 0,
     scrollWidth: 0,
@@ -94,10 +102,15 @@ export function HorizontalScrollbar({
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', onMouseUp);
+      dragCleanupRef.current = null;
     };
 
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = onMouseUp;
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('blur', onMouseUp);
   };
 
   return (

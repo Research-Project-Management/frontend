@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import {
   yourWorkSummaryResponseSchema,
   yourWorkItemSchema,
@@ -204,15 +205,15 @@ describe('YourWork Utilities & Metric Calculators', () => {
   });
 
   it('should correctly calculate status breakdown for items', () => {
-    const items = [
-      { id: '1', title: 'Task 1', columnId: 'todo' },
-      { id: '2', title: 'Task 2', columnId: 'in_progress' },
-      { id: '3', title: 'Task 3', columnId: 'in_progress' },
-      { id: '4', title: 'Task 4', columnId: 'done' },
-      { id: '5', title: 'Task 5', columnId: 'backlog' },
-    ];
-
-    const breakdown = calculateStatusBreakdown(items as any);
+    const breakdown = calculateStatusBreakdown(
+      fromPartial([
+        { id: '1', title: 'Task 1', columnId: 'todo' },
+        { id: '2', title: 'Task 2', columnId: 'in_progress' },
+        { id: '3', title: 'Task 3', columnId: 'in_progress' },
+        { id: '4', title: 'Task 4', columnId: 'done' },
+        { id: '5', title: 'Task 5', columnId: 'backlog' },
+      ]),
+    );
     expect(breakdown.unstarted).toBe(1); // 'todo' maps to unstarted
     expect(breakdown.started).toBe(2);   // 'in_progress' maps to started
     expect(breakdown.completed).toBe(1); // 'done' maps to completed
@@ -220,15 +221,15 @@ describe('YourWork Utilities & Metric Calculators', () => {
   });
 
   it('should correctly calculate priority breakdown for items', () => {
-    const items = [
-      { id: '1', title: 'Task 1', priority: 'urgent' },
-      { id: '2', title: 'Task 2', priority: 'urgent' },
-      { id: '3', title: 'Task 3', priority: 'high' },
-      { id: '4', title: 'Task 4', priority: 'medium' },
-      { id: '5', title: 'Task 5', priority: 'none' },
-    ];
-
-    const breakdown = calculatePriorityBreakdown(items as any);
+    const breakdown = calculatePriorityBreakdown(
+      fromPartial([
+        { id: '1', title: 'Task 1', priority: 'urgent' },
+        { id: '2', title: 'Task 2', priority: 'urgent' },
+        { id: '3', title: 'Task 3', priority: 'high' },
+        { id: '4', title: 'Task 4', priority: 'medium' },
+        { id: '5', title: 'Task 5', priority: 'none' },
+      ]),
+    );
     expect(breakdown.urgent).toBe(2);
     expect(breakdown.high).toBe(1);
     expect(breakdown.medium).toBe(1);

@@ -230,14 +230,25 @@ export function CreateProjectModal({
   const onSubmitStep1 = (values: CreateProjectFormValues) => {
     if (createMutation.isPending) return;
 
-    const initialModules = [...activeModules];
+    const initialModules = Array.from(
+      new Set(['overview', 'milestones', 'analytics', 'archives', ...activeModules]),
+    );
+
+    const safeAvatar =
+      values.avatar && !values.avatar.startsWith('blob:')
+        ? values.avatar
+        : undefined;
+    const safeCover =
+      values.cover && !values.cover.startsWith('blob:')
+        ? values.cover
+        : undefined;
 
     createMutation.mutate(
       {
         name: values.name.trim(),
         identifier: values.identifier.trim() || undefined,
-        avatar: values.avatar,
-        cover: values.cover,
+        avatar: safeAvatar,
+        cover: safeCover,
         description: values.description.trim() || undefined,
         institution: values.institution?.trim() || undefined,
         priority: values.priority,

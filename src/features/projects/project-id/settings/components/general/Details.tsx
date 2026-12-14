@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Info,
   Loader2,
@@ -17,8 +17,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Calendar } from '@/shared/components/ui/calendar';
 import { cn } from '@/shared/lib/utils';
-import { PROJECT_PRIORITY_OPTIONS } from '@/features/projects/shell/components/project/CreateProjectModal';
-import { useProjectStatesSettings } from '../../hooks/use-project-states-settings';
+import {
+  PROJECT_STATUS_OPTIONS,
+  type ProjectStatusValue,
+} from '../../schemas/general.schema';
 import type { ProjectPriority } from '@/features/projects/shell/types/project.types';
 
 interface GeneralDetailsProps {
@@ -29,6 +31,7 @@ interface GeneralDetailsProps {
   institution?: string;
   researchField?: string;
   createdAt?: string;
+  status?: ProjectStatusValue;
   priority?: ProjectPriority;
   startDate?: string | null;
   targetDate?: string | null;
@@ -46,6 +49,7 @@ interface GeneralDetailsProps {
   onDescriptionChange: (val: string) => void;
   onInstitutionChange?: (val: string) => void;
   onResearchFieldChange?: (val: string) => void;
+  onStatusChange?: (val: ProjectStatusValue) => void;
   onPriorityChange?: (val: ProjectPriority) => void;
   onStartDateChange?: (val: string | null) => void;
   onTargetDateChange?: (val: string | null) => void;
@@ -72,14 +76,13 @@ function formatDateLabel(dateStr: string | null | undefined, fallback: string): 
 }
 
 export function GeneralDetails({
-  projectId,
   name,
   identifier,
   description,
   institution = '',
   researchField = '',
   createdAt,
-  priority = 'none',
+  status = 'active',
   startDate,
   targetDate,
   lead,
@@ -91,29 +94,18 @@ export function GeneralDetails({
   onDescriptionChange,
   onInstitutionChange,
   onResearchFieldChange,
-  onPriorityChange,
+  onStatusChange,
   onStartDateChange,
   onTargetDateChange,
   onDiscard,
   onSubmit,
 }: GeneralDetailsProps) {
-  const {
-    states: projectStates = [],
-    currentState,
-    transitionState,
-    isMutating: isStateMutating,
-  } = useProjectStatesSettings(projectId || '');
-
-  const [openStatePopover, setOpenStatePopover] = useState(false);
-  const [openPriorityPopover, setOpenPriorityPopover] = useState(false);
+  const [openStatusPopover, setOpenStatusPopover] = useState(false);
   const [openStartDatePopover, setOpenStartDatePopover] = useState(false);
   const [openTargetDatePopover, setOpenTargetDatePopover] = useState(false);
 
-  const activePriorityOption = useMemo(
-    () => PROJECT_PRIORITY_OPTIONS.find((p) => p.value === priority) || PROJECT_PRIORITY_OPTIONS[0],
-    [priority],
-  );
-  const ActivePriorityIcon = activePriorityOption.icon;
+  const activeStatusOption =
+    PROJECT_STATUS_OPTIONS.find((opt) => opt.value === status) ?? PROJECT_STATUS_OPTIONS[1];
 
   const handleIdentifierInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
@@ -204,41 +196,38 @@ export function GeneralDetails({
           )}
         </div>
 
-        {/* Stage */}
+        {/* Status */}
         <div className="space-y-1.5 min-w-0">
-          <Label className="text-12 font-medium text-foreground">Stage</Label>
-          <Popover open={openStatePopover} onOpenChange={setOpenStatePopover}>
+          <Label className="text-12 font-medium text-foreground">Status</Label>
+          <Popover open={openStatusPopover} onOpenChange={setOpenStatusPopover}>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                disabled={isStateMutating || projectStates.length === 0}
-                className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <span className="flex items-center gap-2 truncate">
                   <span
                     className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: currentState?.color || '#0284c7' }}
+                    style={{ backgroundColor: activeStatusOption.color }}
                   />
-                  <span className="truncate">{currentState?.name || 'Ideation'}</span>
+                  <span className="truncate">{activeStatusOption.label}</span>
                 </span>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
               </button>
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="w-52 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
+              className="w-[var(--radix-popover-trigger-width)] p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
             >
-              {projectStates.map((s) => {
-                const isSelected = s.id === currentState?.id;
+              {PROJECT_STATUS_OPTIONS.map((opt) => {
+                const isSelected = opt.value === status;
                 return (
                   <button
-                    key={s.id}
+                    key={opt.value}
                     type="button"
-                    onClick={async () => {
-                      if (transitionState) {
-                        await transitionState(s.id);
-                      }
-                      setOpenStatePopover(false);
+                    onClick={() => {
+                      onStatusChange?.(opt.value);
+                      setOpenStatusPopover(false);
                     }}
                     className={cn(
                       'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
@@ -250,9 +239,9 @@ export function GeneralDetails({
                     <span className="flex items-center gap-2 truncate">
                       <span
                         className="size-2 rounded-full shrink-0"
-                        style={{ backgroundColor: s.color || '#0284c7' }}
+                        style={{ backgroundColor: opt.color }}
                       />
-                      <span className="truncate">{s.name}</span>
+                      <span className="truncate">{opt.label}</span>
                     </span>
                     {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
                   </button>
@@ -361,56 +350,6 @@ export function GeneralDetails({
                 }}
                 className="p-3 text-xs"
               />
-            </PopoverContent>
-          </Popover>
-        </div>
-
-        {/* Priority (left column, single-column trailing field rhythm) */}
-        <div className="space-y-1.5 min-w-0">
-          <Label className="text-12 font-medium text-foreground">Priority</Label>
-          <Popover open={openPriorityPopover} onOpenChange={setOpenPriorityPopover}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="w-full flex items-center justify-between gap-2 h-9 px-3 rounded-md border border-border bg-background hover:bg-muted text-13 font-normal text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <span className="flex items-center gap-2 truncate">
-                  <ActivePriorityIcon className="size-3.5 shrink-0" />
-                  <span>{activePriorityOption.label}</span>
-                </span>
-                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-48 p-1 rounded-md border border-border bg-popover z-100 space-y-0.5 shadow-overlay"
-            >
-              {PROJECT_PRIORITY_OPTIONS.map((opt) => {
-                const isSelected = priority === opt.value;
-                const IconComp = opt.icon;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      onPriorityChange?.(opt.value);
-                      setOpenPriorityPopover(false);
-                    }}
-                    className={cn(
-                      'w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-12 transition-colors cursor-pointer text-left',
-                      isSelected
-                        ? 'bg-muted font-medium text-foreground'
-                        : 'hover:bg-muted text-foreground',
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <IconComp className="size-3.5 shrink-0" />
-                      <span>{opt.label}</span>
-                    </span>
-                    {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                  </button>
-                );
-              })}
             </PopoverContent>
           </Popover>
         </div>

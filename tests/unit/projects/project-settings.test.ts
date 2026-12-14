@@ -20,6 +20,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
         identifier: 'LLM-MED',
         description: 'Comprehensive evaluation on Vietnamese medical datasets.',
         researchField: 'Computer Science / Natural Language Processing',
+        status: 'active' as const,
         priority: 'high' as const,
         startDate: '2026-09-01',
         targetDate: '2027-08-31',
@@ -32,6 +33,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
         name: 'Exploratory Lab Sandbox',
         identifier: 'SANDBOX',
         description: '',
+        status: 'planning' as const,
         priority: 'none' as const,
         startDate: null,
         targetDate: null,
@@ -43,6 +45,7 @@ describe('Project Settings, Labels Segmentation & Ownership Transfer', () => {
         name: 'Invalid Project',
         identifier: 'INVALID ID!@#',
         description: '',
+        status: 'active' as const,
         priority: 'low' as const,
       });
       expect(invalid.success).toBe(false);

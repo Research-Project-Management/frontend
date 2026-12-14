@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import {
   EMPTY_CPM_ANALYSIS,
   computeDurationDays,
@@ -21,7 +22,7 @@ describe('CPM Hydration, Edge Normalization & Coordinate Binary Search', () => {
     dueStr: string,
     relations: Array<{ type: RelationType; targetWorkItemId: string }> = [],
   ): Item {
-    return {
+    return fromPartial<Item>({
       id,
       title,
       identifier: `TASK-${id}`,
@@ -36,7 +37,7 @@ describe('CPM Hydration, Edge Normalization & Coordinate Binary Search', () => {
       priority: 'medium',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    };
+    });
   }
 
   describe('Relation Normalization & Inversion Symmetry', () => {
@@ -116,6 +117,7 @@ describe('CPM Hydration, Edge Normalization & Coordinate Binary Search', () => {
             isCritical: true,
             predecessors: [],
             successors: ['B', 'C'],
+            hasActualDates: true,
           },
           B: {
             id: 'B',
@@ -130,6 +132,7 @@ describe('CPM Hydration, Edge Normalization & Coordinate Binary Search', () => {
             isCritical: false,
             predecessors: ['A'],
             successors: [],
+            hasActualDates: true,
           },
           C: {
             id: 'C',
@@ -144,6 +147,7 @@ describe('CPM Hydration, Edge Normalization & Coordinate Binary Search', () => {
             isCritical: true,
             predecessors: ['A'],
             successors: [],
+            hasActualDates: true,
           },
         },
         criticalPathItemIds: ['A', 'C'],

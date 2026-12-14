@@ -20,6 +20,13 @@ describe('Sticky Frontend Utilities', () => {
       expect(stripHtml('<p></p>')).toBe('');
       expect(stripHtml('')).toBe('');
     });
+
+    it('should preserve comparison operators, HTML entities, and paragraph/br newlines', () => {
+      expect(stripHtml('<p>a &lt; b &amp;&amp; c &gt; d</p>')).toBe('a < b && c > d');
+      expect(stripHtml('<p>x < 10 and y > 2</p>')).toBe('x < 10 and y > 2');
+      expect(stripHtml('<p>Line 1<br/>Line 2</p><p>Line 3</p>')).toBe('Line 1\nLine 2\n\nLine 3');
+      expect(stripHtml('<p>It&#39;s ready</p>')).toBe("It's ready");
+    });
   });
 
   describe('isStickyEmpty', () => {

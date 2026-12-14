@@ -22,10 +22,18 @@ export interface UpdateProjectLabelInput {
 // ── Query Keys Factory ────────────────────────────────────────────────────────
 
 export const projectLabelKeys = {
-  all: () => ['project-labels'] as const,
-  userLabels: () => ['project-labels', 'user'] as const,
-  byProject: (projectId: string) => ['project-labels', 'project', projectId] as const,
+  all: () => ['project-shell-labels'] as const,
+  userLabels: () => ['project-shell-labels', 'user'] as const,
+  byProject: (projectId: string) =>
+    ['project-shell-labels', 'project', projectId] as const,
 };
+
+function unwrapLabel(res: ProjectLabel | { label?: ProjectLabel }): ProjectLabel {
+  if (res && typeof res === 'object' && 'label' in res && res.label) {
+    return res.label;
+  }
+  return res as ProjectLabel;
+}
 
 // ── Pure HTTP API Layer ───────────────────────────────────────────────────────
 
@@ -33,8 +41,11 @@ export const projectLabelKeys = {
  * List all project labels created by the current user.
  */
 export async function getUserProjectLabels(signal?: AbortSignal): Promise<ProjectLabel[]> {
-  const result = await apiGet<ProjectLabel[]>('/api/project-labels', { signal });
-  return Array.isArray(result) ? result : [];
+  const result = await apiGet<
+    ProjectLabel[] | { labels?: ProjectLabel[]; data?: ProjectLabel[] }
+  >('/api/v1/labels?type=project', { signal });
+  if (Array.isArray(result)) return result;
+  return result?.labels ?? result?.data ?? [];
 }
 
 /**
@@ -44,7 +55,12 @@ export async function createProjectLabel(
   dto: CreateProjectLabelInput,
   signal?: AbortSignal
 ): Promise<ProjectLabel> {
-  return apiPost<ProjectLabel>('/api/project-labels', dto, { signal });
+  const res = await apiPost<ProjectLabel | { label?: ProjectLabel }>(
+    '/api/v1/labels',
+    { ...dto, type: 'project' },
+    { signal },
+  );
+  return unwrapLabel(res);
 }
 
 /**
@@ -55,7 +71,12 @@ export async function updateProjectLabel(
   dto: UpdateProjectLabelInput,
   signal?: AbortSignal
 ): Promise<ProjectLabel> {
-  return apiPatch<ProjectLabel>(`/api/project-labels/${id}`, dto, { signal });
+  const res = await apiPatch<ProjectLabel | { label?: ProjectLabel }>(
+    `/api/v1/labels/${id}`,
+    dto,
+    { signal },
+  );
+  return unwrapLabel(res);
 }
 
 /**
@@ -65,7 +86,7 @@ export async function deleteProjectLabel(
   id: string,
   signal?: AbortSignal
 ): Promise<{ message: string }> {
-  return apiDelete<{ message: string }>(`/api/project-labels/${id}`, { signal });
+  return apiDelete<{ message: string }>(`/api/v1/labels/${id}`, { signal });
 }
 
 /**

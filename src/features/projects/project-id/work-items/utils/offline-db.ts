@@ -23,6 +23,7 @@ export interface OfflineWorkItemMutation {
 
 interface CachedProjectItemsRecord {
   key: string;
+  userId?: string;
   projectId: string;
   items: Item[];
   updatedAt: number;
@@ -68,8 +69,9 @@ function openCacheDb(): Promise<IDBDatabase | null> {
 export async function readCachedProjectItems(
   projectId: string,
   ttlMs: number = DEFAULT_TTL_MS,
+  userId?: string | null,
 ): Promise<Item[] | null> {
-  if (!projectId) return null;
+  if (!projectId || !userId) return null;
   const db = await openCacheDb();
   if (!db) return null;
 
@@ -77,10 +79,10 @@ export async function readCachedProjectItems(
     try {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
-      const req = store.get(`project:${projectId}`);
+      const req = store.get(`project:${userId}:${projectId}`);
       req.onsuccess = () => {
         const record = req.result as CachedProjectItemsRecord | undefined;
-        if (!record || !Array.isArray(record.items)) {
+        if (!record || record.userId !== userId || !Array.isArray(record.items)) {
           resolve(null);
           return;
         }
@@ -98,8 +100,12 @@ export async function readCachedProjectItems(
   });
 }
 
-export async function writeCachedProjectItems(projectId: string, items: Item[]): Promise<void> {
-  if (!projectId || !Array.isArray(items)) return;
+export async function writeCachedProjectItems(
+  projectId: string,
+  items: Item[],
+  userId?: string | null,
+): Promise<void> {
+  if (!projectId || !userId || !Array.isArray(items)) return;
   const db = await openCacheDb();
   if (!db) return;
 
@@ -108,7 +114,8 @@ export async function writeCachedProjectItems(projectId: string, items: Item[]):
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const record: CachedProjectItemsRecord = {
-        key: `project:${projectId}`,
+        key: `project:${userId}:${projectId}`,
+        userId,
         projectId,
         items: items.slice(0, 200),
         updatedAt: Date.now(),
@@ -129,15 +136,41 @@ function runProjectCachePruneTransaction(db: IDBDatabase): void {
   const tx = db.transaction(STORE_NAME, 'readwrite');
   const store = tx.objectStore(STORE_NAME);
   const index = store.index('updatedAt');
-  const req = index.getAllKeys();
+  const req = index.getAll();
+  const cutoff = Date.now() - DEFAULT_TTL_MS;
   req.onsuccess = () => {
-    const keys = req.result;
-    if (keys.length <= MAX_CACHED_PROJECTS) return;
-    const toDelete = keys.slice(0, keys.length - MAX_CACHED_PROJECTS);
-    for (const k of toDelete) {
-      store.delete(k);
+    const records = (req.result as CachedProjectItemsRecord[]) || [];
+    const active: CachedProjectItemsRecord[] = [];
+    for (const rec of records) {
+      if (!rec.updatedAt || rec.updatedAt < cutoff) {
+        store.delete(rec.key);
+      } else {
+        active.push(rec);
+      }
+    }
+    if (active.length <= MAX_CACHED_PROJECTS) return;
+    const toDelete = active.slice(0, active.length - MAX_CACHED_PROJECTS);
+    for (const rec of toDelete) {
+      store.delete(rec.key);
     }
   };
+}
+
+export async function clearOfflineWorkItemCache(): Promise<void> {
+  const db = await openCacheDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction([STORE_NAME, MUTATION_STORE_NAME], 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.objectStore(MUTATION_STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (_err) {
+      // Non-fatal IndexedDB clear error on session reset
+      resolve();
+    }
+  });
 }
 
 async function pruneOldProjectCaches(db: IDBDatabase): Promise<void> {

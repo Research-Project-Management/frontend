@@ -288,7 +288,7 @@ export default function PersonalWorkItemsPage() {
   const handleOpenItem = useCallback(
     (item: Item) => {
       if (item.projectId) {
-        router.push(`/projects/${item.projectId}/work-items`);
+        router.push(`/projects/${item.projectId}/work-items?itemId=${encodeURIComponent(item.id)}`);
       }
     },
     [router],
@@ -434,13 +434,8 @@ export default function PersonalWorkItemsPage() {
             viewMode={viewMode}
             isArchivedEmpty={false}
             isProjectEmpty={allItems.length === 0}
-            hasActiveFilters={
-              selectedColumnIds.length > 0 || selectedPriorities.length > 0
-            }
-            onClearAllFilters={() => {
-              setSelectedColumnIds([]);
-              setSelectedPriorities([]);
-            }}
+            hasActiveFilters={selectedProjectIds.length > 0 || selectedColumnIds.length > 0 || selectedPriorities.length > 0}
+            onClearAllFilters={() => { setSelectedProjectIds([]); setSelectedColumnIds([]); setSelectedPriorities([]); }}
             onDisableArchived={noop}
             onCreateItemFromEmpty={openCreateModal}
             isReadOnly={true}

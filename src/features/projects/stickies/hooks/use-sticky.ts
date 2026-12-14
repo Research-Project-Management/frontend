@@ -123,7 +123,12 @@ export const useSticky = (
         );
       });
     },
-    onError: (err: unknown, _variables, context) => {
+    onError: (err: unknown, variables, context) => {
+      const current = queryClient.getQueryData<Sticky[]>(fullQueryKey);
+      const wasDeleted = current !== undefined && !current.some((s) => s.id === variables.stickyId);
+      if (wasDeleted) {
+        return;
+      }
       queryClient.setQueryData(fullQueryKey, context?.previous);
       toast.error(
         getErrorMessage(err, "Update failed"),

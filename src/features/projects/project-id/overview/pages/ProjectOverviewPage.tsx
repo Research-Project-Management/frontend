@@ -101,6 +101,7 @@ export function ProjectOverviewPage() {
               />
 
               <RecentActivityCard
+                projectId={projectId}
                 activities={activities ?? []}
                 isLoading={isLoadingActivities}
               />

@@ -8,7 +8,6 @@ import {
   Users,
   CircleDot,
   Tag,
-  LayoutGrid,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/shared/lib/utils';
@@ -38,12 +37,6 @@ const PROJECT_SETTINGS_NAV = [
     label: 'Labels',
     icon: Tag,
     href: '/labels',
-  },
-  {
-    key: 'modules' as const,
-    label: 'Modules',
-    icon: LayoutGrid,
-    href: '/modules',
   },
 ] as const;
 

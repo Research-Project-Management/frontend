@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   Avatar,
   AvatarFallback,
@@ -10,7 +11,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { formatRelativeTime } from '@/shared/lib/utils';
 import type { ProjectActivityEvent } from '../types/overview.types';
 
-function describeEvent(ev: ProjectActivityEvent): string {
+export function describeProjectActivityEvent(ev: ProjectActivityEvent): string {
   if (ev.entityType === 'experiment') {
     const label = ev.newValue ? ` "${ev.newValue}"` : '';
     if (ev.verb === 'logged_run') return `logged experiment run${label}`;
@@ -30,11 +31,13 @@ function describeEvent(ev: ProjectActivityEvent): string {
 }
 
 interface RecentActivityCardProps {
+  projectId?: string;
   activities: readonly ProjectActivityEvent[];
   isLoading: boolean;
 }
 
 export function RecentActivityCard({
+  projectId,
   activities,
   isLoading,
 }: RecentActivityCardProps) {
@@ -43,9 +46,19 @@ export function RecentActivityCard({
       aria-label="Recent activity"
       className="rounded-md border border-border bg-card p-4 space-y-3"
     >
-      <h2 className="text-13 font-semibold tracking-tight text-foreground">
-        Recent activity
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-13 font-semibold tracking-tight text-foreground">
+          Recent activity
+        </h2>
+        {projectId && (
+          <Link
+            href={`/projects/${projectId}/activity`}
+            className="text-11 font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            View all
+          </Link>
+        )}
+      </div>
 
       {isLoading ? (
         <div className="space-y-2.5">
@@ -79,7 +92,7 @@ export function RecentActivityCard({
                   <p className="text-foreground leading-snug">
                     <span className="font-medium mr-1.5">{name}</span>
                     <span className="text-muted-foreground">
-                      {describeEvent(act)}
+                      {describeProjectActivityEvent(act)}
                     </span>
                   </p>
                   <span className="text-11 text-muted-foreground tabular-nums mt-0.5 block">

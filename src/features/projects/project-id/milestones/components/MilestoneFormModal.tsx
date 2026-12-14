@@ -14,6 +14,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { SingleDatePopover } from '@/shared/components/ui/single-date-popover';
+import { formatLocalDateKey } from '@/shared/utils/format';
 import type {
   CreateMilestoneInput,
   Milestone,
@@ -48,7 +49,7 @@ export function MilestoneFormModal({
       setDescription(initialMilestone.description || '');
       setTargetDate(
         initialMilestone.targetDate
-          ? new Date(initialMilestone.targetDate).toISOString().split('T')[0]
+          ? formatLocalDateKey(initialMilestone.targetDate)
           : '',
       );
     } else {

@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 export const yourWorkItemSchemaType = z.object({
   id: z.string(),
-  type: z.enum(['work_item', 'page', 'file']),
+  type: z.string(),
   title: z.string(),
-  projectId: z.string().optional(),
-  projectName: z.string().optional(),
+  projectId: z.string().nullable().optional(),
+  projectName: z.string().nullable().optional(),
   updatedAt: z.string(),
 });
 
@@ -62,13 +62,13 @@ export const yourWorkItemSchema = z.object({
     )
     .optional()
     .default([]),
-  projectId: z.union([z.string(), z.object({ id: z.string().optional(), name: z.string().optional(), identifier: z.string().nullable().optional(), avatar: z.string().nullable().optional() })]).optional(),
+  projectId: z.union([z.string(), z.object({ id: z.string().optional(), name: z.string().optional(), identifier: z.string().nullable().optional(), avatar: z.string().nullable().optional() })]).nullable().optional(),
   project: z.object({
     id: z.string().optional(),
     name: z.string().optional(),
     identifier: z.string().nullable().optional(),
     avatar: z.string().nullable().optional(),
-  }).optional(),
+  }).nullable().optional(),
   comments: z.array(z.object({ id: z.string() })).optional().default([]),
   commentCount: z.number().optional().default(0),
   childWorkItems: z.array(yourWorkChildItemSchema).optional().default([]),

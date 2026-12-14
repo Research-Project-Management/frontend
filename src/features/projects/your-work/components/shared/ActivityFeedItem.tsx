@@ -9,7 +9,7 @@ import type { YourWorkActivityEvent } from '../../schemas/your-work.schema';
 
 export interface ActivityFeedItemProps {
   activity: YourWorkActivityEvent;
-  onWorkItemClick?: (workItemId: string) => void;
+  onWorkItemClick?: (workItemId: string, fallbackProjectId?: string) => void;
   workItemProjectMap?: ProjectMap;
   className?: string;
 }
@@ -31,14 +31,20 @@ export const ActivityFeedItem = React.memo<ActivityFeedItemProps>(function Activ
 
   // Resolve project metadata
   let projectName: string | null = null;
+  let resolvedProjectId: string | undefined;
   if (activity.project) {
-    projectName =
-      typeof activity.project === 'object'
-        ? activity.project.name || null
-        : activity.project;
+    if (typeof activity.project === 'object') {
+      projectName = activity.project.name || null;
+      resolvedProjectId = activity.project.id || undefined;
+    } else {
+      projectName = activity.project;
+    }
   } else if (activity.itemId) {
     const proj = getWorkItemProject(activity, workItemProjectMap);
-    if (proj) projectName = proj.name;
+    if (proj) {
+      projectName = proj.name;
+      resolvedProjectId = proj.id || undefined;
+    }
   }
 
   const rawAct = activity as unknown as { actor?: { name?: string }; verb?: string };
@@ -48,7 +54,7 @@ export const ActivityFeedItem = React.memo<ActivityFeedItemProps>(function Activ
 
   const handleClick = () => {
     if (isWorkItemRelated && activity.itemId) {
-      onWorkItemClick?.(activity.itemId);
+      onWorkItemClick?.(activity.itemId, resolvedProjectId);
     }
   };
 

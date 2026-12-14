@@ -7,7 +7,7 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 import {
   useProjects,
   useRestoreProject,
-  useDeleteProject,
+  usePermanentDeleteProject,
 } from '../hooks/use-project';
 import {
   filterArchivedProjects,
@@ -31,7 +31,7 @@ export function ArchivePage() {
   } = useProjects();
 
   const restoreProjectMutation = useRestoreProject();
-  const deleteProjectMutation = useDeleteProject();
+  const deleteProjectMutation = usePermanentDeleteProject();
   const { mutate: restoreProject } = restoreProjectMutation;
   const { mutate: deleteProject } = deleteProjectMutation;
 

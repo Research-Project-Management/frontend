@@ -159,7 +159,7 @@ export function buildItemTree(
 export function buildGroupMoveUpdates(
   groupBy: string | undefined,
   targetBucketId: string,
-  laneData?: { subGroupBy?: string; laneId?: string },
+  laneData?: { subGroupBy?: string; laneId?: string; sourceLaneId?: string },
   currentItem?: Item | null,
   sourceBucketId?: string,
 ): Partial<Item> | null {
@@ -209,6 +209,7 @@ export function buildGroupMoveUpdates(
       laneData.laneId,
       undefined,
       currentItem,
+      laneData.sourceLaneId,
     );
     if (laneUpdates) {
       Object.assign(updates, laneUpdates);

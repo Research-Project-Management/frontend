@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { getErrorMessage } from "@/shared/lib/utils";
+import { getErrorMessage } from '@/shared/lib/utils';
+import { formatLocalDateKey } from '@/shared/utils/format';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import {
   useProjectDetails,
   useUpdateProject,
@@ -15,10 +17,22 @@ import {
   type UpdateProjectVariables,
 } from '@/features/projects/shell/hooks/use-project';
 import { uploadGenericFile } from '@/shared/lib/file-client';
-import { projectGeneralSchema, type ProjectGeneralFormValues } from '../schemas/general.schema';
+import {
+  projectGeneralSchema,
+  projectStatusSchema,
+  type ProjectGeneralFormValues,
+  type ProjectStatusValue,
+} from '../schemas/general.schema';
+
+function resolveProjectStatus(raw: unknown): ProjectStatusValue {
+  const parsed = projectStatusSchema.safeParse(raw);
+  return parsed.success ? parsed.data : 'active';
+}
 
 export function useGeneral(projectId: string) {
   const router = useRouter();
+  const activeSpaceId = useSpaceStore((s) => s.activeSpace.spaceId);
+  const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
   const { project, isLoading, isError } = useProjectDetails(projectId);
   const updateMutation = useUpdateProject();
   const deleteMutation = useDeleteProject();
@@ -35,6 +49,7 @@ export function useGeneral(projectId: string) {
       description: '',
       institution: '',
       researchField: '',
+      status: 'active',
       priority: 'none',
       startDate: null,
       targetDate: null,
@@ -60,9 +75,10 @@ export function useGeneral(projectId: string) {
         avatar: project.avatar || null,
         cover: project.cover || project.coverImage || (settings.cover as string | null | undefined) || null,
         isPrivate: project.isPrivate ?? (settings.isPrivate as boolean | undefined) ?? false,
+        status: resolveProjectStatus(settings.status),
         priority: (project.priority as ProjectGeneralFormValues['priority']) || 'none',
-        startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : null,
-        targetDate: project.targetDate ? new Date(project.targetDate).toISOString().split('T')[0] : null,
+        startDate: project.startDate ? formatLocalDateKey(project.startDate) : null,
+        targetDate: project.targetDate ? formatLocalDateKey(project.targetDate) : null,
       });
     }
   }, [project, reset]);
@@ -73,6 +89,7 @@ export function useGeneral(projectId: string) {
   const description = useWatch({ control, name: 'description' }) ?? '';
   const institution = useWatch({ control, name: 'institution' }) ?? '';
   const researchField = useWatch({ control, name: 'researchField' }) ?? '';
+  const status = useWatch({ control, name: 'status' }) ?? 'active';
   const priority = useWatch({ control, name: 'priority' }) ?? 'none';
   const startDate = useWatch({ control, name: 'startDate' }) ?? null;
   const targetDate = useWatch({ control, name: 'targetDate' }) ?? null;
@@ -82,12 +99,17 @@ export function useGeneral(projectId: string) {
 
   const onValidSave = useCallback(
     (values: ProjectGeneralFormValues) => {
+      const safeCover =
+        values.cover && !values.cover.startsWith('blob:') ? values.cover : undefined;
+      const safeAvatar =
+        values.avatar && !values.avatar.startsWith('blob:') ? values.avatar : undefined;
       const existingSettings = (project?.settings as Record<string, unknown> | undefined) || {};
       const newSettings = {
         ...existingSettings,
         identifier: values.identifier.toUpperCase(),
-        cover: values.cover,
+        cover: safeCover ?? existingSettings.cover,
         researchField: values.researchField ? values.researchField.trim() : undefined,
+        status: values.status,
       };
 
       updateMutation.mutate(
@@ -95,11 +117,11 @@ export function useGeneral(projectId: string) {
           projectId,
           name: values.name,
           identifier: values.identifier.toUpperCase(),
-          cover: values.cover || undefined,
-          coverImage: values.cover || undefined,
+          cover: safeCover,
+          coverImage: safeCover,
           description: values.description,
           institution: values.institution?.trim() || '',
-          avatar: values.avatar || undefined,
+          avatar: safeAvatar,
           priority: values.priority,
           startDate: values.startDate || null,
           targetDate: values.targetDate || null,
@@ -133,9 +155,10 @@ export function useGeneral(projectId: string) {
       avatar: project.avatar || null,
       cover: project.cover || project.coverImage || (settings.cover as string | null | undefined) || null,
       isPrivate: project.isPrivate ?? (settings.isPrivate as boolean | undefined) ?? false,
+      status: resolveProjectStatus(settings.status),
       priority: (project.priority as ProjectGeneralFormValues['priority']) || 'none',
-      startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : null,
-      targetDate: project.targetDate ? new Date(project.targetDate).toISOString().split('T')[0] : null,
+      startDate: project.startDate ? formatLocalDateKey(project.startDate) : null,
+      targetDate: project.targetDate ? formatLocalDateKey(project.targetDate) : null,
     });
   }, [project, reset]);
 
@@ -161,6 +184,11 @@ export function useGeneral(projectId: string) {
 
   const setResearchField = useCallback(
     (val: string) => setValue('researchField', val, { shouldDirty: true, shouldValidate: true }),
+    [setValue]
+  );
+
+  const setStatus = useCallback(
+    (val: ProjectStatusValue) => setValue('status', val, { shouldDirty: true, shouldValidate: true }),
     [setValue]
   );
 
@@ -218,20 +246,33 @@ export function useGeneral(projectId: string) {
     if (isArchived) {
       restoreMutation.mutate({ projectId });
     } else {
-      archiveMutation.mutate({ projectId });
+      archiveMutation.mutate(
+        { projectId },
+        {
+          onSuccess: () => {
+            if (activeSpaceId === projectId) {
+              setPersonalSpace();
+            }
+            router.push('/home');
+          },
+        },
+      );
     }
-  }, [projectId, isArchived, restoreMutation, archiveMutation]);
+  }, [projectId, isArchived, restoreMutation, archiveMutation, activeSpaceId, setPersonalSpace, router]);
 
   const deleteProj = useCallback(() => {
     deleteMutation.mutate(
       { projectId },
       {
         onSuccess: () => {
+          if (activeSpaceId === projectId) {
+            setPersonalSpace();
+          }
           router.push('/home');
         },
       },
     );
-  }, [projectId, deleteMutation, router]);
+  }, [projectId, deleteMutation, router, activeSpaceId, setPersonalSpace]);
 
   return {
     project,
@@ -254,6 +295,8 @@ export function useGeneral(projectId: string) {
     setInstitution,
     researchField,
     setResearchField,
+    status,
+    setStatus,
     priority,
     setPriority,
     startDate,

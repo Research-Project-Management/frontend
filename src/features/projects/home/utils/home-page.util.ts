@@ -25,7 +25,8 @@ export function loadSectionConfig(): SectionConfig[] {
       if (!ids.includes(defId)) merged.push({ id: defId, visible: true });
     }
     return merged.filter((c) => DEFAULT_SECTION_IDS.includes(c.id));
-  } catch {
+  } catch (_err) {
+    // Fallback to default layout sections on corrupted or inaccessible localStorage
     return defaultSectionConfig();
   }
 }
@@ -34,8 +35,8 @@ export function saveSectionConfig(config: SectionConfig[]): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-  } catch {
-    // ignore localstorage write failure
+  } catch (_err) {
+    // Ignore localStorage quota or private-mode write errors
   }
 }
 

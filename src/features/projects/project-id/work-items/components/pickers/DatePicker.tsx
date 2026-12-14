@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/
 import { Calendar } from '@/shared/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/shared/lib/utils';
+import { formatLocalDateKey, parseLocalDateKey } from '@/shared/utils/format';
 import { ItemHelpers } from '@/features/projects/project-id/work-items/utils/item';
 
 import {
@@ -35,8 +36,8 @@ export function RangeDatePicker({
   isReadOnly = false,
 }: RangeDatePickerProps) {
   const [selectedRange, setSelectedRange] = useState<DateRange>({
-    from: startDate ? new Date(startDate) : undefined,
-    to: dueDate ? new Date(dueDate) : undefined,
+    from: parseLocalDateKey(startDate),
+    to: parseLocalDateKey(dueDate),
   });
 
   const [hasStartDate, setHasStartDate] = useState(Boolean(startDate));
@@ -45,8 +46,8 @@ export function RangeDatePicker({
   useEffect(() => {
     if (open) {
       setSelectedRange({
-        from: startDate ? new Date(startDate) : undefined,
-        to: dueDate ? new Date(dueDate) : undefined,
+        from: parseLocalDateKey(startDate),
+        to: parseLocalDateKey(dueDate),
       });
       setHasStartDate(Boolean(startDate));
       setHasDueDate(Boolean(dueDate));
@@ -68,19 +69,12 @@ export function RangeDatePicker({
     let finalDue: string | null = null;
 
     if (hasStartDate && selectedRange.from) {
-      const d = selectedRange.from;
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      finalStart = `${year}-${month}-${day}`;
+      finalStart = formatLocalDateKey(selectedRange.from) || null;
     }
     if (hasDueDate && (selectedRange.to || selectedRange.from)) {
       const targetDate = selectedRange.to || selectedRange.from;
       if (targetDate) {
-        const year = targetDate.getFullYear();
-        const month = String(targetDate.getMonth() + 1).padStart(2, '0');
-        const day = String(targetDate.getDate()).padStart(2, '0');
-        finalDue = `${year}-${month}-${day}`;
+        finalDue = formatLocalDateKey(targetDate) || null;
       }
     }
 
@@ -88,6 +82,7 @@ export function RangeDatePicker({
       startDate: finalStart,
       dueDate: finalDue,
     });
+    onOpenChange(false);
   };
 
   const handleRemove = () => {
@@ -95,6 +90,7 @@ export function RangeDatePicker({
       startDate: null,
       dueDate: null,
     });
+    onOpenChange(false);
   };
 
   const displayLabel = useMemo(() => {

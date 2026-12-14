@@ -39,6 +39,19 @@ export default memo(function Content({
   const viewRef = useRef<EditorView | null>(null);
   const contentRef = useRef(sticky.content || '');
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestStickyRef = useRef({
+    id: sticky.id,
+    content: sticky.content || '',
+    onUpdate,
+  });
+
+  useEffect(() => {
+    latestStickyRef.current = {
+      id: sticky.id,
+      content: sticky.content || '',
+      onUpdate,
+    };
+  }, [sticky.id, sticky.content, onUpdate]);
 
   // Normalize initial content (strip legacy HTML tags if migrated from TipTap)
   const initialText = useMemo(() => {
@@ -102,8 +115,10 @@ export default memo(function Content({
 
         if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = setTimeout(() => {
-          if (text !== sticky.content) {
-            onUpdate(sticky.id, { content: text });
+          debounceTimerRef.current = null;
+          const latest = latestStickyRef.current;
+          if (text !== latest.content) {
+            latest.onUpdate(latest.id, { content: text });
           }
         }, 800);
       }
@@ -227,7 +242,14 @@ export default memo(function Content({
     }
 
     return () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+        const latest = latestStickyRef.current;
+        if (contentRef.current !== latest.content) {
+          latest.onUpdate(latest.id, { content: contentRef.current });
+        }
+      }
       if (onReady) onReady(null);
       view.destroy();
       viewRef.current = null;

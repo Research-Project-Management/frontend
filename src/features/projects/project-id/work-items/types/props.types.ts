@@ -314,7 +314,7 @@ export interface ViewContainerProps {
   onMoveItem: (
     workItemId: string,
     newColumnId: string,
-    laneData?: { subGroupBy?: string; laneId?: string },
+    laneData?: { subGroupBy?: string; laneId?: string; sourceLaneId?: string },
     sourceColumnId?: string
   ) => void;
   onReorderItem: (workItemId: string, newColumnId: string, rank: number, sourceColumnId?: string) => void;

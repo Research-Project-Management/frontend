@@ -25,8 +25,15 @@ export const WORK_ITEMS_SOCKET_EVENTS = {
   CREATED: 'work-item:created',
   UPDATED: 'work-item:updated',
   DELETED: 'work-item:deleted',
+  BULK_UPDATED: 'work-item:bulk_updated',
+  BULK_DELETED: 'work-item:bulk_deleted',
   STATE_CHANGED: 'work-item:state_changed',
   STATE_UPDATED: 'state:updated',
+  COMMENT_CREATED: 'comment:created',
+  COMMENT_UPDATED: 'comment:updated',
+  COMMENT_DELETED: 'comment:deleted',
+  ATTACHMENT_CREATED: 'attachment:created',
+  ATTACHMENT_DELETED: 'attachment:deleted',
   ACCESS_REVOKED: 'work-items:access_revoked',
 } as const;
 
@@ -94,16 +101,55 @@ export function useRealtimeItems({
     let needsRefreshOnVisible = false;
     let disposed = false;
 
-    const removeItemInPlace = (deletedId: string) => {
+    const removeIdsInPlace = (deletedIds: string[]) => {
+      if (deletedIds.length === 0) return;
+      const deletedSet = new Set(deletedIds);
+      const pruneItems = (list: Item[]): Item[] =>
+        list
+          .filter((item) => !deletedSet.has(item.id))
+          .map((item) => {
+            const raw = item as Item & {
+              childWorkItems?: Item[];
+              subItems?: Item[];
+              childWorkItemCount?: number;
+            };
+            const hasChildren =
+              Array.isArray(raw.childWorkItems) || Array.isArray(raw.subItems);
+            if (!hasChildren) return item;
+            const nextChildWorkItems = Array.isArray(raw.childWorkItems)
+              ? pruneItems(raw.childWorkItems)
+              : undefined;
+            const nextSubItems = Array.isArray(raw.subItems)
+              ? pruneItems(raw.subItems)
+              : undefined;
+            const nextCount = nextChildWorkItems
+              ? nextChildWorkItems.length
+              : nextSubItems
+                ? nextSubItems.length
+                : raw.childWorkItemCount;
+            return {
+              ...item,
+              ...(nextChildWorkItems ? { childWorkItems: nextChildWorkItems } : {}),
+              ...(nextSubItems ? { subItems: nextSubItems } : {}),
+              ...(typeof raw.childWorkItemCount === 'number' && nextCount !== undefined
+                ? { childWorkItemCount: nextCount }
+                : {}),
+            };
+          });
       queryClient.setQueriesData<CachedProjectItems>(
         { queryKey: ['work-items', projectId] },
-        (old) => mapCachedItems(old, (list) => list.filter((item) => item.id !== deletedId)),
+        (old) => mapCachedItems(old, pruneItems),
       );
+      for (const deletedId of deletedIds) {
+        queryClient.removeQueries({ queryKey: ['work-item', deletedId] });
+      }
       queryClient.invalidateQueries({
         queryKey: ['project-state-counts', projectId],
         refetchType: 'active',
       });
     };
+
+    const removeItemInPlace = (deletedId: string) => removeIdsInPlace([deletedId]);
 
     const patchItemInPlace = (updated: Item) => {
       queryClient.setQueriesData<CachedProjectItems>(
@@ -345,12 +391,62 @@ export function useRealtimeItems({
         });
       };
 
+      const handleBulkUpdated = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        scheduleInvalidation(payload, {
+          forceStateInvalidation: true,
+          requiresFullRefetch: true,
+        });
+        broadcastWorkItemsMutation(projectId);
+      };
+
+      const handleBulkDeleted = (
+        payload?: WorkItemSocketPayload & { workItemIds?: string[] },
+      ) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        const ids = Array.isArray(payload?.workItemIds)
+          ? payload.workItemIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+          : [];
+        if (ids.length > 0) {
+          removeIdsInPlace(ids);
+          for (const id of ids) {
+            broadcastWorkItemDeleted(projectId, id);
+            callbacksRef.current.onWorkItemDeleted?.(id);
+          }
+        } else {
+          scheduleInvalidation(payload, {
+            forceStateInvalidation: true,
+            requiresFullRefetch: true,
+          });
+          broadcastWorkItemsMutation(projectId);
+        }
+      };
+
+      const handleCommentOrAttachmentEvent = (payload?: WorkItemSocketPayload) => {
+        if (payload?.projectId && payload.projectId !== projectId) return;
+        const targetId = payload?.workItemId || payload?.entityId;
+        if (targetId && targetId !== projectId) {
+          queryClient.invalidateQueries({
+            queryKey: ['work-items', targetId, 'attachments'],
+            refetchType: 'active',
+          });
+        }
+        scheduleInvalidation(payload, { requiresFullRefetch: !targetId });
+      };
+
       socket.on('connect', joinProjectRoom);
       socket.on(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
       socket.on(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);
       socket.on(WORK_ITEMS_SOCKET_EVENTS.DELETED, handleDeleted);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.BULK_UPDATED, handleBulkUpdated);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.BULK_DELETED, handleBulkDeleted);
       socket.on(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, handleStateChanged);
       socket.on(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, handleStateUpdated);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.COMMENT_CREATED, handleCommentOrAttachmentEvent);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.COMMENT_UPDATED, handleCommentOrAttachmentEvent);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.COMMENT_DELETED, handleCommentOrAttachmentEvent);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.ATTACHMENT_CREATED, handleCommentOrAttachmentEvent);
+      socket.on(WORK_ITEMS_SOCKET_EVENTS.ATTACHMENT_DELETED, handleCommentOrAttachmentEvent);
       socket.on(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
 
       if (socket.connected) {
@@ -362,8 +458,15 @@ export function useRealtimeItems({
         socket.off(WORK_ITEMS_SOCKET_EVENTS.CREATED, handleCreated);
         socket.off(WORK_ITEMS_SOCKET_EVENTS.UPDATED, handleUpdated);
         socket.off(WORK_ITEMS_SOCKET_EVENTS.DELETED, handleDeleted);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.BULK_UPDATED, handleBulkUpdated);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.BULK_DELETED, handleBulkDeleted);
         socket.off(WORK_ITEMS_SOCKET_EVENTS.STATE_CHANGED, handleStateChanged);
         socket.off(WORK_ITEMS_SOCKET_EVENTS.STATE_UPDATED, handleStateUpdated);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.COMMENT_CREATED, handleCommentOrAttachmentEvent);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.COMMENT_UPDATED, handleCommentOrAttachmentEvent);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.COMMENT_DELETED, handleCommentOrAttachmentEvent);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.ATTACHMENT_CREATED, handleCommentOrAttachmentEvent);
+        socket.off(WORK_ITEMS_SOCKET_EVENTS.ATTACHMENT_DELETED, handleCommentOrAttachmentEvent);
         socket.off(WORK_ITEMS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
         if (socket.connected) {
           socket.emit(WORK_ITEMS_SOCKET_EVENTS.LEAVE, { projectId });

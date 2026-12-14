@@ -253,8 +253,8 @@ export const ListView = React.memo(function ListView({
               ...(data.columnId !== undefined && { columnId: data.columnId }),
               ...(data.completed !== undefined && { completed: data.completed }),
             });
-          } catch {
-            // Handled by mutation hook
+          } catch (_err) {
+            // Error toast handled by mutation hook
           }
         }
       }
@@ -270,17 +270,37 @@ export const ListView = React.memo(function ListView({
       if (childItemId && !childItemId.startsWith('sub_')) {
         if (onDeleteItem) {
           const targetChild = childList.find((s) => s.id === childItemId);
-          onDeleteItem((targetChild || { id: childItemId }) as unknown as Item);
+          const childAsItem: Item = {
+            id: childItemId,
+            identifier: targetChild?.identifier,
+            title: targetChild?.title ?? '',
+            content: '',
+            description: '',
+            columnId: targetChild?.columnId || defaultUnstartedColumnId,
+            priority: 'none',
+            relations: [],
+            labels: [],
+            attachments: {},
+            completed: Boolean(targetChild?.completed),
+            rank: targetChild?.rank ?? 0,
+            projectId,
+            assigneeId: targetChild?.assigneeId,
+            assigneeIds: targetChild?.assigneeId ? [targetChild.assigneeId] : [],
+            assignees: [],
+            subItems: [],
+            childWorkItems: [],
+          };
+          onDeleteItem(childAsItem);
         } else {
           try {
             await deleteItemMutation.mutateAsync({ id: childItemId, projectId });
-          } catch {
-            // Handled by mutation hook
+          } catch (_err) {
+            // Error toast handled by mutation hook
           }
         }
       }
     },
-    [onDeleteItem, deleteItemMutation, projectId]
+    [onDeleteItem, deleteItemMutation, projectId, defaultUnstartedColumnId]
   );
 
   const handleAddChildItem = useCallback(
@@ -293,10 +313,11 @@ export const ListView = React.memo(function ListView({
           title: title.trim(),
           columnId: defaultUnstartedColumnId,
         });
-        setExpandedChildParentIds((prev) => new Set(prev).add(parentItemId));
-      } catch {
+      } catch (_err) {
         // Error toast handled by createSubItemMutation
+        return;
       }
+      setExpandedChildParentIds((prev) => new Set(prev).add(parentItemId));
     },
     [defaultUnstartedColumnId, createSubItemMutation, projectId]
   );

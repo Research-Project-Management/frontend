@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
+  Activity,
   Archive,
   BarChart3,
   Home,
@@ -28,6 +29,7 @@ import {
   prefetchProjectSubmodule,
 } from '@/features/shell/lib/navigation-prefetch';
 import { ProjectChatSubNav } from './ProjectChatSubNav';
+import { ProjectModulesPopover } from './ProjectModulesPopover';
 
 type NavItem = {
   label: string;
@@ -45,12 +47,27 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const pathname = usePathname();
 
   const activeSpace = useSpaceStore((s) => s.activeSpace);
+  const validateOrHealSpace = useSpaceStore((s) => s.validateOrHealSpace);
 
-  const { projects = [] } = useProjectsQuery();
+  const { projects = [], isLoading: isProjectsLoading } = useProjectsQuery();
+
+  const isExplicitPersonalRoute =
+    Boolean(pathname) &&
+    (/^\/(home|work-items|milestones|your-work|stickies|drafts)(\/|$)/.test(pathname) ||
+      /^\/projects\/(archives|favorite|invites)(\/|$)/.test(pathname));
+
+  const routeProjectId =
+    params?.projectId &&
+    params.projectId !== 'personal' &&
+    params.projectId !== 'archives' &&
+    params.projectId !== 'favorite' &&
+    params.projectId !== 'invites'
+      ? params.projectId
+      : null;
 
   const resolvedSpaceId =
-    (params?.projectId && params.projectId !== 'personal' ? params.projectId : null) ||
-    activeSpace.spaceId ||
+    routeProjectId ||
+    (!isExplicitPersonalRoute ? activeSpace.spaceId : null) ||
     null;
 
   const isProjectMode = Boolean(resolvedSpaceId);
@@ -59,6 +76,17 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
     resolvedSpaceId ||
     (projects && projects.length > 0 ? projects[0]?.id : '') ||
     '';
+
+  const activeProject = useMemo(
+    () => (resolvedProjectId ? projects.find((p) => p.id === resolvedProjectId) : undefined),
+    [projects, resolvedProjectId],
+  );
+
+  useEffect(() => {
+    if (!isProjectsLoading && projects.length > 0 && activeSpace.type === 'project') {
+      validateOrHealSpace(projects.filter((p) => !p.isArchived));
+    }
+  }, [isProjectsLoading, projects, activeSpace.type, validateOrHealSpace]);
 
   // ── 1. Personal Space (Private) Navigation ─────────────────────────────────
   const personalNavItems: NavItem[] = useMemo(
@@ -76,7 +104,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
   const projectModuleItems: NavItem[] = useMemo(() => {
     if (!resolvedProjectId) return [];
 
-    return [
+    const allItems: NavItem[] = [
       {
         label: 'Overview',
         icon: Compass,
@@ -98,7 +126,7 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       {
         label: 'Chat',
         icon: MessageSquare,
-        to: `/projects/${resolvedProjectId}/messages`,
+        to: `/projects/${resolvedProjectId}/chat`,
         moduleKey: 'messages',
       },
       {
@@ -108,13 +136,44 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
         moduleKey: 'analytics',
       },
       {
+        label: 'Activity',
+        icon: Activity,
+        to: `/projects/${resolvedProjectId}/activity`,
+        moduleKey: 'activity',
+      },
+      {
         label: 'Archives',
         icon: Archive,
         to: `/projects/${resolvedProjectId}/archives`,
         moduleKey: 'archives',
       },
     ];
-  }, [resolvedProjectId]);
+
+    const rawModules = activeProject?.modules;
+    if (!rawModules || rawModules.length === 0) {
+      return allItems;
+    }
+
+    const enabledSet = new Set(
+      rawModules.map((m) => {
+        const normalized = String(m).trim().toLowerCase().replace(/_/g, '-');
+        return normalized === 'messages' ? 'chat' : normalized;
+      }),
+    );
+
+    return allItems.filter((item) => {
+      if (
+        item.moduleKey === 'overview' ||
+        item.moduleKey === 'work-items' ||
+        item.moduleKey === 'analytics' ||
+        item.moduleKey === 'activity'
+      ) {
+        return true;
+      }
+      const canonical = item.moduleKey === 'messages' ? 'chat' : item.moduleKey;
+      return !canonical || enabledSet.has(canonical);
+    });
+  }, [resolvedProjectId, activeProject?.modules]);
 
   // ── Navigation Helpers ─────────────────────────────────────────────────────
   const isItemActive = (item: NavItem) => {
@@ -130,29 +189,38 @@ export function Sidebar({ onToggle }: { onToggle?: () => void }) {
       <div className="h-11 px-2.5 flex items-center shrink-0">
         <div className="flex items-center justify-between h-8 px-1 font-semibold text-sm tracking-tight text-foreground select-none w-full">
           <span className="shrink-0 font-semibold text-15 tracking-tight text-foreground truncate max-w-[180px]">
-            {activeSpace.type === 'project' ? activeSpace.spaceName || 'Project' : 'Personal'}
+            {isProjectMode
+              ? activeProject?.name ||
+                (activeSpace.type === 'project' ? activeSpace.spaceName : undefined) ||
+                'Project'
+              : 'Personal'}
           </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={() => {
-                  if (onToggle) {
-                    onToggle();
-                  } else {
-                    emitAppEvent(APP_EVENTS.TOGGLE_PROJECT_SIDEBAR);
-                  }
-                }}
-                aria-label="Collapse sidebar"
-                className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
-              >
-                <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
-              Collapse sidebar
-            </TooltipContent>
-          </Tooltip>
+          <div className="flex items-center gap-0.5 shrink-0">
+            {isProjectMode && resolvedProjectId ? (
+              <ProjectModulesPopover projectId={resolvedProjectId} />
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onToggle) {
+                      onToggle();
+                    } else {
+                      emitAppEvent(APP_EVENTS.TOGGLE_PROJECT_SIDEBAR);
+                    }
+                  }}
+                  aria-label="Collapse sidebar"
+                  className="rounded-md p-1.5 text-foreground hover:bg-muted cursor-pointer transition-colors outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+                >
+                  <PanelLeft className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="start" sideOffset={6} alignOffset={2}>
+                Collapse sidebar
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </div>
 

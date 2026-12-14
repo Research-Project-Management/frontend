@@ -1,7 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useToggleProjectFavorite } from '@/features/projects/shell/hooks/use-project';
+import { useAuth } from '@/features/auth/hooks/use-auth';
+import {
+  useProjectsQuery,
+  useToggleProjectFavorite,
+} from '@/features/projects/shell/hooks/use-project';
 import { STORAGE_KEYS } from '@/config/storage-keys';
 import { APP_EVENTS, emitAppEvent, onAppEvent } from '@/config/events';
 import type {
@@ -13,36 +17,60 @@ import type {
 export * from '../types/favorite.types';
 
 export function useFavorites(): UseFavoritesReturn {
+  const { user } = useAuth();
+  const { projects = [] } = useProjectsQuery();
   const toggleFavoriteMutation = useToggleProjectFavorite();
 
   const getStorageKey = useCallback(() => {
-    return STORAGE_KEYS.SIDEBAR_FAVORITES;
-  }, []);
+    return `${STORAGE_KEYS.SIDEBAR_FAVORITES}:${user?.id || 'guest'}`;
+  }, [user?.id]);
 
   const readFavorites = useCallback((): Set<string> => {
     if (typeof window === 'undefined') return new Set();
+    let saved: string | null = null;
     try {
-      const key = getStorageKey();
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return new Set<string>(parsed.filter((item): item is string => typeof item === 'string'));
-        }
-      }
-    } catch {
-      // Fallback
+      saved = localStorage.getItem(getStorageKey());
+    } catch (_err) {
+      // Ignore storage read errors in restricted environments
+      return new Set();
+    }
+    if (!saved) return new Set();
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(saved);
+    } catch (_err) {
+      // Ignore malformed JSON in localStorage fallback
+    }
+    if (Array.isArray(parsed)) {
+      return new Set<string>(parsed.filter((item): item is string => typeof item === 'string'));
     }
     return new Set();
   }, [getStorageKey]);
 
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => new Set());
+  const [localFavoriteIds, setLocalFavoriteIds] = useState<Set<string>>(() => new Set());
+
+  const serverFavoriteIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const proj of projects) {
+      if (proj.isFavorite) {
+        ids.add(proj.id);
+      }
+    }
+    return ids;
+  }, [projects]);
+
+  const favoriteIds = useMemo(() => {
+    if (projects.length > 0) {
+      return serverFavoriteIds;
+    }
+    return localFavoriteIds;
+  }, [projects.length, serverFavoriteIds, localFavoriteIds]);
 
   useEffect(() => {
-    setFavoriteIds(readFavorites());
+    setLocalFavoriteIds(readFavorites());
 
     const handleSync = () => {
-      setFavoriteIds(readFavorites());
+      setLocalFavoriteIds(readFavorites());
     };
 
     window.addEventListener('storage', handleSync);
@@ -56,15 +84,16 @@ export function useFavorites(): UseFavoritesReturn {
 
   const saveFavorites = useCallback(
     (next: Set<string>) => {
+      if (typeof window === 'undefined') return;
+      const serialized = JSON.stringify(Array.from(next));
       try {
-        const serialized = JSON.stringify(Array.from(next));
-        localStorage.setItem(STORAGE_KEYS.SIDEBAR_FAVORITES, serialized);
-        emitAppEvent(APP_EVENTS.FAVORITES_CHANGED);
-      } catch {
-        // Handle storage error
+        localStorage.setItem(getStorageKey(), serialized);
+      } catch (_err) {
+        // Ignore storage write errors in restricted environments
       }
+      emitAppEvent(APP_EVENTS.FAVORITES_CHANGED);
     },
-    []
+    [getStorageKey]
   );
 
   const toggleFavorite = useCallback(
@@ -83,7 +112,7 @@ export function useFavorites(): UseFavoritesReturn {
         next.delete(id);
       }
 
-      setFavoriteIds(next);
+      setLocalFavoriteIds(next);
       saveFavorites(next);
 
       // Synchronize with server API and roll back on failure
@@ -92,7 +121,7 @@ export function useFavorites(): UseFavoritesReturn {
           { projectId: id, isFavorite: willBeFavorite },
           {
             onError: () => {
-              setFavoriteIds(previous);
+              setLocalFavoriteIds(previous);
               saveFavorites(previous);
             },
           }
@@ -121,10 +150,14 @@ export function useFavorites(): UseFavoritesReturn {
   );
 
   const clearFavorites = useCallback(() => {
+    const previousIds = Array.from(favoriteIds);
     const empty = new Set<string>();
-    setFavoriteIds(empty);
+    setLocalFavoriteIds(empty);
     saveFavorites(empty);
-  }, [saveFavorites]);
+    for (const id of previousIds) {
+      toggleFavoriteMutation.mutate({ projectId: id, isFavorite: false });
+    }
+  }, [favoriteIds, saveFavorites, toggleFavoriteMutation]);
 
   const isFavorite = useCallback(
     (id: string) => favoriteIds.has(id),

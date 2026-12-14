@@ -93,6 +93,7 @@ export type DragDropCommand =
       readonly laneContext?: {
         readonly subGroupBy: string;
         readonly laneId: string;
+        readonly sourceLaneId?: string;
       };
     }
   | {
@@ -382,6 +383,7 @@ export function resolveDragDropCommand(
       laneContext: {
         subGroupBy: input.subGroupBy,
         laneId: target.targetLaneId,
+        sourceLaneId: input.active.data?.laneId || undefined,
       },
     };
   }

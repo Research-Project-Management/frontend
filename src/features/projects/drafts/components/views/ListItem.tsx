@@ -67,9 +67,14 @@ export const ListItem = React.memo<ListItemProps>(function ListItem({
     'PERSONAL';
 
   const priorityLabel = draft.priority || 'none';
-  const stateLabel = draft.columnId
-    ? draft.columnId.charAt(0).toUpperCase() + draft.columnId.slice(1).replace(/_/g, ' ')
-    : 'Backlog';
+  const rawColId = draft.columnId;
+  const projCols = draft.project?.workItemColumns || draft.project?.columns || [];
+  const matchedCol = rawColId ? projCols.find((c) => c.id === rawColId) : undefined;
+  const stateLabel = matchedCol
+    ? matchedCol.name
+    : rawColId && !/^[0-9a-f-]{32,36}$/i.test(rawColId)
+      ? rawColId.charAt(0).toUpperCase() + rawColId.slice(1).replace(/_/g, ' ')
+      : 'Backlog';
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

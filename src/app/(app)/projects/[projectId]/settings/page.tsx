@@ -1,6 +1,12 @@
-import type { Metadata } from 'next';
-import ProjectGeneralPage from '@/features/projects/project-id/settings/pages/GeneralPage';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Project Settings' };
+interface ProjectSettingsRootPageProps {
+  params: Promise<{ projectId: string }>;
+}
 
-export default function Page() { return <ProjectGeneralPage />; }
+export default async function ProjectSettingsRootPage({
+  params,
+}: ProjectSettingsRootPageProps) {
+  const { projectId } = await params;
+  redirect(`/projects/${encodeURIComponent(projectId)}/settings/general`);
+}

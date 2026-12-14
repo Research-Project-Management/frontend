@@ -23,14 +23,25 @@ export const STORAGE_KEYS = {
   TIMEZONE: 'flux-timezone',
   REDUCE_MOTION: 'flux-reduce-motion',
 
-  // Workspace & Navigation
-  ACTIVE_PROJECT_ID: 'flux_active_project_id',
+  // Onboarding & Tour
+  ONBOARDING_DRAFT: 'flux_onboarding_draft',
+  PRODUCT_TOUR_COMPLETED: 'flux_product_tour_completed',
+  PRODUCT_TOUR_PENDING: 'flux_product_tour_pending',
+
+  // Space & Navigation
+  ACTIVE_SPACE: 'flux_workspace_space_v1',
+  LEGACY_ACTIVE_PROJECT_ID: 'flux_active_project_id',
   SIDEBAR_FAVORITES: 'sidebar_favorites',
+  HOME_SECTIONS: 'flux-dashboard-sections-v2',
+  QUICKLINKS_PREFIX: 'flux-quicklinks-',
+  USER_COVER_PREFIX: 'flux_user_cover_',
   PROJECT_SIDEBAR_VISIBLE: 'flux:project-sidebar-visible',
   PAGES_SIDEBAR_VISIBLE: 'flux:pages-sidebar-visible',
   PROJECTS_VIEW_MODE: 'flux:projects-view-mode',
 
   // AI & Chat
+  AI_COMPANION: 'flux-ai-companion-storage',
+  AI_UI: 'ai-ui-storage',
   AI_WEB_SEARCH_SITES: 'flux_web_search_sites',
   AI_SELECTED_MODEL: 'flux:ai:selected-model',
   CHAT_LAST_CHANNEL_PREFIX: 'flux:chat:last-channel:',
@@ -51,8 +62,33 @@ export const STORAGE_KEYS = {
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 
-export function getChatLastChannelKey(projectId: string): string {
-  return `${STORAGE_KEYS.CHAT_LAST_CHANNEL_PREFIX}${projectId}`;
+export function getChatLastChannelKey(spaceId: string): string {
+  return `${STORAGE_KEYS.CHAT_LAST_CHANNEL_PREFIX}${spaceId}`;
+}
+
+export function getQuicklinksStorageKey(
+  userId?: string | null,
+  spaceId?: string | null,
+): string {
+  const safeUser = userId?.trim() || 'guest';
+  const safeSpace = spaceId?.trim() || 'personal';
+  return `${STORAGE_KEYS.QUICKLINKS_PREFIX}${safeUser}:${safeSpace}`;
+}
+
+export function getUserCoverStorageKey(userId?: string | null): string {
+  return `${STORAGE_KEYS.USER_COVER_PREFIX}${userId?.trim() || 'guest'}`;
+}
+
+export function getProductTourCompletedKey(userId?: string | null): string {
+  return userId
+    ? `${STORAGE_KEYS.PRODUCT_TOUR_COMPLETED}:${userId}`
+    : STORAGE_KEYS.PRODUCT_TOUR_COMPLETED;
+}
+
+export function getProductTourPendingKey(userId?: string | null): string {
+  return userId
+    ? `${STORAGE_KEYS.PRODUCT_TOUR_PENDING}:${userId}`
+    : STORAGE_KEYS.PRODUCT_TOUR_PENDING;
 }
 
 export function safeGetStorage(key: string): string | null {

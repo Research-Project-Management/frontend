@@ -6,6 +6,9 @@
  */
 export const APP_EVENTS = {
   OPEN_QUICK_SEARCH: 'open-quick-search',
+  OPEN_CREATE_PROJECT: 'flux:open-create-project',
+  OPEN_NEW_WORK_ITEM_MODAL: 'open-new-work-item-modal',
+  OPEN_STICKIES_MODAL: 'flux:open-stickies-modal',
   START_PRODUCT_TOUR: 'flux:start-product-tour',
   TOGGLE_PROJECT_SIDEBAR: 'toggle-project-sidebar',
   TOGGLE_PAGES_SIDEBAR: 'toggle-pages-sidebar',

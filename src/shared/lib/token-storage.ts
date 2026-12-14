@@ -1,4 +1,3 @@
-import { logger } from '@/shared/lib/logger';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
 import { STORAGE_KEYS as APP_STORAGE_KEYS } from '@/config/storage-keys';
 
@@ -44,6 +43,24 @@ function deleteCookieValue(name: string): void {
   document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; SameSite=Lax`;
 }
 
+function safeRemoveLocalStorageKey(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch (_err) {
+    // Ignore private browsing or restricted storage removal errors
+  }
+}
+
+function clearPersistedSessionContext(): void {
+  safeRemoveLocalStorageKey(STORAGE_KEYS.ACCESS_TOKEN);
+  safeRemoveLocalStorageKey(APP_STORAGE_KEYS.CACHED_USER);
+  safeRemoveLocalStorageKey(APP_STORAGE_KEYS.ACTIVE_SPACE);
+  safeRemoveLocalStorageKey(APP_STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID);
+  safeRemoveLocalStorageKey(APP_STORAGE_KEYS.AI_COMPANION);
+  deleteCookieValue(STORAGE_KEYS.ACCESS_TOKEN);
+}
+
 // ─── 3. LocalStorage Adapter (Browser Runtime with Cookie Synchronization) ─────
 
 export class LocalStorageTokenAdapter implements TokenStorageAdapter {
@@ -81,7 +98,7 @@ export class LocalStorageTokenAdapter implements TokenStorageAdapter {
       if (validCookie && !validLocal) {
         try {
           window.localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, validCookie);
-        } catch {
+        } catch (_err) {
           // Ignore storage quota
         }
         return validCookie;
@@ -98,7 +115,7 @@ export class LocalStorageTokenAdapter implements TokenStorageAdapter {
     if (!this.isBrowser()) return;
     try {
       window.localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken);
-    } catch {
+    } catch (_err) {
       // Ignore private browsing quota errors
     }
     setCookieValue(STORAGE_KEYS.ACCESS_TOKEN, accessToken, SEVEN_DAYS_SECONDS);
@@ -110,13 +127,7 @@ export class LocalStorageTokenAdapter implements TokenStorageAdapter {
 
   public clearTokens(): void {
     if (!this.isBrowser()) return;
-    try {
-      window.localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-      window.localStorage.removeItem(APP_STORAGE_KEYS.CACHED_USER);
-    } catch {
-      // Ignore private browsing errors
-    }
-    deleteCookieValue(STORAGE_KEYS.ACCESS_TOKEN);
+    clearPersistedSessionContext();
   }
 }
 
@@ -140,13 +151,7 @@ export class InMemoryTokenAdapter implements TokenStorageAdapter {
   public clearTokens(): void {
     this.accessToken = null;
     if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-        window.localStorage.removeItem(APP_STORAGE_KEYS.CACHED_USER);
-      } catch (err) {
-        logger.debug('[TokenStorage] Error removing storage keys', { err });
-      }
-      deleteCookieValue(STORAGE_KEYS.ACCESS_TOKEN);
+      clearPersistedSessionContext();
     }
   }
 }

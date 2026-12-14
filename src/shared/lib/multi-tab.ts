@@ -60,9 +60,11 @@ export type MultiTabEventPayload =
   | {
       type: 'EDITOR_COMPILATION_COMPLETED';
       projectId: string;
+      pageId?: string;
       pdfUrl: string | null;
       status: 'success' | 'error';
       timestamp: number;
+      targetMainFile?: string;
     }
   | {
       type: 'EDITOR_TABS_SYNC';
@@ -136,7 +138,7 @@ class MultiTabBus {
     this.listeners.forEach((listener) => {
       try {
         listener(message);
-      } catch {
+      } catch (_err) {
         // Swallow individual listener errors so one faulty subscriber cannot break the bus
       }
     });
@@ -157,7 +159,7 @@ class MultiTabBus {
 
     try {
       ch.postMessage(message);
-    } catch {
+    } catch (_err) {
       // Ignore structured clone or closed channel errors
     }
   }
@@ -196,8 +198,8 @@ class MultiTabBus {
     if (this.channel) {
       try {
         this.channel.close();
-      } catch {
-        // ignore
+      } catch (_err) {
+        // Ignore already-closed channel errors on test reset
       }
       this.channel = null;
     }

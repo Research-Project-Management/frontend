@@ -44,12 +44,13 @@ export {
 export function getEffectiveBaseUrl(): string {
   // Allow local development override only in non-production environments
   if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    let override: string | null = null;
     try {
-      const override = window.localStorage.getItem(APP_STORAGE_KEYS.API_BASE_URL_OVERRIDE);
-      if (override && override.trim()) return override.trim().replace(/\/$/, '');
-    } catch {
+      override = window.localStorage.getItem(APP_STORAGE_KEYS.API_BASE_URL_OVERRIDE);
+    } catch (_err) {
       // Ignore security errors in restricted browser contexts
     }
+    if (override && override.trim()) return override.trim().replace(/\/$/, '');
   }
   if (typeof window !== 'undefined') {
     if (
@@ -65,12 +66,13 @@ export function getEffectiveBaseUrl(): string {
 
 export function getRealtimeBaseUrl(): string {
   if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    let override: string | null = null;
     try {
-      const override = window.localStorage.getItem(APP_STORAGE_KEYS.REALTIME_BASE_URL_OVERRIDE);
-      if (override && override.trim()) return override.trim().replace(/\/$/, '');
-    } catch {
+      override = window.localStorage.getItem(APP_STORAGE_KEYS.REALTIME_BASE_URL_OVERRIDE);
+    } catch (_err) {
       // Ignore security errors in restricted browser contexts
     }
+    if (override && override.trim()) return override.trim().replace(/\/$/, '');
   }
   if (typeof window !== 'undefined') {
     if (
@@ -285,6 +287,11 @@ function buildUrl(path: string, params?: RequestOptions['params']): string {
   return qs ? `${base}?${qs}` : base;
 }
 
+function coerceResponsePayload<T>(value: Blob | ArrayBuffer | string): T;
+function coerceResponsePayload(value: Blob | ArrayBuffer | string): unknown {
+  return value;
+}
+
 // ─── 5. Core Fetch Implementation ─────────────────────────────────────────────
 
 export async function rawFetch(
@@ -357,11 +364,12 @@ export async function rawFetch(
     }, timeout);
 
     if (signal) {
-      const abortSignalWithAny = AbortSignal as unknown as {
-        any?: (signals: AbortSignal[]) => AbortSignal;
-      };
-      if (typeof abortSignalWithAny.any === 'function') {
-        finalSignal = abortSignalWithAny.any([signal, timeoutController.signal]);
+      const abortSignalAny = Reflect.get(AbortSignal, 'any');
+      if (typeof abortSignalAny === 'function') {
+        finalSignal = (abortSignalAny as (signals: AbortSignal[]) => AbortSignal).call(
+          AbortSignal,
+          [signal, timeoutController.signal],
+        );
       } else {
         if (signal.aborted) {
           timeoutController.abort(signal.reason);
@@ -513,7 +521,7 @@ export async function apiFetch<T>(
 
       try {
         payload = (await response.json()) as typeof payload;
-      } catch {
+      } catch (_err) {
         // Non-JSON error body fallback
       }
 
@@ -580,13 +588,13 @@ export async function apiFetch<T>(
     if (response.status === 204) return undefined as T;
 
     if (options.responseType === 'blob') {
-      return (await response.blob()) as unknown as T;
+      return coerceResponsePayload<T>(await response.blob());
     }
     if (options.responseType === 'arrayBuffer') {
-      return (await response.arrayBuffer()) as unknown as T;
+      return coerceResponsePayload<T>(await response.arrayBuffer());
     }
     if (options.responseType === 'text') {
-      return (await response.text()) as unknown as T;
+      return coerceResponsePayload<T>(await response.text());
     }
 
     const json = await response.json();
@@ -609,17 +617,14 @@ export async function apiFetch<T>(
 
       if (pagination && Array.isArray(data)) {
         // Assign standard enumerable metadata properties without breaking V8 optimization
+        const pagObj = pagination as Record<string, unknown>;
+        const totalCount =
+          (pagObj.totalCount as number | undefined) ??
+          (pagObj.total as number | undefined) ??
+          data.length;
         try {
-          const pagObj = pagination as Record<string, unknown>;
-          const totalCount =
-            (pagObj.totalCount as number | undefined) ??
-            (pagObj.total as number | undefined) ??
-            data.length;
-          const extendedData = data as unknown as Record<string, unknown>;
-          extendedData.pagination = pagination;
-          extendedData.meta = pagination;
-          extendedData.total = totalCount;
-        } catch {
+          Object.assign(data, { pagination, meta: pagination, total: totalCount });
+        } catch (_err) {
           // Fallback if data is frozen
         }
       } else if (pagination && typeof data === 'object' && data !== null) {

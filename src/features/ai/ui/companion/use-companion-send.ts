@@ -222,7 +222,7 @@ export function useCompanionSend(params: UseCompanionSendParams) {
       const prompt = { ...pendingPrompt };
       setPendingPrompt(null);
       void handleSend(prompt.text, {
-        spaceId: prompt.spaceId ?? prompt.projectId,
+        spaceId: prompt.spaceId,
         documentIds: prompt.documentIds,
         attachedFiles: prompt.attachedFiles,
         webSearchSites:

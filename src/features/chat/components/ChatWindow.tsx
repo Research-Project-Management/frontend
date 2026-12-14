@@ -26,6 +26,7 @@ import { MessageItem } from './MessageItem';
 import { ChatInput } from './ChatInput';
 import { ConversationCallActions } from '@/features/call';
 import { ChatMessage, ConversationItem, ChatAttachment } from '../types/chat.types';
+import { resolveChatSenderName } from '../domain/chat.domain';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -202,7 +203,7 @@ export function ChatWindow({
             content: replyTo.content,
             sender: {
               id: replyTo.sender?.id,
-              name: replyTo.sender?.name || (replyTo.sender as any)?.profile?.name || 'User',
+              name: resolveChatSenderName(replyTo.sender),
             },
           }
         : null,

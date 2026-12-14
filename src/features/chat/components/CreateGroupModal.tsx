@@ -15,6 +15,7 @@ import { Label } from '@/shared/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { useChatStore } from '../store/chat.store';
 import { useCreateGroup, useFriends } from '../hooks/use-chat-queries';
+import { extractChatErrorMessage } from '../domain/chat.domain';
 import { toast } from 'sonner';
 import { cn } from '@/shared/lib/utils';
 
@@ -51,8 +52,8 @@ export function CreateGroupModal() {
       setName('');
       setSelectedMemberIds([]);
       closeCreateGroupModal();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to create group');
+    } catch (err: unknown) {
+      toast.error(extractChatErrorMessage(err, 'Failed to create group'));
     }
   };
 

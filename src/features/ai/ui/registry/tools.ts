@@ -1,22 +1,31 @@
 'use client';
 
 import {
+  Activity,
   AlertTriangle,
   BarChart3,
   BookOpen,
   Clock,
+  Download,
   FilePlus,
   FileText,
+  FlaskConical,
   FolderKanban,
+  GitCompareArrows,
+  Layers,
+  Link2,
   ListChecks,
   ListTodo,
   MessageSquare,
   MessageSquarePlus,
+  Package,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Settings2,
   Shield,
+  SlidersHorizontal,
   Tag,
   Trash2,
   User,
@@ -121,12 +130,6 @@ export const TOOL_META: Record<string, ToolMeta> = {
     doneLabel: 'Proposed edit',
     batchDoneLabel: (n) => `Proposed ${n} edits`,
     icon: Pencil,
-    category: 'update',
-  },
-  insert_experiment_table: {
-    label: 'Inserting results table',
-    doneLabel: 'Inserted results table',
-    icon: FileText,
     category: 'update',
   },
   create_page: {
@@ -437,6 +440,107 @@ export const TOOL_META: Record<string, ToolMeta> = {
     icon: FolderKanban,
     category: 'update',
   },
+
+  // Experiment Agent
+  list_experiments: {
+    label: 'Listing experiments',
+    doneLabel: 'Listed experiments',
+    icon: FlaskConical,
+    category: 'read',
+  },
+  manage_experiment: {
+    label: 'Updating experiment',
+    doneLabel: 'Updated experiment',
+    icon: FlaskConical,
+    category: 'update',
+  },
+  manage_experiment_links: {
+    label: 'Updating experiment links',
+    doneLabel: 'Updated experiment links',
+    icon: Link2,
+    category: 'update',
+  },
+  query_runs: {
+    label: 'Querying runs',
+    doneLabel: 'Queried runs',
+    batchDoneLabel: (n) => `Queried runs (${n} searches)`,
+    icon: Search,
+    category: 'read',
+  },
+  inspect_run: {
+    label: 'Inspecting run',
+    doneLabel: 'Inspected run',
+    batchDoneLabel: (n) => `Inspected ${n} runs`,
+    icon: Activity,
+    category: 'read',
+  },
+  log_or_update_run: {
+    label: 'Logging run',
+    doneLabel: 'Logged run',
+    batchDoneLabel: (n) => `Logged ${n} runs`,
+    icon: Pencil,
+    category: 'create',
+  },
+  govern_run_lifecycle: {
+    label: 'Updating run lifecycle',
+    doneLabel: 'Updated run lifecycle',
+    icon: Shield,
+    category: 'update',
+  },
+  compare_runs: {
+    label: 'Comparing runs',
+    doneLabel: 'Compared runs',
+    icon: GitCompareArrows,
+    category: 'analyze',
+  },
+  analyze_statistical_rigor: {
+    label: 'Analyzing statistical rigor',
+    doneLabel: 'Analyzed statistical rigor',
+    icon: BarChart3,
+    category: 'analyze',
+  },
+  export_experiment_assets: {
+    label: 'Exporting experiment assets',
+    doneLabel: 'Exported experiment assets',
+    icon: Download,
+    category: 'read',
+  },
+  check_page_drift: {
+    label: 'Checking page drift',
+    doneLabel: 'Checked page drift',
+    icon: AlertTriangle,
+    category: 'analyze',
+  },
+  sync_assets_to_page: {
+    label: 'Syncing assets to page',
+    doneLabel: 'Synced assets to page',
+    icon: RefreshCw,
+    category: 'update',
+  },
+  manage_artifacts_and_lineage: {
+    label: 'Managing artifacts & lineage',
+    doneLabel: 'Managed artifacts & lineage',
+    icon: Layers,
+    category: 'update',
+  },
+  manage_protocols: {
+    label: 'Managing protocols',
+    doneLabel: 'Managed protocols',
+    icon: ListChecks,
+    category: 'update',
+  },
+  manage_sweeps: {
+    label: 'Managing hyperparameter sweeps',
+    doneLabel: 'Managed hyperparameter sweeps',
+    icon: SlidersHorizontal,
+    category: 'update',
+  },
+  manage_reproducibility_capsules: {
+    label: 'Managing reproducibility capsules',
+    doneLabel: 'Managed reproducibility capsules',
+    icon: Package,
+    category: 'create',
+  },
 };
 
 export const CATEGORY_SURFACE: Record<ToolCategory, string> = {
@@ -452,7 +556,7 @@ export function getToolMeta(toolName: string): ToolMeta {
   if (known) return known;
 
   const lower = (toolName || '').toLowerCase();
-  const label = 'Workspace action';
+  const label = 'Space action';
 
   if (lower.includes('delete') || lower.includes('remove')) {
     return { label, doneLabel: label, icon: Trash2, category: 'delete' };

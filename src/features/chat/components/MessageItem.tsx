@@ -4,6 +4,7 @@ import React, { memo } from 'react';
 import { Reply, Smile, FileText, Download } from 'lucide-react';
 import { cn, formatBytes } from '@/shared/lib/utils';
 import { ChatMessage, ChatAttachment } from '../types/chat.types';
+import { resolveChatSenderName } from '../domain/chat.domain';
 import {
   ExperimentRunAttachmentCard,
   isExperimentRunAttachment,
@@ -107,7 +108,7 @@ export const MessageItem = memo(function MessageItem({
             title="Jump to replied message"
           >
             <span className="font-medium text-foreground shrink-0">
-              {message.replyTo.sender?.name || (message.replyTo.sender as any)?.profile?.name || 'User'}:
+              {resolveChatSenderName(message.replyTo.sender)}:
             </span>
             <span className="truncate">{message.replyTo.content}</span>
           </button>

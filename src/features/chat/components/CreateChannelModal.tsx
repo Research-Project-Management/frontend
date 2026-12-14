@@ -14,6 +14,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { useChatStore } from '../store/chat.store';
 import { useCreateChannel } from '../hooks/use-chat-queries';
+import { extractChatErrorMessage } from '../domain/chat.domain';
 import { toast } from 'sonner';
 
 export function CreateChannelModal() {
@@ -45,8 +46,8 @@ export function CreateChannelModal() {
       setName('');
       setTopic('');
       closeCreateChannelModal();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to create channel');
+    } catch (err: unknown) {
+      toast.error(extractChatErrorMessage(err, 'Failed to create channel'));
     }
   };
 

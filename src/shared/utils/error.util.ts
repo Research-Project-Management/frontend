@@ -40,26 +40,25 @@ export function getErrorMessage(error: unknown): string {
   return 'An unexpected error occurred';
 }
 
-function formatErrorResult<E>(error: unknown, mapError?: (err: unknown) => E): Err<E> {
-  const formatted = mapError
-    ? mapError(error)
-    : ((error instanceof Error ? error : new Error(getErrorMessage(error))) as unknown as E);
-  return Err(formatted);
-}
-
 /**
  * Safely executes a promise, returning a Result<T, E>.
  * Never throws an unhandled rejection.
  */
+export async function tryCatch<T>(promise: Promise<T>): Promise<Result<T, Error>>;
+export async function tryCatch<T, E>(
+  promise: Promise<T>,
+  mapError: (err: unknown) => E,
+): Promise<Result<T, E>>;
 export async function tryCatch<T, E = Error>(
   promise: Promise<T>,
   mapError?: (err: unknown) => E,
-): Promise<Result<T, E>> {
+): Promise<Result<T, E | Error>> {
   try {
     const data = await promise;
     return Ok(data);
   } catch (error) {
-    return formatErrorResult(error, mapError);
+    if (mapError) return Err(mapError(error));
+    return Err(error instanceof Error ? error : new Error(getErrorMessage(error)));
   }
 }
 
@@ -67,14 +66,20 @@ export async function tryCatch<T, E = Error>(
  * Safely executes a synchronous function, returning a Result<T, E>.
  * Never throws an uncaught exception.
  */
+export function tryCatchSync<T>(fn: () => T): Result<T, Error>;
+export function tryCatchSync<T, E>(
+  fn: () => T,
+  mapError: (err: unknown) => E,
+): Result<T, E>;
 export function tryCatchSync<T, E = Error>(
   fn: () => T,
   mapError?: (err: unknown) => E,
-): Result<T, E> {
+): Result<T, E | Error> {
   try {
     return Ok(fn());
   } catch (error) {
-    return formatErrorResult(error, mapError);
+    if (mapError) return Err(mapError(error));
+    return Err(error instanceof Error ? error : new Error(getErrorMessage(error)));
   }
 }
 

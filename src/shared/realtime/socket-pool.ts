@@ -127,7 +127,7 @@ class SocketPool {
     for (const observer of Array.from(this.observers)) {
       try {
         observer(namespace, status);
-      } catch {
+      } catch (_err) {
         // Isolate observer errors
       }
     }

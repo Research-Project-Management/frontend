@@ -54,7 +54,7 @@ if (typeof globalThis.DOMMatrix === 'undefined') {
     toFloat64Array() { return new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
   }
 
-  globalThis.DOMMatrix = DOMMatrix as unknown as typeof globalThis.DOMMatrix;
+  Reflect.set(globalThis, 'DOMMatrix', DOMMatrix);
 }
 
 if (typeof globalThis.Path2D === 'undefined') {
@@ -70,7 +70,7 @@ if (typeof globalThis.Path2D === 'undefined') {
     ellipse() {}
     rect() {}
   }
-  globalThis.Path2D = Path2D as unknown as typeof globalThis.Path2D;
+  Reflect.set(globalThis, 'Path2D', Path2D);
 }
 
 export {};

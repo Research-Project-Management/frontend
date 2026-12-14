@@ -8,12 +8,14 @@ export const EXPERIMENTS_CATALOG_VIEW_IDS: ReadonlySet<string> = new Set([
 ]);
 
 export interface BuildExperimentsHrefOptions {
-  projectId?: string | null;
+  spaceId?: string | null;
   view?: string | null;
   groupId?: string | null;
   runId?: string | null;
   compareRunIds?: readonly string[] | null;
 }
+
+const PERSONAL_SCOPE_ALIASES = new Set(['personal', 'me', 'user', 'default', 'global']);
 
 /**
  * Normalizes compare run IDs by trimming whitespace, dropping empty values,
@@ -40,9 +42,12 @@ export function normalizeCompareUrlRunIds(
  * href while enforcing view-scoped query parameter invariants.
  */
 export function buildExperimentsHref(options?: BuildExperimentsHrefOptions): string {
-  const cleanProjectId = options?.projectId?.trim() || '';
-  const basePath = cleanProjectId
-    ? `/projects/${encodeURIComponent(cleanProjectId)}/experiments`
+  const rawScope = options?.spaceId;
+  const trimmedScope = rawScope?.trim() || '';
+  const cleanSpaceId =
+    trimmedScope && !PERSONAL_SCOPE_ALIASES.has(trimmedScope.toLowerCase()) ? trimmedScope : '';
+  const basePath = cleanSpaceId
+    ? `/projects/${encodeURIComponent(cleanSpaceId)}/experiments`
     : '/experiments';
 
   const rawView = options?.view?.trim() || '';

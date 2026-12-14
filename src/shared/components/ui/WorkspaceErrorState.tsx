@@ -18,7 +18,6 @@ const ILLUSTRATION_COLOR_TOKEN_MAP = {
 };
 
 import type { TIllustrationAssetProps } from './WorkspaceEmptyState';
-import { BaseSlabs } from './WorkspaceEmptyState';
 
 /**
  * ErrorVerticalStackIllustration
@@ -232,11 +231,6 @@ export interface WorkspaceErrorStateProps {
   title?: string;
   description?: string;
   error?: Error | { message?: string; digest?: string; [key: string]: unknown } | string | null;
-  /** @deprecated Error states do not render buttons per project design standards */
-  reset?: () => void;
-  resetLabel?: string;
-  homeHref?: string;
-  homeLabel?: string;
   action?: React.ReactNode;
   className?: string;
   isFullPage?: boolean;

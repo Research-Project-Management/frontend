@@ -89,18 +89,6 @@
   "src/features/projects/project-id/work-items/components/filters/FilterDropdown.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/project-id/work-items/components/modals/Attachments.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/modals/DetailModal.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/views/BoardView.tsx": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/project-id/work-items/components/views/CalendarView.tsx": {
-    "over-600-loc": 1
-  },
   "src/features/projects/project-id/work-items/components/views/ListView.tsx": {
     "over-600-loc": 1
   },
@@ -119,19 +107,10 @@
   "src/features/projects/shell/components/project/CreateProjectModal.tsx": {
     "over-600-loc": 1
   },
-  "src/features/projects/shell/hooks/use-project.ts": {
-    "over-600-loc": 1
-  },
-  "src/features/projects/shell/pages/ProjectsPage.tsx": {
-    "over-600-loc": 1
-  },
   "src/features/projects/your-work/components/shared/ItemList.tsx": {
     "over-600-loc": 1
   },
   "src/shared/lib/api.ts": {
-    "over-600-loc": 1
-  },
-  "src/shared/lib/smart-upload-engine.ts": {
     "over-600-loc": 1
   }
 }

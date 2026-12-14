@@ -7,7 +7,6 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 
 export default function AppRouteError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
@@ -22,7 +21,6 @@ export default function AppRouteError({
       title="This view encountered an issue"
       description="Unable to load data for the current view. Navigation and other spaces remain safe."
       error={error}
-      reset={reset}
     />
   );
 }

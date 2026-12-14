@@ -77,7 +77,7 @@ class StructuredLogger {
     for (const extra of this.extraSinks) {
       try {
         extra(entry);
-      } catch {
+      } catch (_err) {
         // Isolate telemetry sink errors
       }
     }

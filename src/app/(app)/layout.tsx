@@ -7,12 +7,13 @@ import React, { Suspense, useEffect } from 'react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
+import { STORAGE_KEYS } from '@/config/storage-keys';
 import AppLoading from './loading';
 
 import Topbar from '@/features/shell/components/Topbar';
 import Sidebar from '@/features/shell/components/Sidebar';
 import { GlobalOfflineBanner } from '@/features/shell/components/GlobalOfflineBanner';
-import { useWebWorkspaceShell } from '@/features/shell/hooks/use-web-bff';
+import { useWebSpaceShell } from '@/features/shell/hooks/use-web-bff';
 import ProjectLayout from '@/features/projects/shell/components/ProjectLayout';
 
 import { useAiCompanionStore } from '@/features/ai/engine/shell';
@@ -89,7 +90,7 @@ export default function AppLayout({
     isSuccess: isSettingsSuccess,
     isOnboardingCompleted,
   } = useOnboardingPreferences(Boolean(user));
-  useWebWorkspaceShell(Boolean(user));
+  useWebSpaceShell(Boolean(user));
   const isPaperReader = pathname.includes('/library/papers/');
   const showProjectShell = usesProjectShell(pathname);
 
@@ -104,6 +105,13 @@ export default function AppLayout({
       router.replace(redirectUrl);
       return;
     }
+    if (!isLoading && user) {
+      try {
+        sessionStorage.removeItem(STORAGE_KEYS.AUTH_REDIRECT_ATTEMPT);
+      } catch (_err) {
+        // Ignore sessionStorage cleanup errors in restricted browsing modes
+      }
+    }
     if (
       !isLoading &&
       user &&
@@ -112,7 +120,13 @@ export default function AppLayout({
       settingsEnvelope &&
       !isOnboardingCompleted
     ) {
-      router.replace('/onboarding');
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const fullPath = pathname ? `${pathname}${search}` : '';
+      const onboardingUrl =
+        fullPath && pathname !== '/home' && !pathname.startsWith('/onboarding')
+          ? `/onboarding?redirect=${encodeURIComponent(fullPath)}`
+          : '/onboarding';
+      router.replace(onboardingUrl);
     }
   }, [
     isLoading,

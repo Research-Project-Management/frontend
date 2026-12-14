@@ -337,24 +337,21 @@ export class ClientMemoryGovernor {
    */
   public getHeapMetrics(): SystemHeapMetrics {
     if (typeof performance !== 'undefined' && 'memory' in performance) {
-      const mem = (
-        performance as unknown as {
-          memory?: {
-            usedJSHeapSize?: number;
-            totalJSHeapSize?: number;
-            jsHeapSizeLimit?: number;
+      const mem = Reflect.get(performance, 'memory');
+      if (mem && typeof mem === 'object') {
+        const usedJSHeapSize = Reflect.get(mem, 'usedJSHeapSize');
+        const totalJSHeapSize = Reflect.get(mem, 'totalJSHeapSize');
+        const jsHeapSizeLimit = Reflect.get(mem, 'jsHeapSizeLimit');
+        if (typeof usedJSHeapSize === 'number' && typeof jsHeapSizeLimit === 'number') {
+          const ratio =
+            jsHeapSizeLimit > 0 ? Number((usedJSHeapSize / jsHeapSizeLimit).toFixed(4)) : null;
+          return {
+            usedJSHeapSize,
+            totalJSHeapSize: typeof totalJSHeapSize === 'number' ? totalJSHeapSize : null,
+            jsHeapSizeLimit,
+            utilizationRatio: ratio,
           };
         }
-      ).memory;
-      if (mem && typeof mem.usedJSHeapSize === 'number' && typeof mem.jsHeapSizeLimit === 'number') {
-        const ratio =
-          mem.jsHeapSizeLimit > 0 ? Number((mem.usedJSHeapSize / mem.jsHeapSizeLimit).toFixed(4)) : null;
-        return {
-          usedJSHeapSize: mem.usedJSHeapSize,
-          totalJSHeapSize: mem.totalJSHeapSize ?? null,
-          jsHeapSizeLimit: mem.jsHeapSizeLimit,
-          utilizationRatio: ratio,
-        };
       }
     }
     return {
@@ -379,21 +376,23 @@ export class ClientMemoryGovernor {
     let totalEstimatedBytes = 0;
 
     for (const participant of this.participants.values()) {
+      let stats: MemoryParticipantStats | null = null;
       try {
-        const stats = participant.getStats
+        stats = participant.getStats
           ? participant.getStats()
           : {
               id: participant.id,
               domain: participant.domain,
               entryCount: 0,
             };
-        participantStats.push(stats);
-        totalEntries += stats.entryCount;
-        if (typeof stats.estimatedBytes === 'number' && Number.isFinite(stats.estimatedBytes)) {
-          totalEstimatedBytes += stats.estimatedBytes;
-        }
-      } catch {
+      } catch (_err) {
         // Isolate participant stats errors
+      }
+      if (!stats) continue;
+      participantStats.push(stats);
+      totalEntries += stats.entryCount;
+      if (typeof stats.estimatedBytes === 'number' && Number.isFinite(stats.estimatedBytes)) {
+        totalEstimatedBytes += stats.estimatedBytes;
       }
     }
 

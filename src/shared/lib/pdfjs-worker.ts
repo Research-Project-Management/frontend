@@ -57,13 +57,12 @@ export function setupPdfWorker(): void {
     });
 
   // Configure global window.pdfjsLib if present
-  if (
-    (window as unknown as { pdfjsLib?: { GlobalWorkerOptions?: { workerSrc?: string } } })
-      ?.pdfjsLib?.GlobalWorkerOptions
-  ) {
-    (
-      window as unknown as { pdfjsLib: { GlobalWorkerOptions: { workerSrc: string } } }
-    ).pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+  const pdfjsLib = Reflect.get(window, 'pdfjsLib');
+  if (pdfjsLib && typeof pdfjsLib === 'object') {
+    const globalWorkerOptions = Reflect.get(pdfjsLib, 'GlobalWorkerOptions');
+    if (globalWorkerOptions && typeof globalWorkerOptions === 'object') {
+      Reflect.set(globalWorkerOptions, 'workerSrc', workerUrl);
+    }
   }
 }
 

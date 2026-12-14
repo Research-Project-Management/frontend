@@ -94,7 +94,10 @@ export interface ModalPayloadMap {
   'delete-group': { groupId: string; code: string; name: string };
   'log-run': { experimentId?: string } | undefined;
   'delete-run': { runIds: string[]; label: string; permanent?: boolean };
-  'export-latex': { runIds?: string[] } | undefined;
+  'export-latex': {
+    runIds?: string[];
+    metricDirections?: Record<string, 'maximize' | 'minimize'>;
+  } | undefined;
   'export-figure': { runIds?: string[]; metricKeys?: string[] } | undefined;
   'create-sweep': { experimentId?: string } | undefined;
   'create-artifact': undefined;

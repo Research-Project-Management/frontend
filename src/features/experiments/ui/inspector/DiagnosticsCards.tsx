@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Bar,
   BarChart,
@@ -11,7 +11,6 @@ import {
   YAxis,
 } from 'recharts';
 import { Badge } from '@/shared/components/ui/badge';
-import { Button } from '@/shared/components/ui/button';
 import {
   type ChartConfig,
   ChartContainer,
@@ -22,11 +21,12 @@ import { cn } from '@/shared/lib/utils';
 import type {
   ConfusionMatrixSummary,
   DiagnosticCurvePoint,
-  EvalSampleRow,
   HistogramPayload,
   MediaStepItem,
   RunEvaluationRecord,
 } from '../../types/evaluation.types';
+
+export { EvalSamplesCard } from './EvalSamplesCard';
 
 const CURVE_CHART_CONFIG: ChartConfig = {
   y: { label: 'Score', color: 'var(--primary)' },
@@ -261,144 +261,6 @@ export function MediaStepCard({ item }: { item: RunEvaluationRecord }) {
                 </div>
               )}
             </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function toSampleText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return String(value);
-}
-
-function normalizeEvalSampleRows(payload: Record<string, unknown>): EvalSampleRow[] {
-  const rawList = Array.isArray(payload.rows)
-    ? payload.rows
-    : Array.isArray(payload.samples)
-      ? payload.samples
-      : [];
-  const seenIds = new Set<string>();
-  const normalized: EvalSampleRow[] = [];
-
-  for (let idx = 0; idx < rawList.length; idx += 1) {
-    const entry = rawList[idx];
-    if (!entry || typeof entry !== 'object') continue;
-    const raw = entry as Record<string, unknown>;
-    const rawId = raw.sampleId ?? raw.id ?? raw.sample_id ?? raw.sampleKey;
-    const fallbackId = `sample_${idx + 1}`;
-    const baseId =
-      typeof rawId === 'string' || typeof rawId === 'number'
-        ? String(rawId).trim() || fallbackId
-        : fallbackId;
-    let sampleId = baseId;
-    if (seenIds.has(sampleId)) {
-      sampleId = `${baseId}#${idx + 1}`;
-      while (seenIds.has(sampleId)) {
-        sampleId = `${sampleId}_`;
-      }
-    }
-    seenIds.add(sampleId);
-
-    normalized.push({
-      sampleId,
-      input: toSampleText(raw.input ?? raw.prompt ?? raw.question),
-      target: toSampleText(raw.target ?? raw.groundTruth ?? raw.expected),
-      prediction: toSampleText(raw.prediction ?? raw.output ?? raw.predicted),
-      score: typeof raw.score === 'number' && Number.isFinite(raw.score) ? raw.score : undefined,
-      loss: typeof raw.loss === 'number' && Number.isFinite(raw.loss) ? raw.loss : undefined,
-      correct: typeof raw.correct === 'boolean' ? raw.correct : undefined,
-      slice: typeof raw.slice === 'string' && raw.slice.trim() ? raw.slice.trim() : undefined,
-    });
-  }
-
-  return normalized;
-}
-
-function isSampleCorrect(row: EvalSampleRow): boolean {
-  return typeof row.correct === 'boolean'
-    ? row.correct
-    : row.prediction.trim() === row.target.trim();
-}
-
-export function EvalSamplesCard({ item }: { item: RunEvaluationRecord }) {
-  const rows = normalizeEvalSampleRows(item.payload);
-  const [onlyErrors, setOnlyErrors] = useState(false);
-  const [expandedSampleId, setExpandedSampleId] = useState<string | null>(null);
-  if (rows.length === 0) return null;
-
-  const visible = onlyErrors ? rows.filter((r) => !isSampleCorrect(r)) : rows;
-
-  return (
-    <div className="rounded-md border border-border bg-card p-2.5 space-y-2">
-      <div className="flex items-center justify-between gap-2 text-11">
-        <span className="font-mono font-medium text-foreground truncate">
-          {`${item.key} (${rows.length} samples)`}
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          aria-pressed={onlyErrors}
-          onClick={() => setOnlyErrors((v) => !v)}
-          className={cn(
-            'h-5 px-1.5 text-10 cursor-pointer shrink-0',
-            onlyErrors && 'border-foreground/30 bg-muted text-foreground font-medium',
-          )}
-        >
-          Errors only
-        </Button>
-      </div>
-
-      <div className="max-h-80 overflow-y-auto divide-y divide-border/60 text-11">
-        {visible.slice(0, 30).map((r) => {
-          const ok = isSampleCorrect(r);
-          const isOpen = expandedSampleId === r.sampleId;
-          return (
-            <button
-              key={r.sampleId}
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() =>
-                setExpandedSampleId((prev) => (prev === r.sampleId ? null : r.sampleId))
-              }
-              className="block w-full text-left py-2 px-1 rounded-sm hover:bg-muted/50 space-y-1 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              <div className="flex items-center justify-between gap-1 font-mono text-10">
-                <span className="text-muted-foreground truncate">
-                  {r.sampleId}
-                  {r.slice ? ` · [${r.slice}]` : ''}
-                </span>
-                <span className={cn('shrink-0', ok ? 'text-success' : 'text-destructive')}>
-                  {ok ? 'Match' : 'Mismatch'}
-                </span>
-              </div>
-              <div
-                className={cn(
-                  'text-foreground',
-                  isOpen ? 'whitespace-pre-wrap break-words' : 'truncate',
-                )}
-              >
-                {r.input}
-              </div>
-              {isOpen ? (
-                <div className="space-y-1 pt-0.5 font-mono text-10">
-                  <div className="rounded-xs bg-muted/40 px-1.5 py-1 text-foreground whitespace-pre-wrap break-words">
-                    <span className="text-muted-foreground">GT: </span>
-                    {r.target}
-                  </div>
-                  <div className="rounded-xs bg-muted/40 px-1.5 py-1 text-foreground whitespace-pre-wrap break-words">
-                    <span className="text-muted-foreground">Pred: </span>
-                    {r.prediction}
-                  </div>
-                </div>
-              ) : (
-                <div className="font-mono text-10 text-muted-foreground truncate">
-                  {`GT: ${r.target} · Pred: ${r.prediction}`}
-                </div>
-              )}
-            </button>
           );
         })}
       </div>

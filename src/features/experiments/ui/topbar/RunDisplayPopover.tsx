@@ -85,26 +85,19 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label="Display options"
-              className={cn(
-                'h-8 px-3 text-13 font-medium shadow-none cursor-pointer',
-                open && 'bg-muted',
-              )}
-            >
-              <span>Display</span>
-            </Button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          Display options
-        </TooltipContent>
-      </Tooltip>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label="Display options"
+          className={cn(
+            'h-8 px-3 text-13 font-medium shadow-none cursor-pointer',
+            open && 'bg-muted',
+          )}
+        >
+          <span>Display</span>
+        </Button>
+      </PopoverTrigger>
 
       <PopoverContent
         align="end"
@@ -160,7 +153,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
           )}
         </div>
 
-        <div>
+        <div className="border-t border-border pt-2.5">
           <div className="flex w-full items-center justify-between px-1 py-0.5 text-12 font-medium text-foreground">
             <button
               type="button"
@@ -176,7 +169,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
                     type="button"
                     onClick={flipDirection}
                     aria-label="Toggle sort direction"
-                    className="p-0.5 text-foreground hover:bg-muted rounded cursor-pointer"
+                    className="relative p-0.5 text-foreground hover:bg-muted rounded cursor-pointer before:absolute before:-inset-2 md:before:hidden"
                   >
                     {orderDirection === 'asc' ? (
                       <ArrowUpNarrowWide className="size-3.5 shrink-0" />
@@ -193,7 +186,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
                 type="button"
                 onClick={() => setOrderByOpen((v) => !v)}
                 aria-label={orderByOpen ? 'Collapse order by' : 'Expand order by'}
-                className="p-0.5 text-foreground hover:bg-muted rounded cursor-pointer"
+                className="relative p-0.5 text-foreground hover:bg-muted rounded cursor-pointer before:absolute before:-inset-2 md:before:hidden"
               >
                 <ChevronDown
                   className={cn(

@@ -3,11 +3,10 @@
 import React, { useState } from 'react';
 import { Check, ChevronRight, Folder, Search } from 'lucide-react';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/shared/components/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import type { ExperimentItem } from '../../types/group.types';
 
@@ -30,14 +29,14 @@ export function GroupBreadcrumbSwitcher({
     : groups;
 
   return (
-    <DropdownMenu
+    <Popover
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
         if (!nextOpen) setQuery('');
       }}
     >
-      <DropdownMenuTrigger asChild>
+      <PopoverTrigger asChild>
         <button
           type="button"
           className="group/chevron relative flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 before:absolute before:-inset-2 md:before:hidden"
@@ -48,19 +47,19 @@ export function GroupBreadcrumbSwitcher({
             strokeWidth={1.5}
           />
         </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
+      </PopoverTrigger>
+      <PopoverContent
         side="bottom"
         align="start"
         sideOffset={4}
         collisionPadding={12}
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="w-64 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
+        className="w-64 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay select-none"
       >
         <div
           className="flex items-center gap-2 px-2 h-8 mb-1 rounded-md bg-muted/60 border border-border/60"
           onKeyDown={(e) => {
-            if (e.key !== 'Escape' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
+            if (e.key !== 'Escape') {
               e.stopPropagation();
             }
           }}
@@ -68,6 +67,7 @@ export function GroupBreadcrumbSwitcher({
           <Search className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
           <input
             type="text"
+            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find group..."
@@ -85,14 +85,15 @@ export function GroupBreadcrumbSwitcher({
             filtered.map((grp) => {
               const isActive = grp.id === activeGroupId;
               return (
-                <DropdownMenuItem
+                <button
                   key={grp.id}
+                  type="button"
                   onClick={() => {
                     onSelectGroup(grp.id);
                     setOpen(false);
                   }}
                   className={cn(
-                    'h-8 gap-2 px-2.5 text-13 cursor-pointer rounded-md hover:bg-muted focus:bg-muted outline-none flex items-center justify-between',
+                    'w-full h-8 gap-2 px-2.5 text-13 cursor-pointer rounded-md hover:bg-muted focus-visible:bg-muted outline-none flex items-center justify-between text-left',
                     isActive
                       ? 'font-medium bg-muted/60 text-foreground'
                       : 'font-normal text-foreground',
@@ -105,12 +106,12 @@ export function GroupBreadcrumbSwitcher({
                   {isActive && (
                     <Check className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
                   )}
-                </DropdownMenuItem>
+                </button>
               );
             })
           )}
         </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </PopoverContent>
+    </Popover>
   );
 }

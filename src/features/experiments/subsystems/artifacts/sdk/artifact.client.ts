@@ -27,21 +27,38 @@ const UUID_REGEX =
 
 const PART_CONCURRENCY = 3;
 const PART_MAX_RETRIES = 3;
+const NON_RETRYABLE_STATUSES = new Set([400, 401, 403, 404, 413, 422]);
+
+class NonRetryableUploadError extends Error {}
 
 async function putChunkWithRetry(
   uploadUrl: string,
   chunk: Blob,
   partNumber: number,
+  contentType?: string,
 ): Promise<string> {
+  const resolvedUrl = uploadUrl.startsWith('/') ? resolveFileUrl(uploadUrl) : uploadUrl;
+  if (!resolvedUrl) {
+    throw new NonRetryableUploadError(`Invalid upload URL for part ${partNumber}`);
+  }
   let attempt = 0;
   while (true) {
     try {
-      const putRes = await fetch(uploadUrl, { method: 'PUT', body: chunk });
+      const putRes = await fetch(resolvedUrl, {
+        method: 'PUT',
+        body: chunk,
+        ...(contentType ? { headers: { 'Content-Type': contentType } } : {}),
+      });
       if (!putRes.ok) {
-        throw new Error(`Multipart S3 chunk ${partNumber} failed (${putRes.status})`);
+        const msg = `Upload chunk ${partNumber} failed (${putRes.status})`;
+        if (NON_RETRYABLE_STATUSES.has(putRes.status)) {
+          throw new NonRetryableUploadError(msg);
+        }
+        throw new Error(msg);
       }
       return (putRes.headers.get('etag') || `"part-${partNumber}"`).trim();
     } catch (err) {
+      if (err instanceof NonRetryableUploadError) throw err;
       attempt += 1;
       if (attempt >= PART_MAX_RETRIES) throw err;
       await new Promise((r) => setTimeout(r, 200 * 2 ** (attempt - 1)));
@@ -64,7 +81,10 @@ export const artifactClient = {
     return apiPost<PresignArtifactResponse>(`${basePath(spaceId)}/presign`, body);
   },
   completeUpload(spaceId: string, body: CompleteArtifactPayload) {
-    return apiPost<ArtifactItem>(`${basePath(spaceId)}/complete`, body);
+    return apiPost<{ artifact: ArtifactItem; isDeduplicated: boolean }>(
+      `${basePath(spaceId)}/complete`,
+      body,
+    );
   },
   async uploadAndRegisterCas(
     spaceId: string,
@@ -94,14 +114,17 @@ export const artifactClient = {
     }
 
     if (presigned.mode === 'single' && presigned.uploadUrl) {
-      await putChunkWithRetry(presigned.uploadUrl, file, 1);
+      await putChunkWithRetry(presigned.uploadUrl, file, 1, mimeType);
       onProgress?.(100);
-      const artifact = await artifactClient.completeUpload(spaceId, {
+      const completed = await artifactClient.completeUpload(spaceId, {
         ...presignReq,
         mode: 'single',
         storageKey: presigned.storageKey,
       });
-      return { artifact, deduplicated: false };
+      return {
+        artifact: completed.artifact,
+        deduplicated: Boolean(completed.isDeduplicated),
+      };
     }
 
     if (
@@ -118,7 +141,7 @@ export const artifactClient = {
         lastModified: file.lastModified,
         spaceId,
       });
-      const existingCkpt = defaultCheckpointStore.load(fp, file.size);
+      const existingCkpt = defaultCheckpointStore.load(fp);
       const completedMap: Record<number, string> = {};
 
       if (existingCkpt && existingCkpt.sessionId === presigned.sessionId) {
@@ -176,14 +199,17 @@ export const artifactClient = {
         .map(([k, etag]) => ({ partNumber: Number(k), etag }))
         .sort((a, b) => a.partNumber - b.partNumber);
 
-      const artifact = await artifactClient.completeUpload(spaceId, {
+      const completed = await artifactClient.completeUpload(spaceId, {
         ...presignReq,
         mode: 'multipart',
         sessionId: presigned.sessionId,
         parts: orderedParts,
       });
       defaultCheckpointStore.remove(fp);
-      return { artifact, deduplicated: false };
+      return {
+        artifact: completed.artifact,
+        deduplicated: Boolean(completed.isDeduplicated),
+      };
     }
 
     // Fallback when local object storage does not expose external presigned URLs
@@ -209,6 +235,20 @@ export const artifactClient = {
     const info = await apiGet<ArtifactDownloadInfo>(
       `${basePath(spaceId)}/${encodeURIComponent(id)}/download`,
     );
+    const resolvedUrl = resolveFileUrl(info.url);
+    const isDirectSignedUrl =
+      /^https?:\/\//i.test(info.url) || info.url.includes('sig=');
+    if (isDirectSignedUrl && resolvedUrl && typeof document !== 'undefined') {
+      const anchor = document.createElement('a');
+      anchor.href = resolvedUrl;
+      anchor.download = info.filename;
+      anchor.rel = 'noopener noreferrer';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      setTimeout(() => anchor.remove(), 0);
+      return info.filename;
+    }
     await downloadFileAuthorized(info.url, info.filename);
     return info.filename;
   },

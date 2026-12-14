@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Award, Flag, Plus, Search, X } from 'lucide-react';
+import { Award, Flag, Search, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -102,9 +102,8 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
               type="button"
               variant="outline"
               size="xs"
-              className="h-6 px-2 gap-1 text-12 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-6 px-2 text-12 font-medium rounded-md shadow-none cursor-pointer"
             >
-              <Plus className="size-3 shrink-0" strokeWidth={1.5} />
               <span>Add runs</span>
             </Button>
           </PopoverTrigger>
@@ -149,7 +148,7 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
                       onClick={() => toggleCompareRun(run.id)}
                       className={cn(
                         'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-12 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
-                        checked ? 'bg-primary/10 font-medium' : 'hover:bg-muted',
+                        checked ? 'bg-muted font-medium' : 'hover:bg-muted',
                       )}
                     >
                       <Checkbox

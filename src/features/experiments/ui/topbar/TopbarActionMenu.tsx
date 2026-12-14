@@ -168,7 +168,7 @@ export function TopbarActionMenu({
         sideOffset={4}
         collisionPadding={12}
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="w-52 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
+        className="w-52 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay select-none space-y-0.5"
       >
         <DropdownMenuItem
           onClick={() =>

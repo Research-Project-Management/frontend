@@ -33,21 +33,11 @@ interface NavRowConfig {
   icon: LucideIcon;
 }
 
-interface NavGroupConfig {
-  id: string;
-  title: string;
-  items: readonly NavRowConfig[];
-}
-
-const CORE_RUNS_GROUP: NavGroupConfig = {
-  id: 'runs',
-  title: 'Runs',
-  items: [
-    { id: 'starred', label: 'Starred Runs', icon: Star },
-    { id: 'benchmarks', label: 'Benchmarks', icon: Award },
-    { id: 'compare-runs', label: 'Compare Runs', icon: GitCompare },
-  ],
-};
+const CORE_RUNS_ITEMS: readonly NavRowConfig[] = [
+  { id: 'starred', label: 'Starred Runs', icon: Star },
+  { id: 'benchmarks', label: 'Benchmarks', icon: Award },
+  { id: 'compare-runs', label: 'Compare Runs', icon: GitCompare },
+];
 
 const ADVANCED_ITEMS: readonly NavRowConfig[] = [
   { id: 'sweeps', label: 'Sweeps', icon: Sliders },
@@ -60,14 +50,10 @@ const ADVANCED_VIEW_IDS = new Set<ExperimentsViewId>(
   ADVANCED_ITEMS.map((item) => item.id),
 );
 
-const WORKSPACE_GROUP: NavGroupConfig = {
-  id: 'workspace',
-  title: 'Workspace',
-  items: [
-    { id: 'tokens', label: 'SDK Tokens', icon: KeyRound },
-    { id: 'trash', label: 'Trash', icon: Trash2 },
-  ],
-};
+const WORKSPACE_ITEMS: readonly NavRowConfig[] = [
+  { id: 'tokens', label: 'SDK Tokens', icon: KeyRound },
+  { id: 'trash', label: 'Trash', icon: Trash2 },
+];
 
 export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
   const activeView = useExperimentsUIStore((s) => s.activeView);
@@ -122,18 +108,9 @@ export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
     );
   };
 
-  const renderGroup = (group: NavGroupConfig) => (
-    <div key={group.id} className="flex flex-col gap-0.5 w-full">
-      <div className="px-2.5 pb-0.5 text-11 font-medium text-muted-foreground select-none">
-        {group.title}
-      </div>
-      {group.items.map(renderNavRow)}
-    </div>
-  );
-
   return (
-    <div className="flex flex-col gap-3 pt-2.5 w-full">
-      {renderGroup(CORE_RUNS_GROUP)}
+    <div className="flex flex-col gap-0.5 w-full">
+      {CORE_RUNS_ITEMS.map(renderNavRow)}
 
       <div className="flex flex-col gap-0.5 w-full">
         <button
@@ -152,7 +129,7 @@ export function SystemNavSection({ onItemSelected }: SystemNavSectionProps) {
         {isAdvancedOpen && ADVANCED_ITEMS.map(renderNavRow)}
       </div>
 
-      {renderGroup(WORKSPACE_GROUP)}
+      {WORKSPACE_ITEMS.map(renderNavRow)}
     </div>
   );
 }

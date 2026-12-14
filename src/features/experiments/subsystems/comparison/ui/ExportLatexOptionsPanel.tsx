@@ -102,6 +102,7 @@ export function ExportLatexOptionsPanel({
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onToggleMetricKey(key)}
                   className={cn(
                     'h-6 px-2 rounded-sm border font-mono text-11 cursor-pointer transition-colors',

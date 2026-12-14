@@ -100,7 +100,15 @@ export function CompareAdvancedStatsPanel({
   }, [rliable, displayedMethods]);
 
   if (!activeMetric || runIds.length < 2) return null;
-  if (!powerTost && !rliable) return null;
+
+  const hasTostTable = Boolean(powerTost && powerTost.comparisons.length > 0);
+  const hasMeaningfulRliable = Boolean(
+    rliable &&
+      rliable.methods.length >= 2 &&
+      (rliable.benchmarks.length >= 2 ||
+        rliable.methods.some((m) => m.totalRuns >= 2)),
+  );
+  if (!hasTostTable && !hasMeaningfulRliable) return null;
 
   return (
     <section className="space-y-3 rounded-md border border-border bg-card p-3.5">
@@ -109,7 +117,7 @@ export function CompareAdvancedStatsPanel({
           <h3 className="text-13 font-semibold text-foreground tracking-tight">
             Statistical Equivalence &amp; Power
           </h3>
-          {powerTost && (
+          {hasTostTable && powerTost && (
             <Badge
               variant="outline"
               className="h-5 bg-muted/40 font-mono text-11 font-normal text-muted-foreground tabular-nums"
@@ -120,22 +128,24 @@ export function CompareAdvancedStatsPanel({
         </div>
 
         <div className="flex items-center gap-2">
-          <Tabs
-            value={String(marginPct)}
-            onValueChange={(val) => setMarginPct(Number(val))}
-          >
-            <TabsList aria-label="TOST equivalence margin" className="h-7 p-0.5 rounded-md">
-              {MARGIN_OPTIONS.map((opt) => (
-                <TabsTrigger
-                  key={opt.label}
-                  value={String(opt.pct)}
-                  className="h-6 px-2 font-mono text-11 rounded-sm shadow-none cursor-pointer"
-                >
-                  {opt.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          {hasTostTable && (
+            <Tabs
+              value={String(marginPct)}
+              onValueChange={(val) => setMarginPct(Number(val))}
+            >
+              <TabsList aria-label="TOST equivalence margin" className="h-7 p-0.5 rounded-md">
+                {MARGIN_OPTIONS.map((opt) => (
+                  <TabsTrigger
+                    key={opt.label}
+                    value={String(opt.pct)}
+                    className="h-6 px-2 font-mono text-11 rounded-sm shadow-none cursor-pointer"
+                  >
+                    {opt.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
 
           {metricKeys.length > 1 && (
             <Select value={activeMetric} onValueChange={setSelectedMetric}>
@@ -217,7 +227,7 @@ export function CompareAdvancedStatsPanel({
         </div>
       )}
 
-      {rliable && rliable.methods.length > 0 && (
+      {hasMeaningfulRliable && rliable && (
         <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-3 items-start">
           <div className="overflow-x-auto rounded-md border border-border bg-background">
             <table className="w-full border-collapse text-left text-12">
@@ -228,7 +238,9 @@ export function CompareAdvancedStatsPanel({
                   </th>
                   <th className="px-3 font-medium text-right">IQM [95% CI]</th>
                   <th className="px-3 font-medium text-right">Opt. Gap</th>
-                  <th className="px-3 font-medium text-right">P(X &gt; Base)</th>
+                  <th className="px-3 font-medium text-right">
+                    {activeDir === 'minimize' ? 'P(X < Base)' : 'P(X > Base)'}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60 font-mono text-11 tabular-nums">

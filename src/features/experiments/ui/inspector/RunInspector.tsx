@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { X } from 'lucide-react';
 import {
   Sheet,
@@ -33,7 +33,6 @@ interface RunInspectorProps {
 }
 
 export function RunInspector(props: RunInspectorProps) {
-  const isInspectorOpen = useExperimentsUIStore((s) => s.isInspectorOpen);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
 
   useEffect(() => {
@@ -50,7 +49,7 @@ export function RunInspector(props: RunInspectorProps) {
     });
   }, [setInspectorOpen]);
 
-  return isInspectorOpen ? <RunInspectorContent {...props} /> : null;
+  return <RunInspectorContent {...props} />;
 }
 
 function RunInspectorContent({
@@ -68,7 +67,11 @@ function RunInspectorContent({
   const activeSection = useExperimentsUIStore((s) => s.activeInspectorSection);
   const setActiveSection = useExperimentsUIStore((s) => s.setActiveInspectorSection);
 
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const isTablet = useIsTablet();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -82,10 +85,6 @@ function RunInspectorContent({
     artifacts: true,
     logs: false,
   });
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const { isDragging, handleMouseDown } = usePanelResize({
     width,
@@ -128,6 +127,7 @@ function RunInspectorContent({
 
   const inspectorBody = run ? (
     <RunInspectorSections
+      key={run.id}
       spaceId={spaceId}
       isProject={isProject}
       hideGroup={Boolean(activeGroup)}
@@ -213,48 +213,46 @@ function RunInspectorContent({
   return (
     <>
       {mobileDrawer}
-      {!isTablet && (
+      {!isTablet && isInspectorOpen && (
         <div className="hidden lg:flex h-full min-h-full self-stretch shrink-0 select-none">
-          {isInspectorOpen && (
-            <aside
-              style={{ width: `${width}px` }}
-              className={cn(
-                'relative h-full min-h-full self-stretch border-l border-border bg-background flex flex-col shrink-0 select-text',
-                isDragging && 'select-none transition-none',
-              )}
+          <aside
+            style={{ width: `${width}px` }}
+            className={cn(
+              'relative h-full min-h-full self-stretch border-l border-border bg-background flex flex-col shrink-0 select-text',
+              isDragging && 'select-none transition-none',
+            )}
+          >
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-valuenow={width}
+              aria-valuemin={260}
+              aria-valuemax={640}
+              aria-label="Resize run inspector"
+              tabIndex={0}
+              onMouseDown={handleMouseDown}
+              onDoubleClick={() => setInspectorWidth(320)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  setInspectorWidth(width + 16);
+                } else if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  setInspectorWidth(width - 16);
+                }
+              }}
+              className="absolute top-0 bottom-0 -left-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
             >
               <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-valuenow={width}
-                aria-valuemin={260}
-                aria-valuemax={640}
-                aria-label="Resize run inspector"
-                tabIndex={0}
-                onMouseDown={handleMouseDown}
-                onDoubleClick={() => setInspectorWidth(320)}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowLeft') {
-                    e.preventDefault();
-                    setInspectorWidth(width + 16);
-                  } else if (e.key === 'ArrowRight') {
-                    e.preventDefault();
-                    setInspectorWidth(width - 16);
-                  }
-                }}
-                className="absolute top-0 bottom-0 -left-1.5 w-3 cursor-col-resize z-30 flex items-center justify-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-              >
-                <div
-                  className={cn(
-                    'w-0.5 h-full transition-colors duration-150 group-hover:bg-primary',
-                    isDragging && 'bg-primary',
-                  )}
-                />
-              </div>
+                className={cn(
+                  'w-0.5 h-full transition-colors duration-150 group-hover:bg-primary',
+                  isDragging && 'bg-primary',
+                )}
+              />
+            </div>
 
-              {inspectorBody}
-            </aside>
-          )}
+            {inspectorBody}
+          </aside>
 
           <InspectorRail
             activeSection={activeSection}

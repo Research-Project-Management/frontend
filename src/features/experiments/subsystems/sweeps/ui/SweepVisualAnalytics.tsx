@@ -32,6 +32,15 @@ const CONVERGENCE_CONFIG: ChartConfig = {
   trialValue: { label: 'Trial Value', color: 'var(--success)' },
 };
 
+function formatCompactMetric(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const abs = Math.abs(value);
+  if (abs > 0 && abs < 1e-3) {
+    return value.toExponential(1);
+  }
+  return formatMetricValue(value);
+}
+
 export function SweepVisualAnalytics({
   runs,
   objectiveKey,
@@ -44,10 +53,15 @@ export function SweepVisualAnalytics({
 
   const validTrials = useMemo(
     () =>
-      runs.filter((r) => {
-        const v = r.summaryMetrics?.[objectiveKey];
-        return typeof v === 'number' && Number.isFinite(v);
-      }),
+      [...runs]
+        .filter((r) => {
+          const v = r.summaryMetrics?.[objectiveKey];
+          return typeof v === 'number' && Number.isFinite(v);
+        })
+        .sort(
+          (a, b) =>
+            new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime(),
+        ),
     [runs, objectiveKey],
   );
 
@@ -81,8 +95,8 @@ export function SweepVisualAnalytics({
         trialIndex: idx + 1,
         runId: trial.id,
         runName: trial.name,
-        trialValue: Number(val.toFixed(6)),
-        bestEnvelope: Number(curBest.toFixed(6)),
+        trialValue: val,
+        bestEnvelope: curBest,
       });
     }
     return rows;
@@ -104,7 +118,11 @@ export function SweepVisualAnalytics({
   }, [topOnly, validTrials, paretoSet, objectiveKey, objectiveDirection]);
 
   if (validTrials.length < 2) {
-    return null;
+    return (
+      <div className="rounded-md border border-dashed border-border bg-card/60 px-4 py-5 text-center text-12 text-muted-foreground">
+        Record at least 2 trials with <code className="font-mono text-11">{objectiveKey}</code> to render convergence and parallel coordinate charts.
+      </div>
+    );
   }
 
   const axes = [...numericParamKeys, objectiveKey];
@@ -132,7 +150,7 @@ export function SweepVisualAnalytics({
           <span className="font-mono text-11 text-muted-foreground tabular-nums">
             Best:{' '}
             <span className="text-foreground font-medium">
-              {formatMetricValue(latestBest)}
+              {formatCompactMetric(latestBest)}
             </span>
           </span>
         </div>
@@ -164,7 +182,7 @@ export function SweepVisualAnalytics({
               domain={['auto', 'auto']}
               width={52}
               tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-              tickFormatter={(v: number) => formatMetricValue(v)}
+              tickFormatter={(v: number) => formatCompactMetric(v)}
               tickLine={false}
               axisLine={false}
             />
@@ -224,24 +242,36 @@ export function SweepVisualAnalytics({
             aria-label="Sweep parallel coordinates plot"
           >
             {displayedParallelTrials.map((trial) => {
-              const pts = axisBounds.map((ax, idx) => {
+              const commands: string[] = [];
+              let startedSegment = false;
+              axisBounds.forEach((ax, idx) => {
                 const raw = ax.isObj
                   ? trial.summaryMetrics?.[ax.key]
-                  : (trial.hyperparameters?.[ax.key] as number | undefined);
+                  : trial.hyperparameters?.[ax.key];
+                if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+                  startedSegment = false;
+                  return;
+                }
+                const span = ax.max - ax.min;
+                const flip = ax.isObj && objectiveDirection === 'minimize';
                 const norm =
-                  typeof raw === 'number' && ax.max > ax.min
-                    ? (raw - ax.min) / (ax.max - ax.min)
+                  span > 0
+                    ? flip
+                      ? (ax.max - raw) / span
+                      : (raw - ax.min) / span
                     : 0.5;
                 const x = 42 + (idx / Math.max(1, axisBounds.length - 1)) * 476;
                 const y = 176 - norm * 136;
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
+                commands.push(`${startedSegment ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+                startedSegment = true;
               });
+              if (commands.length === 0) return null;
               const active = hoveredRunId === trial.id;
               return (
-                <polyline
+                <path
                   key={trial.id}
                   fill="none"
-                  points={pts.join(' ')}
+                  d={commands.join(' ')}
                   strokeWidth={active ? '2.4' : '1.35'}
                   onMouseEnter={() => setHoveredRunId(trial.id)}
                   onMouseLeave={() => setHoveredRunId(null)}
@@ -255,7 +285,7 @@ export function SweepVisualAnalytics({
                   }
                 >
                   <title>{trial.name}</title>
-                </polyline>
+                </path>
               );
             })}
 
@@ -265,6 +295,9 @@ export function SweepVisualAnalytics({
               const isLast = idx === axisBounds.length - 1;
               const labelX = isFirst ? Math.max(8, x - 20) : isLast ? Math.min(552, x + 20) : x;
               const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
+              const invertObj = ax.isObj && objectiveDirection === 'minimize';
+              const topBound = invertObj ? ax.min : ax.max;
+              const bottomBound = invertObj ? ax.max : ax.min;
               return (
                 <g key={ax.key}>
                   <line
@@ -293,7 +326,7 @@ export function SweepVisualAnalytics({
                     textAnchor="middle"
                     className="fill-muted-foreground font-mono text-[10px]"
                   >
-                    {formatMetricValue(ax.max)}
+                    {formatCompactMetric(topBound)}
                   </text>
                   <text
                     x={x}
@@ -301,7 +334,7 @@ export function SweepVisualAnalytics({
                     textAnchor="middle"
                     className="fill-muted-foreground font-mono text-[10px]"
                   >
-                    {formatMetricValue(ax.min)}
+                    {formatCompactMetric(bottomBound)}
                   </text>
                 </g>
               );

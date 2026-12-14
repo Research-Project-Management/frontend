@@ -46,6 +46,7 @@ export function SweepDetailPanel({
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const setCompareRunIds = useExperimentsUIStore((s) => s.setCompareRunIds);
   const [activeTab, setActiveTab] = useState<'analytics' | 'trials'>('analytics');
+  const [actionErr, setActionErr] = useState<string | null>(null);
 
   const trialRuns = analysis?.sweep?.runs ?? [];
   const trialIds = trialRuns.map((r) => r.id).filter(Boolean);
@@ -120,13 +121,19 @@ export function SweepDetailPanel({
                 type="button"
                 size="sm"
                 disabled={isAskingTrial}
-                onClick={() => {
-                  void askNextTrial().then((res) => {
+                onClick={async () => {
+                  setActionErr(null);
+                  try {
+                    const res = await askNextTrial();
                     if (res?.runId) {
                       setActiveRunId(res.runId);
                       setInspectorOpen(true);
                     }
-                  });
+                  } catch (err) {
+                    setActionErr(
+                      err instanceof Error ? err.message : 'Failed to suggest next trial',
+                    );
+                  }
                 }}
                 className="text-12 shadow-none cursor-pointer"
               >
@@ -154,11 +161,18 @@ export function SweepDetailPanel({
                 className="min-w-[10.5rem] p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none"
               >
                 <DropdownMenuItem
-                  onClick={() =>
-                    void updateSweep({
-                      status: sweepStatus === 'paused' ? 'active' : 'paused',
-                    })
-                  }
+                  onClick={async () => {
+                    setActionErr(null);
+                    try {
+                      await updateSweep({
+                        status: sweepStatus === 'paused' ? 'active' : 'paused',
+                      });
+                    } catch (err) {
+                      setActionErr(
+                        err instanceof Error ? err.message : 'Failed to update sweep',
+                      );
+                    }
+                  }}
                   className="h-8 gap-2.5 px-2.5 text-12 font-normal rounded-md cursor-pointer text-foreground hover:bg-muted focus:bg-muted outline-none"
                 >
                   {sweepStatus === 'paused' ? (
@@ -183,6 +197,15 @@ export function SweepDetailPanel({
           </Button>
         </div>
       </div>
+
+      {actionErr && (
+        <p
+          role="alert"
+          className="shrink-0 px-3 py-1.5 text-11 text-destructive border-b border-border bg-destructive/5"
+        >
+          {actionErr}
+        </p>
+      )}
 
       {/* Sub-navigation bar: Best Trial summary + Analytics / Trials Tabs */}
       {analysis && (
@@ -321,8 +344,15 @@ export function SweepDetailPanel({
                     return (
                       <tr
                         key={tr.id}
+                        tabIndex={0}
                         onClick={() => openRunInInspector(tr.id)}
-                        className="h-8 hover:bg-muted cursor-pointer"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openRunInInspector(tr.id);
+                          }
+                        }}
+                        className="h-8 hover:bg-muted cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
                       >
                         <td className="px-3 font-medium text-foreground truncate max-w-[200px]">
                           {tr.name}

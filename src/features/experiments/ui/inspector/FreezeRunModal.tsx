@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -97,8 +98,9 @@ export function FreezeRunModal({
               type="submit"
               variant="default"
               disabled={isLoading}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isLoading && <Loader2 className="size-3.5 animate-spin" />}
               <span>{isLoading ? 'Freezing...' : 'Freeze'}</span>
             </Button>
           </DialogFooter>

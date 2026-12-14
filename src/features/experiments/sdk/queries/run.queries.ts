@@ -233,13 +233,15 @@ export function useDeleteRunsMutation(spaceId: string | null) {
       return { count: runIds.length };
     },
     onSuccess: ({ count }) => {
-      if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
-      }
       sdkNotify.success(
         count === 1 ? 'Run moved to trash' : `${count} runs moved to trash`,
         { id: 'exp-run-trash' },
       );
+    },
+    onSettled: () => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+      }
     },
     onError: (err) => {
       sdkNotifyError('Failed to move runs to trash', err, 'exp-run-trash-err');
@@ -256,13 +258,15 @@ export function useRestoreRunsMutation(spaceId: string | null) {
       return { count: runIds.length };
     },
     onSuccess: ({ count }) => {
-      if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
-      }
       sdkNotify.success(
         count === 1 ? 'Run restored' : `${count} runs restored`,
         { id: 'exp-run-trash' },
       );
+    },
+    onSettled: () => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+      }
     },
     onError: (err) => {
       sdkNotifyError('Failed to restore runs', err, 'exp-run-trash-err');
@@ -279,13 +283,15 @@ export function useHardDeleteRunsMutation(spaceId: string | null) {
       return { count: runIds.length };
     },
     onSuccess: ({ count }) => {
-      if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
-      }
       sdkNotify.success(
         count === 1 ? 'Run permanently deleted' : `${count} runs permanently deleted`,
         { id: 'exp-run-trash' },
       );
+    },
+    onSettled: () => {
+      if (spaceId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+      }
     },
     onError: (err) => {
       sdkNotifyError('Failed to delete runs permanently', err, 'exp-run-trash-err');

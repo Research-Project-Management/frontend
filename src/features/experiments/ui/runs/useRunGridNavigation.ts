@@ -58,9 +58,13 @@ export function useRunGridNavigation({
         const nextIdx = Math.min(runs.length - 1, index + 1);
         if (e.shiftKey) {
           const anchor = lastClickedIndexRef.current ?? index;
+          if (lastClickedIndexRef.current === null) lastClickedIndexRef.current = index;
           const start = Math.min(anchor, nextIdx);
           const end = Math.max(anchor, nextIdx);
           selectRangeRuns(runs.slice(start, end + 1).map((r) => r.id));
+          if (index < anchor && nextIdx > index) {
+            toggleSelectRun(run.id);
+          }
         }
         focusRowAtIndex(nextIdx);
       } else if (e.key === 'ArrowUp' || e.key === 'k') {
@@ -68,9 +72,13 @@ export function useRunGridNavigation({
         const nextIdx = Math.max(0, index - 1);
         if (e.shiftKey) {
           const anchor = lastClickedIndexRef.current ?? index;
+          if (lastClickedIndexRef.current === null) lastClickedIndexRef.current = index;
           const start = Math.min(anchor, nextIdx);
           const end = Math.max(anchor, nextIdx);
           selectRangeRuns(runs.slice(start, end + 1).map((r) => r.id));
+          if (index > anchor && nextIdx < index) {
+            toggleSelectRun(run.id);
+          }
         }
         focusRowAtIndex(nextIdx);
       } else if (e.key === 'Enter') {

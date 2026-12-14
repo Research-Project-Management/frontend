@@ -71,6 +71,7 @@ export interface SweepTrialRunItem {
   id: string;
   name: string;
   status?: string;
+  createdAt?: string;
   exitReason?: string | null;
   hyperparameters?: Record<string, string | number | boolean | null>;
   summaryMetrics?: Record<string, number>;

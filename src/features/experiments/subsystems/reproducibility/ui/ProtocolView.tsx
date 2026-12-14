@@ -201,10 +201,11 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                           className="min-w-[11rem] w-max p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
                         >
                           <DropdownMenuItem
+                            variant="destructive"
                             onClick={() => setPendingDelete({ id: p.id, title: p.title })}
-                            className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
+                            className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer rounded-md outline-none"
                           >
-                            <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+                            <Trash2 className="size-3.5 shrink-0" strokeWidth={1.5} />
                             <span>Delete protocol</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -239,13 +240,17 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
         description="This standardized lab protocol and its verification checklist will be permanently deleted."
         itemName={pendingDelete?.title}
         isLoading={isDeleting}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!pendingDelete) return;
           const targetId = pendingDelete.id;
-          void deleteProtocol(targetId).then(() => {
+          try {
+            await deleteProtocol(targetId);
             if (selectedId === targetId) setSelectedId(null);
+          } catch (_err) {
             setPendingDelete(null);
-          });
+            return;
+          }
+          setPendingDelete(null);
         }}
       />
     </div>

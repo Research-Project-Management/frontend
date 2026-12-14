@@ -1,42 +1,31 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Lock, RotateCcw, Star, X } from 'lucide-react';
+import { Lock, RotateCcw, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
-import { useFreezeRunCoordinator } from '../../core/coordinator/evaluation.coordinator';
 import type { ExperimentRunItem } from '../../types/run.types';
-import { FreezeRunModal } from './FreezeRunModal';
 
 interface InspectorHeaderProps {
-  spaceId?: string | null;
   run: ExperimentRunItem;
   canEdit: boolean;
   onRename: (name: string) => void;
-  onToggleStar?: () => void;
-  onClone?: () => void;
   onRestore?: () => void;
   onClose?: () => void;
 }
 
 export function InspectorHeader({
-  spaceId = null,
   run,
   canEdit,
   onRename,
-  onToggleStar,
-  onClone,
   onRestore,
   onClose,
 }: InspectorHeaderProps) {
   const isTrash = Boolean(run.deletedAt);
   const isFrozen = Boolean(run.isFrozen);
   const editable = canEdit && !isTrash && !isFrozen;
-  const canManageRun = canEdit && !isTrash;
   const [draft, setDraft] = useState(run.name);
-  const [confirmFreezeOpen, setConfirmFreezeOpen] = useState(false);
-  const { freezeRun, isFreezing } = useFreezeRunCoordinator(spaceId);
 
   const commit = () => {
     if (!editable) return;
@@ -104,66 +93,6 @@ export function InspectorHeader({
         </Tooltip>
       )}
 
-      {canManageRun && onToggleStar && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={onToggleStar}
-              aria-label={run.isStarred ? 'Remove star' : 'Star run'}
-              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
-            >
-              <Star
-                className={cn(
-                  'size-3.5 shrink-0',
-                  run.isStarred ? 'fill-warning text-warning' : 'text-muted-foreground',
-                )}
-                strokeWidth={1.5}
-              />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {run.isStarred ? 'Starred (click to unstar)' : 'Star run'}
-          </TooltipContent>
-        </Tooltip>
-      )}
-
-      {canManageRun && onClone && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={onClone}
-              aria-label="Clone run"
-              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
-            >
-              <Copy className="size-3.5 shrink-0" strokeWidth={1.5} />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            Clone run
-          </TooltipContent>
-        </Tooltip>
-      )}
-
-      {canManageRun && !isFrozen && spaceId && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={() => setConfirmFreezeOpen(true)}
-              aria-label="Freeze run"
-              className="relative size-7 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring before:absolute before:-inset-1.5 md:before:hidden"
-            >
-              <Lock className="size-3.5 shrink-0" strokeWidth={1.5} />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            Freeze run
-          </TooltipContent>
-        </Tooltip>
-      )}
-
       {isTrash && canEdit && onRestore && (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -199,17 +128,6 @@ export function InspectorHeader({
           </TooltipContent>
         </Tooltip>
       )}
-
-      <FreezeRunModal
-        open={confirmFreezeOpen}
-        onOpenChange={setConfirmFreezeOpen}
-        runName={run.name}
-        isLoading={isFreezing}
-        onConfirm={async (reason) => {
-          await freezeRun(run.id, reason);
-          setConfirmFreezeOpen(false);
-        }}
-      />
     </div>
   );
 }

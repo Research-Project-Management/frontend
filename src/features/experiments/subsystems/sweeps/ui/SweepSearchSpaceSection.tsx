@@ -53,6 +53,7 @@ export function SweepSearchSpaceSection({
 
   const [secKeyDraft, setSecKeyDraft] = useState('');
   const [secDirDraft, setSecDirDraft] = useState<MetricDirection>('minimize');
+  const [spaceError, setSpaceError] = useState<string | null>(null);
 
   return (
     <div className="rounded-md border border-border bg-muted/20 p-3 space-y-2.5">
@@ -109,14 +110,26 @@ export function SweepSearchSpaceSection({
               const k = paramKeyDraft.trim();
               const mn = Number(paramMinDraft);
               const mx = Number(paramMaxDraft);
-              if (!k || !Number.isFinite(mn) || !Number.isFinite(mx) || mx < mn) return;
+              if (!k) {
+                setSpaceError('Enter a parameter name.');
+                return;
+              }
+              if (!Number.isFinite(mn) || !Number.isFinite(mx) || mx < mn) {
+                setSpaceError('Min and max must be finite numbers with max ≥ min.');
+                return;
+              }
+              if (paramLogScale && (mn <= 0 || mx <= 0)) {
+                setSpaceError('Log scale requires min and max to be > 0.');
+                return;
+              }
+              setSpaceError(null);
               onSearchSpaceChange((prev) => ({
                 ...prev,
                 [k]: {
                   type: 'float',
                   min: mn,
                   max: mx,
-                  log: paramLogScale && mn > 0 && mx > 0,
+                  log: paramLogScale,
                 },
               }));
               setParamKeyDraft('');
@@ -126,6 +139,11 @@ export function SweepSearchSpaceSection({
             Add
           </Button>
         </div>
+        {spaceError && (
+          <p role="alert" className="text-11 text-destructive">
+            {spaceError}
+          </p>
+        )}
       </div>
 
       {Object.keys(searchSpace).length > 0 && (
@@ -180,6 +198,7 @@ export function SweepSearchSpaceSection({
           >
             <SelectTrigger
               size="sm"
+              aria-label="Secondary objective direction"
               className="w-full min-w-0 data-[size=sm]:h-7 text-11 bg-background border-border rounded-md cursor-pointer"
             >
               <SelectValue />
@@ -228,6 +247,7 @@ export function SweepSearchSpaceSection({
                 </span>
                 <button
                   type="button"
+                  aria-label={`Remove secondary objective ${obj.key}`}
                   onClick={() =>
                     onSecondaryObjectivesChange((prev) =>
                       prev.filter((o) => o.key !== obj.key),

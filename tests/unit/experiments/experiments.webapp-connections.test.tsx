@@ -165,7 +165,25 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
       groupId: null,
       runId: 'run-99',
     });
-    expect(window.location.search).toBe('?view=sweeps&runId=run-99');
+    expect(window.location.search).toBe('?view=sweeps');
+
+    syncExperimentsUrlState({
+      view: 'starred',
+      groupId: null,
+      runId: 'run-99',
+    });
+    expect(window.location.search).toBe('?view=starred&runId=run-99');
+
+    syncExperimentsUrlState(
+      {
+        view: 'compare-runs',
+        groupId: null,
+        runId: 'run-99',
+        compareRunIds: ['r1', 'r2'],
+      },
+      'push',
+    );
+    expect(window.location.search).toBe('?view=compare-runs&runs=r1%2Cr2');
 
     syncExperimentsUrlState({
       view: 'all-runs',

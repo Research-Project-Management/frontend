@@ -44,13 +44,13 @@ export function InspectorRail({
     mode === 'run'
       ? [
           { id: 'overview', label: 'Overview', icon: Info },
-          { id: 'tags', label: 'Tags', icon: Tag },
-          { id: 'notes', label: 'Notes', icon: StickyNote },
-          { id: 'params', label: 'Hyperparameters', icon: Sliders },
           { id: 'metrics', label: 'Metrics', icon: Activity },
+          { id: 'params', label: 'Hyperparameters', icon: Sliders },
           { id: 'diagnostics', label: 'Diagnostics', icon: BarChart3 },
           { id: 'artifacts', label: 'Artifacts', icon: Database },
           { id: 'logs', label: 'Console Logs', icon: Terminal },
+          { id: 'notes', label: 'Notes', icon: StickyNote },
+          { id: 'tags', label: 'Tags', icon: Tag },
         ]
       : mode === 'group'
         ? [

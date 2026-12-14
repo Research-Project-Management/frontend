@@ -101,20 +101,20 @@ export function GroupNavSection({
           {canEdit && (
             <ContextMenuContent
               collisionPadding={12}
-              className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5"
+              className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay select-none space-y-0.5"
             >
               <ContextMenuItem
                 onClick={() => openModal('create-group')}
                 className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted focus:bg-muted"
               >
-                <FolderPlus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                <FolderPlus className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
                 <span>New Group...</span>
               </ContextMenuItem>
               <ContextMenuItem
                 onClick={() => openModal('log-run')}
                 className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted focus:bg-muted"
               >
-                <Play className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                <Play className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
                 <span>Log Run...</span>
               </ContextMenuItem>
             </ContextMenuContent>
@@ -181,7 +181,10 @@ export function GroupNavSection({
                   <ContextMenu>
                     <ContextMenuTrigger asChild>{rowButton}</ContextMenuTrigger>
                     {canEdit && (
-                      <ContextMenuContent className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5">
+                      <ContextMenuContent
+                        collisionPadding={12}
+                        className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay select-none space-y-0.5"
+                      >
                         <ContextMenuItem
                           onClick={() => openModal('log-run', { experimentId: group.id })}
                           className="h-8 gap-2.5 px-2.5 text-13 font-normal cursor-pointer rounded-md hover:bg-muted"
@@ -241,7 +244,7 @@ export function GroupNavSection({
                       <DropdownMenuContent
                         align="end"
                         sideOffset={4}
-                        className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5"
+                        className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay select-none space-y-0.5"
                       >
                         <DropdownMenuItem
                           onClick={() => openModal('log-run', { experimentId: group.id })}

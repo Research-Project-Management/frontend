@@ -131,6 +131,9 @@ export function RunFilterPopover({
             aria-label="Search filter options"
             value={facetSearch}
             onChange={(e) => setFacetSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') e.stopPropagation();
+            }}
             className="h-8 pl-8 pr-7 text-12 bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
           {facetSearch && (

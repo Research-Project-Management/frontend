@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm } from 'react-hook-form';
-import { Plus, X } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -104,7 +104,7 @@ export function CreateProtocolModal({
     }
   });
 
-  const errorMessage = errors.title?.message ?? errors.root?.message ?? null;
+  const rootErrorMessage = errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -140,9 +140,16 @@ export function CreateProtocolModal({
                 id="prot-title"
                 autoFocus
                 placeholder="Enter protocol title"
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? 'prot-title-error' : undefined}
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
                 {...register('title')}
               />
+              {errors.title && (
+                <p id="prot-title-error" role="alert" className="text-12 text-destructive">
+                  {errors.title.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -223,9 +230,9 @@ export function CreateProtocolModal({
             </div>
           </div>
 
-          {errorMessage && (
+          {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {errorMessage}
+              {rootErrorMessage}
             </p>
           )}
           </div>
@@ -243,8 +250,9 @@ export function CreateProtocolModal({
             <Button
               type="submit"
               disabled={isCreating}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isCreating && <Loader2 className="size-3.5 animate-spin" />}
               {isCreating ? 'Creating...' : 'Create Protocol'}
             </Button>
           </DialogFooter>

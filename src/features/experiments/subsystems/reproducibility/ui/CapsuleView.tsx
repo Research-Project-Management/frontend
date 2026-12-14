@@ -293,10 +293,11 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                           <>
                             <DropdownMenuSeparator className="my-1" />
                             <DropdownMenuItem
+                              variant="destructive"
                               onClick={() => setPendingDelete({ id: cap.id, name: cap.name })}
-                              className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
+                              className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer rounded-md outline-none"
                             >
-                              <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+                              <Trash2 className="size-3.5 shrink-0" strokeWidth={1.5} />
                               <span>Delete capsule</span>
                             </DropdownMenuItem>
                           </>
@@ -428,13 +429,17 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
         description="This packaged reproducibility capsule and its manifest snapshot will be permanently deleted."
         itemName={pendingDelete?.name}
         isLoading={isDeleting}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!pendingDelete) return;
           const targetId = pendingDelete.id;
-          void deleteCapsule(targetId).then(() => {
+          try {
+            await deleteCapsule(targetId);
             if (selectedId === targetId) setSelectedId(null);
+          } catch (_err) {
             setPendingDelete(null);
-          });
+            return;
+          }
+          setPendingDelete(null);
         }}
       />
     </div>

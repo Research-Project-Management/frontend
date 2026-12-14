@@ -39,7 +39,7 @@ export function useCreateArtifactMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
       }
       sdkNotify.success(`Artifact "${res.artifact.name}" registered`, {
         id: 'exp-artifact-mutation',
@@ -57,9 +57,6 @@ export function useDownloadArtifactMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return artifactClient.downloadBinary(spaceId, artifactId);
     },
-    onSuccess: (filename) => {
-      sdkNotify.success(`Downloaded ${filename}`, { id: 'exp-art-download' });
-    },
     onError: (err) => {
       sdkNotifyError('Failed to download artifact', err, 'exp-art-download-err');
     },
@@ -73,9 +70,11 @@ export function useLinkArtifactMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return artifactClient.linkToRun(spaceId, artifactId, runId, role);
     },
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runById(spaceId, variables.runId) });
       }
     },
     onError: (err) => {
@@ -91,9 +90,11 @@ export function useUnlinkArtifactMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return artifactClient.unlinkFromRun(spaceId, artifactId, runId, role);
     },
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runById(spaceId, variables.runId) });
       }
     },
     onError: (err) => {
@@ -111,7 +112,8 @@ export function useUpdateArtifactStageMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
     },
     onError: (err) => {
@@ -129,7 +131,8 @@ export function useDeleteArtifactMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'artifacts'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
       sdkNotify.success('Artifact deleted', { id: 'exp-artifact-mutation' });
     },

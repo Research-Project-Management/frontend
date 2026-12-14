@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   collectDevices,
   collectMetricKeys,
@@ -140,6 +140,28 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   );
   const totalInSource = pageRunsQuery.data?.total ?? pageItems.length;
 
+  useEffect(() => {
+    if (
+      !pageRunsQuery.isLoading &&
+      !pageRunsQuery.isPlaceholderData &&
+      pageItems.length === 0 &&
+      totalInSource > 0
+    ) {
+      const maxPage = Math.max(0, Math.ceil(totalInSource / Math.max(1, runPageSize)) - 1);
+      if (runPageIndex > maxPage) {
+        setRunPageIndex(maxPage);
+      }
+    }
+  }, [
+    pageRunsQuery.isLoading,
+    pageRunsQuery.isPlaceholderData,
+    pageItems.length,
+    totalInSource,
+    runPageSize,
+    runPageIndex,
+    setRunPageIndex,
+  ]);
+
   const visibleRuns = useMemo(() => {
     const afterMarkers = pageItems.filter((run) => {
       if (markerFilters.includes('baseline') && !run.isBaseline) return false;
@@ -190,6 +212,14 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   );
   const activeRun = cachedRun ?? fallbackRunQuery.data ?? null;
 
+  const knownRuns = useMemo(() => {
+    const byId = new Map<string, ExperimentRunItem>();
+    for (const r of allActiveRuns) byId.set(r.id, r);
+    for (const r of pageItems) byId.set(r.id, r);
+    if (activeRun) byId.set(activeRun.id, activeRun);
+    return Array.from(byId.values());
+  }, [allActiveRuns, pageItems, activeRun]);
+
   const counts = useMemo(
     () =>
       facetsQuery.data?.counts ?? {
@@ -213,6 +243,7 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
 
   return {
     allActiveRuns,
+    knownRuns,
     visibleRuns,
     totalRuns: totalInSource,
     pageIndex: runPageIndex,
@@ -271,24 +302,33 @@ export function useRunMutationsCoordinator(spaceId: string | null) {
     updateRunAsync: updateRun.mutateAsync,
     isUpdating: updateRun.isPending,
     deleteRuns: async (ids: string[]) => {
-      await deleteRuns.mutateAsync(ids);
-      clearSelectedRuns();
-      if (activeRunId && ids.includes(activeRunId)) {
-        setActiveRunId(null);
+      try {
+        await deleteRuns.mutateAsync(ids);
+      } finally {
+        clearSelectedRuns();
+        if (activeRunId && ids.includes(activeRunId)) {
+          setActiveRunId(null);
+        }
       }
     },
     isDeleting: deleteRuns.isPending,
     hardDeleteRuns: async (ids: string[]) => {
-      await hardDeleteRuns.mutateAsync(ids);
-      clearSelectedRuns();
-      if (activeRunId && ids.includes(activeRunId)) {
-        setActiveRunId(null);
+      try {
+        await hardDeleteRuns.mutateAsync(ids);
+      } finally {
+        clearSelectedRuns();
+        if (activeRunId && ids.includes(activeRunId)) {
+          setActiveRunId(null);
+        }
       }
     },
     isHardDeleting: hardDeleteRuns.isPending,
     restoreRuns: async (ids: string[]) => {
-      await restoreRuns.mutateAsync(ids);
-      clearSelectedRuns();
+      try {
+        await restoreRuns.mutateAsync(ids);
+      } finally {
+        clearSelectedRuns();
+      }
     },
     isRestoring: restoreRuns.isPending,
     emptyTrash: async () => {

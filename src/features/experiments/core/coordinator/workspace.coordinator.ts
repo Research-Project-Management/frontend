@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { MEDIA_QUERY_TABLET, subscribeMediaQuery } from '@/shared/hooks/use-media-query';
 import {
+  buildExperimentsUrlRawKey,
   persistExperimentsPreferences,
   readPersistedExperimentsPreferences,
   subscribeGlobalExperimentsSidebarToggle,
@@ -31,6 +32,8 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
   const setSelectedGroupId = useExperimentsUIStore((s) => s.setSelectedGroupId);
   const activeRunId = useExperimentsUIStore((s) => s.activeRunId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
+  const compareRunIds = useExperimentsUIStore((s) => s.compareRunIds);
+  const setCompareRunIds = useExperimentsUIStore((s) => s.setCompareRunIds);
 
   const isSidebarOpen = useExperimentsUIStore((s) => s.isSidebarOpen);
   const setSidebarOpen = useExperimentsUIStore((s) => s.setSidebarOpen);
@@ -45,10 +48,12 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
   const runPageSize = useExperimentsUIStore((s) => s.runPageSize);
   const setRunPageSize = useExperimentsUIStore((s) => s.setRunPageSize);
   const resetScopeSelection = useExperimentsUIStore((s) => s.resetScopeSelection);
+  const lastSpaceId = useExperimentsUIStore((s) => s.lastSpaceId);
+  const syncActiveSpace = useExperimentsUIStore((s) => s.syncActiveSpace);
 
   const hydratedPrefsRef = useRef(false);
   const lastAppliedUrlKeyRef = useRef<string | null>(null);
-  const prevSpaceIdRef = useRef<string | null>(space.spaceId);
+  const prevNavKeyRef = useRef<string | null>(null);
 
   useExperimentsSpaceRealtimeCoordinator({
     spaceId: space.spaceId,
@@ -108,47 +113,97 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
     });
   }, [isSidebarOpen, sidebarWidth, inspectorWidth, runPageSize, displayOptions]);
 
-  // 3. Reactive URL -> Store sync (handles initial deep link + live Global Command Palette Cmd+K jumps)
+  // 0. Reset stale space selection BEFORE URL effects run when switching spaces
   useEffect(() => {
+    if (space.spaceId && !space.isLoading) {
+      syncActiveSpace(space.spaceId);
+    }
+  }, [space.spaceId, space.isLoading, syncActiveSpace]);
+
+  // 3. Reactive URL -> Store sync (handles initial deep link, Cmd+K jumps, and Back/Forward)
+  useEffect(() => {
+    if (space.isLoading || (space.spaceId && lastSpaceId !== space.spaceId)) {
+      return;
+    }
     if (lastAppliedUrlKeyRef.current === urlQuery.rawKey) return;
+    const isSubsequentUrlChange = lastAppliedUrlKeyRef.current !== null;
     lastAppliedUrlKeyRef.current = urlQuery.rawKey;
+
+    const resolvedView = urlQuery.view ?? (urlQuery.groupId || isSubsequentUrlChange ? 'all-runs' : null);
+    const resolvedGroupId = urlQuery.groupId ?? (isSubsequentUrlChange ? null : undefined);
+    if (resolvedView) {
+      prevNavKeyRef.current = `${resolvedView}|${urlQuery.groupId ?? ''}`;
+    }
 
     if (urlQuery.view) {
       setActiveView(urlQuery.view);
+    } else if (isSubsequentUrlChange && !urlQuery.groupId) {
+      setActiveView('all-runs');
     }
+
     if (urlQuery.groupId) {
       setSelectedGroupId(urlQuery.groupId);
       if (!urlQuery.view) {
         setActiveView('all-runs');
       }
+    } else if (resolvedGroupId === null) {
+      setSelectedGroupId(null);
     }
+
     if (urlQuery.runId) {
       setActiveRunId(urlQuery.runId);
+    } else if (isSubsequentUrlChange) {
+      setActiveRunId(null);
     }
-  }, [urlQuery, setActiveView, setSelectedGroupId, setActiveRunId]);
 
-  // 4. Store -> URL sync for bookmarkable / shareable views, groups, and active runs
+    if (urlQuery.view === 'compare-runs' && urlQuery.compareRunIds.length > 0) {
+      setCompareRunIds(urlQuery.compareRunIds);
+    }
+  }, [
+    urlQuery,
+    space.isLoading,
+    space.spaceId,
+    lastSpaceId,
+    setActiveView,
+    setSelectedGroupId,
+    setActiveRunId,
+    setCompareRunIds,
+  ]);
+
+  // 4. Store -> URL sync for bookmarkable / shareable views, groups, runs, and compare selections
   useEffect(() => {
-    if (!hydratedPrefsRef.current) return;
-    syncExperimentsUrlState({
+    if (!hydratedPrefsRef.current || space.isLoading || (space.spaceId && lastSpaceId !== space.spaceId)) {
+      return;
+    }
+    const effectiveGroupForNav = activeView === 'all-runs' ? (selectedGroupId ?? '') : '';
+    const navKey = `${activeView}|${effectiveGroupForNav}`;
+    const mode = prevNavKeyRef.current !== null && prevNavKeyRef.current !== navKey ? 'push' : 'replace';
+    prevNavKeyRef.current = navKey;
+
+    syncExperimentsUrlState(
+      {
+        view: activeView,
+        groupId: selectedGroupId,
+        runId: activeRunId,
+        compareRunIds,
+      },
+      mode,
+    );
+    lastAppliedUrlKeyRef.current = buildExperimentsUrlRawKey({
       view: activeView,
       groupId: selectedGroupId,
       runId: activeRunId,
+      compareRunIds,
     });
-    lastAppliedUrlKeyRef.current = `${
-      activeView !== 'all-runs' ? activeView : ''
-    }|${activeView === 'all-runs' && selectedGroupId ? selectedGroupId : ''}|${
-      activeRunId ?? ''
-    }`;
-  }, [activeView, selectedGroupId, activeRunId]);
-
-  // 5. Reset selection when switching between spaces
-  useEffect(() => {
-    if (prevSpaceIdRef.current && space.spaceId && prevSpaceIdRef.current !== space.spaceId) {
-      resetScopeSelection();
-    }
-    prevSpaceIdRef.current = space.spaceId;
-  }, [space.spaceId, resetScopeSelection]);
+  }, [
+    activeView,
+    selectedGroupId,
+    activeRunId,
+    compareRunIds,
+    space.isLoading,
+    space.spaceId,
+    lastSpaceId,
+  ]);
 
   // 6. Responsive viewport & global APP_EVENTS.TOGGLE_EXPERIMENTS_SIDEBAR listener
   useEffect(() => {

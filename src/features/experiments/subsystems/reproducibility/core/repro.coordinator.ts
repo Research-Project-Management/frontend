@@ -3,7 +3,6 @@
 import { useCallback, useMemo } from 'react';
 import { triggerTextFileDownload } from '../../../core/adapters/download.adapter';
 import { copyTextWithFeedback } from '../../../core/adapters/env.adapter';
-import { experimentsNotify } from '../../../core/adapters/notify.adapter';
 import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/ports.bootstrap';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import { sdkNotify } from '../../../sdk/ports';
@@ -48,9 +47,9 @@ export function useProtocolsCoordinator(spaceId: string | null) {
   const copyCommand = useCallback(async (text: string) => {
     const ok = await copyTextWithFeedback(text);
     if (ok) {
-      experimentsNotify.success('Copied command', { id: 'exp-clipboard' });
+      sdkNotify.success('Copied command', { id: 'exp-clipboard' });
     } else {
-      experimentsNotify.error('Failed to copy command', { id: 'exp-clipboard' });
+      sdkNotify.error('Failed to copy command', { id: 'exp-clipboard' });
     }
   }, []);
 
@@ -79,9 +78,9 @@ export function useCapsuleBundlePreviewCoordinator(
   const copyBundleFile = useCallback(async (filename: string, content: string) => {
     const ok = await copyTextWithFeedback(content);
     if (ok) {
-      experimentsNotify.success(`Copied ${filename}`, { id: 'exp-clipboard' });
+      sdkNotify.success(`Copied ${filename}`, { id: 'exp-clipboard' });
     } else {
-      experimentsNotify.error(`Failed to copy ${filename}`, { id: 'exp-clipboard' });
+      sdkNotify.error(`Failed to copy ${filename}`, { id: 'exp-clipboard' });
     }
   }, []);
 
@@ -94,7 +93,6 @@ export function useCapsuleBundlePreviewCoordinator(
           ? 'text/markdown;charset=utf-8'
           : 'text/plain;charset=utf-8';
       triggerTextFileDownload(targetName, content, mime);
-      sdkNotify.success(`Exported ${targetName}`, { id: 'exp-export-capsule' });
     },
     [],
   );
@@ -143,7 +141,6 @@ export function useCapsulesCoordinator(spaceId: string | null) {
             bundle.manifestJson,
             'application/json;charset=utf-8',
           );
-          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         } else {
           const targetFile = `${bundle.filenameSlug}-README.md`;
           triggerTextFileDownload(
@@ -151,7 +148,6 @@ export function useCapsulesCoordinator(spaceId: string | null) {
             bundle.readmeMarkdown,
             'text/markdown;charset=utf-8',
           );
-          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         }
       } catch (_err) {
         // Fallback to local capsule snapshot if bundle endpoint fails transiently
@@ -163,7 +159,6 @@ export function useCapsulesCoordinator(spaceId: string | null) {
             serializeCapsuleManifest(capsule),
             'application/json;charset=utf-8',
           );
-          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         } else {
           const targetFile = `${slug}-README.md`;
           triggerTextFileDownload(
@@ -171,7 +166,6 @@ export function useCapsulesCoordinator(spaceId: string | null) {
             buildCapsuleMarkdown(capsule, runName),
             'text/markdown;charset=utf-8',
           );
-          sdkNotify.success(`Exported ${targetFile}`, { id: 'exp-export-capsule' });
         }
       }
     },

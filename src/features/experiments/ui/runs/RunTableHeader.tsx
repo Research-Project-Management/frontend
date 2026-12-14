@@ -6,7 +6,6 @@ import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -58,50 +57,48 @@ export function RunTableHeader({
           className="pl-2 pr-3 h-8 py-0 align-middle font-medium text-left bg-background border-b border-border"
         >
           <div className="flex items-center gap-1.5 w-full">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div
-                    role="checkbox"
-                    aria-checked={
-                      isAllSelected ? true : isSomeSelected ? 'mixed' : false
-                    }
-                    tabIndex={0}
-                    onClick={(e) => {
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  role="checkbox"
+                  aria-checked={
+                    isAllSelected ? true : isSomeSelected ? 'mixed' : false
+                  }
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectAll();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
                       e.stopPropagation();
                       onSelectAll();
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === ' ' || e.key === 'Enter') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onSelectAll();
-                      }
-                    }}
-                    aria-label={isAllSelected ? 'Deselect all runs' : 'Select all runs'}
-                    className="group/selectall flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                  >
-                    <Checkbox
-                      checked={
-                        isAllSelected ? true : isSomeSelected ? 'indeterminate' : false
-                      }
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      className={cn(
-                        'size-3.5 border-border data-[state=checked]:border-primary data-[state=indeterminate]:border-primary transition-opacity duration-150 pointer-events-none',
-                        !hasSelection &&
-                          !isAllSelected &&
-                          !isSomeSelected &&
-                          'opacity-0 group-hover/thead:opacity-100 group-focus-visible/selectall:opacity-100 [@media(hover:none)]:opacity-100',
-                      )}
-                    />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {isAllSelected ? 'Deselect all' : 'Select all'}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+                    }
+                  }}
+                  aria-label={isAllSelected ? 'Deselect all runs' : 'Select all runs'}
+                  className="group/selectall flex items-center justify-center shrink-0 cursor-pointer rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                >
+                  <Checkbox
+                    checked={
+                      isAllSelected ? true : isSomeSelected ? 'indeterminate' : false
+                    }
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className={cn(
+                      'size-3.5 border-border data-[state=checked]:border-primary data-[state=indeterminate]:border-primary transition-opacity duration-150 pointer-events-none',
+                      !hasSelection &&
+                        !isAllSelected &&
+                        !isSomeSelected &&
+                        'opacity-0 group-hover/thead:opacity-100 group-focus-visible/selectall:opacity-100 [@media(hover:none)]:opacity-100',
+                    )}
+                  />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                {isAllSelected ? 'Deselect all' : 'Select all'}
+              </TooltipContent>
+            </Tooltip>
 
             <button
               type="button"

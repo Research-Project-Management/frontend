@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
+import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -38,14 +39,7 @@ const NO_PAPER_VALUE = '__none__';
 
 const groupFormSchema = z.object({
   name: z.string().trim().min(1, 'Group name is required.').max(255),
-  domain: z.enum([
-    'ai-ml',
-    'systems',
-    'networks',
-    'databases',
-    'security',
-    'software-eng',
-  ]),
+  domain: z.enum(['ai-ml', 'systems', 'networks', 'databases', 'security', 'software-eng']),
   conclusionStatus: z.enum(['open', 'validated', 'refuted', 'inconclusive']),
   conclusionSummary: z.string(),
   protocolId: z.string(),
@@ -108,29 +102,32 @@ export function GroupModal({
     },
   });
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    if (editPayload) {
-      reset({
-        name: editPayload.name,
-        domain: editPayload.domain ?? 'ai-ml',
-        conclusionStatus: editPayload.conclusionStatus ?? 'open',
-        conclusionSummary: editPayload.conclusionSummary ?? '',
-        protocolId: editPayload.protocolId ?? NO_PROTOCOL_VALUE,
-        paperRefId: editPayload.paperRefId ?? NO_PAPER_VALUE,
-        hypothesis: editPayload.hypothesis ?? '',
-      });
-    } else {
-      reset({
-        name: '',
-        domain: 'ai-ml',
-        conclusionStatus: 'open',
-        conclusionSummary: '',
-        protocolId: NO_PROTOCOL_VALUE,
-        paperRefId: NO_PAPER_VALUE,
-        hypothesis: '',
-      });
+    if (open && !wasOpenRef.current) {
+      if (editPayload) {
+        reset({
+          name: editPayload.name,
+          domain: editPayload.domain ?? 'ai-ml',
+          conclusionStatus: editPayload.conclusionStatus ?? 'open',
+          conclusionSummary: editPayload.conclusionSummary ?? '',
+          protocolId: editPayload.protocolId ?? NO_PROTOCOL_VALUE,
+          paperRefId: editPayload.paperRefId ?? NO_PAPER_VALUE,
+          hypothesis: editPayload.hypothesis ?? '',
+        });
+      } else {
+        reset({
+          name: '',
+          domain: 'ai-ml',
+          conclusionStatus: 'open',
+          conclusionSummary: '',
+          protocolId: NO_PROTOCOL_VALUE,
+          paperRefId: NO_PAPER_VALUE,
+          hypothesis: '',
+        });
+      }
     }
+    wasOpenRef.current = open;
   }, [open, editPayload, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
@@ -173,7 +170,7 @@ export function GroupModal({
     }
   });
 
-  const errorMessage = errors.name?.message ?? errors.root?.message ?? null;
+  const rootErrorMessage = errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -213,9 +210,16 @@ export function GroupModal({
                 if (isEdit) e.target.select();
               }}
               placeholder="Enter group name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'exp-group-name-error' : undefined}
               className="h-8 text-13 text-foreground bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md border-border placeholder:text-muted-foreground"
               {...register('name')}
             />
+            {errors.name && (
+              <p id="exp-group-name-error" role="alert" className="text-12 text-destructive">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           <div className={isEdit ? 'grid grid-cols-2 gap-3' : undefined}>
@@ -267,7 +271,7 @@ export function GroupModal({
                       <SelectTrigger
                         id="exp-group-conclusion"
                         size="sm"
-                        className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
+                        className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -326,7 +330,7 @@ export function GroupModal({
             </div>
           )}
 
-          {protocols.length > 0 && (
+          {(protocols.length > 0 || Boolean(editPayload?.protocolId)) && (
             <div className="space-y-1.5">
               <Label htmlFor="exp-group-protocol" className="text-12 font-medium text-foreground">
                 Protocol
@@ -339,7 +343,7 @@ export function GroupModal({
                     <SelectTrigger
                       id="exp-group-protocol"
                       size="sm"
-                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
+                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
                     >
                       <SelectValue placeholder="No linked protocol" />
                     </SelectTrigger>
@@ -362,7 +366,7 @@ export function GroupModal({
             </div>
           )}
 
-          {papers.length > 0 && (
+          {(papers.length > 0 || Boolean(editPayload?.paperRefId)) && (
             <div className="space-y-1.5">
               <Label htmlFor="exp-group-paper" className="text-12 font-medium text-foreground">
                 Reference Paper
@@ -375,7 +379,7 @@ export function GroupModal({
                     <SelectTrigger
                       id="exp-group-paper"
                       size="sm"
-                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background cursor-pointer"
+                      className="w-full text-13 text-foreground justify-between rounded-md border-border bg-background hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring cursor-pointer"
                     >
                       <SelectValue placeholder="No linked paper" />
                     </SelectTrigger>
@@ -403,9 +407,9 @@ export function GroupModal({
             </div>
           )}
 
-          {errorMessage && (
+          {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {errorMessage}
+              {rootErrorMessage}
             </p>
           )}
           </div>
@@ -423,8 +427,9 @@ export function GroupModal({
             <Button
               type="submit"
               disabled={isPending}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isPending && <Loader2 className="size-3.5 animate-spin" />}
               {isPending
                 ? isEdit
                   ? 'Saving...'

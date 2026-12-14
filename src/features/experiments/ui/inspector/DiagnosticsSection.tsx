@@ -102,10 +102,14 @@ export function DiagnosticsSection({
     }
     const cleanKey = evalKey.trim() || evalKind;
     const stepNum = Math.max(0, Number.parseInt(evalStep, 10) || 0);
-    await appendEvaluation([
-      { kind: evalKind, key: cleanKey, step: stepNum, payload: parsed },
-    ]);
-    onAddingChange?.(false);
+    try {
+      await appendEvaluation([
+        { kind: evalKind, key: cleanKey, step: stepNum, payload: parsed },
+      ]);
+      onAddingChange?.(false);
+    } catch (err) {
+      setEvalErr(err instanceof Error ? err.message : 'Failed to log evaluation');
+    }
   };
 
   const activeStep =

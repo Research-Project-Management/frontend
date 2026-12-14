@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Folder } from 'lucide-react';
+import { Folder, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -99,18 +99,21 @@ export function CreateSweepModal({
     },
   });
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    reset({
-      experimentId: defaultGroupId || groups[0]?.id || '',
-      newGroupName: '',
-      name: '',
-      method: 'bayesian',
-      objectiveKey: '',
-      objectiveDirection: 'maximize',
-      maxTrials: '24',
-      enableAsha: true,
-    });
+    if (open && !wasOpenRef.current) {
+      reset({
+        experimentId: defaultGroupId || groups[0]?.id || '',
+        newGroupName: '',
+        name: '',
+        method: 'bayesian',
+        objectiveKey: '',
+        objectiveDirection: 'maximize',
+        maxTrials: '24',
+        enableAsha: true,
+      });
+    }
+    wasOpenRef.current = open;
   }, [open, defaultGroupId, groups, reset]);
 
   const watchedMethod = useWatch({ control, name: 'method' });
@@ -161,12 +164,7 @@ export function CreateSweepModal({
     }
   });
 
-  const errorMessage =
-    errors.name?.message ??
-    errors.objectiveKey?.message ??
-    errors.newGroupName?.message ??
-    errors.root?.message ??
-    null;
+  const rootErrorMessage = errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -201,9 +199,16 @@ export function CreateSweepModal({
               id="sweep-name"
               autoFocus
               placeholder="Enter sweep name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'sweep-name-error' : undefined}
               className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
               {...register('name')}
             />
+            {errors.name && (
+              <p id="sweep-name-error" role="alert" className="text-12 text-destructive">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           {groups.length > 0 ? (
@@ -252,9 +257,16 @@ export function CreateSweepModal({
               <Input
                 id="sweep-new-group"
                 placeholder="Enter group name"
+                aria-invalid={Boolean(errors.newGroupName)}
+                aria-describedby={errors.newGroupName ? 'sweep-new-group-error' : undefined}
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
                 {...register('newGroupName')}
               />
+              {errors.newGroupName && (
+                <p id="sweep-new-group-error" role="alert" className="text-12 text-destructive">
+                  {errors.newGroupName.message}
+                </p>
+              )}
             </div>
           )}
 
@@ -304,9 +316,16 @@ export function CreateSweepModal({
               <Input
                 id="sweep-obj-key"
                 placeholder="f1"
+                aria-invalid={Boolean(errors.objectiveKey)}
+                aria-describedby={errors.objectiveKey ? 'sweep-obj-key-error' : undefined}
                 className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
                 {...register('objectiveKey')}
               />
+              {errors.objectiveKey && (
+                <p id="sweep-obj-key-error" role="alert" className="text-12 text-destructive">
+                  {errors.objectiveKey.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5 min-w-0">
@@ -355,9 +374,9 @@ export function CreateSweepModal({
             />
           )}
 
-          {errorMessage && (
+          {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {errorMessage}
+              {rootErrorMessage}
             </p>
           )}
           </div>
@@ -375,8 +394,9 @@ export function CreateSweepModal({
             <Button
               type="submit"
               disabled={isPending}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isPending && <Loader2 className="size-3.5 animate-spin" />}
               {isPending ? 'Creating...' : 'Create Sweep'}
             </Button>
           </DialogFooter>

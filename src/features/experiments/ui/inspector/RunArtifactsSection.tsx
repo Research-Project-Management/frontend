@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import {
   Select,
@@ -45,14 +44,21 @@ export function RunArtifactsSection({
   const [selectedArtId, setSelectedArtId] = useState('');
   const [role, setRole] = useState<ArtifactRole>('input');
 
+  const [linkErr, setLinkErr] = useState<string | null>(null);
+
   const links = run.artifacts ?? [];
   const effectiveArtId = selectedArtId || visibleArtifacts[0]?.id || '';
 
   const handleLink = async () => {
     if (!effectiveArtId) return;
-    await linkToRun({ artifactId: effectiveArtId, runId: run.id, role });
-    setSelectedArtId('');
-    onAddingChange?.(false);
+    setLinkErr(null);
+    try {
+      await linkToRun({ artifactId: effectiveArtId, runId: run.id, role });
+      setSelectedArtId('');
+      onAddingChange?.(false);
+    } catch (err) {
+      setLinkErr(err instanceof Error ? err.message : 'Failed to link artifact');
+    }
   };
 
   return (
@@ -157,39 +163,54 @@ export function RunArtifactsSection({
         </div>
       )}
 
+      {linkErr && (
+        <p role="alert" className="text-11 text-destructive">
+          {linkErr}
+        </p>
+      )}
+
       {links.length === 0 ? (
         !isAdding && <p className="text-12 text-muted-foreground">No linked artifacts.</p>
       ) : (
-        <div className="space-y-1">
+        <div className="flex flex-col gap-0.5">
           {links.map((link) => (
             <div
               key={`${link.artifact.id}-${link.role}`}
-              className="flex items-center justify-between gap-2 rounded-sm border border-border bg-muted/25 px-2 py-1 text-11"
+              className="group flex items-center justify-between gap-2 -mx-1.5 rounded-md px-1.5 py-1.5 hover:bg-muted/60 transition-colors"
             >
-              <div className="min-w-0 truncate">
-                <span className="text-foreground">{link.artifact.name}</span>{' '}
-                <span className="font-mono text-muted-foreground">
+              <div className="flex min-w-0 items-baseline gap-1.5">
+                <span className="truncate text-12 text-foreground">
+                  {link.artifact.name}
+                </span>
+                <span className="shrink-0 font-mono text-11 text-muted-foreground">
                   v{link.artifact.version.replace(/^v/, '')}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <Badge variant="outline" className="text-10 capitalize">
+                <span className="rounded bg-muted px-1.5 py-0.5 text-10 font-medium capitalize text-muted-foreground">
                   {link.role}
-                </Badge>
+                </span>
                 {editable && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-xs"
                     aria-label={`Unlink ${link.artifact.name}`}
-                    onClick={() =>
-                      void unlinkFromRun({
-                        artifactId: link.artifact.id,
-                        runId: run.id,
-                        role: link.role,
-                      })
-                    }
-                    className="size-5 text-muted-foreground hover:text-destructive cursor-pointer"
+                    onClick={async () => {
+                      setLinkErr(null);
+                      try {
+                        await unlinkFromRun({
+                          artifactId: link.artifact.id,
+                          runId: run.id,
+                          role: link.role,
+                        });
+                      } catch (err) {
+                        setLinkErr(
+                          err instanceof Error ? err.message : 'Failed to unlink artifact',
+                        );
+                      }
+                    }}
+                    className="size-5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-destructive transition-opacity cursor-pointer"
                   >
                     <X className="size-3" strokeWidth={1.5} />
                   </Button>

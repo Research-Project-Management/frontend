@@ -6,7 +6,6 @@ import { Button } from '@/shared/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -72,7 +71,12 @@ export function ComparePageProvenanceBanner({
       <div className="space-y-1">
         {syncs.map((item) => {
           const isUpToDate = item.driftStatus === 'up_to_date';
-          const kind = item.artifactType === 'figure' ? 'figure' : 'table';
+          const kind =
+            item.artifactType === 'macros'
+              ? 'macros'
+              : item.artifactType === 'figure'
+                ? 'figure'
+                : 'table';
           return (
             <div
               key={item.id}
@@ -122,8 +126,7 @@ export function CompareSeedGroupsTable({
           Seed Aggregation
         </h2>
       </div>
-      <TooltipProvider>
-        <div className="overflow-x-auto rounded-md border border-border bg-background">
+      <div className="overflow-x-auto rounded-md border border-border bg-background">
           <table className="w-full border-collapse text-left text-12">
             <thead className="border-b border-border bg-muted/40 text-foreground select-none">
               <tr className="h-8">
@@ -223,7 +226,6 @@ export function CompareSeedGroupsTable({
             </tbody>
           </table>
         </div>
-      </TooltipProvider>
     </section>
   );
 }

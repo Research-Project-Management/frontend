@@ -11,6 +11,7 @@ import { EvalSamplesCard } from '@/features/experiments/ui/inspector/Diagnostics
 import { LogsSection } from '@/features/experiments/ui/inspector/LogsSection';
 import { OverviewGitAndBenchmarkFields } from '@/features/experiments/ui/inspector/OverviewGitAndBenchmarkFields';
 import { defaultSearchRegistry } from '@/features/shell/search/search.strategies';
+import { TooltipProvider } from '@/shared/components/ui/tooltip';
 
 describe('Experiments Level 4 UI Components & Cross-Module Search Integration', () => {
   it('renders TanStack Table v9 CompareMetricMatrixTable, sorts metric columns, and triggers direction/Pareto callbacks', () => {
@@ -18,40 +19,42 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
     const onTogglePareto = vi.fn();
 
     render(
-      <CompareMetricMatrixTable
-        rows={[
-          {
-            runId: 'r1',
-            name: 'Baseline-ResNet',
-            isBaseline: true,
-            isSota: false,
-            metrics: { val_acc: 0.88, val_loss: 0.35 },
-            deltas: { val_acc: 0, val_loss: 0 },
-            changedParams: [],
-            ablationFactor: 'baseline',
-            isParetoOptimal: false,
-          },
-          {
-            runId: 'r2',
-            name: 'Proposed-ViT',
-            isBaseline: false,
-            isSota: true,
-            metrics: { val_acc: 0.94, val_loss: 0.19 },
-            deltas: { val_acc: 0.06, val_loss: -0.16 },
-            changedParams: ['arch'],
-            ablationFactor: 'arch',
-            isParetoOptimal: true,
-          },
-        ]}
-        metricKeys={['val_acc', 'val_loss']}
-        directions={{ val_acc: 'maximize', val_loss: 'minimize' }}
-        bestByMetric={{ val_acc: 0.94, val_loss: 0.19 }}
-        excludedObjectives={[]}
-        multiObjective={true}
-        editedMetricsByRunId={{ r2: { val_acc: '2026-12-07T12:00:00.000Z' } }}
-        onFlipDirection={onFlip}
-        onToggleParetoObjective={onTogglePareto}
-      />,
+      <TooltipProvider>
+        <CompareMetricMatrixTable
+          rows={[
+            {
+              runId: 'r1',
+              name: 'Baseline-ResNet',
+              isBaseline: true,
+              isSota: false,
+              metrics: { val_acc: 0.88, val_loss: 0.35 },
+              deltas: { val_acc: 0, val_loss: 0 },
+              changedParams: [],
+              ablationFactor: 'baseline',
+              isParetoOptimal: false,
+            },
+            {
+              runId: 'r2',
+              name: 'Proposed-ViT',
+              isBaseline: false,
+              isSota: true,
+              metrics: { val_acc: 0.94, val_loss: 0.19 },
+              deltas: { val_acc: 0.06, val_loss: -0.16 },
+              changedParams: ['arch'],
+              ablationFactor: 'arch',
+              isParetoOptimal: true,
+            },
+          ]}
+          metricKeys={['val_acc', 'val_loss']}
+          directions={{ val_acc: 'maximize', val_loss: 'minimize' }}
+          bestByMetric={{ val_acc: 0.94, val_loss: 0.19 }}
+          excludedObjectives={[]}
+          multiObjective={true}
+          editedMetricsByRunId={{ r2: { val_acc: '2026-12-07T12:00:00.000Z' } }}
+          onFlipDirection={onFlip}
+          onToggleParetoObjective={onTogglePareto}
+        />
+      </TooltipProvider>,
     );
 
     expect(screen.getByText('Baseline-ResNet')).toBeTruthy();
@@ -72,25 +75,27 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
   it('dispatches dynamic JSONB metric column sort from RunTableHeader and handles RunPaginationBar navigation', () => {
     const onSort = vi.fn();
     render(
-      <table>
-        <RunTableHeader
-          columns={{
-            group: true,
-            status: true,
-            metrics: true,
-            device: false,
-            git: false,
-            duration: true,
-            startedAt: false,
-          }}
-          metricColumns={['val_loss', 'f1']}
-          isAllSelected={false}
-          onSelectAll={() => {}}
-          sortColumn="metric:val_loss"
-          sortDirection="asc"
-          onSort={onSort}
-        />
-      </table>,
+      <TooltipProvider>
+        <table>
+          <RunTableHeader
+            columns={{
+              group: true,
+              status: true,
+              metrics: true,
+              device: false,
+              git: false,
+              duration: true,
+              startedAt: false,
+            }}
+            metricColumns={['val_loss', 'f1']}
+            isAllSelected={false}
+            onSelectAll={() => {}}
+            sortColumn="metric:val_loss"
+            sortDirection="asc"
+            onSort={onSort}
+          />
+        </table>
+      </TooltipProvider>,
     );
 
     const lossHeader = screen.getByTitle('Sort by val_loss');
@@ -130,7 +135,6 @@ describe('Experiments Level 4 UI Components & Cross-Module Search Integration', 
           sha256: 'abc1234567890',
           stage: 'production',
           description: null,
-          metadata: {},
           createdAt: '2026-12-07T00:00:00.000Z',
           updatedAt: '2026-12-07T00:00:00.000Z',
           runLinks: [

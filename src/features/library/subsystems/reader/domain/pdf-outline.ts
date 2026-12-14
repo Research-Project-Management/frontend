@@ -18,8 +18,48 @@ import {
 
 const FOLDED_PAGE_TEXT_CACHE = new WeakMap<
   { pageNumber: number; text: string },
-  { rawText: string; foldedText: string }
+  {
+    rawText: string;
+    foldedText: string;
+    foldedToRawStart: number[];
+    foldedToRawEnd: number[];
+  }
 >();
+
+const COMBINING_MARK_RE = /\p{M}/u;
+
+function buildFoldedTextWithMap(rawText: string): {
+  rawText: string;
+  foldedText: string;
+  foldedToRawStart: number[];
+  foldedToRawEnd: number[];
+} {
+  let foldedText = '';
+  const foldedToRawStart: number[] = [];
+  const foldedToRawEnd: number[] = [];
+
+  for (let i = 0; i < rawText.length; ) {
+    const start = i;
+    const cp = rawText.codePointAt(i) ?? 0;
+    i += cp > 0xffff ? 2 : 1;
+    while (i < rawText.length) {
+      const nextCp = rawText.codePointAt(i) ?? 0;
+      const nextStep = nextCp > 0xffff ? 2 : 1;
+      const nextSlice = rawText.slice(i, i + nextStep);
+      if (!COMBINING_MARK_RE.test(nextSlice)) break;
+      i += nextStep;
+    }
+    const end = i;
+    const foldedChunk = foldDiacritics(rawText.slice(start, end));
+    for (let k = 0; k < foldedChunk.length; k += 1) {
+      foldedToRawStart.push(start);
+      foldedToRawEnd.push(end);
+    }
+    foldedText += foldedChunk;
+  }
+
+  return { rawText, foldedText, foldedToRawStart, foldedToRawEnd };
+}
 
 export interface SearchPdfPagesOptions {
   snippetRadius?: number;
@@ -59,14 +99,10 @@ export function searchPdfPages(
     if (!page.text) continue;
     let cached = FOLDED_PAGE_TEXT_CACHE.get(page);
     if (!cached) {
-      const rawText = page.text.normalize('NFC');
-      cached = {
-        rawText,
-        foldedText: foldDiacritics(rawText),
-      };
+      cached = buildFoldedTextWithMap(page.text.normalize('NFC'));
       FOLDED_PAGE_TEXT_CACHE.set(page, cached);
     }
-    const { rawText, foldedText } = cached;
+    const { rawText, foldedText, foldedToRawStart, foldedToRawEnd } = cached;
     const targetHaystack = matchCase ? rawText : foldedText;
 
     let searchPos = 0;
@@ -75,18 +111,20 @@ export function searchPdfPages(
       if (idx === -1) break;
 
       const matchEnd = idx + targetQuery.length;
+      const rawStart = matchCase ? idx : (foldedToRawStart[idx] ?? idx);
+      const rawEnd = matchCase ? matchEnd : (foldedToRawEnd[matchEnd - 1] ?? rawStart);
       if (wholeWords) {
-        const charBefore = idx > 0 ? rawText[idx - 1] : undefined;
-        const charAfter = matchEnd < rawText.length ? rawText[matchEnd] : undefined;
+        const charBefore = rawStart > 0 ? rawText[rawStart - 1] : undefined;
+        const charAfter = rawEnd < rawText.length ? rawText[rawEnd] : undefined;
         if (isWordBoundaryChar(charBefore) || isWordBoundaryChar(charAfter)) {
           searchPos = idx + 1;
           continue;
         }
       }
 
-      const matchedText = rawText.slice(idx, matchEnd);
-      const snippetStart = Math.max(0, idx - snippetRadius);
-      const snippetEnd = Math.min(rawText.length, matchEnd + snippetRadius);
+      const matchedText = rawText.slice(rawStart, rawEnd);
+      const snippetStart = Math.max(0, rawStart - snippetRadius);
+      const snippetEnd = Math.min(rawText.length, rawEnd + snippetRadius);
       const prefix = snippetStart > 0 ? '...' : '';
       const suffix = snippetEnd < rawText.length ? '...' : '';
       const snippet = `${prefix}${rawText.slice(snippetStart, snippetEnd).trim()}${suffix}`;
@@ -96,7 +134,7 @@ export function searchPdfPages(
         pageNumber: page.pageNumber,
         matchedText,
         snippet,
-        charOffset: idx,
+        charOffset: rawStart,
       });
 
       searchPos = idx + Math.max(1, targetQuery.length);

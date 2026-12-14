@@ -562,6 +562,14 @@ export function useViewerSearch({
     };
   }, [debouncedSearchQuery, matchCase, wholeWords, escapeHtml]);
 
+  const pagesWithMatches = useMemo(() => {
+    const pages = new Set<number>();
+    for (const m of searchMatches) {
+      pages.add(m.page);
+    }
+    return pages;
+  }, [searchMatches]);
+
   return {
     searchQuery,
     setSearchQuery,
@@ -571,6 +579,7 @@ export function useViewerSearch({
     setWholeWords,
     currentMatchIdx,
     searchMatches,
+    pagesWithMatches,
     searchInputRef,
     handleNextMatch,
     handlePrevMatch,

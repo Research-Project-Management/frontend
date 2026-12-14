@@ -192,7 +192,11 @@ export function LibraryPage({
   const effectiveCollectionId =
     propCollectionId || params?.collectionId || undefined;
 
-  const { canEditItem: canEdit } = useLibraryPermissions();
+  const {
+    canEditItem: canEdit,
+    canDeleteItem,
+    canPurgeItem,
+  } = useLibraryPermissions();
   const isTablet = useIsTablet();
 
   useEffect(() => {
@@ -212,7 +216,7 @@ export function LibraryPage({
   // Master-Detail Layout: Auto-open Inspector when viewing RSS feeds on desktop (>= 1024px)
   React.useEffect(() => {
     if (effectiveView === 'feed') {
-      void loadFeeds();
+      void loadFeeds({ spaceId: effectiveSpaceId });
       if (
         typeof window === 'undefined' ||
         typeof window.matchMedia !== 'function' ||
@@ -221,7 +225,7 @@ export function LibraryPage({
         setIsInspectorOpen(true);
       }
     }
-  }, [effectiveView, loadFeeds, setIsInspectorOpen]);
+  }, [effectiveView, effectiveSpaceId, loadFeeds, setIsInspectorOpen]);
 
   const filterTitle = effectiveView === 'feed'
     ? (currentFeed ? currentFeed.name : 'Feeds')
@@ -230,8 +234,25 @@ export function LibraryPage({
     filterTitle ||
     (title && title !== 'Library' && title !== 'My Library' ? title : undefined);
 
-  const effectiveOrderBy = nav.orderBy || displayOptions?.orderBy;
-  const effectiveOrderDirection = nav.orderDirection || displayOptions?.orderDirection;
+  const hasActiveSearch = Boolean(nav.search?.trim());
+  const isTrashView = effectiveView === 'trash';
+  const isRecentView = effectiveView === 'recent';
+  const isStandardOrderBy =
+    displayOptions?.orderBy && displayOptions.orderBy !== 'relevance'
+      ? displayOptions.orderBy
+      : 'createdAt';
+  const effectiveOrderBy =
+    (nav.orderBy === 'relevance' && !hasActiveSearch
+      ? undefined
+      : nav.orderBy) ||
+    (hasActiveSearch && !isSavedSearchView && !isTrashView && !isRecentView
+      ? 'relevance'
+      : isStandardOrderBy);
+  const effectiveOrderDirection =
+    nav.orderDirection ||
+    (effectiveOrderBy === 'relevance' && !nav.orderDirection
+      ? 'desc'
+      : displayOptions?.orderDirection);
 
   const bootstrapItemParams = useMemo(
     () => ({
@@ -661,8 +682,9 @@ export function LibraryPage({
           onNavigateCrumb={handleNavigateCrumb}
           spaceId={effectiveSpaceId}
           canEdit={canEdit}
+          canPurge={canPurgeItem}
           isTrash={isTrash}
-          onEmptyTrash={canEdit && isTrash ? handleEmptyTrash : undefined}
+          onEmptyTrash={canPurgeItem && isTrash ? handleEmptyTrash : undefined}
           isFeed={effectiveView === 'feed'}
           onRefreshFeed={
             effectiveView === 'feed'
@@ -709,6 +731,8 @@ export function LibraryPage({
             feedId={effectiveFeedId}
             view={effectiveView}
             canEdit={canEdit}
+            canDelete={canDeleteItem}
+            canPurge={canPurgeItem}
             onDirectFilesUpload={canEdit ? handleDirectFilesUpload : undefined}
             onAddLink={canEdit ? () => openModal('ADD_BY_IDENTIFIER', { collectionId: effectiveCollectionId }) : undefined}
             onMergeDuplicateGroup={
@@ -811,6 +835,7 @@ export function LibraryPage({
                         entry={selectedFeedEntry}
                         feedTitle={currentFeed?.name}
                         collections={collectionList}
+                        canEdit={canEdit}
                         isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
                         isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
                         isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}
@@ -829,6 +854,7 @@ export function LibraryPage({
                   entry={selectedFeedEntry}
                   feedTitle={currentFeed?.name}
                   collections={collectionList}
+                  canEdit={canEdit}
                   isRead={selectedFeedEntry ? readEntryIds.has(selectedFeedEntry.id) : false}
                   isSaving={selectedFeedEntry ? savingEntryIds.includes(selectedFeedEntry.id) : false}
                   isSaved={isFeedEntryInLibrary(selectedFeedEntry, savedEntryIds)}

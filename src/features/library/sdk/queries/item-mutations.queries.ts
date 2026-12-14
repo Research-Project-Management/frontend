@@ -354,6 +354,7 @@ export function useImportFromUserMutation(spaceId?: string) {
         ? effectiveSpaceId
         : normalizeSpaceId(input.projectId || input.spaceId || effectiveSpaceId);
       void queryClient.invalidateQueries({ queryKey: itemKeys.all(targetProject) });
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all('user') });
       void queryClient.invalidateQueries({ queryKey: itemKeys.counts(targetProject) });
       void invalidateCollections(queryClient, targetProject);
     },

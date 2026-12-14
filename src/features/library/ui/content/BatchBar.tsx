@@ -31,6 +31,8 @@ interface BatchBarProps {
   isTrash?: boolean;
   spaceId?: string;
   canEdit?: boolean;
+  canDelete?: boolean;
+  canPurge?: boolean;
 }
 
 const EXCLUDED_CITATION_STYLE_IDS = new Set([
@@ -50,6 +52,8 @@ export function BatchBar({
   isTrash = false,
   spaceId: propsSpaceId,
   canEdit = true,
+  canDelete = canEdit,
+  canPurge = canEdit,
 }: BatchBarProps) {
   const params = useParams<{ projectId?: string }>();
   const { isProject: isProjectSpace, spaceId: activeSpaceId, name: activeSpaceName } = useActiveLibrarySpace();
@@ -65,6 +69,8 @@ export function BatchBar({
     view,
     isTrash,
     canEdit,
+    canDelete,
+    canPurge,
   });
 
   const rootLibraryName = isProjectSpace
@@ -166,8 +172,8 @@ export function BatchBar({
     if (coordinatorFileIds.length === 0) return;
     try {
       await renameMutation.mutateAsync({ itemIds: coordinatorFileIds });
-    } catch {
-      // Handled
+    } catch (_err) {
+      // Error toast handled inside renameMutation
     }
   };
 
@@ -309,6 +315,8 @@ export function BatchBar({
           <BatchLifecycleActions
             effectiveIsTrash={effectiveIsTrash}
             canEdit={canEdit}
+            canDelete={canDelete}
+            canPurge={canPurge}
             isAllProcessingSelected={isAllProcessingSelected}
             onBatchRestore={onBatchRestore}
             onBatchDelete={onBatchDelete}

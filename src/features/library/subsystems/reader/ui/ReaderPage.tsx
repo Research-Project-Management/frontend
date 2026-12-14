@@ -416,9 +416,10 @@ export function ReaderPage({ paperId, onBack }: ReaderPageProps = {}) {
         if (existingWarm) {
           existingWarm.scrollTop = top;
         }
+        updateTabState(effectiveTabId, { scrollTop: top });
       }
     },
-    [effectiveTabId],
+    [effectiveTabId, updateTabState],
   );
 
   const baseViewerProps = useMemo(

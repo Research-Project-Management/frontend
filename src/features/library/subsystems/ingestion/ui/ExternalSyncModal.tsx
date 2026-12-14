@@ -16,7 +16,7 @@ import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { Label } from '@/shared/components/ui/label';
-import { ZoteroIcon } from '@/shared/components/icons/IntegrationIcons';
+import { ZoteroIcon, MendeleyIcon } from '@/shared/components/icons/IntegrationIcons';
 import {
   useIntegrations,
   useRemoteCollections,
@@ -36,10 +36,14 @@ interface ExternalSyncModalProps {
 export default function ExternalSyncModal({
   open,
   onOpenChange,
+  defaultProvider = 'zotero',
   spaceId = 'user',
   collections = [],
   defaultCollectionId = null,
 }: ExternalSyncModalProps) {
+  const activeProvider = defaultProvider;
+  const providerLabel = activeProvider === 'mendeley' ? 'Mendeley' : 'Zotero';
+  const ProviderIcon = activeProvider === 'mendeley' ? MendeleyIcon : ZoteroIcon;
   const syncExternalBibtexMutation = useSyncExternalBibtexMutation(spaceId);
   const [selectedRemoteCollections, setSelectedRemoteCollections] = useState<string[]>([]);
   const [targetCollectionIds, setTargetCollectionIds] = useState<string[]>(
@@ -65,7 +69,7 @@ export default function ExternalSyncModal({
     isDisconnecting,
   } = useIntegrations();
 
-  const currentIntegration = integrations.find((i) => i.provider === 'zotero');
+  const currentIntegration = integrations.find((i) => i.provider === activeProvider);
   const isConnected =
     currentIntegration?.status === 'connected' &&
     !currentIntegration.needsReconnect;
@@ -74,7 +78,7 @@ export default function ExternalSyncModal({
     data: remoteCollections = [],
     isLoading: isLoadingRemoteCollections,
     refetch: refetchCollections,
-  } = useRemoteCollections('zotero', open && isConnected);
+  } = useRemoteCollections(activeProvider, open && isConnected);
 
   const toggleRemoteCollection = (id: string) => {
     const rootId = remoteCollections[0]?.id;
@@ -136,10 +140,10 @@ export default function ExternalSyncModal({
 
       let importedAny = false;
       for (const remoteId of effectiveSelectedRemoteCollections) {
-        const remoteColName = remoteNameById.get(remoteId) || 'Zotero';
+        const remoteColName = remoteNameById.get(remoteId) || providerLabel;
         for (const destinationCollectionId of destinations) {
           const syncRes = await syncExternalBibtexMutation.mutateAsync({
-            provider: 'zotero',
+            provider: activeProvider,
             remoteCollectionId: remoteId,
             collectionId: destinationCollectionId,
             remoteCollectionName: remoteColName,
@@ -155,7 +159,7 @@ export default function ExternalSyncModal({
         return;
       }
 
-      toast.success('Synced from Zotero.');
+      toast.success(`Synced from ${providerLabel}.`);
       onOpenChange(false);
     } catch (err: unknown) {
       const msg =
@@ -187,18 +191,18 @@ export default function ExternalSyncModal({
       >
         <DialogHeader className="px-5 pt-5 pb-2">
           <DialogTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <ZoteroIcon className="size-4 shrink-0" />
-            <span>Sync with Zotero</span>
+            <ProviderIcon className="size-4 shrink-0" />
+            <span>Sync with {providerLabel}</span>
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Sync collections from your Zotero account.
+            Sync collections from your {providerLabel} account.
           </DialogDescription>
         </DialogHeader>
 
         <div className="px-5 py-2 space-y-4">
           {!isConnected ? (
             <p className="text-13 text-muted-foreground leading-relaxed">
-              Connect your Zotero account to import references and collections.
+              Connect your {providerLabel} account to import references and collections.
             </p>
           ) : (
             <div className="space-y-4">
@@ -209,7 +213,7 @@ export default function ExternalSyncModal({
                   <span className="text-xs font-medium text-foreground truncate">
                     {currentIntegration?.accountName ||
                       currentIntegration?.accountEmail ||
-                      'Zotero account'}
+                      `${providerLabel} account`}
                   </span>
                 </div>
 
@@ -238,7 +242,7 @@ export default function ExternalSyncModal({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => disconnect('zotero')}
+                    onClick={() => disconnect(activeProvider)}
                     disabled={isDisconnecting}
                     className="h-7 px-2 text-11 text-muted-foreground hover:text-destructive cursor-pointer"
                   >
@@ -394,10 +398,10 @@ export default function ExternalSyncModal({
               type="button"
               size="sm"
               disabled={isConnecting}
-              onClick={() => connect('zotero')}
+              onClick={() => connect(activeProvider)}
               className="h-8 px-3.5 text-xs font-medium cursor-pointer"
             >
-              {isConnecting ? 'Redirecting...' : 'Continue with Zotero'}
+              {isConnecting ? 'Redirecting...' : `Continue with ${providerLabel}`}
             </Button>
           ) : (
             <Button

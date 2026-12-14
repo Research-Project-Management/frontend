@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 
 interface FeedContextMenuProps {
   feed: SavedFeedSubscription;
+  canEdit?: boolean;
   onRefresh?: (feed: SavedFeedSubscription) => void;
   onMarkAllAsRead?: (feed: SavedFeedSubscription) => void;
   onEdit: (feed: SavedFeedSubscription) => void;
@@ -30,6 +31,7 @@ interface FeedContextMenuProps {
 
 function FeedContextMenu({
   feed,
+  canEdit = true,
   onRefresh,
   onMarkAllAsRead,
   onEdit,
@@ -78,23 +80,27 @@ function FeedContextMenu({
           </DropdownMenuItem>
         )}
 
-        <DropdownMenuItem
-          onClick={() => onEdit(feed)}
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-        >
-          <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-          <span>Edit Feed...</span>
-        </DropdownMenuItem>
+        {canEdit && (
+          <>
+            <DropdownMenuItem
+              onClick={() => onEdit(feed)}
+              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+            >
+              <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+              <span>Edit Feed...</span>
+            </DropdownMenuItem>
 
-        <DropdownMenuSeparator className="my-1" />
+            <DropdownMenuSeparator className="my-1" />
 
-        <DropdownMenuItem
-          onClick={() => onDelete(feed)}
-          className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
-        >
-          <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-          <span>Unsubscribe</span>
-        </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onDelete(feed)}
+              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
+            >
+              <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+              <span>Unsubscribe</span>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -107,6 +113,7 @@ interface FeedsListSectionProps {
   currentFeedId?: string | null;
   spaceId?: string;
   isActiveScope?: boolean;
+  canEdit?: boolean;
   onItemClick?: () => void;
 }
 
@@ -117,6 +124,7 @@ export function FeedsListSection({
   currentFeedId,
   spaceId,
   isActiveScope = true,
+  canEdit = true,
   onItemClick,
 }: FeedsListSectionProps) {
   const router = useRouter();
@@ -160,38 +168,42 @@ export function FeedsListSection({
               </span>
             </div>
           </ContextMenuTrigger>
-          <ContextMenuContent
-            collisionPadding={12}
-            className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
-          >
-            <ContextMenuItem
-              onClick={() => openModal('ADD_FEED')}
-              className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+          {canEdit && (
+            <ContextMenuContent
+              collisionPadding={12}
+              className="w-48 p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 space-y-0.5 select-none"
             >
-              <Plus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>New Feed...</span>
-            </ContextMenuItem>
-          </ContextMenuContent>
+              <ContextMenuItem
+                onClick={() => openModal('ADD_FEED')}
+                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+              >
+                <Plus className="size-4 text-foreground shrink-0" strokeWidth={1.5} />
+                <span>New Feed...</span>
+              </ContextMenuItem>
+            </ContextMenuContent>
+          )}
         </ContextMenu>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                openModal('ADD_FEED');
-              }}
-              className="absolute right-7 top-1/2 -translate-y-1/2 z-20 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background opacity-0 [@media(hover:none)]:opacity-100 group-hover/root:opacity-100 focus-visible:opacity-100 cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-1 focus-visible:ring-primary"
-              aria-label="New feed"
-            >
-              <Plus className="size-3.5" strokeWidth={1.5} />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            New feed
-          </TooltipContent>
-        </Tooltip>
+        {canEdit && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openModal('ADD_FEED');
+                }}
+                className="absolute right-7 top-1/2 -translate-y-1/2 z-20 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground border border-transparent hover:border-border/50 hover:bg-background opacity-0 [@media(hover:none)]:opacity-100 group-hover/root:opacity-100 focus-visible:opacity-100 cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                aria-label="New feed"
+              >
+                <Plus className="size-3.5" strokeWidth={1.5} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              New feed
+            </TooltipContent>
+          </Tooltip>
+        )}
 
         <Tooltip>
           <TooltipTrigger asChild>
@@ -265,29 +277,33 @@ export function FeedsListSection({
                   <span>Mark Feed as Read</span>
                 </ContextMenuItem>
 
-                <ContextMenuItem
-                  onClick={() => openModal('EDIT_FEED', { feed })}
-                  className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-                >
-                  <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-                  <span>Edit Feed...</span>
-                </ContextMenuItem>
+                {canEdit && (
+                  <>
+                    <ContextMenuItem
+                      onClick={() => openModal('EDIT_FEED', { feed })}
+                      className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+                    >
+                      <Pencil className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                      <span>Edit Feed...</span>
+                    </ContextMenuItem>
 
-                <ContextMenuSeparator className="my-1" />
+                    <ContextMenuSeparator className="my-1" />
 
-                <ContextMenuItem
-                  onClick={() => {
-                    void unsubscribeFeed(feed.id)
-                      .then(() => {
-                        toast.success(`Unsubscribed from "${feed.name}"`, { id: 'feed-unsubscribe' });
-                      })
-                      .catch(() => undefined);
-                  }}
-                  className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
-                >
-                  <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
-                  <span>Unsubscribe</span>
-                </ContextMenuItem>
+                    <ContextMenuItem
+                      onClick={() => {
+                        void unsubscribeFeed(feed.id)
+                          .then(() => {
+                            toast.success(`Unsubscribed from "${feed.name}"`, { id: 'feed-unsubscribe' });
+                          })
+                          .catch(() => undefined);
+                      }}
+                      className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none transition-colors"
+                    >
+                      <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+                      <span>Unsubscribe</span>
+                    </ContextMenuItem>
+                  </>
+                )}
               </ContextMenuContent>
             );
 
@@ -304,6 +320,7 @@ export function FeedsListSection({
                 action={
                   <FeedContextMenu
                     feed={feed}
+                    canEdit={canEdit}
                     onRefresh={() => {
                       setActiveFeedId(feed.id);
                       triggerRefresh();

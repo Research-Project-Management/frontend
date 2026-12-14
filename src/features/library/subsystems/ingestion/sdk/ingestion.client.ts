@@ -38,8 +38,7 @@ function isCachedBrowserFeedSnapshot(val: unknown): val is CachedBrowserFeedSnap
     isRecord(val) &&
     typeof val.feedTitle === 'string' &&
     typeof val.fetchedAt === 'number' &&
-    Array.isArray(val.entries) &&
-    val.entries.length > 0
+    Array.isArray(val.entries)
   );
 }
 
@@ -61,7 +60,6 @@ function writeBrowserFeedSnapshot(
   feedTitle: string,
   entries: FeedEntryApiItem[],
 ): void {
-  if (entries.length === 0) return;
   const key = `${CLIENT_FEED_CACHE_PREFIX}${feedUrl.trim()}`;
   const serialized = JSON.stringify({
     feedTitle,
@@ -143,6 +141,7 @@ export const IngestionService = {
   fetchFeed: async (
     url: string,
     forceRefresh = false,
+    spaceId?: string,
   ): Promise<{
     feedTitle: string;
     entries: FeedEntryApiItem[];
@@ -197,7 +196,7 @@ export const IngestionService = {
         } catch (_err) {
           // If client-side CORS fetch fails (e.g. strict corporate firewall), gracefully fall through
         }
-        if (virtualizedEntries && virtualizedEntries.length > 0) {
+        if (Array.isArray(virtualizedEntries)) {
           writeBrowserFeedSnapshot(trimmedUrl, plan.feedTitle, virtualizedEntries);
           return {
             feedTitle: plan.feedTitle,
@@ -216,7 +215,7 @@ export const IngestionService = {
           feedTitle?: string;
           entries?: FeedEntryApiItem[];
         };
-      }>(getIngestionUrl(undefined, 'fetch-feed'), {
+      }>(getIngestionUrl(spaceId, 'fetch-feed'), {
         url: trimmedUrl,
         forceRefresh,
       });

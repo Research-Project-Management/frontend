@@ -17,102 +17,31 @@ import { useBatchRenameAttachmentsMutation } from '@/features/library/sdk/querie
 import type { Item, CslStyle } from '@/features/library/types/core.types';
 import { getRecordField, getStringField } from '@/features/library/domain/type-guards';
 import { isItemRetracted } from '@/features/library/domain/system-views.policy';
+import { chunkUniqueIds } from '@/features/library/sdk/queries/cache-patcher.queries';
 import { normalizeCitationStyleId } from '@/features/library/domain/citations';
 import { useOnboardingPreferences } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { isInputOrModalFocused } from './shortcuts.coordinator';
+import {
+  copyWithToastHelper,
+  triggerBrowserTextDownload,
+  triggerBrowserUrlDownload,
+  openInNewTab,
+} from './browser-io.helper';
 
 export {
   copyToClipboard,
   buildReaderPaperUrl,
   normalizeCitationStyleId,
+  copyWithToastHelper,
+  triggerBrowserTextDownload,
+  triggerBrowserUrlDownload,
+  openInNewTab,
   useBatchRenameAttachmentsMutation,
   useCitationStyles,
   useCslCitation,
   useSearchCslStyles,
   useExportItemCitationQuery,
 };
-
-/**
- * Shared Browser IO & Clipboard Utilities for Library Coordinators and Reader.
- *
- * Centralizes clipboard copying with toast feedback, Blob downloads, text file
- * downloads, and external/internal URL download triggers so coordinators do not
- * duplicate raw DOM `<textarea>`, `<a>`, or `URL.createObjectURL` boilerplate.
- */
-
-export async function copyWithToastHelper(
-  text: string,
-  label: string = 'Copied to clipboard',
-  toastId: string = 'library-clipboard',
-): Promise<boolean> {
-  if (!text || !text.trim()) {
-    toast.error('Nothing to copy', { id: toastId });
-    return false;
-  }
-  const ok = await copyToClipboard(text);
-  if (ok) {
-    toast.success(label, { id: toastId });
-    return true;
-  }
-  toast.error('Failed to copy to clipboard', { id: toastId });
-  return false;
-}
-
-function triggerBrowserBlobDownload(
-  blob: Blob,
-  filename: string,
-  revokeDelayMs: number = 10_000,
-): void {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  try {
-    link.click();
-  } finally {
-    if (link.parentNode) {
-      link.parentNode.removeChild(link);
-    }
-    setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs);
-  }
-}
-
-export function triggerBrowserTextDownload(
-  content: string,
-  filename: string,
-  mimeType: string = 'text/plain;charset=utf-8',
-): void {
-  const blob = new Blob([content], { type: mimeType });
-  triggerBrowserBlobDownload(blob, filename);
-}
-
-export function triggerBrowserUrlDownload(url: string, filename: string): void {
-  if (typeof document === 'undefined' || !url) return;
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  document.body.appendChild(link);
-  try {
-    link.click();
-  } finally {
-    if (link.parentNode) {
-      link.parentNode.removeChild(link);
-    }
-  }
-}
-
-export function openInNewTab(url: string): void {
-  if (typeof window === 'undefined' || !url) return;
-  if (typeof window.open === 'function') {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  } else if (window.location && typeof window.location.assign === 'function') {
-    window.location.assign(url);
-  }
-}
 
 /**
  * Stateless Citation & Bibliography Export Application Service.
@@ -143,14 +72,20 @@ async function formatBibliographyForIds(
     const res = await formatCitationItem(spaceId, itemIds[0], style);
     return res.bibliography || res.inText || '';
   }
-  const res = await batchFormatCitations(spaceId, itemIds, style);
-  return (
-    res.bibliographyText ||
-    res.citations
-      .map((c) => c.citation?.bibliography)
-      .filter(Boolean)
-      .join('\n\n')
-  );
+  const chunks = chunkUniqueIds(itemIds, 100);
+  if (chunks.length === 0) return '';
+  const parts: string[] = [];
+  for (const chunk of chunks) {
+    const res = await batchFormatCitations(spaceId, chunk, style);
+    const text =
+      res.bibliographyText ||
+      res.citations
+        .map((c) => c.citation?.bibliography)
+        .filter(Boolean)
+        .join('\n\n');
+    if (text) parts.push(text);
+  }
+  return parts.join('\n\n');
 }
 
 async function formatInTextForIds(
@@ -163,14 +98,54 @@ async function formatInTextForIds(
     const res = await formatCitationItem(spaceId, itemIds[0], style);
     return res.inText || '';
   }
-  const res = await batchFormatCitations(spaceId, itemIds, style);
-  return (
-    res.combinedInText ||
-    res.citations
-      .map((c) => c.citation?.inText)
-      .filter(Boolean)
-      .join('; ')
-  );
+  const chunks = chunkUniqueIds(itemIds, 100);
+  if (chunks.length === 0) return '';
+  const parts: string[] = [];
+  for (const chunk of chunks) {
+    const res = await batchFormatCitations(spaceId, chunk, style);
+    const text =
+      res.combinedInText ||
+      res.citations
+        .map((c) => c.citation?.inText)
+        .filter(Boolean)
+        .join('; ');
+    if (text) parts.push(text);
+  }
+  return parts.join('; ');
+}
+
+async function exportChunkedLibraryBibliography(
+  spaceId: string,
+  params: {
+    format: ExportFormatType;
+    itemIds?: string[];
+    collectionId?: string;
+  },
+): Promise<{ content: string; filename?: string } | null> {
+  if (!Array.isArray(params.itemIds) || params.itemIds.length <= 500) {
+    return exportLibraryBibliography(spaceId, params);
+  }
+  const chunks = chunkUniqueIds(params.itemIds, 500);
+  const contents: string[] = [];
+  let resolvedFilename: string | undefined;
+  for (const chunk of chunks) {
+    const res = await exportLibraryBibliography(spaceId, {
+      ...params,
+      itemIds: chunk,
+    });
+    if (res?.filename && !resolvedFilename) {
+      resolvedFilename = res.filename;
+    }
+    if (res?.content) {
+      contents.push(res.content);
+    }
+  }
+  if (contents.length === 0) return null;
+  const separator = params.format === 'bibtex' ? '\n\n' : '\n';
+  return {
+    content: contents.join(separator),
+    filename: resolvedFilename,
+  };
 }
 
 async function exportLibraryToFile(
@@ -188,7 +163,7 @@ async function exportLibraryToFile(
   },
 ): Promise<void> {
   try {
-    const res = await exportLibraryBibliography(spaceId, params);
+    const res = await exportChunkedLibraryBibliography(spaceId, params);
     if (res?.content) {
       const downloadFilename = res.filename || options.fallbackFilename;
       triggerBrowserTextDownload(res.content, downloadFilename, 'text/plain;charset=utf-8');
@@ -290,7 +265,7 @@ export async function executeExportAllBibtex(
   if (itemIds.length === 0) return;
 
   try {
-    const res = await exportLibraryBibliography(spaceId, {
+    const res = await exportChunkedLibraryBibliography(spaceId, {
       format: 'bibtex',
       itemIds,
     });

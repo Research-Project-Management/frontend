@@ -80,12 +80,23 @@ export function calculatePointsBoundingBox(
     if (p.y > maxY) maxY = p.y;
   }
 
-  const x1 = Math.max(0, Number((minX - padding).toFixed(4)));
-  const y1 = Math.max(0, Number((minY - padding).toFixed(4)));
-  const x2 = Math.min(1, Number((maxX + padding).toFixed(4)));
-  const y2 = Math.min(1, Number((maxY + padding).toFixed(4)));
-  const width = Math.max(0.01, Number((x2 - x1).toFixed(4)));
-  const height = Math.max(0.01, Number((y2 - y1).toFixed(4)));
+  const rawX1 = Math.max(0, minX - padding);
+  const rawY1 = Math.max(0, minY - padding);
+  const rawX2 = Math.min(1, maxX + padding);
+  const rawY2 = Math.min(1, maxY + padding);
+  const minSpan = 0.01;
+  const spanX = Math.max(minSpan, rawX2 - rawX1);
+  const spanY = Math.max(minSpan, rawY2 - rawY1);
+  const cx = (rawX1 + rawX2) / 2;
+  const cy = (rawY1 + rawY2) / 2;
+  const adjX1 = rawX2 - rawX1 < minSpan ? Math.min(1 - spanX, Math.max(0, cx - spanX / 2)) : rawX1;
+  const adjY1 = rawY2 - rawY1 < minSpan ? Math.min(1 - spanY, Math.max(0, cy - spanY / 2)) : rawY1;
+  const x1 = Number(adjX1.toFixed(4));
+  const y1 = Number(adjY1.toFixed(4));
+  const x2 = Number(Math.min(1, adjX1 + spanX).toFixed(4));
+  const y2 = Number(Math.min(1, adjY1 + spanY).toFixed(4));
+  const width = Number((x2 - x1).toFixed(4));
+  const height = Number((y2 - y1).toFixed(4));
 
   return { x1, y1, x2, y2, width, height };
 }

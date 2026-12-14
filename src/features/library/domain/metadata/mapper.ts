@@ -37,7 +37,7 @@ const PUBLISHER_CANDIDATE_KEYS = [
   'company', 'organization', 'repository', 'distributor', 'studio', 'network', 'label',
 ] as const;
 
-const DATE_CANDIDATE_KEYS = ['publicationDate', 'date', 'issueDate', 'dateDecided', 'dateEnacted', 'filingDate'] as const;
+const DATE_CANDIDATE_KEYS = ['publicationDate', 'date', 'issueDate', 'dateDecided', 'dateEnacted'] as const;
 
 const CANONICAL_SCALAR_PROJECTIONS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['abstractNote', ['abstractNote', 'abstract']], ['publicationTitle', ['publicationTitle', 'journal']],
@@ -265,33 +265,25 @@ function projectContainerAndVenueTitles(
   const targetVenueField = CONTAINER_VENUE_FIELD_BY_TYPE[canonicalType] || CONTAINER_VENUE_FIELD_BY_TYPE[rawItemType];
   if (!targetVenueField) return;
 
-  const targetVenueFields =
-    canonicalType === 'presentation' || rawItemType === 'presentation'
-      ? ['sessionTitle', 'meetingName']
-      : [targetVenueField];
+  const isTargetTombstoned =
+    (targetVenueField in rec && (rec[targetVenueField] === '' || rec[targetVenueField] === null)) ||
+    ef[targetVenueField] === null;
+  if (isTargetTombstoned) return;
 
-  for (const venueField of targetVenueFields) {
-    const isTargetTombstoned =
-      (venueField in rec && (rec[venueField] === '' || rec[venueField] === null)) ||
-      ef[venueField] === null;
-    if (isTargetTombstoned) continue;
-
-    if (!isValidValue(mapped[venueField])) {
-      const pubTitle = pickFirstValidField(rec, ef, [
-        venueField,
-        ...(canonicalType === 'presentation' || rawItemType === 'presentation' ? ['sessionTitle', 'meetingName'] : []),
-        'publicationTitle',
-        'containerTitle',
-        'journal',
-      ]);
-      const effectiveVal = isValidValue(pubTitle) ? pubTitle : mapped.publicationTitle;
-      if (isValidValue(effectiveVal)) {
-        const cleanVal = stripLatexMarkup(toSafeString(effectiveVal).trim());
-        mapped[venueField] = cleanVal;
-        ef[venueField] = cleanVal;
-        const currentEfObj = asRecord(mapped.extraFields) ?? {};
-        mapped.extraFields = { ...currentEfObj, [venueField]: cleanVal };
-      }
+  if (!isValidValue(mapped[targetVenueField])) {
+    const pubTitle = pickFirstValidField(rec, ef, [
+      targetVenueField,
+      'publicationTitle',
+      'containerTitle',
+      'journal',
+    ]);
+    const effectiveVal = isValidValue(pubTitle) ? pubTitle : mapped.publicationTitle;
+    if (isValidValue(effectiveVal)) {
+      const cleanVal = stripLatexMarkup(toSafeString(effectiveVal).trim());
+      mapped[targetVenueField] = cleanVal;
+      ef[targetVenueField] = cleanVal;
+      const currentEfObj = asRecord(mapped.extraFields) ?? {};
+      mapped.extraFields = { ...currentEfObj, [targetVenueField]: cleanVal };
     }
   }
 }
@@ -575,8 +567,23 @@ function projectCanonicalBaseFields(
     }
   }
 
-  if (!isValidValue(rec.place) && !isValidValue(ef.place)) {
-    const fallbackPlace = pickFirstValidField(rec, ef, PLACE_CANDIDATE_KEYS);
+  const rawTypeForPlace =
+    typeof mapped.itemType === 'string'
+      ? mapped.itemType.trim()
+      : typeof rec.itemType === 'string'
+        ? rec.itemType.trim()
+        : '';
+  const canonicalPlaceType = rawTypeForPlace ? normalizeCanonicalItemType(rawTypeForPlace) : '';
+  const isPlaceTombstoned =
+    ('place' in rec && (rec.place === '' || rec.place === null)) ||
+    ef.place === null;
+  if (!isPlaceTombstoned && !isValidValue(rec.place) && !isValidValue(ef.place)) {
+    const candidatePlaceKeys = PLACE_CANDIDATE_KEYS.filter(
+      (k) =>
+        !(k === 'eventPlace' && canonicalPlaceType === 'conferencePaper') &&
+        !(k === 'country' && canonicalPlaceType === 'patent'),
+    );
+    const fallbackPlace = pickFirstValidField(rec, ef, candidatePlaceKeys);
     if (isValidValue(fallbackPlace)) mapped.place = toSafeString(fallbackPlace).trim();
   }
 }

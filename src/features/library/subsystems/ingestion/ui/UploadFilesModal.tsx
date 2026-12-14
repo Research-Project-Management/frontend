@@ -12,6 +12,7 @@ import { useActiveLibrarySpace } from '@/features/library/core/coordinator/navig
 import { useProcessModalStore } from '@/features/library/subsystems/ingestion/core/process-modal.store';
 import type { Collection } from '@/features/library/types/core.types';
 import { cn } from '@/shared/lib/utils';
+import { toast } from 'sonner';
 
 interface UploadFilesModalProps {
   open: boolean;
@@ -30,6 +31,7 @@ const SUPPORTED_EXTENSIONS = [
   '.bibtex',
   '.ris',
   '.json',
+  '.csl',
   '.csl.json',
   '.xml',
   '.mods',
@@ -37,6 +39,7 @@ const SUPPORTED_EXTENSIONS = [
   '.nbib',
   '.medline',
   '.csv',
+  '.txt',
 ];
 
 function filterSupportedFiles(files: FileList | File[]): File[] {
@@ -86,14 +89,27 @@ export function UploadFilesModal({
 
   const handleUploadFiles = useCallback(
     (files: FileList | File[]) => {
-      const fileArray = Array.from(files);
-      if (fileArray.length === 0) return;
+      const rawFiles = Array.from(files);
+      if (rawFiles.length === 0) return;
+
+      const supportedFiles = filterSupportedFiles(rawFiles);
+      if (supportedFiles.length === 0) {
+        toast.error('Unsupported file format', {
+          description:
+            'Please upload PDF or supported bibliography files (.bib, .ris, .csl, .json, .csv, .xml, .nbib, .txt).',
+        });
+        return;
+      }
+      if (supportedFiles.length < rawFiles.length) {
+        const skipped = rawFiles.length - supportedFiles.length;
+        toast.warning(`Skipped ${skipped} unsupported file${skipped === 1 ? '' : 's'}.`);
+      }
 
       const targetCollection = selectedCollectionId || undefined;
 
       onOpenChange(false);
 
-      void startBatchUpload(fileArray, {
+      void startBatchUpload(supportedFiles, {
         spaceId,
         collectionId: targetCollection,
         queryClient,
@@ -226,7 +242,7 @@ export function UploadFilesModal({
               ref={fileInputRef}
               type="file"
               multiple
-              accept=".pdf,.bib,.bibtex,.ris,.json,.csl.json,.xml,.mods,.rdf,.nbib,.medline,.csv"
+              accept=".pdf,.bib,.bibtex,.ris,.json,.csl,.csl.json,.xml,.mods,.rdf,.nbib,.medline,.csv,.txt"
               className="hidden"
               onChange={handleFileInputChange}
             />

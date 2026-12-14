@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import {
   libraryKeys,
   normalizeSpaceId,
@@ -71,6 +71,7 @@ export function useAccumulatedScrollChunks({
   const queryClient = useQueryClient();
   const targetScope = normalizeSpaceId(spaceId);
   const [cacheRevision, setCacheRevision] = useState(0);
+  const refetchedUnderfilledSigRef = useRef<Set<string>>(new Set());
 
   const [accumulatedState, setAccumulatedState] = useState<{
     filterKey: string;
@@ -111,10 +112,11 @@ export function useAccumulatedScrollChunks({
 
     const prevMap = accumulatedState.itemsByPage;
     const nextMap = new Map<number, Item[]>();
+    const underfilledEarlierPages: Array<{ sig: string; queryKey: QueryKey }> = [];
     let removedDelta = 0;
 
     for (let p = 1; p < activePage; p += 1) {
-      const pageKey = isSavedSearchView
+      const pageKey: QueryKey = isSavedSearchView
         ? savedSearchKeys.results(targetScope, savedSearchId || '', {
             page: p,
             limit: pageSize,
@@ -128,6 +130,12 @@ export function useAccumulatedScrollChunks({
       if (cachedInfo) {
         if (fallbackPrev.length > cachedInfo.items.length) {
           removedDelta += fallbackPrev.length - cachedInfo.items.length;
+        }
+        if (cachedInfo.items.length < pageSize) {
+          underfilledEarlierPages.push({
+            sig: `${targetScope}::${filterKey}::p=${p}::len=${cachedInfo.items.length}`,
+            queryKey: pageKey,
+          });
         }
         nextMap.set(p, cachedInfo.items);
       } else {
@@ -168,6 +176,7 @@ export function useAccumulatedScrollChunks({
       itemsByPage: nextMap,
       knownTotalCount: nextKnownTotal,
       combined,
+      underfilledEarlierPages,
     };
   }, [
     accumulatedState,
@@ -186,6 +195,24 @@ export function useAccumulatedScrollChunks({
     serverHasNextPage,
     targetScope,
   ]);
+
+  useEffect(() => {
+    if (
+      activePage <= 1 ||
+      !('underfilledEarlierPages' in syncedSnapshot) ||
+      !Array.isArray(syncedSnapshot.underfilledEarlierPages)
+    ) {
+      return;
+    }
+    for (const entry of syncedSnapshot.underfilledEarlierPages) {
+      if (refetchedUnderfilledSigRef.current.has(entry.sig)) continue;
+      if (refetchedUnderfilledSigRef.current.size > 200) {
+        refetchedUnderfilledSigRef.current.clear();
+      }
+      refetchedUnderfilledSigRef.current.add(entry.sig);
+      void queryClient.refetchQueries({ queryKey: entry.queryKey, type: 'all' });
+    }
+  }, [activePage, queryClient, syncedSnapshot]);
 
   const mapsDiffer = (a: Map<number, Item[]>, b: Map<number, Item[]>): boolean => {
     if (a.size !== b.size) return true;

@@ -407,7 +407,7 @@ export function ConditionRowEditor({
           ) : cond.field === "collection" ? (
             <div className="flex-1 min-w-0">
               <Select
-                value={cond.value || (collections[0]?.id ?? "")}
+                value={cond.value || ""}
                 onValueChange={(val) => onValueChange(cond.id, val)}
               >
                 <SelectTrigger

@@ -94,6 +94,15 @@ export function FeedViewContent({
     return feeds.find((f) => f.id === feedId) || feeds[0];
   }, [feeds, feedId]);
 
+  const prevSyncedFeedIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const nextId = activeFeed?.id;
+    if (prevSyncedFeedIdRef.current !== nextId) {
+      prevSyncedFeedIdRef.current = nextId;
+      useFeedsStore.setState({ activeFeedId: nextId ?? null, selectedFeedEntry: null });
+    }
+  }, [activeFeed?.id]);
+
   const {
     mutateAsync: fetchAcademicFeed,
     isPending: isRefreshingFeed,
@@ -223,16 +232,26 @@ export function FeedViewContent({
     setCurrentFeedEntries(retentionFilteredEntries);
   }, [retentionFilteredEntries, setCurrentFeedEntries]);
 
+  const autoSelectFeedIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (filteredEntries.length > 0) {
-      if (
-        !selectedFeedEntry ||
-        !filteredEntries.some((e) => e.id === selectedFeedEntry.id)
-      ) {
-        setSelectedFeedEntry(filteredEntries[0]);
+    const feedKey = activeFeed?.id ?? '__none__';
+    if (retentionFilteredEntries.length === 0) {
+      autoSelectFeedIdRef.current = feedKey;
+      if (selectedFeedEntry !== null) {
+        setSelectedFeedEntry(null);
       }
+      return;
     }
-  }, [filteredEntries, selectedFeedEntry, setSelectedFeedEntry]);
+    const feedChanged = autoSelectFeedIdRef.current !== feedKey;
+    const stillInFeed =
+      selectedFeedEntry !== null &&
+      retentionFilteredEntries.some((e) => e.id === selectedFeedEntry.id);
+    if (feedChanged || !selectedFeedEntry || !stillInFeed) {
+      autoSelectFeedIdRef.current = feedKey;
+      const nextEntry = filteredEntries[0] ?? retentionFilteredEntries[0] ?? null;
+      setSelectedFeedEntry(nextEntry);
+    }
+  }, [activeFeed?.id, filteredEntries, retentionFilteredEntries, selectedFeedEntry, setSelectedFeedEntry]);
 
   const parentRef = useRef<HTMLDivElement>(null);
 

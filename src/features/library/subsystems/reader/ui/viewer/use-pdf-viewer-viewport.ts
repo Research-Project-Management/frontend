@@ -21,7 +21,7 @@ export interface UsePdfViewerViewportOptions {
 export function usePdfViewerViewport({
   numPages,
   isSuspended,
-  viewMode: _viewMode,
+  viewMode,
   initialScrollTop,
   onScrollPositionChange,
   onVisiblePageChange,
@@ -207,6 +207,22 @@ export function usePdfViewerViewport({
       observerRef.current = null;
     };
   }, [numPages, onVisiblePageChange, isSuspended]);
+
+  const prevViewModeRef = useRef(viewMode);
+  useEffect(() => {
+    const prevMode = prevViewModeRef.current;
+    if (prevMode === viewMode) return;
+    prevViewModeRef.current = viewMode;
+    if (viewMode === "single") {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = 0;
+      }
+      return;
+    }
+    if (prevMode === "single" && numPages > 0) {
+      scrollToPage(visiblePageRef.current);
+    }
+  }, [viewMode, numPages, scrollToPage]);
 
   const targetNavKey =
     targetPage && targetPage.pageNumber >= 1 && numPages > 0

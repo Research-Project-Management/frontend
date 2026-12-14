@@ -195,8 +195,13 @@ export const AnnotationsPanelCard = React.memo(function AnnotationsPanelCard({
                         {(onAddToNote || onBatchAddToNote) && (
                           <DropdownMenuItem
                             onClick={() => {
-                              if (onAddToNote) onAddToNote(annotation.quoteText || annotation.comment || '', (annotation.pageIndex ?? 0) + 1, annotation.id);
-                              else if (onBatchAddToNote) onBatchAddToNote([annotation.id]);
+                              if (targetIds.length === 1 && onAddToNote) {
+                                onAddToNote(annotation.quoteText || annotation.comment || '', (annotation.pageIndex ?? 0) + 1, annotation.id);
+                              } else if (onBatchAddToNote) {
+                                onBatchAddToNote(targetIds);
+                              } else if (onAddToNote) {
+                                onAddToNote(annotation.quoteText || annotation.comment || '', (annotation.pageIndex ?? 0) + 1, annotation.id);
+                              }
                             }}
                             className="flex items-center gap-2 cursor-pointer text-foreground px-2 py-1.5 rounded-sm hover:bg-muted"
                           >

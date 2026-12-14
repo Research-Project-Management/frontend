@@ -43,13 +43,9 @@ export const SavedSearchesService = {
   },
 
   update: (spaceId: string | undefined, id: string, data: UpdateSavedSearchInput) => {
-    const effectiveSpaceId =
-      (data as { targetScope?: string; scope?: string })?.targetScope ||
-      (data as { scope?: string })?.scope ||
-      spaceId;
     const { targetScope: _, scope: __, ...payload } = data;
     return libraryClient.patch<SavedSearch>(
-      resolveLibraryUrl('catalog', `/saved-searches/${encodeURIComponent(id)}`, effectiveSpaceId),
+      resolveLibraryUrl('catalog', `/saved-searches/${encodeURIComponent(id)}`, spaceId),
       payload,
     );
   },

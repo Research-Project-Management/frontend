@@ -190,7 +190,10 @@ export function FeedArticleRow({
                   size="icon"
                   onClick={() => {
                     const safe = safeHttpUrl(entry.url);
-                    if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
+                    if (safe) {
+                      if (!isRead) onMarkEntryAsRead(entry.id);
+                      window.open(safe, '_blank', 'noopener,noreferrer');
+                    }
                   }}
                   className="size-7 rounded-md text-foreground cursor-pointer"
                   aria-label="View source"

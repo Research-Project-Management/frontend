@@ -210,7 +210,7 @@ export function useLibraryNavigation() {
     [],
   );
 
-  // Hydrate initial URL filter parameters (deep links / shared URLs) into ephemeralFilters
+  // Hydrate initial & navigation-updated URL filter parameters (deep links / Back/Forward) into ephemeralFilters
   useEffect(() => {
     if (!urlSearchParamsString) return;
     const incomingParams = new URLSearchParams(urlSearchParamsString);
@@ -221,13 +221,21 @@ export function useLibraryNavigation() {
     };
 
     for (const key of EPHEMERAL_KEYS) {
-      if (currentEphemeral[key] !== undefined) continue;
       const allVals = incomingParams.getAll(key).filter((v) => v !== '');
-      if (allVals.length > 1) {
-        patch[key] = allVals;
-        shouldHydrate = true;
-      } else if (allVals.length === 1) {
-        patch[key] = key === 'page' ? Number(allVals[0]) || 1 : allVals[0];
+      if (allVals.length === 0) continue;
+      const nextVal: string | string[] | number =
+        allVals.length > 1
+          ? allVals
+          : key === 'page'
+            ? Number(allVals[0]) || 1
+            : allVals[0];
+      const existingVal = currentEphemeral[key];
+      const isDifferent =
+        Array.isArray(nextVal) && Array.isArray(existingVal)
+          ? nextVal.length !== existingVal.length || nextVal.some((v, idx) => v !== existingVal[idx])
+          : nextVal !== existingVal;
+      if (isDifferent) {
+        patch[key] = nextVal;
         shouldHydrate = true;
       }
     }
@@ -476,8 +484,11 @@ export function useLibraryNavigation() {
     updateQuery(
       (p) => {
         p.delete('q');
+        p.delete('searchMode');
         p.delete('fromYear');
         p.delete('toYear');
+        p.delete('startDate');
+        p.delete('endDate');
         p.delete('type');
         p.delete('itemType');
         p.delete('readStatus');
@@ -486,6 +497,10 @@ export function useLibraryNavigation() {
         p.delete('fileStatus');
         p.delete('tag');
         p.delete('page');
+        if (p.get('orderBy') === 'relevance') {
+          p.delete('orderBy');
+          p.delete('orderDirection');
+        }
       },
       { resetPage: true },
     );

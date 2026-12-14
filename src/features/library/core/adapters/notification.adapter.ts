@@ -28,4 +28,7 @@ export const libraryNotify = {
   warning: (message: string, options?: LibraryNotifyOptions) => {
     toast.warning(message, options);
   },
+  dismiss: (id?: string | number) => {
+    toast.dismiss(id);
+  },
 };

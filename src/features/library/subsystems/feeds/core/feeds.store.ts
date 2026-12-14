@@ -60,6 +60,12 @@ interface FeedsStore {
   setEntrySaving: (id: string, isSaving: boolean) => void;
 }
 
+const resolveScopeFeeds = (
+  state: Pick<FeedsStore, 'feeds' | 'feedsBySpace' | 'activeSpaceId'>,
+  scope: string,
+): SavedFeedSubscription[] =>
+  state.feedsBySpace[scope] ?? (state.activeSpaceId === scope ? state.feeds : []);
+
 export const useFeedsStore = create<FeedsStore>((set, get) => ({
   activeSpaceId: 'user',
   feeds: [],
@@ -130,7 +136,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
       return;
     }
     if (
-      get().isLoadingFeeds ||
+      (!scopeChanged && get().isLoadingFeeds) ||
       (!options?.force && !scopeChanged && get().hasInitializedFeeds)
     ) {
       return;
@@ -142,7 +148,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     });
     const res = await invokeGatewaySafely(() => getActiveFeedsGateway().getSubscriptions(scope));
     if (!res) {
-      set({ isLoadingFeeds: false });
+      set((state) => (state.activeSpaceId === scope ? { isLoadingFeeds: false } : {}));
       return;
     }
     if (res?.data && Array.isArray(res.data)) {
@@ -171,17 +177,16 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
           .filter((item) => Boolean(item.id || item.feedId)),
       );
       set((state) => ({
-        feeds: mapped,
+        ...(state.activeSpaceId === scope
+          ? { feeds: mapped, isLoadingFeeds: false, hasInitializedFeeds: true }
+          : {}),
         feedsBySpace: { ...state.feedsBySpace, [scope]: mapped },
-        isLoadingFeeds: false,
-        hasInitializedFeeds: true,
         initializedSpaces: { ...state.initializedSpaces, [scope]: true },
       }));
       return;
     }
     set((state) => ({
-      isLoadingFeeds: false,
-      hasInitializedFeeds: true,
+      ...(state.activeSpaceId === scope ? { isLoadingFeeds: false, hasInitializedFeeds: true } : {}),
       initializedSpaces: { ...state.initializedSpaces, [scope]: true },
     }));
   },
@@ -226,15 +231,15 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
   subscribeFeedAsync: async (name, url, retentionDays = 30, options) => {
     const scope = normalizeStoreSpaceId(options?.spaceId ?? get().activeSpaceId);
     const trimmedUrl = url.trim();
-    const trimmedName =
-      name.trim() || trimmedUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42);
+    const explicitName = name.trim();
+    const fallbackName = explicitName || trimmedUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42);
     const unreadDays: FeedRetentionDays = options?.cleanupUnreadAfter ?? retentionDays ?? 30;
     const readDays: FeedRetentionDays = options?.cleanupReadAfter ?? 7;
 
     const res = await getActiveFeedsGateway().subscribe(
       {
         url: trimmedUrl,
-        customTitle: trimmedName,
+        ...(explicitName ? { customTitle: explicitName } : {}),
         cleanupDays: unreadDays,
         cleanupReadAfter: readDays,
         cleanupUnreadAfter: unreadDays,
@@ -245,17 +250,18 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     const subscription = asRecord(res?.data);
     const subscriptionFeed = asRecord(subscription?.feed);
     const serverId =
-      getStringField(subscription, 'id') ||
       getStringField(subscription, 'feedId') ||
       getStringField(subscriptionFeed, 'id') ||
+      getStringField(subscription, 'id') ||
       `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     const createdFeed: SavedFeedSubscription = {
       id: serverId,
       name:
         getStringField(subscription, 'customTitle') ||
-        trimmedName ||
+        explicitName ||
         getStringField(subscriptionFeed, 'title') ||
+        fallbackName ||
         'Academic Feed',
       url: getStringField(subscriptionFeed, 'url') || trimmedUrl,
       retentionDays: unreadDays,
@@ -264,12 +270,11 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     };
 
     set((state) => {
-      const nextFeeds = [...state.feeds.filter((f) => f.id !== createdFeed.id), createdFeed];
+      const nextFeeds = [...resolveScopeFeeds(state, scope).filter((f) => f.id !== createdFeed.id), createdFeed];
+      const isActive = state.activeSpaceId === scope;
       return {
-        activeSpaceId: scope,
-        feeds: nextFeeds,
+        ...(isActive ? { feeds: nextFeeds, activeFeedId: createdFeed.id } : {}),
         feedsBySpace: { ...state.feedsBySpace, [scope]: nextFeeds },
-        activeFeedId: createdFeed.id,
       };
     });
 
@@ -279,8 +284,8 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
   addFeed: (name, url, retentionDays = 30, options) => {
     const scope = normalizeStoreSpaceId(options?.spaceId ?? get().activeSpaceId);
     const trimmedUrl = url.trim();
-    const trimmedName =
-      name.trim() || trimmedUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42);
+    const explicitName = name.trim();
+    const trimmedName = explicitName || trimmedUrl.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 42);
     const unreadDays: FeedRetentionDays = options?.cleanupUnreadAfter ?? retentionDays ?? 30;
     const readDays: FeedRetentionDays = options?.cleanupReadAfter ?? 7;
     const localId = `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -294,12 +299,11 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     };
 
     set((state) => {
-      const nextFeeds = [...state.feeds.filter((f) => f.id !== localId), createdFeed];
+      const nextFeeds = [...resolveScopeFeeds(state, scope).filter((f) => f.id !== localId), createdFeed];
+      const isActive = state.activeSpaceId === scope;
       return {
-        activeSpaceId: scope,
-        feeds: nextFeeds,
+        ...(isActive ? { feeds: nextFeeds, activeFeedId: localId } : {}),
         feedsBySpace: { ...state.feedsBySpace, [scope]: nextFeeds },
-        activeFeedId: localId,
       };
     });
 
@@ -307,7 +311,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
       getActiveFeedsGateway().subscribe(
         {
           url: trimmedUrl,
-          customTitle: trimmedName,
+          ...(explicitName ? { customTitle: explicitName } : {}),
           cleanupDays: unreadDays,
           cleanupReadAfter: readDays,
           cleanupUnreadAfter: unreadDays,
@@ -321,33 +325,39 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
           const subscription = asRecord(res?.data);
           const subscriptionFeed = asRecord(subscription?.feed);
           const serverId =
-            getStringField(subscription, 'id') ||
             getStringField(subscription, 'feedId') ||
-            getStringField(subscriptionFeed, 'id');
+            getStringField(subscriptionFeed, 'id') ||
+            getStringField(subscription, 'id');
           const feedUrl = getStringField(subscriptionFeed, 'url');
           if (serverId && serverId !== localId) {
             set((state) => {
-              const nextFeeds = state.feeds.map((f) =>
+              const nextFeeds = resolveScopeFeeds(state, scope).map((f) =>
                 f.id === localId
                   ? { ...f, id: serverId, url: feedUrl || f.url }
                   : f,
               );
+              const isActive = state.activeSpaceId === scope;
               return {
-                feeds: nextFeeds,
+                ...(isActive
+                  ? { feeds: nextFeeds, activeFeedId: state.activeFeedId === localId ? serverId : state.activeFeedId }
+                  : {}),
                 feedsBySpace: { ...state.feedsBySpace, [scope]: nextFeeds },
-                activeFeedId: state.activeFeedId === localId ? serverId : state.activeFeedId,
               };
             });
           }
         })
         .catch((err: unknown) => {
           set((state) => {
-            const next = state.feeds.filter((f) => f.id !== localId);
+            const next = resolveScopeFeeds(state, scope).filter((f) => f.id !== localId);
+            const isActive = state.activeSpaceId === scope;
             return {
-              feeds: next,
+              ...(isActive
+                ? {
+                    feeds: next,
+                    activeFeedId: state.activeFeedId === localId ? (next[0]?.id ?? null) : state.activeFeedId,
+                  }
+                : {}),
               feedsBySpace: { ...state.feedsBySpace, [scope]: next },
-              activeFeedId:
-                state.activeFeedId === localId ? (next[0]?.id ?? null) : state.activeFeedId,
             };
           });
           notifySubscribeFailure(err, 'Could not subscribe to feed.');
@@ -359,7 +369,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
 
   updateFeed: async (id, updates, spaceId) => {
     const scope = normalizeStoreSpaceId(spaceId ?? get().activeSpaceId);
-    const previousFeeds = get().feeds;
+    const previousFeeds = resolveScopeFeeds(get(), scope);
     const nextFeeds = previousFeeds.map((f) =>
       f.id === id
         ? {
@@ -374,7 +384,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
         : f,
     );
     set((state) => ({
-      feeds: nextFeeds,
+      ...(state.activeSpaceId === scope ? { feeds: nextFeeds } : {}),
       feedsBySpace: { ...state.feedsBySpace, [scope]: nextFeeds },
     }));
 
@@ -392,7 +402,7 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
       );
     } catch (err) {
       set((state) => ({
-        feeds: previousFeeds,
+        ...(state.activeSpaceId === scope ? { feeds: previousFeeds } : {}),
         feedsBySpace: { ...state.feedsBySpace, [scope]: previousFeeds },
       }));
       throw err;
@@ -401,23 +411,21 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
 
   removeFeed: async (id, spaceId) => {
     const scope = normalizeStoreSpaceId(spaceId ?? get().activeSpaceId);
-    const previousFeeds = get().feeds;
-    const previousActiveId = get().activeFeedId;
+    const previousFeeds = resolveScopeFeeds(get(), scope);
+    const previousActiveId = get().activeSpaceId === scope ? get().activeFeedId : null;
     const nextFeeds = previousFeeds.filter((f) => f.id !== id);
     const nextActiveId = previousActiveId === id ? (nextFeeds[0]?.id ?? null) : previousActiveId;
     set((state) => ({
-      feeds: nextFeeds,
+      ...(state.activeSpaceId === scope ? { feeds: nextFeeds, activeFeedId: nextActiveId } : {}),
       feedsBySpace: { ...state.feedsBySpace, [scope]: nextFeeds },
-      activeFeedId: nextActiveId,
     }));
 
     try {
       await getActiveFeedsGateway().unsubscribe(id, scope);
     } catch (err) {
       set((state) => ({
-        feeds: previousFeeds,
+        ...(state.activeSpaceId === scope ? { feeds: previousFeeds, activeFeedId: previousActiveId } : {}),
         feedsBySpace: { ...state.feedsBySpace, [scope]: previousFeeds },
-        activeFeedId: previousActiveId,
       }));
       throw err;
     }
@@ -505,19 +513,17 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
 
   markFeedAsRead: async (feedId: string, spaceId?: string) => {
     const scope = normalizeStoreSpaceId(spaceId ?? get().activeSpaceId);
-    const previousFeeds = get().feeds;
-    set((state) => {
-      const nextFeeds = state.feeds.map((f) => (f.id === feedId ? { ...f, unreadCount: 0 } : f));
-      return {
-        feeds: nextFeeds,
-        feedsBySpace: { ...state.feedsBySpace, [scope]: nextFeeds },
-      };
-    });
+    const previousFeeds = resolveScopeFeeds(get(), scope);
+    const nextScopeFeeds = previousFeeds.map((f) => (f.id === feedId ? { ...f, unreadCount: 0 } : f));
+    set((state) => ({
+      ...(state.activeSpaceId === scope ? { feeds: nextScopeFeeds } : {}),
+      feedsBySpace: { ...state.feedsBySpace, [scope]: nextScopeFeeds },
+    }));
     try {
       await getActiveFeedsGateway().markFeedAllRead(feedId, scope);
     } catch (err: unknown) {
       set((state) => ({
-        feeds: previousFeeds,
+        ...(state.activeSpaceId === scope ? { feeds: previousFeeds } : {}),
         feedsBySpace: { ...state.feedsBySpace, [scope]: previousFeeds },
       }));
       notifySubscribeFailure(err, 'Could not mark feed as read.');
@@ -525,9 +531,17 @@ export const useFeedsStore = create<FeedsStore>((set, get) => ({
     }
     const res = await invokeGatewaySafely(() => getActiveFeedsGateway().getItems(feedId, undefined, scope));
     const rawItems = Array.isArray(res?.data) ? res.data : [];
-    const itemIds = rawItems
+    const serverIds = rawItems
       .map((it) => getStringField(it, 'id') || getStringField(it, 'guid') || getStringField(it, 'url'))
       .filter((id): id is string => Boolean(id));
+    const currentVisibleIds =
+      get().activeSpaceId === scope &&
+      (get().activeFeedId === feedId || !get().activeFeedId)
+        ? get().currentFeedEntries.flatMap((e) =>
+            [e.id, e.doi, e.arxivId].filter((v): v is string => Boolean(v)),
+          )
+        : [];
+    const itemIds = [...serverIds, ...currentVisibleIds];
     if (itemIds.length > 0) {
       const next = new Set(get().readEntryIds);
       for (const id of itemIds) next.add(id);

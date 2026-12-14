@@ -6,6 +6,7 @@ import { MEDIA_QUERY_TABLET } from '@/shared/hooks/use-media-query';
 import { isRecord, asRecord } from '@/features/library/domain/type-guards';
 import {
   DEFAULT_LIBRARY_DISPLAY_OPTIONS,
+  toLibraryOrderBy,
   type LibraryDisplayOptions,
   type LibraryOrderBy,
 } from '@/features/library/types/ingestion.types';
@@ -452,8 +453,18 @@ export const useLibraryUIStore = create<LibraryUIState>()(
 
         const rawDisplay = asRecord(persisted.displayOptions);
         const rawColumns = asRecord(rawDisplay?.columns);
+        const persistedOrderBy = toLibraryOrderBy(
+          typeof rawDisplay?.orderBy === 'string' ? rawDisplay.orderBy : undefined,
+        );
         const displayOptions: LibraryDisplayOptions = {
           ...DEFAULT_LIBRARY_DISPLAY_OPTIONS,
+          ...(persistedOrderBy ? { orderBy: persistedOrderBy } : {}),
+          ...(rawDisplay?.orderDirection === 'asc' || rawDisplay?.orderDirection === 'desc'
+            ? { orderDirection: rawDisplay.orderDirection }
+            : {}),
+          ...(typeof rawDisplay?.includeSubcollections === 'boolean'
+            ? { includeSubcollections: rawDisplay.includeSubcollections }
+            : {}),
           ...(typeof rawDisplay?.density === 'string' &&
           (rawDisplay.density === 'compact' || rawDisplay.density === 'comfortable')
             ? { density: rawDisplay.density }

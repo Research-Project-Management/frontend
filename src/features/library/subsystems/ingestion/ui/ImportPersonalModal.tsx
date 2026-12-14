@@ -102,10 +102,12 @@ export default function ImportPersonalModal({
     selectedScope !== 'all' && selectedScope !== 'unfiled'
       ? selectedScope
       : undefined;
-  const effectiveSearch = search.trim() ? debouncedSearch || undefined : undefined;
+  const trimmedSearch = search.trim();
+  const isAwaitingInitialDebounce = Boolean(trimmedSearch) && !debouncedSearch.trim();
+  const effectiveSearch = trimmedSearch ? debouncedSearch.trim() || undefined : undefined;
 
   const { data, isLoading } = useViewItems('user', activeView, {
-    enabled: open,
+    enabled: open && !isAwaitingInitialDebounce,
     limit: 200,
     search: effectiveSearch,
     collectionId: activeCollectionId,

@@ -57,7 +57,7 @@ export function useReader(overridePaperId?: string | null, onBackOverride?: () =
   const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const searchParams = useSearchParams();
-  const queryProjectId = searchParams?.get('projectId') || undefined;
+  const queryProjectId = searchParams?.get('spaceId') || undefined;
   const paramProjectId = typeof params?.projectId === 'string' ? params.projectId : undefined;
   const paramPaperId = typeof params?.paperId === 'string' ? params.paperId : undefined;
   const isProject =

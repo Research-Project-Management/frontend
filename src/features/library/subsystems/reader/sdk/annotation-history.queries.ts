@@ -94,8 +94,8 @@ export const ANNOTATION_HISTORY_HANDLERS: {
           {
             id: item.id,
             pageIndex: item.pageIndex,
-            pageLabel: item.pageLabel ?? null,
-            annotationSortIndex: item.annotationSortIndex ?? null,
+            pageLabel: item.pageLabel ?? undefined,
+            annotationSortIndex: item.annotationSortIndex ?? undefined,
             color: item.color,
             rects: item.rects,
             boundingRect: item.boundingRect,
@@ -139,6 +139,11 @@ export const ANNOTATION_HISTORY_HANDLERS: {
         },
       );
       await ctx.qc.invalidateQueries({ queryKey: annotationKeys.byAttachment(ctx.spaceId, targetAttId) });
+      multiTabBus.publish({
+        type: 'READER_ANNOTATIONS_CHANGED',
+        spaceId: normalizeSpaceId(ctx.spaceId),
+        attachmentId: targetAttId,
+      });
       ctx.updateUndoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateRedoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
     },
@@ -168,6 +173,11 @@ export const ANNOTATION_HISTORY_HANDLERS: {
         },
       );
       await ctx.qc.invalidateQueries({ queryKey: annotationKeys.byAttachment(ctx.spaceId, targetAttId) });
+      multiTabBus.publish({
+        type: 'READER_ANNOTATIONS_CHANGED',
+        spaceId: normalizeSpaceId(ctx.spaceId),
+        attachmentId: targetAttId,
+      });
       ctx.updateRedoStack((prev) => prev.slice(0, prev.length - 1));
       ctx.updateUndoStack((prev) => [...prev.slice(-19), { ...entry, timestamp: Date.now() }]);
     },
@@ -178,8 +188,8 @@ export const ANNOTATION_HISTORY_HANDLERS: {
       const upserts = entry.items.map((item) => ({
         id: item.id,
         pageIndex: item.pageIndex,
-        pageLabel: item.pageLabel ?? null,
-        annotationSortIndex: item.annotationSortIndex ?? null,
+        pageLabel: item.pageLabel ?? undefined,
+        annotationSortIndex: item.annotationSortIndex ?? undefined,
         color: item.color,
         rects: item.rects,
         boundingRect: item.boundingRect,

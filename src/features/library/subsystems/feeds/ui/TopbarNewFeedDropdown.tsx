@@ -28,12 +28,14 @@ import { triggerBrowserTextDownload } from "@/features/library/core/coordinator/
 
 interface TopbarNewFeedDropdownProps {
   spaceId?: string;
+  canEdit?: boolean;
   onRefreshFeed?: () => void;
   onMarkAllFeedRead?: () => void;
 }
 
 export function TopbarNewFeedDropdown({
   spaceId,
+  canEdit = true,
   onRefreshFeed,
   onMarkAllFeedRead,
 }: TopbarNewFeedDropdownProps) {
@@ -146,21 +148,25 @@ export function TopbarNewFeedDropdown({
             <DropdownMenuSeparator className="my-1" />
           )}
 
-          <DropdownMenuItem
-            onClick={() => openModal("ADD_FEED")}
-            className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-          >
-            <Rss className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-            <span>Add Feed From URL...</span>
-          </DropdownMenuItem>
+          {canEdit && (
+            <>
+              <DropdownMenuItem
+                onClick={() => openModal("ADD_FEED")}
+                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+              >
+                <Rss className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                <span>Add Feed From URL...</span>
+              </DropdownMenuItem>
 
-          <DropdownMenuItem
-            onClick={() => opmlInputRef.current?.click()}
-            className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
-          >
-            <UploadCloud className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
-            <span>Import From OPML...</span>
-          </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => opmlInputRef.current?.click()}
+                className="h-8 gap-2.5 px-2.5 text-13 font-normal whitespace-nowrap cursor-pointer text-foreground rounded-md hover:bg-muted focus:bg-muted outline-none transition-colors"
+              >
+                <UploadCloud className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                <span>Import From OPML...</span>
+              </DropdownMenuItem>
+            </>
+          )}
 
           <DropdownMenuItem
             onClick={handleExportOPML}

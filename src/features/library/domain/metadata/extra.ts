@@ -61,9 +61,7 @@ export function buildExtraMetadataPatch(
     asRecord(item?.extraFields) ?? undefined,
     item,
   );
-  const prevKeysByNorm = extractNormalizedExtraLines(
-    [item?.extra, prevDisplayed].filter(Boolean).join('\n'),
-  );
+  const prevKeysByNorm = extractNormalizedExtraLines(prevDisplayed);
   const prevParsed = parseItemExtraField(prevDisplayed);
   const nextKeysByNorm = extractNormalizedExtraLines(nextExtraText);
   const nextParsed = parseItemExtraField(nextExtraText);
@@ -137,6 +135,8 @@ export function buildExtraMetadataPatch(
     const norm = k.toLowerCase().replace(/[\s_-]+/g, '');
     const nextEntry = nextKeysByNorm.get(norm);
     const canonicalKey = resolveCanonicalKey(norm, k);
+    if (!prevKeysByNorm.has(norm) && !(canonicalKey in prevParsed)) continue;
+    if (isDedicated(canonicalKey)) continue;
     if (!nextEntry && !(canonicalKey in nextParsed)) {
       nextExtraFields[k] = null;
       if (canonicalKey in nextExtraFields || canonicalKey in prevParsed) {
@@ -160,6 +160,7 @@ export function buildExtraMetadataPatch(
 
   for (const [norm, prevEntry] of prevKeysByNorm.entries()) {
     const canonicalKey = resolveCanonicalKey(norm, prevEntry.rawKey);
+    if (isDedicated(canonicalKey) || isDedicated(prevEntry.rawKey)) continue;
     if (!nextKeysByNorm.has(norm) && !(canonicalKey in nextParsed)) {
       if (nextExtraFields[canonicalKey] !== null) {
         nextExtraFields[canonicalKey] = null;
@@ -186,7 +187,7 @@ export function buildExtraMetadataPatch(
           }
         }
       }
-      if (PROMOTED_TOP_LEVEL_EXTRA_KEYS.has(canonicalKey)) {
+      if (PROMOTED_TOP_LEVEL_EXTRA_KEYS.has(canonicalKey) && !isDedicated(canonicalKey)) {
         topLevelPromotedPatch[canonicalKey] = '';
       }
     }
@@ -249,6 +250,8 @@ export function buildExtraMetadataPatch(
       if (typeof v !== 'string' && typeof v !== 'number') continue;
       const norm = k.toLowerCase().replace(/[\s_-]+/g, '');
       const canonicalKey = resolveCanonicalKey(norm, k);
+      if (!prevKeysByNorm.has(norm) && !(canonicalKey in prevParsed)) continue;
+      if (isDedicated(canonicalKey)) continue;
       if (!nextKeysByNorm.has(norm) && !(canonicalKey in nextParsed) && currentMeta[k] !== null) {
         clearedMetaTombstones[k] = null;
         metaChanged = true;

@@ -102,8 +102,27 @@ function safeSetStorageItem(key: string, value: string, storage = getActiveStora
   if (!storage) return;
   try {
     storage.setItem(key, value);
-  } catch {
+  } catch (_err) {
     // Gracefully ignore storage quota or private browsing errors
+  }
+}
+
+function tryGetStorageItem(storage: StorageLike | null | undefined, key: string): string | null {
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch (_err) {
+    // Gracefully ignore storage read errors in restricted contexts
+    return null;
+  }
+}
+
+function tryParseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch (_err) {
+    // Ignore malformed JSON payloads in persisted storage
+    return null;
   }
 }
 
@@ -174,8 +193,8 @@ function loadSchemaCache(storage = getActiveStorage()): unknown {
   } catch {
     try {
       storage.removeItem(SCHEMA_CACHE_KEY);
-    } catch {
-      // ignore
+    } catch (_err) {
+      // Ignore storage removal errors during cache reset
     }
     memorySchemaSnapshot = null;
     return null;
@@ -207,20 +226,15 @@ function resolveUserScopedStorageKey(baseKey: string): string {
 export function loadFeedReadEntryIdsFromStorage(
   storage = getActiveStorage(),
 ): Set<string> {
-  if (!storage) return new Set();
-  try {
-    const raw = storage.getItem(resolveUserScopedStorageKey(FEED_READ_IDS_STORAGE_KEY));
-    if (!raw) return new Set();
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return new Set(
-        parsed
-          .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
-          .slice(-MAX_PERSISTED_FEED_READ_IDS),
-      );
-    }
-  } catch {
-    // Ignore storage read error
+  const raw = tryGetStorageItem(storage, resolveUserScopedStorageKey(FEED_READ_IDS_STORAGE_KEY));
+  if (!raw) return new Set();
+  const parsed = tryParseJson(raw);
+  if (Array.isArray(parsed)) {
+    return new Set(
+      parsed
+        .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+        .slice(-MAX_PERSISTED_FEED_READ_IDS),
+    );
   }
   return new Set();
 }
@@ -230,19 +244,19 @@ export function saveFeedReadEntryIdsToStorage(
   storage = getActiveStorage(),
 ): void {
   if (!storage) return;
+  const arr = Array.from(readIds).filter(Boolean);
+  const bounded =
+    arr.length > MAX_PERSISTED_FEED_READ_IDS
+      ? arr.slice(arr.length - MAX_PERSISTED_FEED_READ_IDS)
+      : arr;
   try {
-    const arr = Array.from(readIds).filter(Boolean);
-    const bounded =
-      arr.length > MAX_PERSISTED_FEED_READ_IDS
-        ? arr.slice(arr.length - MAX_PERSISTED_FEED_READ_IDS)
-        : arr;
     safeSetStorageItem(
       resolveUserScopedStorageKey(FEED_READ_IDS_STORAGE_KEY),
       JSON.stringify(bounded),
       storage,
     );
-  } catch {
-    // Ignore storage quota error
+  } catch (_err) {
+    // Ignore storage serialization or quota errors
   }
 }
 
@@ -275,32 +289,23 @@ export function loadReaderStorageState(
     return { tabs: DEFAULT_READER_TABS, activeTabId: 'library' };
   }
 
-  try {
-    const tabsKey = resolveUserScopedStorageKey(READER_TABS_STORAGE_KEY);
-    const activeTabKey = resolveUserScopedStorageKey(READER_ACTIVE_TAB_STORAGE_KEY);
-    const raw = storage.getItem(tabsKey);
-    let sessionActive: string | null = null;
-    try {
-      sessionActive = sessionStorage?.getItem(activeTabKey) ?? null;
-    } catch {
-      sessionActive = null;
-    }
-    const rawActive = sessionActive || storage.getItem(activeTabKey);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      const filtered = parsed
-        .filter(isStoredReaderTabCandidate)
-        .map(normalizeReaderTab);
-      const rawTabs: ReaderTab[] = [DEFAULT_READER_TABS[0], ...filtered];
-      const activeTabId =
-        rawActive && rawTabs.some((t) => t.id === rawActive)
-          ? rawActive
-          : rawTabs[0].id;
-      const tabs = enforceMaxReaderTabs(rawTabs, activeTabId);
-      return { tabs, activeTabId };
-    }
-  } catch {
-    // Ignore parse error
+  const tabsKey = resolveUserScopedStorageKey(READER_TABS_STORAGE_KEY);
+  const activeTabKey = resolveUserScopedStorageKey(READER_ACTIVE_TAB_STORAGE_KEY);
+  const raw = tryGetStorageItem(storage, tabsKey);
+  const sessionActive = tryGetStorageItem(sessionStorage, activeTabKey);
+  const rawActive = sessionActive || tryGetStorageItem(storage, activeTabKey);
+  const parsed = raw ? tryParseJson(raw) : null;
+  if (Array.isArray(parsed) && parsed.length > 0) {
+    const filtered = parsed
+      .filter(isStoredReaderTabCandidate)
+      .map(normalizeReaderTab);
+    const rawTabs: ReaderTab[] = [DEFAULT_READER_TABS[0], ...filtered];
+    const activeTabId =
+      rawActive && rawTabs.some((t) => t.id === rawActive)
+        ? rawActive
+        : rawTabs[0].id;
+    const tabs = enforceMaxReaderTabs(rawTabs, activeTabId);
+    return { tabs, activeTabId };
   }
 
   return { tabs: DEFAULT_READER_TABS, activeTabId: 'library' };

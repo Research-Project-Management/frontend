@@ -21,6 +21,7 @@ export interface RawAttachmentItem {
   url?: string;
   fileUrl?: string;
   mimeType?: string;
+  contentType?: string;
   filename?: string;
   name?: string;
   title?: string;
@@ -58,7 +59,7 @@ export function classifyAttachmentDescriptor(
     };
   }
   const rec = att as RawAttachmentItem;
-  const attMime = (rec.mimeType || '').toLowerCase();
+  const attMime = (rec.mimeType || rec.contentType || '').toLowerCase();
   const attName = (rec.filename || rec.name || '').toLowerCase();
   const rawUrl = (rec.fileUrl || rec.url || '').trim();
   const attUrlLower = rawUrl.toLowerCase();
@@ -129,7 +130,8 @@ function toRawAttachmentItem(value: unknown): RawAttachmentItem | null {
     fileId: getStringField(value, 'fileId'),
     url: getStringField(value, 'url'),
     fileUrl: getStringField(value, 'fileUrl'),
-    mimeType: getStringField(value, 'mimeType'),
+    mimeType: getStringField(value, 'mimeType') || getStringField(value, 'contentType'),
+    contentType: getStringField(value, 'contentType'),
     filename: getStringField(value, 'filename'),
     name: getStringField(value, 'name'),
     title: getStringField(value, 'title'),
@@ -189,7 +191,7 @@ export function resolveEpubOrSnapshot(
 export function buildReaderPaperUrl(
   itemId: string,
   options?: {
-    projectId?: string | null;
+    spaceId?: string | null;
     query?: string | null;
     attachmentId?: string | null;
   },
@@ -197,14 +199,14 @@ export function buildReaderPaperUrl(
   const safeId = encodeURIComponent(itemId);
   const queryParts: string[] = [];
   if (
-    options?.projectId &&
-    options.projectId !== 'user' &&
-    options.projectId !== 'me' &&
-    options.projectId !== 'personal' &&
-    options.projectId !== 'global' &&
-    options.projectId !== 'default'
+    options?.spaceId &&
+    options.spaceId !== 'user' &&
+    options.spaceId !== 'me' &&
+    options.spaceId !== 'personal' &&
+    options.spaceId !== 'global' &&
+    options.spaceId !== 'default'
   ) {
-    queryParts.push(`projectId=${encodeURIComponent(options.projectId)}`);
+    queryParts.push(`spaceId=${encodeURIComponent(options.spaceId)}`);
   }
   if (options?.query) {
     queryParts.push(`q=${encodeURIComponent(options.query)}`);

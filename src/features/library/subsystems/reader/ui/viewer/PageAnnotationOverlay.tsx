@@ -142,6 +142,7 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
     const bounds = container.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;
 
+    recordMouseDown(e);
     e.stopPropagation();
     e.preventDefault();
 
@@ -259,7 +260,26 @@ export const PageAnnotationOverlay = React.memo(function PageAnnotationOverlay({
         // 0. Freehand Ink Annotation (SVG paths)
         if (isInk && rects.length > 0) {
           return rects.map((rawRect, rIdx) => {
-            const r = rotateRectFromCanonical(rawRect, normRot);
+            const rawSpanX = (rawRect.x2 ?? rawRect.x1) - rawRect.x1;
+            const rawSpanY = (rawRect.y2 ?? rawRect.y1) - rawRect.y1;
+            const canonW = Math.max(0.01, rawRect.width ?? rawSpanX);
+            const canonH = Math.max(0.01, rawRect.height ?? rawSpanY);
+            const nx1 = rawSpanX < canonW
+              ? Math.min(1 - canonW, Math.max(0, rawRect.x1 + rawSpanX / 2 - canonW / 2))
+              : rawRect.x1;
+            const ny1 = rawSpanY < canonH
+              ? Math.min(1 - canonH, Math.max(0, rawRect.y1 + rawSpanY / 2 - canonH / 2))
+              : rawRect.y1;
+            const canonicalBox: AnnotationRect = {
+              ...rawRect,
+              x1: nx1,
+              y1: ny1,
+              x2: nx1 + canonW,
+              y2: ny1 + canonH,
+              width: canonW,
+              height: canonH,
+            };
+            const r = rotateRectFromCanonical(canonicalBox, normRot);
             const paths = Array.isArray(r.paths) ? r.paths : [];
             const w = Math.max(0.01, r.width ?? (r.x2 ?? r.x1) - r.x1);
             const h = Math.max(0.01, r.height ?? (r.y2 ?? r.y1) - r.y1);

@@ -1,7 +1,23 @@
 import JSZip from 'jszip';
 import DOMPurify from 'dompurify';
 import type { ReaderAnnotation } from '@/features/library/subsystems/reader/types/reader.types';
-import { DEFAULT_ANNOTATION_COLOR } from '@/features/library/subsystems/reader/domain/reader';
+import {
+  DEFAULT_ANNOTATION_COLOR,
+  PdfAnnotationEngine,
+} from '@/features/library/subsystems/reader/domain/reader';
+
+function toHighlightBackgroundCss(rawColor?: string): string {
+  const c = (rawColor || '').trim();
+  if (!c) return 'rgba(250, 204, 21, 0.33)';
+  if (/^#[0-9a-f]{6}$/i.test(c)) return `${c}55`;
+  if (/^#[0-9a-f]{3}$/i.test(c)) {
+    return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}55`;
+  }
+  if (/^#[0-9a-f]{8}$/i.test(c) || /^(?:rgba|hsla)\(/i.test(c)) return c;
+  const rgbMatch = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(c);
+  if (rgbMatch) return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, 0.33)`;
+  return PdfAnnotationEngine.getColorConfig(c).bg;
+}
 
 export interface EpubChapter {
   id: string;
@@ -277,7 +293,7 @@ export function highlightReaderHtml(
           if (idx > 0) frag.appendChild(doc.createTextNode(text.slice(0, idx)));
           const mark = doc.createElement('mark');
           mark.setAttribute('data-annotation-id', id);
-          mark.style.backgroundColor = `${color}55`;
+          mark.style.backgroundColor = toHighlightBackgroundCss(color);
           mark.style.borderRadius = '2px';
           mark.style.padding = '0 2px';
           mark.textContent = quote;
@@ -311,7 +327,7 @@ export function highlightReaderHtml(
         if (sliceStart > 0) frag.appendChild(doc.createTextNode(raw.slice(0, sliceStart)));
         const mark = doc.createElement('mark');
         mark.setAttribute('data-annotation-id', id);
-        mark.style.backgroundColor = `${color}55`;
+        mark.style.backgroundColor = toHighlightBackgroundCss(color);
         mark.style.borderRadius = '2px';
         mark.style.padding = '0 2px';
         mark.textContent = raw.slice(sliceStart, sliceEnd);

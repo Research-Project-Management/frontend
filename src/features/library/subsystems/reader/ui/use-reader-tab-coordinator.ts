@@ -139,7 +139,7 @@ export function useReaderTabCoordinator({
             : isProject
               ? rawProjectId
               : undefined;
-      return buildReaderPaperUrl(id, { projectId: resolvedProjId || undefined });
+      return buildReaderPaperUrl(id, { spaceId: resolvedProjId || undefined });
     },
     [tabs, isProject, rawProjectId],
   );

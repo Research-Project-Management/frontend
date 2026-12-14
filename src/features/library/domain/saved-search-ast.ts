@@ -6,7 +6,11 @@ import type {
   SavedSearchOperator,
   SavedSearchScopeOptions,
 } from '@/features/library/types/ingestion.types';
-import { FIELD_LABELS, humanizeFieldName } from '@/features/library/domain/metadata/item-type-registry';
+import {
+  FIELD_LABELS,
+  humanizeFieldName,
+  registerSchemaRegistryUpdateListener,
+} from '@/features/library/domain/metadata/item-type-registry';
 import { isRecord, getStringField, getBooleanField, toSafeString } from './type-guards';
 
 export type { ConditionRow };
@@ -266,7 +270,9 @@ export const SavedSearchAstEngine = {
       }
 
       if (!trimmedVal) {
-        if (mode === 'submit') {
+        const isDefaultBlankPreservedGroupRow =
+          rows.length === 1 && preservedGroups.length > 0;
+        if (mode === 'submit' && !isDefaultBlankPreservedGroupRow) {
           errors.push('Please enter or select a search value for every condition.');
         }
         continue;
@@ -457,7 +463,9 @@ const EXCLUDED_SCHEMA_FIELD_KEYS = new Set([
 export const ALL_SCHEMA_FIELD_ITEMS: {
   value: SavedSearchField;
   label: string;
-}[] = (() => {
+}[] = [];
+
+function rebuildAllSchemaFieldItems(): void {
   const seenLabels = new Set(
     PRIMARY_SAVED_SEARCH_FIELD_ITEMS.map((f) => f.label.toLowerCase()),
   );
@@ -468,7 +476,7 @@ export const ALL_SCHEMA_FIELD_ITEMS: {
     const lowerLabel = label.toLowerCase();
     if (
       PRIMARY_FIELD_SET.has(lowerKey) ||
-      EXCLUDED_SCHEMA_FIELD_KEYS.has(lowerKey) && key !== key.toUpperCase() ||
+      (EXCLUDED_SCHEMA_FIELD_KEYS.has(lowerKey) && key !== key.toUpperCase()) ||
       seenLabels.has(lowerLabel)
     ) {
       continue;
@@ -480,8 +488,12 @@ export const ALL_SCHEMA_FIELD_ITEMS: {
     });
   }
 
-  return items.sort((a, b) => a.label.localeCompare(b.label));
-})();
+  items.sort((a, b) => a.label.localeCompare(b.label));
+  ALL_SCHEMA_FIELD_ITEMS.splice(0, ALL_SCHEMA_FIELD_ITEMS.length, ...items);
+}
+
+rebuildAllSchemaFieldItems();
+registerSchemaRegistryUpdateListener(rebuildAllSchemaFieldItems);
 
 export function getFieldConfig(field: SavedSearchField | (string & {})): SavedSearchFieldConfig {
   const f: SavedSearchField = field;
@@ -702,7 +714,7 @@ export function formatConditionValue(
   if (typeof val === 'boolean') return val;
   if (typeof val === 'number') return val;
   const trimmed = toSafeString(val).trim();
-  if (field === 'year' || field === 'rating') {
+  if (field === 'year' || field === 'rating' || getFieldConfig(field).type === 'number') {
     const num = Number(trimmed);
     return !isNaN(num) && trimmed !== '' ? num : trimmed;
   }

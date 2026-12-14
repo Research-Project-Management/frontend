@@ -238,7 +238,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
             if (onOpenItem) {
               onOpenItem(item.id);
             } else {
-              openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId || spaceId }));
+              openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }));
             }
           } else {
             toast.info('Restore this reference to open in reader', {
@@ -361,7 +361,7 @@ export const ItemTableRow = React.memo(function ItemTableRow({
                           if (onOpenItem) {
                             onOpenItem(item.id);
                           } else {
-                            openInNewTab(buildReaderPaperUrl(item.id, { projectId: item.projectId || spaceId }));
+                            openInNewTab(buildReaderPaperUrl(item.id, { spaceId: item.projectId || spaceId }));
                           }
                         }}
                         className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer shrink-0 outline-none"

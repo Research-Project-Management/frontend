@@ -41,7 +41,13 @@ interface TextSelectionToolbarProps {
   onUpdateAnnotation?: (
     annotationId: string,
     expectedVersion: number | undefined,
-    dto: { color?: string; comment?: string; tags?: string[]; rects?: AnnotationRect[] },
+    dto: {
+      color?: string;
+      comment?: string;
+      tags?: string[];
+      rects?: AnnotationRect[];
+      type?: 'highlight' | 'underline';
+    },
   ) => Promise<unknown>;
   onSelectColor?: (colorHex: string) => void;
   onSelectTool?: (tool: ReaderAnnotationTool) => void;
@@ -85,20 +91,18 @@ export function TextSelectionToolbar({
 
     const existingAnns =
       createdAnnsRef.current.key === selectionKey ? createdAnnsRef.current.anns : [];
-    if (
-      existingAnns.length > 0 &&
-      activeTypeState === type &&
-      onUpdateAnnotation
-    ) {
+    if (existingAnns.length > 0 && onUpdateAnnotation) {
       const updatedList: Array<{ id: string; version?: number }> = [];
       for (const ann of existingAnns) {
         const updated = await onUpdateAnnotation(ann.id, ann.version, {
           color: colorHex,
+          ...(activeTypeState !== type ? { type } : {}),
         });
         const nextVersion = getNumberField(updated, 'version') ?? ann.version;
         updatedList.push({ id: ann.id, version: nextVersion });
       }
       createdAnnsRef.current = { key: selectionKey, anns: updatedList };
+      setActiveSelectionState({ key: selectionKey, type });
       return;
     }
 

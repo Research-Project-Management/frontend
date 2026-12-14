@@ -1,16 +1,16 @@
 import crypto from 'node:crypto';
-import dns from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { NextRequest, NextResponse } from 'next/server';
 import { API_BASE_URL } from '@/config/env';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
+import { resolveSafeHost, type ResolvedHostTarget } from './ssrf-guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const VERIFIED_TOKEN_CACHE_MAX = 500;
-const VERIFIED_TOKEN_TTL_MS = 60_000;
+const VERIFIED_TOKEN_TTL_MS = 15_000;
 const verifiedTokenCache = new Map<string, number>();
 
 function isJsonRecord(val: unknown): val is Record<string, unknown> {
@@ -64,8 +64,8 @@ async function verifyAccessToken(token: string | null | undefined): Promise<bool
   if (expSeconds === null || expSeconds <= nowSeconds) return false;
 
   const jwtSecret = process.env.JWT_SECRET || process.env.JWT_ACCESS_SECRET;
-  if (jwtSecret) {
-    return verifyHmacJwtLocally(trimmed, jwtSecret);
+  if (jwtSecret && !verifyHmacJwtLocally(trimmed, jwtSecret)) {
+    return false;
   }
 
   const tokenHash = crypto.createHash('sha256').update(trimmed).digest('hex');
@@ -85,7 +85,10 @@ async function verifyAccessToken(token: string | null | undefined): Promise<bool
       signal: AbortSignal.timeout(3_000),
       cache: 'no-store',
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      verifiedTokenCache.delete(tokenHash);
+      return false;
+    }
     if (verifiedTokenCache.size >= VERIFIED_TOKEN_CACHE_MAX) {
       const oldestKey = verifiedTokenCache.keys().next().value;
       if (oldestKey) verifiedTokenCache.delete(oldestKey);
@@ -98,108 +101,8 @@ async function verifyAccessToken(token: string | null | undefined): Promise<bool
   }
 }
 
-const DISALLOWED_HOSTNAMES = new Set([
-  'localhost', '127.0.0.1', '0.0.0.0', '::1', '::',
-  'metadata.google.internal', 'metadata.goog', '169.254.169.254',
-]);
-
 const MAX_PAYLOAD_BYTES = 52_428_800; // 50 MB
 const MAX_REDIRECTS = 5;
-
-function normalizeHostname(raw: string): string {
-  return raw.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
-}
-
-const IPV4_DISALLOWED_PREFIXES = [
-  '127.', '0.', '10.', '192.168.', '169.254.', '192.0.0.', '192.0.2.', '198.51.100.', '203.0.113.',
-];
-
-function isDisallowedIp(ip: string): boolean {
-  const cleanIp = ip.toLowerCase().trim();
-  if (
-    cleanIp === '127.0.0.1' || cleanIp === '0.0.0.0' || cleanIp === '::1' || cleanIp === '::' ||
-    IPV4_DISALLOWED_PREFIXES.some((p) => cleanIp.startsWith(p)) ||
-    /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(cleanIp) ||
-    /^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(cleanIp) ||
-    /^198\.1[89]\./.test(cleanIp) ||
-    /^(22[4-9]|23[0-9]|24[0-9]|25[0-5])\./.test(cleanIp)
-  ) {
-    return true;
-  }
-  if (cleanIp.includes(':')) {
-    return (
-      cleanIp === '::1' || cleanIp === '::' ||
-      /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(cleanIp) ||
-      cleanIp.startsWith('fc') || cleanIp.startsWith('fd') ||
-      /^fe[89ab][0-9a-f]:/i.test(cleanIp) ||
-      cleanIp.startsWith('ff') || cleanIp.startsWith('::ffff:') ||
-      /^0*:0*:0*:0*:0*:ffff:/i.test(cleanIp) ||
-      cleanIp.startsWith('64:ff9b:') || cleanIp.startsWith('2002:')
-    );
-  }
-  return false;
-}
-
-function isPrivateOrDisallowedHost(rawHostname: string): boolean {
-  const hostname = normalizeHostname(rawHostname);
-  if (!hostname || DISALLOWED_HOSTNAMES.has(hostname)) {
-    return true;
-  }
-  if (
-    hostname.endsWith('.localhost') ||
-    hostname.endsWith('.local') ||
-    hostname.endsWith('.internal')
-  ) {
-    return true;
-  }
-  if (isDisallowedIp(hostname)) {
-    return true;
-  }
-  return false;
-}
-
-interface ResolvedHostTarget {
-  address: string;
-  family: 4 | 6;
-}
-
-type ResolveHostResult =
-  | { ok: true; target: ResolvedHostTarget }
-  | { ok: false; reason: 'disallowed_host' | 'dns_failed' };
-
-async function resolveSafeHost(
-  hostname: string,
-  port?: string,
-): Promise<ResolveHostResult> {
-  if (port && port !== '80' && port !== '443') {
-    return { ok: false, reason: 'disallowed_host' };
-  }
-  const norm = normalizeHostname(hostname);
-  if (isPrivateOrDisallowedHost(norm)) {
-    return { ok: false, reason: 'disallowed_host' };
-  }
-  try {
-    const addresses = await dns.lookup(norm, { all: true });
-    if (!addresses || addresses.length === 0) {
-      return { ok: false, reason: 'dns_failed' };
-    }
-    for (const addr of addresses) {
-      if (isDisallowedIp(addr.address)) {
-        return { ok: false, reason: 'disallowed_host' };
-      }
-    }
-    const first = addresses[0];
-    return {
-      ok: true,
-      target: {
-        address: first.address,
-        family: first.family === 6 ? 6 : 4,
-      },
-    };
-  } catch {
-    return { ok: false, reason: 'dns_failed' };
-  }
-}
 
 interface PinnedUpstreamResponse {
   status: number;

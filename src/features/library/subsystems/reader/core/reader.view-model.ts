@@ -2,6 +2,7 @@
  * Reader Subsystem View-Model Facade (Explicit Presentation Surface)
  * Explicitly exposes only the presentation helpers consumed by ui/.
  */
+export { safeHttpUrl } from '@/features/library/domain/system-views.policy';
 export {
   ANNOTATION_PALETTE_COLORS,
   DEFAULT_ANNOTATION_COLOR,

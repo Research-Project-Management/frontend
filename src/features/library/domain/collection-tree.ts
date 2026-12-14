@@ -30,9 +30,29 @@ function isDescendantOf(
   if (candidateDescendantId === targetAncestorId) return true;
   if (rootsOrCollections.length === 0) return false;
 
-  const first = rootsOrCollections[0];
-  if (first && isTreeNode(first)) {
-    const stack: CollectionHierarchyNode[] = rootsOrCollections.filter(isTreeNode);
+  const parentMap = new Map<string, string | null | undefined>();
+  let hasParentLinks = false;
+  for (const c of rootsOrCollections) {
+    if (c.id) {
+      parentMap.set(c.id, c.parentId);
+      if (c.parentId) hasParentLinks = true;
+    }
+  }
+
+  if (hasParentLinks && parentMap.has(candidateDescendantId)) {
+    let curr: string | null | undefined = candidateDescendantId;
+    const visited = new Set<string>();
+    while (curr) {
+      if (curr === targetAncestorId) return true;
+      if (visited.has(curr)) break;
+      visited.add(curr);
+      curr = parentMap.get(curr);
+    }
+  }
+
+  const treeNodes = rootsOrCollections.filter(isTreeNode);
+  if (treeNodes.length > 0) {
+    const stack: CollectionHierarchyNode[] = [...treeNodes];
     const visited = new Set<string>();
     let ancestorNode: CollectionHierarchyNode | null = null;
     while (stack.length > 0) {
@@ -48,34 +68,19 @@ function isDescendantOf(
         if (child && !visited.has(child.id)) stack.push(child);
       }
     }
-    if (!ancestorNode) return false;
-
-    const subStack: CollectionHierarchyNode[] = [ancestorNode];
-    const subVisited = new Set<string>();
-    while (subStack.length > 0) {
-      const curr = subStack.pop()!;
-      if (!curr.id || subVisited.has(curr.id)) continue;
-      if (curr.id === candidateDescendantId) return true;
-      subVisited.add(curr.id);
-      for (const child of curr.children) {
-        if (child && !subVisited.has(child.id)) subStack.push(child);
+    if (ancestorNode) {
+      const subStack: CollectionHierarchyNode[] = [ancestorNode];
+      const subVisited = new Set<string>();
+      while (subStack.length > 0) {
+        const curr = subStack.pop()!;
+        if (!curr.id || subVisited.has(curr.id)) continue;
+        if (curr.id === candidateDescendantId) return true;
+        subVisited.add(curr.id);
+        for (const child of curr.children) {
+          if (child && !subVisited.has(child.id)) subStack.push(child);
+        }
       }
     }
-    return false;
-  }
-
-  const parentMap = new Map<string, string | null | undefined>();
-  for (const c of rootsOrCollections) {
-    if (c.id) parentMap.set(c.id, c.parentId);
-  }
-
-  let curr: string | null | undefined = candidateDescendantId;
-  const visited = new Set<string>();
-  while (curr) {
-    if (curr === targetAncestorId) return true;
-    if (visited.has(curr)) return false;
-    visited.add(curr);
-    curr = parentMap.get(curr);
   }
 
   return false;

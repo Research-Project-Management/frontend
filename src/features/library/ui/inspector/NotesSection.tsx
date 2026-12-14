@@ -499,25 +499,28 @@ function NotesSectionContent({
                         <TooltipTrigger asChild>
                           <button
                             type="button"
+                            disabled={isLoadingNotes || n.id.startsWith("note-")}
                             onClick={() => {
+                              if (isLoadingNotes || n.id.startsWith("note-")) return;
                               const target = canonicalNotes.find(
                                 (itemNote) => itemNote.id === n.id,
                               );
+                              if (!target) return;
                               void executeCommand(
                                 createDeleteNoteCommand({
-                                  noteId: n.id,
-                                  version: target?.version,
+                                  noteId: target.id,
+                                  version: target.version,
                                   itemId: paper.id,
-                                  contentMd: target?.contentMd || n.content,
-                                  contentJson: target?.contentJson,
-                                  title: target?.title,
-                                  tags: target?.tags,
+                                  contentMd: target.contentMd || n.content,
+                                  contentJson: target.contentJson,
+                                  title: target.title,
+                                  tags: target.tags,
                                   deleteNote,
                                   createNote,
                                 }),
-                              );
+                              ).catch(() => undefined);
                             }}
-                            className="opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-destructive cursor-pointer transition-opacity"
+                            className="opacity-0 group-hover/note:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 size-5 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-destructive cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                             aria-label="Delete note"
                           >
                             <MinusCircle className="size-3.5 shrink-0" />

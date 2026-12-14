@@ -189,7 +189,7 @@ export function DuplicatesContent({
 
   const handleBatchDismissSelected = React.useCallback(async () => {
     const keys = Array.from(selectedGroupKeys);
-    if (keys.length === 0 || isBatchProcessing) return;
+    if (keys.length === 0 || !canEdit || isBatchProcessing) return;
 
     setIsBatchProcessing(true);
     try {
@@ -198,7 +198,7 @@ export function DuplicatesContent({
     } finally {
       setIsBatchProcessing(false);
     }
-  }, [selectedGroupKeys, isBatchProcessing, handleDismissGroup]);
+  }, [selectedGroupKeys, canEdit, isBatchProcessing, handleDismissGroup]);
 
   const handleBatchMergeSelected = React.useCallback(async () => {
     const keys = Array.from(selectedGroupKeys);
@@ -406,28 +406,30 @@ export function DuplicatesContent({
 
             <div className="flex items-center gap-2">
               {canEdit && (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={isBatchProcessing || mergeMutation.isPending}
-                  onClick={() => void handleBatchMergeSelected()}
-                  className="h-8 px-3 text-12 gap-1.5 font-medium cursor-pointer"
-                >
-                  <GitMerge className="size-3.5" />
-                  <span>Merge Selected</span>
-                </Button>
-              )}
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isBatchProcessing || mergeMutation.isPending}
+                    onClick={() => void handleBatchMergeSelected()}
+                    className="h-8 px-3 text-12 gap-1.5 font-medium cursor-pointer"
+                  >
+                    <GitMerge className="size-3.5" />
+                    <span>Merge Selected</span>
+                  </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isBatchProcessing || dismissMutation.isPending}
-                onClick={() => void handleBatchDismissSelected()}
-                className="h-8 px-2.5 text-12 cursor-pointer"
-              >
-                Dismiss Selected
-              </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isBatchProcessing || dismissMutation.isPending}
+                    onClick={() => void handleBatchDismissSelected()}
+                    className="h-8 px-2.5 text-12 cursor-pointer"
+                  >
+                    Dismiss Selected
+                  </Button>
+                </>
+              )}
 
               <Button
                 type="button"

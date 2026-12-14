@@ -64,7 +64,7 @@ export interface ViewerProps {
   ) => Promise<unknown> | void;
   onUpdateAnnotation?: (
     annotationId: string, expectedVersion: number | undefined,
-    dto: { color?: string; comment?: string; tags?: string[]; rects?: AnnotationRect[] },
+    dto: { color?: string; comment?: string; tags?: string[]; rects?: AnnotationRect[]; type?: import("@/features/library/subsystems/reader/types/reader.types").AnnotationType },
   ) => Promise<unknown>;
   annotations?: ReaderAnnotation[]; onDeleteAnnotation?: (annotation: ReaderAnnotation) => void;
   onAddToNote?: (text: string, pageNumber?: number, annotationId?: string) => void;
@@ -190,7 +190,7 @@ export default function Viewer({
 
   const {
     searchQuery, setSearchQuery, matchCase, setMatchCase, wholeWords, setWholeWords,
-    currentMatchIdx, searchMatches, searchInputRef, handleNextMatch, handlePrevMatch, customTextRenderer,
+    currentMatchIdx, searchMatches, pagesWithMatches, searchInputRef, handleNextMatch, handlePrevMatch, customTextRenderer,
   } = useViewerSearch({
     isSearchOpen, initialSearchQuery, attachmentId, spaceId, fulltext, numPages, pageRefs, pdfDocument, scrollToPage,
   });
@@ -399,7 +399,7 @@ export default function Viewer({
         hoveredSemanticOverlayId={pageHoveredOverlayId}
         pulsingAnnotationId={pagePulsingId} activeAnnotationId={pageActiveAnnotationId} inlineTextInput={pageInlineInput}
         areaSelection={pageAreaSelection} inkDrawing={pageInkDrawing}
-        customTextRenderer={customTextRenderer} onRegisterPageRef={handleRegisterPageRef}
+        customTextRenderer={!wholeWords || pagesWithMatches.has(pageNum) ? customTextRenderer : undefined} onRegisterPageRef={handleRegisterPageRef}
         onPageDimensionsLoad={handlePageDimensionsLoad}
         onPageClick={handleViewerPageClick}
         onPageMouseDown={interaction.handlePageMouseDown} onPageMouseMove={interaction.handlePageMouseMove}

@@ -36,7 +36,7 @@ export function cleanDoi(doi?: string | null): string {
   if (/%[0-9A-Fa-f]{2}/.test(clean)) {
     try {
       clean = decodeURIComponent(clean);
-    } catch {
+    } catch (_err) {
       // ignore malformed URI sequence
     }
   }
@@ -485,12 +485,26 @@ function extractIdentifierFromPdfSampleText(sample: string): EdgeSniffedIdentifi
     if (cleanedArxiv) return { type: 'arxiv', value: cleanedArxiv };
   }
 
-  const pmcMatch = sample.match(/\b(PMC\d{5,9})\b/i)?.[1];
-  if (pmcMatch) return { type: 'pmid', value: pmcMatch.toUpperCase() };
   const pmidMatch = sample.match(/\bPMID\s*:\s*(\d{6,9})\b/i)?.[1];
   if (pmidMatch) return { type: 'pmid', value: pmidMatch };
 
+  const pmcMatch =
+    sample.match(/\bPMCID\s*[:#]?\s*(PMC\d{5,9})\b/i)?.[1] ||
+    sample.match(/<[^>]*(?:pmcid|pmc)[^>]*>\s*(PMC\d{5,9})\s*<\//i)?.[1];
+  if (pmcMatch) return { type: 'pmid', value: pmcMatch.toUpperCase() };
+
   return null;
+}
+
+async function readDecompressedStreamText(
+  compressedSlice: Uint8Array,
+  format: 'deflate' | 'deflate-raw',
+): Promise<string> {
+  const ds = new DecompressionStream(format);
+  const writer = ds.writable.getWriter();
+  void writer.write(new Uint8Array(compressedSlice)).catch(() => {});
+  void writer.close().catch(() => {});
+  return new Response(ds.readable).text();
 }
 
 async function decompressFirstFlateStreams(rawBytes: Uint8Array, maxStreams = 3): Promise<string> {
@@ -525,22 +539,38 @@ async function decompressFirstFlateStreams(rawBytes: Uint8Array, maxStreams = 3)
     count++;
 
     for (const format of ['deflate', 'deflate-raw'] as const) {
+      let text = '';
       try {
-        const ds = new DecompressionStream(format);
-        const writer = ds.writable.getWriter();
-        void writer.write(new Uint8Array(compressedSlice)).catch(() => {});
-        void writer.close().catch(() => {});
-        const text = await new Response(ds.readable).text();
-        if (text && text.length > 0) {
-          chunks.push(replacePdfControlCharsWithSpace(text));
-          break;
-        }
-      } catch {
+        text = await readDecompressedStreamText(compressedSlice, format);
+      } catch (_err) {
         // Ignore non-zlib or truncated stream
+      }
+      if (text && text.length > 0) {
+        chunks.push(replacePdfControlCharsWithSpace(text));
+        break;
       }
     }
   }
   return chunks.join('\n');
+}
+
+async function extractIdentifierFromPdfEdgeSlices(
+  file: Pick<File, 'name' | 'size' | 'slice'>,
+): Promise<EdgeSniffedIdentifier | null> {
+  const headBytesCount = Math.min(file.size, 128 * 1024);
+  const headBuffer = await file.slice(0, headBytesCount).arrayBuffer();
+  const headUint8 = new Uint8Array(headBuffer);
+  const headText = new TextDecoder('utf-8', { fatal: false }).decode(headUint8);
+  const tailText =
+    file.size > 192 * 1024
+      ? await file.slice(Math.max(headBytesCount, file.size - 64 * 1024), file.size).text()
+      : '';
+
+  const rawFound = extractIdentifierFromPdfSampleText(`${headText}\n${tailText}`);
+  if (rawFound) return rawFound;
+
+  const decompressedText = await decompressFirstFlateStreams(headUint8, 3);
+  return decompressedText ? extractIdentifierFromPdfSampleText(decompressedText) : null;
 }
 
 export async function sniffPdfEdgeIdentifier(
@@ -579,21 +609,8 @@ export async function sniffPdfEdgeIdentifier(
 
   if (typeof file.slice !== 'function' || file.size <= 0) return null;
   try {
-    const headBytesCount = Math.min(file.size, 128 * 1024);
-    const headBuffer = await file.slice(0, headBytesCount).arrayBuffer();
-    const headUint8 = new Uint8Array(headBuffer);
-    const headText = new TextDecoder('utf-8', { fatal: false }).decode(headUint8);
-    const tailText =
-      file.size > 192 * 1024
-        ? await file.slice(Math.max(headBytesCount, file.size - 64 * 1024), file.size).text()
-        : '';
-
-    const rawFound = extractIdentifierFromPdfSampleText(`${headText}\n${tailText}`);
-    if (rawFound) return rawFound;
-
-    const decompressedText = await decompressFirstFlateStreams(headUint8, 3);
-    if (decompressedText) return extractIdentifierFromPdfSampleText(decompressedText);
-  } catch {
+    return await extractIdentifierFromPdfEdgeSlices(file);
+  } catch (_err) {
     // Ignore binary slice read errors
   }
   return null;

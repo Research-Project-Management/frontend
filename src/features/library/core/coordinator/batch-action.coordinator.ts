@@ -48,6 +48,8 @@ interface UseLibraryBatchCoordinatorOptions {
   view?: string;
   isTrash?: boolean;
   canEdit?: boolean;
+  canDelete?: boolean;
+  canPurge?: boolean;
   enableKeydownListener?: boolean;
 }
 
@@ -80,6 +82,8 @@ const BATCH_CAP_BIT = {
 
 function computeBatchCapabilityMask(params: {
   canEdit: boolean;
+  canDelete: boolean;
+  canPurge: boolean;
   isTrash: boolean;
   isDuplicatesView: boolean;
   isStarredView: boolean;
@@ -89,6 +93,8 @@ function computeBatchCapabilityMask(params: {
 }): number {
   const {
     canEdit,
+    canDelete,
+    canPurge,
     isTrash,
     isDuplicatesView,
     isStarredView,
@@ -98,12 +104,14 @@ function computeBatchCapabilityMask(params: {
   } = params;
 
   let mask = !isTrash ? BATCH_CAP_BIT.CITE_EXPORT : 0;
-  if (!canEdit) return mask;
-
-  mask |= BATCH_CAP_BIT.DELETE;
   if (isTrash) {
-    return mask | BATCH_CAP_BIT.RESTORE;
+    if (canPurge) mask |= BATCH_CAP_BIT.DELETE;
+    if (canEdit) mask |= BATCH_CAP_BIT.RESTORE;
+    return mask;
   }
+
+  if (canDelete) mask |= BATCH_CAP_BIT.DELETE;
+  if (!canEdit) return mask;
 
   if (!isDuplicatesView) mask |= BATCH_CAP_BIT.MOVE;
   if (hasCollection) mask |= BATCH_CAP_BIT.DETACH;
@@ -133,6 +141,8 @@ export function useLibraryBatchCoordinator({
   view,
   isTrash = false,
   canEdit = true,
+  canDelete = canEdit,
+  canPurge = canEdit,
   enableKeydownListener = true,
 }: UseLibraryBatchCoordinatorOptions = {}) {
   const effectiveSpaceId = spaceId || 'user';
@@ -147,6 +157,8 @@ export function useLibraryBatchCoordinator({
     () =>
       computeBatchCapabilityMask({
         canEdit,
+        canDelete,
+        canPurge,
         isTrash: effectiveIsTrash,
         isDuplicatesView,
         isStarredView,
@@ -156,6 +168,8 @@ export function useLibraryBatchCoordinator({
       }),
     [
       canEdit,
+      canDelete,
+      canPurge,
       effectiveIsTrash,
       isDuplicatesView,
       isStarredView,
@@ -306,7 +320,7 @@ export function useLibraryBatchCoordinator({
             },
           }),
         );
-      } catch {
+      } catch (_err) {
         // Error toast handled by useLibraryCommandStore
       }
     },
@@ -359,7 +373,7 @@ export function useLibraryBatchCoordinator({
             },
           }),
         );
-      } catch {
+      } catch (_err) {
         // Error toast handled by useLibraryCommandStore
       }
     },
@@ -395,17 +409,21 @@ export function useLibraryBatchCoordinator({
   const batchRestore = useCallback(async () => {
     if (!(capabilityMask & BATCH_CAP_BIT.RESTORE)) return;
     if (actionableIds.length === 0) return;
-    await useLibraryCommandStore.getState().executeCommand(
-      createRestoreCommand({
-        itemIds: actionableIds,
-        restoreMutation: { mutateAsync: restoreMutation.mutateAsync },
-        deleteMutation: { mutateAsync: deleteMutation.mutateAsync },
-        onExecuted: () => {
-          clearSelection();
-        },
-      }),
-      { silentToast: true },
-    );
+    try {
+      await useLibraryCommandStore.getState().executeCommand(
+        createRestoreCommand({
+          itemIds: actionableIds,
+          restoreMutation: { mutateAsync: restoreMutation.mutateAsync },
+          deleteMutation: { mutateAsync: deleteMutation.mutateAsync },
+          onExecuted: () => {
+            clearSelection();
+          },
+        }),
+        { silentToast: true },
+      );
+    } catch (_err) {
+      // Error toast is already surfaced by the underlying mutation / command engine
+    }
   }, [capabilityMask, actionableIds, restoreMutation, deleteMutation, clearSelection]);
 
   // Action: Batch Detach from Collection
@@ -434,7 +452,7 @@ export function useLibraryBatchCoordinator({
           }),
           { silentToast: true },
         );
-      } catch {
+      } catch (_err) {
         // Error toast handled by useLibraryCommandStore
       }
     },
@@ -467,10 +485,11 @@ export function useLibraryBatchCoordinator({
       await Promise.all(
         actionableIds.map((id) => toggleStarMutation.mutateAsync({ id, isStarred: false })),
       );
-      clearSelection();
-    } catch {
+    } catch (_err) {
       // Error toast handled by mutation
+      return;
     }
+    clearSelection();
   }, [capabilityMask, actionableIds, toggleStarMutation, clearSelection]);
 
   // Action: Batch Remove from My Publications (Contextual for My Publications view)
@@ -482,10 +501,11 @@ export function useLibraryBatchCoordinator({
           setMyPublicationMutation.mutateAsync({ itemId, isMyPublication: false }),
         ),
       );
-      clearSelection();
-    } catch {
+    } catch (_err) {
       // Error toast handled by mutation
+      return;
     }
+    clearSelection();
   }, [capabilityMask, actionableIds, setMyPublicationMutation, clearSelection]);
 
   // Action: Batch Re-check Retraction Status (Contextual for Retracted Items view)
@@ -493,10 +513,11 @@ export function useLibraryBatchCoordinator({
     if (!(capabilityMask & BATCH_CAP_BIT.RETRACT_OPS) || actionableIds.length === 0) return;
     try {
       await checkRetractionLibrary(actionableIds);
-      clearSelection();
-    } catch {
+    } catch (_err) {
       // Error toast handled by mutation
+      return;
     }
+    clearSelection();
   }, [capabilityMask, actionableIds, checkRetractionLibrary, clearSelection]);
 
   // Action: Batch Clear Retraction Flags (Contextual for Retracted Items view)
@@ -504,10 +525,11 @@ export function useLibraryBatchCoordinator({
     if (!(capabilityMask & BATCH_CAP_BIT.RETRACT_OPS) || actionableIds.length === 0) return;
     try {
       await Promise.all(actionableIds.map((id) => unflagRetractionItem(id)));
-      clearSelection();
-    } catch {
+    } catch (_err) {
       // Error toast handled by mutation
+      return;
     }
+    clearSelection();
   }, [capabilityMask, actionableIds, unflagRetractionItem, clearSelection]);
 
   // Action: Copy Multi Citation

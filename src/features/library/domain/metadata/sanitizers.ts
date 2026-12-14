@@ -167,7 +167,7 @@ export function cleanSingleFrontendTag(raw: string): string | null {
     .trim()
     .normalize("NFC");
 
-  if (!str || str.length < 2 || str.length > 255) return null;
+  if (!str || str.length > 100 || !/[\p{L}\p{N}]/u.test(str)) return null;
   const lower = str.toLowerCase();
   if (INVALID_TAG_TOKENS.has(lower)) return null;
   if (/^\d+$/.test(str) || /^\d{1,4}[-–—/]\d{1,4}$/.test(str)) return null;

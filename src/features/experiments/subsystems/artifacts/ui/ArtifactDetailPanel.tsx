@@ -1,13 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  CheckCircle2,
-  Download,
-  GitBranch,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -16,16 +10,12 @@ import {
   ARTIFACT_STAGE_LABELS,
   formatBytes,
 } from '../core/artifact.vm';
-import type { ArtifactItem, ArtifactStage } from '../types/artifact.types';
+import type { ArtifactItem } from '../types/artifact.types';
 import { ArtifactLineageGraph } from './ArtifactLineageGraph';
 
 interface ArtifactDetailPanelProps {
   artifact: ArtifactItem;
   icon: LucideIcon;
-  canEdit: boolean;
-  onDownload: (artifactId: string) => void;
-  onManageLineage: () => void;
-  onUpdateStage: (stage: ArtifactStage) => void;
   onSelectRun: (runId: string) => void;
   onClose: () => void;
 }
@@ -33,10 +23,6 @@ interface ArtifactDetailPanelProps {
 export function ArtifactDetailPanel({
   artifact,
   icon: KindIcon,
-  canEdit,
-  onDownload,
-  onManageLineage,
-  onUpdateStage,
   onSelectRun,
   onClose,
 }: ArtifactDetailPanelProps) {
@@ -73,54 +59,16 @@ export function ArtifactDetailPanel({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {artifact.fileNodeId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onDownload(artifact.id)}
-              className="text-12 cursor-pointer"
-            >
-              <Download className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span>Download</span>
-            </Button>
-          )}
-          {canEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onManageLineage}
-              className="text-12 cursor-pointer"
-            >
-              <GitBranch className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span>Link run</span>
-            </Button>
-          )}
-          {canEdit && artifact.stage !== 'production' && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onUpdateStage('production')}
-              className="hidden sm:inline-flex text-12 cursor-pointer"
-            >
-              <CheckCircle2 className="size-3.5 shrink-0 text-foreground" strokeWidth={1.5} />
-              <span>Promote</span>
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            aria-label="Close artifact details"
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <X className="size-4 shrink-0" strokeWidth={1.5} />
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={onClose}
+          aria-label="Close artifact details"
+          className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+        >
+          <X className="size-4 shrink-0" strokeWidth={1.5} />
+        </Button>
       </div>
 
       {/* Full-Height Scrollable Metadata + Lineage Workspace */}

@@ -112,11 +112,6 @@ export function useDownloadCapsuleArchiveMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return reproClient.downloadCapsuleArchive(spaceId, capsuleId, filename);
     },
-    onSuccess: (_res, variables) => {
-      sdkNotify.success(`Exported ${variables.filename}`, {
-        id: 'exp-export-capsule',
-      });
-    },
     onError: (err) => {
       sdkNotifyError('Failed to export capsule archive', err, 'exp-export-capsule-err');
     },
@@ -132,7 +127,9 @@ export function useDeleteProtocolMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.protocols(spaceId) });
+        void qc.invalidateQueries({ queryKey: ['experiments', spaceId, 'groups'] });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
       sdkNotify.success('Protocol deleted', { id: 'exp-protocol-mutation' });
     },

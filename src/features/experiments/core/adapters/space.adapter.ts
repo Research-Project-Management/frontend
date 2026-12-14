@@ -28,8 +28,7 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
   const { user, isLoading: isAuthLoading } = useAuth();
   const { projects, isLoading: isProjectsLoading } = useProjectsQuery();
 
-  const projectSpaceId =
-    propProjectId || (activeSpace.type === 'project' ? activeSpace.spaceId : null);
+  const projectSpaceId = propProjectId ?? null;
 
   useWebProjectBootstrap(propProjectId);
 
@@ -42,9 +41,14 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
   const activeProjectSpaceId = activeSpace.type === 'project' ? activeSpace.spaceId : null;
   const activeProjectSpaceName = activeSpace.type === 'project' ? activeSpace.spaceName : null;
 
-  // Sync direct route `/projects/[projectId]/experiments` into the global SpaceSwitcher store
+  // Keep `/projects/[projectId]/experiments` and `/experiments` synchronized with SpaceSwitcher
   useEffect(() => {
-    if (!propProjectId) return;
+    if (!propProjectId) {
+      if (activeSpaceType === 'project') {
+        setPersonalSpace();
+      }
+      return;
+    }
     if (
       activeSpaceType !== 'project' ||
       activeProjectSpaceId !== propProjectId ||
@@ -63,6 +67,7 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
     activeProjectSpaceName,
     matchedProject?.name,
     matchedProject?.avatar,
+    setPersonalSpace,
     setProjectSpace,
   ]);
 
@@ -83,7 +88,9 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
 
     const spaceName = isProject
       ? matchedProject?.name ||
-        (activeSpace.type === 'project' ? activeSpace.spaceName : undefined) ||
+        (activeSpace.type === 'project' && activeSpace.spaceId === projectSpaceId
+          ? activeSpace.spaceName
+          : undefined) ||
         'Project'
       : 'Personal';
 

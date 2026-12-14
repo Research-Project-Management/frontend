@@ -37,12 +37,14 @@ import { MultiRunCurveOverlay } from './MultiRunCurveOverlay';
 
 interface CompareViewProps {
   spaceId: string | null;
+  isProject?: boolean;
   availableRuns: ExperimentRunItem[];
   diffsOnly: boolean;
 }
 
 export function CompareView({
   spaceId,
+  isProject = false,
   availableRuns,
   diffsOnly,
 }: CompareViewProps) {
@@ -79,6 +81,11 @@ export function CompareView({
   }, [excludedObjectives, knownMetricKeys]);
 
   const openModal = useExperimentsUIStore((s) => s.openModal);
+  const compareRunIdsFromStore = useExperimentsUIStore((s) => s.compareRunIds);
+  const effectiveBaselineOverride =
+    baselineOverrideId && compareRunIdsFromStore.includes(baselineOverrideId)
+      ? baselineOverrideId
+      : '';
   const {
     selectedRunIds,
     searchQuery,
@@ -88,8 +95,8 @@ export function CompareView({
     isLoading,
     isError,
     error,
-  } = useCompareRunsCoordinator(spaceId, false, {
-      baselineRunId: baselineOverrideId || undefined,
+  } = useCompareRunsCoordinator(spaceId, isProject, {
+      baselineRunId: effectiveBaselineOverride || undefined,
       metricDirections: directionOverrides,
       objectiveKeys: activeObjectives,
       maxPoints,
@@ -239,7 +246,7 @@ export function CompareView({
   }
 
   const seedGroups = data.seedGroups ?? [];
-  const multiObjective = filtered.metricKeys.length >= 2;
+  const multiObjective = data.rows.length >= 3 && filtered.metricKeys.length >= 2;
 
   const flipDirection = (key: string, current: CompareMetricDirection) => {
     setDirectionOverrides((prev) => ({
@@ -273,7 +280,7 @@ export function CompareView({
             <div className="flex items-center gap-2 text-12">
               <span className="text-muted-foreground">Baseline</span>
               <Select
-                value={baselineOverrideId || data.baselineRunId || data.rows[0]?.runId || ''}
+                value={effectiveBaselineOverride || data.baselineRunId || data.rows[0]?.runId || ''}
                 onValueChange={setBaselineOverrideId}
               >
                 <SelectTrigger
@@ -319,7 +326,12 @@ export function CompareView({
 
         <ComparePageProvenanceBanner
           syncs={pageSyncs}
-          onOpenExportModal={() => openModal('export-latex', { runIds: selectedRunIds })}
+          onOpenExportModal={() =>
+            openModal('export-latex', {
+              runIds: selectedRunIds,
+              metricDirections: filtered.directions,
+            })
+          }
           onOpenExportFigureModal={() =>
             openModal('export-figure', {
               runIds: selectedRunIds,
@@ -328,19 +340,10 @@ export function CompareView({
           }
         />
 
-        <CompareSeedGroupsTable seedGroups={seedGroups} metricKeys={filtered.metricKeys} />
-
-        <CompareAdvancedStatsPanel
-          spaceId={spaceId}
-          runIds={selectedRunIds}
-          metricKeys={filtered.metricKeys}
-          directions={filtered.directions}
-        />
-
-        <CompareSampleDiffPanel
-          spaceId={spaceId}
+        <CompareParamMatrixTable
           rows={data.rows}
-          baselineRunId={baselineOverrideId || data.baselineRunId || null}
+          paramDiffs={filtered.paramDiffs}
+          diffsOnly={diffsOnly}
         />
 
         <MultiRunCurveOverlay
@@ -355,10 +358,19 @@ export function CompareView({
           }
         />
 
-        <CompareParamMatrixTable
+        <CompareSampleDiffPanel
+          spaceId={spaceId}
           rows={data.rows}
-          paramDiffs={filtered.paramDiffs}
-          diffsOnly={diffsOnly}
+          baselineRunId={effectiveBaselineOverride || data.baselineRunId || null}
+        />
+
+        <CompareSeedGroupsTable seedGroups={seedGroups} metricKeys={filtered.metricKeys} />
+
+        <CompareAdvancedStatsPanel
+          spaceId={spaceId}
+          runIds={selectedRunIds}
+          metricKeys={filtered.metricKeys}
+          directions={filtered.directions}
         />
       </div>
     </div>

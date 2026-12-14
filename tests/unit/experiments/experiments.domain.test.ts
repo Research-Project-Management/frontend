@@ -30,6 +30,11 @@ import {
   SDK_SNIPPET_LANGUAGES,
 } from '@/features/experiments/subsystems/telemetry/domain/token.domain';
 import { experimentKeys } from '@/features/experiments/sdk/keys';
+import {
+  buildExperimentsHref,
+  MAX_COMPARE_URL_RUNS,
+  normalizeCompareUrlRunIds,
+} from '@/shared/lib/experiments-routes';
 import type { ExperimentRunItem } from '@/features/experiments/types/run.types';
 
 describe('Experiments Frontend Pure Domain', () => {
@@ -187,7 +192,6 @@ describe('Experiments Frontend Pure Domain', () => {
         metricKeys: ['f1', 'loss'],
         metricDirections: { f1: 'minimize', loss: 'minimize' },
         bestRunIds: { f1: 'r1', loss: 'r2' },
-        paretoFrontierRunIds: ['r1', 'r2'],
         paramDiffs: [{ key: 'lr', values: { r1: 1e-4, r2: 2e-4 }, differs: true }],
         rows: [
           {
@@ -309,5 +313,33 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(useExperimentsUIStore.getState().compareRunIds).toEqual([]);
     expect(useExperimentsUIStore.getState().selectedRunIds.size).toBe(2);
     useExperimentsUIStore.getState().resetScopeSelection();
+  });
+
+  it('builds canonical experiments URLs with scoped query params, URI encoding, and compare run cap', () => {
+    expect(buildExperimentsHref()).toBe('/experiments');
+    expect(buildExperimentsHref({ view: 'all-runs', groupId: 'grp/1', runId: 'run 1' })).toBe(
+      '/experiments?groupId=grp%2F1&runId=run+1',
+    );
+    expect(buildExperimentsHref({ projectId: 'proj/a b', view: 'starred', groupId: 'g1', runId: 'r1' })).toBe(
+      '/projects/proj%2Fa%20b/experiments?view=starred&runId=r1',
+    );
+    expect(buildExperimentsHref({ view: 'sweeps', groupId: 'g1', runId: 'r1', compareRunIds: ['r1'] })).toBe(
+      '/experiments?view=sweeps',
+    );
+
+    const manyIds = Array.from({ length: MAX_COMPARE_URL_RUNS + 5 }, (_, i) => `r${i}`);
+    const normalized = normalizeCompareUrlRunIds([' r1 ', '', 'r1', ...manyIds]);
+    expect(normalized).toHaveLength(MAX_COMPARE_URL_RUNS);
+    expect(normalized[0]).toBe('r1');
+    expect(normalized.filter((id) => id === 'r1')).toHaveLength(1);
+
+    expect(
+      buildExperimentsHref({
+        projectId: 'p1',
+        view: 'compare-runs',
+        runId: 'ignored',
+        compareRunIds: [' r1 ', 'r2', 'r1'],
+      }),
+    ).toBe('/projects/p1/experiments?view=compare-runs&runs=r1%2Cr2');
   });
 });

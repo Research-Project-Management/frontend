@@ -9,6 +9,7 @@ import {
   FileCode2,
   Flag,
   Info,
+  Lock,
   MoreVertical,
   RotateCcw,
   Star,
@@ -38,6 +39,7 @@ export interface RunActionHandlers {
   onToggleBaseline?: (run: ExperimentRunItem) => void;
   onToggleSota?: (run: ExperimentRunItem) => void;
   onPackageCapsule?: (runId: string) => void;
+  onFreezeRun?: (run: ExperimentRunItem) => void;
   onExportLatex?: (runId: string) => void;
   onExportCsv?: (run: ExperimentRunItem) => void;
   onDelete?: (run: ExperimentRunItem) => void;
@@ -64,6 +66,7 @@ export function RunContextMenu({
   onToggleBaseline,
   onToggleSota,
   onPackageCapsule,
+  onFreezeRun,
   onExportLatex,
   onExportCsv,
   onDelete,
@@ -75,7 +78,7 @@ export function RunContextMenu({
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent
         collisionPadding={12}
-        className="min-w-[13.5rem] w-max max-w-xs p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
+        className="min-w-[13.5rem] w-max max-w-xs p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay select-none space-y-0.5"
       >
         <ContextMenuItem onClick={() => onInspect(run.id)} className={MENU_ITEM_CLASS}>
           <Info className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
@@ -140,7 +143,14 @@ export function RunContextMenu({
               </ContextMenuItem>
             )}
 
-            {canEdit && onDelete && (
+            {canEdit && !run.isFrozen && onFreezeRun && (
+              <ContextMenuItem onClick={() => onFreezeRun(run)} className={MENU_ITEM_CLASS}>
+                <Lock className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                <span>Freeze run...</span>
+              </ContextMenuItem>
+            )}
+
+            {canEdit && onDelete && !run.isFrozen && (
               <>
                 <ContextMenuSeparator className="my-1" />
                 <ContextMenuItem
@@ -175,6 +185,7 @@ export function RunRowActions({
   onToggleBaseline,
   onToggleSota,
   onPackageCapsule,
+  onFreezeRun,
   onExportLatex,
   onExportCsv,
   onDelete,
@@ -219,7 +230,7 @@ export function RunRowActions({
           collisionPadding={12}
           onCloseAutoFocus={(e) => e.preventDefault()}
           onClick={(e) => e.stopPropagation()}
-          className="min-w-[13.5rem] w-max max-w-xs p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none space-y-0.5"
+          className="min-w-[13.5rem] w-max max-w-xs p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-overlay select-none space-y-0.5"
         >
           <DropdownMenuItem onClick={() => onInspect(run.id)} className={MENU_ITEM_CLASS}>
             <Info className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
@@ -284,7 +295,14 @@ export function RunRowActions({
                 </DropdownMenuItem>
               )}
 
-              {canEdit && onDelete && (
+              {canEdit && !run.isFrozen && onFreezeRun && (
+                <DropdownMenuItem onClick={() => onFreezeRun(run)} className={MENU_ITEM_CLASS}>
+                  <Lock className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
+                  <span>Freeze run...</span>
+                </DropdownMenuItem>
+              )}
+
+              {canEdit && onDelete && !run.isFrozen && (
                 <>
                   <DropdownMenuSeparator className="my-1" />
                   <DropdownMenuItem

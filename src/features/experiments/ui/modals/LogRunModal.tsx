@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Folder } from 'lucide-react';
+import { Folder, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -111,24 +111,27 @@ export function LogRunModal({
     },
   });
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    const initialGroupId = defaultGroupId || groups[0]?.id || '';
-    const initialGroup = groups.find((g) => g.id === initialGroupId);
-    reset({
-      experimentId: initialGroupId,
-      newGroupName: '',
-      sweepId: NONE_OPTION,
-      protocolId: initialGroup?.protocolId ?? NONE_OPTION,
-      name: '',
-      status: 'completed',
-      device: '',
-      benchmarkName: '',
-      gitBranch: '',
-      gitCommit: '',
-      metrics: [],
-      params: [],
-    });
+    if (open && !wasOpenRef.current) {
+      const initialGroupId = defaultGroupId || groups[0]?.id || '';
+      const initialGroup = groups.find((g) => g.id === initialGroupId);
+      reset({
+        experimentId: initialGroupId,
+        newGroupName: '',
+        sweepId: NONE_OPTION,
+        protocolId: initialGroup?.protocolId ?? NONE_OPTION,
+        name: '',
+        status: 'completed',
+        device: '',
+        benchmarkName: '',
+        gitBranch: '',
+        gitCommit: '',
+        metrics: [],
+        params: [],
+      });
+    }
+    wasOpenRef.current = open;
   }, [open, defaultGroupId, groups, reset]);
 
   const watchedExpId = useWatch({ control, name: 'experimentId' });
@@ -193,11 +196,7 @@ export function LogRunModal({
     }
   });
 
-  const errorMessage =
-    errors.name?.message ??
-    errors.newGroupName?.message ??
-    errors.root?.message ??
-    null;
+  const rootErrorMessage = errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -245,7 +244,7 @@ export function LogRunModal({
                     <SelectTrigger
                       id="log-run-group"
                       size="sm"
-                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                      className="w-full text-13 bg-background border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md cursor-pointer"
                     >
                       <SelectValue placeholder="Select group" />
                     </SelectTrigger>
@@ -278,9 +277,16 @@ export function LogRunModal({
               <Input
                 id="log-run-new-group"
                 placeholder="Enter group name"
+                aria-invalid={Boolean(errors.newGroupName)}
+                aria-describedby={errors.newGroupName ? 'log-run-new-group-error' : undefined}
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
                 {...register('newGroupName')}
               />
+              {errors.newGroupName && (
+                <p id="log-run-new-group-error" role="alert" className="text-12 text-destructive">
+                  {errors.newGroupName.message}
+                </p>
+              )}
             </div>
           )}
 
@@ -293,9 +299,16 @@ export function LogRunModal({
                 id="log-run-name"
                 autoFocus
                 placeholder="Enter run name"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'log-run-name-error' : undefined}
                 className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
                 {...register('name')}
               />
+              {errors.name && (
+                <p id="log-run-name-error" role="alert" className="text-12 text-destructive">
+                  {errors.name.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5 min-w-0">
@@ -310,7 +323,7 @@ export function LogRunModal({
                     <SelectTrigger
                       id="log-run-status"
                       size="sm"
-                      className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
+                      className="w-full text-13 bg-background border-border hover:border-border-hover focus-visible:border-primary focus-visible:ring-ring rounded-md cursor-pointer"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -373,9 +386,9 @@ export function LogRunModal({
             onChange={(next) => setValue('params', next, { shouldDirty: true })}
           />
 
-          {errorMessage && (
+          {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {errorMessage}
+              {rootErrorMessage}
             </p>
           )}
           </div>
@@ -393,8 +406,9 @@ export function LogRunModal({
             <Button
               type="submit"
               disabled={isPending}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isPending && <Loader2 className="size-3.5 animate-spin" />}
               {isPending ? 'Saving...' : 'Log Run'}
             </Button>
           </DialogFooter>

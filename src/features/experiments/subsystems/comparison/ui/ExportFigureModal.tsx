@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -82,12 +83,14 @@ export function ExportFigureModal({
   }, [selectedRuns]);
 
   const [previewCode, setPreviewCode] = useState('');
+  const [actionErr, setActionErr] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (!open) {
       setPreviewCode('');
+      setActionErr(null);
     }
   }
 
@@ -105,19 +108,22 @@ export function ExportFigureModal({
       },
     });
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    const initialMetric = defaultMetricKey || availableMetrics[0] || 'loss';
-    const slug = initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_');
-    reset({
-      metricKey: initialMetric,
-      format: 'pgfplots',
-      groupBySeed: true,
-      caption: `Convergence curve for ${initialMetric}.`,
-      label: `fig:${slug}`,
-      selectedPageId: experimentPages[0]?.id ?? '',
-      targetPath: `figures/${slug}.tex`,
-    });
+    if (open && !wasOpenRef.current) {
+      const initialMetric = defaultMetricKey || availableMetrics[0] || 'loss';
+      const slug = initialMetric.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      reset({
+        metricKey: initialMetric,
+        format: 'pgfplots',
+        groupBySeed: true,
+        caption: `Convergence curve for ${initialMetric}.`,
+        label: `fig:${slug}`,
+        selectedPageId: experimentPages[0]?.id ?? '',
+        targetPath: `figures/${slug}.tex`,
+      });
+    }
+    wasOpenRef.current = open;
   }, [open, defaultMetricKey, availableMetrics, experimentPages, reset]);
 
   const watchedMetricKey = useWatch({ control, name: 'metricKey' });
@@ -139,31 +145,41 @@ export function ExportFigureModal({
   const handleGenerate = async () => {
     const vals = getValues();
     if (!vals.metricKey.trim() || selectedRuns.length === 0) return;
-    const res = await exportFigure({
-      runIds: selectedRuns.map((r) => r.id),
-      metricKey: vals.metricKey.trim(),
-      format: vals.format,
-      caption: vals.caption.trim() || undefined,
-      label: vals.label.trim() || undefined,
-      groupBySeed: vals.groupBySeed,
-    });
-    setPreviewCode(res.content);
+    setActionErr(null);
+    try {
+      const res = await exportFigure({
+        runIds: selectedRuns.map((r) => r.id),
+        metricKey: vals.metricKey.trim(),
+        format: vals.format,
+        caption: vals.caption.trim() || undefined,
+        label: vals.label.trim() || undefined,
+        groupBySeed: vals.groupBySeed,
+      });
+      setPreviewCode(res.content);
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : 'Failed to generate figure');
+    }
   };
 
   const handleSyncToPage = async () => {
     const vals = getValues();
     if (!effectivePageId || !vals.metricKey.trim() || selectedRuns.length === 0) return;
-    const res = await syncFigureToPage({
-      pageId: effectivePageId,
-      targetFilePath: vals.targetPath.trim() || undefined,
-      runIds: selectedRuns.map((r) => r.id),
-      metricKey: vals.metricKey.trim(),
-      format: vals.format,
-      caption: vals.caption.trim() || undefined,
-      label: vals.label.trim() || undefined,
-      groupBySeed: vals.groupBySeed,
-    });
-    setPreviewCode(res.content);
+    setActionErr(null);
+    try {
+      const res = await syncFigureToPage({
+        pageId: effectivePageId,
+        targetFilePath: vals.targetPath.trim() || undefined,
+        runIds: selectedRuns.map((r) => r.id),
+        metricKey: vals.metricKey.trim(),
+        format: vals.format,
+        caption: vals.caption.trim() || undefined,
+        label: vals.label.trim() || undefined,
+        groupBySeed: vals.groupBySeed,
+      });
+      setPreviewCode(res.content);
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : 'Failed to sync figure to page');
+    }
   };
 
   const ext = watchedFormat === 'svg' ? 'svg' : 'tex';
@@ -322,6 +338,12 @@ export function ExportFigureModal({
             </div>
           )}
 
+          {actionErr && (
+            <p role="alert" className="text-12 text-destructive">
+              {actionErr}
+            </p>
+          )}
+
           {previewCode && (
             <pre className="max-h-80 overflow-auto rounded-md border border-border bg-muted p-3 font-mono text-11 text-foreground whitespace-pre-wrap select-all">
               {previewCode}
@@ -363,8 +385,9 @@ export function ExportFigureModal({
             size="sm"
             disabled={isExportingFigure || !watchedMetricKey.trim()}
             onClick={() => void handleGenerate()}
-            className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+            className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
           >
+            {isExportingFigure && <Loader2 className="size-3.5 animate-spin" />}
             {isExportingFigure ? 'Generating...' : 'Generate'}
           </Button>
         </DialogFooter>

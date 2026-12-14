@@ -158,7 +158,7 @@ export function GroupInspectorPanel({
               <DropdownMenuContent
                 align="end"
                 sideOffset={4}
-                className="w-44 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-raised-200 select-none space-y-0.5"
+                className="w-44 p-1.5 rounded-md border border-border bg-popover text-popover-foreground shadow-overlay select-none space-y-0.5"
               >
                 <DropdownMenuItem
                   onClick={() =>
@@ -322,7 +322,7 @@ export function GroupInspectorPanel({
               <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
                 <dt className={labelClass}>Protocol</dt>
                 <dd className="min-w-0">
-                  {canEdit && protocols.length > 0 ? (
+                  {canEdit && (protocols.length > 0 || Boolean(group.protocolId)) ? (
                     <Select
                       value={group.protocolId ?? NONE_VALUE}
                       onValueChange={(val) =>

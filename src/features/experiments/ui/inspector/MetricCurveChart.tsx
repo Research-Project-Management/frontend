@@ -45,7 +45,7 @@ export const MetricCurveChart = React.memo(function MetricCurveChart({
     () =>
       points.map((pt) => ({
         step: pt.step,
-        value: Number(pt.value.toFixed(6)),
+        value: pt.value,
       })),
     [points],
   );
@@ -97,7 +97,7 @@ export const MetricCurveChart = React.memo(function MetricCurveChart({
           />
           <YAxis
             scale={effectiveLog ? 'log' : 'auto'}
-            domain={['auto', 'auto']}
+            domain={effectiveLog ? ['dataMin', 'dataMax'] : ['auto', 'auto']}
             width={48}
             tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
             tickFormatter={(v: number) => formatMetricValue(v)}

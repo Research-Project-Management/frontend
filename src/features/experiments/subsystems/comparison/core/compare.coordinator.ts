@@ -7,10 +7,10 @@ import {
 } from '../../../core/adapters/ai.adapter';
 import { triggerTextFileDownload } from '../../../core/adapters/download.adapter';
 import { copyTextWithFeedback } from '../../../core/adapters/env.adapter';
-import { experimentsNotify } from '../../../core/adapters/notify.adapter';
 import { ensureExperimentsPortsRegistered } from '../../../core/coordinator/ports.bootstrap';
 import { useExperimentRunStreamsRealtimeCoordinator } from '../../../core/coordinator/realtime.coordinator';
 import { useExperimentsUIStore } from '../../../core/store/ui.store';
+import { sdkNotify } from '../../../sdk/ports';
 import { useExperimentPagesQuery } from '../../../sdk/queries/group.queries';
 import {
   useCompareMetricsMatrixQuery,
@@ -97,19 +97,20 @@ export function useLatexExportCoordinator(
   const syncMacrosMutation = useSyncMacrosToPageMutation(spaceId);
   const pageScope = isProject && spaceId ? spaceId : 'personal';
   const pagesQuery = useExperimentPagesQuery(spaceId ? pageScope : null, enabled);
+  const experimentPages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
 
-  const copyLatex = async (latex: string) => {
+  const copyLatex = async (latex: string): Promise<boolean> => {
     const ok = await copyTextWithFeedback(latex);
     if (ok) {
-      experimentsNotify.success('Copied LaTeX source', { id: 'exp-clipboard' });
+      sdkNotify.success('Copied LaTeX source', { id: 'exp-clipboard' });
     } else {
-      experimentsNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
+      sdkNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
     }
+    return ok;
   };
 
   const downloadTex = (latex: string, filename = 'experiment-results.tex') => {
     triggerTextFileDownload(filename, latex, 'text/x-tex;charset=utf-8');
-    experimentsNotify.success(`Exported ${filename}`, { id: 'exp-export-tex' });
   };
 
   return {
@@ -119,7 +120,7 @@ export function useLatexExportCoordinator(
     syncToPage: syncMutation.mutateAsync,
     syncMacrosToPage: syncMacrosMutation.mutateAsync,
     isSyncingToPage: syncMutation.isPending || syncMacrosMutation.isPending,
-    experimentPages: pagesQuery.data ?? [],
+    experimentPages,
     buildPageHref: (pageId: string, fileId?: string | null) =>
       buildExperimentPageHref(pageId, spaceId, isProject, fileId),
     copyLatex,
@@ -136,6 +137,7 @@ export function useFigureExportCoordinator(
   const syncMutation = useSyncFigureToPageMutation(spaceId);
   const pageScope = isProject && spaceId ? spaceId : 'personal';
   const pagesQuery = useExperimentPagesQuery(spaceId ? pageScope : null, enabled);
+  const experimentPages = useMemo(() => pagesQuery.data ?? [], [pagesQuery.data]);
 
   const downloadFigureFile = (
     content: string,
@@ -145,7 +147,6 @@ export function useFigureExportCoordinator(
     const mime =
       format === 'svg' ? 'image/svg+xml;charset=utf-8' : 'text/x-tex;charset=utf-8';
     triggerTextFileDownload(filename, content, mime);
-    experimentsNotify.success(`Exported ${filename}`, { id: 'exp-export-figure' });
   };
 
   return {
@@ -153,7 +154,7 @@ export function useFigureExportCoordinator(
     isExportingFigure: exportMutation.isPending,
     syncFigureToPage: syncMutation.mutateAsync,
     isSyncingFigure: syncMutation.isPending,
-    experimentPages: pagesQuery.data ?? [],
+    experimentPages,
     buildPageHref: (pageId: string, fileId?: string | null) =>
       buildExperimentPageHref(pageId, spaceId, isProject, fileId),
     downloadFigureFile,

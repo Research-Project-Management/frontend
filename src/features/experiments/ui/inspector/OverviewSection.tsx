@@ -197,7 +197,7 @@ export function OverviewSection({
           <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
             <dt className={labelClass}>Sweep</dt>
             <dd className="min-w-0">
-              {editable && groupSweeps.length > 0 ? (
+              {editable && (groupSweeps.length > 0 || Boolean(run.sweepId)) ? (
                 <Select
                   value={run.sweepId ?? NONE_VALUE}
                   onValueChange={(val) =>
@@ -234,7 +234,7 @@ export function OverviewSection({
           <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
             <dt className={labelClass}>Protocol</dt>
             <dd className="min-w-0">
-              {editable && protocols.length > 0 ? (
+              {editable && (protocols.length > 0 || Boolean(run.protocolId)) ? (
                 <Select
                   value={run.protocolId ?? NONE_VALUE}
                   onValueChange={(val) =>

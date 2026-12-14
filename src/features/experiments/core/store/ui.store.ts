@@ -107,6 +107,8 @@ interface ExperimentsUIState {
   ) => void;
   closeModal: () => void;
 
+  lastSpaceId: string | null;
+  syncActiveSpace: (spaceId: string) => void;
   resetScopeSelection: () => void;
 }
 
@@ -119,22 +121,29 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
   activeView: 'all-runs',
   setActiveView: (activeView) =>
     set((state) => {
-      if (
+      if (activeView === state.activeView) return state;
+      const shouldSeedCompare =
         activeView === 'compare-runs' &&
         state.compareRunIds.length === 0 &&
-        state.selectedRunIds.size > 0
-      ) {
-        return {
-          activeView,
-          runPageIndex: 0,
-          compareRunIds: Array.from(state.selectedRunIds),
-        };
-      }
-      return { activeView, runPageIndex: 0 };
+        state.selectedRunIds.size > 0;
+      return {
+        activeView,
+        runPageIndex: 0,
+        searchQuery: '',
+        selectedRunIds: new Set<string>(),
+        ...(shouldSeedCompare
+          ? { compareRunIds: Array.from(state.selectedRunIds) }
+          : {}),
+      };
     }),
 
   selectedGroupId: null,
-  setSelectedGroupId: (selectedGroupId) => set({ selectedGroupId, runPageIndex: 0 }),
+  setSelectedGroupId: (selectedGroupId) =>
+    set((state) =>
+      state.selectedGroupId === selectedGroupId
+        ? state
+        : { selectedGroupId, runPageIndex: 0, selectedRunIds: new Set<string>() },
+    ),
 
   activeRunId: null,
   setActiveRunId: (activeRunId) =>
@@ -282,14 +291,51 @@ export const useExperimentsUIStore = create<ExperimentsUIState>((set, get) => ({
     }),
   closeModal: () => set({ activeModal: null }),
 
+  lastSpaceId: null,
+  syncActiveSpace: (spaceId) =>
+    set((state) => {
+      if (state.lastSpaceId && state.lastSpaceId !== spaceId) {
+        return {
+          lastSpaceId: spaceId,
+          activeView: 'all-runs',
+          selectedGroupId: null,
+          activeRunId: null,
+          selectedRunIds: new Set<string>(),
+          compareRunIds: [],
+          activeModal: null,
+          runPageIndex: 0,
+          searchQuery: '',
+          statusFilter: null,
+          deviceFilter: null,
+          tagFilter: null,
+          stalledFilter: false,
+          filterExpr: '',
+          markerFilters: [],
+          collapseDdp: false,
+          isInspectorOpen: false,
+        };
+      }
+      return state.lastSpaceId === spaceId ? state : { lastSpaceId: spaceId };
+    }),
+
   resetScopeSelection: () =>
     set({
+      activeView: 'all-runs',
       selectedGroupId: null,
       activeRunId: null,
       selectedRunIds: new Set<string>(),
       compareRunIds: [],
       activeModal: null,
       runPageIndex: 0,
+      searchQuery: '',
+      statusFilter: null,
+      deviceFilter: null,
+      tagFilter: null,
+      stalledFilter: false,
+      filterExpr: '',
+      markerFilters: [],
+      collapseDdp: false,
+      isInspectorOpen: false,
     }),
 }));
 

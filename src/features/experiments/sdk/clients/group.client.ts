@@ -60,7 +60,13 @@ export const groupClient = {
   },
   linkWorkItem(
     spaceId: string,
-    body: { workItemId: string; entityId: string; title?: string },
+    body: {
+      workItemId: string;
+      entityId: string;
+      experimentId?: string;
+      runId?: string;
+      title?: string;
+    },
   ) {
     return apiPost<ExperimentWorkItemLink>(`${basePath(spaceId)}/work-item-links`, body);
   },

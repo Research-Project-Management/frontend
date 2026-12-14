@@ -2,15 +2,15 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Plus, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
 import { useRunCrossLinksCoordinator } from '../../core/coordinator/group.coordinator';
 import type { ExperimentRunItem } from '../../types/run.types';
 
@@ -36,127 +36,270 @@ export function WorkItemLinksBlock({
     getWorkItemHref,
   } = useRunCrossLinksCoordinator(spaceId, isProject, run.id);
 
-  const [isAddingTask, setIsAddingTask] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const linkedIds = useMemo(() => new Set(links.map((l) => l.workItemId)), [links]);
   const attachableItems = useMemo(
     () => workItems.filter((item) => !linkedIds.has(item.id)),
     [workItems, linkedIds],
   );
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return attachableItems;
+    return attachableItems.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        (item.identifier && item.identifier.toLowerCase().includes(q)),
+    );
+  }, [attachableItems, search]);
 
   if (!isProject) {
     return null;
   }
 
-  const handleAttachTask = async (workItemId: string) => {
-    if (!workItemId) return;
-    setIsAddingTask(false);
-    await linkWorkItem({
-      workItemId,
-      entityId: run.id,
-      title: run.name,
-    });
+  const canEditLinks = Boolean(canEdit && !run.deletedAt && !run.isFrozen);
+
+  const handleCloseDialog = () => {
+    if (isSubmitting) return;
+    setOpen(false);
+    setSearch('');
+    setSelectedIds([]);
+  };
+
+  const handleToggleItem = (itemId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId],
+    );
+  };
+
+  const handleSubmitSelected = async () => {
+    if (selectedIds.length === 0 || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await Promise.allSettled(
+        selectedIds.map((workItemId) =>
+          linkWorkItem({
+            workItemId,
+            entityId: run.id,
+            experimentId: run.experimentId,
+            runId: run.id,
+            title: run.name,
+          }),
+        ),
+      );
+      setOpen(false);
+      setSearch('');
+      setSelectedIds([]);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUnlinkTask = async (workItemId: string) => {
+    try {
+      await unlinkWorkItem(workItemId);
+    } catch (_err) {
+      // Mutation onError handles user toast notification
+    }
   };
 
   return (
-    <div className="space-y-1.5 border-t border-border pt-2.5">
+    <div className="space-y-1 border-t border-border pt-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-11 font-medium text-muted-foreground">Work Items</span>
-        {canEdit && !run.deletedAt && attachableItems.length > 0 && !isAddingTask && (
-          <Button
+        {canEditLinks && attachableItems.length > 0 && (
+          <button
             type="button"
-            variant="outline"
-            size="xs"
             disabled={isMutatingLink}
-            onClick={() => setIsAddingTask(true)}
-            className="text-11 cursor-pointer"
+            onClick={() => setOpen(true)}
+            aria-label="Link work item"
+            title="Link work item"
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
           >
-            <Plus className="size-3" strokeWidth={1.75} />
-            Link task
-          </Button>
+            <Plus className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </button>
         )}
       </div>
 
-      {isAddingTask && (
-        <div className="flex items-center gap-1 min-w-0">
-          <Select onValueChange={(v) => void handleAttachTask(v)}>
-            <SelectTrigger
-              size="sm"
-              aria-label="Select work item to link"
-              className="data-[size=sm]:h-7 flex-1 min-w-0 overflow-hidden px-2 text-11 bg-background border-border rounded-md cursor-pointer"
-            >
-              <SelectValue placeholder="Choose project work item..." />
-            </SelectTrigger>
-            <SelectContent
-              position="popper"
-              className="w-[var(--radix-select-trigger-width)] max-w-[min(22rem,calc(100vw-2rem))] max-h-56 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
-            >
-              {attachableItems.map((item) => (
-                <SelectItem
-                  key={item.id}
-                  value={item.id}
-                  className="text-12 rounded-md py-1.5 px-2"
-                >
-                  {item.identifier ? `${item.identifier} · ` : ''}
-                  {item.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setIsAddingTask(false)}
-            aria-label="Cancel work item link"
-            className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-          >
-            <X className="size-3.5" strokeWidth={1.5} />
-          </Button>
-        </div>
-      )}
-
       {links.length === 0 ? (
-        !isAddingTask && <p className="text-11 text-muted-foreground">No linked tasks.</p>
+        <p className="text-11 text-muted-foreground">No linked tasks.</p>
       ) : (
-        <div className="space-y-1">
+        <div className="flex flex-col">
           {links.map((link) => {
             const itemKey = link.workItem.identifier || link.workItem.id;
             return (
               <div
                 key={link.id}
-                className="group flex items-center justify-between gap-1.5 rounded-sm border border-border bg-muted/25 px-2 py-1 text-11"
+                className="group flex items-center justify-between gap-1.5 rounded-md px-1.5 py-1 hover:bg-muted transition-colors"
               >
                 <Link
                   href={getWorkItemHref(itemKey)}
-                  className="flex items-center gap-1.5 min-w-0 flex-1 text-foreground hover:underline underline-offset-2"
+                  className="flex items-center gap-1.5 min-w-0 flex-1"
+                  title={
+                    link.workItem.identifier
+                      ? `${link.workItem.identifier} ${link.workItem.title}`
+                      : link.workItem.title
+                  }
                 >
                   {link.workItem.identifier && (
-                    <span className="font-mono text-10 text-muted-foreground shrink-0">
+                    <span className="font-mono text-11 text-muted-foreground shrink-0">
                       {link.workItem.identifier}
                     </span>
                   )}
-                  <span className="truncate">{link.workItem.title}</span>
-                  <ArrowUpRight className="size-3 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                  <span className="text-12 text-foreground truncate">{link.workItem.title}</span>
                 </Link>
-                {canEdit && !run.deletedAt && (
-                  <Button
+                {canEditLinks && (
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
                     disabled={isMutatingLink}
-                    onClick={() => void unlinkWorkItem(link.workItemId)}
+                    onClick={() => void handleUnlinkTask(link.workItemId)}
                     aria-label={`Unlink ${link.workItem.title}`}
-                    className="size-5 text-muted-foreground hover:text-destructive cursor-pointer shrink-0"
+                    title={`Unlink ${link.workItem.title}`}
+                    className="p-0.5 rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100 hover:text-destructive transition-all cursor-pointer shrink-0 disabled:opacity-50"
                   >
-                    <X className="size-3" strokeWidth={1.5} />
-                  </Button>
+                    <X className="size-3 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  </button>
                 )}
               </div>
             );
           })}
         </div>
       )}
+
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) handleCloseDialog();
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          className="sm:max-w-[520px] max-h-[85dvh] p-0 gap-0 flex flex-col overflow-hidden bg-background border border-border shadow-raised-200 rounded-md"
+        >
+          <DialogTitle className="sr-only">Add existing work items</DialogTitle>
+          <DialogDescription className="sr-only">
+            Search and select project work items to link with this experiment run.
+          </DialogDescription>
+
+          <div className="h-11 px-3.5 flex items-center gap-2.5 shrink-0">
+            <Search className="size-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+            <input
+              type="text"
+              autoFocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Type to search work items..."
+              aria-label="Search work items"
+              className="flex-1 min-w-0 h-full bg-transparent text-13 text-foreground placeholder:text-muted-foreground outline-none border-none"
+            />
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleCloseDialog}
+              aria-label="Close"
+              className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              <X className="size-4 shrink-0" strokeWidth={1.5} />
+            </button>
+          </div>
+
+          <div
+            role="listbox"
+            aria-multiselectable="true"
+            aria-label="Project work items"
+            className="flex-1 min-h-0 max-h-72 overflow-y-auto px-2 py-1.5 space-y-0.5"
+          >
+            {filteredItems.length === 0 ? (
+              <div className="py-10 text-center text-12 text-muted-foreground">
+                No work items found
+              </div>
+            ) : (
+              filteredItems.map((item) => {
+                const checked = selectedIds.includes(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    role="option"
+                    tabIndex={0}
+                    aria-selected={checked}
+                    onClick={() => handleToggleItem(item.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleToggleItem(item.id);
+                      }
+                    }}
+                    className="w-full h-8 px-2.5 rounded-md text-13 flex items-center justify-start gap-2.5 text-left hover:bg-muted text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring select-none"
+                  >
+                    <Checkbox
+                      checked={checked}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none shrink-0"
+                    />
+                    <div className="flex flex-1 items-center gap-2 min-w-0">
+                      {item.identifier && (
+                        <span className="font-mono text-11 text-muted-foreground shrink-0">
+                          {item.identifier}
+                        </span>
+                      )}
+                      <span className="truncate text-13 text-foreground">{item.title}</span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            {selectedIds.length > 0 ? (
+              <div className="flex items-center gap-2 text-12 text-muted-foreground">
+                <span className="tabular-nums">{selectedIds.length} selected</span>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setSelectedIds([])}
+                  className="text-foreground hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <div />
+            )}
+
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={handleCloseDialog}
+                className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleSubmitSelected()}
+                disabled={selectedIds.length === 0 || isMutatingLink || isSubmitting}
+                className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              >
+                {isSubmitting
+                  ? 'Adding...'
+                  : selectedIds.length > 0
+                    ? `Add (${selectedIds.length})`
+                    : 'Add'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

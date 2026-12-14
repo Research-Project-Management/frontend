@@ -114,6 +114,7 @@ export function ModalHost({ spaceId, isProject = false, groups, runs }: ModalHos
           isProject={isProject}
           runs={runs}
           targetRunIds={targetIds}
+          metricDirections={activeModal.payload?.metricDirections}
         />
       );
     }

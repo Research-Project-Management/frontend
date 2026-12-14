@@ -128,7 +128,7 @@ export function LogRunEnvFields({
             value={device}
             onChange={(e) => onDeviceChange(e.target.value)}
             placeholder="RTX 4090"
-            className="h-8 text-12 bg-background border-border rounded-md placeholder:text-muted-foreground"
+            className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>
 
@@ -141,7 +141,7 @@ export function LogRunEnvFields({
             value={benchmarkName}
             onChange={(e) => onBenchmarkNameChange?.(e.target.value)}
             placeholder="imagenet1k"
-            className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+            className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>
 
@@ -154,7 +154,7 @@ export function LogRunEnvFields({
             value={gitBranch}
             onChange={(e) => onGitBranchChange(e.target.value)}
             placeholder="main"
-            className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+            className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>
 
@@ -167,7 +167,7 @@ export function LogRunEnvFields({
             value={gitCommit}
             onChange={(e) => onGitCommitChange(e.target.value)}
             placeholder="a1b2c3d"
-            className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+            className="h-8 text-13 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
           />
         </div>
       </div>

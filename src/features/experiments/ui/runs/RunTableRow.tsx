@@ -59,6 +59,7 @@ export const RunTableRow = React.memo(function RunTableRow({
   onToggleBaseline,
   onToggleSota,
   onPackageCapsule,
+  onFreezeRun,
   onExportLatex,
   onExportCsv,
   onDelete,
@@ -80,6 +81,7 @@ export const RunTableRow = React.memo(function RunTableRow({
       onToggleBaseline={onToggleBaseline}
       onToggleSota={onToggleSota}
       onPackageCapsule={onPackageCapsule}
+      onFreezeRun={onFreezeRun}
       onExportLatex={onExportLatex}
       onExportCsv={onExportCsv}
       onDelete={onDelete}
@@ -321,6 +323,7 @@ export const RunTableRow = React.memo(function RunTableRow({
             onToggleBaseline={onToggleBaseline}
             onToggleSota={onToggleSota}
             onPackageCapsule={onPackageCapsule}
+            onFreezeRun={onFreezeRun}
             onExportLatex={onExportLatex}
             onExportCsv={onExportCsv}
             onDelete={onDelete}

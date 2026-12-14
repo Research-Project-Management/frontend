@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { Upload, X } from 'lucide-react';
+import { Loader2, Upload, X } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -134,7 +134,7 @@ export function CreateArtifactModal({
     }
   });
 
-  const errorMessage = errors.name?.message ?? errors.root?.message ?? null;
+  const rootErrorMessage = errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -219,9 +219,16 @@ export function CreateArtifactModal({
               id="art-name"
               autoFocus
               placeholder="Enter artifact name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'art-name-error' : undefined}
               className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
               {...register('name')}
             />
+            {errors.name && (
+              <p id="art-name-error" role="alert" className="text-12 text-destructive">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -317,9 +324,9 @@ export function CreateArtifactModal({
             />
           </div>
 
-          {errorMessage && (
+          {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {errorMessage}
+              {rootErrorMessage}
             </p>
           )}
           </div>
@@ -337,8 +344,9 @@ export function CreateArtifactModal({
             <Button
               type="submit"
               disabled={isCreating}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isCreating && <Loader2 className="size-3.5 animate-spin" />}
               {isCreating ? 'Registering...' : 'Register Artifact'}
             </Button>
           </DialogFooter>

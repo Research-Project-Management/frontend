@@ -47,7 +47,7 @@ function buildMergedStepRows(
         row = { step: pt.step };
         byStep.set(pt.step, row);
       }
-      row[safeKey] = Number(pt.value.toFixed(6));
+      row[safeKey] = pt.value;
     }
   }
   return Array.from(byStep.values()).sort(
@@ -132,7 +132,7 @@ export function MultiRunCurveOverlay({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className={cn('grid grid-cols-1 gap-3', preparedCharts.length > 1 && 'md:grid-cols-2')}>
         {preparedCharts.map(({ chart, rows, config, positiveOnly }) => {
           const isLog = Boolean(logKeys[chart.metricKey]) && positiveOnly;
 
@@ -207,7 +207,7 @@ export function MultiRunCurveOverlay({
                   />
                   <YAxis
                     scale={isLog ? 'log' : 'auto'}
-                    domain={['auto', 'auto']}
+                    domain={isLog ? ['dataMin', 'dataMax'] : ['auto', 'auto']}
                     width={50}
                     tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                     tickFormatter={(v: number) => formatMetricValue(v)}
@@ -235,7 +235,7 @@ export function MultiRunCurveOverlay({
                         strokeWidth={1.6}
                         strokeDasharray={style.dashArray}
                         connectNulls
-                        dot={false}
+                        dot={runSeries.points.length <= 1 ? { r: 3 } : false}
                         activeDot={{ r: 3.5 }}
                         isAnimationActive={false}
                       />

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -23,6 +24,9 @@ interface CompareSampleDiffPanelProps {
   baselineRunId: string | null;
 }
 
+const VIRTUAL_SAMPLE_THRESHOLD = 30;
+const SAMPLE_ROW_HEIGHT = 32;
+
 const CATEGORY_TABS: ReadonlyArray<{
   id: SampleDiffCategory | 'all';
   label: string;
@@ -44,6 +48,7 @@ export function CompareSampleDiffPanel({
   const [categoryFilter, setCategoryFilter] = useState<SampleDiffCategory | 'all'>('all');
   const [sliceFilter, setSliceFilter] = useState<string>('');
   const [selectedSampleId, setSelectedSampleId] = useState<string | null>(null);
+  const scrollParentRef = useRef<HTMLDivElement | null>(null);
 
   const effectiveCandidate =
     candidateOptions.find((r) => r.runId === selectedCandidateId)?.runId ??
@@ -58,6 +63,20 @@ export function CompareSampleDiffPanel({
     Boolean(effectiveBaseline && effectiveCandidate),
   );
 
+  const visibleEntries =
+    diff?.entries.filter(
+      (e) => categoryFilter === 'all' || e.category === categoryFilter,
+    ) ?? [];
+  const isVirtualized = visibleEntries.length >= VIRTUAL_SAMPLE_THRESHOLD;
+
+  const rowVirtualizer = useVirtualizer({
+    count: isVirtualized ? visibleEntries.length : 0,
+    getScrollElement: () => scrollParentRef.current,
+    estimateSize: () => SAMPLE_ROW_HEIGHT,
+    overscan: 10,
+    enabled: isVirtualized,
+  });
+
   if (!effectiveBaseline || !effectiveCandidate) return null;
 
   if (isLoading && !diff) {
@@ -71,9 +90,25 @@ export function CompareSampleDiffPanel({
 
   if (!diff || diff.totalMatched === 0) return null;
 
-  const visibleEntries = diff.entries.filter(
-    (e) => categoryFilter === 'all' || e.category === categoryFilter,
-  );
+  const virtualItems = isVirtualized ? rowVirtualizer.getVirtualItems() : [];
+  const useVirtualSlice = isVirtualized && virtualItems.length > 0;
+  const paddingTop = useVirtualSlice ? (virtualItems[0]?.start ?? 0) : 0;
+  const totalSize = useVirtualSlice ? rowVirtualizer.getTotalSize() : 0;
+  const lastVirtualItem = useVirtualSlice
+    ? virtualItems[virtualItems.length - 1]
+    : undefined;
+  const paddingBottom =
+    useVirtualSlice && lastVirtualItem
+      ? Math.max(0, totalSize - lastVirtualItem.end)
+      : 0;
+  const renderedEntries = useVirtualSlice
+    ? virtualItems
+        .map((vRow) => visibleEntries[vRow.index])
+        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+    : isVirtualized
+      ? visibleEntries.slice(0, VIRTUAL_SAMPLE_THRESHOLD)
+      : visibleEntries;
+
   const selectedEntry =
     visibleEntries.find((e) => e.sampleId === selectedSampleId) ?? null;
 
@@ -93,7 +128,11 @@ export function CompareSampleDiffPanel({
           {candidateOptions.length > 1 && (
             <Select
               value={effectiveCandidate}
-              onValueChange={setSelectedCandidateId}
+              onValueChange={(next) => {
+                setSelectedCandidateId(next);
+                setSliceFilter('');
+                setSelectedSampleId(null);
+              }}
             >
               <SelectTrigger
                 size="sm"
@@ -171,9 +210,12 @@ export function CompareSampleDiffPanel({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-md border border-border bg-background">
+      <div
+        ref={scrollParentRef}
+        className="max-h-[420px] overflow-auto rounded-md border border-border bg-background"
+      >
         <table className="w-full min-w-[680px] border-collapse text-left text-12">
-          <thead className="border-b border-border bg-muted/40 text-11 text-muted-foreground select-none">
+          <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 backdrop-blur-xs text-11 text-muted-foreground select-none">
             <tr className="h-8">
               <th className="px-3 font-medium">Sample</th>
               <th className="px-3 font-medium">Slice</th>
@@ -185,82 +227,111 @@ export function CompareSampleDiffPanel({
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {visibleEntries.slice(0, 30).map((entry) => {
-              const isSelected = selectedEntry?.sampleId === entry.sampleId;
-              return (
-                <tr
-                  key={entry.sampleId}
-                  tabIndex={0}
-                  aria-selected={isSelected}
-                  onClick={() =>
-                    setSelectedSampleId((prev) =>
-                      prev === entry.sampleId ? null : entry.sampleId,
-                    )
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedSampleId((prev) =>
-                        prev === entry.sampleId ? null : entry.sampleId,
-                      );
-                    }
-                  }}
-                  className={cn(
-                    'h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
-                    isSelected
-                      ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
-                      : 'hover:bg-muted',
-                  )}
+            {visibleEntries.length === 0 ? (
+              <tr className="h-12">
+                <td
+                  colSpan={7}
+                  className="px-3 text-center text-12 text-muted-foreground"
                 >
-                  <td className="px-3 font-mono text-11 text-foreground whitespace-nowrap">
-                    {entry.sampleId}
-                  </td>
-                  <td className="px-3 font-mono text-11 text-muted-foreground truncate max-w-[120px]">
-                    {entry.slice || '—'}
-                  </td>
-                  <td className="px-3 max-w-[240px] truncate text-foreground" title={entry.input}>
-                    {entry.input}
-                  </td>
-                  <td
-                    className="px-3 font-mono text-11 text-foreground max-w-[160px] truncate"
-                    title={entry.target}
-                  >
-                    {entry.target}
-                  </td>
-                  <td
-                    className="px-3 font-mono text-11 text-muted-foreground max-w-[160px] truncate"
-                    title={entry.baselinePrediction}
-                  >
-                    {entry.baselinePrediction}
-                  </td>
-                  <td
-                    className="px-3 font-mono text-11 text-foreground max-w-[160px] truncate"
-                    title={entry.candidatePrediction}
-                  >
-                    {entry.candidatePrediction}
-                  </td>
-                  <td className="px-3 text-right font-mono text-11 whitespace-nowrap">
-                    <span
+                  No matching samples for current filter.
+                </td>
+              </tr>
+            ) : (
+              <>
+                {paddingTop > 0 && (
+                  <tr aria-hidden="true">
+                    <td
+                      colSpan={7}
+                      style={{ height: `${paddingTop}px`, padding: 0, border: 0 }}
+                    />
+                  </tr>
+                )}
+                {renderedEntries.map((entry) => {
+                  const isSelected = selectedEntry?.sampleId === entry.sampleId;
+                  return (
+                    <tr
+                      key={entry.sampleId}
+                      tabIndex={0}
+                      aria-selected={isSelected}
+                      onClick={() =>
+                        setSelectedSampleId((prev) =>
+                          prev === entry.sampleId ? null : entry.sampleId,
+                        )
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedSampleId((prev) =>
+                            prev === entry.sampleId ? null : entry.sampleId,
+                          );
+                        }
+                      }}
                       className={cn(
-                        entry.category === 'improvement'
-                          ? 'text-success'
-                          : entry.category === 'regression'
-                            ? 'text-destructive'
-                            : 'text-muted-foreground',
+                        'h-8 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
+                        isSelected
+                          ? 'bg-primary/10 ring-1 ring-inset ring-primary/30 font-medium'
+                          : 'hover:bg-muted',
                       )}
                     >
-                      {entry.category === 'improvement'
-                        ? 'Fixed'
-                        : entry.category === 'regression'
-                          ? 'Regressed'
-                          : entry.category === 'persistent_error'
-                            ? 'Both wrong'
-                            : 'Both right'}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
+                      <td className="px-3 font-mono text-11 text-foreground whitespace-nowrap">
+                        {entry.sampleId}
+                      </td>
+                      <td className="px-3 font-mono text-11 text-muted-foreground truncate max-w-[120px]">
+                        {entry.slice || '—'}
+                      </td>
+                      <td className="px-3 max-w-[240px] truncate text-foreground" title={entry.input}>
+                        {entry.input}
+                      </td>
+                      <td
+                        className="px-3 font-mono text-11 text-foreground max-w-[160px] truncate"
+                        title={entry.target}
+                      >
+                        {entry.target}
+                      </td>
+                      <td
+                        className="px-3 font-mono text-11 text-muted-foreground max-w-[160px] truncate"
+                        title={entry.baselinePrediction}
+                      >
+                        {entry.baselinePrediction}
+                      </td>
+                      <td
+                        className="px-3 font-mono text-11 text-foreground max-w-[160px] truncate"
+                        title={entry.candidatePrediction}
+                      >
+                        {entry.candidatePrediction}
+                      </td>
+                      <td className="px-3 text-right font-mono text-11 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            entry.category === 'improvement'
+                              ? 'text-success'
+                              : entry.category === 'regression'
+                                ? 'text-destructive'
+                                : 'text-muted-foreground',
+                          )}
+                        >
+                          {entry.category === 'improvement'
+                            ? 'Fixed'
+                            : entry.category === 'regression'
+                              ? 'Regressed'
+                              : entry.category === 'persistent_error'
+                                ? 'Both wrong'
+                                : 'Both right'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {paddingBottom > 0 && (
+                  <tr aria-hidden="true">
+                    <td
+                      colSpan={7}
+                      style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }}
+                    />
+                  </tr>
+                )}
+              </>
+            )}
           </tbody>
         </table>
       </div>

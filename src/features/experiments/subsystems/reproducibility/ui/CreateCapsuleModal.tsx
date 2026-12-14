@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select';
+import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useCapsulesCoordinator } from '../core/repro.coordinator';
 
@@ -56,6 +58,9 @@ export function CreateCapsuleModal({
 }: CreateCapsuleModalProps) {
   const { createCapsule, isCreating } = useCapsulesCoordinator(spaceId);
 
+  const wasOpenRef = useRef(false);
+  const lastAutoNameRef = useRef('');
+
   const {
     register,
     control,
@@ -79,19 +84,27 @@ export function CreateCapsuleModal({
     },
   });
 
+  const selectedRunId = useWatch({ control, name: 'runId' });
+  const selectedRun = runs.find((r) => r.id === selectedRunId);
+  const isAlreadyFrozen = Boolean(selectedRun?.isFrozen);
+
   useEffect(() => {
-    if (!open) return;
-    const initialRun = runs.find((r) => r.id === defaultRunId) ?? runs[0];
-    reset({
-      runId: initialRun?.id ?? '',
-      name: initialRun ? `${initialRun.name}-capsule` : '',
-      baseImage: '',
-      dockerDigest: '',
-      pythonVersion: '',
-      cudaVersion: '',
-      reproCommand: '',
-      freezeSourceRun: Boolean(initialRun?.isFrozen),
-    });
+    if (open && !wasOpenRef.current) {
+      const initialRun = runs.find((r) => r.id === defaultRunId) ?? runs[0];
+      const autoName = initialRun ? `${initialRun.name}-capsule` : '';
+      lastAutoNameRef.current = autoName;
+      reset({
+        runId: initialRun?.id ?? '',
+        name: autoName,
+        baseImage: '',
+        dockerDigest: '',
+        pythonVersion: '',
+        cudaVersion: '',
+        reproCommand: '',
+        freezeSourceRun: Boolean(initialRun?.isFrozen),
+      });
+    }
+    wasOpenRef.current = open;
   }, [open, defaultRunId, runs, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
@@ -104,7 +117,7 @@ export function CreateCapsuleModal({
         pythonVersion: values.pythonVersion.trim() || undefined,
         cudaVersion: values.cudaVersion.trim() || undefined,
         reproCommand: values.reproCommand.trim() || undefined,
-        freezeSourceRun: values.freezeSourceRun || undefined,
+        freezeSourceRun: isAlreadyFrozen ? undefined : values.freezeSourceRun || undefined,
       });
       onOpenChange(false);
     } catch (err) {
@@ -114,8 +127,7 @@ export function CreateCapsuleModal({
     }
   });
 
-  const errorMessage =
-    errors.runId?.message ?? errors.name?.message ?? errors.root?.message ?? null;
+  const rootErrorMessage = errors.root?.message ?? null;
 
   return (
     <Dialog
@@ -155,8 +167,14 @@ export function CreateCapsuleModal({
                   onValueChange={(nextId) => {
                     field.onChange(nextId);
                     const picked = runs.find((r) => r.id === nextId);
-                    if (picked && !getValues('name').trim()) {
-                      setValue('name', `${picked.name}-capsule`);
+                    if (picked) {
+                      const currentName = getValues('name').trim();
+                      if (!currentName || currentName === lastAutoNameRef.current) {
+                        const nextAutoName = `${picked.name}-capsule`;
+                        lastAutoNameRef.current = nextAutoName;
+                        setValue('name', nextAutoName);
+                      }
+                      setValue('freezeSourceRun', Boolean(picked.isFrozen));
                     }
                   }}
                   disabled={runs.length === 0}
@@ -164,6 +182,8 @@ export function CreateCapsuleModal({
                   <SelectTrigger
                     id="cap-run"
                     size="sm"
+                    aria-invalid={Boolean(errors.runId)}
+                    aria-describedby={errors.runId ? 'cap-run-error' : undefined}
                     className="w-full text-13 bg-background border-border rounded-md cursor-pointer"
                   >
                     <SelectValue
@@ -187,6 +207,11 @@ export function CreateCapsuleModal({
                 </Select>
               )}
             />
+            {errors.runId && (
+              <p id="cap-run-error" role="alert" className="text-12 text-destructive">
+                {errors.runId.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -197,32 +222,27 @@ export function CreateCapsuleModal({
               id="cap-name"
               autoFocus
               placeholder="Enter capsule name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'cap-name-error' : undefined}
               className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
               {...register('name')}
             />
+            {errors.name && (
+              <p id="cap-name-error" role="alert" className="text-12 text-destructive">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="cap-image" className="text-12 font-medium text-foreground">
-              Container Image
+            <Label htmlFor="cap-cmd" className="text-12 font-medium text-foreground">
+              Reproduction Command
             </Label>
             <Input
-              id="cap-image"
-              placeholder="Container image tag"
+              id="cap-cmd"
+              placeholder="python train.py --seed 42 --config configs/sota.yaml"
               className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-              {...register('baseImage')}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cap-digest" className="text-12 font-medium text-foreground">
-              Docker Digest
-            </Label>
-            <Input
-              id="cap-digest"
-              placeholder="sha256 digest"
-              className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-              {...register('dockerDigest')}
+              {...register('reproCommand')}
             />
           </div>
 
@@ -253,14 +273,26 @@ export function CreateCapsuleModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="cap-cmd" className="text-12 font-medium text-foreground">
-              Reproduction Command
+            <Label htmlFor="cap-image" className="text-12 font-medium text-foreground">
+              Container Image
             </Label>
             <Input
-              id="cap-cmd"
-              placeholder="python train.py --seed 42 --config configs/sota.yaml"
+              id="cap-image"
+              placeholder="Container image tag"
               className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
-              {...register('reproCommand')}
+              {...register('baseImage')}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cap-digest" className="text-12 font-medium text-foreground">
+              Docker Digest
+            </Label>
+            <Input
+              id="cap-digest"
+              placeholder="sha256 digest"
+              className="h-8 text-12 font-mono bg-background border-border rounded-md placeholder:text-muted-foreground"
+              {...register('dockerDigest')}
             />
           </div>
 
@@ -268,28 +300,37 @@ export function CreateCapsuleModal({
             control={control}
             name="freezeSourceRun"
             render={({ field }) => (
-              <label className="flex items-start gap-2.5 rounded-md border border-border bg-muted/20 px-3 py-2.5 cursor-pointer select-none">
+              <label
+                htmlFor="cap-freeze-run"
+                className={cn(
+                  'flex items-start gap-2.5 pt-1 select-none',
+                  isAlreadyFrozen ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                )}
+              >
                 <Checkbox
                   id="cap-freeze-run"
-                  checked={field.value}
+                  disabled={isAlreadyFrozen}
+                  checked={isAlreadyFrozen || field.value}
                   onCheckedChange={(checked) => field.onChange(Boolean(checked))}
                   className="mt-0.5"
                 />
                 <div className="space-y-0.5 min-w-0">
                   <span className="block text-12 font-medium text-foreground">
-                    Freeze source run (camera-ready immutability)
+                    Freeze source run
                   </span>
                   <span className="block text-11 text-muted-foreground leading-snug">
-                    Locks metrics, parameters, and logs on the source run and appends a chained SHA-256 audit entry.
+                    {isAlreadyFrozen
+                      ? 'This source run is already frozen.'
+                      : 'Prevent further edits to this run after packaging.'}
                   </span>
                 </div>
               </label>
             )}
           />
 
-          {errorMessage && (
+          {rootErrorMessage && (
             <p role="alert" className="text-12 text-destructive">
-              {errorMessage}
+              {rootErrorMessage}
             </p>
           )}
           </div>
@@ -307,8 +348,9 @@ export function CreateCapsuleModal({
             <Button
               type="submit"
               disabled={isCreating || runs.length === 0}
-              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+              className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
             >
+              {isCreating && <Loader2 className="size-3.5 animate-spin" />}
               {isCreating ? 'Packaging...' : 'Package Capsule'}
             </Button>
           </DialogFooter>

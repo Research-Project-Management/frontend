@@ -6,6 +6,10 @@ import { APP_EVENTS, onAppEvent } from '@/config/events';
 import { STORAGE_KEYS, safeGetStorage, safeSetStorage } from '@/config/storage-keys';
 import { getEffectiveBaseUrl } from '@/shared/lib/api';
 import { copyToClipboard } from '@/shared/lib/clipboard';
+import {
+  EXPERIMENTS_CATALOG_VIEW_IDS,
+  normalizeCompareUrlRunIds,
+} from '@/shared/lib/experiments-routes';
 import type { ExperimentsViewId, RunDisplayOptions } from '../../types/common.types';
 
 const VALID_VIEW_IDS: ReadonlySet<string> = new Set<ExperimentsViewId>([
@@ -22,7 +26,12 @@ const VALID_VIEW_IDS: ReadonlySet<string> = new Set<ExperimentsViewId>([
 ]);
 
 export function resolveApiBaseUrl(): string {
-  return getEffectiveBaseUrl();
+  const configured = getEffectiveBaseUrl();
+  if (configured) return configured;
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return '';
 }
 
 export async function copyTextWithFeedback(text: string): Promise<boolean> {
@@ -33,20 +42,49 @@ export interface ExperimentsUrlQueryState {
   view: ExperimentsViewId | null;
   groupId: string | null;
   runId: string | null;
+  compareRunIds: string[];
   rawKey: string;
+}
+
+export function buildExperimentsUrlRawKey(state: {
+  view: ExperimentsViewId | null;
+  groupId: string | null;
+  runId: string | null;
+  compareRunIds?: readonly string[] | null;
+}): string {
+  const effectiveView = state.view ?? 'all-runs';
+  const effectiveGroupId = effectiveView === 'all-runs' ? (state.groupId ?? '') : '';
+  const effectiveRunId = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
+    ? (state.runId ?? '')
+    : '';
+  const effectiveCompare =
+    effectiveView === 'compare-runs'
+      ? normalizeCompareUrlRunIds(state.compareRunIds).join(',')
+      : '';
+  return `${state.view && state.view !== 'all-runs' ? state.view : ''}|${effectiveGroupId}|${effectiveRunId}|${effectiveCompare}`;
 }
 
 function parseUrlParams(search: string): ExperimentsUrlQueryState {
   const params = new URLSearchParams(search);
   const rawView = params.get('view')?.trim() ?? '';
   const view = VALID_VIEW_IDS.has(rawView) ? (rawView as ExperimentsViewId) : null;
-  const groupId = params.get('groupId')?.trim() || null;
-  const runId = params.get('runId')?.trim() || null;
+  const effectiveView = view ?? 'all-runs';
+  const groupId =
+    effectiveView === 'all-runs' ? params.get('groupId')?.trim() || null : null;
+  const runId = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
+    ? params.get('runId')?.trim() || null
+    : null;
+  const rawRuns = params.get('runs')?.trim() ?? '';
+  const compareRunIds =
+    effectiveView === 'compare-runs' && rawRuns
+      ? normalizeCompareUrlRunIds(rawRuns.split(','))
+      : [];
   return {
     view,
     groupId,
     runId,
-    rawKey: `${view ?? ''}|${groupId ?? ''}|${runId ?? ''}`,
+    compareRunIds,
+    rawKey: buildExperimentsUrlRawKey({ view, groupId, runId, compareRunIds }),
   };
 }
 
@@ -54,11 +92,11 @@ function parseUrlParams(search: string): ExperimentsUrlQueryState {
  * Reactive URL query state adapter.
  * Subscribes to Next.js `useSearchParams()` when mounted inside App Router (so Global Command
  * Palette `Cmd+K` navigations on the same route react immediately), with safe fallback to
- * `window.location.search` in isolated unit tests.
+ * `window.location.search` only when `searchParams` is unavailable outside App Router.
  */
 export function useExperimentsUrlQueryAdapter(): ExperimentsUrlQueryState {
   const searchParams = useSearchParams();
-  const nextSearchString = searchParams ? searchParams.toString() : '';
+  const nextSearchString = searchParams !== null ? searchParams.toString() : null;
 
   const [fallbackSearch, setFallbackSearch] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.search : '',
@@ -71,21 +109,25 @@ export function useExperimentsUrlQueryAdapter(): ExperimentsUrlQueryState {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const effectiveSearch = nextSearchString || fallbackSearch;
+  const effectiveSearch = nextSearchString !== null ? nextSearchString : fallbackSearch;
 
   return parseUrlParams(effectiveSearch);
 }
 
 /**
- * Synchronizes `view`, `groupId`, and `runId` back to the browser URL bar via
- * `history.replaceState` without triggering costly full Server Component refetches,
- * enabling bookmarkable / shareable experiment views.
+ * Synchronizes `view`, `groupId`, `runId`, and `compareRunIds` back to the browser URL bar via
+ * `history.pushState` (view/group navigation) or `history.replaceState` (inspector/selection)
+ * without triggering full Server Component refetches.
  */
-export function syncExperimentsUrlState(next: {
-  view: ExperimentsViewId;
-  groupId: string | null;
-  runId: string | null;
-}): void {
+export function syncExperimentsUrlState(
+  next: {
+    view: ExperimentsViewId;
+    groupId: string | null;
+    runId: string | null;
+    compareRunIds?: readonly string[];
+  },
+  mode: 'push' | 'replace' = 'replace',
+): void {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
   const url = new URL(window.location.href);
 
@@ -101,16 +143,31 @@ export function syncExperimentsUrlState(next: {
     url.searchParams.delete('groupId');
   }
 
-  if (next.runId) {
+  if (next.runId && EXPERIMENTS_CATALOG_VIEW_IDS.has(next.view)) {
     url.searchParams.set('runId', next.runId);
   } else {
     url.searchParams.delete('runId');
   }
 
+  if (next.view === 'compare-runs') {
+    const compareIds = normalizeCompareUrlRunIds(next.compareRunIds);
+    if (compareIds.length > 0) {
+      url.searchParams.set('runs', compareIds.join(','));
+    } else {
+      url.searchParams.delete('runs');
+    }
+  } else {
+    url.searchParams.delete('runs');
+  }
+
   const nextHref = `${url.pathname}${url.search}${url.hash}`;
   const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (nextHref !== currentHref) {
-    window.history.replaceState(window.history.state, '', nextHref);
+    if (mode === 'push' && typeof window.history.pushState === 'function') {
+      window.history.pushState(window.history.state, '', nextHref);
+    } else {
+      window.history.replaceState(window.history.state, '', nextHref);
+    }
   }
 }
 

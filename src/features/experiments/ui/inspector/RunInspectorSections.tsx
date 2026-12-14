@@ -69,7 +69,7 @@ export function RunInspectorSections({
   const hasActiveLogFilter = Boolean(logFilter.level || logFilter.search);
   const isLogFilterOpen = showLogFilterRunId === run.id || hasActiveLogFilter;
 
-  const { updateRun, restoreRuns, cloneRun } = useRunMutationsCoordinator(spaceId);
+  const { updateRun, restoreRuns } = useRunMutationsCoordinator(spaceId);
   const {
     metricPoints,
     isLoadingMetrics,
@@ -82,7 +82,7 @@ export function RunInspectorSections({
     fetchLogs: Boolean(isInspectorOpen && expanded.logs),
     fetchEvaluations: Boolean(isInspectorOpen && expanded.diagnostics),
     isLive: run.status === 'running',
-    logParams: logFilter,
+    logParams: hasActiveLogFilter ? logFilter : undefined,
   });
 
   const canManageRun = Boolean(canEdit && !run.deletedAt);
@@ -93,16 +93,9 @@ export function RunInspectorSections({
     <>
       <InspectorHeader
         key={`${run.id}:${run.name}`}
-        spaceId={spaceId}
         run={run}
         canEdit={canEdit}
         onRename={(name) => updateRun({ runId: run.id, body: { name } })}
-        onToggleStar={
-          canManageRun
-            ? () => updateRun({ runId: run.id, body: { isStarred: !run.isStarred } })
-            : undefined
-        }
-        onClone={canManageRun ? () => void cloneRun(run.id) : undefined}
         onRestore={run.deletedAt ? () => void restoreRuns([run.id]) : undefined}
         onClose={onClose}
       />
@@ -127,84 +120,6 @@ export function RunInspectorSections({
             protocols={protocols}
             canEdit={canEdit}
             onPatchRun={(patch) => updateRun({ runId: run.id, body: patch })}
-          />
-        </InspectorSection>
-
-        <InspectorSection
-          id="tags"
-          title="Tags"
-          isExpanded={expanded.tags}
-          onToggle={() => onToggleSection('tags')}
-          onAdd={
-            editableRun
-              ? () => {
-                  onExpandSection('tags');
-                  setAddingTagRunId((prev) => (expanded.tags && prev === run.id ? null : run.id));
-                }
-              : undefined
-          }
-          addLabel="Add tag"
-        >
-          <RunTagsField
-            key={`${run.id}:tags`}
-            tags={run.tags ?? []}
-            editable={editableRun}
-            isAdding={addingTagRunId === run.id}
-            onAddingChange={(open) => setAddingTagRunId(open ? run.id : null)}
-            onChangeTags={(tags) => updateRun({ runId: run.id, body: { tags } })}
-          />
-        </InspectorSection>
-
-        <InspectorSection
-          id="notes"
-          title="Notes"
-          isExpanded={expanded.notes}
-          onToggle={() => onToggleSection('notes')}
-        >
-          <NotesSection
-            key={`${run.id}:${run.notes ?? ''}`}
-            notes={run.notes}
-            canEdit={editableRun}
-            onSaveNotes={(notes) => updateRun({ runId: run.id, body: { notes } })}
-          />
-        </InspectorSection>
-
-        <InspectorSection
-          id="params"
-          title="Hyperparameters"
-          isExpanded={expanded.params}
-          onToggle={() => onToggleSection('params')}
-          onAdd={
-            editableRun
-              ? () => {
-                  onExpandSection('params');
-                  setAddingParamRunId((prev) => (expanded.params && prev === run.id ? null : run.id));
-                }
-              : undefined
-          }
-          addLabel="Add parameter"
-        >
-          <ParamsSection
-            key={`${run.id}:params`}
-            hyperparameters={run.hyperparameters}
-            editedParamKeys={provenance.editedParamKeys}
-            editable={editableRun}
-            isAdding={addingParamRunId === run.id}
-            onAddingChange={(open) => setAddingParamRunId(open ? run.id : null)}
-            onSaveHyperparameters={(hyperparameters) =>
-              updateRun({
-                runId: run.id,
-                body: {
-                  hyperparameters,
-                  systemMetadata: buildUpdatedManualEditMetadata(
-                    run.systemMetadata,
-                    'params',
-                    run.hyperparameters as Record<string, unknown> | undefined,
-                    hyperparameters,
-                  ),
-                },
-              })
-            }
           />
         </InspectorSection>
 
@@ -242,6 +157,45 @@ export function RunInspectorSections({
                     'metrics',
                     run.summaryMetrics as Record<string, unknown> | undefined,
                     summaryMetrics,
+                  ),
+                },
+              })
+            }
+          />
+        </InspectorSection>
+
+        <InspectorSection
+          id="params"
+          title="Hyperparameters"
+          isExpanded={expanded.params}
+          onToggle={() => onToggleSection('params')}
+          onAdd={
+            editableRun
+              ? () => {
+                  onExpandSection('params');
+                  setAddingParamRunId((prev) => (expanded.params && prev === run.id ? null : run.id));
+                }
+              : undefined
+          }
+          addLabel="Add parameter"
+        >
+          <ParamsSection
+            key={`${run.id}:params`}
+            hyperparameters={run.hyperparameters}
+            editedParamKeys={provenance.editedParamKeys}
+            editable={editableRun}
+            isAdding={addingParamRunId === run.id}
+            onAddingChange={(open) => setAddingParamRunId(open ? run.id : null)}
+            onSaveHyperparameters={(hyperparameters) =>
+              updateRun({
+                runId: run.id,
+                body: {
+                  hyperparameters,
+                  systemMetadata: buildUpdatedManualEditMetadata(
+                    run.systemMetadata,
+                    'params',
+                    run.hyperparameters as Record<string, unknown> | undefined,
+                    hyperparameters,
                   ),
                 },
               })
@@ -356,6 +310,45 @@ export function RunInspectorSections({
             onAddingLogChange={(open) => setAddingLogRunId(open ? run.id : null)}
             onAppendLogEntry={(entry) => appendLogEntry([entry])}
             isAppendingLog={isAppendingLog}
+          />
+        </InspectorSection>
+
+        <InspectorSection
+          id="notes"
+          title="Notes"
+          isExpanded={expanded.notes}
+          onToggle={() => onToggleSection('notes')}
+        >
+          <NotesSection
+            key={`${run.id}:${run.notes ?? ''}`}
+            notes={run.notes}
+            canEdit={editableRun}
+            onSaveNotes={(notes) => updateRun({ runId: run.id, body: { notes } })}
+          />
+        </InspectorSection>
+
+        <InspectorSection
+          id="tags"
+          title="Tags"
+          isExpanded={expanded.tags}
+          onToggle={() => onToggleSection('tags')}
+          onAdd={
+            editableRun
+              ? () => {
+                  onExpandSection('tags');
+                  setAddingTagRunId((prev) => (expanded.tags && prev === run.id ? null : run.id));
+                }
+              : undefined
+          }
+          addLabel="Add tag"
+        >
+          <RunTagsField
+            key={`${run.id}:tags`}
+            tags={run.tags ?? []}
+            editable={editableRun}
+            isAdding={addingTagRunId === run.id}
+            onAddingChange={(open) => setAddingTagRunId(open ? run.id : null)}
+            onChangeTags={(tags) => updateRun({ runId: run.id, body: { tags } })}
           />
         </InspectorSection>
       </div>

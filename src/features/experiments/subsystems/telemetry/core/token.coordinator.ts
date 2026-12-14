@@ -28,13 +28,17 @@ export function useTokensCoordinator(spaceId: string | null) {
     [query.data, searchQuery],
   );
 
-  const copyWithToast = async (text: string, label = 'Copied to clipboard') => {
+  const copyWithToast = async (
+    text: string,
+    label = 'Copied to clipboard',
+  ): Promise<boolean> => {
     const ok = await copyTextWithFeedback(text);
     if (ok) {
       sdkNotify.success(label, { id: 'exp-clipboard' });
     } else {
       sdkNotify.error('Failed to copy to clipboard', { id: 'exp-clipboard' });
     }
+    return ok;
   };
 
   const apiBaseUrl = resolveApiBaseUrl();
@@ -52,7 +56,6 @@ export function useTokensCoordinator(spaceId: string | null) {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    sdkNotify.success(`Downloaded ${filename}`, { id: 'exp-sdk-download' });
   };
 
   return {

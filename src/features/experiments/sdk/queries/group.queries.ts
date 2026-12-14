@@ -117,7 +117,6 @@ export function useUpdateGroupMutation(spaceId: string | null) {
       if (spaceId) {
         void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
       }
-      sdkNotify.success('Group updated', { id: 'exp-group-update' });
     },
     onError: (err, variables) => {
       if (!variables.silentError) {
@@ -177,7 +176,13 @@ export function useExperimentWorkItemLinksQuery(
 export function useLinkExperimentWorkItemMutation(spaceId: string | null, entityId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { workItemId: string; entityId: string; title?: string }) => {
+    mutationFn: (body: {
+      workItemId: string;
+      entityId: string;
+      experimentId?: string;
+      runId?: string;
+      title?: string;
+    }) => {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return groupClient.linkWorkItem(spaceId, body);
     },

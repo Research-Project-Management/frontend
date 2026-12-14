@@ -68,7 +68,7 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
             <th scope="col" className="px-3 font-medium">Prefix</th>
             <th scope="col" className="px-3 font-medium">Last Used</th>
             <th scope="col" className="px-3 text-right font-medium">Created</th>
-            <th scope="col" className="w-11 px-1" aria-label="Actions" />
+            {canEdit && <th scope="col" className="w-11 px-1" aria-label="Actions" />}
           </tr>
         </thead>
         <tbody className="divide-y divide-border/60">
@@ -106,15 +106,16 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
                       className="min-w-[11rem] w-max p-1.5 rounded-md border border-border bg-popover text-popover-foreground z-50 shadow-raised-200 select-none"
                     >
                       <DropdownMenuItem
+                        variant="destructive"
                         onClick={() =>
                           openModal('revoke-token', {
                             tokenId: t.id,
                             tokenName: t.name,
                           })
                         }
-                        className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
+                        className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer rounded-md outline-none"
                       >
-                        <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+                        <Trash2 className="size-3.5 shrink-0" strokeWidth={1.5} />
                         <span>Revoke token</span>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

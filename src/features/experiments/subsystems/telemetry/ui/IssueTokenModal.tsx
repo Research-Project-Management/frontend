@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { AlertTriangle, Check, Copy } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -81,8 +81,8 @@ export function IssueTokenModal({
 
   const handleCopySecret = async () => {
     if (!secret) return;
-    await copyWithToast(secret, 'Copied secret token');
-    setCopied(true);
+    const ok = await copyWithToast(secret, 'Copied secret token');
+    if (ok) setCopied(true);
   };
 
   const envExportLine = secret ? `export FLUX_EXPERIMENT_TOKEN="${secret}"` : '';
@@ -125,16 +125,17 @@ export function IssueTokenModal({
                   id="token-label"
                   autoFocus
                   placeholder="Enter token label"
+                  aria-invalid={Boolean(errorMessage)}
+                  aria-describedby={errorMessage ? 'token-label-error' : undefined}
                   className="h-8 text-13 bg-background border-border rounded-md placeholder:text-muted-foreground"
                   {...register('name')}
                 />
+                {errorMessage && (
+                  <p id="token-label-error" role="alert" className="text-12 text-destructive">
+                    {errorMessage}
+                  </p>
+                )}
               </div>
-
-              {errorMessage && (
-                <p role="alert" className="text-12 text-destructive">
-                  {errorMessage}
-                </p>
-              )}
             </div>
 
             <DialogFooter className="px-5 pt-2 pb-4 bg-background shrink-0 flex items-center justify-end gap-2">
@@ -150,8 +151,9 @@ export function IssueTokenModal({
               <Button
                 type="submit"
                 disabled={isIssuing}
-                className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer"
+                className="h-8 px-3 text-13 font-medium rounded-md shadow-none cursor-pointer gap-1.5"
               >
+                {isIssuing && <Loader2 className="size-3.5 animate-spin" />}
                 {isIssuing ? 'Issuing...' : 'Issue Token'}
               </Button>
             </DialogFooter>
@@ -213,29 +215,33 @@ export function IssueTokenModal({
                   {envExportLine}
                 </pre>
               </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-12 font-medium text-foreground">SDK Bundles</Label>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => downloadSdkBundle('flux_exp.py')}
+                    className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
+                  >
+                    flux_exp.py
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => downloadSdkBundle('flux_exp.ts')}
+                    className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
+                  >
+                    flux_exp.ts
+                  </Button>
+                </div>
+              </div>
             </div>
 
-            <DialogFooter className="px-5 pt-2 pb-4 bg-background shrink-0 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => downloadSdkBundle('flux_exp.py')}
-                  className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
-                >
-                  flux_exp.py
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => downloadSdkBundle('flux_exp.ts')}
-                  className="h-8 px-2.5 font-mono text-11 rounded-md shadow-none cursor-pointer"
-                >
-                  flux_exp.ts
-                </Button>
-              </div>
+            <DialogFooter className="px-5 pt-2 pb-4 bg-background shrink-0 flex items-center justify-end gap-2">
               <Button
                 type="button"
                 onClick={() => onOpenChange(false)}

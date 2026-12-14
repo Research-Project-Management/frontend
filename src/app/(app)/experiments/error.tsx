@@ -17,7 +17,7 @@ export default function ExperimentsRouteError({
 
   return (
     <WorkspaceErrorState
-      title="Experiments workspace is currently unavailable"
+      title="Experiments is currently unavailable"
       description="An issue occurred while loading your experiment runs and research artifacts."
       error={error}
       reset={reset}

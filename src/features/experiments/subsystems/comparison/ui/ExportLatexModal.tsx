@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
@@ -24,6 +25,7 @@ import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem } from '../../../types/run.types';
 import { useLatexExportCoordinator } from '../core/compare.coordinator';
 import { collectMetricKeys } from '../core/compare.vm';
+import type { CompareMetricDirection } from '../types/compare.types';
 import {
   BASE_LATEX_DEFAULTS,
   EXPORT_MODES,
@@ -41,6 +43,7 @@ interface ExportLatexModalProps {
   isProject?: boolean;
   runs: ExperimentRunItem[];
   targetRunIds: string[];
+  metricDirections?: Record<string, CompareMetricDirection>;
 }
 
 export function ExportLatexModal({
@@ -50,6 +53,7 @@ export function ExportLatexModal({
   isProject = false,
   runs,
   targetRunIds,
+  metricDirections,
 }: ExportLatexModalProps) {
   const {
     generateLatex,
@@ -80,6 +84,7 @@ export function ExportLatexModal({
   const [copied, setCopied] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [syncedPageLink, setSyncedPageLink] = useState<{ href: string; filePath: string } | null>(null);
+  const [syncErr, setSyncErr] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
@@ -88,6 +93,7 @@ export function ExportLatexModal({
       setCopied(false);
       setShowOptions(false);
       setSyncedPageLink(null);
+      setSyncErr(null);
     }
   }
 
@@ -96,13 +102,16 @@ export function ExportLatexModal({
     defaultValues: BASE_LATEX_DEFAULTS,
   });
 
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    reset({
-      ...BASE_LATEX_DEFAULTS,
-      chosenKeys: allMetricKeys,
-      selectedPageId: experimentPages[0]?.id ?? '',
-    });
+    if (open && !wasOpenRef.current) {
+      reset({
+        ...BASE_LATEX_DEFAULTS,
+        chosenKeys: allMetricKeys,
+        selectedPageId: experimentPages[0]?.id ?? '',
+      });
+    }
+    wasOpenRef.current = open;
   }, [open, allMetricKeys, experimentPages, reset]);
 
   const watched = useWatch({ control });
@@ -138,6 +147,7 @@ export function ExportLatexModal({
                 groupBySeed,
                 includeSignificance,
                 useSiunitx,
+                metricDirections,
               });
         if (!cancelled) setLatex(res.latex);
       } catch (_err) {
@@ -150,18 +160,21 @@ export function ExportLatexModal({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, mode, caption, tableLabel, highlightBest, groupBySeed, includeSignificance, useSiunitx, allMetricKeys, chosenKeys, targetRunIds]);
+  }, [open, mode, caption, tableLabel, highlightBest, groupBySeed, includeSignificance, useSiunitx, allMetricKeys, chosenKeys, targetRunIds, metricDirections]);
 
   const toggleMetricKey = (key: string) => {
     const cur = getValues('chosenKeys');
+    if (cur.includes(key) && cur.length <= 1) return;
     setValue('chosenKeys', cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]);
   };
 
   const handleCopy = async () => {
     if (!latex || isGenerating) return;
-    await copyLatex(latex);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    const ok = await copyLatex(latex);
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    }
   };
 
   const activeLabelRef = tableLabel.trim() || 'tab:results';
@@ -171,31 +184,37 @@ export function ExportLatexModal({
     const vals = getValues();
     if (!effectivePageId || targetRunIds.length === 0 || isSyncingToPage) return;
     const keys = vals.chosenKeys.length > 0 ? vals.chosenKeys : allMetricKeys;
-    const res =
-      vals.mode === 'macros'
-        ? await syncMacrosToPage({
-            pageId: effectivePageId,
-            runIds: targetRunIds,
-            metricKeys: keys,
-            targetFilePath: vals.targetFilePath.trim() || 'tables/experiments_macros.tex',
-          })
-        : await syncToPage({
-            pageId: effectivePageId,
-            targetFilePath: vals.targetFilePath.trim() || undefined,
-            runIds: targetRunIds,
-            metricKeys: keys,
-            style: vals.mode,
-            caption: vals.caption.trim() || undefined,
-            label: vals.tableLabel.trim() || undefined,
-            highlightBest: vals.highlightBest,
-            groupBySeed: vals.groupBySeed,
-            includeSignificance: vals.includeSignificance,
-            useSiunitx: vals.useSiunitx,
-          });
-    setSyncedPageLink({
-      href: buildPageHref(res.pageId, res.fileId),
-      filePath: res.filePath,
-    });
+    setSyncErr(null);
+    try {
+      const res =
+        vals.mode === 'macros'
+          ? await syncMacrosToPage({
+              pageId: effectivePageId,
+              runIds: targetRunIds,
+              metricKeys: keys,
+              targetFilePath: vals.targetFilePath.trim() || 'tables/experiments_macros.tex',
+            })
+          : await syncToPage({
+              pageId: effectivePageId,
+              targetFilePath: vals.targetFilePath.trim() || undefined,
+              runIds: targetRunIds,
+              metricKeys: keys,
+              style: vals.mode,
+              caption: vals.caption.trim() || undefined,
+              label: vals.tableLabel.trim() || undefined,
+              highlightBest: vals.highlightBest,
+              groupBySeed: vals.groupBySeed,
+              includeSignificance: vals.includeSignificance,
+              useSiunitx: vals.useSiunitx,
+              metricDirections,
+            });
+      setSyncedPageLink({
+        href: buildPageHref(res.pageId, res.fileId),
+        filePath: res.filePath,
+      });
+    } catch (err) {
+      setSyncErr(err instanceof Error ? err.message : 'Failed to sync LaTeX to page');
+    }
   };
 
   return (
@@ -233,8 +252,7 @@ export function ExportLatexModal({
             >
               <SelectTrigger
                 aria-label="Export format"
-                size="sm"
-                className="w-[160px] h-7 data-[size=sm]:h-7 text-12 bg-background border-border rounded-md cursor-pointer"
+                className="w-[160px] h-8 text-12 bg-background border-border rounded-md cursor-pointer"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -291,7 +309,7 @@ export function ExportLatexModal({
                     className="size-6 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     {copied ? (
-                      <Check className="size-3.5 text-primary" strokeWidth={1.75} />
+                      <Check className="size-3.5" strokeWidth={1.75} />
                     ) : (
                       <Copy className="size-3.5" strokeWidth={1.5} />
                     )}
@@ -364,7 +382,24 @@ export function ExportLatexModal({
             onSync={() => void handleSyncToPage()}
             onNavigateAway={() => onOpenChange(false)}
           />
+          {syncErr && (
+            <p role="alert" className="text-12 text-destructive">
+              {syncErr}
+            </p>
+          )}
         </div>
+
+        <DialogFooter className="px-5 pt-2 pb-4 bg-background shrink-0 flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className="h-8 px-3 text-13 font-medium rounded-md cursor-pointer"
+          >
+            Close
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

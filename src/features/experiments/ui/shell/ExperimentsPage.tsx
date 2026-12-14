@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
@@ -63,7 +63,16 @@ export interface ExperimentsPageProps {
   projectId?: string;
 }
 
+const emptySubscribe = () => () => {};
+const useIsHydrated = () =>
+  useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
 export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
+  const isHydrated = useIsHydrated();
   const space = useExperimentsWorkspaceCoordinator(projectId);
   const activeView = useExperimentsUIStore((s) => s.activeView);
   const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
@@ -78,7 +87,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
   const catalog = useRunsCatalogCoordinator(space.spaceId);
   const { emptyTrash, isEmptyingTrash } = useRunMutationsCoordinator(space.spaceId);
 
-  if (space.isLoading && !space.spaceId) {
+  if (!isHydrated || (space.isLoading && !space.spaceId)) {
     return <WorkspaceRowListSkeleton rows={10} variant="work-items" />;
   }
 
@@ -143,6 +152,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
               <RunTable
                 spaceId={space.spaceId}
                 runs={catalog.visibleRuns}
+                allKnownRuns={catalog.knownRuns}
                 deletedGroups={deletedGroups}
                 totalRuns={catalog.totalRuns}
                 pageIndex={catalog.pageIndex}
@@ -162,7 +172,8 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
             {activeView === 'compare-runs' && (
               <CompareView
                 spaceId={space.spaceId}
-                availableRuns={catalog.allActiveRuns}
+                isProject={space.isProject}
+                availableRuns={catalog.knownRuns}
                 diffsOnly={compareDiffsOnly}
               />
             )}
@@ -192,7 +203,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
             {activeView === 'capsules' && (
               <CapsuleView
                 spaceId={space.spaceId}
-                runs={catalog.allActiveRuns}
+                runs={catalog.knownRuns}
                 canEdit={space.canEdit}
               />
             )}
@@ -221,7 +232,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
           spaceId={space.spaceId}
           isProject={space.isProject}
           groups={groups}
-          runs={catalog.allActiveRuns}
+          runs={catalog.knownRuns}
         />
       )}
     </div>

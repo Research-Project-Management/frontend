@@ -4,6 +4,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
+import { useFreezeRunCoordinator } from '../../core/coordinator/evaluation.coordinator';
 import {
   downloadRunsAsCsv,
   useRunMutationsCoordinator,
@@ -13,17 +14,26 @@ import { getDefaultRunSortDirection } from '../../core/view-models/run.vm';
 import type { RunOrderBy } from '../../types/common.types';
 import type { ExperimentItem } from '../../types/group.types';
 import type { ExperimentRunItem } from '../../types/run.types';
+import { FreezeRunModal } from '../inspector/FreezeRunModal';
 import { RunBatchBar } from './RunBatchBar';
 import { RunPaginationBar } from './RunPaginationBar';
-import { RunTableEmptyState } from './RunTableEmptyState';
 import { RunTableHeader } from './RunTableHeader';
 import { RunTableRow } from './RunTableRow';
+import {
+  RunTableColGroup,
+  RunTableEmptyView,
+  VirtualSpacerRow,
+  computeRunTableMinWidth,
+  computeRunTableTotalColSpan,
+  selectRunsByIds,
+} from './RunTableStates';
 import { TrashedGroupsBanner } from './TrashedGroupsBanner';
 import { useRunGridNavigation } from './useRunGridNavigation';
 
 interface RunTableProps {
   spaceId: string | null;
   runs: ExperimentRunItem[];
+  allKnownRuns?: readonly ExperimentRunItem[];
   deletedGroups?: ExperimentItem[];
   totalRuns?: number;
   pageIndex?: number;
@@ -43,6 +53,7 @@ interface RunTableProps {
 export function RunTable({
   spaceId,
   runs,
+  allKnownRuns,
   deletedGroups = [],
   totalRuns,
   pageIndex = 0,
@@ -86,6 +97,8 @@ export function RunTable({
 
   const { updateRun, restoreRuns, cloneRun } =
     useRunMutationsCoordinator(spaceId);
+  const { freezeRun, isFreezing } = useFreezeRunCoordinator(spaceId);
+  const [freezeTarget, setFreezeTarget] = useState<ExperimentRunItem | null>(null);
   const [focusedRowIndex, setFocusedRowIndex] = useState(0);
   const lastClickedIndexRef = useRef<number | null>(null);
   const scrollParentRef = useRef<HTMLDivElement | null>(null);
@@ -140,8 +153,8 @@ export function RunTable({
   const handleRowClick = useCallback(
     (run: ExperimentRunItem, index: number) => {
       setFocusedRowIndex(index);
-      const nowActive = toggleActiveRun(run.id);
-      lastClickedIndexRef.current = nowActive ? index : null;
+      toggleActiveRun(run.id);
+      lastClickedIndexRef.current = index;
     },
     [toggleActiveRun],
   );
@@ -213,19 +226,10 @@ export function RunTable({
     [activeView, selectedGroupId, displayOptions.columns],
   );
 
-  const minWidth = useMemo(() => {
-    const c = effectiveColumns;
-    let w = 280;
-    if (c.status) w += 144;
-    if (c.group) w += 140;
-    if (c.metrics) w += metricColumns.length * 124;
-    if (c.device) w += 140;
-    if (c.git) w += 156;
-    if (c.duration) w += 92;
-    if (c.startedAt) w += 108;
-    w += 44;
-    return Math.max(640, w);
-  }, [effectiveColumns, metricColumns.length]);
+  const minWidth = useMemo(
+    () => computeRunTableMinWidth(effectiveColumns, metricColumns.length),
+    [effectiveColumns, metricColumns.length],
+  );
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={10} variant="work-items" />;
@@ -243,7 +247,7 @@ export function RunTable({
 
   if (runs.length === 0) {
     return (
-      <RunTableEmptyState
+      <RunTableEmptyView
         spaceId={spaceId}
         activeView={activeView}
         isTrashView={isTrashView}
@@ -251,6 +255,11 @@ export function RunTable({
         canEdit={canEdit}
         hasActiveFilters={hasActiveFilters}
         emptyAction={emptyAction}
+        totalRuns={totalRuns}
+        pageIndex={pageIndex}
+        pageSize={pageSize}
+        onPageIndexChange={onPageIndexChange}
+        onPageSizeChange={onPageSizeChange}
       />
     );
   }
@@ -268,15 +277,10 @@ export function RunTable({
   const visibleRowEntries = useVirtualRows
     ? virtualItems.map((vi) => ({ run: runs[vi.index], idx: vi.index }))
     : runs.map((run, idx) => ({ run, idx }));
-  const totalColSpan =
-    2 +
-    (effectiveColumns.status ? 1 : 0) +
-    (effectiveColumns.group ? 1 : 0) +
-    (effectiveColumns.metrics ? metricColumns.length : 0) +
-    (effectiveColumns.device ? 1 : 0) +
-    (effectiveColumns.git ? 1 : 0) +
-    (effectiveColumns.duration ? 1 : 0) +
-    (effectiveColumns.startedAt ? 1 : 0);
+  const totalColSpan = computeRunTableTotalColSpan(
+    effectiveColumns,
+    metricColumns.length,
+  );
 
   const totalCount = totalRuns ?? runs.length;
 
@@ -321,18 +325,7 @@ export function RunTable({
           style={{ minWidth: `${minWidth}px` }}
           className="w-full table-fixed text-left border-collapse"
         >
-          <colgroup>
-            <col style={{ minWidth: '260px' }} />
-            {effectiveColumns.status && <col style={{ width: '144px' }} />}
-            {effectiveColumns.group && <col style={{ width: '140px' }} />}
-            {effectiveColumns.metrics &&
-              metricColumns.map((k) => <col key={k} style={{ width: '124px' }} />)}
-            {effectiveColumns.device && <col style={{ width: '140px' }} />}
-            {effectiveColumns.git && <col style={{ width: '156px' }} />}
-            {effectiveColumns.duration && <col style={{ width: '92px' }} />}
-            {effectiveColumns.startedAt && <col style={{ width: '108px' }} />}
-            <col style={{ width: '44px' }} />
-          </colgroup>
+          <RunTableColGroup columns={effectiveColumns} metricColumns={metricColumns} />
 
           <RunTableHeader
             columns={effectiveColumns}
@@ -347,11 +340,7 @@ export function RunTable({
           />
 
           <tbody>
-            {paddingTop > 0 && (
-              <tr aria-hidden="true">
-                <td colSpan={totalColSpan} style={{ height: `${paddingTop}px`, padding: 0, border: 0 }} />
-              </tr>
-            )}
+            <VirtualSpacerRow height={paddingTop} colSpan={totalColSpan} />
             {visibleRowEntries.map(({ run, idx }) => (
               <RunTableRow
                 key={run.id}
@@ -377,6 +366,13 @@ export function RunTable({
                     ? (runId) => openModal('create-capsule', { runId })
                     : undefined
                 }
+                onFreezeRun={
+                  canEdit && !isTrashView
+                    ? (targetRun) => {
+                        if (!targetRun.isFrozen) setFreezeTarget(targetRun);
+                      }
+                    : undefined
+                }
                 onExportLatex={
                   !isTrashView
                     ? (runId) => openModal('export-latex', { runIds: [runId] })
@@ -385,17 +381,19 @@ export function RunTable({
                 onExportCsv={
                   !isTrashView ? (targetRun) => downloadRunsAsCsv([targetRun]) : undefined
                 }
-                onDelete={canEdit && !isTrashView ? handleDeletePrompt : undefined}
+                onDelete={
+                  canEdit && !isTrashView
+                    ? (targetRun) => {
+                        if (!targetRun.isFrozen) handleDeletePrompt(targetRun);
+                      }
+                    : undefined
+                }
                 onRestore={
                   canEdit && isTrashView ? (runId) => void restoreRuns([runId]) : undefined
                 }
               />
             ))}
-            {paddingBottom > 0 && (
-              <tr aria-hidden="true">
-                <td colSpan={totalColSpan} style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }} />
-              </tr>
-            )}
+            <VirtualSpacerRow height={paddingBottom} colSpan={totalColSpan} />
           </tbody>
         </table>
 
@@ -414,10 +412,7 @@ export function RunTable({
       <RunBatchBar
         isTrash={isTrashView}
         canEdit={canEdit}
-        onExportCsv={(ids) => {
-          const selected = new Set(ids);
-          downloadRunsAsCsv(runs.filter((r) => selected.has(r.id)));
-        }}
+        onExportCsv={(ids) => downloadRunsAsCsv(selectRunsByIds(ids, runs, allKnownRuns))}
         onRestoreSelected={(ids) => void restoreRuns(ids)}
         onDeleteSelected={handleBatchDeletePrompt}
         onHardDeleteSelected={(ids) =>
@@ -427,6 +422,20 @@ export function RunTable({
             permanent: true,
           })
         }
+      />
+
+      <FreezeRunModal
+        open={Boolean(freezeTarget)}
+        onOpenChange={(next) => {
+          if (!next && !isFreezing) setFreezeTarget(null);
+        }}
+        runName={freezeTarget?.name ?? ''}
+        isLoading={isFreezing}
+        onConfirm={async (reason) => {
+          if (!freezeTarget) return;
+          await freezeRun(freezeTarget.id, reason);
+          setFreezeTarget(null);
+        }}
       />
     </div>
   );

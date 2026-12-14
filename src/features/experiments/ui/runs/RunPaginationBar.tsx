@@ -34,7 +34,7 @@ export function RunPaginationBar({
   const canPrev = pageIndex > 0;
   const canNext = pageIndex + 1 < totalPages;
 
-  if (totalRuns <= 50 && pageIndex === 0) {
+  if (totalRuns <= pageSize && pageIndex === 0) {
     return null;
   }
 

@@ -42,6 +42,14 @@ export function LinkArtifactModal({
 
   const [selectedRunId, setSelectedRunId] = useState('');
   const [role, setRole] = useState<ArtifactRole>('input');
+  const [linkErr, setLinkErr] = useState<string | null>(null);
+  const [prevArtifactId, setPrevArtifactId] = useState<string | null>(artifact?.id ?? null);
+
+  if ((artifact?.id ?? null) !== prevArtifactId) {
+    setPrevArtifactId(artifact?.id ?? null);
+    setSelectedRunId('');
+    setLinkErr(null);
+  }
 
   if (!artifact) return null;
 
@@ -51,11 +59,16 @@ export function LinkArtifactModal({
   const handleLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetRunId) return;
-    await linkToRun({
-      artifactId: artifact.id,
-      runId: targetRunId,
-      role,
-    });
+    setLinkErr(null);
+    try {
+      await linkToRun({
+        artifactId: artifact.id,
+        runId: targetRunId,
+        role,
+      });
+    } catch (err) {
+      setLinkErr(err instanceof Error ? err.message : 'Failed to link artifact to run');
+    }
   };
 
   return (
@@ -177,15 +190,24 @@ export function LinkArtifactModal({
                         variant="ghost"
                         size="icon-xs"
                         disabled={isUnlinking}
-                        onClick={() =>
-                          void unlinkFromRun({
-                            artifactId: artifact.id,
-                            runId: lk.runId,
-                            role: lk.role,
-                          })
-                        }
+                        onClick={async () => {
+                          setLinkErr(null);
+                          try {
+                            await unlinkFromRun({
+                              artifactId: artifact.id,
+                              runId: lk.runId,
+                              role: lk.role,
+                            });
+                          } catch (err) {
+                            setLinkErr(
+                              err instanceof Error
+                                ? err.message
+                                : 'Failed to detach run link',
+                            );
+                          }
+                        }}
                         aria-label="Detach run link"
-                        className="text-muted-foreground hover:text-destructive cursor-pointer"
+                        className="text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         <X className="size-3.5" strokeWidth={1.5} />
                       </Button>
@@ -193,6 +215,11 @@ export function LinkArtifactModal({
                   );
                 })}
               </div>
+            )}
+            {linkErr && (
+              <p role="alert" className="text-12 text-destructive">
+                {linkErr}
+              </p>
             )}
           </div>
         </div>

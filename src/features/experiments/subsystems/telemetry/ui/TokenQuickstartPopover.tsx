@@ -6,6 +6,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { cn } from '@/shared/lib/utils';
+import { useExperimentsUIStore } from '../../../core/store/ui.store';
 import type { ExperimentItem } from '../../../types/group.types';
 import { useTokensCoordinator } from '../core/token.coordinator';
 import {
@@ -25,12 +26,13 @@ export function TokenQuickstartPopover({
 }: TokenQuickstartPopoverProps) {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<SdkSnippetLanguage>('python');
+  const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const { apiBaseUrl, copyWithToast, downloadSdkBundle } = useTokensCoordinator(spaceId);
 
   const snippet = buildSdkIngestionSnippet(lang, {
     apiBaseUrl,
     token: 'flx_exp_<YOUR_ISSUED_TOKEN>',
-    experimentId: groups[0]?.id ?? '<EXPERIMENT_GROUP_ID>',
+    experimentId: selectedGroupId ?? groups[0]?.id ?? '<EXPERIMENT_GROUP_ID>',
   });
 
   return (

@@ -4,12 +4,12 @@ export const experimentKeys = {
     ['experiments', spaceId, 'groups', { includeDeleted }] as const,
   groupImpact: (spaceId: string, groupId: string) =>
     ['experiments', spaceId, 'group-impact', groupId] as const,
-  runsPrefix: (spaceId: string) => ['experiments', spaceId, 'runs'] as const,
+  runsPrefix: (spaceId: string) => ['experiments', spaceId, 'runs-list'] as const,
   runs: (spaceId: string, filterKey: string | Record<string, unknown>) =>
     [
       'experiments',
       spaceId,
-      'runs',
+      'runs-list',
       typeof filterKey === 'string'
         ? filterKey
         : JSON.stringify(
@@ -36,6 +36,8 @@ export const experimentKeys = {
     ['experiments', spaceId, 'runs', runId, 'logs'] as const,
   runLogs: (spaceId: string, runId: string, filterKey = 'all') =>
     ['experiments', spaceId, 'runs', runId, 'logs', filterKey] as const,
+  runEvaluationsPrefix: (spaceId: string, runId: string) =>
+    ['experiments', spaceId, 'runs', runId, 'evaluations'] as const,
   runEvaluations: (spaceId: string, runId: string, kind = 'all') =>
     ['experiments', spaceId, 'runs', runId, 'evaluations', kind] as const,
   sampleDiff: (

@@ -58,12 +58,19 @@ export function LogsSection({
   const [newLevel, setNewLevel] = useState<'info' | 'warn' | 'error'>('info');
   const [newMessage, setNewMessage] = useState('');
 
+  const [logErr, setLogErr] = useState<string | null>(null);
+
   const submitManualLog = async () => {
     const clean = newMessage.trim();
     if (!clean || !onAppendLogEntry) return;
-    await onAppendLogEntry({ level: newLevel, message: clean });
-    setNewMessage('');
-    onAddingLogChange?.(false);
+    setLogErr(null);
+    try {
+      await onAppendLogEntry({ level: newLevel, message: clean });
+      setNewMessage('');
+      onAddingLogChange?.(false);
+    } catch (err) {
+      setLogErr(err instanceof Error ? err.message : 'Failed to append log');
+    }
   };
 
   const activeLevel = logFilter?.level ?? 'all';
@@ -256,6 +263,12 @@ export function LogsSection({
             </Button>
           )}
         </div>
+      )}
+
+      {logErr && (
+        <p role="alert" className="text-11 text-destructive">
+          {logErr}
+        </p>
       )}
 
       {isLoading ? (

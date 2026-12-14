@@ -39,7 +39,7 @@ export function useAppendRunEvaluationsMutation(
     onSuccess: () => {
       if (spaceId && runId) {
         void qc.invalidateQueries({
-          queryKey: experimentKeys.runEvaluations(spaceId, runId, 'all'),
+          queryKey: experimentKeys.runEvaluationsPrefix(spaceId, runId),
         });
       }
       sdkNotify.success('Diagnostic evaluation logged', {

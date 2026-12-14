@@ -315,10 +315,11 @@ export function ArtifactView({
                               )}
                               <DropdownMenuSeparator className="my-1" />
                               <DropdownMenuItem
+                                variant="destructive"
                                 onClick={() => setPendingDelete({ id: art.id, name: art.name })}
-                                className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10 focus:bg-destructive/10 rounded-md outline-none"
+                                className="h-8 gap-2.5 px-2.5 text-12 font-normal whitespace-nowrap cursor-pointer rounded-md outline-none"
                               >
-                                <Trash2 className="size-3.5 text-destructive shrink-0" strokeWidth={1.5} />
+                                <Trash2 className="size-3.5 shrink-0" strokeWidth={1.5} />
                                 <span>Delete artifact</span>
                               </DropdownMenuItem>
                             </>
@@ -340,12 +341,6 @@ export function ArtifactView({
           key={selectedArtifact.id}
           artifact={selectedArtifact}
           icon={KIND_ICON_MAP[selectedArtifact.kind]}
-          canEdit={canEdit}
-          onDownload={downloadArtifact}
-          onManageLineage={() => setLineageTargetId(selectedArtifact.id)}
-          onUpdateStage={(nextStage) =>
-            updateStage({ id: selectedArtifact.id, stage: nextStage })
-          }
           onSelectRun={openRunInInspector}
           onClose={() => setSelectedArtifactId(null)}
         />
@@ -367,13 +362,17 @@ export function ArtifactView({
         description="This versioned artifact record and its run lineage links will be permanently removed."
         itemName={pendingDelete?.name}
         isLoading={isDeleting}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!pendingDelete) return;
           const targetId = pendingDelete.id;
-          void deleteArtifact(targetId).then(() => {
+          try {
+            await deleteArtifact(targetId);
             if (selectedArtifactId === targetId) setSelectedArtifactId(null);
+          } catch (_err) {
             setPendingDelete(null);
-          });
+            return;
+          }
+          setPendingDelete(null);
         }}
       />
     </div>

@@ -19,7 +19,6 @@ import { Badge } from '@/shared/components/ui/badge';
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -103,14 +102,32 @@ function buildCompareColumns(
             {r.name}
           </span>
           {r.isBaseline && (
-            <span title="Baseline reference" className="shrink-0">
-              <Flag className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  tabIndex={0}
+                  aria-label="Baseline reference"
+                  className="inline-flex shrink-0 cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
+                >
+                  <Flag className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>Baseline reference</TooltipContent>
+            </Tooltip>
           )}
           {r.isSota && (
-            <span title="SOTA benchmark" className="shrink-0">
-              <Award className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  tabIndex={0}
+                  aria-label="SOTA benchmark"
+                  className="inline-flex shrink-0 cursor-default outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
+                >
+                  <Award className="size-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>SOTA benchmark</TooltipContent>
+            </Tooltip>
           )}
           {multiObjective && r.isParetoOptimal && (
             <Badge variant="secondary" className="h-5 text-11 font-normal shrink-0">
@@ -206,21 +223,19 @@ function buildCompareColumns(
           return (
             <div className="inline-flex items-center justify-end gap-1 w-full text-right font-mono tabular-nums text-12 whitespace-nowrap">
               {manualEditedAt && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Badge
-                        variant="outline"
-                        className="h-4 px-1 font-sans text-10 font-normal text-muted-foreground cursor-default shrink-0"
-                      >
-                        edited manually
-                      </Badge>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      Metric value was edited manually
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="outline"
+                      className="h-4 px-1 font-sans text-10 font-normal text-muted-foreground cursor-default shrink-0"
+                    >
+                      edited manually
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Metric value was edited manually
+                  </TooltipContent>
+                </Tooltip>
               )}
               <span
                 className={cn(

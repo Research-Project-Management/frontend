@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArchivalTag } from '@/shared/components/ui/archival-tag';
-import { cn } from '@/shared/lib/utils';
 import type { ExperimentRunItem, UpdateRunPayload } from '../../types/run.types';
+import { GitRefPopover } from './GitRefPopover';
 
 interface OverviewGitAndBenchmarkFieldsProps {
   run: ExperimentRunItem;
@@ -52,9 +51,6 @@ export function OverviewGitAndBenchmarkFields({
   onPatchRun,
 }: OverviewGitAndBenchmarkFieldsProps) {
   const [benchmarkDraft, setBenchmarkDraft] = useState(run.benchmarkName ?? '');
-  const [isEditingGit, setIsEditingGit] = useState(false);
-  const [branchDraft, setBranchDraft] = useState(run.gitBranch ?? '');
-  const [commitDraft, setCommitDraft] = useState(run.gitCommit ?? '');
 
   const runtimeInfo = extractComputePlatform(run.systemMetadata);
 
@@ -63,19 +59,6 @@ export function OverviewGitAndBenchmarkFields({
     const next = benchmarkDraft.trim() || null;
     if (next !== (run.benchmarkName ?? null)) {
       onPatchRun({ benchmarkName: next });
-    }
-  };
-
-  const commitGit = () => {
-    setIsEditingGit(false);
-    if (!editable) return;
-    const nextBranch = branchDraft.trim() || null;
-    const nextCommit = commitDraft.trim() || null;
-    if (
-      nextBranch !== (run.gitBranch ?? null) ||
-      nextCommit !== (run.gitCommit ?? null)
-    ) {
-      onPatchRun({ gitBranch: nextBranch, gitCommit: nextCommit });
     }
   };
 
@@ -138,92 +121,11 @@ export function OverviewGitAndBenchmarkFields({
       <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 py-0.5">
         <dt className={labelClass}>Git</dt>
         <dd className="min-w-0">
-          {isEditingGit && editable ? (
-            <div
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  commitGit();
-                }
-              }}
-              className="grid grid-cols-2 gap-1.5 min-w-0"
-            >
-              <input
-                autoFocus
-                type="text"
-                value={branchDraft}
-                placeholder="branch"
-                aria-label="Git branch"
-                onChange={(e) => setBranchDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    commitGit();
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    setBranchDraft(run.gitBranch ?? '');
-                    setCommitDraft(run.gitCommit ?? '');
-                    setIsEditingGit(false);
-                  }
-                }}
-                className="w-full min-w-0 h-7 px-2 rounded-md border border-border bg-background focus:border-primary text-11 font-mono text-foreground outline-none"
-              />
-              <input
-                type="text"
-                value={commitDraft}
-                placeholder="commit"
-                aria-label="Git commit"
-                onChange={(e) => setCommitDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    commitGit();
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    setBranchDraft(run.gitBranch ?? '');
-                    setCommitDraft(run.gitCommit ?? '');
-                    setIsEditingGit(false);
-                  }
-                }}
-                className="w-full min-w-0 h-7 px-2 rounded-md border border-border bg-background focus:border-primary text-11 font-mono text-foreground outline-none"
-              />
-            </div>
-          ) : (
-            <div
-              role={editable ? 'button' : undefined}
-              tabIndex={editable ? 0 : undefined}
-              onClick={() => {
-                if (!editable) return;
-                setBranchDraft(run.gitBranch ?? '');
-                setCommitDraft(run.gitCommit ?? '');
-                setIsEditingGit(true);
-              }}
-              onKeyDown={(e) => {
-                if (editable && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault();
-                  setBranchDraft(run.gitBranch ?? '');
-                  setCommitDraft(run.gitCommit ?? '');
-                  setIsEditingGit(true);
-                }
-              }}
-              className={cn(
-                'flex items-center gap-1.5 h-7 px-2 rounded-md font-mono text-foreground min-w-0',
-                editable && 'hover:bg-muted cursor-pointer',
-              )}
-            >
-              {run.gitBranch || run.gitCommit ? (
-                <>
-                  {run.gitBranch && (
-                    <span className="truncate max-w-[110px]">{run.gitBranch}</span>
-                  )}
-                  {run.gitCommit && (
-                    <ArchivalTag value={run.gitCommit.slice(0, 7)} borderless={false} />
-                  )}
-                </>
-              ) : (
-                <span className="font-sans text-muted-foreground">—</span>
-              )}
-            </div>
-          )}
+          <GitRefPopover
+            run={run}
+            editable={editable}
+            onSave={(patch) => onPatchRun(patch)}
+          />
         </dd>
       </div>
     </>

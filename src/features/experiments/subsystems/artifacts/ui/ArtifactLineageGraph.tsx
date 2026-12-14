@@ -181,10 +181,27 @@ export function ArtifactLineageGraph({
               <g
                 key={node.id}
                 transform={`translate(${node.x.toFixed(1)}, ${node.y.toFixed(1)})`}
+                tabIndex={clickable ? 0 : undefined}
+                role={clickable ? 'button' : undefined}
+                aria-label={clickable ? `Inspect run ${node.title}` : undefined}
                 onClick={() => {
                   if (node.runId) onSelectRun?.(node.runId);
                 }}
-                className={clickable ? 'cursor-pointer' : undefined}
+                onKeyDown={
+                  clickable
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (node.runId) onSelectRun?.(node.runId);
+                        }
+                      }
+                    : undefined
+                }
+                className={
+                  clickable
+                    ? 'cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary'
+                    : undefined
+                }
               >
                 <title>{node.title}</title>
                 <rect

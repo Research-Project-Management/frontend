@@ -1,5 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
 import { render, screen, cleanup } from '@testing-library/react';
 import { ReaderInspector } from '@/features/library/ui/inspector/LibraryInspector';
 
@@ -121,12 +122,13 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
   });
 
   it('renders ReaderInspector with title and standard inspector tabs without AI companion', () => {
-    const testItem = {
+    type InspectorItem = React.ComponentProps<typeof ReaderInspector>['item'];
+    const testItem: InspectorItem = fromPartial({
       id: 'test-paper-1',
       title: 'Attention Is All You Need',
       itemType: 'journalArticle',
       creators: [{ firstName: 'Ashish', lastName: 'Vaswani', creatorType: 'author' }],
-    } as any;
+    });
 
     render(
       <QueryClientProvider client={createTestClient()}>
@@ -155,11 +157,12 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
   });
 
   it('progressively discloses sections based on activeInspectorTab level', async () => {
-    const testItem = {
+    type InspectorItem = React.ComponentProps<typeof ReaderInspector>['item'];
+    const testItem: InspectorItem = fromPartial({
       id: 'test-paper-1',
       title: 'Attention Is All You Need',
       itemType: 'journalArticle',
-    } as any;
+    });
 
     const { useLibraryUIStore } = await import('@/features/library/core/store/ui.store');
     const mockedStore = vi.mocked(useLibraryUIStore);
@@ -235,11 +238,12 @@ describe('ReaderInspector Shared LibraryInspector Parity', () => {
   });
 
   it('triggers notes tab activation and calls onClearPendingText when pendingNoteText is supplied', async () => {
-    const testItem = {
+    type InspectorItem = React.ComponentProps<typeof ReaderInspector>['item'];
+    const testItem: InspectorItem = fromPartial({
       id: 'test-paper-1',
       title: 'Attention Is All You Need',
       itemType: 'journalArticle',
-    } as any;
+    });
 
     const { useLibraryUIStore } = await import('@/features/library/core/store/ui.store');
     const mockedStore = vi.mocked(useLibraryUIStore);

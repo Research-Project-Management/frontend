@@ -101,7 +101,7 @@ export function RunContextMenu({
           ) : null
         ) : (
           <>
-            {canEdit && (
+            {canEdit && !run.isFrozen && (
               <>
                 <ContextMenuItem onClick={() => onToggleStar?.(run)} className={MENU_ITEM_CLASS}>
                   <Star className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />
@@ -253,7 +253,7 @@ export function RunRowActions({
             ) : null
           ) : (
             <>
-              {canEdit && (
+              {canEdit && !run.isFrozen && (
                 <>
                   <DropdownMenuItem onClick={() => onToggleStar?.(run)} className={MENU_ITEM_CLASS}>
                     <Star className="size-3.5 text-foreground shrink-0" strokeWidth={1.5} />

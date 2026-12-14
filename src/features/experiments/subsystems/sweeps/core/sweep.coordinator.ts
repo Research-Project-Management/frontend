@@ -19,10 +19,11 @@ ensureExperimentsPortsRegistered();
 export function useSweepsCoordinator(
   spaceId: string | null,
   methodFilter: SweepMethod | null,
+  options?: { enabled?: boolean },
 ) {
-  const query = useSweepsQuery(spaceId);
+  const query = useSweepsQuery(spaceId, options?.enabled ?? true);
   const deleteMutation = useDeleteSweepMutation(spaceId);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
 
   const allSweeps = useMemo(() => query.data ?? [], [query.data]);
   const visibleSweeps = useMemo(

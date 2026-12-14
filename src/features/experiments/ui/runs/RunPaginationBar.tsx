@@ -29,8 +29,9 @@ export function RunPaginationBar({
   onPageSizeChange,
 }: RunPaginationBarProps) {
   const totalPages = Math.max(1, Math.ceil(totalRuns / Math.max(1, pageSize)));
-  const startRow = totalRuns === 0 ? 0 : pageIndex * pageSize + 1;
-  const endRow = totalRuns === 0 ? 0 : Math.min(totalRuns, startRow + currentCount - 1);
+  const isEmptyPage = totalRuns === 0 || currentCount === 0;
+  const startRow = isEmptyPage ? 0 : pageIndex * pageSize + 1;
+  const endRow = isEmptyPage ? 0 : Math.min(totalRuns, startRow + currentCount - 1);
   const canPrev = pageIndex > 0;
   const canNext = pageIndex + 1 < totalPages;
 

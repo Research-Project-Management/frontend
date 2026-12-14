@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Award, Flag, Search, X } from 'lucide-react';
+import { Award, Check, Flag, Search, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
 import {
   Popover,
@@ -151,11 +150,17 @@ export function CompareRunTray({ availableRuns, comparedIds }: CompareRunTrayPro
                         checked ? 'bg-muted font-medium' : 'hover:bg-muted',
                       )}
                     >
-                      <Checkbox
-                        checked={checked}
-                        tabIndex={-1}
-                        className="size-3.5 border-border data-[state=checked]:border-primary pointer-events-none shrink-0"
-                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors',
+                          checked
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-background',
+                        )}
+                      >
+                        {checked && <Check className="size-2.5" strokeWidth={2.5} />}
+                      </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1 min-w-0">
                           <span className="truncate text-foreground">{run.name}</span>

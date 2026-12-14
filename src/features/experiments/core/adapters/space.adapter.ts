@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useProjectsQuery } from '@/features/projects/shell/hooks/use-project';
-import { useWebProjectBootstrap } from '@/features/shell/hooks/use-web-bff';
+import { useWebSpaceBootstrap } from '@/features/shell/hooks/use-web-bff';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { resolveSpaceId } from '@/features/shell/lib/space-id';
 
 export interface ActiveExperimentsSpace {
   spaceId: string | null;
@@ -22,6 +24,7 @@ export interface ActiveExperimentsSpace {
  * or `/experiments`.
  */
 export function useActiveExperimentsSpaceAdapter(propProjectId?: string): ActiveExperimentsSpace {
+  const router = useRouter();
   const activeSpace = useSpaceStore((s) => s.activeSpace);
   const setPersonalSpace = useSpaceStore((s) => s.setPersonalSpace);
   const setProjectSpace = useSpaceStore((s) => s.setProjectSpace);
@@ -30,7 +33,7 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
 
   const projectSpaceId = propProjectId ?? null;
 
-  useWebProjectBootstrap(propProjectId);
+  useWebSpaceBootstrap(propProjectId);
 
   const matchedProject = useMemo(
     () => (projectSpaceId ? projects.find((p) => p.id === projectSpaceId) : undefined),
@@ -71,11 +74,21 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
     setProjectSpace,
   ]);
 
+  const switchToPersonalSpace = useCallback(() => {
+    setPersonalSpace();
+    if (projectSpaceId) {
+      router.replace('/experiments');
+    }
+  }, [setPersonalSpace, projectSpaceId, router]);
+
   return useMemo(() => {
     const isProject = Boolean(projectSpaceId);
     const rawRole = typeof matchedProject?.role === 'string' ? matchedProject.role.toLowerCase() : '';
     const canEdit = isProject
-      ? rawRole !== 'reviewer' && rawRole !== 'viewer' && rawRole !== 'revoked'
+      ? Boolean(matchedProject) &&
+        rawRole !== 'reviewer' &&
+        rawRole !== 'viewer' &&
+        rawRole !== 'revoked'
       : true;
 
     const resolvedSpaceId = isProject
@@ -83,7 +96,7 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
       : user?.id
         ? String(user.id)
         : !isAuthLoading
-          ? 'personal'
+          ? resolveSpaceId(activeSpace, 'personal')
           : null;
 
     const spaceName = isProject
@@ -99,8 +112,8 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
       isProject,
       spaceName,
       canEdit,
-      isLoading: isProject ? isProjectsLoading && !projectSpaceId : isAuthLoading,
-      switchToPersonalSpace: setPersonalSpace,
+      isLoading: isProject ? isProjectsLoading && !matchedProject : isAuthLoading,
+      switchToPersonalSpace,
     };
   }, [
     projectSpaceId,
@@ -109,6 +122,6 @@ export function useActiveExperimentsSpaceAdapter(propProjectId?: string): Active
     user?.id,
     isProjectsLoading,
     isAuthLoading,
-    setPersonalSpace,
+    switchToPersonalSpace,
   ]);
 }

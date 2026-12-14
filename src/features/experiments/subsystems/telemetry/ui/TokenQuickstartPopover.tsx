@@ -59,7 +59,10 @@ export function TokenQuickstartPopover({
         <div className="flex items-center justify-between gap-2 select-none">
           <Tabs
             value={lang}
-            onValueChange={(v) => setLang(v as SdkSnippetLanguage)}
+            onValueChange={(v) => {
+              const matched = SDK_SNIPPET_LANGUAGES.find((item) => item.id === v);
+              if (matched) setLang(matched.id);
+            }}
           >
             <TabsList aria-label="SDK language" className="h-7 p-0.5 rounded-md">
               {SDK_SNIPPET_LANGUAGES.map((item) => (

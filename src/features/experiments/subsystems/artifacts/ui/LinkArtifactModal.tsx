@@ -131,7 +131,12 @@ export function LinkArtifactModal({
                 <Label htmlFor="lineage-role" className="text-12 font-medium text-foreground">
                   Role
                 </Label>
-                <Select value={role} onValueChange={(v) => setRole(v as ArtifactRole)}>
+                <Select
+                  value={role}
+                  onValueChange={(v) => {
+                    if (v === 'input' || v === 'output') setRole(v);
+                  }}
+                >
                   <SelectTrigger
                     id="lineage-role"
                     size="sm"

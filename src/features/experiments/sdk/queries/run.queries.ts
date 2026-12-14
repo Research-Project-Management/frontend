@@ -1,19 +1,45 @@
+import { useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { patchRunInListResponse } from '../../domain/realtime.domain';
 import { runClient } from '../clients/run.client';
 import { experimentKeys } from '../keys';
 import {
   isExperimentsRealtimeConnected,
   sdkNotify,
   sdkNotifyError,
+  subscribeExperimentsRealtimeStatus,
 } from '../ports';
 import type {
   CreateRunPayload,
+  ExperimentRunItem,
   ListLogsParams,
   ListRunsParams,
+  RunListResponse,
   UpdateRunPayload,
 } from '../../types/run.types';
 
+function applyRunToCache(
+  qc: ReturnType<typeof useQueryClient>,
+  spaceId: string,
+  run: ExperimentRunItem,
+): void {
+  qc.setQueriesData<RunListResponse>(
+    { queryKey: experimentKeys.runsPrefix(spaceId) },
+    (old) => patchRunInListResponse(old, run.id, () => run),
+  );
+  qc.setQueryData(experimentKeys.runById(spaceId, run.id), run);
+}
+
 const LIVE_POLL_INTERVAL_MS = 5000;
+const subscribeClientOnly = () => false;
+
+function useIsExperimentsRealtimeConnected(): boolean {
+  return useSyncExternalStore(
+    subscribeExperimentsRealtimeStatus,
+    isExperimentsRealtimeConnected,
+    subscribeClientOnly,
+  );
+}
 
 function formatTrashPurgeSummary(deletedRuns: number, deletedGroups: number): string | undefined {
   const parts: string[] = [];
@@ -28,17 +54,28 @@ function formatTrashPurgeSummary(deletedRuns: number, deletedGroups: number): st
 
 export function serializeRunParamsKey(params?: ListRunsParams): string {
   if (!params) return 'default';
-  return JSON.stringify(params);
+  const sortedEntries = Object.entries(params)
+    .filter(([, value]) => value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify(
+    sortedEntries.reduce<Record<string, unknown>>((acc, [key, value]) => {
+      acc[key] = value;
+      return acc;
+    }, {}),
+  );
 }
 
 export function useRunsQuery(spaceId: string | null, params?: ListRunsParams, enabled = true) {
-  const filterKey = serializeRunParamsKey(params);
+  const realtimeConnected = useIsExperimentsRealtimeConnected();
+  const scopeSpaceId = spaceId ?? '';
   return useQuery({
-    queryKey: experimentKeys.runs(spaceId ?? '', filterKey),
-    queryFn: () => runClient.list(spaceId ?? '', params),
+    queryKey: experimentKeys.runs(scopeSpaceId, params ?? 'default'),
+    queryFn: () => runClient.list(scopeSpaceId, params),
     enabled: Boolean(spaceId && enabled),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === scopeSpaceId ? previousData : undefined,
     refetchInterval: (query) => {
-      if (isExperimentsRealtimeConnected()) return false;
+      if (realtimeConnected || isExperimentsRealtimeConnected()) return false;
       const hasRunning = query.state.data?.items?.some((r) => r.status === 'running');
       return hasRunning ? LIVE_POLL_INTERVAL_MS : false;
     },
@@ -58,9 +95,8 @@ export function useRunsImpactQuery(
   runIds: readonly string[],
   enabled = true,
 ) {
-  const sortedKey = [...runIds].sort().join(',');
   return useQuery({
-    queryKey: experimentKeys.runsImpact(spaceId ?? '', sortedKey),
+    queryKey: experimentKeys.runsImpact(spaceId ?? '', runIds),
     queryFn: () => runClient.checkImpact(spaceId ?? '', [...runIds]),
     enabled: Boolean(spaceId && runIds.length > 0 && enabled),
   });
@@ -75,7 +111,9 @@ export function useEmptyTrashMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
       }
       sdkNotify.success('Trash emptied', {
         id: 'exp-trash-empty',
@@ -103,12 +141,15 @@ export function useRunMetricsQuery(
   isLive = false,
   maxPoints = 500,
 ) {
+  const realtimeConnected = useIsExperimentsRealtimeConnected();
   return useQuery({
     queryKey: experimentKeys.runMetrics(spaceId ?? '', runId ?? '', maxPoints),
     queryFn: () => runClient.listMetrics(spaceId ?? '', runId ?? '', maxPoints),
     enabled: Boolean(spaceId && runId && enabled),
     refetchInterval: () =>
-      isLive && !isExperimentsRealtimeConnected() ? LIVE_POLL_INTERVAL_MS : false,
+      isLive && !realtimeConnected && !isExperimentsRealtimeConnected()
+        ? LIVE_POLL_INTERVAL_MS
+        : false,
   });
 }
 
@@ -120,8 +161,16 @@ export function useAppendRunMetricsMutation(spaceId: string | null, runId: strin
       return runClient.appendMetrics(spaceId, runId, points);
     },
     onSuccess: () => {
+      if (spaceId && runId) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.runMetricsPrefix(spaceId, runId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runById(spaceId, runId) });
+      }
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.compareMatrixPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweepAnalysisPrefix(spaceId) });
       }
     },
     onError: (err) => {
@@ -139,7 +188,7 @@ export function useAppendRunLogsMutation(spaceId: string | null, runId: string |
     },
     onSuccess: () => {
       if (spaceId && runId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.runLogs(spaceId, runId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runLogsPrefix(spaceId, runId) });
       }
     },
     onError: (err) => {
@@ -155,13 +204,15 @@ export function useRunLogsQuery(
   isLive = false,
   params?: ListLogsParams,
 ) {
-  const filterKey = params ? JSON.stringify(params) : 'all';
+  const realtimeConnected = useIsExperimentsRealtimeConnected();
   return useQuery({
-    queryKey: experimentKeys.runLogs(spaceId ?? '', runId ?? '', filterKey),
+    queryKey: experimentKeys.runLogs(spaceId ?? '', runId ?? '', params ?? 'all'),
     queryFn: () => runClient.listLogs(spaceId ?? '', runId ?? '', params),
     enabled: Boolean(spaceId && runId && enabled),
     refetchInterval: () =>
-      isLive && !isExperimentsRealtimeConnected() ? LIVE_POLL_INTERVAL_MS : false,
+      isLive && !realtimeConnected && !isExperimentsRealtimeConnected()
+        ? LIVE_POLL_INTERVAL_MS
+        : false,
   });
 }
 
@@ -174,7 +225,13 @@ export function useCreateRunMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        qc.setQueryData(experimentKeys.runById(spaceId, res.id), res);
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        if (res.sweepId) {
+          void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        }
       }
       sdkNotify.success(`Run "${res.name}" logged`, { id: 'exp-run-mutation' });
     },
@@ -193,7 +250,13 @@ export function useCloneRunMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        qc.setQueryData(experimentKeys.runById(spaceId, res.id), res);
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        if (res.sweepId) {
+          void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        }
       }
       sdkNotify.success(
         res?.name ? `Cloned as "${res.name}"` : 'Run cloned',
@@ -213,9 +276,63 @@ export function useUpdateRunMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return runClient.update(spaceId, runId, body);
     },
-    onSuccess: () => {
-      if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+    onSuccess: (res, { body }) => {
+      if (!spaceId) return;
+      applyRunToCache(qc, spaceId, res);
+
+      const affectsListFilterOrSort =
+        body.status !== undefined ||
+        body.isStarred !== undefined ||
+        body.isBaseline !== undefined ||
+        body.isSota !== undefined ||
+        body.device !== undefined ||
+        body.tags !== undefined ||
+        body.benchmarkName !== undefined ||
+        body.sweepId !== undefined ||
+        body.name !== undefined ||
+        body.summaryMetrics !== undefined ||
+        body.hyperparameters !== undefined;
+
+      if (affectsListFilterOrSort) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+      }
+
+      const affectsFacets =
+        body.status !== undefined ||
+        body.isStarred !== undefined ||
+        body.isBaseline !== undefined ||
+        body.isSota !== undefined ||
+        body.device !== undefined ||
+        body.tags !== undefined ||
+        body.summaryMetrics !== undefined ||
+        body.hyperparameters !== undefined;
+
+      if (affectsFacets) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+      }
+
+      if (body.status !== undefined) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+      }
+
+      if (
+        body.sweepId !== undefined ||
+        body.status !== undefined ||
+        body.summaryMetrics !== undefined ||
+        body.hyperparameters !== undefined
+      ) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+      }
+
+      if (
+        body.name !== undefined ||
+        body.isBaseline !== undefined ||
+        body.isSota !== undefined ||
+        body.summaryMetrics !== undefined ||
+        body.hyperparameters !== undefined ||
+        body.benchmarkName !== undefined
+      ) {
+        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
       }
     },
     onError: (err) => {
@@ -240,7 +357,12 @@ export function useDeleteRunsMutation(spaceId: string | null) {
     },
     onSettled: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
       }
     },
     onError: (err) => {
@@ -265,7 +387,9 @@ export function useRestoreRunsMutation(spaceId: string | null) {
     },
     onSettled: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
       }
     },
     onError: (err) => {
@@ -288,9 +412,19 @@ export function useHardDeleteRunsMutation(spaceId: string | null) {
         { id: 'exp-run-trash' },
       );
     },
-    onSettled: () => {
+    onSettled: (_data, _err, runIds) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        for (const id of runIds) {
+          qc.removeQueries({ queryKey: experimentKeys.runById(spaceId, id) });
+        }
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.comparePrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.compareMatrixPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.artifactsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.capsules(spaceId) });
       }
     },
     onError: (err) => {

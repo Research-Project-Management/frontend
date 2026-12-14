@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import {
   Select,
@@ -21,6 +21,16 @@ import { WorkItemLinksBlock } from './WorkItemLinksBlock';
 const NONE_VALUE = '__none__';
 
 type BenchmarkRole = 'none' | 'baseline' | 'sota';
+
+function toRunStatus(val: string): RunStatus | null {
+  return val === 'running' || val === 'completed' || val === 'failed' || val === 'cancelled'
+    ? val
+    : null;
+}
+
+function toBenchmarkRole(val: string): BenchmarkRole | null {
+  return val === 'none' || val === 'baseline' || val === 'sota' ? val : null;
+}
 
 interface OverviewSectionProps {
   spaceId?: string | null;
@@ -46,7 +56,18 @@ export function OverviewSection({
   const isTrash = Boolean(run.deletedAt);
   const editable = canEdit && !isTrash && !run.isFrozen;
 
-  const [deviceDraft, setDeviceDraft] = useState(run.device ?? '');
+  const serverDevice = run.device ?? '';
+  const [deviceDraft, setDeviceDraft] = useState(serverDevice);
+  const [prevDevice, setPrevDevice] = useState(serverDevice);
+  const [isDeviceFocused, setIsDeviceFocused] = useState(false);
+  const skipDeviceBlurRef = useRef(false);
+
+  if (serverDevice !== prevDevice) {
+    setPrevDevice(serverDevice);
+    if (!isDeviceFocused) {
+      setDeviceDraft(serverDevice);
+    }
+  }
 
   const groupSweeps = useMemo(
     () => sweeps.filter((sw) => sw.experimentId === run.experimentId),
@@ -82,7 +103,8 @@ export function OverviewSection({
               <Select
                 value={run.status}
                 onValueChange={(next) => {
-                  if (next !== run.status) onPatchRun({ status: next as RunStatus });
+                  const status = toRunStatus(next);
+                  if (status && status !== run.status) onPatchRun({ status });
                 }}
               >
                 <SelectTrigger
@@ -147,7 +169,8 @@ export function OverviewSection({
               <Select
                 value={benchmarkRole}
                 onValueChange={(val) => {
-                  const next = val as BenchmarkRole;
+                  const next = toBenchmarkRole(val);
+                  if (!next) return;
                   onPatchRun({
                     isBaseline: next === 'baseline',
                     isSota: next === 'sota',
@@ -276,17 +299,35 @@ export function OverviewSection({
                 value={deviceDraft}
                 placeholder="—"
                 aria-label="Run device"
+                onFocus={() => setIsDeviceFocused(true)}
                 onChange={(e) => setDeviceDraft(e.target.value)}
-                onBlur={commitDevice}
+                onBlur={() => {
+                  setIsDeviceFocused(false);
+                  if (skipDeviceBlurRef.current) {
+                    skipDeviceBlurRef.current = false;
+                    return;
+                  }
+                  commitDevice();
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
+                    skipDeviceBlurRef.current = true;
+                    setIsDeviceFocused(false);
                     commitDevice();
                     e.currentTarget.blur();
+                    queueMicrotask(() => {
+                      skipDeviceBlurRef.current = false;
+                    });
                   } else if (e.key === 'Escape') {
                     e.preventDefault();
+                    skipDeviceBlurRef.current = true;
+                    setIsDeviceFocused(false);
                     setDeviceDraft(run.device ?? '');
                     e.currentTarget.blur();
+                    queueMicrotask(() => {
+                      skipDeviceBlurRef.current = false;
+                    });
                   }
                 }}
                 className="w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 text-foreground placeholder:text-muted-foreground outline-none truncate transition-colors"
@@ -300,7 +341,7 @@ export function OverviewSection({
         </div>
 
         <OverviewGitAndBenchmarkFields
-          key={`${run.id}:${run.benchmarkName ?? ''}:${run.gitBranch ?? ''}:${run.gitCommit ?? ''}`}
+          key={run.id}
           run={run}
           editable={editable}
           labelClass={labelClass}

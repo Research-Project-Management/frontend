@@ -17,7 +17,6 @@ export function openCompanionWithExperimentPrompt(
   useAiCompanionStore.getState().setPendingPrompt({
     text: trimmed,
     spaceId: projectScopeId,
-    projectId: projectScopeId,
   });
 }
 
@@ -28,7 +27,7 @@ export function buildLibraryPaperHref(
 ): string {
   const cleanPaperId = encodeURIComponent(paperId.trim());
   if (isProject && spaceId) {
-    return `/library/papers/${cleanPaperId}?projectId=${encodeURIComponent(spaceId)}`;
+    return `/library/papers/${cleanPaperId}?spaceId=${encodeURIComponent(spaceId)}`;
   }
   return `/library/papers/${cleanPaperId}`;
 }

@@ -9,11 +9,11 @@ import type {
 } from '../types/repro.types';
 import { reproClient } from './repro.client';
 
-export function useProtocolsQuery(spaceId: string | null) {
+export function useProtocolsQuery(spaceId: string | null, enabled = true) {
   return useQuery({
     queryKey: experimentKeys.protocols(spaceId ?? ''),
     queryFn: () => reproClient.listProtocols(spaceId ?? ''),
-    enabled: Boolean(spaceId),
+    enabled: Boolean(spaceId && enabled),
   });
 }
 
@@ -56,11 +56,11 @@ export function useUpdateProtocolStepsMutation(spaceId: string | null) {
   });
 }
 
-export function useCapsulesQuery(spaceId: string | null) {
+export function useCapsulesQuery(spaceId: string | null, enabled = true) {
   return useQuery({
     queryKey: experimentKeys.capsules(spaceId ?? ''),
     queryFn: () => reproClient.listCapsules(spaceId ?? ''),
-    enabled: Boolean(spaceId),
+    enabled: Boolean(spaceId && enabled),
   });
 }
 

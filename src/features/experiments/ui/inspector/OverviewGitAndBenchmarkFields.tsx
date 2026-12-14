@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { ExperimentRunItem, UpdateRunPayload } from '../../types/run.types';
 import { GitRefPopover } from './GitRefPopover';
 
@@ -16,13 +16,16 @@ interface ComputePlatformMeta {
   detail: string;
 }
 
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
 function extractComputePlatform(
   metadata: Record<string, unknown> | null | undefined,
 ): ComputePlatformMeta | null {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
-  const raw = metadata.computePlatform;
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const rec = raw as Record<string, unknown>;
+  if (!isPlainRecord(metadata)) return null;
+  const rec = metadata.computePlatform;
+  if (!isPlainRecord(rec)) return null;
   const label = typeof rec.label === 'string' ? rec.label.trim() : '';
   if (!label) return null;
 
@@ -50,7 +53,18 @@ export function OverviewGitAndBenchmarkFields({
   labelClass,
   onPatchRun,
 }: OverviewGitAndBenchmarkFieldsProps) {
-  const [benchmarkDraft, setBenchmarkDraft] = useState(run.benchmarkName ?? '');
+  const serverBenchmark = run.benchmarkName ?? '';
+  const [benchmarkDraft, setBenchmarkDraft] = useState(serverBenchmark);
+  const [prevBenchmark, setPrevBenchmark] = useState(serverBenchmark);
+  const [isBenchmarkFocused, setIsBenchmarkFocused] = useState(false);
+  const skipBenchmarkBlurRef = useRef(false);
+
+  if (serverBenchmark !== prevBenchmark) {
+    setPrevBenchmark(serverBenchmark);
+    if (!isBenchmarkFocused) {
+      setBenchmarkDraft(serverBenchmark);
+    }
+  }
 
   const runtimeInfo = extractComputePlatform(run.systemMetadata);
 
@@ -73,17 +87,35 @@ export function OverviewGitAndBenchmarkFields({
               value={benchmarkDraft}
               placeholder="—"
               aria-label="Run benchmark dataset"
+              onFocus={() => setIsBenchmarkFocused(true)}
               onChange={(e) => setBenchmarkDraft(e.target.value)}
-              onBlur={commitBenchmark}
+              onBlur={() => {
+                setIsBenchmarkFocused(false);
+                if (skipBenchmarkBlurRef.current) {
+                  skipBenchmarkBlurRef.current = false;
+                  return;
+                }
+                commitBenchmark();
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
+                  skipBenchmarkBlurRef.current = true;
+                  setIsBenchmarkFocused(false);
                   commitBenchmark();
                   e.currentTarget.blur();
+                  queueMicrotask(() => {
+                    skipBenchmarkBlurRef.current = false;
+                  });
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
+                  skipBenchmarkBlurRef.current = true;
+                  setIsBenchmarkFocused(false);
                   setBenchmarkDraft(run.benchmarkName ?? '');
                   e.currentTarget.blur();
+                  queueMicrotask(() => {
+                    skipBenchmarkBlurRef.current = false;
+                  });
                 }
               }}
               className="w-full h-7 px-2 rounded-md border border-transparent bg-transparent hover:bg-muted focus:bg-background focus:border-primary focus:ring-1 focus:ring-ring text-12 font-mono text-foreground placeholder:font-sans placeholder:text-muted-foreground outline-none truncate transition-colors"

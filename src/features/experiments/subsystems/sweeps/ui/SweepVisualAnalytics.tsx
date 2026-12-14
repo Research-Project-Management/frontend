@@ -129,7 +129,7 @@ export function SweepVisualAnalytics({
   const axisBounds = axes.map((key, idx) => {
     const isObj = idx === axes.length - 1;
     const vals = validTrials
-      .map((r) => (isObj ? r.summaryMetrics?.[key] : (r.hyperparameters?.[key] as number)))
+      .map((r) => (isObj ? r.summaryMetrics?.[key] : r.hyperparameters?.[key]))
       .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
     return {
       key,

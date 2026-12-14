@@ -37,7 +37,7 @@ export function CapsuleAttestationBar({
   };
 
   const defaultClaimed =
-    (capsule.manifest as { metrics?: Record<string, unknown> })?.metrics ??
+    capsule.manifest?.metrics ??
     capsule.manifest?.run?.summaryMetrics ??
     {};
 
@@ -51,21 +51,29 @@ export function CapsuleAttestationBar({
 
   const handleSubmit = async () => {
     setParseError(null);
-    const parsed: Record<string, number> = {};
+    let raw: unknown;
     try {
-      const raw = JSON.parse(metricsText);
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-        setParseError('Enter a JSON object of reproduced scalar metrics.');
-        return;
-      }
-      for (const [k, v] of Object.entries(raw)) {
-        if (typeof v === 'number' && Number.isFinite(v)) {
-          parsed[k] = v;
-        }
-      }
+      raw = JSON.parse(metricsText);
     } catch (_err) {
       // Surface malformed JSON inline without firing a network request
       setParseError('Invalid JSON payload.');
+      return;
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      setParseError('Enter a JSON object of reproduced scalar metrics.');
+      return;
+    }
+    const parsed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        parsed[k] = v;
+      }
+    }
+
+    const tolRaw = tolerance.trim();
+    const parsedTolerance = Number(tolRaw);
+    if (tolRaw === '' || !Number.isFinite(parsedTolerance) || parsedTolerance < 0) {
+      setParseError('Tolerance must be a non-negative finite number.');
       return;
     }
 
@@ -75,7 +83,7 @@ export function CapsuleAttestationBar({
         body: {
           observedMetrics: parsed,
           checksumsPassed: true,
-          tolerance: Number(tolerance) || 0.02,
+          tolerance: parsedTolerance,
         },
       });
     } catch (_err) {

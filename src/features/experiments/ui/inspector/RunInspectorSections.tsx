@@ -78,21 +78,21 @@ export function RunInspectorSections({
     appendLogEntry,
     isAppendingLog,
   } = useRunInspectorCoordinator(spaceId, run.id, {
-    fetchMetrics: Boolean(isInspectorOpen && expanded.metrics),
-    fetchLogs: Boolean(isInspectorOpen && expanded.logs),
-    fetchEvaluations: Boolean(isInspectorOpen && expanded.diagnostics),
+    fetchMetrics: isInspectorOpen && expanded.metrics,
+    fetchLogs: isInspectorOpen && expanded.logs,
+    fetchEvaluations: isInspectorOpen && expanded.diagnostics,
     isLive: run.status === 'running',
     logParams: hasActiveLogFilter ? logFilter : undefined,
   });
 
-  const canManageRun = Boolean(canEdit && !run.deletedAt);
-  const editableRun = Boolean(canManageRun && !run.isFrozen);
+  const canManageRun = canEdit && !run.deletedAt;
+  const editableRun = canManageRun && !run.isFrozen;
   const provenance = extractManualEditProvenance(run.systemMetadata);
 
   return (
     <>
       <InspectorHeader
-        key={`${run.id}:${run.name}`}
+        key={run.id}
         run={run}
         canEdit={canEdit}
         onRename={(name) => updateRun({ runId: run.id, body: { name } })}
@@ -111,7 +111,7 @@ export function RunInspectorSections({
           onToggle={() => onToggleSection('overview')}
         >
           <OverviewSection
-            key={`${run.id}:${run.device ?? ''}:${run.gitBranch ?? ''}:${run.gitCommit ?? ''}`}
+            key={run.id}
             spaceId={spaceId}
             isProject={isProject}
             hideGroup={hideGroup}
@@ -155,7 +155,7 @@ export function RunInspectorSections({
                   systemMetadata: buildUpdatedManualEditMetadata(
                     run.systemMetadata,
                     'metrics',
-                    run.summaryMetrics as Record<string, unknown> | undefined,
+                    run.summaryMetrics,
                     summaryMetrics,
                   ),
                 },
@@ -194,7 +194,7 @@ export function RunInspectorSections({
                   systemMetadata: buildUpdatedManualEditMetadata(
                     run.systemMetadata,
                     'params',
-                    run.hyperparameters as Record<string, unknown> | undefined,
+                    run.hyperparameters,
                     hyperparameters,
                   ),
                 },
@@ -221,7 +221,7 @@ export function RunInspectorSections({
           <DiagnosticsSection
             spaceId={spaceId}
             run={run}
-            enabled={Boolean(isInspectorOpen && expanded.diagnostics)}
+            enabled={isInspectorOpen && expanded.diagnostics}
             isAdding={addingDiagRunId === run.id}
             onAddingChange={(open) => setAddingDiagRunId(open ? run.id : null)}
           />
@@ -246,6 +246,7 @@ export function RunInspectorSections({
             spaceId={spaceId}
             run={run}
             editable={editableRun}
+            enabled={isInspectorOpen && expanded.artifacts}
             isAdding={addingArtifactRunId === run.id}
             onAddingChange={(open) => setAddingArtifactRunId(open ? run.id : null)}
           />
@@ -320,7 +321,7 @@ export function RunInspectorSections({
           onToggle={() => onToggleSection('notes')}
         >
           <NotesSection
-            key={`${run.id}:${run.notes ?? ''}`}
+            key={run.id}
             notes={run.notes}
             canEdit={editableRun}
             onSaveNotes={(notes) => updateRun({ runId: run.id, body: { notes } })}

@@ -32,18 +32,21 @@ import { SweepDetailPanel } from './SweepDetailPanel';
 interface SweepViewProps {
   spaceId: string | null;
   groups: ExperimentItem[];
-  method: SweepMethod | null;
+  method?: SweepMethod | null;
   canEdit?: boolean;
 }
 
 export function SweepView({ spaceId, groups, method, canEdit = false }: SweepViewProps) {
-  const [selectedSweepId, setSelectedSweepId] = useState<string | null>(null);
+  const selectedSweepId = useExperimentsUIStore((s) => s.selectedDetailId);
+  const setSelectedSweepId = useExperimentsUIStore((s) => s.setSelectedDetailId);
+  const storeMethod = useExperimentsUIStore((s) => s.sweepMethod);
+  const effectiveMethod = method !== undefined ? method : storeMethod;
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
     null,
   );
   const { visibleSweeps, isLoading, isError, error, deleteSweep, isDeleting } =
-    useSweepsCoordinator(spaceId, method);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+    useSweepsCoordinator(spaceId, effectiveMethod);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const groupMap = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
 
   const selectedSweep = useMemo(
@@ -52,15 +55,15 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
   );
 
   useEffect(() => {
-    if (!selectedSweep) return;
+    if (!selectedSweep || pendingDelete) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedSweepId(null);
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      setSelectedSweepId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedSweep]);
+  }, [selectedSweep, pendingDelete, setSelectedSweepId]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -77,7 +80,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
   }
 
   if (visibleSweeps.length === 0) {
-    if (Boolean(searchQuery.trim()) || method !== null) {
+    if (Boolean(searchQuery.trim()) || effectiveMethod !== null) {
       return (
         <WorkspaceEmptyState
           variant="search"
@@ -132,6 +135,7 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                   aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       toggleRow();
@@ -185,7 +189,10 @@ export function SweepView({ spaceId, groups, method, canEdit = false }: SweepVie
                     </span>
                   </td>
                   <td className="px-3 text-right font-mono tabular-nums text-12 text-foreground">
-                    {sw._count?.runs ?? 0}
+                    {(() => {
+                      const { _count: swCounts } = sw;
+                      return swCounts?.runs ?? 0;
+                    })()}
                   </td>
                   <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                     {formatShortDate(sw.createdAt)}

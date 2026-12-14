@@ -30,6 +30,14 @@ export function isExperimentsSocketConnected(): boolean {
   return socketPool.getStatus(NAMESPACES.EXPERIMENTS) === 'connected';
 }
 
+export function subscribeExperimentsSocketStatus(listener: () => void): () => void {
+  return socketPool.onStatus((namespace) => {
+    if (namespace === NAMESPACES.EXPERIMENTS) {
+      listener();
+    }
+  });
+}
+
 export function acquireExperimentsSocket(): Socket {
   return socketPool.acquire(NAMESPACES.EXPERIMENTS);
 }

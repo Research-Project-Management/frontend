@@ -309,8 +309,8 @@ export function RunTable({
         onClick={(e) => {
           if (
             e.target === e.currentTarget ||
-            (e.target as HTMLElement).tagName === 'TABLE' ||
-            (e.target as HTMLElement).tagName === 'TBODY'
+            (e.target instanceof HTMLElement &&
+              (e.target.tagName === 'TABLE' || e.target.tagName === 'TBODY'))
           ) {
             setActiveRunId(null);
             clearSelectedRuns();

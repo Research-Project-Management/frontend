@@ -25,10 +25,16 @@ ensureExperimentsPortsRegistered();
 export function useArtifactsCoordinator(
   spaceId: string | null,
   filters: { kind: ArtifactKind | null; stage: ArtifactStage | null },
+  options?: { enabled?: boolean; fetchRuns?: boolean },
 ) {
-  const query = useArtifactsQuery(spaceId, filters.kind ?? undefined);
-  const runsQuery = useRunsQuery(spaceId, { trashed: false, limit: 200 });
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const enabled = options?.enabled ?? true;
+  const query = useArtifactsQuery(spaceId, filters.kind ?? undefined, enabled);
+  const runsQuery = useRunsQuery(
+    spaceId,
+    { trashed: false, limit: 200, sortBy: 'createdAt', sortDir: 'desc' },
+    enabled && (options?.fetchRuns ?? true),
+  );
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
 
   const allArtifacts = useMemo(() => query.data ?? [], [query.data]);
   const availableRuns = useMemo(() => runsQuery.data?.items ?? [], [runsQuery.data]);
@@ -43,6 +49,7 @@ export function useArtifactsCoordinator(
   );
 
   return {
+    allArtifacts,
     visibleArtifacts,
     availableRuns,
     isLoading: query.isLoading,

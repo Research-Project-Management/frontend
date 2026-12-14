@@ -245,7 +245,7 @@ export function ParamsSection({
   const newValueInputRef = useRef<HTMLInputElement>(null);
 
   const canEditParams = Boolean(editable && onSaveHyperparameters);
-  const isAdding = Boolean(canEditParams && (controlledAdding ?? internalAdding));
+  const isAdding = canEditParams && (controlledAdding ?? internalAdding);
 
   const setAdding = (next: boolean) => {
     setInternalAdding(next);
@@ -338,7 +338,7 @@ export function ParamsSection({
       {isAdding && (
         <div
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
               commitNew();
             }
           }}

@@ -30,6 +30,8 @@ export const runClient = {
     if (params?.benchmarkName) qs.set('benchmarkName', params.benchmarkName);
     if (params?.stalled) qs.set('stalled', 'true');
     if (params?.starred) qs.set('starred', 'true');
+    if (params?.baseline) qs.set('baseline', 'true');
+    if (params?.sota) qs.set('sota', 'true');
     if (params?.benchmarks) qs.set('benchmarks', 'true');
     if (params?.trashed) qs.set('trashed', 'true');
     if (params?.sortBy) qs.set('sortBy', params.sortBy);

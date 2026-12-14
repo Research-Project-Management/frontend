@@ -11,8 +11,9 @@ import {
   normalizeCompareUrlRunIds,
 } from '@/shared/lib/experiments-routes';
 import type { ExperimentsViewId, RunDisplayOptions } from '../../types/common.types';
+import type { RunStatus } from '../../types/run.types';
 
-const VALID_VIEW_IDS: ReadonlySet<string> = new Set<ExperimentsViewId>([
+const VIEW_ID_LIST: readonly ExperimentsViewId[] = [
   'all-runs',
   'starred',
   'benchmarks',
@@ -23,7 +24,70 @@ const VALID_VIEW_IDS: ReadonlySet<string> = new Set<ExperimentsViewId>([
   'capsules',
   'tokens',
   'trash',
+];
+
+export const DETAIL_PANEL_VIEW_IDS: ReadonlySet<ExperimentsViewId> = new Set([
+  'sweeps',
+  'artifacts',
+  'protocols',
+  'capsules',
 ]);
+
+function parseExperimentsViewId(raw: string): ExperimentsViewId | null {
+  return VIEW_ID_LIST.find((id) => id === raw) ?? null;
+}
+
+function parseRunStatusParam(raw: string): RunStatus | null {
+  return raw === 'running' || raw === 'completed' || raw === 'failed' || raw === 'cancelled'
+    ? raw
+    : null;
+}
+
+const STATIC_ORDER_FIELDS: ReadonlySet<string> = new Set([
+  'startedAt',
+  'durationMs',
+  'name',
+  'status',
+]);
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+function parseRunOrderBy(val: unknown): RunDisplayOptions['orderBy'] | null {
+  if (typeof val !== 'string') return null;
+  if (val === 'startedAt' || val === 'durationMs' || val === 'name' || val === 'status') {
+    return val;
+  }
+  if (val.startsWith('metric:')) {
+    return `metric:${val.slice('metric:'.length)}`;
+  }
+  if (val.startsWith('param:')) {
+    return `param:${val.slice('param:'.length)}`;
+  }
+  return STATIC_ORDER_FIELDS.has(val) ? 'startedAt' : null;
+}
+
+function parsePersistedDisplayOptions(raw: unknown): RunDisplayOptions | undefined {
+  if (!isPlainObject(raw) || !isPlainObject(raw.columns)) return undefined;
+  const orderBy = parseRunOrderBy(raw.orderBy);
+  if (!orderBy) return undefined;
+  if (raw.orderDirection !== 'asc' && raw.orderDirection !== 'desc') return undefined;
+  const cols = raw.columns;
+  return {
+    columns: {
+      group: typeof cols.group === 'boolean' ? cols.group : true,
+      status: typeof cols.status === 'boolean' ? cols.status : true,
+      metrics: typeof cols.metrics === 'boolean' ? cols.metrics : true,
+      device: typeof cols.device === 'boolean' ? cols.device : false,
+      git: typeof cols.git === 'boolean' ? cols.git : false,
+      duration: typeof cols.duration === 'boolean' ? cols.duration : true,
+      startedAt: typeof cols.startedAt === 'boolean' ? cols.startedAt : false,
+    },
+    orderBy,
+    orderDirection: raw.orderDirection,
+  };
+}
 
 export function resolveApiBaseUrl(): string {
   const configured = getEffectiveBaseUrl();
@@ -42,6 +106,10 @@ export interface ExperimentsUrlQueryState {
   view: ExperimentsViewId | null;
   groupId: string | null;
   runId: string | null;
+  detailId: string | null;
+  search: string;
+  status: RunStatus | null;
+  tag: string | null;
   compareRunIds: string[];
   rawKey: string;
 }
@@ -50,6 +118,10 @@ export function buildExperimentsUrlRawKey(state: {
   view: ExperimentsViewId | null;
   groupId: string | null;
   runId: string | null;
+  detailId?: string | null;
+  search?: string | null;
+  status?: RunStatus | null;
+  tag?: string | null;
   compareRunIds?: readonly string[] | null;
 }): string {
   const effectiveView = state.view ?? 'all-runs';
@@ -57,22 +129,42 @@ export function buildExperimentsUrlRawKey(state: {
   const effectiveRunId = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
     ? (state.runId ?? '')
     : '';
+  const effectiveDetailId = DETAIL_PANEL_VIEW_IDS.has(effectiveView)
+    ? (state.detailId ?? '')
+    : '';
+  const effectiveSearch = (state.search ?? '').trim();
+  const effectiveStatus = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
+    ? (state.status ?? '')
+    : '';
+  const effectiveTag = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
+    ? (state.tag ?? '')
+    : '';
   const effectiveCompare =
     effectiveView === 'compare-runs'
       ? normalizeCompareUrlRunIds(state.compareRunIds).join(',')
       : '';
-  return `${state.view && state.view !== 'all-runs' ? state.view : ''}|${effectiveGroupId}|${effectiveRunId}|${effectiveCompare}`;
+  return `${state.view && state.view !== 'all-runs' ? state.view : ''}|${effectiveGroupId}|${effectiveRunId}|${effectiveCompare}|${effectiveDetailId}|${effectiveSearch}|${effectiveStatus}|${effectiveTag}`;
 }
 
 function parseUrlParams(search: string): ExperimentsUrlQueryState {
   const params = new URLSearchParams(search);
   const rawView = params.get('view')?.trim() ?? '';
-  const view = VALID_VIEW_IDS.has(rawView) ? (rawView as ExperimentsViewId) : null;
+  const view = parseExperimentsViewId(rawView);
   const effectiveView = view ?? 'all-runs';
   const groupId =
     effectiveView === 'all-runs' ? params.get('groupId')?.trim() || null : null;
   const runId = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
     ? params.get('runId')?.trim() || null
+    : null;
+  const detailId = DETAIL_PANEL_VIEW_IDS.has(effectiveView)
+    ? params.get('detail')?.trim() || null
+    : null;
+  const searchVal = params.get('q')?.trim() ?? '';
+  const status = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
+    ? parseRunStatusParam(params.get('status')?.trim() ?? '')
+    : null;
+  const tag = EXPERIMENTS_CATALOG_VIEW_IDS.has(effectiveView)
+    ? params.get('tag')?.trim() || null
     : null;
   const rawRuns = params.get('runs')?.trim() ?? '';
   const compareRunIds =
@@ -83,8 +175,21 @@ function parseUrlParams(search: string): ExperimentsUrlQueryState {
     view,
     groupId,
     runId,
+    detailId,
+    search: searchVal,
+    status,
+    tag,
     compareRunIds,
-    rawKey: buildExperimentsUrlRawKey({ view, groupId, runId, compareRunIds }),
+    rawKey: buildExperimentsUrlRawKey({
+      view,
+      groupId,
+      runId,
+      detailId,
+      search: searchVal,
+      status,
+      tag,
+      compareRunIds,
+    }),
   };
 }
 
@@ -124,6 +229,10 @@ export function syncExperimentsUrlState(
     view: ExperimentsViewId;
     groupId: string | null;
     runId: string | null;
+    detailId?: string | null;
+    search?: string | null;
+    status?: RunStatus | null;
+    tag?: string | null;
     compareRunIds?: readonly string[];
   },
   mode: 'push' | 'replace' = 'replace',
@@ -147,6 +256,31 @@ export function syncExperimentsUrlState(
     url.searchParams.set('runId', next.runId);
   } else {
     url.searchParams.delete('runId');
+  }
+
+  if (next.detailId && DETAIL_PANEL_VIEW_IDS.has(next.view)) {
+    url.searchParams.set('detail', next.detailId);
+  } else {
+    url.searchParams.delete('detail');
+  }
+
+  const trimmedSearch = next.search?.trim() ?? '';
+  if (trimmedSearch) {
+    url.searchParams.set('q', trimmedSearch);
+  } else {
+    url.searchParams.delete('q');
+  }
+
+  if (EXPERIMENTS_CATALOG_VIEW_IDS.has(next.view) && next.status) {
+    url.searchParams.set('status', next.status);
+  } else {
+    url.searchParams.delete('status');
+  }
+
+  if (EXPERIMENTS_CATALOG_VIEW_IDS.has(next.view) && next.tag) {
+    url.searchParams.set('tag', next.tag);
+  } else {
+    url.searchParams.delete('tag');
   }
 
   if (next.view === 'compare-runs') {
@@ -216,21 +350,15 @@ export function readPersistedExperimentsPreferences(): PersistedExperimentsPrefe
 
   const rawDisplay = safeGetStorage(STORAGE_KEYS.EXPERIMENTS_DISPLAY_OPTIONS);
   if (rawDisplay) {
-    let parsed: Partial<RunDisplayOptions> | null = null;
+    let parsed: unknown = null;
     try {
-      parsed = JSON.parse(rawDisplay) as Partial<RunDisplayOptions>;
+      parsed = JSON.parse(rawDisplay);
     } catch (_err) {
       // Ignore malformed persisted display JSON
     }
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      parsed.columns &&
-      typeof parsed.columns === 'object' &&
-      typeof parsed.orderBy === 'string' &&
-      (parsed.orderDirection === 'asc' || parsed.orderDirection === 'desc')
-    ) {
-      prefs.displayOptions = parsed as RunDisplayOptions;
+    const displayOptions = parsePersistedDisplayOptions(parsed);
+    if (displayOptions) {
+      prefs.displayOptions = displayOptions;
     }
   }
 

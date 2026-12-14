@@ -212,4 +212,59 @@ describe('Experiments Cross-Webapp Frontend Connections', () => {
       selected_run_ids: ['r-base', 'r-cand'],
     });
   });
+
+  it('scopes catalog vs subsystem search queries, resets subsystem filters on Space switch, and syncs optional filter/detail URL params', () => {
+    const store = useExperimentsUIStore;
+    store.getState().reset();
+    store.getState().syncActiveSpace('space-1');
+
+    store.getState().setSearchQuery('resnet');
+    expect(store.getState().catalogSearchQuery).toBe('resnet');
+    expect(store.getState().searchQuery).toBe('resnet');
+
+    store.getState().setActiveView('sweeps');
+    expect(store.getState().searchQuery).toBe('');
+    expect(store.getState().catalogSearchQuery).toBe('resnet');
+
+    store.getState().setSearchQuery('bayes');
+    store.getState().setSweepMethod('bayesian');
+    store.getState().setArtifactKind('checkpoint');
+    store.getState().setArtifactStage('production');
+    store.getState().setCompareDiffsOnly(true);
+    store.getState().setSelectedDetailId('sw-42');
+    expect(store.getState().viewSearchQuery).toBe('bayes');
+
+    window.history.replaceState({}, '', '/experiments');
+    syncExperimentsUrlState({
+      view: 'sweeps',
+      groupId: null,
+      runId: null,
+      detailId: 'sw-42',
+      search: 'bayes',
+    });
+    expect(window.location.search).toBe('?view=sweeps&detail=sw-42&q=bayes');
+
+    syncExperimentsUrlState({
+      view: 'all-runs',
+      groupId: null,
+      runId: null,
+      status: 'failed',
+      tag: 'ablations',
+      search: 'resnet',
+    });
+    expect(window.location.search).toBe('?q=resnet&status=failed&tag=ablations');
+
+    store.getState().setActiveView('all-runs');
+    expect(store.getState().searchQuery).toBe('resnet');
+    expect(store.getState().viewSearchQuery).toBe('');
+    expect(store.getState().selectedDetailId).toBeNull();
+
+    store.getState().syncActiveSpace('space-2');
+    expect(store.getState().sweepMethod).toBeNull();
+    expect(store.getState().artifactKind).toBeNull();
+    expect(store.getState().artifactStage).toBeNull();
+    expect(store.getState().compareDiffsOnly).toBe(false);
+    expect(store.getState().catalogSearchQuery).toBe('');
+    expect(store.getState().viewSearchQuery).toBe('');
+  });
 });

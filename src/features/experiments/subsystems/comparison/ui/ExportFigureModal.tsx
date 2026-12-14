@@ -135,6 +135,7 @@ export function ExportFigureModal({
 
   const handleFormatChange = (next: FigureExportFormat) => {
     setValue('format', next);
+    setPreviewCode('');
     const curPath = getValues('targetPath');
     setValue(
       'targetPath',
@@ -219,7 +220,11 @@ export function ExportFigureModal({
               </Label>
               <Select
                 value={watchedFormat}
-                onValueChange={(v) => handleFormatChange(v as FigureExportFormat)}
+                onValueChange={(v) => {
+                  if (v === 'pgfplots' || v === 'svg') {
+                    handleFormatChange(v);
+                  }
+                }}
               >
                 <SelectTrigger
                   id="fig-format"

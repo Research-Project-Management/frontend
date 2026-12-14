@@ -52,6 +52,7 @@ export function sdkNotifyError(title: string, err: unknown, id: string): void {
 }
 
 let isExperimentsRealtimeActive: () => boolean = () => false;
+let subscribeRealtimeStatus: (listener: () => void) => () => void = () => () => {};
 
 export function registerExperimentsRealtimeStatusPort(
   checkActive: () => boolean,
@@ -64,6 +65,21 @@ export function registerExperimentsRealtimeStatusPort(
   };
 }
 
+export function registerExperimentsRealtimeSubscribePort(
+  subscribe: (listener: () => void) => () => void,
+): () => void {
+  subscribeRealtimeStatus = subscribe;
+  return () => {
+    if (subscribeRealtimeStatus === subscribe) {
+      subscribeRealtimeStatus = () => () => {};
+    }
+  };
+}
+
 export function isExperimentsRealtimeConnected(): boolean {
   return isExperimentsRealtimeActive();
+}
+
+export function subscribeExperimentsRealtimeStatus(listener: () => void): () => void {
+  return subscribeRealtimeStatus(listener);
 }

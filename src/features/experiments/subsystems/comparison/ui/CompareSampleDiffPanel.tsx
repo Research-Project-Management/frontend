@@ -63,6 +63,28 @@ export function CompareSampleDiffPanel({
     Boolean(effectiveBaseline && effectiveCandidate),
   );
 
+  const sliceCacheKey = `${effectiveBaseline ?? ''}:${effectiveCandidate ?? ''}`;
+  const [cachedSliceState, setCachedSliceState] = useState<{
+    key: string;
+    slices: NonNullable<typeof diff>['sliceBreakdown'];
+  }>({ key: sliceCacheKey, slices: [] });
+  if (!sliceFilter && diff?.sliceBreakdown) {
+    if (
+      cachedSliceState.key !== sliceCacheKey ||
+      cachedSliceState.slices !== diff.sliceBreakdown
+    ) {
+      setCachedSliceState({ key: sliceCacheKey, slices: diff.sliceBreakdown });
+    }
+  } else if (cachedSliceState.key !== sliceCacheKey) {
+    setCachedSliceState({ key: sliceCacheKey, slices: [] });
+  }
+  const availableSlices =
+    !sliceFilter && diff?.sliceBreakdown
+      ? diff.sliceBreakdown
+      : cachedSliceState.slices.length > 0
+        ? cachedSliceState.slices
+        : (diff?.sliceBreakdown ?? []);
+
   const visibleEntries =
     diff?.entries.filter(
       (e) => categoryFilter === 'all' || e.category === categoryFilter,
@@ -156,7 +178,17 @@ export function CompareSampleDiffPanel({
 
           <Tabs
             value={categoryFilter}
-            onValueChange={(val) => setCategoryFilter(val as SampleDiffCategory | 'all')}
+            onValueChange={(val) => {
+              if (
+                val === 'all' ||
+                val === 'regression' ||
+                val === 'improvement' ||
+                val === 'persistent_error' ||
+                val === 'both_correct'
+              ) {
+                setCategoryFilter(val);
+              }
+            }}
           >
             <TabsList aria-label="Sample diff outcome filter" className="h-7 p-0.5 rounded-md">
               {CATEGORY_TABS.map((tab) => (
@@ -173,7 +205,7 @@ export function CompareSampleDiffPanel({
         </div>
       </div>
 
-      {diff.sliceBreakdown.length > 1 && (
+      {(availableSlices.length > 1 || Boolean(sliceFilter)) && (
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
@@ -188,7 +220,7 @@ export function CompareSampleDiffPanel({
           >
             All slices
           </Button>
-          {diff.sliceBreakdown.map((s) => {
+          {availableSlices.map((s) => {
             const active = sliceFilter === s.slice;
             return (
               <Button

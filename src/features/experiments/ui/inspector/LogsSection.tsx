@@ -134,7 +134,11 @@ export function LogsSection({
           <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-1.5">
             <Select
               value={newLevel}
-              onValueChange={(v) => setNewLevel(v as 'info' | 'warn' | 'error')}
+              onValueChange={(v) => {
+                if (v === 'info' || v === 'warn' || v === 'error') {
+                  setNewLevel(v);
+                }
+              }}
             >
               <SelectTrigger
                 size="sm"
@@ -216,15 +220,15 @@ export function LogsSection({
             )}
           </div>
 
-          <Select
-            value={activeLevel}
-            onValueChange={(val) =>
-              onLogFilterChange({
-                ...logFilter,
-                level: val === 'all' ? undefined : (val as ListLogsParams['level']),
-              })
-            }
-          >
+            <Select
+              value={activeLevel}
+              onValueChange={(val) =>
+                onLogFilterChange({
+                  ...logFilter,
+                  level: val === 'all' ? undefined : val,
+                })
+              }
+            >
             <SelectTrigger
               size="sm"
               aria-label="Console log level filter"

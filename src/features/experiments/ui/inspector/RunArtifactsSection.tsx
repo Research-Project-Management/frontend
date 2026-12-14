@@ -22,6 +22,7 @@ interface RunArtifactsSectionProps {
   spaceId: string | null;
   run: ExperimentRunItem;
   editable: boolean;
+  enabled?: boolean;
   isAdding?: boolean;
   onAddingChange?: (adding: boolean) => void;
 }
@@ -30,14 +31,16 @@ export function RunArtifactsSection({
   spaceId,
   run,
   editable,
+  enabled = true,
   isAdding = false,
   onAddingChange,
 }: RunArtifactsSectionProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
-  const { visibleArtifacts } = useArtifactsCoordinator(spaceId, {
-    kind: null,
-    stage: null,
-  });
+  const { allArtifacts } = useArtifactsCoordinator(
+    spaceId,
+    { kind: null, stage: null },
+    { enabled, fetchRuns: false },
+  );
   const { linkToRun, unlinkFromRun, isLinking } =
     useArtifactMutationsCoordinator(spaceId);
 
@@ -47,7 +50,7 @@ export function RunArtifactsSection({
   const [linkErr, setLinkErr] = useState<string | null>(null);
 
   const links = run.artifacts ?? [];
-  const effectiveArtId = selectedArtId || visibleArtifacts[0]?.id || '';
+  const effectiveArtId = selectedArtId || allArtifacts[0]?.id || '';
 
   const handleLink = async () => {
     if (!effectiveArtId) return;
@@ -65,10 +68,10 @@ export function RunArtifactsSection({
     <div className="space-y-2 text-12">
       {isAdding && editable && (
         <div className="space-y-1.5 pb-1">
-          {visibleArtifacts.length === 0 ? (
+          {allArtifacts.length === 0 ? (
             <>
               <p className="text-11 text-muted-foreground leading-relaxed">
-                No artifacts registered in this workspace yet.
+                No artifacts registered in this space yet.
               </p>
               <div className="flex items-center justify-end gap-1.5">
                 <Button
@@ -107,7 +110,7 @@ export function RunArtifactsSection({
                   position="popper"
                   className="w-[var(--radix-select-trigger-width)] max-w-[min(22rem,calc(100vw-2rem))] max-h-48 bg-popover text-popover-foreground border border-border shadow-raised-200 rounded-md"
                 >
-                  {visibleArtifacts.map((a) => (
+                  {allArtifacts.map((a) => (
                     <SelectItem key={a.id} value={a.id} className="text-11 py-1 px-2">
                       {a.name} (v{a.version.replace(/^v/, '')})
                     </SelectItem>
@@ -116,7 +119,12 @@ export function RunArtifactsSection({
               </Select>
 
               <div className="flex items-center justify-between gap-1.5">
-                <Select value={role} onValueChange={(v) => setRole(v as ArtifactRole)}>
+                <Select
+                  value={role}
+                  onValueChange={(v) => {
+                    if (v === 'input' || v === 'output') setRole(v);
+                  }}
+                >
                   <SelectTrigger
                     size="sm"
                     aria-label="Artifact role"

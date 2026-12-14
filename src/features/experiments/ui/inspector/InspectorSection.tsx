@@ -3,10 +3,9 @@
 import React from 'react';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import type { InspectorSectionId } from '../../types/common.types';
 
 interface InspectorSectionProps {
-  id: InspectorSectionId | string;
+  id: string;
   title: string;
   isExpanded: boolean;
   onToggle: () => void;

@@ -127,7 +127,7 @@ export function RunTagsField({
   const [tagDraft, setTagDraft] = useState('');
   const skipBlurRef = useRef(false);
 
-  const isAdding = Boolean(editable && (controlledAdding ?? internalAdding));
+  const isAdding = editable && (controlledAdding ?? internalAdding);
 
   const setAdding = (next: boolean) => {
     setInternalAdding(next);

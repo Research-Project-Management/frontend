@@ -4,11 +4,11 @@ import { sdkNotify, sdkNotifyError } from '../../../sdk/ports';
 import type { CreateSweepPayload, UpdateSweepPayload } from '../types/sweep.types';
 import { sweepClient } from './sweep.client';
 
-export function useSweepsQuery(spaceId: string | null) {
+export function useSweepsQuery(spaceId: string | null, enabled = true) {
   return useQuery({
     queryKey: experimentKeys.sweeps(spaceId ?? ''),
     queryFn: () => sweepClient.list(spaceId ?? ''),
-    enabled: Boolean(spaceId),
+    enabled: Boolean(spaceId && enabled),
   });
 }
 
@@ -48,7 +48,8 @@ export function useDeleteSweepMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
       }
       sdkNotify.success('Sweep deleted', { id: 'exp-sweep-mutation' });
     },
@@ -65,9 +66,15 @@ export function useAskSweepTrialMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return sweepClient.askTrial(spaceId, sweepId);
     },
-    onSuccess: (res) => {
+    onSuccess: (res, sweepId) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        void qc.invalidateQueries({
+          queryKey: experimentKeys.sweepAnalysis(spaceId, sweepId),
+        });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
       }
       sdkNotify.success(`Trial #${res.trialNumber} suggested`, {
         id: 'exp-sweep-trial',
@@ -87,9 +94,12 @@ export function useUpdateSweepMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return sweepClient.update(spaceId, sweepId, body);
     },
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.sweeps(spaceId) });
+        void qc.invalidateQueries({
+          queryKey: experimentKeys.sweepAnalysis(spaceId, variables.sweepId),
+        });
       }
     },
     onError: (err) => {

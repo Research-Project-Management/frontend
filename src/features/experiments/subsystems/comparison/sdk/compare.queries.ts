@@ -19,22 +19,8 @@ export function useCompareRunsQuery(
     objectiveKeys?: string[];
   },
 ) {
-  const dirKey = options?.metricDirections
-    ? Object.entries(options.metricDirections)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([k, v]) => `${k}:${v}`)
-        .join(',')
-    : '';
-  const objKey = options?.objectiveKeys ? [...options.objectiveKeys].sort().join(',') : '';
-
   return useQuery({
-    queryKey: experimentKeys.compare(
-      spaceId ?? '',
-      runIds,
-      dirKey,
-      objKey,
-      options?.baselineRunId ?? '',
-    ),
+    queryKey: experimentKeys.compare(spaceId ?? '', runIds, options),
     queryFn: () => compareClient.compareRuns(spaceId ?? '', runIds, options),
     enabled: Boolean(spaceId && runIds.length >= 2),
   });

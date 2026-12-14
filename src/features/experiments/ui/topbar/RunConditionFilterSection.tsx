@@ -219,7 +219,13 @@ export function RunConditionFilterSection({
                 </SelectContent>
               </Select>
 
-              <Select value={op} onValueChange={(v) => setOp(v as ConditionOperator)}>
+              <Select
+                value={op}
+                onValueChange={(v) => {
+                  const matched = CONDITION_OPERATORS.find((item) => item.value === v);
+                  if (matched) setOp(matched.value);
+                }}
+              >
                 <SelectTrigger
                   size="sm"
                   aria-label="Comparison operator"
@@ -247,7 +253,9 @@ export function RunConditionFilterSection({
             <div className="space-y-1.5">
               <Tabs
                 value={customScope}
-                onValueChange={(v) => setCustomScope(v as ConditionScope)}
+                onValueChange={(v) => {
+                  if (v === 'metric' || v === 'param') setCustomScope(v);
+                }}
               >
                 <TabsList className="h-6 w-full p-0.5 rounded-md">
                   <TabsTrigger value="metric" className="flex-1 h-5 text-11 rounded-xs shadow-none cursor-pointer">
@@ -267,7 +275,13 @@ export function RunConditionFilterSection({
                   aria-label="Field name"
                   className="h-7 w-full min-w-0 px-2 font-mono text-11 bg-background border-border rounded-md"
                 />
-                <Select value={op} onValueChange={(v) => setOp(v as ConditionOperator)}>
+                <Select
+                value={op}
+                onValueChange={(v) => {
+                  const matched = CONDITION_OPERATORS.find((item) => item.value === v);
+                  if (matched) setOp(matched.value);
+                }}
+              >
                   <SelectTrigger
                     size="sm"
                     aria-label="Comparison operator"

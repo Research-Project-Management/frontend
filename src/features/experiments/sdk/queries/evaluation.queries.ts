@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { patchRunInListResponse } from '../../domain/realtime.domain';
 import type { EvaluationKind } from '../../types/evaluation.types';
+import type { RunListResponse } from '../../types/run.types';
 import { evaluationClient } from '../clients/evaluation.client';
 import { experimentKeys } from '../keys';
 import { sdkNotify, sdkNotifyError } from '../ports';
@@ -16,7 +18,10 @@ export function useRunEvaluationsQuery(
       runId ?? 'none',
       kind ?? 'all',
     ),
-    queryFn: () => evaluationClient.listForRun(spaceId!, runId!, { kind }),
+    queryFn: () => {
+      if (!spaceId || !runId) throw new Error('Run is not selected');
+      return evaluationClient.listForRun(spaceId, runId, { kind });
+    },
     enabled: Boolean(spaceId && runId && enabled),
     staleTime: 10_000,
   });
@@ -35,7 +40,10 @@ export function useAppendRunEvaluationsMutation(
         step?: number;
         payload: Record<string, unknown>;
       }>,
-    ) => evaluationClient.appendForRun(spaceId!, runId!, entries),
+    ) => {
+      if (!spaceId || !runId) throw new Error('Run is not selected');
+      return evaluationClient.appendForRun(spaceId, runId, entries);
+    },
     onSuccess: () => {
       if (spaceId && runId) {
         void qc.invalidateQueries({
@@ -66,12 +74,16 @@ export function useCompareSamplesQuery(
       candidateRunId ?? 'none',
       slice ?? 'all',
     ),
-    queryFn: () =>
-      evaluationClient.compareSamples(spaceId!, {
-        baselineRunId: baselineRunId!,
-        candidateRunId: candidateRunId!,
+    queryFn: () => {
+      if (!spaceId || !baselineRunId || !candidateRunId) {
+        throw new Error('Comparison runs are not selected');
+      }
+      return evaluationClient.compareSamples(spaceId, {
+        baselineRunId,
+        candidateRunId,
         slice,
-      }),
+      });
+    },
     enabled: Boolean(
       spaceId &&
         baselineRunId &&
@@ -86,11 +98,18 @@ export function useCompareSamplesQuery(
 export function useFreezeRunMutation(spaceId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ runId, reason }: { runId: string; reason?: string }) =>
-      evaluationClient.freezeRun(spaceId!, runId, reason),
-    onSuccess: () => {
+    mutationFn: ({ runId, reason }: { runId: string; reason?: string }) => {
+      if (!spaceId) throw new Error('Workspace space is not ready');
+      if (!runId) throw new Error('Run is not selected');
+      return evaluationClient.freezeRun(spaceId, runId, reason);
+    },
+    onSuccess: (frozenRun) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        qc.setQueriesData<RunListResponse>(
+          { queryKey: experimentKeys.runsPrefix(spaceId) },
+          (old) => patchRunInListResponse(old, frozenRun.id, () => frozenRun),
+        );
+        qc.setQueryData(experimentKeys.runById(spaceId, frozenRun.id), frozenRun);
       }
       sdkNotify.success('Run frozen', { id: 'exp-run-freeze' });
     },
@@ -107,20 +126,23 @@ export function usePowerTostQuery(
   relativeMarginPct = 0.02,
   enabled = true,
 ) {
-  const sortedKey = [...runIds].sort().join(',');
   return useQuery({
     queryKey: experimentKeys.powerTost(
       spaceId ?? 'none',
-      sortedKey,
+      runIds,
       metricKey ?? 'none',
-      String(relativeMarginPct),
+      relativeMarginPct,
     ),
-    queryFn: () =>
-      evaluationClient.analyzePowerAndTost(spaceId!, {
+    queryFn: () => {
+      if (!spaceId || !metricKey) {
+        throw new Error('Power/TOST parameters are not ready');
+      }
+      return evaluationClient.analyzePowerAndTost(spaceId, {
         runIds: [...runIds],
-        metricKey: metricKey!,
+        metricKey,
         relativeMarginPct,
-      }),
+      });
+    },
     enabled: Boolean(spaceId && metricKey && runIds.length >= 2 && enabled),
     staleTime: 15_000,
   });
@@ -133,20 +155,23 @@ export function useRliableReportQuery(
   direction: 'maximize' | 'minimize' = 'maximize',
   enabled = true,
 ) {
-  const sortedKey = [...runIds].sort().join(',');
   return useQuery({
     queryKey: experimentKeys.rliable(
       spaceId ?? 'none',
-      sortedKey,
+      runIds,
       metricKey ?? 'none',
       direction,
     ),
-    queryFn: () =>
-      evaluationClient.computeRliable(spaceId!, {
+    queryFn: () => {
+      if (!spaceId || !metricKey) {
+        throw new Error('RLiable report parameters are not ready');
+      }
+      return evaluationClient.computeRliable(spaceId, {
         runIds: [...runIds],
-        metricKey: metricKey!,
+        metricKey,
         direction,
-      }),
+      });
+    },
     enabled: Boolean(spaceId && metricKey && runIds.length >= 2 && enabled),
     staleTime: 15_000,
   });

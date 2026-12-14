@@ -47,6 +47,7 @@ export interface CapsuleItem {
   manifest: {
     schemaVersion?: string;
     generatedAt?: string;
+    metrics?: Record<string, unknown>;
     run?: {
       id?: string;
       name?: string;

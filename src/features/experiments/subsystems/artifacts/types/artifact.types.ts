@@ -1,5 +1,6 @@
-export type ArtifactKind = 'dataset' | 'checkpoint' | 'notebook' | 'output';
-export type ArtifactStage = 'staging' | 'production' | 'archived';
+import type { ArtifactKind, ArtifactStage } from '../../../types/common.types';
+
+export type { ArtifactKind, ArtifactStage };
 export type ArtifactRole = 'input' | 'output';
 
 export interface ArtifactRunLinkItem {

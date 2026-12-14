@@ -23,7 +23,7 @@ interface TokenViewProps {
 
 export function TokenView({ spaceId, canEdit }: TokenViewProps) {
   const openModal = useExperimentsUIStore((s) => s.openModal);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const { visibleTokens, isLoading, isError, error } = useTokensCoordinator(spaceId);
 
   if (isLoading) {
@@ -86,8 +86,8 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
               <td className="px-3 text-right tabular-nums text-12 text-muted-foreground">
                 {formatShortDate(t.createdAt)}
               </td>
-              <td className="w-11 px-1.5 text-right">
-                {canEdit && (
+              {canEdit && (
+                <td className="w-11 px-1.5 text-right">
                   <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
                       <button
@@ -120,8 +120,8 @@ export function TokenView({ spaceId, canEdit }: TokenViewProps) {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                )}
-              </td>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

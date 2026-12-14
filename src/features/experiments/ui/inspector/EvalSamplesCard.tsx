@@ -14,13 +14,21 @@ const EVAL_SAMPLE_ESTIMATE_HEIGHT = 64;
 
 function toSampleText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  return String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  return JSON.stringify(value) ?? '';
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function normalizeEvalSampleRows(
   payload: Record<string, unknown>,
 ): EvalSampleRow[] {
-  const rawList = Array.isArray(payload.rows)
+  const rawList: unknown[] = Array.isArray(payload.rows)
     ? payload.rows
     : Array.isArray(payload.samples)
       ? payload.samples
@@ -29,9 +37,8 @@ function normalizeEvalSampleRows(
   const normalized: EvalSampleRow[] = [];
 
   for (let idx = 0; idx < rawList.length; idx += 1) {
-    const entry = rawList[idx];
-    if (!entry || typeof entry !== 'object') continue;
-    const raw = entry as Record<string, unknown>;
+    const raw = rawList[idx];
+    if (!isPlainRecord(raw)) continue;
     const rawId = raw.sampleId ?? raw.id ?? raw.sample_id ?? raw.sampleKey;
     const fallbackId = `sample_${idx + 1}`;
     const baseId =

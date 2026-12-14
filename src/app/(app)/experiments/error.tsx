@@ -6,7 +6,6 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 
 export default function ExperimentsRouteError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset?: () => void;
@@ -20,7 +19,6 @@ export default function ExperimentsRouteError({
       title="Experiments is currently unavailable"
       description="An issue occurred while loading your experiment runs and research artifacts."
       error={error}
-      reset={reset}
     />
   );
 }

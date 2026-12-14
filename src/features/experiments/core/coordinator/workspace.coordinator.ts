@@ -32,6 +32,14 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
   const setSelectedGroupId = useExperimentsUIStore((s) => s.setSelectedGroupId);
   const activeRunId = useExperimentsUIStore((s) => s.activeRunId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
+  const selectedDetailId = useExperimentsUIStore((s) => s.selectedDetailId);
+  const setSelectedDetailId = useExperimentsUIStore((s) => s.setSelectedDetailId);
+  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const setSearchQuery = useExperimentsUIStore((s) => s.setSearchQuery);
+  const statusFilter = useExperimentsUIStore((s) => s.statusFilter);
+  const setStatusFilter = useExperimentsUIStore((s) => s.setStatusFilter);
+  const tagFilter = useExperimentsUIStore((s) => s.tagFilter);
+  const setTagFilter = useExperimentsUIStore((s) => s.setTagFilter);
   const compareRunIds = useExperimentsUIStore((s) => s.compareRunIds);
   const setCompareRunIds = useExperimentsUIStore((s) => s.setCompareRunIds);
 
@@ -51,7 +59,8 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
   const lastSpaceId = useExperimentsUIStore((s) => s.lastSpaceId);
   const syncActiveSpace = useExperimentsUIStore((s) => s.syncActiveSpace);
 
-  const hydratedPrefsRef = useRef(false);
+  const hydrationPhaseRef = useRef<'unhydrated' | 'hydrating' | 'ready'>('unhydrated');
+  const skipStoreToUrlRef = useRef(false);
   const lastAppliedUrlKeyRef = useRef<string | null>(null);
   const prevNavKeyRef = useRef<string | null>(null);
 
@@ -68,25 +77,51 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
 
   // 1. Hydrate persisted layout & display preferences from global STORAGE_KEYS once on client mount
   useEffect(() => {
-    if (hydratedPrefsRef.current) return;
-    hydratedPrefsRef.current = true;
+    if (hydrationPhaseRef.current !== 'unhydrated') return;
 
     const prefs = readPersistedExperimentsPreferences();
-    if (prefs.sidebarWidth !== undefined) setSidebarWidth(prefs.sidebarWidth);
-    if (prefs.inspectorWidth !== undefined) setInspectorWidth(prefs.inspectorWidth);
-    if (prefs.runPageSize !== undefined) setRunPageSize(prefs.runPageSize);
-    if (prefs.displayOptions !== undefined) setDisplayOptions(prefs.displayOptions);
+    const current = useExperimentsUIStore.getState();
+    let didMutate = false;
+
+    if (prefs.sidebarWidth !== undefined && prefs.sidebarWidth !== current.sidebarWidth) {
+      setSidebarWidth(prefs.sidebarWidth);
+      didMutate = true;
+    }
+    if (prefs.inspectorWidth !== undefined && prefs.inspectorWidth !== current.inspectorWidth) {
+      setInspectorWidth(prefs.inspectorWidth);
+      didMutate = true;
+    }
+    if (prefs.runPageSize !== undefined && prefs.runPageSize !== current.runPageSize) {
+      setRunPageSize(prefs.runPageSize);
+      didMutate = true;
+    }
+    if (prefs.displayOptions !== undefined) {
+      setDisplayOptions(prefs.displayOptions);
+      didMutate = true;
+    }
 
     const isCompact =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia(MEDIA_QUERY_TABLET).matches;
     if (isCompact) {
-      setSidebarOpen(false);
-      setInspectorOpen(false);
-    } else if (prefs.isSidebarOpen !== undefined) {
+      if (current.isSidebarOpen) {
+        setSidebarOpen(false);
+        didMutate = true;
+      }
+      if (current.isInspectorOpen) {
+        setInspectorOpen(false);
+        didMutate = true;
+      }
+    } else if (
+      prefs.isSidebarOpen !== undefined &&
+      prefs.isSidebarOpen !== current.isSidebarOpen
+    ) {
       setSidebarOpen(prefs.isSidebarOpen);
+      didMutate = true;
     }
+
+    hydrationPhaseRef.current = didMutate ? 'hydrating' : 'ready';
   }, [
     setSidebarWidth,
     setInspectorWidth,
@@ -98,7 +133,11 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
 
   // 2. Persist user preferences to global STORAGE_KEYS when modified on desktop
   useEffect(() => {
-    if (!hydratedPrefsRef.current) return;
+    if (hydrationPhaseRef.current === 'unhydrated') return;
+    if (hydrationPhaseRef.current === 'hydrating') {
+      hydrationPhaseRef.current = 'ready';
+      return;
+    }
     const isCompact =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -129,35 +168,102 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
     const isSubsequentUrlChange = lastAppliedUrlKeyRef.current !== null;
     lastAppliedUrlKeyRef.current = urlQuery.rawKey;
 
-    const resolvedView = urlQuery.view ?? (urlQuery.groupId || isSubsequentUrlChange ? 'all-runs' : null);
+    const current = useExperimentsUIStore.getState();
+    const resolvedView =
+      urlQuery.view ?? (urlQuery.groupId || isSubsequentUrlChange ? 'all-runs' : null);
     const resolvedGroupId = urlQuery.groupId ?? (isSubsequentUrlChange ? null : undefined);
-    if (resolvedView) {
-      prevNavKeyRef.current = `${resolvedView}|${urlQuery.groupId ?? ''}`;
-    }
+    const nextView = resolvedView ?? current.activeView;
+    const nextGroupId = resolvedGroupId !== undefined ? resolvedGroupId : current.selectedGroupId;
+    prevNavKeyRef.current = `${nextView}|${nextView === 'all-runs' ? (nextGroupId ?? '') : ''}`;
 
-    if (urlQuery.view) {
+    let mutatedStore = false;
+
+    if (urlQuery.view && urlQuery.view !== current.activeView) {
       setActiveView(urlQuery.view);
-    } else if (isSubsequentUrlChange && !urlQuery.groupId) {
+      mutatedStore = true;
+    } else if (isSubsequentUrlChange && !urlQuery.groupId && current.activeView !== 'all-runs') {
       setActiveView('all-runs');
+      mutatedStore = true;
     }
 
     if (urlQuery.groupId) {
-      setSelectedGroupId(urlQuery.groupId);
-      if (!urlQuery.view) {
-        setActiveView('all-runs');
+      if (current.selectedGroupId !== urlQuery.groupId) {
+        setSelectedGroupId(urlQuery.groupId);
+        mutatedStore = true;
       }
-    } else if (resolvedGroupId === null) {
+      if (!urlQuery.view && current.activeView !== 'all-runs') {
+        setActiveView('all-runs');
+        mutatedStore = true;
+      }
+    } else if (resolvedGroupId === null && current.selectedGroupId !== null) {
       setSelectedGroupId(null);
+      mutatedStore = true;
     }
 
     if (urlQuery.runId) {
-      setActiveRunId(urlQuery.runId);
-    } else if (isSubsequentUrlChange) {
+      if (current.activeRunId !== urlQuery.runId) {
+        setActiveRunId(urlQuery.runId);
+        mutatedStore = true;
+      }
+    } else if (isSubsequentUrlChange && current.activeRunId !== null) {
       setActiveRunId(null);
+      mutatedStore = true;
     }
 
-    if (urlQuery.view === 'compare-runs' && urlQuery.compareRunIds.length > 0) {
+    const currentAfterNav = useExperimentsUIStore.getState();
+
+    if (urlQuery.detailId) {
+      if (currentAfterNav.selectedDetailId !== urlQuery.detailId) {
+        setSelectedDetailId(urlQuery.detailId);
+        mutatedStore = true;
+      }
+    } else if (isSubsequentUrlChange && currentAfterNav.selectedDetailId !== null) {
+      setSelectedDetailId(null);
+      mutatedStore = true;
+    }
+
+    if (urlQuery.status) {
+      if (current.statusFilter !== urlQuery.status) {
+        setStatusFilter(urlQuery.status);
+        mutatedStore = true;
+      }
+    } else if (isSubsequentUrlChange && current.statusFilter !== null) {
+      setStatusFilter(null);
+      mutatedStore = true;
+    }
+
+    if (urlQuery.tag) {
+      if (current.tagFilter !== urlQuery.tag) {
+        setTagFilter(urlQuery.tag);
+        mutatedStore = true;
+      }
+    } else if (isSubsequentUrlChange && current.tagFilter !== null) {
+      setTagFilter(null);
+      mutatedStore = true;
+    }
+
+    const currentAfterView = useExperimentsUIStore.getState();
+    if (urlQuery.search) {
+      if (currentAfterView.searchQuery !== urlQuery.search) {
+        setSearchQuery(urlQuery.search);
+        mutatedStore = true;
+      }
+    } else if (isSubsequentUrlChange && currentAfterView.searchQuery !== '') {
+      setSearchQuery('');
+      mutatedStore = true;
+    }
+
+    if (
+      urlQuery.view === 'compare-runs' &&
+      urlQuery.compareRunIds.length > 0 &&
+      urlQuery.compareRunIds.join(',') !== current.compareRunIds.join(',')
+    ) {
       setCompareRunIds(urlQuery.compareRunIds);
+      mutatedStore = true;
+    }
+
+    if (mutatedStore) {
+      skipStoreToUrlRef.current = true;
     }
   }, [
     urlQuery,
@@ -167,12 +273,24 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
     setActiveView,
     setSelectedGroupId,
     setActiveRunId,
+    setSelectedDetailId,
+    setSearchQuery,
+    setStatusFilter,
+    setTagFilter,
     setCompareRunIds,
   ]);
 
-  // 4. Store -> URL sync for bookmarkable / shareable views, groups, runs, and compare selections
+  // 4. Store -> URL sync for bookmarkable / shareable views, groups, runs, filters, and compare selections
   useEffect(() => {
-    if (!hydratedPrefsRef.current || space.isLoading || (space.spaceId && lastSpaceId !== space.spaceId)) {
+    if (
+      hydrationPhaseRef.current === 'unhydrated' ||
+      space.isLoading ||
+      (space.spaceId && lastSpaceId !== space.spaceId)
+    ) {
+      return;
+    }
+    if (skipStoreToUrlRef.current) {
+      skipStoreToUrlRef.current = false;
       return;
     }
     const effectiveGroupForNav = activeView === 'all-runs' ? (selectedGroupId ?? '') : '';
@@ -180,25 +298,26 @@ export function useExperimentsWorkspaceCoordinator(propProjectId?: string) {
     const mode = prevNavKeyRef.current !== null && prevNavKeyRef.current !== navKey ? 'push' : 'replace';
     prevNavKeyRef.current = navKey;
 
-    syncExperimentsUrlState(
-      {
-        view: activeView,
-        groupId: selectedGroupId,
-        runId: activeRunId,
-        compareRunIds,
-      },
-      mode,
-    );
-    lastAppliedUrlKeyRef.current = buildExperimentsUrlRawKey({
+    const urlSnapshot = {
       view: activeView,
       groupId: selectedGroupId,
       runId: activeRunId,
+      detailId: selectedDetailId,
+      search: searchQuery,
+      status: statusFilter,
+      tag: tagFilter,
       compareRunIds,
-    });
+    };
+    syncExperimentsUrlState(urlSnapshot, mode);
+    lastAppliedUrlKeyRef.current = buildExperimentsUrlRawKey(urlSnapshot);
   }, [
     activeView,
     selectedGroupId,
     activeRunId,
+    selectedDetailId,
+    searchQuery,
+    statusFilter,
+    tagFilter,
     compareRunIds,
     space.isLoading,
     space.spaceId,

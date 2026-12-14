@@ -29,12 +29,13 @@ interface ProtocolViewProps {
 }
 
 export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = useExperimentsUIStore((s) => s.selectedDetailId);
+  const setSelectedId = useExperimentsUIStore((s) => s.setSelectedDetailId);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(
     null,
   );
 
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const {
     visibleProtocols,
     isLoading,
@@ -52,15 +53,15 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
   );
 
   useEffect(() => {
-    if (!selectedProtocol) return;
+    if (!selectedProtocol || pendingDelete) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedId(null);
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      setSelectedId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedProtocol]);
+  }, [selectedProtocol, pendingDelete, setSelectedId]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -131,6 +132,7 @@ export function ProtocolView({ spaceId, canEdit }: ProtocolViewProps) {
                   aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       toggleRow();

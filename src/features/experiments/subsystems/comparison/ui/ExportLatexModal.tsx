@@ -86,10 +86,21 @@ export function ExportLatexModal({
   const [syncedPageLink, setSyncedPageLink] = useState<{ href: string; filePath: string } | null>(null);
   const [syncErr, setSyncErr] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (!open) {
+      setLatex('');
       setCopied(false);
       setShowOptions(false);
       setSyncedPageLink(null);
@@ -128,7 +139,7 @@ export function ExportLatexModal({
   const effectivePageId = watched.selectedPageId || experimentPages[0]?.id || '';
 
   useEffect(() => {
-    if (!open || targetRunIds.length === 0) return;
+    if (!open || targetRunIds.length === 0) return undefined;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -173,7 +184,13 @@ export function ExportLatexModal({
     const ok = await copyLatex(latex);
     if (ok) {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
+        setCopied(false);
+      }, 1800);
     }
   };
 
@@ -240,7 +257,10 @@ export function ExportLatexModal({
             <Select
               value={mode}
               onValueChange={(val) => {
-                const next = val as LatexExportMode;
+                if (val !== 'booktabs' && val !== 'ieee' && val !== 'plain' && val !== 'macros') {
+                  return;
+                }
+                const next: LatexExportMode = val;
                 setValue('mode', next);
                 const curPath = getValues('targetFilePath').trim();
                 if (next === 'macros' && (!curPath || curPath === 'tables/results.tex')) {

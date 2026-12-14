@@ -234,7 +234,7 @@ export function RunDisplayPopover({ onExportCsv }: RunDisplayPopoverProps) {
             <Switch
               size="sm"
               checked={collapseDdp}
-              onCheckedChange={(v) => setCollapseDdp(Boolean(v))}
+              onCheckedChange={(v) => setCollapseDdp(v)}
             />
           </label>
         </div>

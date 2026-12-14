@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Lock, RotateCcw, X } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
@@ -26,8 +26,19 @@ export function InspectorHeader({
   const isFrozen = Boolean(run.isFrozen);
   const editable = canEdit && !isTrash && !isFrozen;
   const [draft, setDraft] = useState(run.name);
+  const [prevName, setPrevName] = useState(run.name);
+  const [isFocused, setIsFocused] = useState(false);
+  const skipNextBlurRef = useRef(false);
+
+  if (run.name !== prevName) {
+    setPrevName(run.name);
+    if (!isFocused) {
+      setDraft(run.name);
+    }
+  }
 
   const commit = () => {
+    setIsFocused(false);
     if (!editable) return;
     const cleaned = draft.replace(/\r?\n+/g, ' ').trim();
     if (cleaned && cleaned !== run.name) {
@@ -47,17 +58,34 @@ export function InspectorHeader({
             value={draft}
             aria-label="Run name"
             readOnly={!editable}
+            onFocus={() => setIsFocused(true)}
             onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
+            onBlur={() => {
+              setIsFocused(false);
+              if (skipNextBlurRef.current) {
+                skipNextBlurRef.current = false;
+                return;
+              }
+              commit();
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
+                skipNextBlurRef.current = true;
                 commit();
                 e.currentTarget.blur();
+                queueMicrotask(() => {
+                  skipNextBlurRef.current = false;
+                });
               } else if (e.key === 'Escape') {
                 e.preventDefault();
+                skipNextBlurRef.current = true;
+                setIsFocused(false);
                 setDraft(run.name);
                 e.currentTarget.blur();
+                queueMicrotask(() => {
+                  skipNextBlurRef.current = false;
+                });
               }
             }}
             className={cn(

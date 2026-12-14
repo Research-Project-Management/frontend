@@ -56,8 +56,8 @@ const KIND_ICON_MAP: Record<ArtifactKind, LucideIcon> = {
 interface ArtifactViewProps {
   spaceId: string | null;
   canEdit: boolean;
-  kind: ArtifactKind | null;
-  stage: ArtifactStage | null;
+  kind?: ArtifactKind | null;
+  stage?: ArtifactStage | null;
 }
 
 export function ArtifactView({
@@ -66,16 +66,22 @@ export function ArtifactView({
   kind,
   stage,
 }: ArtifactViewProps) {
+  const storeKind = useExperimentsUIStore((s) => s.artifactKind);
+  const storeStage = useExperimentsUIStore((s) => s.artifactStage);
+  const effectiveKind = kind !== undefined ? kind : storeKind;
+  const effectiveStage = stage !== undefined ? stage : storeStage;
+  const selectedArtifactId = useExperimentsUIStore((s) => s.selectedDetailId);
+  const setSelectedArtifactId = useExperimentsUIStore((s) => s.setSelectedDetailId);
+
   const { visibleArtifacts, availableRuns, isLoading, isError, error } =
-    useArtifactsCoordinator(spaceId, { kind, stage });
+    useArtifactsCoordinator(spaceId, { kind: effectiveKind, stage: effectiveStage });
   const { updateStage, deleteArtifact, isDeleting, downloadArtifact } =
     useArtifactMutationsCoordinator(spaceId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const [lineageTargetId, setLineageTargetId] = useState<string | null>(null);
-  const [selectedArtifactId, setSelectedArtifactId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
     null,
   );
@@ -89,15 +95,15 @@ export function ArtifactView({
   );
 
   useEffect(() => {
-    if (!selectedArtifact || lineageTargetId) return;
+    if (!selectedArtifact || lineageTargetId || pendingDelete) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedArtifactId(null);
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      setSelectedArtifactId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedArtifact, lineageTargetId]);
+  }, [selectedArtifact, lineageTargetId, pendingDelete, setSelectedArtifactId]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -114,7 +120,7 @@ export function ArtifactView({
   }
 
   if (visibleArtifacts.length === 0) {
-    if (Boolean(searchQuery.trim()) || kind !== null || stage !== null) {
+    if (Boolean(searchQuery.trim()) || effectiveKind !== null || effectiveStage !== null) {
       return (
         <WorkspaceEmptyState
           variant="search"
@@ -165,7 +171,8 @@ export function ArtifactView({
           <tbody className="divide-y divide-border/60">
             {visibleArtifacts.map((art) => {
               const KindIcon = KIND_ICON_MAP[art.kind];
-              const linkCount = art.runLinks?.length ?? art._count?.runLinks ?? 0;
+              const { _count: artCounts } = art;
+              const linkCount = art.runLinks?.length ?? artCounts?.runLinks ?? 0;
               const isSelected = selectedArtifact?.id === art.id;
               const toggleRow = () =>
                 setSelectedArtifactId((prev) => (prev === art.id ? null : art.id));
@@ -177,6 +184,7 @@ export function ArtifactView({
                   aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       toggleRow();

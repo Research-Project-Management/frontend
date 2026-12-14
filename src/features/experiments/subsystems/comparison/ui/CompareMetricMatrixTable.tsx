@@ -152,11 +152,15 @@ function buildCompareColumns(
     const dir = directions[key] ?? 'maximize';
     const inPareto = !excludedObjectives.includes(key);
     return columnHelper.accessor(
-      (r) => r.metrics[key] ?? Number.NEGATIVE_INFINITY,
+      (r) => {
+        const val = r.metrics[key];
+        return typeof val === 'number' && Number.isFinite(val) ? val : undefined;
+      },
       {
         id: `metric:${key}`,
         size: 148,
         minSize: 112,
+        sortUndefined: 'last',
         header: ({ column }) => (
           <div className="inline-flex items-center justify-end gap-1 w-full">
             <button

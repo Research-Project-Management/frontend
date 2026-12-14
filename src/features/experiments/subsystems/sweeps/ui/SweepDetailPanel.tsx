@@ -212,7 +212,9 @@ export function SweepDetailPanel({
         <div className="h-9 shrink-0 px-3 border-b border-border bg-muted/15 flex items-center justify-between gap-2 select-none">
           <Tabs
             value={activeTab}
-            onValueChange={(v) => setActiveTab(v as 'analytics' | 'trials')}
+            onValueChange={(v) => {
+              if (v === 'analytics' || v === 'trials') setActiveTab(v);
+            }}
           >
             <TabsList aria-label="Sweep detail view" className="h-7 p-0.5 rounded-md">
               <TabsTrigger

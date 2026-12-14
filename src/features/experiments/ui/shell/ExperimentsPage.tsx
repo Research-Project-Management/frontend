@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useSyncExternalStore } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ErrorBoundary } from '@/shared/components/ui/error-boundary';
@@ -13,16 +13,13 @@ import {
 import { useExperimentsWorkspaceCoordinator } from '../../core/coordinator/workspace.coordinator';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { getViewHeaderMeta } from '../../core/view-models/group.vm';
-import type {
-  ArtifactKind,
-  ArtifactStage,
-} from '../../subsystems/artifacts/types/artifact.types';
 import { ArtifactFilterPopover } from '../../subsystems/artifacts/ui/ArtifactFilterPopover';
 import { CompareToolbarControls } from '../../subsystems/comparison/ui/CompareToolbarControls';
 import { SpaceAuditLogPopover } from '../../subsystems/reproducibility/ui/SpaceAuditLogPopover';
-import type { SweepMethod } from '../../subsystems/sweeps/types/sweep.types';
 import { SweepFilterPopover } from '../../subsystems/sweeps/ui/SweepFilterPopover';
 import { TokenQuickstartPopover } from '../../subsystems/telemetry/ui/TokenQuickstartPopover';
+import type { ExperimentsViewId } from '../../types/common.types';
+import type { ExperimentItem } from '../../types/group.types';
 import { RunInspector } from '../inspector/RunInspector';
 import { RunTable } from '../runs/RunTable';
 import { ExperimentsSidebar } from '../sidebar/ExperimentsSidebar';
@@ -71,17 +68,61 @@ const useIsHydrated = () =>
     () => false,
   );
 
+/** Isolated subscriber for subsystem toolbar filters so toggling them never re-renders ExperimentsPage. */
+function ExperimentsToolbarSlot({
+  activeView,
+  spaceId,
+  groups,
+}: {
+  activeView: ExperimentsViewId;
+  spaceId: string | null;
+  groups: ExperimentItem[];
+}) {
+  const compareDiffsOnly = useExperimentsUIStore((s) => s.compareDiffsOnly);
+  const setCompareDiffsOnly = useExperimentsUIStore((s) => s.setCompareDiffsOnly);
+  const sweepMethod = useExperimentsUIStore((s) => s.sweepMethod);
+  const setSweepMethod = useExperimentsUIStore((s) => s.setSweepMethod);
+  const artifactKind = useExperimentsUIStore((s) => s.artifactKind);
+  const setArtifactKind = useExperimentsUIStore((s) => s.setArtifactKind);
+  const artifactStage = useExperimentsUIStore((s) => s.artifactStage);
+  const setArtifactStage = useExperimentsUIStore((s) => s.setArtifactStage);
+
+  if (activeView === 'compare-runs') {
+    return (
+      <CompareToolbarControls
+        diffsOnly={compareDiffsOnly}
+        onDiffsOnlyChange={setCompareDiffsOnly}
+      />
+    );
+  }
+  if (activeView === 'sweeps') {
+    return <SweepFilterPopover method={sweepMethod} onMethodChange={setSweepMethod} />;
+  }
+  if (activeView === 'artifacts') {
+    return (
+      <ArtifactFilterPopover
+        kind={artifactKind}
+        stage={artifactStage}
+        onKindChange={setArtifactKind}
+        onStageChange={setArtifactStage}
+      />
+    );
+  }
+  if (activeView === 'capsules') {
+    return <SpaceAuditLogPopover spaceId={spaceId} />;
+  }
+  if (activeView === 'tokens') {
+    return <TokenQuickstartPopover spaceId={spaceId} groups={groups} />;
+  }
+  return null;
+}
+
 export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
   const isHydrated = useIsHydrated();
   const space = useExperimentsWorkspaceCoordinator(projectId);
   const activeView = useExperimentsUIStore((s) => s.activeView);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const catalogSearchQuery = useExperimentsUIStore((s) => s.catalogSearchQuery);
   const hasModalOpen = useExperimentsUIStore((s) => Boolean(s.activeModal));
-
-  const [compareDiffsOnly, setCompareDiffsOnly] = useState(false);
-  const [sweepMethod, setSweepMethod] = useState<SweepMethod | null>(null);
-  const [artifactKind, setArtifactKind] = useState<ArtifactKind | null>(null);
-  const [artifactStage, setArtifactStage] = useState<ArtifactStage | null>(null);
 
   const { groups, deletedGroups, activeGroup } = useExperimentGroupsCoordinator(space.spaceId);
   const catalog = useRunsCatalogCoordinator(space.spaceId);
@@ -93,28 +134,7 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
 
   const meta = getViewHeaderMeta(activeView, activeGroup);
   const hasActiveRunFilters =
-    Boolean(searchQuery.trim()) || catalog.activeFilterCount > 0;
-
-  const toolbarSlot =
-    activeView === 'compare-runs' ? (
-      <CompareToolbarControls
-        diffsOnly={compareDiffsOnly}
-        onDiffsOnlyChange={setCompareDiffsOnly}
-      />
-    ) : activeView === 'sweeps' ? (
-      <SweepFilterPopover method={sweepMethod} onMethodChange={setSweepMethod} />
-    ) : activeView === 'artifacts' ? (
-      <ArtifactFilterPopover
-        kind={artifactKind}
-        stage={artifactStage}
-        onKindChange={setArtifactKind}
-        onStageChange={setArtifactStage}
-      />
-    ) : activeView === 'capsules' ? (
-      <SpaceAuditLogPopover spaceId={space.spaceId} />
-    ) : activeView === 'tokens' ? (
-      <TokenQuickstartPopover spaceId={space.spaceId} groups={groups} />
-    ) : undefined;
+    Boolean(catalogSearchQuery.trim()) || catalog.activeFilterCount > 0;
 
   return (
     <div className="flex h-full min-h-0 w-full bg-background relative select-none">
@@ -143,7 +163,13 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
           hasTrashItems={catalog.counts.trash + deletedGroups.length > 0}
           isEmptyingTrash={isEmptyingTrash}
           onEmptyTrash={emptyTrash}
-          toolbarSlot={toolbarSlot}
+          toolbarSlot={
+            <ExperimentsToolbarSlot
+              activeView={activeView}
+              spaceId={space.spaceId}
+              groups={groups}
+            />
+          }
         />
 
         <main className="flex-1 min-h-0 overflow-hidden relative">
@@ -174,7 +200,6 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
                 spaceId={space.spaceId}
                 isProject={space.isProject}
                 availableRuns={catalog.knownRuns}
-                diffsOnly={compareDiffsOnly}
               />
             )}
 
@@ -182,18 +207,12 @@ export function ExperimentsPage({ projectId }: ExperimentsPageProps) {
               <SweepView
                 spaceId={space.spaceId}
                 groups={groups}
-                method={sweepMethod}
                 canEdit={space.canEdit}
               />
             )}
 
             {activeView === 'artifacts' && (
-              <ArtifactView
-                spaceId={space.spaceId}
-                canEdit={space.canEdit}
-                kind={artifactKind}
-                stage={artifactStage}
-              />
+              <ArtifactView spaceId={space.spaceId} canEdit={space.canEdit} />
             )}
 
             {activeView === 'protocols' && (

@@ -21,9 +21,18 @@ export function NotesSection({
   emptyText = 'No research notes recorded.',
 }: NotesSectionProps) {
   const [draft, setDraft] = useState(notes ?? '');
+  const [prevNotes, setPrevNotes] = useState(notes);
   const [isFocused, setIsFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const prevWidthRef = useRef<number>(0);
+  const skipNextBlurRef = useRef(false);
+
+  if (notes !== prevNotes) {
+    setPrevNotes(notes);
+    if (!isFocused) {
+      setDraft(notes ?? '');
+    }
+  }
 
   const adjustHeight = useCallback(() => {
     const el = textareaRef.current;
@@ -34,12 +43,14 @@ export function NotesSection({
   }, [isFocused]);
 
   useEffect(() => {
-    adjustHeight();
-  }, [draft, adjustHeight]);
+    if (draft.length >= 0) {
+      adjustHeight();
+    }
+  }, [adjustHeight, draft]);
 
   useEffect(() => {
     const el = textareaRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
@@ -82,17 +93,40 @@ export function NotesSection({
         aria-label={ariaLabel}
         placeholder={placeholder}
         onFocus={() => setIsFocused(true)}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          adjustHeight();
+        }}
+        onBlur={() => {
+          setIsFocused(false);
+          if (skipNextBlurRef.current) {
+            skipNextBlurRef.current = false;
+            return;
+          }
+          commit();
+        }}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault();
+            skipNextBlurRef.current = true;
             commit();
             textareaRef.current?.blur();
+            queueMicrotask(() => {
+              skipNextBlurRef.current = false;
+            });
           } else if (e.key === 'Escape') {
             e.preventDefault();
+            skipNextBlurRef.current = true;
+            setIsFocused(false);
             setDraft(notes ?? '');
-            textareaRef.current?.blur();
+            if (textareaRef.current) {
+              textareaRef.current.value = notes ?? '';
+              adjustHeight();
+              textareaRef.current.blur();
+            }
+            queueMicrotask(() => {
+              skipNextBlurRef.current = false;
+            });
           }
         }}
         className="w-full p-2 rounded-md border-0 bg-transparent font-sans text-12 leading-relaxed text-foreground placeholder:text-12 placeholder:text-muted-foreground resize-none overflow-y-auto outline-none focus:outline-none focus:ring-0 break-words select-text"

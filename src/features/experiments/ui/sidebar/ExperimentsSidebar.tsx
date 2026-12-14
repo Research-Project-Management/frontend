@@ -42,7 +42,7 @@ export function ExperimentsSidebar({
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
+      return undefined;
     }
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       setSidebarOpen(false);

@@ -61,6 +61,8 @@ export interface RunFacetsResponse {
   };
   devices: string[];
   tags: string[];
+  metricKeys?: string[];
+  paramKeys?: string[];
 }
 
 export interface ListRunsParams {
@@ -76,6 +78,8 @@ export interface ListRunsParams {
   benchmarkName?: string;
   stalled?: boolean;
   starred?: boolean;
+  baseline?: boolean;
+  sota?: boolean;
   benchmarks?: boolean;
   trashed?: boolean;
   sortBy?:
@@ -83,6 +87,7 @@ export interface ListRunsParams {
     | 'updatedAt'
     | 'durationMs'
     | 'name'
+    | 'status'
     | `metric:${string}`
     | `param:${string}`;
   sortDir?: SortDirection;

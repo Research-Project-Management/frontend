@@ -148,17 +148,22 @@ export const RunTableRow = React.memo(function RunTableRow({
                     <TooltipTrigger asChild>
                       <button
                         type="button"
+                        disabled={!canEdit || isTrash || Boolean(run.isFrozen)}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (canEdit && !isTrash) onToggleStar?.(run);
+                          if (canEdit && !isTrash && !run.isFrozen) onToggleStar?.(run);
                         }}
-                        aria-label="Remove star"
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        aria-label={canEdit && !isTrash && !run.isFrozen ? 'Remove star' : 'Starred'}
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-warning hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Star className="size-3.5 fill-warning text-warning shrink-0" strokeWidth={1.5} />
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent>Starred (click to unstar)</TooltipContent>
+                    <TooltipContent>
+                      {canEdit && !isTrash && !run.isFrozen
+                        ? 'Starred (click to unstar)'
+                        : 'Starred'}
+                    </TooltipContent>
                   </Tooltip>
                 )}
 
@@ -167,12 +172,13 @@ export const RunTableRow = React.memo(function RunTableRow({
                     <TooltipTrigger asChild>
                       <button
                         type="button"
+                        disabled={!canEdit || isTrash || Boolean(run.isFrozen)}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (canEdit && !isTrash) onToggleBaseline?.(run);
+                          if (canEdit && !isTrash && !run.isFrozen) onToggleBaseline?.(run);
                         }}
-                        aria-label="Unmark Baseline"
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        aria-label={canEdit && !isTrash && !run.isFrozen ? 'Unmark Baseline' : 'Baseline reference'}
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Flag className="size-3.5 shrink-0" strokeWidth={1.5} />
                       </button>
@@ -186,12 +192,13 @@ export const RunTableRow = React.memo(function RunTableRow({
                     <TooltipTrigger asChild>
                       <button
                         type="button"
+                        disabled={!canEdit || isTrash || Boolean(run.isFrozen)}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (canEdit && !isTrash) onToggleSota?.(run);
+                          if (canEdit && !isTrash && !run.isFrozen) onToggleSota?.(run);
                         }}
-                        aria-label="Unmark SOTA"
-                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        aria-label={canEdit && !isTrash && !run.isFrozen ? 'Unmark SOTA' : 'SOTA benchmark'}
+                        className="inline-flex items-center justify-center size-5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-background/80 cursor-pointer disabled:cursor-default disabled:hover:text-muted-foreground disabled:hover:bg-transparent shrink-0 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       >
                         <Award className="size-3.5 shrink-0" strokeWidth={1.5} />
                       </button>

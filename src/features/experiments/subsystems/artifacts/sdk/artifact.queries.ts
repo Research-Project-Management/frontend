@@ -9,11 +9,15 @@ import type {
 } from '../types/artifact.types';
 import { artifactClient } from './artifact.client';
 
-export function useArtifactsQuery(spaceId: string | null, kind?: ArtifactKind) {
+export function useArtifactsQuery(
+  spaceId: string | null,
+  kind?: ArtifactKind,
+  enabled = true,
+) {
   return useQuery({
     queryKey: experimentKeys.artifacts(spaceId ?? '', kind),
     queryFn: () => artifactClient.list(spaceId ?? '', kind),
-    enabled: Boolean(spaceId),
+    enabled: Boolean(spaceId && enabled),
   });
 }
 

@@ -1,4 +1,6 @@
-export type SweepMethod = 'grid' | 'random' | 'bayesian' | 'manual';
+import type { SweepMethod } from '../../../types/common.types';
+
+export type { SweepMethod };
 export type SweepStatus = 'active' | 'paused' | 'completed';
 export type MetricDirection = 'maximize' | 'minimize';
 

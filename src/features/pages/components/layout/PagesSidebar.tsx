@@ -57,8 +57,8 @@ export function PagesSidebar({
   onClearLabels,
   onToggleCollapse,
   pinnedPages = [],
-  needsReviewCount: _needsReviewCount = 0,
-  trashCount: _trashCount = 0,
+  needsReviewCount = 0,
+  trashCount = 0,
 }: PagesSidebarProps) {
   const isPersonalSpace = spaceType === 'personal';
   const allPagesLabel = isPersonalSpace ? 'My pages' : 'Project pages';
@@ -149,6 +149,11 @@ export function PagesSidebar({
             >
               <FileCheck2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
               <span className="min-w-0 truncate flex-1 tracking-tight">Needs review</span>
+              {needsReviewCount > 0 && (
+                <span className="text-11 font-mono tabular-nums text-muted-foreground shrink-0">
+                  {needsReviewCount}
+                </span>
+              )}
             </button>
           )}
 
@@ -177,6 +182,11 @@ export function PagesSidebar({
           >
             <Trash2 className="size-4 shrink-0 text-foreground" strokeWidth={1.5} />
             <span className="min-w-0 truncate flex-1 tracking-tight">Trash</span>
+            {trashCount > 0 && (
+              <span className="text-11 font-mono tabular-nums text-muted-foreground shrink-0">
+                {trashCount}
+              </span>
+            )}
           </button>
         </nav>
 

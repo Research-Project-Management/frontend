@@ -7,6 +7,7 @@ import {
   usePageStore,
   useWorkspaceStore,
   setActiveEditorEngine,
+  workspaceCoordinator,
   type DocumentPersistencePort,
   type DocumentConflict,
   type IEditorEngine,
@@ -197,8 +198,8 @@ describe('SessionCoordinator, Pure Session FSM, Tab Switching & Conflict Resolut
       const spy = vi.spyOn(pagesService.docs, 'updateContent').mockResolvedValue(undefined as never);
       lruDocumentCache.registerModel(id, { content: 'base' });
       sessionCoordinator.setRealtimeConnected(id, true);
+      expect(sessionCoordinator.isRealtimeConnected(id)).toBe(true);
       sessionCoordinator.notifyContentChange(id, 'typed while connected', {
-        isRealtimeActive: true,
         skipAutoCompile: true,
       });
       await vi.advanceTimersByTimeAsync(2000);
@@ -371,6 +372,15 @@ describe('SessionCoordinator, Pure Session FSM, Tab Switching & Conflict Resolut
       navigationCoordinator.closeDocument('file-b');
       expect(lruDocumentCache.getModel('file-b')).toBeUndefined();
       expect(useWorkspaceStore.getState().activeByProject[projectId]).toBe('file-a');
+
+      // E5: workspaceCoordinator.resetAllState({ skipFlush: false }) flushes dirty REST models before discarding cache
+      const teardownSpy = vi
+        .spyOn(pagesService.docs, 'updateContent')
+        .mockResolvedValue(undefined as never);
+      lruDocumentCache.updateContent('file-a', 'Dirty REST edit before SPA route change', true);
+      workspaceCoordinator.resetAllState({ skipFlush: false });
+      expect(teardownSpy).toHaveBeenCalledWith('file-a', 'Dirty REST edit before SPA route change');
+      expect(lruDocumentCache.hasModel('file-a')).toBe(false);
     });
   });
 });

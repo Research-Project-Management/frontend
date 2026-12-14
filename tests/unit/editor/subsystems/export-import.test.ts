@@ -357,5 +357,17 @@ describe('Editor Archive Export & Import Pipeline', () => {
       expect(standaloneItem.nodeId).toBe('node-2');
       expect(standaloneItem.fileId).toBe('file-2');
     });
+
+    it('E24: cleans up newly created empty space when importZip fails', async () => {
+      const { ProjectService } = await import('@/features/projects/shell/services/project.service');
+      const createSpy = vi.spyOn(ProjectService, 'create').mockResolvedValue({ id: 'new-space-e24' } as never);
+      const permDeleteSpy = vi.spyOn(ProjectService, 'permanentDelete').mockResolvedValue(undefined as never);
+      vi.spyOn(pagesService.export, 'importZip').mockRejectedValue(new Error('Corrupt ZIP'));
+
+      const badZip = new File(['PK\x03\x04bad'], 'broken.zip', { type: 'application/zip' });
+      await expect(importZip({ file: badZip, name: 'Test' })).rejects.toThrow('Corrupt ZIP');
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(permDeleteSpy).toHaveBeenCalledWith('new-space-e24');
+    });
   });
 });

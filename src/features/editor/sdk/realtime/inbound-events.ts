@@ -17,6 +17,10 @@ import {
   getStringField,
 } from '@/features/editor/domain/utils/type-guards';
 import type { IEditorCommandBus } from '@/features/editor/domain/types/ports/command-bus.port';
+import {
+  createRoomJoinHandshakeRunner,
+  type SyncUpdateAckResponse,
+} from './server-rebuild';
 
 export interface RealtimeWorkspaceAccessPort {
   getWorkspaceState: () => {
@@ -124,7 +128,7 @@ export interface InboundEventContext {
   readonly pageId: string;
   readonly isDestroyed: () => boolean;
   readonly getCommandBus: () => IEditorCommandBus | undefined;
-  readonly onDocEvictedIdle: (reason?: 'idle' | 'evicted') => void;
+  readonly onDocEvictedIdle: (reason?: 'idle' | 'evicted' | 'deleted') => void;
   readonly onAccessRevoked: () => void;
   readonly onAccessUpdated?: (access: 'read-write' | 'read-only') => void;
 }
@@ -155,7 +159,13 @@ export function dispatchInboundServerEventHelper(
     const parsed = DocEvictedPayloadSchema.safeParse(rawData);
     const data = parsed.success ? parsed.data : undefined;
     if (data?.docId && data.docId !== ctx.pageId) return;
-    const evictionKind: 'idle' | 'evicted' = data?.reason === 'idle' ? 'idle' : 'evicted';
+    const rawReason = data?.reason?.toLowerCase();
+    const evictionKind: 'idle' | 'deleted' | 'evicted' =
+      rawReason === 'deleted' || rawReason === 'node_deleted' || rawReason === 'trash'
+        ? 'deleted'
+        : rawReason === 'idle'
+          ? 'idle'
+          : 'evicted';
     ctx.onDocEvictedIdle(evictionKind);
     return;
   }
@@ -305,6 +315,7 @@ export interface SocketListenerCallbacks {
   readonly onDisconnect: () => void;
   readonly onConnectError: () => void;
   readonly onSocketError?: (err: unknown) => void;
+  readonly onJoinRejected?: (res: SyncUpdateAckResponse) => void;
   readonly onReadOnlyAccess?: () => void;
   readonly onSyncUpdate: (payload: { spaceId?: string; docId: string; data: Uint8Array | ArrayLike<number> }) => void;
   readonly onSyncStep2: (payload: { docId: string; data: Uint8Array | ArrayLike<number> }) => void;
@@ -329,39 +340,29 @@ function isAuthConnectError(err: unknown): boolean {
 
 export function registerProviderSocketListeners(socket: Socket, cb: SocketListenerCallbacks): void {
   let authRefreshInFlight = false;
+  const joinRunner = createRoomJoinHandshakeRunner(socket, {
+    spaceId: cb.spaceId,
+    pageId: cb.pageId,
+    isDestroyed: cb.isDestroyed,
+    canJoinDocRoom: cb.canJoinDocRoom,
+    onConnectError: cb.onConnectError,
+    onJoinRejected: cb.onJoinRejected,
+    onReadOnlyAccess: cb.onReadOnlyAccess,
+    onInitialDocPresence: cb.onInitialDocPresence,
+    onInitiateYjsSync: cb.onInitiateYjsSync,
+    syncReadOnly: (spaceId, access) => syncReadOnlyFromJoinAccess(spaceId, access),
+  });
+
   socket.on('connect', () => {
     if (cb.isDestroyed() || !cb.canJoinDocRoom()) return;
     cb.onConnected();
-
-    socket.emit(
-      'project:join',
-      { spaceId: cb.spaceId },
-      (res?: { success?: boolean; access?: SocketJoinAccessPayload; error?: string }) => {
-        if (res?.error) logger.debug('[YjsSocketIOProvider] project:join info', { error: res.error });
-        if (res?.access?.canWrite === false) {
-          syncReadOnlyFromJoinAccess(cb.spaceId, res.access);
-          cb.onReadOnlyAccess?.();
-        }
-        if (cb.isDestroyed() || !socket.connected || !cb.canJoinDocRoom()) return;
-        if (res?.success === false) return;
-
-        socket.emit(
-          'doc:join',
-          { spaceId: cb.spaceId, docId: cb.pageId },
-          (docRes?: { success?: boolean; docPresence?: RemotePresencePayload[]; access?: SocketJoinAccessPayload }) => {
-            if (docRes?.access?.canWrite === false) {
-              syncReadOnlyFromJoinAccess(cb.spaceId, docRes.access);
-              cb.onReadOnlyAccess?.();
-            }
-            if (docRes?.success && Array.isArray(docRes.docPresence)) cb.onInitialDocPresence(docRes.docPresence);
-            if (docRes?.success !== false) cb.onInitiateYjsSync();
-          },
-        );
-      },
-    );
+    joinRunner.run();
   });
 
-  socket.on('disconnect', () => { if (!cb.isDestroyed()) cb.onDisconnect(); });
+  socket.on('disconnect', () => {
+    joinRunner.clear();
+    if (!cb.isDestroyed()) cb.onDisconnect();
+  });
   socket.on('connect_error', (err: unknown) => {
     if (cb.isDestroyed()) return;
     cb.onConnectError();
@@ -374,7 +375,10 @@ export function registerProviderSocketListeners(socket: Socket, cb: SocketListen
             socket.connect();
           }
         })
-        .catch(() => {})
+        .catch((refreshErr: unknown) => {
+          // Token refresh failure handled by socket reconnect backoff
+          logger.debug('[YjsSocketIOProvider] Auth refresh skipped', { error: refreshErr });
+        })
         .finally(() => {
           authRefreshInFlight = false;
         });
@@ -452,6 +456,9 @@ export function createCrossTabBridgeForProvider(host: CrossTabBridgeHost): YjsCr
       Y.applyUpdate(host.getDoc(), update, 'broadcast-channel');
       if (!fromServer && host.getRole() === 'leader') host.queueLeaderUpdate(update);
     },
+    onPeerSyncUpdates: (mergedUpdate) => {
+      if (!host.isDestroyed() && host.getRole() === 'leader') host.queueLeaderUpdate(mergedUpdate);
+    },
     onBecameLeader: () => {
       if (host.isDestroyed()) return;
       host.setRole(host.enableMultiplexing ? 'leader' : 'standalone');
@@ -472,7 +479,7 @@ export function createCrossTabBridgeForProvider(host: CrossTabBridgeHost): YjsCr
     onLeaderStatus: (nextStatus, nextIsSynced, collaborators) => {
       if (host.isDestroyed() || host.getRole() !== 'follower') return;
       const statusChanged = host.getStatus() !== nextStatus;
-      const becameSynced = !host.getIsSynced() && nextIsSynced;
+      const syncedChanged = host.getIsSynced() !== nextIsSynced;
       host.setStatus(nextStatus);
       host.setIsSynced(nextIsSynced);
       if (collaborators.length > 0 || host.collaboratorsMap.size > 0) {
@@ -484,7 +491,7 @@ export function createCrossTabBridgeForProvider(host: CrossTabBridgeHost): YjsCr
         host.options.onCollaboratorsChange?.(Array.from(host.collaboratorsMap.values()));
       }
       if (statusChanged) host.emitStatus(nextStatus);
-      if (becameSynced) host.emitSynced();
+      if (syncedChanged) host.emitSynced();
     },
     onLeaderAck: (ackDocId) => {
       if (!host.isDestroyed() && host.getRole() === 'follower' && ackDocId === host.pageId) {

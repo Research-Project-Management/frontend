@@ -83,6 +83,13 @@ export function TemplatesTopbar({
               requestAnimationFrame(() => inputRef.current?.focus());
             }
           }}
+          onKeyDown={(e) => {
+            if (!isSearchExpanded && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              setIsSearchExpanded(true);
+              requestAnimationFrame(() => inputRef.current?.focus());
+            }
+          }}
         >
           <Search
             className={cn(

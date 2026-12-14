@@ -30,9 +30,9 @@ import {
 } from './inbound-events';
 import {
   applySyncStep2Safely, applySyncUpdateWithRawFallback, bindLocalYjsDocUpdateListener,
-  createIndexeddbPersistenceForDoc, disposeIndexeddbPersistence, executeInitiateYjsSync,
-  extractAuthErrorCode, isNonRetryableSyncRejection, notifyListenerSet,
-  swapDocAndAwarenessAfterRebuild, type ServerRebuildContext,
+  computeBackoffDelayMs, createIndexeddbPersistenceForDoc, disposeIndexeddbPersistence,
+  executeInitiateYjsSync, executeRebuildFromServer, extractAuthErrorCode, isNonRetryableSyncRejection,
+  notifyListenerSet, swapDocAndAwarenessAfterRebuild, type ServerRebuildContext,
 } from './server-rebuild';
 import {
   bindLocalAwarenessCursorListener, CursorBroadcastThrottler, extractNextLocalCursor,
@@ -75,7 +75,9 @@ export class YjsSocketIOProvider {
   private currentRole: CrossTabProviderRole = 'standalone';
 
   private statusListeners = new Set<(status: ConnectionStatus) => void>();
-  private syncedListeners = new Set<() => void>();
+  private syncedListeners = new Set<(synced: boolean) => void>();
+  private syncRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  private syncRetryAttempt = 0;
   private localDocUpdateHandler: ((update: Uint8Array, origin: unknown) => void) | null = null;
   private localAwarenessHandler:
     | ((changes: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => void)
@@ -88,8 +90,35 @@ export class YjsSocketIOProvider {
   public get needsServerRebuild(): boolean { return this.sessionMachine.state.httpSavedWhileDisconnected; }
   public get syncState(): SyncSessionState { return this.sessionMachine.state; }
 
+  private clearSyncRetryTimer(): void {
+    if (this.syncRetryTimer) {
+      clearTimeout(this.syncRetryTimer);
+      this.syncRetryTimer = null;
+    }
+  }
+
   private attachIndexeddbPersistence(): void {
-    this.indexeddbPersistence = createIndexeddbPersistenceForDoc(this.spaceId, this.pageId, this.doc);
+    const persistence = createIndexeddbPersistenceForDoc(this.spaceId, this.pageId, this.doc);
+    this.indexeddbPersistence = persistence;
+    if (persistence?.whenSynced) {
+      void persistence.whenSynced
+        .then(() => {
+          if (
+            this.isDestroyed ||
+            this.indexeddbPersistence !== persistence ||
+            !this.isSynced ||
+            this.currentRole === 'follower' ||
+            !this.socket?.connected ||
+            this.sessionMachine.state.phase === 'rebuilding'
+          ) {
+            return;
+          }
+          this.initiateYjsSync();
+        })
+        .catch((err: unknown) => {
+          logger.debug('[YjsSocketIOProvider] IDB post-sync reconciliation skipped', { error: err });
+        });
+    }
   }
 
   constructor(spaceId: string, pageId: string, doc?: Y.Doc, options: YjsSocketIOProviderOptions = {}) {
@@ -184,7 +213,7 @@ export class YjsSocketIOProvider {
     return () => { this.statusListeners.delete(listener); };
   }
 
-  public subscribeSynced(listener: () => void): () => void {
+  public subscribeSynced(listener: (synced: boolean) => void): () => void {
     this.syncedListeners.add(listener);
     return () => { this.syncedListeners.delete(listener); };
   }
@@ -197,9 +226,9 @@ export class YjsSocketIOProvider {
     }
   }
 
-  private emitSynced(): void {
-    this.options.onSynced?.();
-    notifyListenerSet(this.syncedListeners as Set<(arg: undefined) => void>, undefined, 'Synced');
+  private emitSynced(synced = this.isSynced): void {
+    if (synced) this.options.onSynced?.();
+    notifyListenerSet(this.syncedListeners, synced, 'Synced');
     this.broadcastLeaderPresence();
   }
 
@@ -264,9 +293,21 @@ export class YjsSocketIOProvider {
         this.outbox.halt();
       },
       onSocketError: (err) => { if (isNonRetryableSyncRejection(err)) this.handlePermanentAuthRejection(err); },
+      onJoinRejected: (res) => {
+        this.handlePermanentAuthRejection(res);
+        this.status = 'disconnected';
+        this.emitStatus('disconnected');
+      },
       onDisconnect: () => {
+        this.clearSyncRetryTimer();
+        this.syncRetryAttempt = 0;
+        this.outbox.requeueInFlightOnDisconnect();
         this.sessionMachine.dispatch({ type: 'SOCKET_DISCONNECTED' });
         this.status = 'disconnected';
+        if (this.isSynced) {
+          this.isSynced = false;
+          this.emitSynced(false);
+        }
         const remoteIds = Array.from(this.socketToClientIdMap.values());
         if (remoteIds.length > 0) {
           removeAwarenessStates(this.awareness, remoteIds, 'socket.io');
@@ -301,10 +342,13 @@ export class YjsSocketIOProvider {
         this.sessionMachine.dispatch({ type: 'DOC_EVICTED_IDLE' });
         this.outbox.clear();
       }
+      this.clearSyncRetryTimer();
+      const wasSynced = this.isSynced;
       this.isSynced = false;
       this.status = 'disconnected';
       notifyRealtimeDocEvicted(this.pageId, reason);
       this.options.onEvicted?.(this.pageId, reason);
+      if (wasSynced) this.emitSynced(false);
       this.emitStatus('disconnected');
     };
     dispatchInboundServerEventHelper(
@@ -409,16 +453,34 @@ export class YjsSocketIOProvider {
       applySyncFrame: (data, targetDoc, emitStep2Reply) => this.applySyncFrame(data, targetDoc, emitStep2Reply),
       completeRebuild: (freshDoc, rebuildOpts) => this.handleCompleteRebuild(freshDoc, rebuildOpts?.preserveLocalText ?? true),
       flushPendingUpdates: () => this.flushPendingUpdates(),
+      onSyncRejected: (res) => this.handlePermanentAuthRejection(res),
+      scheduleSyncRetry: () => {
+        if (this.isDestroyed || this.syncRetryTimer || !this.socket?.connected || this.currentRole === 'follower') return;
+        const { delayMs, nextAttempt } = computeBackoffDelayMs(this.syncRetryAttempt);
+        this.syncRetryAttempt = nextAttempt;
+        this.syncRetryTimer = setTimeout(() => {
+          this.syncRetryTimer = null;
+          if (!this.isDestroyed && this.socket?.connected && this.currentRole !== 'follower') {
+            this.initiateYjsSync();
+          }
+        }, delayMs);
+      },
       markSynced: () => {
-        if (this.indexeddbPersistence && !this.indexeddbPersistence.synced && !this.sessionMachine.state.hasUnsavedSessionEdits) {
-          disposeIndexeddbPersistence(this.indexeddbPersistence, { wipeData: true });
-          this.attachIndexeddbPersistence();
-        }
+        this.clearSyncRetryTimer();
+        this.syncRetryAttempt = 0;
         this.sessionMachine.dispatch({ type: 'SYNC_COMPLETED' });
         this.isSynced = true;
-        this.emitSynced();
+        this.emitSynced(true);
       },
     };
+  }
+
+  public rebuildFromAuthoritativeServer(): void {
+    if (this.isDestroyed || !this.socket?.connected) return;
+    executeRebuildFromServer(this.getServerRebuildContext(), {
+      preserveLocalText: false,
+      clearStaleIndexedDbAfterApply: true,
+    });
   }
 
   public flushPendingUpdates(): boolean { return this.outbox.flush(); }
@@ -473,6 +535,7 @@ export class YjsSocketIOProvider {
 
   public destroy(options?: { skipFlush?: boolean; wipeData?: boolean }): void {
     if (this.isDestroyed) return;
+    this.clearSyncRetryTimer();
     const shouldEmitDocLeave = shouldEmitDocLeaveOnDestroy(this.sessionMachine.state);
     if (options?.skipFlush) this.outbox.clear();
     else this.flushPendingUpdates();

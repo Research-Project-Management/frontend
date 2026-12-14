@@ -448,7 +448,7 @@ export default function AiTab() {
         setPendingPrompt(null);
         void handleSend(prompt.text, {
           isExternalHandoff: true,
-          spaceId: prompt.spaceId ?? prompt.projectId,
+          spaceId: prompt.spaceId,
           documentIds: prompt.documentIds,
           attachedFiles: prompt.attachedFiles,
           webSearchSites:

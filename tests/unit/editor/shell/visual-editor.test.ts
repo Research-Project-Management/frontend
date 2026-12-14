@@ -178,6 +178,24 @@ describe('CodeMirror 6 Visual Mode, Balanced-Brace Parser & Mode Toggle', () => 
       expect(getContentSpy).not.toHaveBeenCalled();
       unsub();
 
+      // E14: visual citation chip safely aborts replace if source changed remotely while popover was open
+      const citeView = new EditorView({
+        state: EditorState.create({
+          doc: 'See \\cite{knuth1984} here.',
+          extensions: [latexVisualCitations()],
+        }),
+        parent: container,
+      });
+      const chip = container.querySelector('.cm-visual-citation-chip') as HTMLElement | null;
+      chip?.click();
+      const popApply = document.querySelector('.cm-visual-cite-popover [data-action="apply"]') as HTMLButtonElement | null;
+      if (popApply) {
+        citeView.dispatch({ changes: { from: 0, to: citeView.state.doc.length, insert: 'Replaced text' } });
+        expect(() => popApply.click()).not.toThrow();
+        expect(citeView.state.doc.toString()).toBe('Replaced text');
+      }
+      citeView.destroy();
+
       view.destroy();
     });
   });

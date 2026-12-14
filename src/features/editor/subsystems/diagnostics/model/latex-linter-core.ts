@@ -116,15 +116,6 @@ export function scanRetractedCitations(
   return diagnostics;
 }
 
-/**
- * Synchronous helper preserved for backwards compatibility; returns retracted citation
- * diagnostics synchronously while full AST linting is performed via backend `diagnostics.lint`.
- */
-export function runLatexLinter(text: string, options: LinterOptions = {}): LinterDiagnostic[] {
-  if (!text || !text.trim()) return [];
-  return scanRetractedCitations(text, options.retractedCitationsMap, options.retractedByLowerKey);
-}
-
 export function isAsciiAlphaCode(code: number): boolean {
   return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
 }

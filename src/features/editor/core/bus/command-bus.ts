@@ -18,18 +18,8 @@ import type {
 } from '@/features/editor/core/bus/command-bus.port';
 import type { IEditorEngine } from '@/features/editor/domain/types/ports/editor-engine.port';
 import {
-  subscribeEditorEngineChanges,
-  registerEditorEngine,
-  unregisterEditorEngine,
   getEditorEngineForFile,
-  getAllRegisteredEngines,
-  setActiveEditorEngine,
-  getActiveEditorEngine,
   getEditorEngineOrNoop,
-  getActiveEditorContent,
-  setActivePdfViewer,
-  getActivePdfViewer,
-  NOOP_EDITOR_ENGINE,
 } from './engine-registry';
 import { registerCapabilityGuardMiddleware } from './capability-guard.middleware';
 import {
@@ -362,23 +352,6 @@ export type {
   CommandBusMiddleware,
   CommandDispatchMiddleware,
   CommandExecuteMiddleware,
-};
-
-// ── Active Engine & Viewer Registry (Extracted to ./engine-registry) ──────────
-
-export {
-  subscribeEditorEngineChanges,
-  registerEditorEngine,
-  unregisterEditorEngine,
-  getEditorEngineForFile,
-  getAllRegisteredEngines,
-  setActiveEditorEngine,
-  getActiveEditorEngine,
-  getEditorEngineOrNoop,
-  getActiveEditorContent,
-  setActivePdfViewer,
-  getActivePdfViewer,
-  NOOP_EDITOR_ENGINE,
 };
 
 /**

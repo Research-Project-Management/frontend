@@ -16,7 +16,7 @@
 import {
   getActiveEditorEngine,
   getEditorEngineForFile,
-} from '../bus/command-bus';
+} from '../bus/engine-registry';
 import { usePageStore } from '../store/editor.store';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';

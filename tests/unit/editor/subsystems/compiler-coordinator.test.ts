@@ -303,6 +303,41 @@ describe('Compiler FSM, CompilerCoordinator, Auto-Compile & Snapshot Assembly', 
         expect(useCompileStore.getState().pdfUrl).toBe('blob:http://localhost/run-2.pdf'),
       );
       expect(useCompileStore.getState().compileOutcome).toBe('success');
+
+      // E11: TeX error containing "aborted" settles as failure, not aborted
+      useCompileStore.getState().resetCompiler();
+      compilerCoordinator.setCompilerEngine({
+        compile: vi.fn().mockResolvedValue({
+          success: false,
+          outcome: 'failure',
+          error: 'LaTeX job aborted on line 12',
+          logs: '! LaTeX job aborted on line 12',
+        }),
+        cancelInFlightCompile: vi.fn(),
+      });
+      expect(await compilerCoordinator.compile({ reason: 'manual' })).toBe(false);
+      expect(useCompileStore.getState().compileOutcome).toBe('failure');
+      expect(useCompileStore.getState().compileStatus).toBe('error');
+
+      // E21: activateTargetArtifact updates compileErrors from target report
+      useCompileStore.getState().setTargetArtifact('sub.tex', {
+        mainFile: 'sub.tex',
+        pdfUrl: 'blob:http://localhost/sub.pdf',
+        report: {
+          outcome: 'failure',
+          errorMessage: 'Err',
+          diagnostics: [{ line: 5, message: 'Bad cmd', severity: 'error', file: 'sub.tex', context: '' }],
+          summary: { totalErrors: 1, totalWarnings: 0, totalBadboxes: 0, suppressedCascadeCount: 0, truncated: false },
+          validationIssues: [],
+          logText: 'Err',
+          logMeta: null,
+          compiledAt: new Date(),
+          mainFile: 'sub.tex',
+        },
+        logs: 'Err',
+      });
+      expect(useCompileStore.getState().activateTargetArtifact('sub.tex')).toBe(true);
+      expect(useCompileStore.getState().compileErrors).toHaveLength(1);
     });
 
     it('blocks reason="auto" on linter errors, bypasses on shortcut, and ignores unsolicited remote compiler:progress', async () => {

@@ -24,7 +24,7 @@ import { openWorkspaceTabWithSessionCleanup } from '@/features/editor/core/coord
 import { editorBootstrapQuery, pageQuery, filesQuery } from './document.queries';
 import { resolveAnchoredBootstrapFileId } from './bootstrap.queries';
 import { extractProjectId, type Page, type PageFile } from '@/features/editor/domain/types/core.types';
-import { getErrorStatus } from '@/features/editor/domain/utils/type-guards';
+import { getErrorCode, getErrorMessage, getErrorStatus } from '@/features/editor/domain/utils/type-guards';
 import { lruDocumentCache } from '@/features/editor/domain/document/lru-document-cache';
 import { latexSymbolsIndex } from '@/features/editor/domain/latex/latex-symbols-index';
 import { latexDependencyGraph } from '@/features/editor/domain/latex/dependency-graph';
@@ -33,6 +33,16 @@ import type { WorkspaceTab } from '@/features/editor/domain/workspace/editor-tab
 
 const EMPTY_PAGE_ARRAY: Page[] = [];
 const EMPTY_FILE_ARRAY: PageFile[] = [];
+
+function isDocumentNotFoundError(err: unknown): boolean {
+  const status = getErrorStatus(err);
+  if (status !== undefined && status !== 0) return status === 404;
+  const code = getErrorCode(err);
+  if (code === 'NOT_FOUND' || code === 'DOC_NOT_FOUND' || code === 'RESOURCE_NOT_FOUND') {
+    return true;
+  }
+  return /^Document\s+\S+\s+not found$/i.test(getErrorMessage(err));
+}
 
 function syncWorkspaceTabs(
   scopes: Array<string | null | undefined>,
@@ -248,8 +258,7 @@ export function useActiveDocument() {
     activeFileId &&
       parentPage &&
       activeFileQuery.isError &&
-      (getErrorStatus(activeFileQuery.error) === 404 ||
-        !lruDocumentCache.getModel(activeFileId)),
+      isDocumentNotFoundError(activeFileQuery.error),
   );
 
   // Clear stale ?file=<deletedId> URL when bootstrap fell back, tombstone hit, or child 404'd
@@ -261,7 +270,7 @@ export function useActiveDocument() {
     ) {
       const staleId = activeFileId || fileId;
       if (staleId && isChildNotFound) {
-        if (getErrorStatus(activeFileQuery.error) === 404) {
+        if (isDocumentNotFoundError(activeFileQuery.error)) {
           sessionCoordinator.markDocDeleted(staleId);
         }
         const ws = useWorkspaceStore.getState();

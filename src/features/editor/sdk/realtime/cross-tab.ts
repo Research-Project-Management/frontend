@@ -65,6 +65,7 @@ export interface YjsCrossTabBridgeOptions {
   onLeaderAck: (docId: string) => void;
   onRemoteEvent: (eventName: string, payload: unknown) => void;
   onFollowerCursor: (cursor: RemoteCursorData) => void;
+  onPeerSyncUpdates?: (mergedUpdate: Uint8Array) => void;
 }
 
 function toUint8Array(data: unknown): Uint8Array | null {
@@ -222,6 +223,7 @@ export class YjsCrossTabBridge {
     const decoder = decoding.createDecoder(bytes);
     const replyEncoder = encoding.createEncoder();
     syncProtocol.readSyncMessage(decoder, replyEncoder, doc, 'broadcast-channel');
+    syncProtocol.writeSyncStep1(replyEncoder, doc);
     if (encoding.length(replyEncoder) > 0) {
       this.post({
         type: 'sync-step2',
@@ -233,9 +235,29 @@ export class YjsCrossTabBridge {
   }
 
   private applyPeerSyncStep2(doc: Y.Doc, bytes: Uint8Array): void {
+    const captured: Uint8Array[] = [];
+    const onUpdate = (u: Uint8Array) => {
+      if (u.byteLength > 0) captured.push(u);
+    };
     const decoder = decoding.createDecoder(bytes);
-    const encoder = encoding.createEncoder();
-    syncProtocol.readSyncMessage(decoder, encoder, doc, 'broadcast-channel');
+    const replyEncoder = encoding.createEncoder();
+    doc.on('update', onUpdate);
+    try {
+      syncProtocol.readSyncMessage(decoder, replyEncoder, doc, 'broadcast-channel');
+    } finally {
+      doc.off('update', onUpdate);
+    }
+    if (encoding.length(replyEncoder) > 0) {
+      this.post({
+        type: 'sync-step2',
+        senderId: this.instanceId,
+        data: encoding.toUint8Array(replyEncoder),
+      });
+    }
+    if (captured.length > 0 && this.role === 'leader') {
+      const merged = captured.length === 1 ? captured[0] : Y.mergeUpdates(captured);
+      this.options.onPeerSyncUpdates?.(merged);
+    }
   }
 
   private startLeaderElection(): void {

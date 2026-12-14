@@ -28,6 +28,8 @@ interface EditModalProps {
 
 type EditablePageStatus = PageStatus;
 
+const EDITABLE_PAGE_STATUSES: readonly EditablePageStatus[] = ['draft', 'published', 'archived'];
+
 const STATUS_CONFIG: Record<EditablePageStatus, { label: string; color: string }> = {
   draft: {
     label: 'Draft',
@@ -58,7 +60,13 @@ export function EditModal({
   const [description, setDescription] = useState(() => page?.description || '');
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>(() =>
     (page?.labels || [])
-      .map((l) => (typeof l === 'string' ? l : l.id))
+      .map((l) => {
+        if (typeof l !== 'string') return l.id;
+        const matched = labels.find(
+          (item) => item.id === l || item.name.toLowerCase() === l.toLowerCase(),
+        );
+        return matched?.id ?? l;
+      })
       .filter(Boolean),
   );
   const [labelSearch, setLabelSearch] = useState('');
@@ -135,7 +143,7 @@ export function EditModal({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && title.trim() && !isSaving) {
                   e.preventDefault();
-                  handleSave();
+                  void handleSave();
                 }
               }}
             />
@@ -184,7 +192,7 @@ export function EditModal({
                 sideOffset={4}
                 className="w-44 p-1 rounded-md border border-border bg-popover flex flex-col shadow-overlay"
               >
-                {(Object.keys(STATUS_CONFIG) as EditablePageStatus[]).map((st) => {
+                {EDITABLE_PAGE_STATUSES.map((st) => {
                   const cfg = STATUS_CONFIG[st];
                   const isSelected = status === st;
                   return (

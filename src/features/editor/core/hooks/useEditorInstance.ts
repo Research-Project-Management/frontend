@@ -13,7 +13,7 @@ import {
   getActiveEditorEngine,
   getActiveEditorContent,
   subscribeEditorEngineChanges,
-} from '../bus/command-bus';
+} from '../bus/engine-registry';
 
 export function useEditorInstance() {
   const engine = useSyncExternalStore(

@@ -36,7 +36,8 @@ import { useSettingsStore, type SettingsTab } from '../core/store/settings.store
 import { useWorkspaceStore, type ActivityBarTab } from '../core/store/workspace.store';
 import { useEditorInstance } from '@/features/editor/core/hooks/useEditorInstance';
 import { useActiveDocument } from '@/features/editor/core/queries/useActiveDocument';
-import { editorCommandBus, getActiveEditorEngine } from '../core/bus/command-bus';
+import { editorCommandBus } from '../core/bus/command-bus';
+import { getActiveEditorEngine } from '../core/bus/engine-registry';
 import { keybindingCoordinator } from '@/features/editor/subsystems/keybinding';
 import { useViewItems } from '@/features/library/sdk/queries/catalog.queries';
 import { resolveCitationScope } from '@/features/editor/subsystems/citation';

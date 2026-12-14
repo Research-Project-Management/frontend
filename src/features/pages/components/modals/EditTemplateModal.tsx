@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -42,37 +42,34 @@ const CATEGORIES: TemplateCategory[] = [
   'other',
 ];
 
+function isTemplateCategory(val: string): val is TemplateCategory {
+  return (CATEGORIES as readonly string[]).includes(val);
+}
+
 export interface EditTemplateModalProps {
   template: TemplateSummary | null;
   onOpenChange: (open: boolean) => void;
 }
 
-export function EditTemplateModal({
+function EditTemplateForm({
   template,
   onOpenChange,
-}: EditTemplateModalProps) {
+}: {
+  template: TemplateSummary;
+  onOpenChange: (open: boolean) => void;
+}) {
   const queryClient = useQueryClient();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<TemplateCategory>('journal');
-
-  useEffect(() => {
-    if (template) {
-      setName(template.name);
-      setDescription(template.description ?? '');
-      setCategory(template.category);
-    }
-  }, [template]);
+  const [name, setName] = useState(template.name);
+  const [description, setDescription] = useState(template.description ?? '');
+  const [category, setCategory] = useState<TemplateCategory>(template.category);
 
   const updateMutation = useMutation({
-    mutationFn: () => {
-      if (!template) throw new Error('No template selected');
-      return pagesService.templates.update(template.id, {
+    mutationFn: () =>
+      pagesService.templates.update(template.id, {
         name: name.trim(),
         description: description.trim(),
         category,
-      });
-    },
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['pages', 'templates'] });
       toast.success('Template updated', { id: 'template-action' });
@@ -87,10 +84,95 @@ export function EditTemplateModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!template || !name.trim()) return;
+    if (!name.trim()) return;
     updateMutation.mutate();
   };
 
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 py-1">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-tpl-name" className="text-12 font-medium text-foreground">
+          Template name <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="edit-tpl-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Enter template name"
+          className="h-9 w-full text-13 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+          required
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-tpl-category" className="text-12 font-medium text-foreground">
+          Category
+        </Label>
+        <Select
+          value={category}
+          onValueChange={(val) => {
+            if (isTemplateCategory(val)) setCategory(val);
+          }}
+        >
+          <SelectTrigger
+            id="edit-tpl-category"
+            className="h-9 w-full text-13 rounded-md shadow-none capitalize focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CATEGORIES.map((cat) => (
+              <SelectItem key={cat} value={cat} className="text-13 capitalize">
+                {cat}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-tpl-desc" className="text-12 font-medium text-foreground">
+          Description
+        </Label>
+        <Input
+          id="edit-tpl-desc"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Add a brief description"
+          className="h-9 w-full text-13 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
+      </div>
+
+      <DialogFooter className="pt-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onOpenChange(false)}
+          className="h-8 text-12 rounded-md shadow-none cursor-pointer"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!name.trim() || updateMutation.isPending}
+          className="h-8 text-12 rounded-md shadow-none cursor-pointer gap-1.5"
+        >
+          {updateMutation.isPending && (
+            <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} />
+          )}
+          Save changes
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function EditTemplateModal({
+  template,
+  onOpenChange,
+}: EditTemplateModalProps) {
   return (
     <Dialog open={Boolean(template)} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[420px] rounded-md p-5 gap-4 shadow-raised-200 border-border/80">
@@ -103,81 +185,13 @@ export function EditTemplateModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 py-1">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-tpl-name" className="text-12 font-medium text-foreground">
-              Template name <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="edit-tpl-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Enter template name"
-              className="h-9 w-full text-13 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-ring"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-tpl-category" className="text-12 font-medium text-foreground">
-              Category
-            </Label>
-            <Select
-              value={category}
-              onValueChange={(val) => setCategory(val as TemplateCategory)}
-            >
-              <SelectTrigger
-                id="edit-tpl-category"
-                className="h-9 w-full text-13 rounded-md shadow-none capitalize focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat} className="text-13 capitalize">
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-tpl-desc" className="text-12 font-medium text-foreground">
-              Description
-            </Label>
-            <Input
-              id="edit-tpl-desc"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add a brief description"
-              className="h-9 w-full text-13 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
-
-          <DialogFooter className="pt-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="h-8 text-12 rounded-md shadow-none cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!name.trim() || updateMutation.isPending}
-              className="h-8 text-12 rounded-md shadow-none cursor-pointer gap-1.5"
-            >
-              {updateMutation.isPending && (
-                <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} />
-              )}
-              Save changes
-            </Button>
-          </DialogFooter>
-        </form>
+        {template && (
+          <EditTemplateForm
+            key={template.id}
+            template={template}
+            onOpenChange={onOpenChange}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

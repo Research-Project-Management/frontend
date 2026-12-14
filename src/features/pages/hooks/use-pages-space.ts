@@ -1,0 +1,145 @@
+'use client';
+
+/**
+ * use-pages-space.ts
+ *
+ * Deep hook encapsulating space scope resolution (Personal Space vs Project Space),
+ * URL view filtering, and responsive Pages sidebar state.
+ */
+
+import { useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  MEDIA_QUERY_TABLET,
+  subscribeMediaQuery,
+  useIsTablet,
+} from '@/shared/hooks/use-media-query';
+import { STORAGE_KEYS } from '@/config/storage-keys';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
+import type { PagesFilterTab } from '../components/layout/PagesSidebar';
+
+const emptySubscribe = () => () => {};
+
+function isPagesFilterTab(val: string | null): val is PagesFilterTab {
+  return (
+    val === 'all' ||
+    val === 'recent' ||
+    val === 'favorites' ||
+    val === 'needs-review' ||
+    val === 'templates' ||
+    val === 'archived' ||
+    val === 'trash'
+  );
+}
+
+function readDesktopSidebarPref(): boolean {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE);
+  } catch (_err) {
+    // ignore storage errors in restricted environments
+  }
+  return saved !== null ? saved === 'true' : true;
+}
+
+export function usePagesSpace(propSpaceId?: string) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const params = useParams<{ projectId?: string }>();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isTablet = useIsTablet();
+
+  const routeOrPropSpaceId = propSpaceId || params?.projectId || '';
+  const isProjectMode = Boolean(routeOrPropSpaceId);
+
+  const rawView = searchParams.get('view');
+  const parsedFilter: PagesFilterTab = isPagesFilterTab(rawView) ? rawView : 'all';
+  const activeFilter: PagesFilterTab =
+    parsedFilter === 'needs-review' && !isProjectMode ? 'all' : parsedFilter;
+
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : readDesktopSidebarPref(),
+  );
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+
+  const setActiveFilter = useCallback(
+    (nextTab: PagesFilterTab) => {
+      if (isTablet) {
+        setIsMobileDrawerOpen(false);
+      }
+      if (nextTab === activeFilter) return;
+      const nextParams = new URLSearchParams(searchParams.toString());
+      if (nextTab === 'all') {
+        nextParams.delete('view');
+      } else {
+        nextParams.set('view', nextTab);
+      }
+      const queryString = nextParams.toString();
+      const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      router.push(nextUrl, { scroll: false });
+    },
+    [activeFilter, isTablet, pathname, router, searchParams],
+  );
+
+  const spaceId = useMemo(() => {
+    if (propSpaceId) return propSpaceId;
+    if (params?.projectId) return params.projectId;
+    return '';
+  }, [propSpaceId, params?.projectId]);
+
+  useEffect(() => {
+    return subscribeMediaQuery(MEDIA_QUERY_TABLET, (matches) => {
+      if (matches) {
+        setIsMobileDrawerOpen(false);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return onAppEvent(APP_EVENTS.TOGGLE_PAGES_SIDEBAR, () => {
+      if (isTablet) {
+        setIsMobileDrawerOpen((prev) => !prev);
+      } else {
+        setIsDesktopSidebarOpen((prev) => {
+          const next = !prev;
+          try {
+            localStorage.setItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE, String(next));
+          } catch (_err) {
+            // ignore storage errors
+          }
+          return next;
+        });
+      }
+    });
+  }, [isTablet]);
+
+  const handleToggleSidebar = useCallback(
+    (visible: boolean) => {
+      if (isTablet) {
+        setIsMobileDrawerOpen(visible);
+        return;
+      }
+      setIsDesktopSidebarOpen(visible);
+      try {
+        localStorage.setItem(STORAGE_KEYS.PAGES_SIDEBAR_VISIBLE, String(visible));
+      } catch (_err) {
+        // ignore storage errors
+      }
+    },
+    [isTablet],
+  );
+
+  const isSidebarVisible = isTablet ? isMobileDrawerOpen : isDesktopSidebarOpen;
+
+  return {
+    router,
+    spaceId,
+    isProjectMode,
+    mounted,
+    isSidebarVisible,
+    handleToggleSidebar,
+    activeFilter,
+    setActiveFilter,
+  };
+}

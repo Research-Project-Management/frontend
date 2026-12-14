@@ -26,6 +26,7 @@ export function useSpacePageSyncs(spaceId: string) {
     queryFn: () =>
       apiGet<PageSyncSummaryItem[]>(
         `/api/v1/spaces/${encodeURIComponent(spaceId)}/experiment-runs/page-syncs`,
+        { silent: true },
       ),
     enabled: Boolean(spaceId),
     staleTime: 30_000,

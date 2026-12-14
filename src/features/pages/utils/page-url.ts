@@ -28,11 +28,11 @@ export function buildPageEditorHref(
   options?: BuildPageEditorHrefOptions,
 ): string;
 export function buildPageEditorHref(
-  page: Pick<Page, 'id' | 'projectId' | 'mainFile' | 'mainFileId'>,
+  page: Pick<Page, 'id' | 'projectId' | 'isPersonal' | 'mainFile' | 'mainFileId'>,
   routeProjectId?: string | null,
 ): string;
 export function buildPageEditorHref(
-  pageOrId: string | Pick<Page, 'id' | 'projectId' | 'mainFile' | 'mainFileId'>,
+  pageOrId: string | Pick<Page, 'id' | 'projectId' | 'isPersonal' | 'mainFile' | 'mainFileId'>,
   optionsOrRouteProjectId?: BuildPageEditorHrefOptions | string | null,
 ): string {
   if (typeof pageOrId === 'string') {
@@ -43,15 +43,27 @@ export function buildPageEditorHref(
     return buildPageScopeHref(pageOrId, opts);
   }
 
-  const routeProjectId =
-    typeof optionsOrRouteProjectId === 'string' ? optionsOrRouteProjectId : null;
   const mainFileId = pageOrId.mainFileId || extractEntityId(pageOrId.mainFile);
+  const pageProjectId = extractEntityId(pageOrId.projectId);
+  const hasExplicitRoute = optionsOrRouteProjectId !== undefined;
+  const routeProjectId =
+    typeof optionsOrRouteProjectId === 'string' ? optionsOrRouteProjectId.trim() : '';
   const cleanRouteProjectId =
     routeProjectId && routeProjectId !== 'personal' ? routeProjectId : null;
-  const pageProjectId = extractEntityId(pageOrId.projectId);
-  const resolvedProjectId =
-    cleanRouteProjectId ?? (pageProjectId && pageProjectId !== 'personal' ? pageProjectId : null);
-  const isPersonal = !resolvedProjectId || pageProjectId === 'personal';
+
+  let isPersonal: boolean;
+  let resolvedProjectId: string | null;
+
+  if (pageOrId.isPersonal === true) {
+    isPersonal = true;
+    resolvedProjectId = null;
+  } else if (hasExplicitRoute) {
+    isPersonal = !cleanRouteProjectId;
+    resolvedProjectId = cleanRouteProjectId;
+  } else {
+    resolvedProjectId = pageProjectId && pageProjectId !== 'personal' ? pageProjectId : null;
+    isPersonal = !resolvedProjectId || pageProjectId === 'personal';
+  }
 
   return buildPageScopeHref(pageOrId.id, {
     spaceKind: isPersonal ? 'personal' : 'project',

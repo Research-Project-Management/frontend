@@ -233,10 +233,12 @@ export function useEditorCollaboration({
     // Pooled providers keep the first caller's options; subscribe explicitly with cleanup so this
     // hook instance only reflects the active fileId's socket status and sync readiness.
     const unsubscribeStatus = instance.subscribeStatus((s) => {
-      if (isEffectActive) setStatus(s);
+      if (!isEffectActive) return;
+      setStatus(s);
+      if (s === 'disconnected') setIsSynced(instance.isSynced);
     });
-    const unsubscribeSynced = instance.subscribeSynced(() => {
-      if (isEffectActive) setIsSynced(true);
+    const unsubscribeSynced = instance.subscribeSynced((synced) => {
+      if (isEffectActive) setIsSynced(synced);
     });
     // After a rebuild-from-server the provider swaps doc/yText/awareness; re-render so the
     // editor binding reconfigures onto the new instances.

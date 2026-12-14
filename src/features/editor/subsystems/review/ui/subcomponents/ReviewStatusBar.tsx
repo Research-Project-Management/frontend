@@ -56,6 +56,10 @@ const REVIEW_TRANSITIONS: Record<ReviewStatus, readonly ReviewStatus[]> = {
   locked: ['draft'],
 };
 
+function isReviewStatus(val: string): val is ReviewStatus {
+  return Object.prototype.hasOwnProperty.call(REVIEW_STATUS_META, val);
+}
+
 export interface ReviewStatusBarProps {
   docId?: string | null;
   spaceId?: string | null;
@@ -129,9 +133,8 @@ export const ReviewStatusBar = React.memo(function ReviewStatusBar({
         value={currentStatus}
         disabled={disabled || isLoading || statusMutation.isPending}
         onValueChange={(val) => {
-          const next = val as ReviewStatus;
-          if (next !== currentStatus) {
-            statusMutation.mutate(next);
+          if (isReviewStatus(val) && val !== currentStatus) {
+            statusMutation.mutate(val);
           }
         }}
       >

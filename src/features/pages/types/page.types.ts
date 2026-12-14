@@ -29,6 +29,7 @@ export interface Page {
   deletedAt?: string | null;
   spaceId?: string;
   projectId?: string;
+  isPersonal?: boolean;
   mainFileId?: string | null;
   mainFile?: string | { id: string; title?: string };
   author?: PageAuthor;

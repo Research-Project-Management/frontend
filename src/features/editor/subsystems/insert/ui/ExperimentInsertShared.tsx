@@ -263,7 +263,7 @@ export function ExperimentRunsList({
         </div>
       ) : runs.length === 0 ? (
         <p className="py-8 px-4 text-center text-12 text-muted-foreground">
-          No experiment runs in this workspace.
+          No experiment runs in this space.
         </p>
       ) : (
         runs.map((run) => {

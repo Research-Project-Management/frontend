@@ -92,7 +92,8 @@ export const fixMojibake = (str?: string | null): string => {
     const bytes = Uint8Array.from(str, (c) => c.charCodeAt(0) & 0xff);
     const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return decoded;
-  } catch {
+  } catch (_err) {
+    // Fallback to original string when UTF-8 decoding fails
     return str;
   }
 };
@@ -111,4 +112,67 @@ export const getInitials = (name?: string | null, max = 2): string => {
       .join('') || 'U'
   );
 };
+
+/**
+ * Format a Date or date string into a calendar YYYY-MM-DD key in local time.
+ * Preserves bare YYYY-MM-DD strings without UTC shifting.
+ */
+export function formatLocalDateKey(
+  value: Date | string | null | undefined,
+): string {
+  if (!value) return '';
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  }
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Parse a YYYY-MM-DD key or ISO string into a local midnight Date.
+ */
+export function parseLocalDateKey(value?: string | null): Date | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    return new Date(year, month, day);
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+/**
+ * Reject dangerous URI schemes (javascript:, data:, vbscript:) before rendering links.
+ */
+export function sanitizeExternalHref(url?: string | null): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/')) {
+    return trimmed.startsWith('//') ? null : trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'http:' ||
+      parsed.protocol === 'https:' ||
+      parsed.protocol === 'mailto:'
+    ) {
+      return parsed.toString();
+    }
+    return null;
+  } catch (_err) {
+    // Reject malformed URLs or unsupported schemes safely
+    return null;
+  }
+}
 

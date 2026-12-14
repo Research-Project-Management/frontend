@@ -44,22 +44,17 @@ export function setupPdfWorker(): void {
       .catch(() => {});
   }
 
-  try {
-    const pdfjsDist = require('pdfjs-dist');
-    const gwo = (pdfjsDist as unknown as { GlobalWorkerOptions?: { workerSrc?: string } })?.GlobalWorkerOptions;
-    if (gwo) {
-      gwo.workerSrc = workerUrl;
-    }
-  } catch {
-    import('pdfjs-dist')
-      .then((dist) => {
-        const gwo = (dist as unknown as { GlobalWorkerOptions?: { workerSrc?: string } })?.GlobalWorkerOptions;
-        if (gwo) {
-          gwo.workerSrc = workerUrl;
-        }
-      })
-      .catch(() => {});
-  }
+  // Use dynamic ESM import instead of CommonJS require('pdfjs-dist') to satisfy Next.js ESM externals.
+  void import('pdfjs-dist')
+    .then((dist) => {
+      const gwo = dist?.GlobalWorkerOptions;
+      if (gwo) {
+        gwo.workerSrc = workerUrl;
+      }
+    })
+    .catch((_err) => {
+      // Safe to ignore: react-pdf or window.pdfjsLib may configure GlobalWorkerOptions instead.
+    });
 
   // Configure global window.pdfjsLib if present
   if (

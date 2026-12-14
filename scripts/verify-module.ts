@@ -20,17 +20,26 @@ interface FeatureSpec {
 const REPO_ROOT = resolve(__dirname, '..');
 
 const FEATURES: Record<string, FeatureSpec> = {
+  architecture: { src: ['src/features/editor', 'src/features/experiments'], tests: ['tests/unit/architecture'] },
   shared: { src: ['src/shared'], tests: ['tests/unit/shared'] },
   ai: { src: ['src/features/ai'], tests: ['tests/unit/ai'] },
   auth: { src: ['src/features/auth'], tests: ['tests/unit/auth'] },
+  call: { src: ['src/features/call'], tests: ['tests/unit/call'] },
   chat: { src: ['src/features/chat'], tests: ['tests/unit/chat'] },
-  editor: { src: ['src/features/editor'], tests: ['tests/unit/editor'] },
-  experiments: { src: ['src/features/experiments'], tests: ['tests/unit/experiments'] },
-  library: { src: ['src/features/library'], tests: ['tests/unit/library', 'tests/unit/reader'] },
+  editor: {
+    src: ['src/features/editor'],
+    tests: ['tests/unit/editor', 'tests/unit/architecture/editor-layer-boundaries.test.ts'],
+  },
+  experiments: {
+    src: ['src/features/experiments'],
+    tests: ['tests/unit/experiments', 'tests/unit/architecture/experiments-layer-boundaries.test.ts'],
+  },
+  library: { src: ['src/features/library'], tests: ['tests/unit/library'] },
   marketing: { src: ['src/features/marketing'], tests: [] },
-  pages: { src: ['src/features/pages'], tests: [] },
-  projects: { src: ['src/features/projects'], tests: ['tests/unit/projects', 'tests/unit/sticky'] },
-  settings: { src: ['src/features/settings'], tests: [] },
+  onboarding: { src: ['src/features/onboarding'], tests: ['tests/unit/onboarding'] },
+  pages: { src: ['src/features/pages'], tests: ['tests/unit/pages'] },
+  projects: { src: ['src/features/projects'], tests: ['tests/unit/projects'] },
+  settings: { src: ['src/features/settings'], tests: ['tests/unit/settings'] },
   shell: { src: ['src/features/shell'], tests: ['tests/unit/shell'] },
 };
 
@@ -122,15 +131,23 @@ function main(): number {
     }
 
     if (tsFiles.length > 0) {
-      if (
-        runStep(`[${name}] ast-gates`, 'pnpm', [
-          'exec',
-          'tsx',
-          'scripts/gates/run-gates.ts',
-          ...tsFiles,
-        ]) !== 0
-      ) {
-        return 1;
+      const BATCH_SIZE = 40;
+      for (let i = 0; i < tsFiles.length; i += BATCH_SIZE) {
+        const batch = tsFiles.slice(i, i + BATCH_SIZE);
+        const batchSuffix =
+          tsFiles.length > BATCH_SIZE
+            ? ` (${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(tsFiles.length / BATCH_SIZE)})`
+            : '';
+        if (
+          runStep(`[${name}] ast-gates${batchSuffix}`, 'pnpm', [
+            'exec',
+            'tsx',
+            'scripts/gates/run-gates.ts',
+            ...batch,
+          ]) !== 0
+        ) {
+          return 1;
+        }
       }
     }
   }

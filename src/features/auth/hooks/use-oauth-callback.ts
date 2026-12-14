@@ -66,9 +66,9 @@ export const useOAuthCallback = () => {
         // 2. Seed query cache
         queryClient.setQueryData(authKeys.session(), authUser);
 
-        // 3. Clean URL without refreshing page
+        // 3. Clean URL without refreshing page (preserve Next.js App Router history state)
         if (window.history.replaceState) {
-          window.history.replaceState({}, document.title, '/auth/callback');
+          window.history.replaceState(window.history.state, document.title, '/auth/callback');
         }
 
         // 4. Retrieve preserved redirect or route first-time users to /onboarding
@@ -90,7 +90,7 @@ export const useOAuthCallback = () => {
           try {
             settingsRes = await apiGet<{
               settings?: { preferences?: { onboarding?: { completed?: boolean } } };
-            }>('/api/users/settings');
+            }>('/api/v1/users/settings');
           } catch (_err) {
             // Non-blocking: fall back to /home if settings lookup fails
           }

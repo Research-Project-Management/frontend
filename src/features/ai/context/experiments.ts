@@ -43,23 +43,31 @@ export function isExperimentsPathname(pathname?: string | null): boolean {
   );
 }
 
+const CATALOG_VIEWS = new Set(['all-runs', 'starred', 'benchmarks', 'trash']);
+
 export function readActiveExperimentsTurnContext(
   pathname?: string | null,
   spaceId?: string | null,
 ): ExperimentsTurnContext | undefined {
   if (!isExperimentsPathname(pathname)) return undefined;
   const ui = useExperimentsUIStore.getState();
+  const isCatalogView = CATALOG_VIEWS.has(ui.activeView);
   const rawIds =
-    ui.activeView === 'compare-runs' && ui.compareRunIds.length > 0
+    ui.activeView === 'compare-runs'
       ? ui.compareRunIds
-      : Array.from(ui.selectedRunIds);
+      : isCatalogView
+        ? Array.from(ui.selectedRunIds)
+        : [];
   const selectedIds = rawIds.slice(0, 20);
   const isProjectRoute = Boolean(pathname && /^\/projects\/[^/]+\/experiments(\/|$)/.test(pathname));
+  const cleanSpaceId = spaceId?.trim();
+  const isProjectScope =
+    isProjectRoute || (Boolean(cleanSpaceId) && cleanSpaceId !== 'personal');
   return {
-    scope: isProjectRoute || Boolean(spaceId?.trim()) ? 'project' : 'personal',
+    scope: isProjectScope ? 'project' : 'personal',
     active_view: ui.activeView,
-    ...(ui.selectedGroupId ? { selected_group_id: ui.selectedGroupId } : {}),
-    ...(ui.activeRunId ? { active_run_id: ui.activeRunId } : {}),
+    ...(isCatalogView && ui.selectedGroupId ? { selected_group_id: ui.selectedGroupId } : {}),
+    ...(isCatalogView && ui.activeRunId ? { active_run_id: ui.activeRunId } : {}),
     ...(selectedIds.length > 0 ? { selected_run_ids: selectedIds } : {}),
   };
 }

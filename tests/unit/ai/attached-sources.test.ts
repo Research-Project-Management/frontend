@@ -140,22 +140,25 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
   it('loads all collection papers (indexed, unindexed PDF, and metadata-only) with max cap', async () => {
     const mockGet = vi
       .spyOn(ItemsService, 'getByCollection')
-      .mockResolvedValue([
-        fromPartial<Item>({
-          id: 'item-a',
-          title: 'Indexed Paper A',
-          metadata: { ragStatus: 'indexed', ragDocId: 'file-a' },
-          primaryFile: { fileId: 'file-a', size: 100 },
-        }),
-        fromPartial<Item>({
-          id: 'item-b',
-          title: 'Metadata Paper B',
-        }),
-        fromPartial<Item>({
-          id: 'item-c',
-          title: 'Over Cap C',
-        }),
-      ]);
+      .mockResolvedValue({
+        collection: null,
+        items: [
+          fromPartial<Item>({
+            id: 'item-a',
+            title: 'Indexed Paper A',
+            metadata: { ragStatus: 'indexed', ragDocId: 'file-a' },
+            primaryFile: { fileId: 'file-a', size: 100 },
+          }),
+          fromPartial<Item>({
+            id: 'item-b',
+            title: 'Metadata Paper B',
+          }),
+          fromPartial<Item>({
+            id: 'item-c',
+            title: 'Over Cap C',
+          }),
+        ],
+      });
 
     const entries = await loadCollectionSources('col-1', 'space-1', {
       maxItems: 2,
@@ -214,7 +217,10 @@ describe('Attached Sources, ID Separation, Collection Loading & Storage Removal'
     });
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const parsedBody = JSON.parse(String(init.body));
+    const parsedBody = JSON.parse(String(init.body)) as {
+      documentIds?: string[];
+      context?: unknown;
+    };
     expect(parsedBody.documentIds).toEqual(['file-pdf']);
     expect(parsedBody.context).toEqual({
       attached_sources: expect.arrayContaining([

@@ -61,7 +61,16 @@ export const useAuth = (): UseAuthReturn => {
       setCachedUser(null);
       queryClient.clear();
       if (typeof window !== 'undefined') {
-        const publicPaths = ['/login', '/register', '/forgot-password', '/auth/callback', '/'];
+        const publicPaths = [
+          '/login',
+          '/register',
+          '/forgot-password',
+          '/reset-password',
+          '/auth/callback',
+          '/privacy',
+          '/terms',
+          '/',
+        ];
         const isPublicPath = publicPaths.some(
           (publicPath) =>
             window.location.pathname === publicPath ||

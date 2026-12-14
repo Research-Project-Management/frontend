@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   SEARCH_PROVIDER_TIMEOUT_MS,
@@ -47,13 +47,17 @@ export function useSpaceSearch({
 
   const tabs = useMemo(() => registry.getTabsForSpace(space), [registry, space]);
 
-  const reset = () => {
+  const reset = useCallback(() => {
     setQuery('');
     setDebouncedQuery('');
     setActiveTab('all');
-  };
+  }, []);
 
   const spaceKey = space.kind === 'project' ? space.projectId : 'personal';
+
+  useEffect(() => {
+    setActiveTab('all');
+  }, [spaceKey]);
   const hasQuery = debouncedQuery.length > 0;
 
   const { data: groups = [], isFetching } = useQuery<SearchCategoryGroup[]>({

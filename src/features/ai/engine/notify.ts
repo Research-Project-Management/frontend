@@ -83,7 +83,7 @@ export function formatAiError(err: unknown, fallback: string): string {
   ) {
     const status = extractStatusCode(err);
     if (status === 401) return 'Session expired — sign in again to continue.';
-    if (status === 403) return 'You do not have permission to use AI in this workspace.';
+    if (status === 403) return 'You do not have permission to use AI in this space.';
     if (status === 429) return 'Rate limit reached — wait a moment and try again.';
     if (status && status >= 500) return 'AI service is temporarily unavailable — try again shortly.';
     return fallback;
@@ -195,7 +195,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
     return {
       title: 'Access restricted',
       description:
-        specificDetail || 'Your account does not have permission to run AI in this workspace.',
+        specificDetail || 'Your account does not have permission to run AI in this space.',
       codeLabel: '403',
       tone: 'destructive',
       kind: 'forbidden',
@@ -207,7 +207,7 @@ export function parseAiStreamError(err: unknown): ParsedAiStreamError {
     return {
       title: 'Context unavailable',
       description:
-        specificDetail || 'The conversation or referenced workspace item could not be found.',
+        specificDetail || 'The conversation or referenced space item could not be found.',
       codeLabel: '404',
       tone: 'destructive',
       kind: 'general',

@@ -143,7 +143,7 @@ describe('Onboarding & Product Tour End-to-End Wiring', () => {
 
     await waitFor(() => {
       expect(apiPutMock).toHaveBeenCalledWith(
-        '/api/users/settings',
+        '/api/v1/users/settings',
         expect.objectContaining({
           settings: {
             preferences: {

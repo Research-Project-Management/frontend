@@ -71,10 +71,14 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
     fireEvent.click(copyBtn);
 
     expect(writeTextMock).toHaveBeenCalledTimes(1);
-    const copiedPayload = JSON.parse(writeTextMock.mock.calls[0][0]);
+    const copiedPayload = JSON.parse(writeTextMock.mock.calls[0][0]) as {
+      tool?: string;
+      status?: string;
+      output?: { patch_count?: number };
+    };
     expect(copiedPayload.tool).toBe('propose_edit');
     expect(copiedPayload.status).toBe('done');
-    expect(copiedPayload.output.patch_count).toBe(1);
+    expect(copiedPayload.output?.patch_count).toBe(1);
 
     const hideBtn = screen.getByRole('button', { name: /hide/i });
     fireEvent.click(hideBtn);
@@ -239,9 +243,7 @@ describe('ToolPart & ToolTraceGroup UX redesign', () => {
   it('renders activity label during streaming handoff with no tool items', () => {
     const handoff: TracePartData = {
       type: 'agent-handoff',
-      from: 'orchestrator',
       to: 'library_agent',
-      reason: 'search publications',
       status: 'calling',
     };
 

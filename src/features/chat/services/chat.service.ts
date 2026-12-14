@@ -238,28 +238,28 @@ export const chatService = {
 
   // ─── Friends & Relationships ───────────────────────────────────────────────
   async getFriends(): Promise<FriendItem[]> {
-    return apiGet<FriendItem[]>('/api/v1/friends');
+    return apiGet<FriendItem[]>('/api/v1/chat/friends');
   },
 
   async getFriendRequests(): Promise<FriendRequestsData> {
-    return apiGet<FriendRequestsData>('/api/v1/friends/requests');
+    return apiGet<FriendRequestsData>('/api/v1/chat/friends/requests');
   },
 
   async sendFriendRequest(targetUserId: string): Promise<unknown> {
-    return apiPost(`/api/v1/friends/request/${targetUserId}`);
+    return apiPost(`/api/v1/chat/friends/request/${targetUserId}`);
   },
 
   async acceptFriendRequest(requestId: string): Promise<unknown> {
-    return apiPut(`/api/v1/friends/requests/${requestId}/accept`);
+    return apiPut(`/api/v1/chat/friends/requests/${requestId}/accept`);
   },
 
   async declineFriendRequest(requestId: string): Promise<unknown> {
-    return apiPut(`/api/v1/friends/requests/${requestId}/decline`);
+    return apiPut(`/api/v1/chat/friends/requests/${requestId}/decline`);
   },
 
   async searchUsers(query: string = ''): Promise<SearchedUser[]> {
     const clean = query?.trim() || '';
     const qParam = clean ? `?q=${encodeURIComponent(clean)}` : '';
-    return apiGet<SearchedUser[]>(`/api/v1/friends/search${qParam}`);
+    return apiGet<SearchedUser[]>(`/api/v1/chat/friends/search${qParam}`);
   },
 };

@@ -236,10 +236,9 @@ describe('Adaptive AI OfflineDB & Active Reader Context', () => {
     const transport = new FluxHttpTransport();
     await transport.stream({
       messages: [
-        { id: 'u1', role: 'user', content: 'Explain highlighted equation' },
+        { role: 'user', content: 'Explain highlighted equation' },
       ],
       context: payload,
-      onEvent: () => undefined,
     });
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);

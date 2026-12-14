@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
@@ -28,7 +28,6 @@ import { useExperimentsUIStore } from '../../core/store/ui.store';
 import { ACM_DOMAIN_PRESETS } from '../../core/view-models/run.vm';
 import type { ProtocolItem } from '../../subsystems/reproducibility/types/repro.types';
 import type { ConclusionStatus, ExperimentItem } from '../../types/group.types';
-import type { AcmDomainId } from '../../types/run.types';
 import { InspectorSection } from './InspectorSection';
 import { NotesSection } from './NotesSection';
 
@@ -74,11 +73,21 @@ export function GroupInspectorPanel({
   );
 
   const [nameDraft, setNameDraft] = useState(group.name);
+  const [prevGroupName, setPrevGroupName] = useState(group.name);
+  const [isNameFocused, setIsNameFocused] = useState(false);
+  const skipNextBlurRef = useRef(false);
   const [expanded, setExpanded] = useState({
     overview: true,
     hypothesis: true,
     conclusion: true,
   });
+
+  if (group.name !== prevGroupName) {
+    setPrevGroupName(group.name);
+    if (!isNameFocused) {
+      setNameDraft(group.name);
+    }
+  }
 
   const status: ConclusionStatus = group.conclusionStatus ?? 'open';
   const activeConclusion =
@@ -117,17 +126,35 @@ export function GroupInspectorPanel({
               value={nameDraft}
               aria-label="Experiment group name"
               readOnly={!canEdit}
+              onFocus={() => setIsNameFocused(true)}
               onChange={(e) => setNameDraft(e.target.value)}
-              onBlur={commitName}
+              onBlur={() => {
+                setIsNameFocused(false);
+                if (skipNextBlurRef.current) {
+                  skipNextBlurRef.current = false;
+                  return;
+                }
+                commitName();
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
+                  skipNextBlurRef.current = true;
+                  setIsNameFocused(false);
                   commitName();
                   e.currentTarget.blur();
+                  queueMicrotask(() => {
+                    skipNextBlurRef.current = false;
+                  });
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
+                  skipNextBlurRef.current = true;
+                  setIsNameFocused(false);
                   setNameDraft(group.name);
                   e.currentTarget.blur();
+                  queueMicrotask(() => {
+                    skipNextBlurRef.current = false;
+                  });
                 }
               }}
               className={cn(
@@ -241,12 +268,10 @@ export function GroupInspectorPanel({
                 {canEdit ? (
                   <Select
                     value={status}
-                    onValueChange={(next) =>
-                      void updateGroup({
-                        id: group.id,
-                        body: { conclusionStatus: next as ConclusionStatus },
-                      })
-                    }
+                    onValueChange={(next) => {
+                      const opt = CONCLUSION_OPTIONS.find((o) => o.value === next);
+                      if (opt) void updateGroup({ id: group.id, body: { conclusionStatus: opt.value } });
+                    }}
                   >
                     <SelectTrigger
                       size="sm"
@@ -289,12 +314,10 @@ export function GroupInspectorPanel({
                 {canEdit ? (
                   <Select
                     value={group.domain ?? 'ai-ml'}
-                    onValueChange={(next) =>
-                      void updateGroup({
-                        id: group.id,
-                        body: { domain: next as AcmDomainId },
-                      })
-                    }
+                    onValueChange={(next) => {
+                      const preset = ACM_DOMAIN_PRESETS.find((p) => p.id === next);
+                      if (preset) void updateGroup({ id: group.id, body: { domain: preset.id } });
+                    }}
                   >
                     <SelectTrigger size="sm" aria-label="Research domain" className={triggerClass}>
                       <SelectValue />
@@ -383,7 +406,7 @@ export function GroupInspectorPanel({
           onToggle={() => setExpanded((p) => ({ ...p, hypothesis: !p.hypothesis }))}
         >
           <NotesSection
-            key={`${group.id}:hyp:${group.hypothesis ?? ''}`}
+            key={`${group.id}:hyp`}
             notes={group.hypothesis}
             canEdit={canEdit}
             placeholder="Add hypothesis..."
@@ -402,7 +425,7 @@ export function GroupInspectorPanel({
           onToggle={() => setExpanded((p) => ({ ...p, conclusion: !p.conclusion }))}
         >
           <NotesSection
-            key={`${group.id}:conc:${group.conclusionSummary ?? ''}`}
+            key={`${group.id}:conc`}
             notes={group.conclusionSummary ?? null}
             canEdit={canEdit}
             placeholder="Add conclusion..."

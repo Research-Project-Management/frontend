@@ -259,7 +259,7 @@ export function MetricsSection({
   const newValueInputRef = useRef<HTMLInputElement>(null);
 
   const canEditSummary = Boolean(editable && onSaveSummaryMetrics);
-  const isAdding = Boolean(canEditSummary && (controlledAdding ?? internalAdding));
+  const isAdding = canEditSummary && (controlledAdding ?? internalAdding);
 
   const setAdding = (next: boolean) => {
     setInternalAdding(next);
@@ -355,7 +355,7 @@ export function MetricsSection({
       {isAdding && (
         <div
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
               commitNew();
             }
           }}

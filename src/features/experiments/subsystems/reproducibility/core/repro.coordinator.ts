@@ -31,9 +31,12 @@ import type { CapsuleItem } from '../types/repro.types';
 
 ensureExperimentsPortsRegistered();
 
-export function useProtocolsCoordinator(spaceId: string | null) {
-  const query = useProtocolsQuery(spaceId);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+export function useProtocolsCoordinator(
+  spaceId: string | null,
+  options?: { enabled?: boolean },
+) {
+  const query = useProtocolsQuery(spaceId, options?.enabled ?? true);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const createMutation = useCreateProtocolMutation(spaceId);
   const stepsMutation = useUpdateProtocolStepsMutation(spaceId);
   const deleteMutation = useDeleteProtocolMutation(spaceId);
@@ -107,7 +110,7 @@ export function useCapsuleBundlePreviewCoordinator(
 
 export function useCapsulesCoordinator(spaceId: string | null) {
   const query = useCapsulesQuery(spaceId);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const createMutation = useCreateCapsuleMutation(spaceId);
   const bundleMutation = useCapsuleBundleMutation(spaceId);
   const archiveMutation = useDownloadCapsuleArchiveMutation(spaceId);
@@ -126,10 +129,14 @@ export function useCapsulesCoordinator(spaceId: string | null) {
     ) => {
       if (target === 'archive') {
         const slug = slugifyCapsuleFilename(capsule.name);
-        await archiveMutation.mutateAsync({
-          capsuleId: capsule.id,
-          filename: `${slug}-capsule.zip`,
-        });
+        try {
+          await archiveMutation.mutateAsync({
+            capsuleId: capsule.id,
+            filename: `${slug}-capsule.zip`,
+          });
+        } catch (_err) {
+          // Error toast notification is handled by useDownloadCapsuleArchiveMutation onError
+        }
         return;
       }
       try {

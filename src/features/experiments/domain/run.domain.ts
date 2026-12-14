@@ -78,13 +78,26 @@ export function collectParamKeys(runs: readonly ExperimentRunItem[]): string[] {
   return Array.from(keys).sort();
 }
 
+function formatCsvRaw(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
+  ) {
+    return String(value);
+  }
+  return JSON.stringify(value) ?? '';
+}
+
 function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const raw = String(value);
-  if (/[",\r\n]/.test(raw)) {
-    return `"${raw.replaceAll('"', '""')}"`;
+  const raw = formatCsvRaw(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replaceAll('"', '""')}"`;
   }
-  return raw;
+  return safe;
 }
 
 export function exportRunsToCsv(runs: readonly ExperimentRunItem[]): string {
@@ -176,12 +189,48 @@ export function filterRuns(
   });
 }
 
+function compareDynamicField(
+  va: unknown,
+  vb: unknown,
+  dir: number,
+): number | null {
+  const aMissing =
+    va === null ||
+    va === undefined ||
+    (typeof va === 'number' && !Number.isFinite(va));
+  const bMissing =
+    vb === null ||
+    vb === undefined ||
+    (typeof vb === 'number' && !Number.isFinite(vb));
+  if (aMissing && bMissing) return null;
+  if (aMissing) return 1;
+  if (bMissing) return -1;
+  if (typeof va === 'number' && typeof vb === 'number') {
+    if (va !== vb) return (va - vb) * dir;
+    return null;
+  }
+  const sA = typeof va === 'string' || typeof va === 'boolean' || typeof va === 'number' ? String(va) : '';
+  const sB = typeof vb === 'string' || typeof vb === 'boolean' || typeof vb === 'number' ? String(vb) : '';
+  const cmp = sA.localeCompare(sB) * dir;
+  return cmp !== 0 ? cmp : null;
+}
+
 export function sortRuns(
   runs: readonly ExperimentRunItem[],
   options: RunSortOptions,
 ): ExperimentRunItem[] {
   const dir = options.orderDirection === 'asc' ? 1 : -1;
   return [...runs].sort((a, b) => {
+    if (options.orderBy.startsWith('metric:')) {
+      const key = options.orderBy.slice('metric:'.length);
+      const cmp = compareDynamicField(a.summaryMetrics?.[key], b.summaryMetrics?.[key], dir);
+      if (cmp !== null) return cmp;
+    } else if (options.orderBy.startsWith('param:')) {
+      const key = options.orderBy.slice('param:'.length);
+      const cmp = compareDynamicField(a.hyperparameters?.[key], b.hyperparameters?.[key], dir);
+      if (cmp !== null) return cmp;
+    }
+
     switch (options.orderBy) {
       case 'name':
         return a.name.localeCompare(b.name) * dir;
@@ -215,17 +264,27 @@ export function summarizeMetricSeries(
   const summaries: MetricSeriesSummary[] = [];
   for (const [key, list] of byKey.entries()) {
     const ordered = [...list].sort((a, b) => a.step - b.step);
-    const values = ordered.map((item) => item.value);
+    let minVal = ordered.length > 0 ? ordered[0].value : 0;
+    let maxVal = ordered.length > 0 ? ordered[0].value : 0;
+    for (let i = 1; i < ordered.length; i++) {
+      const v = ordered[i].value;
+      if (v < minVal) minVal = v;
+      if (v > maxVal) maxVal = v;
+    }
     summaries.push({
       key,
       count: ordered.length,
       latest: ordered[ordered.length - 1]?.value ?? 0,
-      min: Math.min(...values),
-      max: Math.max(...values),
+      min: minVal,
+      max: maxVal,
       points: ordered.map((item) => ({ step: item.step, value: item.value })),
     });
   }
   return summaries.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function parseMetricsJsonInput(raw: string): {
@@ -236,12 +295,17 @@ export function parseMetricsJsonInput(raw: string): {
   if (!trimmed) return { value: {}, error: null };
   try {
     const parsed: unknown = JSON.parse(trimmed);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (!isPlainRecord(parsed)) {
       return { value: null, error: 'Metrics must be a JSON object of numeric values.' };
     }
     const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      const num = typeof v === 'number' ? v : Number(v);
+    for (const [k, v] of Object.entries(parsed)) {
+      const num =
+        typeof v === 'number'
+          ? v
+          : typeof v === 'string' && v.trim() !== ''
+            ? Number(v)
+            : Number.NaN;
       if (!Number.isFinite(num)) {
         return { value: null, error: `Metric "${k}" must be a finite number.` };
       }
@@ -261,11 +325,11 @@ export function parseParamsJsonInput(raw: string): {
   if (!trimmed) return { value: {}, error: null };
   try {
     const parsed: unknown = JSON.parse(trimmed);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (!isPlainRecord(parsed)) {
       return { value: null, error: 'Hyperparameters must be a JSON key-value object.' };
     }
     const out: Record<string, string | number | boolean | null> = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(parsed)) {
       if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
         out[k] = v;
       } else {

@@ -116,6 +116,14 @@ export function CreateSweepModal({
     wasOpenRef.current = open;
   }, [open, defaultGroupId, groups, reset]);
 
+  const watchedExpId = useWatch({ control, name: 'experimentId' });
+  const watchedNewGroupName = useWatch({ control, name: 'newGroupName' });
+  useEffect(() => {
+    if (open && !watchedExpId && !watchedNewGroupName.trim() && groups.length > 0) {
+      setValue('experimentId', defaultGroupId || groups[0].id);
+    }
+  }, [open, watchedExpId, watchedNewGroupName, groups, defaultGroupId, setValue]);
+
   const watchedMethod = useWatch({ control, name: 'method' });
   const watchedMaxTrials = useWatch({ control, name: 'maxTrials' });
   const watchedEnableAsha = useWatch({ control, name: 'enableAsha' });
@@ -130,6 +138,10 @@ export function CreateSweepModal({
       let targetExpId = values.experimentId;
       if (!targetExpId) {
         const groupTitle = values.newGroupName.trim();
+        if (!groupTitle) {
+          setError('newGroupName', { message: 'Group name is required.' });
+          return;
+        }
         const grp = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,

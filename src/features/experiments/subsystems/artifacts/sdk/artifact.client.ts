@@ -123,7 +123,7 @@ export const artifactClient = {
       });
       return {
         artifact: completed.artifact,
-        deduplicated: Boolean(completed.isDeduplicated),
+        deduplicated: completed.isDeduplicated,
       };
     }
 
@@ -208,7 +208,7 @@ export const artifactClient = {
       defaultCheckpointStore.remove(fp);
       return {
         artifact: completed.artifact,
-        deduplicated: Boolean(completed.isDeduplicated),
+        deduplicated: completed.isDeduplicated,
       };
     }
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildUpdatedManualEditMetadata,
   extractManualEditProvenance,
+  parseVisualConditionRules,
+  serializeVisualConditionRules,
 } from '@/features/experiments/core/view-models/run.vm';
 import { useExperimentsUIStore } from '@/features/experiments/core/store/ui.store';
 import { formatDuration, formatMetricValue } from '@/features/experiments/domain/format.domain';
@@ -10,6 +12,8 @@ import {
   collectMetricKeys,
   exportRunsToCsv,
   filterRuns,
+  parseMetricsJsonInput,
+  sortRuns,
   summarizeMetricSeries,
 } from '@/features/experiments/domain/run.domain';
 import {
@@ -320,7 +324,7 @@ describe('Experiments Frontend Pure Domain', () => {
     expect(buildExperimentsHref({ view: 'all-runs', groupId: 'grp/1', runId: 'run 1' })).toBe(
       '/experiments?groupId=grp%2F1&runId=run+1',
     );
-    expect(buildExperimentsHref({ projectId: 'proj/a b', view: 'starred', groupId: 'g1', runId: 'r1' })).toBe(
+    expect(buildExperimentsHref({ spaceId: 'proj/a b', view: 'starred', groupId: 'g1', runId: 'r1' })).toBe(
       '/projects/proj%2Fa%20b/experiments?view=starred&runId=r1',
     );
     expect(buildExperimentsHref({ view: 'sweeps', groupId: 'g1', runId: 'r1', compareRunIds: ['r1'] })).toBe(
@@ -335,11 +339,75 @@ describe('Experiments Frontend Pure Domain', () => {
 
     expect(
       buildExperimentsHref({
-        projectId: 'p1',
+        spaceId: 'p1',
         view: 'compare-runs',
         runId: 'ignored',
         compareRunIds: [' r1 ', 'r2', 'r1'],
       }),
     ).toBe('/projects/p1/experiments?view=compare-runs&runs=r1%2Cr2');
+  });
+
+  it('defuses CSV formula injection, validates metrics JSON strictly, and handles dynamic sort & large metric series', () => {
+    const csv = exportRunsToCsv([
+      {
+        ...sampleRuns[0],
+        name: '=HYPERLINK("http://evil")',
+        device: '+calc',
+        gitBranch: '-cmd',
+        gitCommit: '@SUM(A1)',
+        notes: null,
+        hyperparameters: { note: '\tleading-tab' },
+        summaryMetrics: { acc: 0.9 },
+      },
+    ]);
+    expect(csv).toContain("'=HYPERLINK(");
+    expect(csv).toContain(",'+calc,");
+    expect(csv).toContain(",'-cmd,");
+    expect(csv).toContain(",'@SUM(A1),");
+    expect(csv).toContain(",'\tleading-tab,");
+
+    expect(parseMetricsJsonInput('{"a": 1, "b": "2.5"}')).toEqual({
+      value: { a: 1, b: 2.5 },
+      error: null,
+    });
+    for (const bad of ['{"a": null}', '{"a": ""}', '{"a": true}', '{"a": false}', '{"a": []}']) {
+      const res = parseMetricsJsonInput(bad);
+      expect(res.value).toBeNull();
+      expect(res.error).toContain('finite number');
+    }
+
+    const sortableRuns: ExperimentRunItem[] = [
+      { ...sampleRuns[0], id: 'r-none', summaryMetrics: {}, hyperparameters: {} },
+      { ...sampleRuns[0], id: 'r-high', summaryMetrics: { loss: 0.9 }, hyperparameters: { lr: 0.1 } },
+      { ...sampleRuns[0], id: 'r-low', summaryMetrics: { loss: 0.1 }, hyperparameters: { lr: 0.001 } },
+    ];
+    expect(
+      sortRuns(sortableRuns, { orderBy: 'metric:loss', orderDirection: 'asc' }).map((r) => r.id),
+    ).toEqual(['r-low', 'r-high', 'r-none']);
+    expect(
+      sortRuns(sortableRuns, { orderBy: 'param:lr', orderDirection: 'desc' }).map((r) => r.id),
+    ).toEqual(['r-high', 'r-low', 'r-none']);
+
+    const largeSeries = Array.from({ length: 150_000 }, (_, i) => ({
+      id: `m-${i}`,
+      runId: 'run-1',
+      key: 'loss',
+      step: i,
+      value: i === 0 ? -2.5 : i * 0.001,
+      recordedAt: '2026-12-09T00:00:00Z',
+    }));
+    const summaries = summarizeMetricSeries(largeSeries);
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0].min).toBe(-2.5);
+    expect(summaries[0].max).toBeCloseTo(149.999, 4);
+
+    const serialized = serializeVisualConditionRules([
+      { scope: 'param', key: 'note', op: '=', value: 'A and "B"' },
+      { scope: 'metric', key: 'loss', op: '<', value: '0.5' },
+    ]);
+    const parsedBack = parseVisualConditionRules(serialized);
+    expect(parsedBack).toHaveLength(2);
+    expect(parsedBack[0]).toMatchObject({ scope: 'param', key: 'note', op: '=', value: 'A and "B"' });
+    expect(parsedBack[1]).toMatchObject({ scope: 'metric', key: 'loss', op: '<', value: '0.5' });
   });
 });

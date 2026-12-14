@@ -65,7 +65,7 @@ export const groupClient = {
       entityId: string;
       experimentId?: string;
       runId?: string;
-      title?: string;
+      title: string;
     },
   ) {
     return apiPost<ExperimentWorkItemLink>(`${basePath(spaceId)}/work-item-links`, body);

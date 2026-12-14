@@ -39,7 +39,7 @@ interface CompareViewProps {
   spaceId: string | null;
   isProject?: boolean;
   availableRuns: ExperimentRunItem[];
-  diffsOnly: boolean;
+  diffsOnly?: boolean;
 }
 
 export function CompareView({
@@ -48,6 +48,8 @@ export function CompareView({
   availableRuns,
   diffsOnly,
 }: CompareViewProps) {
+  const storeDiffsOnly = useExperimentsUIStore((s) => s.compareDiffsOnly);
+  const effectiveDiffsOnly = diffsOnly !== undefined ? diffsOnly : storeDiffsOnly;
   const [directionOverrides, setDirectionOverrides] = useState<
     Record<string, CompareMetricDirection>
   >({});
@@ -115,8 +117,9 @@ export function CompareView({
   }, [availableRuns, searchQuery]);
 
   const filtered = useMemo(
-    () => (data ? filterCompareView(data, { query: searchQuery, diffsOnly }) : null),
-    [data, searchQuery, diffsOnly],
+    () =>
+      data ? filterCompareView(data, { query: searchQuery, diffsOnly: effectiveDiffsOnly }) : null,
+    [data, searchQuery, effectiveDiffsOnly],
   );
 
   const overlayCharts = useMemo(() => {
@@ -256,9 +259,16 @@ export function CompareView({
   };
 
   const toggleParetoObjective = (key: string) => {
-    setExcludedObjectives((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-    );
+    setExcludedObjectives((prev) => {
+      if (prev.includes(key)) {
+        return prev.filter((k) => k !== key);
+      }
+      const remaining = data.metricKeys.filter((k) => k !== key && !prev.includes(k));
+      if (remaining.length < 2) {
+        return prev;
+      }
+      return [...prev, key];
+    });
   };
 
   return (
@@ -343,7 +353,7 @@ export function CompareView({
         <CompareParamMatrixTable
           rows={data.rows}
           paramDiffs={filtered.paramDiffs}
-          diffsOnly={diffsOnly}
+          diffsOnly={effectiveDiffsOnly}
         />
 
         <MultiRunCurveOverlay

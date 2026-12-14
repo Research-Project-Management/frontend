@@ -29,7 +29,8 @@ ensureExperimentsPortsRegistered();
 export function useExperimentGroupsCoordinator(spaceId: string | null) {
   const query = useGroupsQuery(spaceId);
   const activeView = useExperimentsUIStore((s) => s.activeView);
-  const deletedQuery = useDeletedGroupsQuery(spaceId, true);
+  const isTrashView = activeView === 'trash';
+  const deletedQuery = useDeletedGroupsQuery(spaceId, isTrashView);
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
 
   const groups = useMemo(() => query.data ?? [], [query.data]);
@@ -43,9 +44,9 @@ export function useExperimentGroupsCoordinator(spaceId: string | null) {
     groups,
     deletedGroups,
     activeGroup,
-    isLoading: activeView === 'trash' ? deletedQuery.isLoading : query.isLoading,
-    isError: query.isError,
-    error: query.error,
+    isLoading: isTrashView ? deletedQuery.isLoading : query.isLoading,
+    isError: isTrashView ? deletedQuery.isError : query.isError,
+    error: isTrashView ? deletedQuery.error : query.error,
   };
 }
 

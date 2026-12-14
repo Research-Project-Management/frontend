@@ -32,12 +32,14 @@ interface RunInspectorProps {
   canEdit: boolean;
 }
 
+const emptySubscribe = () => () => {};
+
 export function RunInspector(props: RunInspectorProps) {
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
+      return undefined;
     }
     if (window.matchMedia(MEDIA_QUERY_TABLET).matches) {
       setInspectorOpen(false);
@@ -68,7 +70,7 @@ function RunInspectorContent({
   const setActiveSection = useExperimentsUIStore((s) => s.setActiveInspectorSection);
 
   const isMounted = useSyncExternalStore(
-    () => () => {},
+    emptySubscribe,
     () => true,
     () => false,
   );
@@ -94,8 +96,12 @@ function RunInspectorContent({
     maxWidth: 640,
   });
 
-  const { allSweeps } = useSweepsCoordinator(spaceId, null);
-  const { allProtocols } = useProtocolsCoordinator(spaceId);
+  const { allSweeps } = useSweepsCoordinator(spaceId, null, {
+    enabled: isInspectorOpen,
+  });
+  const { allProtocols } = useProtocolsCoordinator(spaceId, {
+    enabled: isInspectorOpen,
+  });
 
   const toggleSection = (section: InspectorSectionId) => {
     setExpanded((prev) => ({ ...prev, [section]: !prev[section] }));
@@ -144,7 +150,7 @@ function RunInspectorContent({
     />
   ) : activeGroup ? (
     <GroupInspectorPanel
-      key={`${activeGroup.id}:${activeGroup.name}`}
+      key={activeGroup.id}
       spaceId={spaceId}
       isProject={isProject}
       group={activeGroup}

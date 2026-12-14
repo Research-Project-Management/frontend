@@ -124,10 +124,73 @@ export function formatConditionOperator(op: ConditionOperator): string {
 const CONDITION_CLAUSE_RE =
   /^\s*(metrics\.|metric:|params\.|config\.|param:)([a-zA-Z0-9_./-]+)\s*(<=|>=|!=|=|<|>)\s*(.+?)\s*$/;
 
+function toConditionOperator(raw: string): ConditionOperator | null {
+  switch (raw) {
+    case '<':
+    case '<=':
+    case '>':
+    case '>=':
+    case '=':
+    case '!=':
+      return raw;
+    default:
+      return null;
+  }
+}
+
+function splitConditionClauses(expr: string): string[] {
+  const clauses: string[] = [];
+  let inQuote: '"' | "'" | null = null;
+  let escaped = false;
+  let start = 0;
+
+  for (let i = 0; i < expr.length; i += 1) {
+    const ch = expr[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inQuote) {
+      escaped = true;
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && (!inQuote || inQuote === ch)) {
+      inQuote = inQuote === ch ? null : ch;
+      continue;
+    }
+    if (!inQuote && /\s/.test(ch)) {
+      const rest = expr.slice(i);
+      const andMatch = /^\s+AND\s+/i.exec(rest);
+      if (andMatch) {
+        clauses.push(expr.slice(start, i));
+        i += andMatch[0].length - 1;
+        start = i + 1;
+      }
+    }
+  }
+  clauses.push(expr.slice(start));
+  return clauses.map((c) => c.trim()).filter(Boolean);
+}
+
+function unquoteConditionValue(raw: string): string {
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2)
+  ) {
+    const quote = trimmed[0];
+    return trimmed
+      .slice(1, -1)
+      .replaceAll(`\\${quote}`, quote)
+      .replaceAll('\\\\', '\\');
+  }
+  return trimmed;
+}
+
 export function parseVisualConditionRules(expr: string): VisualConditionRule[] {
   const raw = expr.trim();
   if (!raw) return [];
-  const clauses = raw.split(/\s+AND\s+/i);
+  const clauses = splitConditionClauses(raw);
   const rules: VisualConditionRule[] = [];
   clauses.forEach((clause, idx) => {
     const match = CONDITION_CLAUSE_RE.exec(clause);
@@ -135,8 +198,9 @@ export function parseVisualConditionRules(expr: string): VisualConditionRule[] {
     const prefix = match[1].toLowerCase();
     const scope: ConditionScope = prefix.startsWith('metric') ? 'metric' : 'param';
     const key = match[2].trim();
-    const op = match[3] as ConditionOperator;
-    const cleanVal = match[4].trim().replace(/^["']|["']$/g, '');
+    const op = toConditionOperator(match[3]);
+    if (!op) return;
+    const cleanVal = unquoteConditionValue(match[4]);
     if (key && cleanVal) {
       rules.push({
         id: `${scope}:${key}:${op}:${cleanVal}:${idx}`,
@@ -157,9 +221,12 @@ export function serializeVisualConditionRules(
     .map((r) => {
       const prefix = r.scope === 'metric' ? 'metrics.' : 'params.';
       const cleanVal = r.value.trim();
+      const unquoted = unquoteConditionValue(cleanVal);
       const needsQuotes =
-        /\s/.test(cleanVal) && !/^["'].*["']$/.test(cleanVal);
-      const rhs = needsQuotes ? `"${cleanVal}"` : cleanVal;
+        /\s|["']/.test(unquoted) || /\band\b/i.test(unquoted);
+      const rhs = needsQuotes
+        ? `"${unquoted.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
+        : unquoted;
       return `${prefix}${r.key.trim()} ${r.op} ${rhs}`;
     })
     .join(' AND ');
@@ -170,20 +237,21 @@ export interface ManualEditProvenance {
   editedParamKeys: Record<string, string>;
 }
 
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
 export function extractManualEditProvenance(
   systemMetadata?: Record<string, unknown>,
 ): ManualEditProvenance {
   const raw = systemMetadata?.manualEdits;
-  const record =
-    raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
+  const record = isPlainRecord(raw) ? raw : {};
   const toStringMap = (candidate: unknown): Record<string, string> => {
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+    if (!isPlainRecord(candidate)) {
       return {};
     }
     const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(candidate as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(candidate)) {
       if (typeof v === 'string' && v) out[k] = v;
     }
     return out;

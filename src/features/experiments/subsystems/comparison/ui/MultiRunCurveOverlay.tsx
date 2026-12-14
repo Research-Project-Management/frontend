@@ -134,7 +134,7 @@ export function MultiRunCurveOverlay({
 
       <div className={cn('grid grid-cols-1 gap-3', preparedCharts.length > 1 && 'md:grid-cols-2')}>
         {preparedCharts.map(({ chart, rows, config, positiveOnly }) => {
-          const isLog = Boolean(logKeys[chart.metricKey]) && positiveOnly;
+          const isLog = logKeys[chart.metricKey] && positiveOnly;
 
           return (
             <div

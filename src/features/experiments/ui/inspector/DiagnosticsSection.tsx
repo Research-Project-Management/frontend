@@ -56,6 +56,14 @@ const MANUAL_EVAL_KINDS: ReadonlyArray<{ id: EvaluationKind; label: string; samp
   },
 ];
 
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+function toEvaluationKind(val: string): EvaluationKind | null {
+  return MANUAL_EVAL_KINDS.find((m) => m.id === val)?.id ?? null;
+}
+
 interface DiagnosticsSectionProps {
   spaceId: string | null;
   run: ExperimentRunItem;
@@ -87,24 +95,23 @@ export function DiagnosticsSection({
 
   const submitEvaluation = async () => {
     setEvalErr(null);
-    let parsed: Record<string, unknown>;
+    let parsedRaw: unknown;
     try {
-      const raw = JSON.parse(evalPayload);
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-        setEvalErr('Payload must be a JSON object.');
-        return;
-      }
-      parsed = raw as Record<string, unknown>;
+      parsedRaw = JSON.parse(evalPayload);
     } catch (_err) {
       // Surface JSON syntax errors inline before submitting
       setEvalErr('Invalid JSON payload.');
+      return;
+    }
+    if (!isPlainRecord(parsedRaw)) {
+      setEvalErr('Payload must be a JSON object.');
       return;
     }
     const cleanKey = evalKey.trim() || evalKind;
     const stepNum = Math.max(0, Number.parseInt(evalStep, 10) || 0);
     try {
       await appendEvaluation([
-        { kind: evalKind, key: cleanKey, step: stepNum, payload: parsed },
+        { kind: evalKind, key: cleanKey, step: stepNum, payload: parsedRaw },
       ]);
       onAddingChange?.(false);
     } catch (err) {
@@ -128,7 +135,8 @@ export function DiagnosticsSection({
         <Select
           value={evalKind}
           onValueChange={(next) => {
-            const k = next as EvaluationKind;
+            const k = toEvaluationKind(next);
+            if (!k) return;
             setEvalKind(k);
             const preset = MANUAL_EVAL_KINDS.find((m) => m.id === k);
             if (preset) setEvalPayload(preset.sample);

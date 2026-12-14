@@ -108,7 +108,7 @@ export function GitRefPopover({
       )}
       {run.gitCommit && (
         <span title={run.gitCommit} className="shrink-0">
-          <ArchivalTag value={run.gitCommit.slice(0, 7)} borderless={false} />
+          <ArchivalTag value={run.gitCommit.slice(0, 7)} borderless={false} copyable={!editable} />
         </span>
       )}
     </>

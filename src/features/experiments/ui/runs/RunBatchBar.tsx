@@ -8,6 +8,10 @@ import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { useExperimentsUIStore } from '../../core/store/ui.store';
 
+const emptySubscribe = () => () => {};
+const subscribeClientTrue = () => true;
+const subscribeServerFalse = () => false;
+
 interface RunBatchBarProps {
   isTrash: boolean;
   canEdit: boolean;
@@ -31,11 +35,10 @@ export function RunBatchBar({
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
   const openModal = useExperimentsUIStore((s) => s.openModal);
 
-  const emptySubscribe = () => () => {};
   const mounted = useSyncExternalStore(
     emptySubscribe,
-    () => true,
-    () => false,
+    subscribeClientTrue,
+    subscribeServerFalse,
   );
 
   const ids = Array.from(selectedRunIds);

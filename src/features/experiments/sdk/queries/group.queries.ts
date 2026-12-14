@@ -44,7 +44,9 @@ export function useRestoreGroupMutation(spaceId: string | null) {
     },
     onSuccess: (res) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
       }
       sdkNotify.success(
         res?.name ? `Group "${res.name}" restored` : 'Group restored',
@@ -66,7 +68,9 @@ export function useHardDeleteGroupMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
       }
       sdkNotify.success('Group permanently deleted', { id: 'exp-group-mutation' });
     },
@@ -87,7 +91,7 @@ export function useCreateGroupMutation(spaceId: string | null) {
     },
     onSuccess: (res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
       }
       if (!variables.silent) {
         sdkNotify.success(`Group "${res.name}" created`, { id: 'exp-group-mutation' });
@@ -113,9 +117,12 @@ export function useUpdateGroupMutation(spaceId: string | null) {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return groupClient.update(spaceId, id, body);
     },
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        if (variables.body.name !== undefined) {
+          void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        }
       }
     },
     onError: (err, variables) => {
@@ -135,7 +142,9 @@ export function useDeleteGroupMutation(spaceId: string | null) {
     },
     onSuccess: () => {
       if (spaceId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.all(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.groupsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runsPrefix(spaceId) });
+        void qc.invalidateQueries({ queryKey: experimentKeys.runFacetsPrefix(spaceId) });
       }
       sdkNotify.success('Group moved to trash', { id: 'exp-group-mutation' });
     },
@@ -181,14 +190,24 @@ export function useLinkExperimentWorkItemMutation(spaceId: string | null, entity
       entityId: string;
       experimentId?: string;
       runId?: string;
-      title?: string;
+      title: string;
     }) => {
       if (!spaceId) throw new Error('Workspace space is not ready');
       return groupClient.linkWorkItem(spaceId, body);
     },
-    onSuccess: () => {
-      if (spaceId && entityId) {
-        void qc.invalidateQueries({ queryKey: experimentKeys.workItemLinks(spaceId, entityId) });
+    onSuccess: (_res, variables) => {
+      if (spaceId) {
+        const targetEntityId = variables.entityId || entityId;
+        if (targetEntityId) {
+          void qc.invalidateQueries({
+            queryKey: experimentKeys.workItemLinks(spaceId, targetEntityId),
+          });
+        }
+        if (entityId && entityId !== variables.entityId) {
+          void qc.invalidateQueries({
+            queryKey: experimentKeys.workItemLinks(spaceId, entityId),
+          });
+        }
       }
       sdkNotify.success('Work item linked', { id: 'exp-wi-link' });
     },

@@ -60,7 +60,7 @@ export function WorkItemLinksBlock({
     return null;
   }
 
-  const canEditLinks = Boolean(canEdit && !run.deletedAt && !run.isFrozen);
+  const canEditLinks = canEdit && !run.deletedAt && !run.isFrozen;
 
   const handleCloseDialog = () => {
     if (isSubmitting) return;

@@ -1,31 +1,49 @@
+function serializeKeyObject(obj: object): string {
+  const entries = Object.entries(obj)
+    .filter(([, value]) => value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0) return '';
+  return JSON.stringify(
+    entries.reduce<Record<string, unknown>>((acc, [key, value]) => {
+      acc[key] = value;
+      return acc;
+    }, {}),
+  );
+}
+
+interface CompareKeyOptions {
+  baselineRunId?: string;
+  metricDirections?: Readonly<Record<string, string>>;
+  objectiveKeys?: readonly string[];
+}
+
 export const experimentKeys = {
   all: (spaceId: string) => ['experiments', spaceId] as const,
+  groupsPrefix: (spaceId: string) => ['experiments', spaceId, 'groups'] as const,
   groups: (spaceId: string, includeDeleted = false) =>
     ['experiments', spaceId, 'groups', { includeDeleted }] as const,
   groupImpact: (spaceId: string, groupId: string) =>
     ['experiments', spaceId, 'group-impact', groupId] as const,
   runsPrefix: (spaceId: string) => ['experiments', spaceId, 'runs-list'] as const,
-  runs: (spaceId: string, filterKey: string | Record<string, unknown>) =>
+  runs: (spaceId: string, filterKey: string | object = 'default') =>
     [
       'experiments',
       spaceId,
       'runs-list',
       typeof filterKey === 'string'
         ? filterKey
-        : JSON.stringify(
-            Object.keys(filterKey)
-              .sort()
-              .reduce<Record<string, unknown>>((acc, k) => {
-                acc[k] = filterKey[k];
-                return acc;
-              }, {}),
-          ),
+        : serializeKeyObject(filterKey) || '{}',
     ] as const,
   runFacetsPrefix: (spaceId: string) => ['experiments', spaceId, 'run-facets'] as const,
   runFacets: (spaceId: string, experimentId = 'all') =>
     ['experiments', spaceId, 'run-facets', experimentId] as const,
-  runsImpact: (spaceId: string, runIdsKey: string) =>
-    ['experiments', spaceId, 'runs-impact', runIdsKey] as const,
+  runsImpact: (spaceId: string, runIds: string | readonly string[]) =>
+    [
+      'experiments',
+      spaceId,
+      'runs-impact',
+      typeof runIds === 'string' ? runIds : [...runIds].sort().join(','),
+    ] as const,
   runById: (spaceId: string, runId: string) =>
     ['experiments', spaceId, 'run', runId] as const,
   runMetricsPrefix: (spaceId: string, runId: string) =>
@@ -34,8 +52,17 @@ export const experimentKeys = {
     ['experiments', spaceId, 'runs', runId, 'metrics', { maxPoints }] as const,
   runLogsPrefix: (spaceId: string, runId: string) =>
     ['experiments', spaceId, 'runs', runId, 'logs'] as const,
-  runLogs: (spaceId: string, runId: string, filterKey = 'all') =>
-    ['experiments', spaceId, 'runs', runId, 'logs', filterKey] as const,
+  runLogs: (spaceId: string, runId: string, filterKey: string | object = 'all') =>
+    [
+      'experiments',
+      spaceId,
+      'runs',
+      runId,
+      'logs',
+      typeof filterKey === 'string'
+        ? filterKey
+        : serializeKeyObject(filterKey) || 'all',
+    ] as const,
   runEvaluationsPrefix: (spaceId: string, runId: string) =>
     ['experiments', spaceId, 'runs', runId, 'evaluations'] as const,
   runEvaluations: (spaceId: string, runId: string, kind = 'all') =>
@@ -54,26 +81,73 @@ export const experimentKeys = {
       candidateRunId,
       slice,
     ] as const,
-  powerTost: (spaceId: string, runIdsKey: string, metricKey: string, marginKey: string) =>
-    ['experiments', spaceId, 'power-tost', runIdsKey, metricKey, marginKey] as const,
-  rliable: (spaceId: string, runIdsKey: string, metricKey: string, direction: string) =>
-    ['experiments', spaceId, 'rliable', runIdsKey, metricKey, direction] as const,
-  compare: (
+  powerTost: (
     spaceId: string,
-    runIds: readonly string[],
-    directionsKey = '',
-    objectivesKey = '',
-    baselineRunId = '',
+    runIds: string | readonly string[],
+    metricKey: string,
+    marginKey: string | number,
   ) =>
     [
       'experiments',
       spaceId,
+      'power-tost',
+      typeof runIds === 'string' ? runIds : [...runIds].sort().join(','),
+      metricKey,
+      String(marginKey),
+    ] as const,
+  rliable: (
+    spaceId: string,
+    runIds: string | readonly string[],
+    metricKey: string,
+    direction: string,
+  ) =>
+    [
+      'experiments',
+      spaceId,
+      'rliable',
+      typeof runIds === 'string' ? runIds : [...runIds].sort().join(','),
+      metricKey,
+      direction,
+    ] as const,
+  compare: (
+    spaceId: string,
+    runIds: readonly string[],
+    directionsOrOptions: string | CompareKeyOptions = '',
+    objectivesKey = '',
+    baselineRunId = '',
+  ) => {
+    const dirKey =
+      typeof directionsOrOptions === 'string'
+        ? directionsOrOptions
+        : directionsOrOptions.metricDirections
+          ? Object.entries(directionsOrOptions.metricDirections)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, v]) => `${k}:${v}`)
+              .join(',')
+          : '';
+    const objKey =
+      typeof directionsOrOptions === 'string'
+        ? objectivesKey
+        : directionsOrOptions.objectiveKeys
+          ? [...directionsOrOptions.objectiveKeys].sort().join(',')
+          : '';
+    const baseKey =
+      typeof directionsOrOptions === 'string'
+        ? baselineRunId
+        : directionsOrOptions.baselineRunId ?? '';
+    return [
+      'experiments',
+      spaceId,
       'compare',
       [...runIds].sort().join(','),
-      directionsKey,
-      objectivesKey,
-      baselineRunId,
-    ] as const,
+      dirKey,
+      objKey,
+      baseKey,
+    ] as const;
+  },
+  comparePrefix: (spaceId: string) => ['experiments', spaceId, 'compare'] as const,
+  compareMatrixPrefix: (spaceId: string) =>
+    ['experiments', spaceId, 'compare-matrix'] as const,
   compareMatrix: (spaceId: string, runIds: readonly string[], maxPoints = 500) =>
     [
       'experiments',
@@ -82,10 +156,13 @@ export const experimentKeys = {
       [...runIds].sort().join(','),
       maxPoints,
     ] as const,
+  artifactsPrefix: (spaceId: string) => ['experiments', spaceId, 'artifacts'] as const,
   artifacts: (spaceId: string, kind?: string) =>
     ['experiments', spaceId, 'artifacts', { kind: kind ?? 'all' }] as const,
   protocols: (spaceId: string) => ['experiments', spaceId, 'protocols'] as const,
   sweeps: (spaceId: string) => ['experiments', spaceId, 'sweeps'] as const,
+  sweepAnalysisPrefix: (spaceId: string) =>
+    ['experiments', spaceId, 'sweeps'] as const,
   sweepAnalysis: (spaceId: string, sweepId: string) =>
     ['experiments', spaceId, 'sweeps', sweepId, 'analysis'] as const,
   capsules: (spaceId: string) => ['experiments', spaceId, 'capsules'] as const,

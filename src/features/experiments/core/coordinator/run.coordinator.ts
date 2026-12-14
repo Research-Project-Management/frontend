@@ -6,7 +6,6 @@ import {
   collectMetricKeys,
   collectParamKeys,
   exportRunsToCsv,
-  sortRuns,
 } from '../../domain/run.domain';
 import { parseVisualConditionRules } from '../view-models/run.vm';
 import { sdkNotify } from '../../sdk/ports';
@@ -54,9 +53,10 @@ export function downloadRunsAsCsv(
 
 export function useRunsCatalogCoordinator(spaceId: string | null) {
   const activeView = useExperimentsUIStore((s) => s.activeView);
+  const activeModal = useExperimentsUIStore((s) => s.activeModal);
   const selectedGroupId = useExperimentsUIStore((s) => s.selectedGroupId);
   const activeRunId = useExperimentsUIStore((s) => s.activeRunId);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.catalogSearchQuery);
   const statusFilter = useExperimentsUIStore((s) => s.statusFilter);
   const deviceFilter = useExperimentsUIStore((s) => s.deviceFilter);
   const tagFilter = useExperimentsUIStore((s) => s.tagFilter);
@@ -73,7 +73,7 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   const isTrashView = activeView === 'trash';
   const orderBy = displayOptions.orderBy;
   const serverSortBy: ListRunsParams['sortBy'] =
-    orderBy === 'durationMs' || orderBy === 'name'
+    orderBy === 'durationMs' || orderBy === 'name' || orderBy === 'status'
       ? orderBy
       : orderBy.startsWith('metric:')
         ? (`metric:${orderBy.slice('metric:'.length)}` as const)
@@ -96,6 +96,8 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
         !isTrashView && (activeView === 'starred' || markerFilters.includes('starred'))
           ? true
           : undefined,
+      baseline: !isTrashView && markerFilters.includes('baseline') ? true : undefined,
+      sota: !isTrashView && markerFilters.includes('sota') ? true : undefined,
       benchmarks: !isTrashView && activeView === 'benchmarks' ? true : undefined,
       trashed: isTrashView ? true : undefined,
       search: cleanSearch,
@@ -123,14 +125,22 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
   ]);
 
   const pageRunsQuery = useRunsQuery(spaceId, queryParams, true);
-  const allActiveCatalogQuery = useRunsQuery(
-    spaceId,
-    { trashed: false, limit: 200, sortBy: 'createdAt', sortDir: 'desc' },
-    true,
-  );
   const facetsQuery = useRunFacetsQuery(
     spaceId,
     !isTrashView ? selectedGroupId : null,
+  );
+  const needsFullActiveCatalog =
+    !isTrashView &&
+    (activeView === 'compare-runs' ||
+      activeView === 'capsules' ||
+      activeModal !== null ||
+      (!facetsQuery.isLoading &&
+        facetsQuery.data !== undefined &&
+        !facetsQuery.data.metricKeys));
+  const allActiveCatalogQuery = useRunsQuery(
+    spaceId,
+    { trashed: false, limit: 200, sortBy: 'createdAt', sortDir: 'desc' },
+    needsFullActiveCatalog,
   );
 
   const pageItems = useMemo(() => pageRunsQuery.data?.items ?? [], [pageRunsQuery.data]);
@@ -162,32 +172,19 @@ export function useRunsCatalogCoordinator(spaceId: string | null) {
     setRunPageIndex,
   ]);
 
-  const visibleRuns = useMemo(() => {
-    const afterMarkers = pageItems.filter((run) => {
-      if (markerFilters.includes('baseline') && !run.isBaseline) return false;
-      if (markerFilters.includes('sota') && !run.isSota) return false;
-      return true;
-    });
-    if (displayOptions.orderBy === 'status') {
-      return sortRuns(afterMarkers, {
-        orderBy: displayOptions.orderBy,
-        orderDirection: displayOptions.orderDirection,
-      });
-    }
-    return afterMarkers;
-  }, [pageItems, markerFilters, displayOptions.orderBy, displayOptions.orderDirection]);
+  const visibleRuns = pageItems;
 
   const metricColumns = useMemo(
     () => collectMetricKeys(visibleRuns).slice(0, 4),
     [visibleRuns],
   );
   const availableMetricKeys = useMemo(
-    () => collectMetricKeys(allActiveRuns),
-    [allActiveRuns],
+    () => facetsQuery.data?.metricKeys ?? collectMetricKeys(allActiveRuns),
+    [facetsQuery.data, allActiveRuns],
   );
   const availableParamKeys = useMemo(
-    () => collectParamKeys(allActiveRuns),
-    [allActiveRuns],
+    () => facetsQuery.data?.paramKeys ?? collectParamKeys(allActiveRuns),
+    [facetsQuery.data, allActiveRuns],
   );
 
   const availableDevices = useMemo(
@@ -302,33 +299,24 @@ export function useRunMutationsCoordinator(spaceId: string | null) {
     updateRunAsync: updateRun.mutateAsync,
     isUpdating: updateRun.isPending,
     deleteRuns: async (ids: string[]) => {
-      try {
-        await deleteRuns.mutateAsync(ids);
-      } finally {
-        clearSelectedRuns();
-        if (activeRunId && ids.includes(activeRunId)) {
-          setActiveRunId(null);
-        }
+      await deleteRuns.mutateAsync(ids);
+      clearSelectedRuns();
+      if (activeRunId && ids.includes(activeRunId)) {
+        setActiveRunId(null);
       }
     },
     isDeleting: deleteRuns.isPending,
     hardDeleteRuns: async (ids: string[]) => {
-      try {
-        await hardDeleteRuns.mutateAsync(ids);
-      } finally {
-        clearSelectedRuns();
-        if (activeRunId && ids.includes(activeRunId)) {
-          setActiveRunId(null);
-        }
+      await hardDeleteRuns.mutateAsync(ids);
+      clearSelectedRuns();
+      if (activeRunId && ids.includes(activeRunId)) {
+        setActiveRunId(null);
       }
     },
     isHardDeleting: hardDeleteRuns.isPending,
     restoreRuns: async (ids: string[]) => {
-      try {
-        await restoreRuns.mutateAsync(ids);
-      } finally {
-        clearSelectedRuns();
-      }
+      await restoreRuns.mutateAsync(ids);
+      clearSelectedRuns();
     },
     isRestoring: restoreRuns.isPending,
     emptyTrash: async () => {

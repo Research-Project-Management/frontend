@@ -1,26 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Archive,
-  FileCode2,
-  FileText,
-  MoreVertical,
-  ShieldCheck,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Archive, FileCode2, FileText, MoreVertical, ShieldCheck, Trash2, X } from 'lucide-react';
 import { WorkspaceRowListSkeleton } from '@/shared/components/layout/WorkspaceSkeleton';
 import { ArchivalTag } from '@/shared/components/ui/archival-tag';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { ConfirmDeleteDialog } from '@/shared/components/ui/confirm-delete-dialog';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { WorkspaceEmptyState } from '@/shared/components/ui/WorkspaceEmptyState';
 import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState';
@@ -41,25 +29,18 @@ interface CapsuleViewProps {
 }
 
 export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = useExperimentsUIStore((s) => s.selectedDetailId);
+  const setSelectedId = useExperimentsUIStore((s) => s.setSelectedDetailId);
   const [attestFormOpen, setAttestFormOpen] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(
-    null,
-  );
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const {
-    visibleCapsules,
-    isLoading,
-    isError,
-    error,
-    downloadCapsuleFile,
-    isDownloadingBundle,
-    deleteCapsule,
-    isDeleting,
+    visibleCapsules, isLoading, isError, error,
+    downloadCapsuleFile, isDownloadingBundle, deleteCapsule, isDeleting,
   } = useCapsulesCoordinator(spaceId);
   const setActiveRunId = useExperimentsUIStore((s) => s.setActiveRunId);
   const setInspectorOpen = useExperimentsUIStore((s) => s.setInspectorOpen);
   const setActiveView = useExperimentsUIStore((s) => s.setActiveView);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const runMap = useMemo(() => new Map(runs.map((r) => [r.id, r])), [runs]);
 
   const selectedCapsule = useMemo(
@@ -68,15 +49,15 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
   );
 
   useEffect(() => {
-    if (!selectedCapsule) return;
+    if (!selectedCapsule || pendingDelete) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedId(null);
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      setSelectedId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedCapsule]);
+  }, [selectedCapsule, pendingDelete, setSelectedId]);
 
   if (isLoading) {
     return <WorkspaceRowListSkeleton rows={8} variant="work-items" />;
@@ -157,6 +138,7 @@ export function CapsuleView({ spaceId, runs, canEdit = false }: CapsuleViewProps
                   aria-selected={isSelected}
                   onClick={toggleRow}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       toggleRow();

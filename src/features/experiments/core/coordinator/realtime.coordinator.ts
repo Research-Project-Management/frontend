@@ -54,6 +54,9 @@ export function applyExperimentsSpaceEventToCache(
   scheduleInvalidate: (target: SpaceInvalidationTarget) => void,
 ): void {
   const record = isObjectRecord(payload) ? payload : {};
+  if (typeof record.spaceId === 'string' && record.spaceId && record.spaceId !== spaceId) {
+    return;
+  }
 
   if (event === EXPERIMENTS_SOCKET_EVENTS.GROUP_CHANGED) {
     scheduleInvalidate('groups');
@@ -105,6 +108,7 @@ export function applyExperimentsSpaceEventToCache(
         { queryKey: experimentKeys.runsPrefix(spaceId) },
         (old) => removeRunFromListResponse(old, runId),
       );
+      queryClient.removeQueries({ queryKey: experimentKeys.runById(spaceId, runId) });
     }
     scheduleInvalidate('runs');
     scheduleInvalidate('groups');
@@ -186,6 +190,10 @@ export function useExperimentsSpaceRealtimeCoordinator(options: {
         experimentKeys.runsPrefix(spaceId),
         experimentKeys.runFacetsPrefix(spaceId),
         ['experiments', spaceId, 'compare'],
+        ['experiments', spaceId, 'compare-matrix'],
+        ['experiments', spaceId, 'power-tost'],
+        ['experiments', spaceId, 'rliable'],
+        ['experiments', spaceId, 'sample-diff'],
       ],
       groups: [['experiments', spaceId, 'groups']],
       sweeps: [experimentKeys.sweeps(spaceId)],
@@ -212,8 +220,21 @@ export function useExperimentsSpaceRealtimeCoordinator(options: {
       }
     };
 
-    const joinSpace = () => {
+    let hasConnectedOnce = socket.connected;
+
+    const joinSpace = (isReconnect = false) => {
       socket.emit(EXPERIMENTS_SOCKET_EVENTS.JOIN_SPACE, { spaceId });
+      if (isReconnect) {
+        void queryClient.invalidateQueries({
+          queryKey: experimentKeys.all(spaceId),
+          refetchType: 'active',
+        });
+      }
+      hasConnectedOnce = true;
+    };
+
+    const handleConnect = () => {
+      joinSpace(hasConnectedOnce);
     };
 
     const spaceEvents = [
@@ -257,11 +278,11 @@ export function useExperimentsSpaceRealtimeCoordinator(options: {
       revokedCallbackRef.current?.();
     };
 
-    socket.on('connect', joinSpace);
+    socket.on('connect', handleConnect);
     socket.on(EXPERIMENTS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
 
     if (socket.connected) {
-      joinSpace();
+      joinSpace(false);
     }
 
     return () => {
@@ -269,7 +290,7 @@ export function useExperimentsSpaceRealtimeCoordinator(options: {
         clearTimeout(debounceTimer);
         debounceTimer = null;
       }
-      socket.off('connect', joinSpace);
+      socket.off('connect', handleConnect);
       socket.off(EXPERIMENTS_SOCKET_EVENTS.ACCESS_REVOKED, handleAccessRevoked);
       for (const [evt, fn] of handlers.entries()) {
         socket.off(evt, fn);

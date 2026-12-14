@@ -36,16 +36,102 @@ const HIST_CHART_CONFIG: ChartConfig = {
   count: { label: 'Count', color: 'var(--primary)' },
 };
 
+function isPlainRec(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+function toStringList(val: unknown): string[] {
+  return Array.isArray(val) ? val.filter((v): v is string => typeof v === 'string') : [];
+}
+
+function toNumberMatrix(val: unknown): number[][] {
+  if (!Array.isArray(val)) return [];
+  const rows: number[][] = [];
+  for (const row of val) {
+    if (!Array.isArray(row)) {
+      rows.push([]);
+      continue;
+    }
+    rows.push(
+      row.map((cell) => (typeof cell === 'number' && Number.isFinite(cell) ? cell : 0)),
+    );
+  }
+  return rows;
+}
+
+function parseConfusionSummary(raw: unknown): ConfusionMatrixSummary | null {
+  if (!isPlainRec(raw)) return null;
+  const accuracy = typeof raw.accuracy === 'number' && Number.isFinite(raw.accuracy) ? raw.accuracy : null;
+  const macroF1 = typeof raw.macroF1 === 'number' && Number.isFinite(raw.macroF1) ? raw.macroF1 : null;
+  if (accuracy === null || macroF1 === null) return null;
+  return {
+    labels: toStringList(raw.labels),
+    matrix: toNumberMatrix(raw.matrix),
+    accuracy,
+    macroF1,
+    perClass: [],
+  };
+}
+
+function parseCurvePoints(raw: unknown): DiagnosticCurvePoint[] {
+  if (!Array.isArray(raw)) return [];
+  const pts: DiagnosticCurvePoint[] = [];
+  for (const item of raw) {
+    if (!isPlainRec(item)) continue;
+    if (typeof item.x === 'number' && Number.isFinite(item.x) && typeof item.y === 'number' && Number.isFinite(item.y)) {
+      pts.push({
+        x: item.x,
+        y: item.y,
+        threshold: typeof item.threshold === 'number' ? item.threshold : undefined,
+        count: typeof item.count === 'number' ? item.count : undefined,
+      });
+    }
+  }
+  return pts;
+}
+
+function parseMediaItems(raw: unknown): MediaStepItem[] {
+  if (!Array.isArray(raw)) return [];
+  const list: MediaStepItem[] = [];
+  for (const entry of raw) {
+    if (!isPlainRec(entry)) continue;
+    list.push({
+      artifactId: typeof entry.artifactId === 'string' ? entry.artifactId : undefined,
+      url: typeof entry.url === 'string' ? entry.url : undefined,
+      dataUri: typeof entry.dataUri === 'string' ? entry.dataUri : undefined,
+      mimeType: typeof entry.mimeType === 'string' ? entry.mimeType : '',
+      caption: typeof entry.caption === 'string' ? entry.caption : undefined,
+      target: typeof entry.target === 'string' ? entry.target : undefined,
+      predicted: typeof entry.predicted === 'string' ? entry.predicted : undefined,
+      score: typeof entry.score === 'number' ? entry.score : undefined,
+    });
+  }
+  return list;
+}
+
 export function ConfusionMatrixCard({ item }: { item: RunEvaluationRecord }) {
-  const summary = item.payload.summary as ConfusionMatrixSummary | undefined;
-  const labels = summary?.labels ?? (item.payload.labels as string[] | undefined) ?? [];
-  const matrix = summary?.matrix ?? (item.payload.matrix as number[][] | undefined) ?? [];
+  const summary = parseConfusionSummary(item.payload.summary);
+  const rawSummary = isPlainRec(item.payload.summary) ? item.payload.summary : null;
+  const labels =
+    summary && summary.labels.length > 0
+      ? summary.labels
+      : rawSummary && Array.isArray(rawSummary.labels)
+        ? toStringList(rawSummary.labels)
+        : toStringList(item.payload.labels);
+  const matrix =
+    summary && summary.matrix.length > 0
+      ? summary.matrix
+      : rawSummary && Array.isArray(rawSummary.matrix)
+        ? toNumberMatrix(rawSummary.matrix)
+        : toNumberMatrix(item.payload.matrix);
   if (labels.length === 0 || matrix.length === 0) return null;
 
-  const maxCell = Math.max(
-    1,
-    ...matrix.flatMap((row) => row.map((v) => Number(v) || 0)),
-  );
+  let maxCell = 1;
+  for (const row of matrix) {
+    for (const val of row) {
+      if (Number.isFinite(val) && val > maxCell) maxCell = val;
+    }
+  }
 
   return (
     <div className="rounded-md border border-border bg-card p-2.5 space-y-2">
@@ -78,7 +164,7 @@ export function ConfusionMatrixCard({ item }: { item: RunEvaluationRecord }) {
               <tr key={rowLbl}>
                 <td className="p-1 font-medium text-foreground">{rowLbl}</td>
                 {labels.map((colLbl, cIdx) => {
-                  const val = Number(matrix[rIdx]?.[cIdx] ?? 0);
+                  const val = matrix[rIdx]?.[cIdx] ?? 0;
                   const intensity = Math.min(0.32, (val / maxCell) * 0.32);
                   return (
                     <td
@@ -102,10 +188,10 @@ export function ConfusionMatrixCard({ item }: { item: RunEvaluationRecord }) {
 }
 
 export function DiagnosticCurveCard({ item }: { item: RunEvaluationRecord }) {
-  const points = (item.payload.points as DiagnosticCurvePoint[] | undefined) ?? [];
+  const points = parseCurvePoints(item.payload.points);
   if (points.length === 0) return null;
-  const auc = typeof item.payload.auc === 'number' ? item.payload.auc : null;
-  const ece = typeof item.payload.ece === 'number' ? item.payload.ece : null;
+  const auc = typeof item.payload.auc === 'number' && Number.isFinite(item.payload.auc) ? item.payload.auc : null;
+  const ece = typeof item.payload.ece === 'number' && Number.isFinite(item.payload.ece) ? item.payload.ece : null;
 
   return (
     <div className="rounded-md border border-border bg-card p-2.5 space-y-1.5">
@@ -165,8 +251,8 @@ export function HistogramCard({ item }: { item: RunEvaluationRecord }) {
   if (counts.length === 0) return null;
 
   const bars = counts.map((cnt, idx) => ({
-    bin: edges[idx] !== undefined ? Number(edges[idx]).toFixed(2) : String(idx),
-    count: Number(cnt) || 0,
+    bin: edges[idx] !== undefined ? edges[idx].toFixed(2) : String(idx),
+    count: cnt || 0,
   }));
   const rawHealth = item.payload.gradientHealth;
   const health: HistogramPayload['gradientHealth'] =
@@ -227,7 +313,7 @@ export function HistogramCard({ item }: { item: RunEvaluationRecord }) {
 }
 
 export function MediaStepCard({ item }: { item: RunEvaluationRecord }) {
-  const items = (item.payload.items as MediaStepItem[] | undefined) ?? [];
+  const items = parseMediaItems(item.payload.items);
   if (items.length === 0) return null;
 
   return (
@@ -238,19 +324,20 @@ export function MediaStepCard({ item }: { item: RunEvaluationRecord }) {
       <div className="grid grid-cols-2 gap-2">
         {items.slice(0, 6).map((media, idx) => {
           const src = media.dataUri || media.url;
+          const mime = typeof media.mimeType === 'string' ? media.mimeType : '';
           return (
             <div
               key={`${item.id}:${idx}`}
               className="rounded-sm border border-border bg-muted/20 p-1.5 space-y-1 text-11"
             >
-              {src && media.mimeType.startsWith('image/') && (
+              {src && mime.startsWith('image/') && (
                 <img
                   src={src}
                   alt={media.caption ?? `Step ${item.step} sample ${idx + 1}`}
                   className="w-full h-24 object-contain rounded-xs bg-background"
                 />
               )}
-              {src && media.mimeType.startsWith('audio/') && (
+              {src && mime.startsWith('audio/') && (
                 <audio controls src={src} className="w-full h-7" />
               )}
               {(media.predicted || media.target || media.caption) && (

@@ -135,6 +135,13 @@ export function LogRunModal({
   }, [open, defaultGroupId, groups, reset]);
 
   const watchedExpId = useWatch({ control, name: 'experimentId' });
+  const watchedNewGroupName = useWatch({ control, name: 'newGroupName' });
+  useEffect(() => {
+    if (open && !watchedExpId && !watchedNewGroupName.trim() && groups.length > 0) {
+      setValue('experimentId', defaultGroupId || groups[0].id);
+    }
+  }, [open, watchedExpId, watchedNewGroupName, groups, defaultGroupId, setValue]);
+
   const watchedSweepId = useWatch({ control, name: 'sweepId' });
   const watchedProtocolId = useWatch({ control, name: 'protocolId' });
   const watchedDevice = useWatch({ control, name: 'device' });
@@ -165,6 +172,10 @@ export function LogRunModal({
       let targetExpId = values.experimentId;
       if (!targetExpId) {
         const groupTitle = values.newGroupName.trim();
+        if (!groupTitle) {
+          setError('newGroupName', { message: 'Group name is required.' });
+          return;
+        }
         const createdGroup = await createGroup({
           code: deriveGroupCode(groupTitle, groups),
           name: groupTitle,

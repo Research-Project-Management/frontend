@@ -42,7 +42,11 @@ export function FreezeRunModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = reason.trim() || undefined;
-    await onConfirm(cleaned);
+    try {
+      await onConfirm(cleaned);
+    } catch (_err) {
+      // Mutation onError handles user toast feedback
+    }
   };
 
   return (

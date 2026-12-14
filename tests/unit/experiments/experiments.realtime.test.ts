@@ -224,4 +224,85 @@ describe('Experiments Frontend 2-Level Realtime Domain & Cache Adapter', () => {
     expect(afterRemove?.items).toHaveLength(0);
     expect(afterRemove?.total).toBe(0);
   });
+
+  it('guards cross-space cache updates, unhydrated log caches, out-of-order steps, and runById deletion', () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const listKey = experimentKeys.runs('sp-1', 'default');
+    const detailKey = experimentKeys.runById('sp-1', 'run-1');
+    const unhydratedLogsKey = experimentKeys.runLogs('sp-1', 'run-1', 'all');
+
+    qc.setQueryData<RunListResponse>(listKey, {
+      items: [makeRun({ summaryMetrics: { loss: 0.8 } })],
+      total: 1,
+    });
+    qc.setQueryData<ExperimentRunItem>(detailKey, makeRun({ summaryMetrics: { loss: 0.8 } }));
+
+    const scheduleInvalidate = vi.fn();
+
+    // Cross-space events must be ignored
+    applyExperimentsSpaceEventToCache(
+      qc,
+      'sp-1',
+      EXPERIMENTS_SOCKET_EVENTS.RUN_HEARTBEAT,
+      { spaceId: 'sp-other', runId: 'run-1', lastHeartbeatAt: '2026-12-10T00:00:00Z' },
+      scheduleInvalidate,
+    );
+    expect(qc.getQueryData<ExperimentRunItem>(detailKey)?.isStalled).toBe(true);
+    expect(scheduleInvalidate).not.toHaveBeenCalled();
+
+    // Unhydrated runLogs cache must remain undefined when stream log events arrive
+    applyExperimentsRunStreamToCache(qc, 'sp-1', EXPERIMENTS_SOCKET_EVENTS.RUN_LOGS, {
+      spaceId: 'sp-1',
+      runId: 'run-1',
+      entries: [{ seq: 99, level: 'info', message: 'tail-only' }],
+    });
+    expect(qc.getQueryData<RunLogItem[]>(unhydratedLogsKey)).toBeUndefined();
+
+    // Out-of-order metric points keep highest step in summaryMetrics
+    applyExperimentsRunStreamToCache(qc, 'sp-1', EXPERIMENTS_SOCKET_EVENTS.RUN_METRICS, {
+      spaceId: 'sp-1',
+      runId: 'run-1',
+      points: [
+        { key: 'loss', step: 10, value: 0.15 },
+        { key: 'loss', step: 2, value: 0.72 },
+      ],
+    });
+    expect(qc.getQueryData<ExperimentRunItem>(detailKey)?.summaryMetrics.loss).toBe(0.15);
+
+    // Overwriting an existing step in metrics matrix does not inflate count and updates extrema
+    const matrix: RealtimeMetricsMatrixCache = {
+      runIds: ['run-1'],
+      metricKeys: ['loss'],
+      steps: [{ step: 1, values: { 'run-1': { loss: 0.9 } } }],
+      summaries: {
+        'run-1': {
+          loss: { min: 0.9, max: 0.9, lastValue: 0.9, lastStep: 1, count: 1 },
+        },
+      },
+    };
+    const updatedMatrix = mergePointsIntoMetricsMatrix(matrix, 'run-1', [
+      { key: 'loss', step: 1, value: 0.4 },
+    ]);
+    expect(updatedMatrix?.summaries['run-1'].loss).toEqual({
+      min: 0.4,
+      max: 0.4,
+      lastValue: 0.4,
+      lastStep: 1,
+      count: 1,
+    });
+
+    // RUN_DELETED removes cached runById entry as well as list row
+    applyExperimentsSpaceEventToCache(
+      qc,
+      'sp-1',
+      EXPERIMENTS_SOCKET_EVENTS.RUN_DELETED,
+      { spaceId: 'sp-1', runId: 'run-1' },
+      scheduleInvalidate,
+    );
+    expect(qc.getQueryData<ExperimentRunItem>(detailKey)).toBeUndefined();
+    expect(qc.getQueryData<RunListResponse>(listKey)?.items).toHaveLength(0);
+  });
 });

@@ -64,7 +64,7 @@ export function SweepSearchSpaceSection({
           <Switch
             size="sm"
             checked={enableAsha}
-            onCheckedChange={(v) => onEnableAshaChange(Boolean(v))}
+            onCheckedChange={(v) => onEnableAshaChange(v)}
           />
         </label>
       </div>
@@ -194,7 +194,9 @@ export function SweepSearchSpaceSection({
           />
           <Select
             value={secDirDraft}
-            onValueChange={(v) => setSecDirDraft(v as MetricDirection)}
+            onValueChange={(v) => {
+              if (v === 'maximize' || v === 'minimize') setSecDirDraft(v);
+            }}
           >
             <SelectTrigger
               size="sm"

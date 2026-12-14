@@ -19,7 +19,7 @@ ensureExperimentsPortsRegistered();
 
 export function useTokensCoordinator(spaceId: string | null) {
   const query = useTokensQuery(spaceId);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
   const issueMutation = useIssueTokenMutation(spaceId);
   const revokeMutation = useRevokeTokenMutation(spaceId);
 

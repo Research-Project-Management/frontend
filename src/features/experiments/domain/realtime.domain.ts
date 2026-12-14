@@ -95,7 +95,14 @@ export function mergeStreamMetricPoints(
 
   const nowIso = new Date().toISOString();
   for (const pt of incoming) {
-    if (!pt || typeof pt.key !== 'string' || !Number.isFinite(pt.value)) {
+    if (
+      !pt ||
+      typeof pt.key !== 'string' ||
+      typeof pt.step !== 'number' ||
+      !Number.isFinite(pt.step) ||
+      typeof pt.value !== 'number' ||
+      !Number.isFinite(pt.value)
+    ) {
       continue;
     }
     const composite = `${pt.key}\u0000${pt.step}`;
@@ -147,7 +154,12 @@ export function mergeStreamLogEntries(
 
   const nowIso = new Date().toISOString();
   for (const entry of incoming) {
-    if (!entry || typeof entry.seq !== 'number' || typeof entry.message !== 'string') {
+    if (
+      !entry ||
+      typeof entry.seq !== 'number' ||
+      !Number.isFinite(entry.seq) ||
+      typeof entry.message !== 'string'
+    ) {
       continue;
     }
     const prev = bySeq.get(entry.seq);
@@ -177,7 +189,13 @@ export function mergePointsIntoMetricsMatrix(
   }
 
   const valid = incoming.filter(
-    (p) => p && typeof p.key === 'string' && Number.isFinite(p.value),
+    (p) =>
+      p &&
+      typeof p.key === 'string' &&
+      typeof p.step === 'number' &&
+      Number.isFinite(p.step) &&
+      typeof p.value === 'number' &&
+      Number.isFinite(p.value),
   );
   if (valid.length === 0) return current;
 
@@ -209,6 +227,8 @@ export function mergePointsIntoMetricsMatrix(
       runBucket = {};
       stepBucket[runId] = runBucket;
     }
+    const hadExistingStep = Object.prototype.hasOwnProperty.call(runBucket, pt.key);
+    const prevValAtStep = runBucket[pt.key];
     runBucket[pt.key] = pt.value;
 
     const prevSummary = runSummary[pt.key];
@@ -221,12 +241,25 @@ export function mergePointsIntoMetricsMatrix(
         count: 1,
       };
     } else {
+      let nextMin = Math.min(prevSummary.min, pt.value);
+      let nextMax = Math.max(prevSummary.max, pt.value);
+      if (hadExistingStep && (prevValAtStep === prevSummary.min || prevValAtStep === prevSummary.max)) {
+        nextMin = pt.value;
+        nextMax = pt.value;
+        for (const bucket of stepMap.values()) {
+          const val = bucket[runId]?.[pt.key];
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            if (val < nextMin) nextMin = val;
+            if (val > nextMax) nextMax = val;
+          }
+        }
+      }
       runSummary[pt.key] = {
-        min: Math.min(prevSummary.min, pt.value),
-        max: Math.max(prevSummary.max, pt.value),
+        min: nextMin,
+        max: nextMax,
         lastValue: pt.step >= prevSummary.lastStep ? pt.value : prevSummary.lastValue,
         lastStep: Math.max(prevSummary.lastStep, pt.step),
-        count: prevSummary.count + 1,
+        count: hadExistingStep ? prevSummary.count : prevSummary.count + 1,
       };
     }
   }

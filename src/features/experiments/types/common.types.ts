@@ -57,6 +57,10 @@ export type RunColumnKey =
   | 'duration'
   | 'startedAt';
 
+export type SweepMethod = 'grid' | 'random' | 'bayesian' | 'manual';
+export type ArtifactKind = 'dataset' | 'checkpoint' | 'notebook' | 'output';
+export type ArtifactStage = 'staging' | 'production' | 'archived';
+
 export interface RunDisplayOptions {
   columns: Record<RunColumnKey, boolean>;
   orderBy: RunOrderBy;

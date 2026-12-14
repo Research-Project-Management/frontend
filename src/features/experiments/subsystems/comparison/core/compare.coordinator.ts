@@ -38,7 +38,7 @@ export function useCompareRunsCoordinator(
   },
 ) {
   const compareRunIds = useExperimentsUIStore((s) => s.compareRunIds);
-  const searchQuery = useExperimentsUIStore((s) => s.searchQuery);
+  const searchQuery = useExperimentsUIStore((s) => s.viewSearchQuery);
 
   useExperimentRunStreamsRealtimeCoordinator(
     spaceId,

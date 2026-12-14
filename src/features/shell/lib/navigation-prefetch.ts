@@ -34,6 +34,8 @@ import { groupClient } from '@/features/experiments/sdk/clients/group.client';
 import { runClient } from '@/features/experiments/sdk/clients/run.client';
 import { serializeRunParamsKey } from '@/features/experiments/sdk/queries/run.queries';
 import { STORAGE_KEYS, safeGetStorage } from '@/config/storage-keys';
+import { useSpaceStore } from '@/features/shell/store/space.store';
+import { resolveNullableSpaceId } from './space-id';
 
 /**
  * Centralized Navigation Intent & Prefetch Budget Controller (Deep Module).
@@ -160,7 +162,7 @@ export function prefetchAppSection(
     }
 
     if (section === 'Labs' || section === 'Experiments') {
-      const activeProjectId = safeGetStorage(STORAGE_KEYS.ACTIVE_PROJECT_ID);
+      const activeProjectSpaceId = resolveNullableSpaceId(useSpaceStore.getState().activeSpace);
       const cachedUserRaw = safeGetStorage(STORAGE_KEYS.CACHED_USER);
       let personalId = 'personal';
       if (cachedUserRaw) {
@@ -174,7 +176,7 @@ export function prefetchAppSection(
           personalId = parsed.id;
         }
       }
-      const targetSpaceId = activeProjectId || personalId;
+      const targetSpaceId = activeProjectSpaceId || personalId;
       const catalogParams = {
         trashed: false,
         limit: 200,
@@ -344,13 +346,13 @@ export function prefetchLibraryCollection(
   });
 }
 
-export function prefetchLibraryProjectScope(
+export function prefetchLibrarySpaceScope(
   queryClient: QueryClient,
-  projectId: string,
+  spaceId: string,
 ): void {
-  if (!projectId) return;
-  const targetScope = normalizeSpaceId(projectId);
-  schedulePrefetchIntent(`library-project:${targetScope}`, () => {
+  if (!spaceId) return;
+  const targetScope = normalizeSpaceId(spaceId);
+  schedulePrefetchIntent(`library-space:${targetScope}`, () => {
     void queryClient.prefetchQuery({
       queryKey: collectionKeys.all(targetScope),
       queryFn: () => CollectionsService.getAll(targetScope),

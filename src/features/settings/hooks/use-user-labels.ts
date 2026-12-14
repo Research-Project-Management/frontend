@@ -8,7 +8,7 @@ import type {
   CreateLabelInput,
   UpdateLabelInput,
 } from '../types/label.types';
-import { getErrorMessage } from "@/shared/lib/utils";
+import { getErrorMessage } from '@/shared/lib/utils';
 
 export const userLabelKeys = {
   all: ['labels'] as const,
@@ -21,9 +21,7 @@ export function useUserLabels() {
   return useQuery({
     queryKey: userLabelKeys.list(),
     queryFn: async () => {
-      const res = await apiGet<{ labels?: Label[] }>(
-        '/api/v1/labels',
-      );
+      const res = await apiGet<{ labels?: Label[] }>('/api/v1/spaces/personal/labels');
       return res.labels ?? [];
     },
     staleTime: 1000 * 60 * 3,
@@ -37,7 +35,7 @@ export function useCreateUserLabel() {
 
   return useMutation({
     mutationFn: async (input: CreateLabelInput) => {
-      const res = await apiPost<{ label?: Label }>('/api/v1/labels', input);
+      const res = await apiPost<{ label?: Label }>('/api/v1/spaces/personal/labels', input);
       return res.label!;
     },
     onSuccess: () => {
@@ -61,7 +59,7 @@ export function useUpdateUserLabel() {
       ...input
     }: UpdateLabelInput & { labelId: string }) => {
       const res = await apiPatch<{ label?: Label }>(
-        `/api/v1/labels/${labelId}`,
+        `/api/v1/spaces/personal/labels/${labelId}`,
         input,
       );
       return res.label!;
@@ -83,7 +81,7 @@ export function useDeleteUserLabel() {
 
   return useMutation({
     mutationFn: async (labelId: string) => {
-      await apiDelete<{ message?: string }>(`/api/v1/labels/${labelId}`);
+      await apiDelete<{ message?: string }>(`/api/v1/spaces/personal/labels/${labelId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userLabelKeys.all });

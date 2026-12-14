@@ -11,7 +11,7 @@ import type { YourWorkSummaryResponse } from '@/features/projects/your-work/sche
 
 export type { BffEnvelope, BffResponseMeta };
 
-export interface WebWorkspaceShellData {
+export interface WebSpaceShellData {
   projects: {
     items: Project[];
     myProjectIds: string[];
@@ -37,23 +37,23 @@ export interface WebProjectChannelSummary {
   updatedAt: string;
 }
 
-export interface WebProjectBootstrapData {
+export interface WebSpaceBootstrapData {
   overview: ProjectOverviewData;
   channels: WebProjectChannelSummary[];
 }
 
 export const webBffKeys = {
-  workspaceShell: () => ['bff', 'web', 'workspace-shell'] as const,
-  projectBootstrap: (projectId: string) =>
-    ['bff', 'web', 'project-bootstrap', projectId] as const,
+  spaceShell: () => ['bff', 'web', 'space-shell'] as const,
+  spaceBootstrap: (spaceId: string) =>
+    ['bff', 'web', 'space-bootstrap', spaceId] as const,
 };
 
-export function fetchWebWorkspaceShell(options?: {
+export function fetchWebSpaceShell(options?: {
   refresh?: boolean;
   signal?: AbortSignal;
-}): Promise<BffEnvelope<WebWorkspaceShellData>> {
-  return apiGet<BffEnvelope<WebWorkspaceShellData>>(
-    '/api/v1/bff/web/workspace-shell',
+}): Promise<BffEnvelope<WebSpaceShellData>> {
+  return apiGet<BffEnvelope<WebSpaceShellData>>(
+    '/api/v1/bff/web/space-shell',
     {
       params: options?.refresh ? { refresh: 'true' } : undefined,
       signal: options?.signal,
@@ -61,12 +61,12 @@ export function fetchWebWorkspaceShell(options?: {
   );
 }
 
-export function fetchWebProjectBootstrap(
-  projectId: string,
+export function fetchWebSpaceBootstrap(
+  spaceId: string,
   options?: { refresh?: boolean; signal?: AbortSignal },
-): Promise<BffEnvelope<WebProjectBootstrapData>> {
-  return apiGet<BffEnvelope<WebProjectBootstrapData>>(
-    `/api/v1/bff/web/spaces/${encodeURIComponent(projectId)}/bootstrap`,
+): Promise<BffEnvelope<WebSpaceBootstrapData>> {
+  return apiGet<BffEnvelope<WebSpaceBootstrapData>>(
+    `/api/v1/bff/web/spaces/${encodeURIComponent(spaceId)}/bootstrap`,
     {
       params: options?.refresh ? { refresh: 'true' } : undefined,
       signal: options?.signal,
@@ -74,9 +74,9 @@ export function fetchWebProjectBootstrap(
   );
 }
 
-export function hydrateWorkspaceShellCache(
+export function hydrateSpaceShellCache(
   queryClient: QueryClient,
-  envelope: BffEnvelope<WebWorkspaceShellData>,
+  envelope: BffEnvelope<WebSpaceShellData>,
 ): void {
   const { projects, yourWork } = envelope.data;
 
@@ -99,14 +99,14 @@ export function hydrateWorkspaceShellCache(
   }
 }
 
-export function hydrateProjectBootstrapCache(
+export function hydrateSpaceBootstrapCache(
   queryClient: QueryClient,
-  projectId: string,
-  envelope: BffEnvelope<WebProjectBootstrapData>,
+  spaceId: string,
+  envelope: BffEnvelope<WebSpaceBootstrapData>,
 ): void {
   if (envelope.data?.overview) {
     queryClient.setQueryData(
-      projectKeys.overview(projectId),
+      projectKeys.overview(spaceId),
       envelope.data.overview,
     );
   }

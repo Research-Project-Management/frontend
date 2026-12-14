@@ -3,14 +3,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
+import { useMarketingAuthCta } from '../hooks/use-marketing-auth-cta';
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const { isAuthenticated } = useMarketingAuthCta();
+  const shouldReduceMotion = useReducedMotion();
 
-  // Debounced passive scroll listener
   const handleScroll = useCallback(() => {
     setIsScrolled(window.scrollY > 10);
   }, []);
@@ -20,7 +22,6 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
-  // Close menu on escape
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsMenuOpen(false);
@@ -40,12 +41,11 @@ export default function Navbar() {
     >
       <div className='flux-container'>
         <div className='flex justify-between items-center h-12'>
-
           {/* Logo */}
           <div className='flex items-center'>
             <Link
               href='/'
-              className='flex gap-2.5 items-center min-h-10 shrink-0'
+              className='flex gap-2.5 items-center min-h-10 shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
               onClick={() => setIsMenuOpen(false)}
               aria-label='Flux home'
             >
@@ -65,27 +65,35 @@ export default function Navbar() {
 
           {/* Desktop Actions */}
           <div className='hidden md:flex items-center gap-2'>
-            <Link
-              href='/login'
-              className='flex h-8 items-center px-3 text-13 font-medium text-foreground rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
-            >
-              Sign in
-            </Link>
-            <Link
-              href='/register'
-              className='group flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-13 font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
-            >
-              Get started
-              <ArrowRight
-                className='size-3.5 transition-transform group-hover:translate-x-0.5 shrink-0'
-                aria-hidden='true'
-              />
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href='/home'
+                className='flex h-8 items-center rounded-md bg-primary px-3 text-13 font-medium text-primary-foreground transition-colors duration-120 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+              >
+                Open app
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href='/login'
+                  className='flex h-8 items-center px-3 text-13 font-medium text-foreground rounded-md hover:bg-muted transition-colors duration-120 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href='/register'
+                  className='flex h-8 items-center rounded-md bg-primary px-3 text-13 font-medium text-primary-foreground transition-colors duration-120 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button (44x44px touch target) */}
           <button
-            className='flex items-center justify-center size-11 rounded-md transition-colors hover:bg-muted md:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer'
+            type='button'
+            className='flex items-center justify-center size-11 rounded-md text-foreground transition-colors duration-120 hover:bg-muted md:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer'
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isMenuOpen}
@@ -102,28 +110,48 @@ export default function Navbar() {
         <AnimatePresence>
           {isMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+              initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -6 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: shouldReduceMotion
+                  ? { duration: 0.01 }
+                  : { duration: 0.16, ease: [0.16, 1, 0.3, 1] },
+              }}
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0, transition: { duration: 0.01 } }
+                  : { opacity: 0, y: -4, transition: { duration: 0.1, ease: 'easeIn' } }
+              }
               className='md:hidden py-4 border-t border-border'
             >
               <div className='flex flex-col gap-2'>
-                <Link
-                  href='/login'
-                  className='flex items-center justify-center h-9 rounded-md border border-border px-4 text-13 font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href='/register'
-                  className='flex items-center justify-center gap-1.5 h-9 rounded-md bg-primary px-4 text-13 font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Get started
-                  <ArrowRight className='size-3.5 shrink-0' aria-hidden='true' />
-                </Link>
+                {isAuthenticated ? (
+                  <Link
+                    href='/home'
+                    className='flex items-center justify-center h-9 rounded-md bg-primary px-4 text-13 font-medium text-primary-foreground transition-colors duration-120 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    Open app
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href='/login'
+                      className='flex items-center justify-center h-9 rounded-md border border-border bg-card px-4 text-13 font-medium text-foreground transition-colors duration-120 hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Sign in
+                    </Link>
+                    <Link
+                      href='/register'
+                      className='flex items-center justify-center h-9 rounded-md bg-primary px-4 text-13 font-medium text-primary-foreground transition-colors duration-120 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer shrink-0'
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Get started
+                    </Link>
+                  </>
+                )}
               </div>
             </motion.div>
           )}

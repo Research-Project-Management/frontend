@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authKeys } from '../constants/auth.keys';
+import { setCachedUser } from '../services/auth.service';
 import type { AuthUser } from '../types/auth.types';
+import { USER_SETTINGS_QUERY_KEY } from '@/features/onboarding/hooks/use-onboarding-preferences';
 import { apiGet, apiPost, setAuthToken } from "@/shared/lib/api";
 import { getErrorMessage } from "@/shared/lib/utils";
 import { getSafeRedirectUrl } from "@/shared/utils/auth-token.util";
@@ -62,6 +64,7 @@ export const useOAuthCallback = () => {
 
         setAuthToken(exchangeData.accessToken);
         const authUser = exchangeData.user;
+        setCachedUser(authUser);
 
         // 2. Seed query cache
         queryClient.setQueryData(authKeys.session(), authUser);
@@ -94,8 +97,11 @@ export const useOAuthCallback = () => {
           } catch (_err) {
             // Non-blocking: fall back to /home if settings lookup fails
           }
-          if (settingsRes && settingsRes.settings?.preferences?.onboarding?.completed !== true) {
-            targetUrl = '/onboarding';
+          if (settingsRes) {
+            queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, settingsRes);
+            if (settingsRes.settings?.preferences?.onboarding?.completed !== true) {
+              targetUrl = '/onboarding';
+            }
           }
         }
 

@@ -41,8 +41,8 @@ export async function openOAuthPopup(
         cleanup();
         try {
           popup.close();
-        } catch {
-          // ignore
+        } catch (_err) {
+          // Ignore cross-window popup close errors
         }
         resolve({ success: true });
       }

@@ -1,11 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
 import { projectKeys } from '@/features/projects/shell/services/project.service';
 import {
-  hydrateProjectBootstrapCache,
-  hydrateWorkspaceShellCache,
+  hydrateSpaceBootstrapCache,
+  hydrateSpaceShellCache,
   type BffEnvelope,
-  type WebProjectBootstrapData,
-  type WebWorkspaceShellData,
+  type WebSpaceBootstrapData,
+  type WebSpaceShellData,
 } from '@/features/shell/services/web-bff.client';
 import type { Project } from '@/features/projects/shell/types/project.types';
 import type { ProjectOverviewData } from '@/features/projects/project-id/overview/types/overview.types';
@@ -16,7 +16,7 @@ describe('Web BFF Frontend Hydration', () => {
     const p1 = { id: 'p1', name: 'Owned' } as Project;
     const p2 = { id: 'p2', name: 'Shared' } as Project;
 
-    const envelope: BffEnvelope<WebWorkspaceShellData> = {
+    const envelope: BffEnvelope<WebSpaceShellData> = {
       data: {
         projects: {
           items: [p1, p2],
@@ -39,7 +39,7 @@ describe('Web BFF Frontend Hydration', () => {
       },
     };
 
-    hydrateWorkspaceShellCache(queryClient, envelope);
+    hydrateSpaceShellCache(queryClient, envelope);
 
     expect(queryClient.getQueryData(projectKeys.all())).toEqual({
       projects: [p1, p2],
@@ -57,7 +57,7 @@ describe('Web BFF Frontend Hydration', () => {
     const queryClient = new QueryClient();
     const p1 = { id: 'p1', name: 'Owned' } as Project;
 
-    const envelope: BffEnvelope<WebWorkspaceShellData> = {
+    const envelope: BffEnvelope<WebSpaceShellData> = {
       data: {
         projects: {
           items: [p1],
@@ -80,17 +80,17 @@ describe('Web BFF Frontend Hydration', () => {
       },
     };
 
-    hydrateWorkspaceShellCache(queryClient, envelope);
+    hydrateSpaceShellCache(queryClient, envelope);
 
     expect(queryClient.getQueryData(projectKeys.all())).toBeDefined();
     expect(queryClient.getQueryData(['your-work', 'me'])).toBeUndefined();
   });
 
-  it('hydrates project overview cache from WebProjectBootstrapData', () => {
+  it('hydrates project overview cache from WebSpaceBootstrapData', () => {
     const queryClient = new QueryClient();
     const overview = { id: 'proj-1', name: 'Flux Paper' } as unknown as ProjectOverviewData;
 
-    const envelope: BffEnvelope<WebProjectBootstrapData> = {
+    const envelope: BffEnvelope<WebSpaceBootstrapData> = {
       data: {
         overview,
         channels: [],
@@ -107,7 +107,7 @@ describe('Web BFF Frontend Hydration', () => {
       },
     };
 
-    hydrateProjectBootstrapCache(queryClient, 'proj-1', envelope);
+    hydrateSpaceBootstrapCache(queryClient, 'proj-1', envelope);
 
     expect(queryClient.getQueryData(projectKeys.overview('proj-1'))).toEqual(
       overview,

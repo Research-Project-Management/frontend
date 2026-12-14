@@ -26,6 +26,7 @@ import { cn } from '@/shared/lib/utils';
 import { stripHtml } from '@/features/projects/stickies/utils/sticky.utils';
 import { useAiCompanionStore } from '@/features/ai';
 import { useChatStore } from '@/features/chat/store/chat.store';
+import { APP_EVENTS, onAppEvent } from '@/config/events';
 
 const FloatingChatWidget = dynamic(
   () => import('@/features/chat/components/FloatingChatWidget'),
@@ -34,7 +35,6 @@ const FloatingChatWidget = dynamic(
 import {
   EmptyStickiesIllustration,
   ModalStickyCard,
-  OPEN_STICKIES_MODAL_EVENT,
   QuickToolsHubIcon,
   StickyRailIcon,
 } from './StickyDockParts';
@@ -113,9 +113,7 @@ export default function StickyDock({
 
   useEffect(() => {
     if (!isFloating) return;
-    const handleOpenStickies = () => setIsModalOpen(true);
-    window.addEventListener(OPEN_STICKIES_MODAL_EVENT, handleOpenStickies);
-    return () => window.removeEventListener(OPEN_STICKIES_MODAL_EVENT, handleOpenStickies);
+    return onAppEvent(APP_EVENTS.OPEN_STICKIES_MODAL, () => setIsModalOpen(true));
   }, [isFloating]);
 
   const { query, mutations } = useSticky({

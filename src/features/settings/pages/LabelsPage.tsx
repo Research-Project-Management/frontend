@@ -35,7 +35,7 @@ import {
   useCreateUserLabel,
   useUpdateUserLabel,
   useDeleteUserLabel,
-} from '../hooks/use-workspace-labels';
+} from '../hooks/use-user-labels';
 import type { Label } from '../types/label.types';
 
 const ConfirmDeleteDialog = dynamic(

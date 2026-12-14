@@ -5,8 +5,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
-  ArrowRight,
   BookMarked,
   BookOpen,
   Check,
@@ -27,6 +25,7 @@ import { authKeys } from '@/features/auth/constants/auth.keys';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn, getErrorMessage } from '@/shared/lib/utils';
+import { STORAGE_KEYS } from '@/config/storage-keys';
 
 import {
   ACADEMIC_ROLES,
@@ -46,6 +45,14 @@ import {
   useOnboardingPreferences,
 } from '../hooks/use-onboarding-preferences';
 import { markProductTourPending } from '../tour/use-product-tour';
+import {
+  clearOnboardingDraft,
+  getOnboardingRedirectTarget,
+  loadOnboardingDraft,
+  saveOnboardingDraft,
+  type OnboardingDraft,
+  type StepNumber,
+} from '../utils/onboarding-draft';
 import type {
   AcademicRoleId,
   ArxivCsFieldCode,
@@ -72,62 +79,6 @@ const SUBSYSTEM_ICON_MAP: Record<
   pages: FileText,
 };
 
-type StepNumber = 1 | 2 | 3;
-
-const ONBOARDING_DRAFT_KEY = 'flux_onboarding_draft';
-
-interface OnboardingDraft {
-  step: StepNumber;
-  role?: AcademicRoleId;
-  customRole: string;
-  institution: string;
-  researchFields: ArxivCsFieldCode[];
-  citationStyle: CitationStyleId;
-  selectedSubsystem: StartingSubsystemId;
-  hasPickedSubsystem: boolean;
-}
-
-function isPlainRecord(val: unknown): val is Record<string, unknown> {
-  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
-}
-
-function loadOnboardingDraft(): Partial<OnboardingDraft> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!isPlainRecord(parsed)) return {};
-    const step = parsed.step === 1 || parsed.step === 2 || parsed.step === 3 ? parsed.step : undefined;
-    const role = ACADEMIC_ROLES.find((r) => r.id === parsed.role)?.id;
-    const citationStyle = CITATION_STYLES.find((c) => c.id === parsed.citationStyle)?.id;
-    const selectedSubsystem = CORE_SUBSYSTEMS.find((s) => s.id === parsed.selectedSubsystem)?.id;
-    const researchFields = Array.isArray(parsed.researchFields)
-      ? parsed.researchFields.filter((f): f is ArxivCsFieldCode => ARXIV_CS_FIELDS.some((opt) => opt.code === f))
-      : undefined;
-    return {
-      ...(step ? { step } : {}), ...(role ? { role } : {}),
-      ...(typeof parsed.customRole === 'string' ? { customRole: parsed.customRole } : {}),
-      ...(typeof parsed.institution === 'string' ? { institution: parsed.institution } : {}),
-      ...(researchFields ? { researchFields } : {}), ...(citationStyle ? { citationStyle } : {}),
-      ...(selectedSubsystem ? { selectedSubsystem } : {}),
-      ...(typeof parsed.hasPickedSubsystem === 'boolean' ? { hasPickedSubsystem: parsed.hasPickedSubsystem } : {}),
-    };
-  } catch (_err) {
-    // Ignore malformed or unavailable sessionStorage draft
-    return {};
-  }
-}
-
-function clearOnboardingDraft() {
-  if (typeof window === 'undefined') return;
-  try {
-    sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
-  } catch (_err) {
-    // Ignore storage cleanup errors
-  }
-}
-
 export default function OnboardingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -144,10 +95,19 @@ export default function OnboardingPage() {
   const [citationStyle, setCitationStyle] = useState<CitationStyleId>(initialDraft.citationStyle ?? 'ieee');
   const [selectedSubsystem, setSelectedSubsystem] = useState<StartingSubsystemId>(initialDraft.selectedSubsystem ?? 'projects');
   const [hasPickedSubsystem, setHasPickedSubsystem] = useState(initialDraft.hasPickedSubsystem ?? false);
+  const [preservedRedirect, setPreservedRedirect] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const draft: OnboardingDraft = {
+    const redirectTarget = getOnboardingRedirectTarget();
+    if (!redirectTarget) return;
+    setPreservedRedirect(redirectTarget);
+    if (redirectTarget.startsWith('/projects/') && !initialDraft.hasPickedSubsystem) {
+      setSelectedSubsystem('projects');
+    }
+  }, [initialDraft.hasPickedSubsystem]);
+
+  useEffect(() => {
+    saveOnboardingDraft({
       step,
       role,
       customRole,
@@ -156,17 +116,12 @@ export default function OnboardingPage() {
       citationStyle,
       selectedSubsystem,
       hasPickedSubsystem,
-    };
-    try {
-      sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(draft));
-    } catch (_err) {
-      // Ignore storage quota / private mode errors
-    }
+    });
   }, [step, role, customRole, institution, researchFields, citationStyle, selectedSubsystem, hasPickedSubsystem]);
 
   const handleSelectRole = (nextRole: AcademicRoleId) => {
     setRole(nextRole);
-    if (!hasPickedSubsystem) {
+    if (!hasPickedSubsystem && !preservedRedirect?.startsWith('/projects/')) {
       setSelectedSubsystem(getRecommendedSubsystemForRole(nextRole));
     }
   };
@@ -188,6 +143,15 @@ export default function OnboardingPage() {
       }
       void queryClient.invalidateQueries({ queryKey: authKeys.session() });
       void queryClient.invalidateQueries({ queryKey: USER_SETTINGS_QUERY_KEY });
+      const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
+      if (redirectTarget) {
+        router.replace(redirectTarget);
+        return;
+      }
+      if (variables.startingSubsystem === 'projects') {
+        router.replace('/projects?intent=start');
+        return;
+      }
       router.replace(getSubsystemHref(variables.startingSubsystem));
     },
     onError: (err: unknown) => {
@@ -204,12 +168,14 @@ export default function OnboardingPage() {
         queryClient.setQueryData(USER_SETTINGS_QUERY_KEY, { settings: data.settings });
       }
       void queryClient.invalidateQueries({ queryKey: USER_SETTINGS_QUERY_KEY });
-      router.replace('/home');
+      const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
+      router.replace(redirectTarget || '/home');
     },
     onError: () => {
       clearOnboardingDraft();
       markProductTourPending(user?.id);
-      router.replace('/home');
+      const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
+      router.replace(redirectTarget || '/home');
     },
   });
 
@@ -220,15 +186,23 @@ export default function OnboardingPage() {
       router.replace('/login');
       return;
     }
+    if (!isAuthLoading && user) {
+      try {
+        sessionStorage.removeItem(STORAGE_KEYS.AUTH_REDIRECT_ATTEMPT);
+      } catch (_err) {
+        // Ignore sessionStorage cleanup errors in restricted browsing modes
+      }
+    }
     if (!isAuthLoading && user && !isSettingsLoading && isOnboardingCompleted && !isSubmitting) {
       const isRetake =
         typeof window !== 'undefined' &&
         new URLSearchParams(window.location.search).get('retake') === '1';
       if (!isRetake) {
-        router.replace('/home');
+        const redirectTarget = preservedRedirect || getOnboardingRedirectTarget();
+        router.replace(redirectTarget || '/home');
       }
     }
-  }, [isAuthLoading, user, isSettingsLoading, isOnboardingCompleted, isSubmitting, router]);
+  }, [isAuthLoading, user, isSettingsLoading, isOnboardingCompleted, isSubmitting, preservedRedirect, router]);
 
   const handleFinish = (target: StartingSubsystemId | 'home') => {
     completeMutation.mutate({
@@ -245,7 +219,7 @@ export default function OnboardingPage() {
   if (isAuthLoading || !user) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-background">
-        <Loader2 className="size-6 animate-spin text-primary shrink-0" />
+        <Loader2 className="size-6 animate-spin motion-reduce:animate-none text-muted-foreground shrink-0" />
         <span className="sr-only">Loading quick setup...</span>
       </main>
     );
@@ -254,8 +228,8 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col">
       {/* Top minimal bar */}
-      <header className="w-full border-b border-border/60 bg-background/80 backdrop-blur-sm px-6">
-        <div className="mx-auto w-full max-w-2xl h-14 flex items-center justify-between gap-4">
+      <header className="w-full border-b border-border bg-background px-6">
+        <div className="mx-auto w-full max-w-2xl h-11 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
             <Image
               src="/Flux.svg"
@@ -313,17 +287,17 @@ export default function OnboardingPage() {
                       onClick={() => handleSelectRole(option.id)}
                       aria-pressed={isSelected}
                       className={cn(
-                        'group relative flex items-start gap-3 rounded-lg border p-3.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                        'group relative flex items-start gap-3 rounded-md border p-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
-                          ? 'border-primary bg-primary/5'
+                          ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30'
                           : 'border-border bg-card hover:bg-muted/50',
                       )}
                     >
                       <div
                         className={cn(
-                          'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors',
+                          'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors duration-120',
                           isSelected
-                            ? 'border-primary/30 bg-primary/10 text-primary'
+                            ? 'border-border bg-background text-foreground'
                             : 'border-border bg-background text-muted-foreground group-hover:text-foreground',
                         )}
                       >
@@ -409,13 +383,13 @@ export default function OnboardingPage() {
                       onClick={() => toggleResearchField(field.code)}
                       aria-pressed={isSelected}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
+                        'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed',
                         isSelected
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30 text-foreground'
                           : 'border-border bg-card text-foreground hover:bg-muted/60',
                       )}
                     >
-                      {isSelected && <Check className="size-3.5 shrink-0" />}
+                      {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
                       <span>{field.label}</span>
                     </button>
                   );
@@ -437,13 +411,14 @@ export default function OnboardingPage() {
                         onClick={() => setCitationStyle(style.id)}
                         aria-pressed={isSelected}
                         className={cn(
-                          'h-8 rounded-md border px-3 text-12 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                          'inline-flex items-center gap-1.5 h-8 rounded-md border px-3 text-12 font-medium transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                           isSelected
-                            ? 'border-primary bg-primary/10 text-primary'
+                            ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30 text-foreground'
                             : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60',
                         )}
                       >
-                        {style.label}
+                        {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
+                        <span>{style.label}</span>
                       </button>
                     );
                   })}
@@ -474,17 +449,17 @@ export default function OnboardingPage() {
                       }}
                       aria-pressed={isSelected}
                       className={cn(
-                        'group relative flex items-start gap-3 rounded-lg border p-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                        'group relative flex items-start gap-3 rounded-md border p-4 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                         isSelected
-                          ? 'border-primary bg-primary/5'
+                          ? 'border-primary/40 bg-primary/10 ring-1 ring-inset ring-primary/30'
                           : 'border-border bg-card hover:bg-muted/50',
                       )}
                     >
                       <div
                         className={cn(
-                          'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border transition-colors',
+                          'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border transition-colors duration-120',
                           isSelected
-                            ? 'border-primary/30 bg-primary/10 text-primary'
+                            ? 'border-border bg-background text-foreground'
                             : 'border-border bg-background text-muted-foreground group-hover:text-foreground',
                         )}
                       >
@@ -515,12 +490,11 @@ export default function OnboardingPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="lg"
                   disabled={isSubmitting}
                   onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
-                  className="h-9 px-3 text-13 cursor-pointer"
+                  className="cursor-pointer"
                 >
-                  <ArrowLeft className="size-4" />
                   Back
                 </Button>
               )}
@@ -532,21 +506,20 @@ export default function OnboardingPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="lg"
                     disabled={isSubmitting}
                     onClick={() => skipMutation.mutate()}
-                    className="h-9 px-3 text-13 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     Skip for now
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
+                    size="lg"
                     onClick={() => setStep((prev) => (prev === 1 ? 2 : 3))}
-                    className="h-9 px-4 text-13 cursor-pointer"
+                    className="cursor-pointer"
                   >
                     Continue
-                    <ArrowRight className="size-4" />
                   </Button>
                 </>
               ) : (
@@ -554,22 +527,22 @@ export default function OnboardingPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="lg"
                     disabled={isSubmitting}
                     onClick={() => handleFinish('home')}
-                    className="h-9 px-3 text-13 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     Skip for now
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
+                    size="lg"
                     disabled={isSubmitting}
                     onClick={() => handleFinish(selectedSubsystem)}
-                    className="h-9 px-4 text-13 cursor-pointer"
+                    className="cursor-pointer"
                   >
                     {completeMutation.isPending && (
-                      <Loader2 className="size-4 animate-spin shrink-0" />
+                      <Loader2 className="mr-1.5 size-4 animate-spin motion-reduce:animate-none shrink-0" />
                     )}
                     Get started
                   </Button>

@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import { APP_EVENTS, emitAppEvent } from '@/config/events';
 import { getStickyColorConfig, type Sticky } from '@/features/projects/stickies/types/sticky.types';
 import Content, { type StickiesEditorHandle } from '@/features/projects/stickies/components/card/Content';
 import Toolbar from '@/features/projects/stickies/components/card/Toolbar';
 
-export const OPEN_STICKIES_MODAL_EVENT = 'flux:open-stickies-modal';
+export const OPEN_STICKIES_MODAL_EVENT = APP_EVENTS.OPEN_STICKIES_MODAL;
 
 export function emitOpenStickiesModal(): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(OPEN_STICKIES_MODAL_EVENT));
+  emitAppEvent(APP_EVENTS.OPEN_STICKIES_MODAL);
 }
 
 export function StickyRailIcon({

@@ -5,9 +5,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { isApiError } from '@/shared/types/api.types';
-import { hasAuthToken, getAuthToken } from '@/shared/lib/api';
+import { hasAuthToken, getAuthToken, onSessionExpired } from '@/shared/lib/api';
+import { memoryGovernor } from '@/shared/lib/memory-governor';
 import { multiTabBus } from '@/shared/lib/multi-tab';
 import { isTokenValid } from '@/shared/utils/auth-token.util';
+import { useSpaceStore } from '@/features/shell/store/space.store';
 import { getCachedUser, getUser, logoutUser, setCachedUser } from '../services/auth.service';
 import { authKeys } from '../constants/auth.keys';
 import type { AuthState, AuthUser } from '../types/auth.types';
@@ -58,7 +60,9 @@ export const useAuth = (): UseAuthReturn => {
 
   useEffect(() => {
     const handleRemoteLogout = () => {
+      useSpaceStore.getState().setPersonalSpace();
       setCachedUser(null);
+      void memoryGovernor.reclaim('logout');
       queryClient.clear();
       if (typeof window !== 'undefined') {
         const publicPaths = [
@@ -82,6 +86,7 @@ export const useAuth = (): UseAuthReturn => {
       }
     };
 
+    const unsubscribeSessionExpired = onSessionExpired(handleRemoteLogout);
     const unsubscribeBus = multiTabBus.subscribe((event) => {
       if (event.type === 'AUTH_LOGOUT') {
         handleRemoteLogout();
@@ -105,6 +110,7 @@ export const useAuth = (): UseAuthReturn => {
     }
 
     return () => {
+      unsubscribeSessionExpired();
       unsubscribeBus();
       if (typeof window !== 'undefined') {
         window.removeEventListener('storage', handleStorageEvent);
@@ -131,10 +137,12 @@ export const useAuth = (): UseAuthReturn => {
   const logoutMutation = useMutation({
     mutationFn: logoutUser,
     onSuccess: () => {
+      useSpaceStore.getState().setPersonalSpace();
       queryClient.clear();
       router.replace('/login');
     },
     onError: () => {
+      useSpaceStore.getState().setPersonalSpace();
       queryClient.clear();
       router.replace('/login');
       toast.error('Something went wrong. Please try again.');

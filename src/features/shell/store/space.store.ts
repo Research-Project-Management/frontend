@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@/config/storage-keys';
+import { isPersonalSpaceId } from '../lib/space-id';
 
 export type SpaceType = 'personal' | 'project';
 
@@ -34,16 +35,12 @@ const DEFAULT_PERSONAL_SPACE: ActiveSpace = {
   spaceId: null,
 };
 
-function syncActiveProjectStorage(projectId: string | null): void {
+function removeLegacyActiveProjectKey(): void {
   if (typeof window === 'undefined') return;
   try {
-    if (projectId) {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT_ID, projectId);
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.ACTIVE_PROJECT_ID);
-    }
+    localStorage.removeItem(STORAGE_KEYS.LEGACY_ACTIVE_PROJECT_ID);
   } catch (_err) {
-    // Ignore restricted/private-mode storage quota errors.
+    // Ignore restricted/private-mode storage removal errors.
   }
 }
 
@@ -53,26 +50,21 @@ export const useSpaceStore = create<SpaceState>()(
       activeSpace: DEFAULT_PERSONAL_SPACE,
 
       setPersonalSpace: () => {
-        syncActiveProjectStorage(null);
+        removeLegacyActiveProjectKey();
         set({
           activeSpace: DEFAULT_PERSONAL_SPACE,
         });
       },
 
       setProjectSpace: (space) => {
-        if (
-          !space.id ||
-          space.id === 'personal' ||
-          space.id === 'me' ||
-          space.id === 'user'
-        ) {
-          syncActiveProjectStorage(null);
+        if (isPersonalSpaceId(space.id)) {
+          removeLegacyActiveProjectKey();
           set({
             activeSpace: DEFAULT_PERSONAL_SPACE,
           });
           return;
         }
-        syncActiveProjectStorage(space.id);
+        removeLegacyActiveProjectKey();
         set({
           activeSpace: {
             type: 'project',
@@ -91,7 +83,7 @@ export const useSpaceStore = create<SpaceState>()(
           const currentSpaceId = state.activeSpace.spaceId;
           const exists = validSpaces.some((s) => s.id === currentSpaceId);
           if (!exists) {
-            syncActiveProjectStorage(null);
+            removeLegacyActiveProjectKey();
             return {
               activeSpace: DEFAULT_PERSONAL_SPACE,
             };
@@ -101,7 +93,7 @@ export const useSpaceStore = create<SpaceState>()(
       },
     }),
     {
-      name: 'flux_workspace_space_v1',
+      name: STORAGE_KEYS.ACTIVE_SPACE,
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as { activeSpace?: Record<string, unknown> } | null) || {};
         const rawSpace = persisted.activeSpace;

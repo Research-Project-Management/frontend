@@ -3,23 +3,16 @@
 import { useCallback } from 'react';
 import { driver, type DriveStep } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import {
+  getProductTourCompletedKey,
+  getProductTourPendingKey,
+} from '@/config/storage-keys';
 import { completeProductTourSetup } from '../services/onboarding.service';
-
-const TOUR_COMPLETED_KEY = 'flux_product_tour_completed';
-const TOUR_PENDING_KEY = 'flux_product_tour_pending';
-
-function getCompletedKey(userId?: string): string {
-  return userId ? `${TOUR_COMPLETED_KEY}:${userId}` : TOUR_COMPLETED_KEY;
-}
-
-function getPendingKey(userId?: string): string {
-  return userId ? `${TOUR_PENDING_KEY}:${userId}` : TOUR_PENDING_KEY;
-}
 
 export function markProductTourPending(userId?: string) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(getPendingKey(userId), '1');
+    localStorage.setItem(getProductTourPendingKey(userId), '1');
   } catch (_err) {
     // Ignore storage errors in private mode
   }
@@ -28,7 +21,7 @@ export function markProductTourPending(userId?: string) {
 export function isProductTourCompletedLocal(userId?: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return localStorage.getItem(getCompletedKey(userId)) === '1';
+    return localStorage.getItem(getProductTourCompletedKey(userId)) === '1';
   } catch (_err) {
     // Ignore storage errors in private mode
     return false;
@@ -39,8 +32,8 @@ export function isProductTourPending(userId?: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
     return (
-      localStorage.getItem(getPendingKey(userId)) === '1' &&
-      localStorage.getItem(getCompletedKey(userId)) !== '1'
+      localStorage.getItem(getProductTourPendingKey(userId)) === '1' &&
+      localStorage.getItem(getProductTourCompletedKey(userId)) !== '1'
     );
   } catch (_err) {
     // Ignore storage errors in private mode
@@ -51,12 +44,12 @@ export function isProductTourPending(userId?: string): boolean {
 export function markProductTourCompleted(userId?: string) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(getCompletedKey(userId), '1');
+    localStorage.setItem(getProductTourCompletedKey(userId), '1');
   } catch (_err) {
     // Ignore storage errors in private mode
   }
   try {
-    localStorage.removeItem(getPendingKey(userId));
+    localStorage.removeItem(getProductTourPendingKey(userId));
   } catch (_err) {
     // Ignore storage errors in private mode
   }
@@ -104,9 +97,9 @@ const RAW_TOUR_STEPS: DriveStep[] = [
     },
   },
   {
-    element: '[data-tour="nav-labs"]',
+    element: '[data-tour="nav-experiments"]',
     popover: {
-      title: 'Labs',
+      title: 'Experiments',
       description:
         'Track datasets, checkpoints, experiment runs, and reproducibility protocols.',
       side: 'right',

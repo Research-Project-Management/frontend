@@ -53,7 +53,7 @@ export function useSpaceSearch({
     setActiveTab('all');
   }, []);
 
-  const spaceKey = space.kind === 'project' ? space.projectId : 'personal';
+  const spaceKey = space.kind === 'project' ? space.spaceId : 'personal';
 
   useEffect(() => {
     setActiveTab('all');

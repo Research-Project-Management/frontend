@@ -254,7 +254,7 @@ export function ChatPage() {
     const targetSpaceId =
       prompt.spaceId !== undefined
         ? prompt.spaceId
-        : (prompt.projectId ?? workspaceSpaceId);
+        : workspaceSpaceId;
 
     const sendOptions = buildTurnPayload({
       mode: 'chat',

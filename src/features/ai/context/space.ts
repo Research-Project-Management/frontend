@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useSpaceStore } from '@/features/shell/store/space.store';
+import { resolveNullableSpaceId } from '@/features/shell/lib/space-id';
 import { normalizeSpaceId } from '../transport/flux';
 
 export interface ActiveAiSpace {
@@ -17,7 +18,7 @@ export function useActiveAiSpace(explicitSpaceId?: string | null): ActiveAiSpace
     const cleanExplicit = normalizeSpaceId(explicitSpaceId);
     if (cleanExplicit) {
       const matchedName =
-        activeSpace.spaceId === cleanExplicit
+        activeSpace.type === 'project' && activeSpace.spaceId === cleanExplicit
           ? activeSpace.spaceName
           : undefined;
       return {
@@ -27,15 +28,13 @@ export function useActiveAiSpace(explicitSpaceId?: string | null): ActiveAiSpace
       };
     }
 
-    if (activeSpace.type === 'project') {
-      const resolved = normalizeSpaceId(activeSpace.spaceId);
-      if (resolved) {
-        return {
-          spaceId: resolved,
-          projectName: activeSpace.spaceName,
-          isProject: true,
-        };
-      }
+    const projectSpaceId = resolveNullableSpaceId(activeSpace);
+    if (projectSpaceId) {
+      return {
+        spaceId: projectSpaceId,
+        projectName: activeSpace.type === 'project' ? activeSpace.spaceName : undefined,
+        isProject: true,
+      };
     }
 
     return {

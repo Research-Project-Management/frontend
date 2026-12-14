@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avat
 import { Badge } from '@/shared/components/ui/badge';
 import { useChatStore } from '../store/chat.store';
 import { useFriends, useFriendRequests, useCreateDirect } from '../hooks/use-chat-queries';
+import { extractChatErrorMessage } from '../domain/chat.domain';
 import { chatService } from '../services/chat.service';
 import { SearchedUser } from '../types/chat.types';
 import { useQueryClient } from '@tanstack/react-query';
@@ -62,7 +63,7 @@ export function FriendManagerModal() {
     try {
       const users = await chatService.searchUsers(query);
       setSearchResults(users);
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.error('[FriendManagerModal] Search users failed', err);
     } finally {
       setIsSearching(false);
@@ -121,8 +122,8 @@ export function FriendManagerModal() {
         ),
       );
       queryClient.invalidateQueries({ queryKey: ['chat-friend-requests'] });
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to send friend request');
+    } catch (err: unknown) {
+      toast.error(extractChatErrorMessage(err, 'Failed to send friend request'));
     } finally {
       setActionLoadingId(null);
     }
@@ -137,8 +138,8 @@ export function FriendManagerModal() {
       queryClient.invalidateQueries({ queryKey: ['chat-friends'] });
       queryClient.invalidateQueries({ queryKey: ['chat-friend-requests'] });
       queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to accept friend request');
+    } catch (err: unknown) {
+      toast.error(extractChatErrorMessage(err, 'Failed to accept friend request'));
     } finally {
       setActionLoadingId(null);
     }
@@ -151,8 +152,8 @@ export function FriendManagerModal() {
       await chatService.declineFriendRequest(requestId);
       toast.info('Friend request declined');
       queryClient.invalidateQueries({ queryKey: ['chat-friend-requests'] });
-    } catch (err: any) {
-      toast.error(err?.message || 'Error declining request');
+    } catch (err: unknown) {
+      toast.error(extractChatErrorMessage(err, 'Error declining request'));
     } finally {
       setActionLoadingId(null);
     }
@@ -162,10 +163,10 @@ export function FriendManagerModal() {
   const handleStartChat = async (targetUserId: string) => {
     try {
       const conv = await createDirectMutation.mutateAsync(targetUserId);
-      setActiveConversation(conv as any);
+      setActiveConversation(conv);
       closeFriendManagerModal();
-    } catch (err: any) {
-      toast.error(err?.message || 'Could not open conversation');
+    } catch (err: unknown) {
+      toast.error(extractChatErrorMessage(err, 'Could not open conversation'));
     }
   };
 

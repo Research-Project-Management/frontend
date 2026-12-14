@@ -2,11 +2,12 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { STORAGE_KEYS } from '@/config/storage-keys';
+import { memoryGovernor } from '@/shared/lib/memory-governor';
 
 export interface PendingPromptData {
   text: string;
   spaceId?: string | null;
-  projectId?: string | null;
   documentIds?: string[] | null;
   attachedFiles?: Array<{
     id: string;
@@ -60,6 +61,7 @@ export interface AiCompanionState {
   setPendingPrompt: (prompt: PendingPromptData | null) => void;
   setPendingWorkspacePrompt: (prompt: PendingPromptData | null) => void;
   setQuotedPassage: (passage: QuotedPassageData | null) => void;
+  resetForLogout: () => void;
 }
 
 export const useAiCompanionStore = create<AiCompanionState>()(
@@ -112,9 +114,19 @@ export const useAiCompanionStore = create<AiCompanionState>()(
           isOpen: passage ? true : state.isOpen,
           isHistoryView: passage ? false : state.isHistoryView,
         })),
+      resetForLogout: () =>
+        set({
+          isOpen: false,
+          activeChatId: null,
+          activeChatBySpace: {},
+          isHistoryView: false,
+          pendingPrompt: null,
+          pendingWorkspacePrompt: null,
+          quotedPassage: null,
+        }),
     }),
     {
-      name: 'flux-ai-companion-storage',
+      name: STORAGE_KEYS.AI_COMPANION,
       version: 4,
       migrate: (persistedState: unknown, version: number) => {
         const raw =
@@ -167,7 +179,7 @@ export const useAiUIStore = create<AiUIState>()(
       setSidebarOpen: (open: boolean) => set({ isSidebarOpen: open }),
     }),
     {
-      name: 'ai-ui-storage',
+      name: STORAGE_KEYS.AI_UI,
       version: 2,
       migrate: (persistedState: unknown) => {
         const raw =
@@ -184,3 +196,22 @@ export const useAiUIStore = create<AiUIState>()(
     },
   ),
 );
+
+if (typeof window !== 'undefined') {
+  memoryGovernor.register({
+    id: 'ai-companion-store',
+    domain: 'workspace',
+    priority: 25,
+    reclaim: ({ level }) => {
+      if (level !== 'logout') return 0;
+      const prevCount = Object.keys(useAiCompanionStore.getState().activeChatBySpace).length;
+      useAiCompanionStore.getState().resetForLogout();
+      return prevCount + 1;
+    },
+    getStats: () => ({
+      id: 'ai-companion-store',
+      domain: 'workspace',
+      entryCount: Object.keys(useAiCompanionStore.getState().activeChatBySpace).length,
+    }),
+  });
+}

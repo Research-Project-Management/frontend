@@ -90,7 +90,7 @@ export function ChatExperimentPickerPopover({
 
   const handlePick = (run: PickerRunItem) => {
     const metrics = extractTopNumericMetrics(run.summaryMetrics);
-    const url = buildExperimentsHref({ projectId, runId: run.id });
+    const url = buildExperimentsHref({ spaceId: projectId, runId: run.id });
 
     onSelectRun({
       id: `exp-run-${run.id}`,

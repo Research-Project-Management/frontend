@@ -30,11 +30,11 @@ export const AGENT_META: Readonly<Record<string, AgentMeta>> = {
   },
   project_agent: {
     label: 'Project',
-    activityLabel: 'Checking project workspace…',
+    activityLabel: 'Checking project space…',
   },
   project: {
     label: 'Project',
-    activityLabel: 'Checking project workspace…',
+    activityLabel: 'Checking project space…',
   },
   editor_agent: {
     label: 'Editor',
@@ -43,6 +43,14 @@ export const AGENT_META: Readonly<Record<string, AgentMeta>> = {
   editor: {
     label: 'Editor',
     activityLabel: 'Analyzing document…',
+  },
+  experiment_agent: {
+    label: 'Experiments',
+    activityLabel: 'Analyzing experiments…',
+  },
+  experiment: {
+    label: 'Experiments',
+    activityLabel: 'Analyzing experiments…',
   },
 };
 

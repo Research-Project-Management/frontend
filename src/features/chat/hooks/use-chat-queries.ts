@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  useQuery,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { chatService } from '../services/chat.service';
 import {
   ChatAttachment,
@@ -7,8 +13,22 @@ import {
   MessageType,
   SendChatMessageInput,
 } from '../types/chat.types';
+import {
+  resolveChatSenderAvatar,
+  resolveChatSenderName,
+} from '../domain/chat.domain';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { toast } from 'sonner';
+
+interface MessagesPageData {
+  messages: ChatMessage[];
+  nextCursor: string | null;
+}
+
+interface SendMessageOptimisticContext {
+  previousMessages?: InfiniteData<MessagesPageData>;
+  tempId: string;
+}
 
 export const CHAT_QUERY_KEYS = {
   conversations: ['chat-conversations'] as const,
@@ -129,7 +149,9 @@ export function useSendMessage(
       await queryClient.cancelQueries({ queryKey: CHAT_QUERY_KEYS.messages(conversationId) });
 
       // 2. Snapshot previous cache
-      const previousMessages = queryClient.getQueryData(CHAT_QUERY_KEYS.messages(conversationId));
+      const previousMessages = queryClient.getQueryData<InfiniteData<MessagesPageData>>(
+        CHAT_QUERY_KEYS.messages(conversationId),
+      );
 
       // 3. Create instant optimistic message (0ms latency on user's screen)
       const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -149,16 +171,16 @@ export function useSendMessage(
         sender: {
           id: user?.id || '',
           email: user?.email || '',
-          name: (user as any)?.name || (user as any)?.profile?.name || user?.email?.split('@')[0] || 'You',
-          avatar: (user as any)?.avatar || (user as any)?.profile?.avatar || null,
+          name: resolveChatSenderName(user, 'You'),
+          avatar: resolveChatSenderAvatar(user),
         },
         reactions: [],
       };
 
       // 4. Inject optimistic message into query cache
-      queryClient.setQueryData(
+      queryClient.setQueryData<InfiniteData<MessagesPageData>>(
         CHAT_QUERY_KEYS.messages(conversationId),
-        (oldData: any) => {
+        (oldData) => {
           if (!oldData || !oldData.pages || oldData.pages.length === 0) {
             return {
               pageParams: [undefined],
@@ -179,9 +201,10 @@ export function useSendMessage(
         },
       );
 
-      return { previousMessages, tempId };
+      const ctx: SendMessageOptimisticContext = { previousMessages, tempId };
+      return ctx;
     },
-    onError: (err, _newDto, context: any) => {
+    onError: (err, _newDto, context) => {
       // Rollback on network failure
       if (conversationId && context?.previousMessages) {
         queryClient.setQueryData(
@@ -193,15 +216,15 @@ export function useSendMessage(
         err instanceof Error ? err.message : 'Unable to send chat message.',
       );
     },
-    onSuccess: (savedMsg, _newDto, context: any) => {
+    onSuccess: (savedMsg, _newDto, context) => {
       // Reconcile: Replace optimistic temp message with actual database message
-      queryClient.setQueryData(
+      queryClient.setQueryData<InfiniteData<MessagesPageData>>(
         CHAT_QUERY_KEYS.messages(conversationId),
-        (oldData: any) => {
+        (oldData) => {
           if (!oldData || !oldData.pages) return oldData;
           return {
             ...oldData,
-            pages: oldData.pages.map((page: any) => ({
+            pages: oldData.pages.map((page) => ({
               ...page,
               messages: page.messages.map((m: ChatMessage) => {
                 if (m.id === context?.tempId || m.id === savedMsg.id) {

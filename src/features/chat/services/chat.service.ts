@@ -206,34 +206,36 @@ export const chatService = {
   },
 
   // ─── Project Chat Channels ──────────────────────────────────────────────────
-  async enableProjectChat(projectId: string): Promise<ConversationItem> {
-    return apiPost<ConversationItem>(`/api/v1/spaces/${projectId}/chat/enable`);
+  async enableProjectChat(spaceId: string): Promise<ConversationItem> {
+    return apiPost<ConversationItem>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/chat/enable`);
   },
 
-  async getProjectChannels(projectId: string): Promise<ConversationItem[]> {
-    return apiGet<ConversationItem[]>(`/api/v1/spaces/${projectId}/channels`);
+  async getProjectChannels(spaceId: string): Promise<ConversationItem[]> {
+    return apiGet<ConversationItem[]>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/channels`);
   },
 
   async createProjectChannel(
-    projectId: string,
+    spaceId: string,
     dto: { name: string; topic?: string },
   ): Promise<ConversationItem> {
-    return apiPost<ConversationItem>(`/api/v1/spaces/${projectId}/channels`, dto);
+    return apiPost<ConversationItem>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/channels`, dto);
   },
 
   async updateProjectChannel(
-    projectId: string,
+    spaceId: string,
     channelId: string,
     dto: { name?: string; topic?: string },
   ): Promise<ConversationItem> {
     return apiPatch<ConversationItem>(
-      `/api/v1/spaces/${projectId}/channels/${channelId}`,
+      `/api/v1/spaces/${encodeURIComponent(spaceId)}/channels/${encodeURIComponent(channelId)}`,
       dto,
     );
   },
 
-  async deleteProjectChannel(projectId: string, channelId: string): Promise<{ success: boolean }> {
-    return apiDelete<{ success: boolean }>(`/api/v1/spaces/${projectId}/channels/${channelId}`);
+  async deleteProjectChannel(spaceId: string, channelId: string): Promise<{ success: boolean }> {
+    return apiDelete<{ success: boolean }>(
+      `/api/v1/spaces/${encodeURIComponent(spaceId)}/channels/${encodeURIComponent(channelId)}`,
+    );
   },
 
   // ─── Friends & Relationships ───────────────────────────────────────────────

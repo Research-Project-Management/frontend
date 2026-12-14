@@ -6,7 +6,6 @@ import { WorkspaceErrorState } from '@/shared/components/ui/WorkspaceErrorState'
 
 export default function ChatRouteError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
   reset?: () => void;
@@ -20,7 +19,6 @@ export default function ChatRouteError({
       title="Chat is currently unavailable"
       description="An issue occurred while loading messages and channels. Other spaces remain safe."
       error={error}
-      reset={reset}
       isFullPage
     />
   );
